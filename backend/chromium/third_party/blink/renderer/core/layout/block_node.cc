@@ -340,9 +340,6 @@ void AttachScrollMarkers(LayoutObject& parent,
               element->GetPseudoElement(kPseudoIdScrollMarker)) {
         marker->AttachLayoutTree(context);
         did_attach_marker = true;
-        if (has_ancestor_marker) {
-          element->GetDocument().CountUse(WebFeature::kNestedScrollMarkers);
-        }
       }
     }
     // Descend into the subtree of the child unless it is a scroll marker group,

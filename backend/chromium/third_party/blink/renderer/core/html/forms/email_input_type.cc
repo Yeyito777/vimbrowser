@@ -170,19 +170,6 @@ bool EmailInputType::IsValidEmailAddress(const ScriptRegexp& regexp,
 EmailInputType::EmailInputType(HTMLInputElement& element)
     : BaseTextInputType(Type::kEmail, element) {}
 
-void EmailInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeEmail);
-  bool has_max_length =
-      GetElement().FastHasAttribute(html_names::kMaxlengthAttr);
-  if (has_max_length)
-    CountUsageIfVisible(WebFeature::kInputTypeEmailMaxLength);
-  if (GetElement().Multiple()) {
-    CountUsageIfVisible(WebFeature::kInputTypeEmailMultiple);
-    if (has_max_length)
-      CountUsageIfVisible(WebFeature::kInputTypeEmailMultipleMaxLength);
-  }
-}
-
 // The return value is an invalid email address string if the specified string
 // contains an invalid email address. Otherwise, an empty string is returned.
 // If an empty string is returned, it means empty address is specified.

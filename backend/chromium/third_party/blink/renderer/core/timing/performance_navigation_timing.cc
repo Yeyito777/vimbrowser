@@ -235,12 +235,6 @@ NotRestoredReasons* PerformanceNavigationTiming::notRestoredReasons() const {
 }
 
 PerformanceTimingConfidence* PerformanceNavigationTiming::confidence() const {
-  if (DomWindow()) {
-    blink::UseCounter::Count(
-        DomWindow()->document(),
-        WebFeature::kPerformanceNavigationTimingConfidence);
-  }
-
   return GetConfidence();
 }
 
@@ -339,8 +333,6 @@ void PerformanceNavigationTiming::BuildJSONValue(
     } else {
       builder.AddNull("notRestoredReasons");
     }
-    ExecutionContext::From(builder.GetScriptState())
-        ->CountUse(WebFeature::kBackForwardCacheNotRestoredReasons);
   }
 
   if (auto* confidence_value = GetConfidence()) {

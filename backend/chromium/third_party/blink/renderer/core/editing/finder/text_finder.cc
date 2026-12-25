@@ -90,13 +90,9 @@ static void AutoExpandSearchableHiddenElementsUpFrameTree(Range* range) {
       DisplayLockUtilities::RevealAutoExpandableAncestors(first_node);
   if (reveal_result.revealed_details) {
     needs_layout_shift_allowance = true;
-    UseCounter::Count(first_node.GetDocument(),
-                      WebFeature::kAutoExpandedDetailsForFindInPage);
   }
   if (reveal_result.revealed_hidden_until_found) {
     needs_layout_shift_allowance = true;
-    UseCounter::Count(first_node.GetDocument(),
-                      WebFeature::kBeforematchRevealedHiddenMatchable);
   }
 
   if (needs_layout_shift_allowance) {

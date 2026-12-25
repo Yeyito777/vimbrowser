@@ -48,12 +48,6 @@ ServiceWorkerContainer* NavigatorServiceWorker::serviceWorker(
     return nullptr;
   }
 
-  if (execution_context->IsWindow() &&
-      execution_context->GetSecurityOrigin()->IsLocal()) {
-    UseCounter::Count(execution_context,
-                      WebFeature::kFileAccessedServiceWorker);
-  }
-
   return container;
 }
 

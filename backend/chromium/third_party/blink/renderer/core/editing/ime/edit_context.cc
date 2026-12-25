@@ -45,7 +45,6 @@ EditContext::EditContext(ScriptState* script_state, const EditContextInit* dict)
     : ActiveScriptWrappable<EditContext>({}),
       execution_context_(ExecutionContext::From(script_state)) {
   DCHECK(IsMainThread());
-  UseCounter::Count(GetExecutionContext(), WebFeature::kEditContext);
 
   if (dict->hasText())
     text_ = dict->text();
@@ -222,12 +221,6 @@ void EditContext::updateSelection(uint32_t start,
 
   uint32_t bound_start = std::min(start, text_.length());
   uint32_t bound_end = std::min(end, text_.length());
-  if (has_composition_ &&
-      (bound_start != selection_start_ || bound_end != selection_end_)) {
-    UseCounter::Count(
-        GetExecutionContext(),
-        WebFeature::kEditContextUpdateSelectionDuringActiveComposition);
-  }
 
   SetSelection(bound_start, bound_end);
   if (!has_composition_)
@@ -295,28 +288,6 @@ void EditContext::updateText(uint32_t start,
   }
   end = std::min(end, text_.length());
   start = std::min(start, end);
-
-  if (OrderedSelectionEnd() > start) {
-    UseCounter::Count(
-        GetExecutionContext(),
-        WebFeature::kEditContextUpdateTextRangePrecedesOrOverlapsSelection);
-  }
-
-  if (has_composition_ && composition_range_end_ > start) {
-    if (composition_range_start_ >= end) {
-      // Example:
-      // Composition range: [3, 6], Update range: [1, 2]
-      UseCounter::Count(
-          GetExecutionContext(),
-          WebFeature::kEditContextUpdateTextRangePrecedesCompositionRange);
-    } else {
-      // Example:
-      // Composition range: [3, 6], Update range: [4, 7]
-      UseCounter::Count(
-          GetExecutionContext(),
-          WebFeature::kEditContextUpdateTextRangeOverlapsCompositionRange);
-    }
-  }
 
   text_ = StrCat({text_.Substring(0, start), new_text, text_.Substring(end)});
 }

@@ -113,56 +113,6 @@ void CanvasRenderingContext::DidProcessTask(
 
 }
 
-void CanvasRenderingContext::RecordUMACanvasRenderingAPI() {
-  const CanvasRenderingContextHost* const host = Host();
-  if (auto* window =
-          DynamicTo<LocalDOMWindow>(host->GetTopExecutionContext())) {
-    WebFeature feature;
-    if (host->IsOffscreenCanvas()) {
-      switch (canvas_rendering_type_) {
-        case CanvasRenderingContext::CanvasRenderingAPI::k2D:
-          feature = WebFeature::kOffscreenCanvas_2D;
-          break;
-        case CanvasRenderingContext::CanvasRenderingAPI::kWebgl:
-          feature = WebFeature::kOffscreenCanvas_WebGL;
-          break;
-        case CanvasRenderingContext::CanvasRenderingAPI::kWebgl2:
-          feature = WebFeature::kOffscreenCanvas_WebGL2;
-          break;
-        case CanvasRenderingContext::CanvasRenderingAPI::kBitmaprenderer:
-          feature = WebFeature::kOffscreenCanvas_BitmapRenderer;
-          break;
-        case CanvasRenderingContext::CanvasRenderingAPI::kWebgpu:
-          feature = WebFeature::kOffscreenCanvas_WebGPU;
-          break;
-        default:
-          NOTREACHED();
-      }
-    } else {
-      switch (canvas_rendering_type_) {
-        case CanvasRenderingContext::CanvasRenderingAPI::k2D:
-          feature = WebFeature::kHTMLCanvasElement_2D;
-          break;
-        case CanvasRenderingContext::CanvasRenderingAPI::kWebgl:
-          feature = WebFeature::kHTMLCanvasElement_WebGL;
-          break;
-        case CanvasRenderingContext::CanvasRenderingAPI::kWebgl2:
-          feature = WebFeature::kHTMLCanvasElement_WebGL2;
-          break;
-        case CanvasRenderingContext::CanvasRenderingAPI::kBitmaprenderer:
-          feature = WebFeature::kHTMLCanvasElement_BitmapRenderer;
-          break;
-        case CanvasRenderingContext::CanvasRenderingAPI::kWebgpu:
-          feature = WebFeature::kHTMLCanvasElement_WebGPU;
-          break;
-        default:
-          NOTREACHED();
-      }
-    }
-    UseCounter::Count(window->document(), feature);
-  }
-}
-
 CanvasRenderingContext::CanvasRenderingAPI
 CanvasRenderingContext::RenderingAPIFromId(const String& id) {
   if (id == "2d") {

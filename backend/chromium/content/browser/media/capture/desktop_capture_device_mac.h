@@ -9,7 +9,6 @@
 
 #include <memory>
 
-#include "content/browser/media/capture/desktop_capture_device_uma_types.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/desktop_media_id.h"
 

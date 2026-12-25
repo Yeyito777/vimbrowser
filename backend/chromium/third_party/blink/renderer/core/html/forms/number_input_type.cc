@@ -96,10 +96,6 @@ static RealNumberRenderSize CalculateRenderSize(const Decimal& value) {
       number_of_zero_after_decimal_point + size_of_digits);
 }
 
-void NumberInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeNumber);
-}
-
 void NumberInputType::SetValue(const String& sanitized_value,
                                bool value_changed,
                                TextFieldEventBehavior event_behavior,

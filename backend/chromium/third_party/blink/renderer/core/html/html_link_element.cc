@@ -81,27 +81,6 @@ void HTMLLinkElement::ParseAttribute(
     rel_attribute_ = LinkRelAttribute(value);
     AddExpectRenderBlockingLinkIfNeeded();
 
-    if (rel_attribute_.IsMonetization() &&
-        GetDocument().IsInOutermostMainFrame()) {
-      // TODO(1031476): The Web Monetization specification is an unofficial
-      // draft, available at https://webmonetization.org/specification.html
-      // Currently it relies on a <meta> tag but there is an open issue about
-      // whether the <link rel="monetization"> should be used instead:
-      // https://github.com/interledger/webmonetization.org/issues/19
-      // For now, only use counters are implemented in Blink.
-      UseCounter::Count(&GetDocument(),
-                        WebFeature::kHTMLLinkElementMonetization);
-    }
-    if (rel_attribute_.IsCanonical() &&
-        GetDocument().IsInOutermostMainFrame()) {
-      UseCounter::Count(&GetDocument(), WebFeature::kLinkRelCanonical);
-    }
-    if (rel_attribute_.IsPrivacyPolicy()) {
-      UseCounter::Count(&GetDocument(), WebFeature::kLinkRelPrivacyPolicy);
-    }
-    if (rel_attribute_.IsTermsOfService()) {
-      UseCounter::Count(&GetDocument(), WebFeature::kLinkRelTermsOfService);
-    }
     if (rel_attribute_.IsPreconnect()) {
       TRACE_EVENT_INSTANT(
           TRACE_DISABLED_BY_DEFAULT("devtools.timeline"), "LinkPreconnect",
@@ -162,8 +141,6 @@ void HTMLLinkElement::ParseAttribute(
     if (!value.IsNull()) {
       SecurityPolicy::ReferrerPolicyFromString(
           value, kDoNotSupportReferrerPolicyLegacyKeywords, &referrer_policy_);
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kHTMLLinkElementReferrerPolicyAttribute);
     }
   } else if (name == html_names::kSizesAttr) {
     sizes_->DidUpdateAttributeValue(params.old_value, value);
@@ -186,12 +163,8 @@ void HTMLLinkElement::ParseAttribute(
   } else if (name == html_names::kIntegrityAttr) {
     integrity_ = value;
   } else if (name == html_names::kFetchpriorityAttr) {
-    UseCounter::Count(GetDocument(), WebFeature::kPriorityHints);
     fetch_priority_hint_ = value;
   } else if (name == html_names::kDisabledAttr) {
-    UseCounter::Count(GetDocument(), WebFeature::kHTMLLinkElementDisabled);
-    if (params.reason == AttributeModificationReason::kByParser)
-      UseCounter::Count(GetDocument(), WebFeature::kHTMLLinkElementDisabledByParser);
     LinkStyle* link = GetLinkStyle();
     if (!link) {
       link = MakeGarbageCollected<LinkStyle>(this);
@@ -279,7 +252,6 @@ LinkResource* HTMLLinkElement::LinkResourceToProcess() {
     } else {
       auto* link = MakeGarbageCollected<LinkStyle>(this);
       if (FastHasAttribute(html_names::kDisabledAttr)) {
-        UseCounter::Count(GetDocument(), WebFeature::kHTMLLinkElementDisabled);
         link->SetDisabledState(true);
       }
       link_ = link;
@@ -379,13 +351,6 @@ void HTMLLinkElement::LinkLoadingErrored() {
 void HTMLLinkElement::DispatchEventWithTaskState(
     const AtomicString& type,
     scheduler::TaskAttributionInfo* task_state) {
-  if (rel_attribute_.IsLinkPrefetch()) {
-    if (type == event_type_names::kLoad) {
-      UseCounter::Count(GetDocument(), WebFeature::kLinkPrefetchLoadEvent);
-    } else if (type == event_type_names::kError) {
-      UseCounter::Count(GetDocument(), WebFeature::kLinkPrefetchErrorEvent);
-    }
-  }
   std::optional<scheduler::TaskAttributionTracker::TaskScope> task_scope(
       SetCurrentTaskStateIfTopLevel(task_state,
                                     GetDocument().GetExecutionContext(),
@@ -572,8 +537,6 @@ void HTMLLinkElement::AddExpectRenderBlockingLinkIfNeeded(
   if (!rel_attribute_.IsExpect()) {
     return;
   }
-
-  UseCounter::CountWebDXFeature(&GetDocument(), WebDXFeature::kLinkRelExpect);
 
   bool media_matches = media_known_to_match || MediaQueryMatches();
   RenderBlockingLevel blocking_level = blocking_attribute_->GetBlockingLevel();

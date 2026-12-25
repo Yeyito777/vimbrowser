@@ -363,15 +363,6 @@ ScriptPromise<IDLUSVString> Body::text(ScriptState* script_state,
 }
 
 ReadableStream* Body::body() {
-  if (auto* execution_context = GetExecutionContext()) {
-    if (execution_context->IsServiceWorkerGlobalScope()) {
-      execution_context->CountUse(WebFeature::kFetchBodyStreamInServiceWorker);
-    } else {
-      execution_context->CountUse(
-          WebFeature::kFetchBodyStreamOutsideServiceWorker);
-    }
-  }
-
   if (auto* body_buffer = BodyBuffer()) {
     return body_buffer->Stream();
   }

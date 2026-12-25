@@ -20,10 +20,6 @@ CSSVariableData* DocumentStyleEnvironmentVariables::ResolveVariable(
     const AtomicString& name,
     Vector<unsigned> indices,
     bool record_metrics) {
-  if (record_metrics) {
-    RecordVariableUsage(name);
-  }
-
   // Mark the variable as seen so we will invalidate the style if we change it.
   seen_variables_.insert(name);
   return StyleEnvironmentVariables::ResolveVariable(name, std::move(indices));
@@ -52,40 +48,6 @@ DocumentStyleEnvironmentVariables::DocumentStyleEnvironmentVariables(
     Document& document)
     : StyleEnvironmentVariables(parent), document_(&document) {
   UpdatePreferredTextScaleFromDocument();
-}
-
-void DocumentStyleEnvironmentVariables::RecordVariableUsage(
-    const AtomicString& name) {
-  UseCounter::Count(document_, WebFeature::kCSSEnvironmentVariable);
-
-  if (name == "safe-area-inset-top") {
-    UseCounter::Count(document_,
-                      WebFeature::kCSSEnvironmentVariable_SafeAreaInsetTop);
-  } else if (name == "safe-area-inset-left") {
-    UseCounter::Count(document_,
-                      WebFeature::kCSSEnvironmentVariable_SafeAreaInsetLeft);
-  } else if (name == "safe-area-inset-bottom") {
-    UseCounter::Count(document_,
-                      WebFeature::kCSSEnvironmentVariable_SafeAreaInsetBottom);
-    // Record usage for viewport-fit histogram.
-    // TODO(https://crbug.com/1482559) remove after data captured (end of
-    // 2023).
-    if (document_->GetFrame()->IsOutermostMainFrame()) {
-      UseCounter::Count(document_,
-                        WebFeature::kViewportFitCoverOrSafeAreaInsetBottom);
-    }
-  } else if (name == "safe-area-inset-right") {
-    UseCounter::Count(document_,
-                      WebFeature::kCSSEnvironmentVariable_SafeAreaInsetRight);
-  } else if (name == "safe-area-max-inset-bottom") {
-    UseCounter::Count(
-        document_, WebFeature::kCSSEnvironmentVariable_SafeAreaMaxInsetBottom);
-  } else if (name == GetVariableName(UADefinedVariable::kPreferredTextScale)) {
-    UseCounter::Count(document_,
-                      WebFeature::kCSSEnvironmentVariable_PreferredTextScale);
-  } else {
-    // Do nothing if this is an unknown variable.
-  }
 }
 
 void DocumentStyleEnvironmentVariables::UpdatePreferredTextScaleFromDocument() {

@@ -602,9 +602,6 @@ class CORE_EXPORT Document : public ContainerNode,
   bool IsMediaDocument() const {
     return document_classes_.Has(DocumentClass::kMedia);
   }
-  bool IsTextDocument() const {
-    return document_classes_.Has(DocumentClass::kText);
-  }
 
   bool IsFrameSet() const;
 

@@ -196,8 +196,6 @@ void ModulatorImplBase::ResolveDynamically(
         GetScriptState()->GetIsolate(), reason));
     return;
   }
-  UseCounter::Count(GetExecutionContext(),
-                    WebFeature::kDynamicImportModuleScript);
   dynamic_module_resolver_->ResolveDynamically(module_request, referrer_info,
                                                resolver);
 }

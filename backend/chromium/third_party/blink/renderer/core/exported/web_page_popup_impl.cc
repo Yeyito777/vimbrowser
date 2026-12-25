@@ -79,7 +79,6 @@
 #include "third_party/blink/renderer/platform/scheduler/public/thread.h"
 #include "third_party/blink/renderer/platform/text/text_direction.h"
 #include "third_party/blink/renderer/platform/widget/frame_widget.h"
-#include "third_party/blink/renderer/platform/widget/input/input_metrics.h"
 #include "third_party/blink/renderer/platform/widget/input/widget_input_handler_manager.h"
 #include "third_party/blink/renderer/platform/widget/widget_base.h"
 
@@ -581,21 +580,6 @@ AXObject* WebPagePopupImpl::RootAXObject(Element* popup_owner) {
 }
 
 void WebPagePopupImpl::SetWindowRect(const gfx::Rect& rect_in_screen) {
-  if (ShouldCheckPopupPositionForTelemetry()) {
-    gfx::Rect owner_window_rect_in_screen = OwnerWindowRectInScreen();
-    Document& document = popup_client_->OwnerElement().GetDocument();
-    if (owner_window_rect_in_screen.Contains(rect_in_screen)) {
-      UseCounter::Count(document,
-                        WebFeature::kPopupDoesNotExceedOwnerWindowBounds);
-    } else {
-      WebFeature feature =
-          document.GetFrame()->IsOutermostMainFrame()
-              ? WebFeature::kPopupExceedsOwnerWindowBounds
-              : WebFeature::kPopupExceedsOwnerWindowBoundsForIframe;
-      UseCounter::Count(document, feature);
-    }
-  }
-
   gfx::Rect window_rect = rect_in_screen;
 
   // Popups aren't emulated, but the WidgetScreenRect and WindowScreenRect
@@ -729,18 +713,12 @@ WebInputEventResult WebPagePopupImpl::HandleGestureEvent(
     LocalFrame::NotifyUserActivation(
         popup_client_->OwnerElement().GetDocument().GetFrame(),
         mojom::blink::UserActivationNotificationType::kInteraction);
-    CheckScreenPointInOwnerWindowAndCount(
-        event.PositionInScreen(),
-        WebFeature::kPopupGestureTapExceedsOwnerWindowBounds);
   }
   if (event.GetType() == WebInputEvent::Type::kGestureScrollBegin) {
     HitTestLocation locationScroll(event.PositionInWidget());
     HitTestResult resultScroll =
         MainFrame().GetEventHandler().HitTestResultAtLocation(locationScroll);
     scrollable_node_ = FindFirstScroller(resultScroll.InnerNode());
-    RecordScrollReasonsMetric(
-        event.SourceDevice(),
-        cc::MainThreadScrollingReason::kPopupNoThreadedInput);
     return WebInputEventResult::kHandledSystem;
   }
   if (event.GetType() == WebInputEvent::Type::kGestureScrollUpdate) {
@@ -791,9 +769,6 @@ void WebPagePopupImpl::HandleMouseDown(LocalFrame& main_frame,
     LocalFrame::NotifyUserActivation(
         popup_client_->OwnerElement().GetDocument().GetFrame(),
         mojom::blink::UserActivationNotificationType::kInteraction);
-    CheckScreenPointInOwnerWindowAndCount(
-        event.PositionInScreen(),
-        WebFeature::kPopupMouseDownExceedsOwnerWindowBounds);
     WidgetEventHandler::HandleMouseDown(main_frame, event);
   } else {
     Cancel();
@@ -805,9 +780,6 @@ WebInputEventResult WebPagePopupImpl::HandleMouseWheel(
     const WebMouseWheelEvent& event) {
   if (IsViewportPointInWindow(event.PositionInWidget().x(),
                               event.PositionInWidget().y())) {
-    CheckScreenPointInOwnerWindowAndCount(
-        event.PositionInScreen(),
-        WebFeature::kPopupMouseWheelExceedsOwnerWindowBounds);
     return WidgetEventHandler::HandleMouseWheel(main_frame, event);
   }
   Cancel();
@@ -840,30 +812,6 @@ bool WebPagePopupImpl::IsViewportPointInWindow(int x, int y) {
       widget_base_->BlinkSpaceToFlooredDIPs(gfx::Point(x, y));
   gfx::Rect window_rect = WindowRectInScreen();
   return gfx::Rect(window_rect.size()).Contains(point_in_dips);
-}
-
-bool WebPagePopupImpl::ShouldCheckPopupPositionForTelemetry() const {
-  // Avoid doing any telemetry work when the popup is closing or the
-  // owner element is not shown anymore.
-  return !closing_ && popup_client_->OwnerElement().GetDocument().View();
-}
-
-void WebPagePopupImpl::CheckScreenPointInOwnerWindowAndCount(
-    const gfx::PointF& point_in_screen,
-    WebFeature feature) const {
-  if (!ShouldCheckPopupPositionForTelemetry())
-    return;
-
-  gfx::Rect owner_window_rect = OwnerWindowRectInScreen();
-  if (!owner_window_rect.Contains(point_in_screen.x(), point_in_screen.y()))
-    UseCounter::Count(popup_client_->OwnerElement().GetDocument(), feature);
-}
-
-gfx::Rect WebPagePopupImpl::OwnerWindowRectInScreen() const {
-  LocalFrameView* view = popup_client_->OwnerElement().GetDocument().View();
-  DCHECK(view);
-  gfx::Rect frame_rect = view->FrameRect();
-  return view->FrameToScreen(frame_rect);
 }
 
 gfx::Rect WebPagePopupImpl::GetAnchorRectInScreen() const {

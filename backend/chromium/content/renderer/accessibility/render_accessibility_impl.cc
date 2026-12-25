@@ -26,7 +26,6 @@
 #include "third_party/blink/public/web/web_settings.h"
 #include "third_party/blink/public/web/web_view.h"
 #include "ui/accessibility/ax_event_intent.h"
-#include "ui/accessibility/ax_mode_histogram_logger.h"
 #include "ui/accessibility/ax_tree_id.h"
 #include "ui/gfx/geometry/vector2d_conversions.h"
 

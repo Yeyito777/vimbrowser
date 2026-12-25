@@ -288,10 +288,6 @@ IntersectionObserver* IntersectionObserver::Create(
   V8IntersectionObserverDelegate* delegate =
       MakeGarbageCollected<V8IntersectionObserverDelegate>(callback,
                                                            script_state);
-  if (observer_init && observer_init->trackVisibility()) {
-    UseCounter::Count(delegate->GetExecutionContext(),
-                      WebFeature::kIntersectionObserverV2);
-  }
   return Create(observer_init, *delegate, exception_state);
 }
 

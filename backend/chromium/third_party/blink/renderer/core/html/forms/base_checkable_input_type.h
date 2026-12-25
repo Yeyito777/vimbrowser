@@ -49,12 +49,9 @@ class BaseCheckableInputType : public InputType, public InputTypeView {
  protected:
   BaseCheckableInputType(Type type, HTMLInputElement& element)
       : InputType(type, element),
-        InputTypeView(element),
-        is_in_click_handler_(false) {}
+        InputTypeView(element) {}
   void HandleKeydownEvent(KeyboardEvent&) override;
   bool NeedsShadowSubtree() const override { return false; }
-
-  bool is_in_click_handler_;
 
  private:
   InputTypeView* CreateView() override;
@@ -70,7 +67,6 @@ class BaseCheckableInputType : public InputType, public InputTypeView {
                 bool,
                 TextFieldEventBehavior,
                 TextControlSetValueSelection) final;
-  void ReadingChecked() const final;
   bool IsCheckable() final;
 };
 

@@ -60,9 +60,6 @@ void Clipboard::AddedEventListener(
     return;
   }
 
-  UseCounter::Count(GetExecutionContext(),
-                    WebFeature::kClipboardChangeEventAddListener);
-
   if (!clipboard_change_event_controller_) {
     Navigator& navigator = *GetSupplementable();
     if (navigator.DomWindow()) {

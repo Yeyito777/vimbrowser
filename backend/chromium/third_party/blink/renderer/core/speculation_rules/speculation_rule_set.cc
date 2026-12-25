@@ -376,8 +376,6 @@ SpeculationRule* ParseSpeculationRule(JSONObject* input,
       DCHECK_NE(referrer_policy_out, network::mojom::ReferrerPolicy::kDefault);
       // Set referrerPolicy to input["referrer_policy"].
       referrer_policy = referrer_policy_out;
-      UseCounter::Count(context,
-                        WebFeature::kSpeculationRulesExplicitReferrerPolicy);
     }
   }
 
@@ -403,8 +401,6 @@ SpeculationRule* ParseSpeculationRule(JSONObject* input,
           StrCat({"Eagerness value: \"", eagerness_str, "\" is invalid."}));
       return nullptr;
     }
-
-    UseCounter::Count(context, WebFeature::kSpeculationRulesExplicitEagerness);
   } else {
     eagerness = source == "list"
                     ? mojom::blink::SpeculationEagerness::kImmediate
@@ -431,7 +427,6 @@ SpeculationRule* ParseSpeculationRule(JSONObject* input,
         out_warnings.push_back(GetNoVarySearchHintConsoleMessage(parse_error));
       }
     } else {
-      UseCounter::Count(context, WebFeature::kSpeculationRulesNoVarySearchHint);
       no_vary_search = std::move(no_vary_search_hint->get_no_vary_search());
     }
   }

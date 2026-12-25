@@ -243,8 +243,6 @@ void ImageRecordsManager::AssignPaintTimeToRegisteredQueuedRecords(
 
   if (largest_removed_image) {
     CHECK(lcp_calculator);
-    lcp_calculator->MaybeRecordRemovedCandidateUseCounter(
-        *largest_removed_image);
   }
 }
 

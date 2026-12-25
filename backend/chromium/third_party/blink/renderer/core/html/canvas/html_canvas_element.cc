@@ -235,7 +235,6 @@ HTMLCanvasElement::HTMLCanvasElement(Document& document)
       context_creation_was_blocked_(false),
       origin_clean_(true),
       surface_layer_bridge_(nullptr) {
-  UseCounter::Count(document, WebFeature::kHTMLCanvasElement);
   // Create supplements now, as they may be needed at a
   // time when garbage collected objects can not be created.
   DisabledAccelerationCounterSupplement::From(GetDocument());
@@ -491,8 +490,6 @@ CanvasRenderingContext* HTMLCanvasElement::GetCanvasRenderingContextInternal(
   if (!context_)
     return nullptr;
 
-  context_->RecordUMACanvasRenderingAPI();
-
   // Since the |context_| is created, free the transparent image,
   // |transparent_image_| created for this canvas if it exists.
   if (transparent_image_.get()) {
@@ -518,7 +515,6 @@ CanvasRenderingContext* HTMLCanvasElement::GetCanvasRenderingContextInternal(
       return nullptr;
     SetNeedsUnbufferedInputEvents(true);
     GetOrCreateResourceDispatcher();
-    UseCounter::Count(GetDocument(), WebFeature::kHTMLCanvasElementLowLatency);
   }
 
   // A 2D context does not know before lazy creation whether or not it is
@@ -1424,13 +1420,6 @@ void HTMLCanvasElement::RemovedFrom(ContainerNode& insertion_point) {
 
 void HTMLCanvasElement::ChildrenChanged(const ChildrenChange& change) {
   HTMLElement::ChildrenChanged(change);
-  if (hasChildren()) {
-    UseCounter::Count(GetDocument(), WebFeature::kCanvasFallbackContent);
-    if (firstElementChild()) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kCanvasFallbackElementContent);
-    }
-  }
 }
 
 scoped_refptr<Image> HTMLCanvasElement::GetSourceImageForCanvas(
@@ -1575,10 +1564,6 @@ TextDirection HTMLCanvasElement::GetTextDirection(const ComputedStyle* style) {
   }
   // Detached elements may still not have style.
   if (style) {
-    if (CachedDirectionality() != style->Direction()) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kCanvasTextDirectionConflict);
-    }
     return style->Direction();
   }
 

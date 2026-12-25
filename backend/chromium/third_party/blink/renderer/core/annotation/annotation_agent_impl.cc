@@ -278,12 +278,7 @@ void AnnotationAgentImpl::PerformPreAttachDOMMutation() {
     // If the active match is hidden inside a <details> element or a
     // hidden=until-found element, then we should expand it so we can scroll to
     // it.
-    if (DisplayLockUtilities::RevealAutoExpandableAncestors(first_node)
-            .revealed_details) {
-      UseCounter::Count(
-          first_node.GetDocument(),
-          WebFeature::kAutoExpandedDetailsForScrollToTextFragment);
-    }
+    DisplayLockUtilities::RevealAutoExpandableAncestors(first_node);
 
     // Ensure we leave clean layout since we'll be applying markers after this.
     first_node.GetDocument().UpdateStyleAndLayout(
@@ -316,9 +311,6 @@ void AnnotationAgentImpl::ProcessAttachmentFinished() {
 
     Node* anchor_node = attached_range_->StartPosition().AnchorNode();
     CHECK(anchor_node);
-    if (anchor_node->IsInShadowTree()) {
-      UseCounter::Count(document, WebFeature::kTextDirectiveInShadowDOM);
-    }
   } else {
     TRACE_EVENT_INSTANT("blink", "NotAttached");
   }

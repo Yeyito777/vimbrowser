@@ -62,11 +62,6 @@ enum WebCryptoErrorType {
   kWebCryptoErrorTypeOperation,
 };
 
-enum WebCryptoWarningType {
-  kWebCryptoWarningTypeNone,
-  kWebCryptoWarningTypeDeriveBitsTruncated,
-};
-
 class BLINK_PLATFORM_EXPORT WebCryptoResult {
  public:
   WebCryptoResult(const WebCryptoResult& o) { Assign(o); }

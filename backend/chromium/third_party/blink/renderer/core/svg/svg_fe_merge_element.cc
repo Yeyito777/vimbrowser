@@ -38,7 +38,6 @@ SVGFEMergeElement::SVGFEMergeElement(Document& document)
 
 FilterEffect* SVGFEMergeElement::Build(SVGFilterBuilder* filter_builder,
                                        Filter* filter) {
-  UseCounter::Count(GetDocument(), WebFeature::kSVGFEMergeElement);
   FilterEffect* effect = MakeGarbageCollected<FEMerge>(filter);
   FilterEffectVector& merge_inputs = effect->InputEffects();
   for (SVGFEMergeNodeElement& merge_node :

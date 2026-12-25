@@ -9,7 +9,6 @@
 #include "components/bookmarks/browser/titled_url_index.h"
 #include "components/bookmarks/browser/url_index.h"
 #include "components/bookmarks/common/bookmark_constants.h"
-#include "components/bookmarks/common/user_folder_load_stats.h"
 
 namespace bookmarks {
 
@@ -18,20 +17,6 @@ namespace {
 // Number of top-level permanent folders excluding the managed node and account
 // bookmarks.
 constexpr size_t kNumDefaultTopLevelPermanentFolders = 3u;
-
-void UpdateUserFolderStatsRecursively(const BookmarkNode& node,
-                                      bool top_level,
-                                      UserFolderLoadStats& stats) {
-  DCHECK(!node.is_permanent_node());
-
-  if (!node.is_folder()) {
-    return;
-  }
-
-  for (auto& child : node.children()) {
-    UpdateUserFolderStatsRecursively(*child, /*top_level=*/false, stats);
-  }
-}
 
 }  // namespace
 

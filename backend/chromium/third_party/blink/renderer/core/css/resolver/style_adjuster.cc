@@ -654,13 +654,6 @@ void StyleAdjuster::AdjustOverflow(ComputedStyleBuilder& builder,
     }
   }
 
-  if (element && !element->IsPseudoElement() &&
-      (builder.OverflowX() == EOverflow::kClip ||
-       builder.OverflowY() == EOverflow::kClip)) {
-    UseCounter::Count(element->GetDocument(),
-                      WebFeature::kOverflowClipAlongEitherAxis);
-  }
-
   // overlay is a legacy alias of auto.
   // https://drafts.csswg.org/css-overflow-3/#valdef-overflow-auto
   if (builder.OverflowY() == EOverflow::kOverlay) {

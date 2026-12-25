@@ -20,8 +20,7 @@ class SSLErrorControllerClient
       content::WebContents* web_contents,
       const net::SSLInfo& ssl_info,
       int cert_error,
-      const GURL& request_url,
-      std::unique_ptr<security_interstitials::MetricsHelper> metrics_helper);
+      const GURL& request_url);
 
   SSLErrorControllerClient(const SSLErrorControllerClient&) = delete;
   SSLErrorControllerClient& operator=(const SSLErrorControllerClient&) = delete;

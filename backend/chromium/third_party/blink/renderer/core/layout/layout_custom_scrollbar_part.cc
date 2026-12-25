@@ -49,39 +49,6 @@ LayoutCustomScrollbarPart::LayoutCustomScrollbarPart(
   DCHECK(scrollable_area_);
 }
 
-static void RecordScrollbarPartStats(Document& document, ScrollbarPart part) {
-  switch (part) {
-    case kBackButtonEndPart:
-    case kForwardButtonStartPart:
-      UseCounter::Count(
-          document,
-          WebFeature::kCSSSelectorPseudoScrollbarButtonReversedDirection);
-      [[fallthrough]];
-    case kBackButtonStartPart:
-    case kForwardButtonEndPart:
-      UseCounter::Count(document,
-                        WebFeature::kCSSSelectorPseudoScrollbarButton);
-      break;
-    case kBackTrackPart:
-    case kForwardTrackPart:
-      UseCounter::Count(document,
-                        WebFeature::kCSSSelectorPseudoScrollbarTrackPiece);
-      break;
-    case kThumbPart:
-      UseCounter::Count(document, WebFeature::kCSSSelectorPseudoScrollbarThumb);
-      break;
-    case kTrackBGPart:
-      UseCounter::Count(document, WebFeature::kCSSSelectorPseudoScrollbarTrack);
-      break;
-    case kScrollbarBGPart:
-      UseCounter::Count(document, WebFeature::kCSSSelectorPseudoScrollbar);
-      break;
-    case kNoPart:
-    case kAllParts:
-      break;
-  }
-}
-
 LayoutCustomScrollbarPart* LayoutCustomScrollbarPart::CreateAnonymous(
     Document* document,
     ScrollableArea* scrollable_area,
@@ -91,9 +58,6 @@ LayoutCustomScrollbarPart* LayoutCustomScrollbarPart::CreateAnonymous(
   LayoutCustomScrollbarPart* layout_object =
       MakeGarbageCollected<LayoutCustomScrollbarPart>(
           scrollable_area, scrollbar, part, suppress_use_counters);
-  if (!suppress_use_counters) {
-    RecordScrollbarPartStats(*document, part);
-  }
   layout_object->SetDocumentForAnonymous(document);
   return layout_object;
 }
@@ -275,9 +239,6 @@ void LayoutCustomScrollbarPart::RecordPercentLengthStats() const {
     return;
   }
 
-  auto feature = part_ == kScrollbarBGPart
-                     ? WebFeature::kCustomScrollbarPercentThickness
-                     : WebFeature::kCustomScrollbarPartPercentLength;
   // The orientation that the width css property has effect for the part.
   auto width_orientation =
       part_ == kScrollbarBGPart ? kVerticalScrollbar : kHorizontalScrollbar;
@@ -295,8 +256,6 @@ void LayoutCustomScrollbarPart::RecordPercentLengthStats() const {
                            ScrollbarSizeComputeMode::kThickness)) {
     return;
   }
-
-  UseCounter::Count(GetDocument(), feature);
 }
 
 void LayoutCustomScrollbarPart::ImageChanged(WrappedImagePtr image,

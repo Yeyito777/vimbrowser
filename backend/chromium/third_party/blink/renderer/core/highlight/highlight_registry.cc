@@ -220,8 +220,6 @@ HighlightRegistry* HighlightRegistry::setForBinding(
     AtomicString highlight_name,
     Member<Highlight> highlight,
     ExceptionState& exception_state) {
-  UseCounter::Count(ExecutionContext::From(script_state),
-                    WebFeature::kHighlightAPIRegisterHighlight);
   SetForTesting(highlight_name, highlight);
   return this;
 }

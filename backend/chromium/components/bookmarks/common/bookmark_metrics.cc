@@ -9,7 +9,6 @@
 
 #include "base/logging.h"
 #include "components/bookmarks/common/url_load_stats.h"
-#include "components/bookmarks/common/user_folder_load_stats.h"
 
 namespace bookmarks::metrics {
 

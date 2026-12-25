@@ -365,9 +365,6 @@ static bool MonochromeMediaFeatureEval(const MediaQueryExpValue& value,
 static bool DisplayModeMediaFeatureEval(const MediaQueryExpValue& value,
                                         MediaQueryOperator,
                                         const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kDisplayModeMediaQuery);
-
   // isValid() is false if there is no parameter. Without parameter we should
   // return true to indicate that displayModeMediaFeature is enabled in the
   // browser.
@@ -505,9 +502,6 @@ static bool DeviceAspectRatioMediaFeatureEval(const MediaQueryExpValue& value,
 static bool DynamicRangeMediaFeatureEval(const MediaQueryExpValue& value,
                                          MediaQueryOperator op,
                                          const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kDynamicRangeMediaQuery);
-
   if (!value.IsId()) {
     return false;
   }
@@ -579,9 +573,6 @@ static bool EvalResolution(const MediaQueryExpValue& value,
 static bool DevicePixelRatioMediaFeatureEval(const MediaQueryExpValue& value,
                                              MediaQueryOperator op,
                                              const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kPrefixedDevicePixelRatioMediaFeature);
-
   return (!value.IsValid() || value.IsNumber()) &&
          EvalResolution(value, op, media_values);
 }
@@ -777,9 +768,6 @@ static bool MinDevicePixelRatioMediaFeatureEval(
     const MediaQueryExpValue& value,
     MediaQueryOperator,
     const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kPrefixedMinDevicePixelRatioMediaFeature);
-
   return DevicePixelRatioMediaFeatureEval(value, MediaQueryOperator::kGe,
                                           media_values);
 }
@@ -788,9 +776,6 @@ static bool MaxDevicePixelRatioMediaFeatureEval(
     const MediaQueryExpValue& value,
     MediaQueryOperator,
     const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kPrefixedMaxDevicePixelRatioMediaFeature);
-
   return DevicePixelRatioMediaFeatureEval(value, MediaQueryOperator::kLe,
                                           media_values);
 }
@@ -892,9 +877,6 @@ static bool MaxResolutionMediaFeatureEval(const MediaQueryExpValue& value,
 static bool Transform3dMediaFeatureEval(const MediaQueryExpValue& value,
                                         MediaQueryOperator op,
                                         const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kPrefixedTransform3dMediaFeature);
-
   bool return_value_if_no_parameter;
   int have3d_rendering;
 
@@ -987,9 +969,6 @@ static bool PrefersReducedMotionMediaFeatureEval(
     const MediaQueryExpValue& value,
     MediaQueryOperator,
     const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kPrefersReducedMotionMediaFeature);
-
   // If the value is not valid, this was passed without an argument. In that
   // case, it implicitly resolves to 'reduce'.
   if (!value.IsValid()) {
@@ -1008,9 +987,6 @@ static bool PrefersReducedTransparencyMediaFeatureEval(
     const MediaQueryExpValue& value,
     MediaQueryOperator,
     const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kPrefersReducedTransparencyMediaFeature);
-
   if (!value.IsValid()) {
     return media_values.PrefersReducedTransparency();
   }
@@ -1119,9 +1095,6 @@ static bool PrefersColorSchemeMediaFeatureEval(
     const MediaQueryExpValue& value,
     MediaQueryOperator,
     const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kPrefersColorSchemeMediaFeature);
-
   auto preferred_scheme = media_values.GetPreferredColorScheme();
 
   if (!value.IsValid()) {
@@ -1141,9 +1114,6 @@ static bool PrefersColorSchemeMediaFeatureEval(
 static bool PrefersContrastMediaFeatureEval(const MediaQueryExpValue& value,
                                             MediaQueryOperator,
                                             const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kPrefersContrastMediaFeature);
-
   auto preferred_contrast = media_values.GetPreferredContrast();
 
   if (!value.IsValid()) {
@@ -1172,9 +1142,6 @@ static bool PrefersContrastMediaFeatureEval(const MediaQueryExpValue& value,
 static bool ForcedColorsMediaFeatureEval(const MediaQueryExpValue& value,
                                          MediaQueryOperator,
                                          const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kForcedColorsMediaFeature);
-
   ForcedColors forced_colors = media_values.GetForcedColors();
 
   if (!value.IsValid()) {
@@ -1196,9 +1163,6 @@ static bool HorizontalViewportSegmentsMediaFeatureEval(
     const MediaQueryExpValue& value,
     MediaQueryOperator op,
     const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kViewportSegmentsMediaFeature);
-  UseCounter::Count(media_values.GetDocument(), WebFeature::kFoldableAPIs);
   int horizontal_viewport_segments =
       media_values.GetHorizontalViewportSegments();
 
@@ -1215,9 +1179,6 @@ static bool VerticalViewportSegmentsMediaFeatureEval(
     const MediaQueryExpValue& value,
     MediaQueryOperator op,
     const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kViewportSegmentsMediaFeature);
-  UseCounter::Count(media_values.GetDocument(), WebFeature::kFoldableAPIs);
   int vertical_viewport_segments = media_values.GetVerticalViewportSegments();
 
   if (!value.IsValid()) {
@@ -1232,9 +1193,6 @@ static bool VerticalViewportSegmentsMediaFeatureEval(
 static bool OverflowInlineMediaFeatureEval(const MediaQueryExpValue& value,
                                            MediaQueryOperator,
                                            const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kOverflowMediaQuery);
-
   bool can_scroll = !EqualIgnoringAsciiCase(media_values.MediaType(),
                                             media_type_names::kPrint);
   // No value = boolean context:
@@ -1256,9 +1214,6 @@ static bool OverflowInlineMediaFeatureEval(const MediaQueryExpValue& value,
 static bool OverflowBlockMediaFeatureEval(const MediaQueryExpValue& value,
                                           MediaQueryOperator,
                                           const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kOverflowMediaQuery);
-
   bool can_scroll = !EqualIgnoringAsciiCase(media_values.MediaType(),
                                             media_type_names::kPrint);
   // No value = boolean context:
@@ -1282,9 +1237,6 @@ static bool OverflowBlockMediaFeatureEval(const MediaQueryExpValue& value,
 static bool DevicePostureMediaFeatureEval(const MediaQueryExpValue& value,
                                           MediaQueryOperator,
                                           const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kDevicePostureMediaFeature);
-  UseCounter::Count(media_values.GetDocument(), WebFeature::kFoldableAPIs);
   // isValid() is false if there is no parameter. Without parameter we should
   // return true to indicate that device posture is enabled in the
   // browser.
@@ -1309,8 +1261,6 @@ static bool DevicePostureMediaFeatureEval(const MediaQueryExpValue& value,
 static bool UpdateMediaFeatureEval(const MediaQueryExpValue& value,
                                    MediaQueryOperator,
                                    const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(), WebFeature::kUpdateMediaQuery);
-
   bool can_update = !EqualIgnoringAsciiCase(media_values.MediaType(),
                                             media_type_names::kPrint);
   // No value = boolean context:
@@ -1473,9 +1423,6 @@ static bool ScrolledMediaFeatureEval(const MediaQueryExpValue& value,
 static bool ScriptingMediaFeatureEval(const MediaQueryExpValue& value,
                                       MediaQueryOperator,
                                       const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kScriptingMediaFeature);
-
   if (!value.IsValid()) {
     return media_values.GetScripting() == Scripting::kEnabled;
   }

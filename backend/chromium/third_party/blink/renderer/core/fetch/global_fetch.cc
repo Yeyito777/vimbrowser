@@ -20,20 +20,6 @@
 namespace blink {
 
 namespace {
-
-void MeasureFetchProperties(ExecutionContext* execution_context,
-                            FetchRequestData* data) {
-  // 'redirect' measurement
-  if (data->Redirect() == network::mojom::RedirectMode::kError)
-    UseCounter::Count(execution_context, WebFeature::kFetchRedirectError);
-  else if (data->Redirect() == network::mojom::RedirectMode::kManual)
-    UseCounter::Count(execution_context, WebFeature::kFetchRedirectManual);
-
-  // 'cache' measurement: https://crbug.com/959789
-  if (data->CacheMode() == mojom::FetchCacheMode::kBypassCache)
-    UseCounter::Count(execution_context, WebFeature::kFetchCacheReload);
-}
-
 }  // namespace
 
 const char GlobalFetch::ScopedFetcher::kSupplementName[] = "ScopedFetcher";
@@ -83,7 +69,6 @@ ScriptPromise<Response> GlobalFetch::ScopedFetcher::Fetch(
   probe::WillSendXMLHttpOrFetchNetworkRequest(execution_context, r->url());
   FetchRequestData* request_data =
       r->PassRequestData(script_state, exception_state);
-  MeasureFetchProperties(execution_context, request_data);
 
   // Even if this was checked at the beginning of the function, it might
   // have been set to nullptr during Request::Create.
@@ -133,7 +118,6 @@ FetchLaterResult* GlobalFetch::ScopedFetcher::FetchLater(
   probe::WillSendXMLHttpOrFetchNetworkRequest(ec, r->url());
   FetchRequestData* request_data =
       r->PassRequestData(script_state, exception_state);
-  MeasureFetchProperties(ec, request_data);
   // 5. If init is given and init ["activateAfter"] exists, then set
   // `activate_after` to init ["activateAfter"].
   std::optional<DOMHighResTimeStamp> activate_after =
@@ -168,7 +152,6 @@ ScriptPromise<Response> GlobalFetch::fetch(ScriptState* script_state,
                                            const V8RequestInfo* input,
                                            const RequestInit* init,
                                            ExceptionState& exception_state) {
-  UseCounter::Count(window.GetExecutionContext(), WebFeature::kFetch);
   if (!window.GetFrame()) {
     exception_state.ThrowTypeError("The global scope is shutting down.");
     return EmptyPromise();
@@ -182,7 +165,6 @@ ScriptPromise<Response> GlobalFetch::fetch(ScriptState* script_state,
                                            const V8RequestInfo* input,
                                            const RequestInit* init,
                                            ExceptionState& exception_state) {
-  UseCounter::Count(worker.GetExecutionContext(), WebFeature::kFetch);
   return ScopedFetcher::From(worker)->Fetch(script_state, input, init,
                                             exception_state);
 }
@@ -192,7 +174,6 @@ FetchLaterResult* GlobalFetch::fetchLater(ScriptState* script_state,
                                           const V8RequestInfo* input,
                                           const DeferredRequestInit* init,
                                           ExceptionState& exception_state) {
-  UseCounter::Count(window.GetExecutionContext(), WebFeature::kFetchLater);
   if (!window.GetFrame()) {
     exception_state.ThrowTypeError("The global scope is shutting down.");
     return nullptr;

@@ -222,9 +222,6 @@ void ResolveContext::RecordRtt(size_t server_index,
 
   ServerStats* stats = GetServerStats(server_index, is_doh_server);
 
-  base::TimeDelta base_fallback_period =
-      NextFallbackPeriodHelper(stats, 0 /* num_backoffs */);
-
   // RTT values shouldn't be less than 0, but it shouldn't cause a crash if
   // they are anyway, so clip to 0. See https://crbug.com/753568.
   if (rtt.is_negative())

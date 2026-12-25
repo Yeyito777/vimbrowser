@@ -124,10 +124,6 @@ void HTMLEmbedElement::ParseAttribute(
         image_loader_ = MakeGarbageCollected<HTMLImageLoader>(this);
       image_loader_->UpdateFromElement(ImageLoader::kUpdateIgnorePreviousError);
     } else {
-      if (!FastHasAttribute(html_names::kTypeAttr)) {
-        UseCounter::Count(GetDocument(),
-                          WebFeature::kEmbedElementWithoutTypeSrcChanged);
-      }
       SetNeedsPluginUpdate(true);
       ReattachOnPluginChangeIfNeeded(/*require_layout=*/false);
     }

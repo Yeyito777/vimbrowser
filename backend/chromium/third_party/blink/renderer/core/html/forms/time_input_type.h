@@ -40,7 +40,6 @@ class TimeInputType final : public BaseTemporalInputType {
   explicit TimeInputType(HTMLInputElement&);
 
  private:
-  void CountUsage() override;
   Decimal DefaultValueForStepUp() const override;
   StepRange CreateStepRange(AnyStepHandling) const override;
   bool ParseToDateComponentsInternal(const String&,

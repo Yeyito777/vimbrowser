@@ -56,7 +56,6 @@ constexpr size_t kLCSTableSizeLimit = 16;
 
 HTMLSlotElement::HTMLSlotElement(Document& document)
     : HTMLElement(html_names::kSlotTag, document) {
-  UseCounter::Count(document, WebFeature::kHTMLSlotElement);
 }
 
 // static
@@ -146,7 +145,6 @@ const HeapVector<Member<Element>> HTMLSlotElement::AssignedElementsForBinding(
 
 void HTMLSlotElement::assign(HeapVector<Member<V8UnionElementOrText>>& js_nodes,
                              ExceptionState&) {
-  UseCounter::Count(GetDocument(), WebFeature::kSlotAssignNode);
   if (js_nodes.empty() && manually_assigned_nodes_.empty())
     return;
 

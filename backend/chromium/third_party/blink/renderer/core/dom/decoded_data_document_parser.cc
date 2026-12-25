@@ -66,9 +66,6 @@ void DecodedDataDocumentParser::AppendBytes(base::span<const uint8_t> bytes) {
 
   String auto_detected_charset;
   String decoded = decoder_->Decode(bytes, &auto_detected_charset);
-  if (!auto_detected_charset.empty()) {
-    GetDocument()->CountUse(WebFeature::kCharsetAutoDetection);
-  }
   UpdateDocument(decoded);
 }
 

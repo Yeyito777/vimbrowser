@@ -104,14 +104,6 @@ ScriptPromise<WakeLockSentinel> WakeLock::request(
                                         "The requesting page is not visible");
       return EmptyPromise();
     }
-
-    // Measure calls without sticky activation as proposed in
-    // https://github.com/w3c/screen-wake-lock/pull/351.
-    if (!window->GetFrame()->HasStickyUserActivation()) {
-      UseCounter::Count(
-          context,
-          WebFeature::kWakeLockAcquireScreenLockWithoutStickyActivation);
-    }
   }
 
   // 7. Let promise be a new promise.
@@ -119,8 +111,6 @@ ScriptPromise<WakeLockSentinel> WakeLock::request(
       MakeGarbageCollected<ScriptPromiseResolver<WakeLockSentinel>>(
           script_state, exception_state.GetContext());
   auto promise = resolver->Promise();
-
-  UseCounter::Count(context, WebFeature::kWakeLockAcquireScreenLock);
 
   // 8. Run the following steps in parallel:
   DoRequest(resolver);

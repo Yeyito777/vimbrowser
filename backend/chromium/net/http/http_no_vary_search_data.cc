@@ -156,13 +156,11 @@ HttpNoVarySearchData::ParseNoVarySearchDictionary(
   static constexpr std::string_view kKeyOrder = "key-order";
   static constexpr std::string_view kParams = "params";
   static constexpr std::string_view kExcept = "except";
-  constexpr std::string_view kValidKeys[] = {kKeyOrder, kParams, kExcept};
 
   base::flat_set<std::string> affected_params;
   bool vary_on_key_order = true;
   bool vary_by_default = true;
 
-  // If the dictionary contains unknown keys, maybe fail parsing.
   // Populate `vary_on_key_order` based on the `key-order` key.
   if (auto keyorder_it = dict.find(kKeyOrder); keyorder_it != dict.end()) {
     const auto& key_order = keyorder_it->second;

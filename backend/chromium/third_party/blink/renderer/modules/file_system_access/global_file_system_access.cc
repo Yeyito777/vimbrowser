@@ -335,8 +335,6 @@ GlobalFileSystemAccess::showOpenFilePicker(ScriptState* script_state,
                                            LocalDOMWindow& window,
                                            const OpenFilePickerOptions* options,
                                            ExceptionState& exception_state) {
-  UseCounter::Count(window, WebFeature::kFileSystemPickerMethod);
-
   Vector<mojom::blink::ChooseFileSystemEntryAcceptsOptionPtr> accepts;
   if (options->hasTypes())
     accepts = ConvertAccepts(options->types(), exception_state);
@@ -390,8 +388,6 @@ ScriptPromise<FileSystemFileHandle> GlobalFileSystemAccess::showSaveFilePicker(
     LocalDOMWindow& window,
     const SaveFilePickerOptions* options,
     ExceptionState& exception_state) {
-  UseCounter::Count(window, WebFeature::kFileSystemPickerMethod);
-
   Vector<mojom::blink::ChooseFileSystemEntryAcceptsOptionPtr> accepts;
   if (options->hasTypes())
     accepts = ConvertAccepts(options->types(), exception_state);
@@ -447,8 +443,6 @@ GlobalFileSystemAccess::showDirectoryPicker(
     LocalDOMWindow& window,
     const DirectoryPickerOptions* options,
     ExceptionState& exception_state) {
-  UseCounter::Count(window, WebFeature::kFileSystemPickerMethod);
-
   String starting_directory_id = kDefaultStartingDirectoryId;
   if (options->hasId()) {
     starting_directory_id = VerifyIsValidId(options->id(), exception_state);

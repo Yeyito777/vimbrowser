@@ -122,13 +122,6 @@ void BaseCheckableInputType::SetValue(const String& sanitized_value,
                             AtomicString(sanitized_value));
 }
 
-void BaseCheckableInputType::ReadingChecked() const {
-  if (is_in_click_handler_) {
-    UseCounter::Count(GetElement().GetDocument(),
-                      WebFeature::kReadingCheckedInClickHandler);
-  }
-}
-
 bool BaseCheckableInputType::IsCheckable() {
   return true;
 }

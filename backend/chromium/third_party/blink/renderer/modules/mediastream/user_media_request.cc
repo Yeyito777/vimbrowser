@@ -63,192 +63,6 @@ using mojom::blink::MediaStreamType;
 using Result = mojom::blink::MediaStreamRequestResult;
 
 namespace {
-template <typename NumericConstraint>
-bool SetUsesNumericConstraint(
-    const MediaTrackConstraintSetPlatform& set,
-    NumericConstraint MediaTrackConstraintSetPlatform::*field) {
-  return (set.*field).HasExact() || (set.*field).HasIdeal() ||
-         (set.*field).HasMin() || (set.*field).HasMax();
-}
-
-template <typename DiscreteConstraint>
-bool SetUsesDiscreteConstraint(
-    const MediaTrackConstraintSetPlatform& set,
-    DiscreteConstraint MediaTrackConstraintSetPlatform::*field) {
-  return (set.*field).HasExact() || (set.*field).HasIdeal();
-}
-
-template <typename NumericConstraint>
-bool RequestUsesNumericConstraint(
-    const MediaConstraints& constraints,
-    NumericConstraint MediaTrackConstraintSetPlatform::*field) {
-  if (SetUsesNumericConstraint(constraints.Basic(), field))
-    return true;
-  for (const auto& advanced_set : constraints.Advanced()) {
-    if (SetUsesNumericConstraint(advanced_set, field))
-      return true;
-  }
-  return false;
-}
-
-template <typename DiscreteConstraint>
-bool RequestUsesDiscreteConstraint(
-    const MediaConstraints& constraints,
-    DiscreteConstraint MediaTrackConstraintSetPlatform::*field) {
-  static_assert(
-      std::is_same<
-          decltype(field),
-          StringConstraint MediaTrackConstraintSetPlatform::*>::value ||
-          std::is_same<
-              decltype(field),
-              BooleanConstraint MediaTrackConstraintSetPlatform::*>::value ||
-          std::is_same<decltype(field),
-                       BooleanOrStringConstraint
-                           MediaTrackConstraintSetPlatform::*>::value,
-      "Must use StringConstraint, BooleanConstraint or "
-      "BooleanOrStringConstraint");
-  if (SetUsesDiscreteConstraint(constraints.Basic(), field))
-    return true;
-  for (const auto& advanced_set : constraints.Advanced()) {
-    if (SetUsesDiscreteConstraint(advanced_set, field))
-      return true;
-  }
-  return false;
-}
-
-class FeatureCounter {
- public:
-  explicit FeatureCounter(ExecutionContext* context)
-      : context_(context), is_unconstrained_(true) {}
-
-  FeatureCounter(const FeatureCounter&) = delete;
-  FeatureCounter& operator=(const FeatureCounter&) = delete;
-
-  void Count(WebFeature feature) {
-    UseCounter::Count(context_, feature);
-    is_unconstrained_ = false;
-  }
-
-  void CountDeprecation(WebFeature feature) {
-    UseCounter::CountDeprecation(context_, feature);
-    is_unconstrained_ = false;
-  }
-
-  bool IsUnconstrained() { return is_unconstrained_; }
-
- private:
-  Persistent<ExecutionContext> context_;
-  bool is_unconstrained_;
-};
-
-void CountAudioConstraintUses(ExecutionContext* context,
-                              const MediaConstraints& constraints) {
-  FeatureCounter counter(context);
-  if (RequestUsesNumericConstraint(
-          constraints, &MediaTrackConstraintSetPlatform::sample_rate)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsSampleRate);
-  }
-  if (RequestUsesNumericConstraint(
-          constraints, &MediaTrackConstraintSetPlatform::sample_size)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsSampleSize);
-  }
-  if (RequestUsesDiscreteConstraint(
-          constraints, &MediaTrackConstraintSetPlatform::echo_cancellation)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsEchoCancellation);
-  }
-  if (RequestUsesDiscreteConstraint(
-          constraints, &MediaTrackConstraintSetPlatform::auto_gain_control)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsAutoGainControl);
-  }
-  if (RequestUsesDiscreteConstraint(
-          constraints, &MediaTrackConstraintSetPlatform::noise_suppression)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsNoiseSuppression);
-  }
-  if (RequestUsesNumericConstraint(constraints,
-                                   &MediaTrackConstraintSetPlatform::latency)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsLatency);
-  }
-  if (RequestUsesNumericConstraint(
-          constraints, &MediaTrackConstraintSetPlatform::channel_count)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsChannelCount);
-  }
-  if (RequestUsesDiscreteConstraint(
-          constraints, &MediaTrackConstraintSetPlatform::device_id)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsDeviceIdAudio);
-  }
-  if (RequestUsesDiscreteConstraint(
-          constraints, &MediaTrackConstraintSetPlatform::disable_local_echo)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsDisableLocalEcho);
-  }
-  if (RequestUsesDiscreteConstraint(
-          constraints, &MediaTrackConstraintSetPlatform::group_id)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsGroupIdAudio);
-  }
-  if (RequestUsesDiscreteConstraint(
-          constraints, &MediaTrackConstraintSetPlatform::media_stream_source)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsMediaStreamSourceAudio);
-  }
-  if (RequestUsesDiscreteConstraint(
-          constraints,
-          &MediaTrackConstraintSetPlatform::render_to_associated_sink)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsRenderToAssociatedSink);
-  }
-
-  UseCounter::Count(context, WebFeature::kMediaStreamConstraintsAudio);
-  if (counter.IsUnconstrained()) {
-    UseCounter::Count(context,
-                      WebFeature::kMediaStreamConstraintsAudioUnconstrained);
-  }
-}
-
-void CountVideoConstraintUses(ExecutionContext* context,
-                              const MediaConstraints& constraints) {
-  FeatureCounter counter(context);
-  if (RequestUsesNumericConstraint(constraints,
-                                   &MediaTrackConstraintSetPlatform::width)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsWidth);
-  }
-  if (RequestUsesNumericConstraint(constraints,
-                                   &MediaTrackConstraintSetPlatform::height)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsHeight);
-  }
-  if (RequestUsesNumericConstraint(
-          constraints, &MediaTrackConstraintSetPlatform::aspect_ratio)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsAspectRatio);
-  }
-  if (RequestUsesNumericConstraint(
-          constraints, &MediaTrackConstraintSetPlatform::frame_rate)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsFrameRate);
-  }
-  if (RequestUsesDiscreteConstraint(
-          constraints, &MediaTrackConstraintSetPlatform::facing_mode)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsFacingMode);
-  }
-  if (RequestUsesDiscreteConstraint(
-          constraints, &MediaTrackConstraintSetPlatform::device_id)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsDeviceIdVideo);
-  }
-  if (RequestUsesDiscreteConstraint(
-          constraints, &MediaTrackConstraintSetPlatform::group_id)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsGroupIdVideo);
-  }
-  if (RequestUsesDiscreteConstraint(
-          constraints, &MediaTrackConstraintSetPlatform::media_stream_source)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsMediaStreamSourceVideo);
-  }
-  if (RequestUsesDiscreteConstraint(
-          constraints,
-          &MediaTrackConstraintSetPlatform::goog_noise_reduction)) {
-    counter.Count(WebFeature::kMediaStreamConstraintsGoogNoiseReduction);
-  }
-
-  UseCounter::Count(context, WebFeature::kMediaStreamConstraintsVideo);
-  if (counter.IsUnconstrained()) {
-    UseCounter::Count(context,
-                      WebFeature::kMediaStreamConstraintsVideoUnconstrained);
-  }
-}
-
 MediaConstraints ParseOptions(
     ExecutionContext* execution_context,
     const V8UnionBooleanOrMediaTrackConstraints* options,
@@ -382,11 +196,6 @@ UserMediaRequest* UserMediaRequest::Create(
       restrict_own_audio = audio.Basic().restrict_own_audio.Ideal();
     }
   }
-
-  if (!audio.IsNull())
-    CountAudioConstraintUses(context, audio);
-  if (!video.IsNull())
-    CountVideoConstraintUses(context, video);
 
   UserMediaRequest* const result = MakeGarbageCollected<UserMediaRequest>(
       context, client, media_type, audio, video, options->preferCurrentTab(),
@@ -633,25 +442,17 @@ bool UserMediaRequest::IsSecureContextUse(String& error_message) {
   LocalDOMWindow* window = GetWindow();
 
   if (window->IsSecureContext(error_message)) {
-    UseCounter::Count(window, WebFeature::kGetUserMediaSecureOrigin);
-
     // Permissions policy deprecation messages.
     if (Audio()) {
-      if (!window->IsFeatureEnabled(
+      window->IsFeatureEnabled(
               network::mojom::PermissionsPolicyFeature::kMicrophone,
-              ReportOptions::kReportOnFailure)) {
-        UseCounter::Count(
-            window, WebFeature::kMicrophoneDisabledByFeaturePolicyEstimate);
-      }
+              ReportOptions::kReportOnFailure);
     }
     if (Video() &&
         VideoMediaStreamType() != MediaStreamType::DISPLAY_VIDEO_CAPTURE_SET) {
-      if (!window->IsFeatureEnabled(
+      window->IsFeatureEnabled(
               network::mojom::PermissionsPolicyFeature::kCamera,
-              ReportOptions::kReportOnFailure)) {
-        UseCounter::Count(window,
-                          WebFeature::kCameraDisabledByFeaturePolicyEstimate);
-      }
+              ReportOptions::kReportOnFailure);
     }
 
     return true;

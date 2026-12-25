@@ -362,11 +362,6 @@ void GPU::RequestAdapterImpl(
   wgpu::RequestAdapterOptions dawn_options =
       AsDawnType(options, execution_context);
 
-  if (dawn_options.featureLevel == wgpu::FeatureLevel::Compatibility) {
-    UseCounter::Count(execution_context,
-                      WebFeature::kWebGPUFeatureLevelCompatibility);
-  }
-
   auto* callback = MakeWGPUOnceCallback(resolver->WrapCallbackInScriptScope(
       BindOnce(&GPU::OnRequestAdapterCallback, WrapPersistent(this),
                WrapPersistent(script_state))));
@@ -375,8 +370,6 @@ void GPU::RequestAdapterImpl(
       callback->UnboundCallback(), callback->AsUserdata());
   dawn_control_client_->EnsureFlush(
       *execution_context->GetAgent()->event_loop());
-
-  UseCounter::Count(execution_context, WebFeature::kWebGPURequestAdapter);
 }
 
 ScriptPromise<IDLNullable<GPUAdapter>> GPU::requestAdapter(

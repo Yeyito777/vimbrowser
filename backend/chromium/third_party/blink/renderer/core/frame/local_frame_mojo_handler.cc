@@ -1038,17 +1038,6 @@ void LocalFrameMojoHandler::SaveImageAt(const gfx::Point& window_point) {
   frame_->SaveImageAt(window_point);
 }
 
-void LocalFrameMojoHandler::ReportBlinkFeatureUsage(
-    const Vector<mojom::blink::WebFeature>& features) {
-  DCHECK(!features.empty());
-
-  // Assimilate all features used/performed by the browser into UseCounter.
-  auto* document = GetDocument();
-  DCHECK(document);
-  for (const auto& feature : features)
-    document->CountUse(feature);
-}
-
 void LocalFrameMojoHandler::RenderFallbackContent() {
   frame_->RenderFallbackContent();
 }

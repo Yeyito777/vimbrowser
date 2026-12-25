@@ -462,10 +462,6 @@ PendingScript* ScriptLoader::PrepareScript(
     IntegrityMetadataSet metadata;
     SubresourceIntegrity::ParseIntegrityAttribute(
         element_->IntegrityAttributeValue(), metadata, context_window);
-    if (!metadata.empty()) {
-      UseCounter::Count(*context_window,
-                        WebFeature::kSRIIntegrityAttributeOnInlineScript);
-    }
   }
 
   // <spec step="18">If el does not have a src content attribute, and the Should
@@ -538,12 +534,6 @@ PendingScript* ScriptLoader::PrepareScript(
   // ...</spec>
   ParserDisposition parser_state =
       IsParserInserted() ? kParserInserted : kNotParserInserted;
-
-  if (GetScriptType() == ScriptLoader::ScriptTypeAtPrepare::kModule) {
-    UseCounter::Count(*context_window, WebFeature::kPrepareModuleScript);
-  } else if (GetScriptType() == ScriptTypeAtPrepare::kSpeculationRules) {
-    UseCounter::Count(*context_window, WebFeature::kSpeculationRules);
-  }
 
   DCHECK(!prepared_pending_script_);
 
@@ -747,8 +737,6 @@ PendingScript* ScriptLoader::PrepareScript(
 
       // <spec step="32.2.C">"importmap"</spec>
       case ScriptTypeAtPrepare::kImportMap: {
-        UseCounter::Count(*context_window, WebFeature::kImportMap);
-
         // <spec step="32.2.C.3">Let result be the result of creating an import
         // map parse result given source text and base URL.</spec>
         PendingImportMap* pending_import_map =
@@ -1030,32 +1018,6 @@ void ScriptLoader::FetchModuleScriptTree(
 PendingScript* ScriptLoader::TakePendingScript(
     ScriptSchedulingType scheduling_type) {
   CHECK(prepared_pending_script_);
-
-  // Record usage histograms per page.
-  switch (scheduling_type) {
-    case ScriptSchedulingType::kDefer:
-      UseCounter::Count(element_->GetDocument(),
-                        WebFeature::kScriptSchedulingType_Defer);
-      break;
-    case ScriptSchedulingType::kParserBlocking:
-      UseCounter::Count(element_->GetDocument(),
-                        WebFeature::kScriptSchedulingType_ParserBlocking);
-      break;
-    case ScriptSchedulingType::kParserBlockingInline:
-      UseCounter::Count(element_->GetDocument(),
-                        WebFeature::kScriptSchedulingType_ParserBlockingInline);
-      break;
-    case ScriptSchedulingType::kInOrder:
-      UseCounter::Count(element_->GetDocument(),
-                        WebFeature::kScriptSchedulingType_InOrder);
-      break;
-    case ScriptSchedulingType::kAsync:
-      UseCounter::Count(element_->GetDocument(),
-                        WebFeature::kScriptSchedulingType_Async);
-      break;
-    default:
-      break;
-  }
 
   PendingScript* pending_script = prepared_pending_script_;
   prepared_pending_script_ = nullptr;

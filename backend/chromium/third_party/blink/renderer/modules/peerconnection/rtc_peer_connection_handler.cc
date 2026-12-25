@@ -50,7 +50,6 @@
 #include "third_party/blink/renderer/platform/json/json_values.h"
 #include "third_party/blink/renderer/platform/mediastream/media_stream_component.h"
 #include "third_party/blink/renderer/platform/mediastream/media_stream_track_platform.h"
-#include "third_party/blink/renderer/platform/mediastream/webrtc_uma_histograms.h"
 #include "third_party/blink/renderer/platform/peerconnection/rtc_answer_options_platform.h"
 #include "third_party/blink/renderer/platform/peerconnection/rtc_event_log_output_sink.h"
 #include "third_party/blink/renderer/platform/peerconnection/rtc_event_log_output_sink_proxy.h"
@@ -1517,13 +1516,6 @@ RTCPeerConnectionHandler::AddTrack(
     peer_connection_tracker_->TrackAddTransceiver(
         this, PeerConnectionTracker::TransceiverUpdatedReason::kAddTrack,
         *platform_transceiver.get(), transceiver_index);
-  }
-  for (const auto& stream_id : rtp_senders_.back()->state().stream_ids()) {
-    if (GetLocalStreamUsageCount(rtp_senders_, stream_id) == 1u) {
-      // This is the first occurrence of this stream.
-      blink::PerSessionWebRTCAPIMetrics::GetInstance()
-          ->IncrementStreamCounter();
-    }
   }
   return platform_transceiver;
 }

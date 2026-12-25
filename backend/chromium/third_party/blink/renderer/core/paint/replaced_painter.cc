@@ -162,7 +162,6 @@ void ReplacedPainter::Paint(const PaintInfo& paint_info) {
                                                         layout_replaced_);
     layout_replaced_.PaintReplaced(content_paint_state.GetPaintInfo(),
                                    content_paint_state.PaintOffset());
-    MeasureOverflowMetrics();
   }
 
   if (layout_replaced_.StyleRef().Visibility() == EVisibility::kVisible &&
@@ -249,37 +248,6 @@ bool ReplacedPainter::ShouldPaint(const ScopedPaintState& paint_state) const {
     return false;
 
   return true;
-}
-
-void ReplacedPainter::MeasureOverflowMetrics() const {
-  if (!layout_replaced_.BelongsToElementChangingOverflowBehaviour() ||
-      layout_replaced_.ClipsToContentBox() ||
-      !layout_replaced_.HasVisualOverflow()) {
-    return;
-  }
-
-  auto overflow_size = layout_replaced_.VisualOverflowRect().size;
-  auto overflow_area = overflow_size.width * overflow_size.height;
-
-  auto content_size = layout_replaced_.StitchedSize();
-  auto content_area = content_size.width * content_size.height;
-
-  DCHECK_GE(overflow_area, content_area);
-  if (overflow_area == content_area)
-    return;
-
-  const float device_pixel_ratio =
-      layout_replaced_.GetDocument().DevicePixelRatio();
-  const int overflow_outside_content_rect =
-      (overflow_area - content_area).ToInt() / pow(device_pixel_ratio, 2);
-
-  UseCounter::Count(layout_replaced_.GetDocument(),
-                    WebFeature::kReplacedElementPaintedWithOverflow);
-  constexpr int kMaxContentBreakageHeuristic = 5000;
-  if (overflow_outside_content_rect > kMaxContentBreakageHeuristic) {
-    UseCounter::Count(layout_replaced_.GetDocument(),
-                      WebFeature::kReplacedElementPaintedWithLargeOverflow);
-  }
 }
 
 void ReplacedPainter::PaintBoxDecorationBackground(

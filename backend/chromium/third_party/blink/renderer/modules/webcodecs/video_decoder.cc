@@ -570,8 +570,6 @@ VideoDecoder::VideoDecoder(ScriptState* script_state,
                            const VideoDecoderInit* init,
                            ExceptionState& exception_state)
     : DecoderTemplate<VideoDecoderTraits>(script_state, init, exception_state) {
-  UseCounter::Count(ExecutionContext::From(script_state),
-                    WebFeature::kWebCodecs);
 }
 
 VideoDecoder::~VideoDecoder() = default;

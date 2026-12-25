@@ -168,16 +168,6 @@ KeyframeEffectModelBase::DynamicProperties(const Element* element) const {
   return IterableDynamicProperties(this, element);
 }
 
-bool KeyframeEffectModelBase::HasStaticProperty() const {
-  EnsureKeyframeGroups();
-  for (const auto& entry : *keyframe_groups_) {
-    if (entry.value->IsCurrentlyStatic()) {
-      return true;
-    }
-  }
-  return false;
-}
-
 template <class K>
 void KeyframeEffectModelBase::SetFrames(HeapVector<K>& keyframes) {
   // TODO(samli): Should also notify/invalidate the animation
@@ -290,10 +280,6 @@ bool KeyframeEffectModelBase::SnapshotAllCompositorKeyframesIfNecessary(
       element, base_style, parent_style, should_snapshot_property,
       should_snapshot_keyframe);
 
-  if (updated && has_neutral_compositable_keyframe) {
-    UseCounter::Count(element.GetDocument(),
-                      WebFeature::kSyntheticKeyframesInCompositedCSSAnimation);
-  }
   return updated;
 }
 

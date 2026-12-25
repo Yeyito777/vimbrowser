@@ -4213,7 +4213,6 @@ class CSSMathExpressionNodeParser {
       return nullptr;
     }
     if (auto* anchor_query = ParseAnchorQuery(function_id, stream)) {
-      context_.Count(WebFeature::kCSSAnchorPositioning);
       return anchor_query;
     }
     if (CSSMathExpressionNode* progress =
@@ -4222,7 +4221,6 @@ class CSSMathExpressionNodeParser {
     }
     if (CSSMathExpressionNode* calc_size =
             ParseCalcSize(function_id, stream, state)) {
-      context_.Count(WebFeature::kCSSCalcSizeFunction);
       return calc_size;
     }
     if (CSSMathExpressionNode* sibling_function =
@@ -4358,9 +4356,6 @@ class CSSMathExpressionNodeParser {
         CSSMathExpressionNode* node =
             CSSMathExpressionOperation::CreateComparisonFunction(
                 std::move(nodes), op);
-        if (node) {
-          context_.Count(WebFeature::kCSSComparisonFunctions);
-        }
         return node;
       }
       case CSSValueID::kSin:
@@ -4373,9 +4368,6 @@ class CSSMathExpressionNodeParser {
         CSSMathExpressionNode* node =
             CSSMathExpressionOperation::CreateTrigonometricFunction(
                 std::move(nodes), function_id);
-        if (node) {
-          context_.Count(WebFeature::kCSSTrigFunctions);
-        }
         return node;
       }
       case CSSValueID::kPow:
@@ -4386,9 +4378,6 @@ class CSSMathExpressionNodeParser {
         CSSMathExpressionNode* node =
             CSSMathExpressionOperation::CreateExponentialFunction(
                 std::move(nodes), function_id);
-        if (node) {
-          context_.Count(WebFeature::kCSSExponentialFunctions);
-        }
         return node;
       }
       case CSSValueID::kRound:
@@ -4409,7 +4398,6 @@ class CSSMathExpressionNodeParser {
           op = CSSMathOperator::kRem;
         }
         DCHECK_EQ(nodes.size(), 2u);
-        context_.Count(WebFeature::kCSSRoundModRemFunctions);
         return CSSMathExpressionOperation::CreateSteppedValueFunction(
             std::move(nodes), op);
       }
@@ -4436,30 +4424,25 @@ class CSSMathExpressionNodeParser {
     whitespace_after_token = stream.Peek().GetType() == kWhitespaceToken;
     stream.ConsumeWhitespace();
     if (token.Id() == CSSValueID::kInfinity) {
-      context_.Count(WebFeature::kCSSCalcConstants);
       return CSSMathExpressionNumericLiteral::Create(
           std::numeric_limits<double>::infinity(),
           CSSPrimitiveValue::UnitType::kNumber);
     }
     if (token.Id() == CSSValueID::kNegativeInfinity) {
-      context_.Count(WebFeature::kCSSCalcConstants);
       return CSSMathExpressionNumericLiteral::Create(
           -std::numeric_limits<double>::infinity(),
           CSSPrimitiveValue::UnitType::kNumber);
     }
     if (token.Id() == CSSValueID::kNan) {
-      context_.Count(WebFeature::kCSSCalcConstants);
       return CSSMathExpressionNumericLiteral::Create(
           std::numeric_limits<double>::quiet_NaN(),
           CSSPrimitiveValue::UnitType::kNumber);
     }
     if (token.Id() == CSSValueID::kPi) {
-      context_.Count(WebFeature::kCSSCalcConstants);
       return CSSMathExpressionNumericLiteral::Create(
           M_PI, CSSPrimitiveValue::UnitType::kNumber);
     }
     if (token.Id() == CSSValueID::kE) {
-      context_.Count(WebFeature::kCSSCalcConstants);
       return CSSMathExpressionNumericLiteral::Create(
           M_E, CSSPrimitiveValue::UnitType::kNumber);
     }

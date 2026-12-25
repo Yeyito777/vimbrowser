@@ -47,9 +47,6 @@ namespace blink {
 namespace {
 
 void UseCountEffectTimingDelayZero(Document& document, const Timing& timing) {
-  if (timing.iteration_duration == AnimationTimeDelta()) {
-    UseCounter::Count(document, WebFeature::kGetEffectTimingDelayZero);
-  }
 }
 
 }  // namespace

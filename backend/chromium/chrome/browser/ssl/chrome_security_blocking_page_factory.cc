@@ -10,7 +10,6 @@
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/browser_process_platform_part.h"
-#include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/net/secure_dns_config.h"
 #include "chrome/browser/net/stub_resolver_config_reader.h"
 #include "chrome/browser/policy/profile_policy_connector.h"
@@ -21,23 +20,14 @@
 #include "chrome/browser/ssl/ssl_error_controller_client.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_features.h"
-#include "components/security_interstitials/content/content_metrics_helper.h"
 #include "components/security_interstitials/content/ssl_blocking_page.h"
 #include "components/security_interstitials/core/controller_client.h"
-#include "components/security_interstitials/core/metrics_helper.h"
 #include "content/public/browser/web_contents.h"
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 #include "base/enterprise_util.h"
 #endif
 
-
-#if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
-#include "chrome/browser/captive_portal/captive_portal_service_factory.h"
-#include "chrome/browser/net/system_network_context_manager.h"
-#include "net/base/net_errors.h"
-#include "net/dns/public/secure_dns_mode.h"
-#endif
 
 namespace {
 
@@ -63,28 +53,6 @@ void OpenLoginPage(content::WebContents* web_contents) {
   web_contents->OpenURL(params, /*navigation_handle_callback=*/{});
 }
 
-std::unique_ptr<ContentMetricsHelper> CreateMetricsHelperAndStartRecording(
-    content::WebContents* web_contents,
-    const GURL& request_url,
-    const std::string& metric_prefix,
-    bool overridable) {
-  security_interstitials::MetricsHelper::ReportDetails reporting_info;
-  reporting_info.metric_prefix = metric_prefix;
-  std::unique_ptr<ContentMetricsHelper> metrics_helper =
-      std::make_unique<ContentMetricsHelper>(
-          HistoryServiceFactory::GetForProfile(
-              Profile::FromBrowserContext(web_contents->GetBrowserContext()),
-              ServiceAccessType::EXPLICIT_ACCESS),
-          request_url, reporting_info);
-#if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
-  metrics_helper.get()->StartRecordingCaptivePortalMetrics(
-      CaptivePortalServiceFactory::GetForProfile(
-          Profile::FromBrowserContext(web_contents->GetBrowserContext())),
-      overridable);
-#endif
-  return metrics_helper;
-}
-
 }  // namespace
 
 std::unique_ptr<SSLBlockingPage>
@@ -97,14 +65,8 @@ ChromeSecurityBlockingPageFactory::CreateSSLPage(
     const base::Time& time_triggered,
     const GURL& support_url) {
   bool overridable = SSLBlockingPage::IsOverridable(options_mask);
-  std::unique_ptr<ContentMetricsHelper> metrics_helper(
-      CreateMetricsHelperAndStartRecording(
-          web_contents, request_url,
-          overridable ? "ssl_overridable" : "ssl_nonoverridable", overridable));
-
   auto controller_client = std::make_unique<SSLErrorControllerClient>(
-      web_contents, ssl_info, cert_error, request_url,
-      std::move(metrics_helper));
+      web_contents, ssl_info, cert_error, request_url);
 
   std::unique_ptr<SSLBlockingPage> page;
 
@@ -125,9 +87,7 @@ ChromeSecurityBlockingPageFactory::CreateCaptivePortalBlockingPage(
   auto page = std::make_unique<CaptivePortalBlockingPage>(
       web_contents, request_url, login_url, ssl_info,
       std::make_unique<SSLErrorControllerClient>(
-          web_contents, ssl_info, cert_error, request_url,
-          CreateMetricsHelperAndStartRecording(web_contents, request_url,
-                                               "captive_portal", false)),
+          web_contents, ssl_info, cert_error, request_url),
       base::BindRepeating(&OpenLoginPage));
 
   return page;
@@ -145,9 +105,7 @@ ChromeSecurityBlockingPageFactory::CreateBadClockBlockingPage(
       web_contents, cert_error, ssl_info, request_url, time_triggered,
       clock_state,
       std::make_unique<SSLErrorControllerClient>(
-          web_contents, ssl_info, cert_error, request_url,
-          CreateMetricsHelperAndStartRecording(web_contents, request_url,
-                                               "bad_clock", false)));
+          web_contents, ssl_info, cert_error, request_url));
 
   return page;
 }
@@ -165,9 +123,7 @@ ChromeSecurityBlockingPageFactory::CreateMITMSoftwareBlockingPage(
       web_contents, cert_error, request_url, ssl_info, mitm_software_name,
       IsEnterpriseManaged(profile),
       std::make_unique<SSLErrorControllerClient>(
-          web_contents, ssl_info, cert_error, request_url,
-          CreateMetricsHelperAndStartRecording(web_contents, request_url,
-                                               "mitm_software", false)));
+          web_contents, ssl_info, cert_error, request_url));
 
   return page;
 }
@@ -181,9 +137,7 @@ ChromeSecurityBlockingPageFactory::CreateBlockedInterceptionBlockingPage(
   auto page = std::make_unique<BlockedInterceptionBlockingPage>(
       web_contents, cert_error, request_url, ssl_info,
       std::make_unique<SSLErrorControllerClient>(
-          web_contents, ssl_info, cert_error, request_url,
-          CreateMetricsHelperAndStartRecording(web_contents, request_url,
-                                               "blocked_interception", false)));
+          web_contents, ssl_info, cert_error, request_url));
 
   return page;
 }

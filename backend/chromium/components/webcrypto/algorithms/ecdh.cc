@@ -117,9 +117,7 @@ class EcdhImplementation : public EcAlgorithm {
       return Status::OperationError();
 
     TruncateToBitLength(actual_length_bits, derived_bytes);
-    return actual_length_bits < field_size_bits
-               ? Status::SuccessDeriveBitsTruncation()
-               : Status::Success();
+    return Status::Success();
   }
 };
 

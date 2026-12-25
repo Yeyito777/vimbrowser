@@ -797,8 +797,6 @@ WebTransport* WebTransport::Create(ScriptState* script_state,
                                    ExceptionState& exception_state) {
   DVLOG(1) << "WebTransport::Create() url=" << url;
   DCHECK(options);
-  UseCounter::Count(ExecutionContext::From(script_state),
-                    WebFeature::kWebTransport);
   auto* transport =
       MakeGarbageCollected<WebTransport>(PassKey(), script_state, url);
   transport->Init(url, *options, exception_state);
@@ -831,8 +829,6 @@ ScriptPromise<WritableStream> WebTransport::createUnidirectionalStream(
     ExceptionState& exception_state) {
   DVLOG(1) << "WebTransport::createUnidirectionalStream() this=" << this;
 
-  UseCounter::Count(GetExecutionContext(),
-                    WebFeature::kQuicTransportStreamApis);
   if (!transport_remote_.is_bound()) {
     // TODO(ricea): Should we wait if we're still connecting?
     exception_state.ThrowDOMException(DOMExceptionCode::kNetworkError,
@@ -861,8 +857,6 @@ ScriptPromise<WritableStream> WebTransport::createUnidirectionalStream(
 }
 
 ReadableStream* WebTransport::incomingUnidirectionalStreams() {
-  UseCounter::Count(GetExecutionContext(),
-                    WebFeature::kQuicTransportStreamApis);
   return received_streams_;
 }
 
@@ -871,8 +865,6 @@ ScriptPromise<BidirectionalStream> WebTransport::createBidirectionalStream(
     ExceptionState& exception_state) {
   DVLOG(1) << "WebTransport::createBidirectionalStream() this=" << this;
 
-  UseCounter::Count(GetExecutionContext(),
-                    WebFeature::kQuicTransportStreamApis);
   if (!transport_remote_.is_bound()) {
     // TODO(ricea): We should wait if we are still connecting.
     exception_state.ThrowDOMException(DOMExceptionCode::kNetworkError,
@@ -908,26 +900,18 @@ ScriptPromise<BidirectionalStream> WebTransport::createBidirectionalStream(
 }
 
 ReadableStream* WebTransport::incomingBidirectionalStreams() {
-  UseCounter::Count(GetExecutionContext(),
-                    WebFeature::kQuicTransportStreamApis);
   return received_bidirectional_streams_;
 }
 
 DatagramDuplexStream* WebTransport::datagrams() {
-  UseCounter::Count(GetExecutionContext(),
-                    WebFeature::kQuicTransportDatagramApis);
   return datagrams_;
 }
 
 WritableStream* WebTransport::datagramWritable() {
-  UseCounter::Count(GetExecutionContext(),
-                    WebFeature::kQuicTransportDatagramApis);
   return outgoing_datagrams_;
 }
 
 ReadableStream* WebTransport::datagramReadable() {
-  UseCounter::Count(GetExecutionContext(),
-                    WebFeature::kQuicTransportDatagramApis);
   return received_datagrams_;
 }
 
@@ -1328,10 +1312,6 @@ void WebTransport::Init(const String& url_for_diagnostics,
           network::mojom::blink::WebTransportCertificateFingerprint::New(
               hash->algorithm(), value_builder.ToString()));
     }
-  }
-  if (!fingerprints.empty()) {
-    execution_context->CountUse(
-        WebFeature::kWebTransportServerCertificateHashes);
   }
 
   if (options.hasProtocols()) {

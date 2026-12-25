@@ -54,44 +54,14 @@ namespace blink {
 using mojom::blink::FormControlType;
 
 namespace {
-
-bool IsMultipleFieldsTemporalInput(FormControlType type) {
-  return type == FormControlType::kInputDate ||
-         type == FormControlType::kInputDatetimeLocal ||
-         type == FormControlType::kInputMonth ||
-         type == FormControlType::kInputTime ||
-         type == FormControlType::kInputWeek;
-}
-
 }  // anonymous namespace
 
 ThemePainter::ThemePainter() = default;
-
-#define COUNT_APPEARANCE(doc, feature) \
-  doc.CountUse(WebFeature::kCSSValueAppearance##feature##Rendered)
-
-void CountAppearanceTextFieldPart(const Element& element) {
-  if (auto* input = DynamicTo<HTMLInputElement>(element)) {
-    FormControlType type = input->FormControlType();
-    if (type == FormControlType::kInputSearch) {
-      UseCounter::Count(element.GetDocument(),
-                        WebFeature::kCSSValueAppearanceTextFieldForSearch);
-    } else if (input->IsTextField()) {
-      UseCounter::Count(element.GetDocument(),
-                        WebFeature::kCSSValueAppearanceTextFieldForTextField);
-    } else if (IsMultipleFieldsTemporalInput(type)) {
-      UseCounter::Count(
-          element.GetDocument(),
-          WebFeature::kCSSValueAppearanceTextFieldForTemporalRendered);
-    }
-  }
-}
 
 // Returns true; Needs CSS painting and/or PaintBorderOnly().
 bool ThemePainter::Paint(const LayoutObject& o,
                          const PaintInfo& paint_info,
                          const gfx::Rect& r) {
-  Document& doc = o.GetDocument();
   const ComputedStyle& style = o.StyleRef();
   AppearanceValue appearance = o.StyleRef().EffectiveAppearance();
   // LayoutTheme::AdjustAppearanceWithElementType() ensures |node| is a
@@ -100,96 +70,62 @@ bool ThemePainter::Paint(const LayoutObject& o,
   DCHECK_NE(appearance, AppearanceValue::kNone);
   const Element& element = *To<Element>(o.GetNode());
 
-  if (appearance == AppearanceValue::kButton) {
-    if (IsA<HTMLButtonElement>(element)) {
-      UseCounter::Count(doc, WebFeature::kCSSValueAppearanceButtonForButton);
-    } else if (auto* input_element = DynamicTo<HTMLInputElement>(element);
-               input_element && input_element->IsTextButton()) {
-      // Text buttons (type=button, reset, submit) has
-      // -webkit-appearance:push-button by default.
-      UseCounter::Count(doc,
-                        WebFeature::kCSSValueAppearanceButtonForOtherButtons);
-    }
-    //  'button' for input[type=color], of which default appearance is
-    // 'square-button', is not deprecated or for ::scroll-button.
-  }
-
   // Call the appropriate paint method based off the appearance value.
   switch (appearance) {
     case AppearanceValue::kCheckbox: {
-      COUNT_APPEARANCE(doc, Checkbox);
       return PaintCheckbox(element, o.GetDocument(), style, paint_info, r);
     }
     case AppearanceValue::kRadio: {
-      COUNT_APPEARANCE(doc, Radio);
       return PaintRadio(element, o.GetDocument(), style, paint_info, r);
     }
     case AppearanceValue::kPushButton: {
-      COUNT_APPEARANCE(doc, PushButton);
       return PaintButton(element, o.GetDocument(), style, paint_info, r);
     }
     case AppearanceValue::kSquareButton: {
-      COUNT_APPEARANCE(doc, SquareButton);
       return PaintButton(element, o.GetDocument(), style, paint_info, r);
     }
     case AppearanceValue::kButton:
-      // UseCounter for this is handled at the beginning of the function.
       return PaintButton(element, o.GetDocument(), style, paint_info, r);
     case AppearanceValue::kInnerSpinButton: {
-      COUNT_APPEARANCE(doc, InnerSpinButton);
       return PaintInnerSpinButton(element, style, paint_info, r);
     }
     case AppearanceValue::kMenulist:
-      COUNT_APPEARANCE(doc, MenuList);
       return PaintMenuList(element, o.GetDocument(), style, paint_info, r);
     case AppearanceValue::kMeter:
       return true;
     case AppearanceValue::kProgressBar:
-      COUNT_APPEARANCE(doc, ProgressBar);
       // Note that |-webkit-appearance: progress-bar| works only for <progress>.
       return PaintProgressBar(element, o, paint_info, r, style);
     case AppearanceValue::kSliderHorizontal: {
-      COUNT_APPEARANCE(doc, SliderHorizontal);
       return PaintSliderTrack(element, o, paint_info, r, style);
     }
     case AppearanceValue::kSliderVertical: {
-      COUNT_APPEARANCE(doc, SliderVertical);
       return PaintSliderTrack(element, o, paint_info, r, style);
     }
     case AppearanceValue::kSliderThumbHorizontal: {
-      COUNT_APPEARANCE(doc, SliderThumbHorizontal);
       return PaintSliderThumb(element, style, paint_info, r);
     }
     case AppearanceValue::kSliderThumbVertical: {
-      COUNT_APPEARANCE(doc, SliderThumbVertical);
       return PaintSliderThumb(element, style, paint_info, r);
     }
     case AppearanceValue::kMediaSlider:
-      COUNT_APPEARANCE(doc, MediaSlider);
       return true;
     case AppearanceValue::kMediaSliderThumb:
-      COUNT_APPEARANCE(doc, MediaSliderThumb);
       return true;
     case AppearanceValue::kMediaVolumeSlider:
-      COUNT_APPEARANCE(doc, MediaVolumeSlider);
       return true;
     case AppearanceValue::kMediaVolumeSliderThumb:
-      COUNT_APPEARANCE(doc, MediaVolumeSliderThumb);
       return true;
     case AppearanceValue::kMenulistButton:
       return true;
     case AppearanceValue::kTextField:
-      CountAppearanceTextFieldPart(element);
       return PaintTextField(element, style, paint_info, r);
     case AppearanceValue::kTextArea:
-      COUNT_APPEARANCE(doc, TextArea);
       return PaintTextArea(element, style, paint_info, r);
     case AppearanceValue::kSearchField: {
-      COUNT_APPEARANCE(doc, SearchField);
       return PaintSearchField(element, style, paint_info, r);
     }
     case AppearanceValue::kSearchFieldCancelButton: {
-      COUNT_APPEARANCE(doc, SearchCancel);
       return PaintSearchFieldCancelButton(o, paint_info, r);
     }
     case AppearanceValue::kListbox:
@@ -209,7 +145,6 @@ bool ThemePainter::PaintBorderOnly(const Node* node,
                                    const gfx::Rect& r) {
   DCHECK(style.HasEffectiveAppearance());
   DCHECK(node);
-  const Element& element = *To<Element>(node);
   // Call the appropriate paint method based off the appearance value.
   switch (style.EffectiveAppearance()) {
     case AppearanceValue::kTextField:
@@ -251,9 +186,6 @@ bool ThemePainter::PaintBorderOnly(const Node* node,
     case AppearanceValue::kMediaSliderThumb:
     case AppearanceValue::kMediaVolumeSlider:
     case AppearanceValue::kMediaVolumeSliderThumb:
-      UseCounter::Count(
-          element.GetDocument(),
-          WebFeature::kCSSValueAppearanceNoImplementationSkipBorder);
       // TODO(tkent): Should do CSS border painting for non-supported
       // appearance values.
       return false;
@@ -269,7 +201,6 @@ bool ThemePainter::PaintDecorations(const Node* node,
   // Call the appropriate paint method based off the appearance value.
   switch (style.EffectiveAppearance()) {
     case AppearanceValue::kMenulistButton:
-      COUNT_APPEARANCE(document, MenuListButton);
       return PaintMenuListButton(*To<Element>(node), document, style,
                                  paint_info, r);
     case AppearanceValue::kTextField:
@@ -294,8 +225,6 @@ bool ThemePainter::PaintDecorations(const Node* node,
 
   return false;
 }
-
-#undef COUNT_APPEARANCE
 
 void ThemePainter::PaintSliderTicks(const LayoutObject& o,
                                     const PaintInfo& paint_info,

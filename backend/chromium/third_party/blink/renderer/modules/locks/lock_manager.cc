@@ -282,9 +282,6 @@ ScriptPromise<IDLAny> LockManager::request(ScriptState* script_state,
         "Access to the Locks API is denied in this context.");
     return EmptyPromise();
   }
-  if (context->GetSecurityOrigin()->IsLocal()) {
-    UseCounter::Count(context, WebFeature::kFileAccessedLocks);
-  }
 
   mojom::blink::LockMode mode = Lock::EnumToMode(options->mode().AsEnum());
 
@@ -415,9 +412,6 @@ ScriptPromise<LockManagerSnapshot> LockManager::query(
     exception_state.ThrowSecurityError(
         "Access to the Locks API is denied in this context.");
     return EmptyPromise();
-  }
-  if (context->GetSecurityOrigin()->IsLocal()) {
-    UseCounter::Count(context, WebFeature::kFileAccessedLocks);
   }
 
   auto* resolver =

@@ -47,7 +47,6 @@ namespace blink {
 
 SubmitInputType::SubmitInputType(HTMLInputElement& element)
     : BaseButtonInputType(Type::kSubmit, element) {
-  UseCounter::Count(element.GetDocument(), WebFeature::kInputTypeSubmit);
 }
 
 void SubmitInputType::AppendToFormData(FormData& form_data) const {
@@ -79,8 +78,6 @@ String SubmitInputType::DefaultLabel() const {
 }
 
 void SubmitInputType::ValueAttributeChanged() {
-  UseCounter::Count(GetElement().GetDocument(),
-                    WebFeature::kInputTypeSubmitWithValue);
   BaseButtonInputType::ValueAttributeChanged();
 }
 

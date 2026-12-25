@@ -75,14 +75,6 @@ void DeviceOrientationController::DidAddEventListener(
   if (!GetWindow().IsSecureContext())
     return;
 
-  UseCounter::Count(GetWindow(), WebFeature::kDeviceOrientationSecureOrigin);
-
-  if (!has_requested_permission_) {
-    UseCounter::Count(
-        GetWindow(),
-        WebFeature::kDeviceOrientationUsedWithoutPermissionRequest);
-  }
-
   if (!has_event_listener_) {
     if (!CheckPolicyFeatures(
             {network::mojom::PermissionsPolicyFeature::kAccelerometer,

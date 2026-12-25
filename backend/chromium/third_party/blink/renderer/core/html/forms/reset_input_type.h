@@ -41,7 +41,6 @@ class ResetInputType final : public BaseButtonInputType {
       : BaseButtonInputType(Type::kReset, element) {}
 
  private:
-  void CountUsage() override;
   bool SupportsValidation() const override;
   void HandleDOMActivateEvent(Event&) override;
   String DefaultLabel() const override;

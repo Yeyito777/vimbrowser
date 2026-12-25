@@ -36,8 +36,7 @@ class CONTENT_EXPORT MixedContentChecker {
   MixedContentChecker& operator=(const MixedContentChecker&) = delete;
 
   // Checks if a navigation indicated by `navigation_handle` should be blocked
-  // or not due to mixed content, and also updates the renderer about Blink
-  // mixed content related features from this navigation.
+  // or not due to mixed content.
   //
   // Based off of `blink::MixedContentChecker::ShouldBlockFetch()`.
   bool ShouldBlockNavigation(NavigationHandle& navigation_handle,
@@ -65,9 +64,6 @@ class CONTENT_EXPORT MixedContentChecker {
   //
   // Based off of `blink::MixedContentChecker::ShouldBlockFetch()`.
   //
-  // Provides `mixed_content_features` to obtain the Blink features from this
-  // method when finding mixed content.
-  //
   // `should_report_to_renderer`, if provided, will be set to true when this
   // method tells the caller should report back to renderer when finding mixed
   // content.
@@ -79,7 +75,6 @@ class CONTENT_EXPORT MixedContentChecker {
       const GURL& url,
       bool for_redirect,
       blink::mojom::MixedContentContextType mixed_content_context_type,
-      std::set<blink::mojom::WebFeature>* mixed_content_features = nullptr,
       bool* should_report_to_renderer = nullptr);
 
   // Returns the parent frame where mixed content exists for the provided data
@@ -90,11 +85,6 @@ class CONTENT_EXPORT MixedContentChecker {
                                                   const GURL& url);
 
   FRIEND_TEST_ALL_PREFIXES(MixedContentCheckerTest, IsMixedContent);
-
-  // Keeps track of mixed content features encountered while running one of the
-  // navigation throttling steps. These values are reported to the respective
-  // renderer process after each mixed content check is finished.
-  std::set<blink::mojom::WebFeature> navigation_mixed_content_features_;
 };
 
 }  // namespace content

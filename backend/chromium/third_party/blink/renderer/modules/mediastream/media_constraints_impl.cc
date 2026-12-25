@@ -169,9 +169,6 @@ static void ParseOldStyleNames(
     ExecutionContext* context,
     const Vector<NameValueStringConstraint>& old_names,
     MediaTrackConstraintSetPlatform& result) {
-  if (old_names.size() > 0) {
-    UseCounter::Count(context, WebFeature::kOldConstraintsParsed);
-  }
   for (const NameValueStringConstraint& constraint : old_names) {
     if (constraint.name_ == kMinAspectRatio) {
       result.aspect_ratio.SetMin(atof(constraint.value_.Utf8().c_str()));
@@ -1096,7 +1093,6 @@ MediaConstraints Create(ExecutionContext* context,
   }
   if (constraints_in->hasOptional() || constraints_in->hasMandatory()) {
     if (!standard_form.IsUnconstrained()) {
-      UseCounter::Count(context, WebFeature::kMediaStreamConstraintsOldAndNew);
       error_message =
           "Malformed constraint: Cannot use both optional/mandatory and "
           "specific or advanced constraints.";
@@ -1108,10 +1104,8 @@ MediaConstraints Create(ExecutionContext* context,
       error_message = "Malformed constraints object.";
       return MediaConstraints();
     }
-    UseCounter::Count(context, WebFeature::kMediaStreamConstraintsNameValue);
     return CreateFromNamedConstraints(context, mandatory, optional);
   }
-  UseCounter::Count(context, WebFeature::kMediaStreamConstraintsConformant);
   return standard_form;
 }
 

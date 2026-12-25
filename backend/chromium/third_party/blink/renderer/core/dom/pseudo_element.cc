@@ -280,22 +280,6 @@ PseudoElement::PseudoElement(Element* parent,
   parent->GetTreeScope().AdoptIfNeeded(*this);
   SetParentNode(parent);
   SetHasCustomStyleCallbacks();
-  if ((pseudo_id == kPseudoIdBefore || pseudo_id == kPseudoIdAfter) &&
-      parent->HasTagName(html_names::kInputTag)) {
-    UseCounter::Count(parent->GetDocument(),
-                      WebFeature::kPseudoBeforeAfterForInputElement);
-    if (HTMLInputElement* input = DynamicTo<HTMLInputElement>(parent)) {
-      if (input->FormControlType() == FormControlType::kInputDate ||
-          input->FormControlType() == FormControlType::kInputDatetimeLocal ||
-          input->FormControlType() == FormControlType::kInputMonth ||
-          input->FormControlType() == FormControlType::kInputWeek ||
-          input->FormControlType() == FormControlType::kInputTime) {
-        UseCounter::Count(
-            parent->GetDocument(),
-            WebFeature::kPseudoBeforeAfterForDateTimeInputElement);
-      }
-    }
-  }
 }
 
 const ComputedStyle* PseudoElement::CustomStyleForLayoutObject(

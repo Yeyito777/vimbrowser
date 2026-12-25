@@ -137,8 +137,6 @@ static bool IsInterchangeHTMLBRElement(const Node* node) {
       html_br_element->getAttribute(html_names::kClassAttr) !=
           interchange_newline_class_string)
     return false;
-  UseCounter::Count(node->GetDocument(),
-                    WebFeature::kEditingAppleInterchangeNewline);
   return true;
 }
 

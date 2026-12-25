@@ -220,10 +220,6 @@ void FileInputType::OpenPopupView() {
     params.vimbrowser_activation_nonce =
         document.VimbrowserFileActivationNonce();
 
-    UseCounter::Count(
-        document, GetElement().GetExecutionContext()->IsSecureContext()
-                      ? WebFeature::kInputTypeFileSecureOriginOpenChooser
-                      : WebFeature::kInputTypeFileInsecureOriginOpenChooser);
     chrome_client->OpenFileChooser(document.GetFrame(), NewFileChooser(params));
 
     input.PseudoStateChanged(CSSSelector::kPseudoOpen);
@@ -349,14 +345,6 @@ FileList* FileInputType::CreateFileList(ExecutionContext& context,
     }
   }
   return file_list;
-}
-
-void FileInputType::CountUsage() {
-  ExecutionContext* context = GetElement().GetExecutionContext();
-  if (context->IsSecureContext())
-    UseCounter::Count(context, WebFeature::kInputTypeFileSecureOrigin);
-  else
-    UseCounter::Count(context, WebFeature::kInputTypeFileInsecureOrigin);
 }
 
 void FileInputType::CreateShadowSubtree() {
@@ -581,11 +569,6 @@ void FileInputType::HandleKeyupEvent(KeyboardEvent& event) {
 }
 
 void FileInputType::WillOpenPopup() {
-  // TODO(tkent): Should we disconnect the file chooser? crbug.com/637639
-  if (HasConnectedFileChooser()) {
-    UseCounter::Count(GetElement().GetDocument(),
-                      WebFeature::kPopupOpenWhileFileChooserOpened);
-  }
 }
 
 String FileInputType::FileStatusText() const {

@@ -5,11 +5,11 @@
 #include "components/security_interstitials/core/ssl_error_ui.h"
 
 #include "base/i18n/time_formatting.h"
+#include "base/notreached.h"
 #include "base/strings/string_number_conversions.h"
 #include "build/build_config.h"
 #include "components/security_interstitials/core/common_string_util.h"
 #include "components/security_interstitials/core/controller_client.h"
-#include "components/security_interstitials/core/metrics_helper.h"
 #include "components/security_interstitials/core/ssl_error_options_mask.h"
 #include "components/ssl_errors/error_classification.h"
 #include "components/ssl_errors/error_info.h"
@@ -53,7 +53,6 @@ SSLErrorUI::SSLErrorUI(const GURL& request_url,
 }
 
 SSLErrorUI::~SSLErrorUI() {
-  controller_->metrics_helper()->RecordShutdownMetrics();
 }
 
 void SSLErrorUI::PopulateStringsForHTML(base::DictValue& load_time_data) {

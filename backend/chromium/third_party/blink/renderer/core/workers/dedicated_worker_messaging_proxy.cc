@@ -113,8 +113,6 @@ void DedicatedWorkerMessagingProxy::StartWorkerGlobalScope(
   if (options->type() == V8WorkerType::Enum::kClassic) {
     // "classic: Fetch a classic worker script given url, outside settings,
     // destination, and inside settings."
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kClassicDedicatedWorker);
     auto* resource_timing_notifier =
         WorkerResourceTimingNotifierImpl::CreateForOutsideResourceFetcher(
             *GetExecutionContext());
@@ -127,8 +125,6 @@ void DedicatedWorkerMessagingProxy::StartWorkerGlobalScope(
     // "module: Fetch a module worker script graph given url, outside settings,
     // destination, the value of the credentials member of options, and inside
     // settings."
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kModuleDedicatedWorker);
     network::mojom::CredentialsMode credentials_mode =
         Request::V8RequestCredentialsToCredentialsMode(
             options->credentials().AsEnum());

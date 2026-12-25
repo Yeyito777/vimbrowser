@@ -61,7 +61,6 @@
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/bindings/script_state.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
-#include "third_party/blink/renderer/platform/mediastream/webrtc_uma_histograms.h"
 #include "third_party/blink/renderer/platform/region_capture_crop_id.h"
 #include "third_party/blink/renderer/platform/scheduler/public/event_loop.h"
 #include "third_party/blink/renderer/platform/weborigin/security_origin.h"
@@ -390,7 +389,6 @@ ScriptPromise<IDLSequence<MediaDeviceInfo>> MediaDevices::enumerateDevices(
     ScriptState* script_state,
     ExceptionState& exception_state) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  UpdateWebRTCMethodCount(RTCAPIName::kEnumerateDevices);
   SendLogMessage(base::StringPrintf(
       "enumerateDevices({request_audio_input_capabilities=%s})",
       base::FeatureList::IsEnabled(kEnumerateDevicesRequestAudioCapabilities)
@@ -627,11 +625,6 @@ ScriptPromise<MediaStream> MediaDevices::getDisplayMedia(
         V8DisplayMediaIncludeOrExclude::Enum::kExclude);
   }
 
-  if (options->hasPreferCurrentTab() && options->preferCurrentTab()) {
-    UseCounter::Count(window,
-                      WebFeature::kGetDisplayMediaWithPreferCurrentTabTrue);
-  }
-
   return SendUserMediaRequest(UserMediaRequestType::kDisplayMedia, resolver,
                               constraints, exception_state, std::move(tracer));
 }
@@ -703,7 +696,6 @@ ScriptPromise<IDLUndefined> MediaDevices::setPreferredSinkId(
     const String& sink_id,
     ExceptionState& exception_state) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  UpdateWebRTCMethodCount(RTCAPIName::kSetPreferredSinkId);
 
   if (!script_state->ContextIsValid()) {
     exception_state.ThrowDOMException(DOMExceptionCode::kInvalidStateError,

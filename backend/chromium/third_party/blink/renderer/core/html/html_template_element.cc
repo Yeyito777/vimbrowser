@@ -60,7 +60,6 @@ namespace blink {
 
 HTMLTemplateElement::HTMLTemplateElement(Document& document)
     : HTMLElement(html_names::kTemplateTag, document) {
-  UseCounter::Count(document, WebFeature::kHTMLTemplateElement);
 }
 
 HTMLTemplateElement::~HTMLTemplateElement() = default;

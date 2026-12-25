@@ -168,7 +168,6 @@ const SVGElement* SVGFEImageElement::TargetElement() const {
 }
 
 FilterEffect* SVGFEImageElement::Build(SVGFilterBuilder*, Filter* filter) {
-  UseCounter::Count(GetDocument(), WebFeature::kSVGFEImageElement);
   if (cached_image_) {
     // Don't use the broken image icon on image loading errors.
     scoped_refptr<Image> image =

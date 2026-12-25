@@ -137,19 +137,6 @@ namespace blink {
 
 namespace {
 
-void LogJavaScriptUrlHistogram(LocalDOMWindow* origin_window,
-                               const StringView& script) {
-  origin_window->CountUse(WebFeature::kExecutedJavaScriptURLFromFrame);
-  if (script.length() > 6) {
-    return;
-  }
-
-  String stripped_script = script.ToString().StripWhiteSpace().Replace(";", "");
-  if (stripped_script == "''" || stripped_script == "\"\"") {
-    origin_window->CountUse(WebFeature::kExecutedEmptyJavaScriptURLFromFrame);
-  }
-}
-
 }  // namespace
 
 bool IsBackForwardLoadType(WebFrameLoadType type) {
@@ -821,12 +808,6 @@ void FrameLoader::StartNavigation(FrameLoadRequest& request,
     if (request.GetNavigationPolicy() == kNavigationPolicyCurrentTab) {
       if (!origin_window ||
           origin_window->CanExecuteScripts(kAboutToExecuteScript)) {
-        if (origin_window &&
-            request.GetFrameType() ==
-                mojom::blink::RequestContextFrameType::kNested) {
-          LogJavaScriptUrlHistogram(origin_window, url.GetPath());
-        }
-
         frame_->GetDocument()->ProcessJavaScriptUrl(url,
                                                     request.JavascriptWorld());
       } else {

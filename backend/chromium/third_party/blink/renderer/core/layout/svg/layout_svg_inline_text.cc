@@ -63,9 +63,6 @@ void LayoutSVGInlineText::TextDidChange() {
   LayoutText::TextDidChange();
   LayoutSVGText::NotifySubtreeStructureChanged(
       this, layout_invalidation_reason::kTextChanged);
-
-  if (StyleRef().UsedUserModify() != EUserModify::kReadOnly)
-    UseCounter::Count(GetDocument(), WebFeature::kSVGTextEdited);
 }
 
 void LayoutSVGInlineText::StyleDidChange(

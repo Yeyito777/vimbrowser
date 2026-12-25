@@ -192,11 +192,6 @@ bool ContentSecurityPolicy::IsNonceableElement(const Element* element) {
     }
   }
 
-  UseCounter::Count(
-      element->GetExecutionContext(),
-      nonceable ? WebFeature::kCleanScriptElementWithNonce
-                : WebFeature::kPotentiallyInjectedScriptElementWithNonce);
-
   return nonceable;
 }
 
@@ -226,13 +221,11 @@ void ContentSecurityPolicy::ApplyPolicySideEffectsToDelegate() {
   // Set mixed content checking and sandbox flags, then dump all the parsing
   // error messages.
   if (sandbox_mask_ != network::mojom::blink::WebSandboxFlags::kNone) {
-    Count(WebFeature::kSandboxViaCSP);
     delegate_->SetSandboxFlags(sandbox_mask_);
   }
 
   if (require_trusted_types_) {
     delegate_->SetRequireTrustedTypes();
-    Count(WebFeature::kTrustedTypesEnabled);
   }
 
   delegate_->AddInsecureRequestPolicy(insecure_request_policy_);
@@ -763,10 +756,6 @@ bool ContentSecurityPolicy::AllowFromSource(
     if (type != CSPDirectiveName::ScriptSrcElem)
       return true;
 
-    Count(parser_disposition == kParserInserted
-              ? WebFeature::kScriptWithCSPBypassingSchemeParserInserted
-              : WebFeature::kScriptWithCSPBypassingSchemeNotParserInserted);
-
     // The schemes where javascript:-URLs are blocked are usually
     // privileged pages, so do not allow the CSP to be bypassed either.
     if (!SchemeRegistry::ShouldTreatURLSchemeAsNotAllowingJavascriptURLs(
@@ -786,10 +775,6 @@ bool ContentSecurityPolicy::AllowFromSource(
         redirect_status, reporting_disposition,
         delegate_ && delegate_->ScriptSrcExtendedHashesEnabled(), nonce,
         integrity_metadata, parser_disposition);
-  }
-
-  if (result.WouldBlockIfWildcardDoesNotMatchWs()) {
-    Count(WebFeature::kCspWouldBlockIfWildcardDoesNotMatchWs);
   }
 
   return result.IsAllowed();
@@ -1446,17 +1431,11 @@ bool ContentSecurityPolicy::ShouldBypassContentSecurityPolicy(
   if (SecurityOrigin::ShouldUseInnerURL(url)) {
     should_bypass_csp = SchemeRegistry::SchemeShouldBypassContentSecurityPolicy(
         SecurityOrigin::ExtractInnerURL(url).Protocol(), area);
-    if (should_bypass_csp) {
-      Count(WebFeature::kInnerSchemeBypassesCSP);
-    }
   } else {
     should_bypass_csp = SchemeRegistry::SchemeShouldBypassContentSecurityPolicy(
         url.Protocol(), area);
   }
-  if (should_bypass_csp) {
-    Count(WebFeature::kSchemeBypassesCSP);
-  }
-
+  
   return should_bypass_csp;
 }
 

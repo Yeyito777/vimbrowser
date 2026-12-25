@@ -405,8 +405,6 @@ void HTMLAnchorElementBase::NavigateToHyperlink(
               blink::switches::kDisableBlobUrlPartitioning)) {
         frame_request.SetNoOpener();
       }
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kCrossTopLevelSiteBlobURLNavigation);
       AuditsIssue::ReportPartitioningBlobURLIssue(
           window, completed_url.GetString(),
           mojom::blink::PartitioningBlobURLInfo::kEnforceNoopenerForNavigation);
@@ -428,18 +426,6 @@ void HTMLAnchorElementBase::NavigateToHyperlink(
       (target_frame == frame || frame_request.GetWindowFeatures().noopener)) {
     frame_request.SetHrefTranslate(
         FastGetAttribute(html_names::kHreftranslateAttr));
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kHTMLAnchorElementHrefTranslateAttribute);
-  }
-
-  if (target_frame == frame &&
-      AnchorElementUtils::HasRel(link_relations_, kRelationOpener)) {
-    // TODO(https://crbug.com/1431495): rel=opener is currently only meaningful
-    // with target=_blank. Applying it to same-frame navigations is a potential
-    // opt-out for issue 1431495, but how many sites would trigger this opt-out
-    // inadvertently?
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kLinkRelOpenerTargetingSameFrame);
   }
 
   if (target_frame) {
@@ -461,8 +447,6 @@ void HTMLAnchorElementBase::HandleClick(MouseEvent& event) {
     return;
 
   if (!isConnected()) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kAnchorClickDispatchForNonConnectedNode);
     // Disconnected <area> elements should not trigger navigation.
     // https://html.spec.whatwg.org/multipage/links.html#cannot-navigate
     if (IsA<HTMLAreaElement>(this)) {

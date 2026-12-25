@@ -149,9 +149,6 @@ ScriptPromise<IDLSequence<IDBDatabaseInfo>> IDBFactory::GetDatabaseInfo(
     return resolver->Promise();
   }
 
-  // The BlinkIDL definition for GetDatabaseInfo() already has a [Measure]
-  // attribute, so the kIndexedDBRead use counter must be explicitly updated.
-  UseCounter::Count(context, WebFeature::kIndexedDBRead);
   CHECK(context->IsContextThread());
 
   if (!context->GetSecurityOrigin()->CanAccessDatabase()) {
@@ -280,10 +277,6 @@ IDBOpenDBRequest* IDBFactory::OpenInternal(ScriptState* script_state,
     return nullptr;
   }
 
-  if (context->GetSecurityOrigin()->IsLocal()) {
-    UseCounter::Count(context, WebFeature::kFileAccessedDatabase);
-  }
-
   int64_t transaction_id = IDBDatabase::NextTransactionId();
 
   IDBTransaction::TransactionMojoRemote transaction_remote(context);
@@ -394,9 +387,6 @@ IDBOpenDBRequest* IDBFactory::DeleteDatabaseInternal(
     exception_state.ThrowSecurityError(
         "access to the Indexed Database API is denied in this context.");
     return nullptr;
-  }
-  if (context->GetSecurityOrigin()->IsLocal()) {
-    UseCounter::Count(context, WebFeature::kFileAccessedDatabase);
   }
 
   auto* request = MakeGarbageCollected<IDBOpenDBRequest>(

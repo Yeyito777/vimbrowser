@@ -40,10 +40,6 @@
 
 namespace blink {
 
-void URLInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeURL);
-}
-
 bool URLInputType::TypeMismatchFor(const String& value) const {
   return !value.empty() && !KURL(NullUrl(), value).IsValid();
 }

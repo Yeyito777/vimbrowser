@@ -159,9 +159,6 @@ class CORE_EXPORT HTMLImageElement
   // as script being disabled (see: `LazyImageHelper::ShouldDeferImageLoad`).
   bool HasLazyLoadingAttribute() const;
 
-  // True if the `sizes` attribute is present.
-  bool HasSizesAttribute() const;
-
  protected:
   // Controls how an image element appears in the layout. See:
   // https://html.spec.whatwg.org/C/#image-request

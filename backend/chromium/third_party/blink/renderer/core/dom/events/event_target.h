@@ -384,9 +384,6 @@ class CORE_EXPORT EventTarget : public ScriptWrappable {
   bool FireEventListeners(Event&,
                           EventTargetData*,
                           EventListenerVectorSnapshot);
-  void CountLegacyEvents(const AtomicString& legacy_type_name,
-                         EventListenerVector*,
-                         EventListenerVector*);
 
   void DispatchEnqueuedEvent(Event*,
                              ExecutionContext*,

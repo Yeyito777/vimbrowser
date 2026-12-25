@@ -366,8 +366,6 @@ void ServiceWorkerControlleeRequestHandler::ContinueWithActivatedVersion(
           "The fetch handler is skippable. Falling back to network",
           "FetchHandlerType",
           FetchHandlerTypeToString(active_version->fetch_handler_type()));
-      active_version->CountFeature(
-          blink::mojom::WebFeature::kServiceWorkerSkippedForEmptyFetchHandler);
       CompleteWithoutLoader();
 
       base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(

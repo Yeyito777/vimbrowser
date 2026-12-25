@@ -258,7 +258,6 @@ void WarnIfSandboxIneffective(LocalDOMWindow* window) {
         mojom::blink::ConsoleMessageLevel::kWarning,
         "An iframe which has both allow-scripts and allow-same-origin for its "
         "sandbox attribute can escape its sandboxing."));
-    window->CountUse(WebFeature::kSandboxIneffectiveAllowOriginAllowScript);
   }
 
   // Note: It would be interesting to add additional warning. For instance,

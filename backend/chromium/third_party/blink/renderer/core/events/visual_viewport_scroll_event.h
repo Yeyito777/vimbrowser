@@ -14,8 +14,6 @@ class VisualViewportScrollEvent final : public Event {
   VisualViewportScrollEvent();
   ~VisualViewportScrollEvent() override;
 
-  void DoneDispatchingEventAtCurrentTarget() override;
-
   void Trace(Visitor* visitor) const override { Event::Trace(visitor); }
 };
 

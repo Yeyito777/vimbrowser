@@ -36,8 +36,4 @@
 
 namespace blink {
 
-void TelephoneInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeTel);
-}
-
 }  // namespace blink

@@ -164,10 +164,6 @@ class CORE_EXPORT DOMWindow : public WindowProperties, public DOMOriginUtils {
   // marked as "CrossOrigin" in the window.idl.
   void ReportCoopAccess(const char* property_name);
 
-  // Records metrics for access to the cross-origin WindowProxy properties.
-  void RecordWindowProxyAccessMetrics(
-      mojom::blink::WindowProxyAccessType access_type) const;
-
  protected:
   explicit DOMWindow(Frame&);
 

@@ -248,7 +248,6 @@ source_set("image_headers") {
   visibility = [ "//third_party/blink/renderer/platform/image-decoders/*" ]
 
   sources = [
-    "graphics/bitmap_image_metrics.h",
     "graphics/color_behavior.h",
     "graphics/image_orientation_enum.h",
     "graphics/paint/paint_image.h",
@@ -772,8 +771,6 @@ component("platform") {
     "graphics/begin_frame_provider_params.h",
     "graphics/bitmap_image.cc",
     "graphics/bitmap_image.h",
-    "graphics/bitmap_image_metrics.cc",
-    "graphics/bitmap_image_metrics.h",
     "graphics/blend_mode.cc",
     "graphics/blend_mode.h",
     "graphics/box_reflection.cc",
@@ -1169,8 +1166,6 @@ component("platform") {
     "mediastream/webaudio_destination_consumer.h",
     "mediastream/webaudio_media_stream_source.cc",
     "mediastream/webaudio_media_stream_source.h",
-    "mediastream/webrtc_uma_histograms.cc",
-    "mediastream/webrtc_uma_histograms.h",
     "mhtml/archive_resource.cc",
     "mhtml/archive_resource.h",
     "mhtml/mhtml_archive.cc",
@@ -1238,7 +1233,6 @@ component("platform") {
     "peerconnection/resolution_monitor.cc",
     "peerconnection/resolution_monitor.h",
     "peerconnection/rtc_answer_options_platform.h",
-    "peerconnection/rtc_api_name.h",
     "peerconnection/rtc_dtmf_sender_handler.cc",
     "peerconnection/rtc_dtmf_sender_handler.h",
     "peerconnection/rtc_encoded_audio_stream_transformer.cc",
@@ -1472,8 +1466,6 @@ component("platform") {
     "widget/input/input_handler_proxy.cc",
     "widget/input/input_handler_proxy.h",
     "widget/input/input_handler_proxy_client.h",
-    "widget/input/input_metrics.cc",
-    "widget/input/input_metrics.h",
     "widget/input/main_thread_event_queue.cc",
     "widget/input/main_thread_event_queue.h",
     "widget/input/main_thread_event_queue_task.h",

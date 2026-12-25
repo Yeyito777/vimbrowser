@@ -145,28 +145,6 @@ void TouchEvent::preventDefault() {
   if (!message.empty() && local_dom_window && local_dom_window->GetFrame()) {
     Intervention::GenerateReport(local_dom_window->GetFrame(), id, message);
   }
-
-  if ((type() == event_type_names::kTouchstart ||
-       type() == event_type_names::kTouchmove) &&
-      local_dom_window) {
-    auto* local_frame = DynamicTo<LocalFrame>(view()->GetFrame());
-    if (local_frame && current_touch_action_ == TouchAction::kAuto) {
-      switch (HandlingPassive()) {
-        case PassiveMode::kNotPassiveDefault:
-          UseCounter::Count(local_dom_window->document(),
-                            WebFeature::kTouchEventPreventedNoTouchAction);
-          break;
-        case PassiveMode::kPassiveForcedDocumentLevel:
-          UseCounter::Count(
-              local_dom_window->document(),
-              WebFeature::
-                  kTouchEventPreventedForcedDocumentPassiveNoTouchAction);
-          break;
-        default:
-          break;
-      }
-    }
-  }
 }
 
 void TouchEvent::Trace(Visitor* visitor) const {

@@ -158,61 +158,6 @@ NOINLINE void ClassicPendingScript::CheckState() const {
   }
 }
 
-void ClassicPendingScript::RecordThirdPartyRequestWithCookieIfNeeded(
-    const ResourceResponse& response) const {
-  // Can be null in some cases where loading failed.
-  if (response.IsNull()) {
-    return;
-  }
-
-  // Ignore cookie-less requests.
-  if (!response.WasCookieInRequest()) {
-    return;
-  }
-
-  // Ignore scripts that can be delayed. This is only async scripts currently.
-  // kDefer and kForceDefer don't count as delayable since delaying them
-  // artificially further while prerendering would prevent the page from making
-  // progress.
-  if (GetSchedulingType() == ScriptSchedulingType::kAsync) {
-    return;
-  }
-
-  ExecutionContext* execution_context = OriginalExecutionContext();
-  Document* element_document = OriginalElementDocument();
-  if (!execution_context || !element_document) {
-    return;
-  }
-
-  scoped_refptr<const SecurityOrigin> top_frame_origin =
-      element_document->TopFrameOrigin();
-  if (!top_frame_origin) {
-    return;
-  }
-
-  // The use counter is meant to gather data for prerendering: how often do
-  // pages make credentialed requests to third parties from first-party frames,
-  // that cannot be delayed during prerendering until the page is navigated to.
-  // Therefore...
-  String doc_registrable_domain =
-      execution_context->GetSecurityOrigin()->RegistrableDomain();
-  // Ignore third-party frames.
-  if (top_frame_origin->RegistrableDomain() != doc_registrable_domain) {
-    return;
-  }
-
-  scoped_refptr<SecurityOrigin> script_origin =
-      SecurityOrigin::Create(response.ResponseUrl());
-  // Ignore first-party requests.
-  if (doc_registrable_domain == script_origin->RegistrableDomain()) {
-    return;
-  }
-
-  execution_context->CountUse(
-      mojom::blink::WebFeature::
-          kUndeferrableThirdPartySubresourceRequestWithCookie);
-}
-
 void ClassicPendingScript::DisposeInternal() {
   ClearResource();
 }
@@ -428,10 +373,7 @@ ClassicScript* ClassicPendingScript::GetSource() const {
 
   DCHECK(classic_script_);
 
-  // Record histograms here, because these uses `GetSchedulingType()` but it
-  // might be unavailable yet at the time of `NotifyFinished()`.
   DCHECK(GetResource()->IsLoaded());
-  RecordThirdPartyRequestWithCookieIfNeeded(GetResource()->GetResponse());
 
   TRACE_EVENT(TRACE_DISABLED_BY_DEFAULT("v8.compile"),
               "ClassicPendingScript::GetSource",

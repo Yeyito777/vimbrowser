@@ -526,8 +526,6 @@ DocumentRulePredicate* DocumentRulePredicate::Parse(
       // Append selector to selectors.
       selectors.push_back(std::move(selector));
     }
-    UseCounter::Count(execution_context,
-                      WebFeature::kSpeculationRulesSelectorMatches);
     return MakeGarbageCollected<CSSSelectorPredicate>(std::move(selectors));
   }
 

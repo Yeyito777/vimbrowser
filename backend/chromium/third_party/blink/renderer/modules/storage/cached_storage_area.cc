@@ -601,7 +601,6 @@ void CachedStorageArea::EnsureLoaded() {
   // this object. Keep a reference to either fix or rule out that this is the
   // problem. See https://crbug.com/915577.
   scoped_refptr<CachedStorageArea> keep_alive(this);
-  base::TimeTicks before = base::TimeTicks::Now();
   Vector<mojom::blink::KeyValuePtr> data;
 
   // We had no cached |map_|, which means |receiver_| was bound to the original
@@ -621,8 +620,6 @@ void CachedStorageArea::EnsureLoaded() {
     map_->SetItemIgnoringQuota(Uint8VectorToString(item->key, key_format),
                                Uint8VectorToString(item->value, value_format));
   }
-
-  base::TimeDelta time_to_prime = base::TimeTicks::Now() - before;
 
 }
 

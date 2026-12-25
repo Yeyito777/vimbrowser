@@ -54,10 +54,6 @@ static const int kTimeStepScaleFactor = 1000;
 TimeInputType::TimeInputType(HTMLInputElement& element)
     : BaseTemporalInputType(Type::kTime, element) {}
 
-void TimeInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeTime);
-}
-
 Decimal TimeInputType::DefaultValueForStepUp() const {
   DateComponents date;
   date.SetMillisecondsSinceMidnight(

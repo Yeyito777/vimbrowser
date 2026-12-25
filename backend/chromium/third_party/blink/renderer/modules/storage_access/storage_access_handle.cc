@@ -107,71 +107,6 @@ StorageAccessHandle::StorageAccessHandle(
     const StorageAccessTypes* storage_access_types)
     : Supplement<LocalDOMWindow>(window),
       storage_access_types_(storage_access_types) {
-  window.CountUse(
-      WebFeature::kStorageAccessAPI_requestStorageAccess_BeyondCookies);
-  if (storage_access_types_->all()) {
-    window.CountUse(
-        WebFeature::kStorageAccessAPI_requestStorageAccess_BeyondCookies_all);
-  }
-  if (storage_access_types_->cookies()) {
-    window.CountUse(
-        WebFeature::
-            kStorageAccessAPI_requestStorageAccess_BeyondCookies_cookies);
-  }
-  if (storage_access_types_->sessionStorage()) {
-    window.CountUse(
-        WebFeature::
-            kStorageAccessAPI_requestStorageAccess_BeyondCookies_sessionStorage);
-  }
-  if (storage_access_types_->localStorage()) {
-    window.CountUse(
-        WebFeature::
-            kStorageAccessAPI_requestStorageAccess_BeyondCookies_localStorage);
-  }
-  if (storage_access_types_->indexedDB()) {
-    window.CountUse(
-        WebFeature::
-            kStorageAccessAPI_requestStorageAccess_BeyondCookies_indexedDB);
-  }
-  if (storage_access_types_->locks()) {
-    window.CountUse(
-        WebFeature::kStorageAccessAPI_requestStorageAccess_BeyondCookies_locks);
-  }
-  if (storage_access_types_->caches()) {
-    window.CountUse(
-        WebFeature::
-            kStorageAccessAPI_requestStorageAccess_BeyondCookies_caches);
-  }
-  if (storage_access_types_->getDirectory()) {
-    window.CountUse(
-        WebFeature::
-            kStorageAccessAPI_requestStorageAccess_BeyondCookies_getDirectory);
-  }
-  if (storage_access_types_->estimate()) {
-    window.CountUse(
-        WebFeature::
-            kStorageAccessAPI_requestStorageAccess_BeyondCookies_estimate);
-  }
-  if (storage_access_types_->createObjectURL()) {
-    window.CountUse(
-        WebFeature::
-            kStorageAccessAPI_requestStorageAccess_BeyondCookies_createObjectURL);
-  }
-  if (storage_access_types_->revokeObjectURL()) {
-    window.CountUse(
-        WebFeature::
-            kStorageAccessAPI_requestStorageAccess_BeyondCookies_revokeObjectURL);
-  }
-  if (storage_access_types_->broadcastChannel()) {
-    window.CountUse(
-        WebFeature::
-            kStorageAccessAPI_requestStorageAccess_BeyondCookies_BroadcastChannel);
-  }
-  if (storage_access_types_->sharedWorker()) {
-    window.CountUse(
-        WebFeature::
-            kStorageAccessAPI_requestStorageAccess_BeyondCookies_SharedWorker);
-  }
   // StorageAccessHandle is constructed in a promise, so while we are 'awaiting'
   // we should preempt the IPC we know we will need (and let local/session
   // storage have a chance to load from disk if needed) to ensure the latency of
@@ -226,16 +161,10 @@ StorageArea* StorageAccessHandle::sessionStorage(
     return nullptr;
   }
   LocalDOMWindow* window = GetSupplementable();
-  window->CountUse(
-      WebFeature::
-          kStorageAccessAPI_requestStorageAccess_BeyondCookies_sessionStorage_Use);
   StorageArea* session_storage_area =
       GlobalStorageAccessHandle::From(*window).GetSessionStorageArea();
   if (!session_storage_area) {
     return nullptr;
-  }
-  if (window->GetSecurityOrigin()->IsLocal()) {
-    window->CountUse(WebFeature::kFileAccessedSessionStorage);
   }
   if (!session_storage_area->CanAccessStorage()) {
     exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
@@ -251,16 +180,10 @@ StorageArea* StorageAccessHandle::localStorage(
     return nullptr;
   }
   LocalDOMWindow* window = GetSupplementable();
-  window->CountUse(
-      WebFeature::
-          kStorageAccessAPI_requestStorageAccess_BeyondCookies_localStorage_Use);
   StorageArea* local_storage_area =
       GlobalStorageAccessHandle::From(*window).GetLocalStorageArea();
   if (!local_storage_area) {
     return nullptr;
-  }
-  if (window->GetSecurityOrigin()->IsLocal()) {
-    window->CountUse(WebFeature::kFileAccessedLocalStorage);
   }
   if (!local_storage_area->CanAccessStorage()) {
     exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
@@ -275,9 +198,6 @@ IDBFactory* StorageAccessHandle::indexedDB(
     exception_state.ThrowSecurityError(kIndexedDBNotRequested);
     return nullptr;
   }
-  GetSupplementable()->CountUse(
-      WebFeature::
-          kStorageAccessAPI_requestStorageAccess_BeyondCookies_indexedDB_Use);
   return GlobalStorageAccessHandle::From(*GetSupplementable()).GetIDBFactory();
 }
 
@@ -286,9 +206,6 @@ LockManager* StorageAccessHandle::locks(ExceptionState& exception_state) const {
     exception_state.ThrowSecurityError(kLocksNotRequested);
     return nullptr;
   }
-  GetSupplementable()->CountUse(
-      WebFeature::
-          kStorageAccessAPI_requestStorageAccess_BeyondCookies_locks_Use);
   return GlobalStorageAccessHandle::From(*GetSupplementable()).GetLockManager();
 }
 
@@ -298,9 +215,6 @@ CacheStorage* StorageAccessHandle::caches(
     exception_state.ThrowSecurityError(kCachesNotRequested);
     return nullptr;
   }
-  GetSupplementable()->CountUse(
-      WebFeature::
-          kStorageAccessAPI_requestStorageAccess_BeyondCookies_caches_Use);
   return GlobalStorageAccessHandle::From(*GetSupplementable())
       .GetCacheStorage();
 }
@@ -317,9 +231,6 @@ ScriptPromise<FileSystemDirectoryHandle> StorageAccessHandle::getDirectory(
                                       kGetDirectoryNotRequested);
     return promise;
   }
-  GetSupplementable()->CountUse(
-      WebFeature::
-          kStorageAccessAPI_requestStorageAccess_BeyondCookies_getDirectory_Use);
   return StorageManagerFileSystemAccess::CheckStorageAccessIsAllowed(
       script_state, exception_state,
       BindOnce(&StorageAccessHandle::GetDirectoryImpl,
@@ -351,9 +262,6 @@ ScriptPromise<StorageEstimate> StorageAccessHandle::estimate(
                                       kEstimateNotRequested);
     return promise;
   }
-  GetSupplementable()->CountUse(
-      WebFeature::
-          kStorageAccessAPI_requestStorageAccess_BeyondCookies_estimate_Use);
   HeapMojoRemote<mojom::blink::StorageAccessHandle>& remote =
       GlobalStorageAccessHandle::From(*GetSupplementable()).GetRemote();
   if (!remote) {
@@ -380,10 +288,6 @@ String StorageAccessHandle::createObjectURL(
   if (!public_url_manager) {
     return "";
   }
-  GetSupplementable()->CountUse(
-      WebFeature::
-          kStorageAccessAPI_requestStorageAccess_BeyondCookies_createObjectURL_Use);
-  GetSupplementable()->CountUse(WebFeature::kCreateObjectURLBlob);
   CHECK(blob);
   return public_url_manager->RegisterURL(blob);
 }
@@ -402,9 +306,6 @@ void StorageAccessHandle::revokeObjectURL(
   if (!public_url_manager) {
     return;
   }
-  GetSupplementable()->CountUse(
-      WebFeature::
-          kStorageAccessAPI_requestStorageAccess_BeyondCookies_revokeObjectURL_Use);
   KURL resolved_url(NullUrl(), url);
   GetSupplementable()->GetExecutionContext()->RemoveURLFromMemoryCache(
       resolved_url);
@@ -427,9 +328,6 @@ BroadcastChannel* StorageAccessHandle::BroadcastChannel(
   if (!broadcast_channel_provider) {
     return nullptr;
   }
-  GetSupplementable()->CountUse(
-      WebFeature::
-          kStorageAccessAPI_requestStorageAccess_BeyondCookies_BroadcastChannel_Use);
   return MakeGarbageCollected<blink::BroadcastChannel>(
       PassKey(), execution_context, name, broadcast_channel_provider.get());
 }
@@ -462,9 +360,6 @@ blink::SharedWorker* StorageAccessHandle::SharedWorker(
   if (!public_url_manager) {
     return nullptr;
   }
-  GetSupplementable()->CountUse(
-      WebFeature::
-          kStorageAccessAPI_requestStorageAccess_BeyondCookies_SharedWorker_Use);
   return SharedWorker::Create(PassKey(), context, compliant_url,
                               name_or_options, exception_state,
                               public_url_manager, &shared_worker_connector);

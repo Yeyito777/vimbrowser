@@ -40,11 +40,6 @@ bool IsPointerEventType(const AtomicString& event_type) {
          event_type == event_type_names::kPointerup;
 }
 
-bool IsSnapEventType(const AtomicString& event_type) {
-  return event_type == event_type_names::kScrollsnapchanging ||
-         event_type == event_type_names::kScrollsnapchange;
-}
-
 }  // namespace event_util
 
 }  // namespace blink

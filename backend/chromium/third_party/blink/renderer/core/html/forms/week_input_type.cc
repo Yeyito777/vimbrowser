@@ -47,10 +47,6 @@ static const int kWeekDefaultStepBase =
 static const int kWeekDefaultStep = 1;
 static const int kWeekStepScaleFactor = 604800000;
 
-void WeekInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeWeek);
-}
-
 StepRange WeekInputType::CreateStepRange(
     AnyStepHandling any_step_handling) const {
   DEFINE_STATIC_LOCAL(

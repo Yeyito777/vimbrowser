@@ -323,8 +323,6 @@ AudioDecoder::AudioDecoder(ScriptState* script_state,
                            const AudioDecoderInit* init,
                            ExceptionState& exception_state)
     : DecoderTemplate<AudioDecoderTraits>(script_state, init, exception_state) {
-  UseCounter::Count(ExecutionContext::From(script_state),
-                    WebFeature::kWebCodecs);
 }
 
 bool AudioDecoder::IsValidConfig(const ConfigType& config,

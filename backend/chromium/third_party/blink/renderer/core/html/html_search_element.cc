@@ -12,7 +12,6 @@ namespace blink {
 
 HTMLSearchElement::HTMLSearchElement(Document& document)
     : HTMLElement(html_names::kSearchTag, document) {
-  UseCounter::Count(document, WebFeature::kHTMLSearchElement);
 }
 
 }  // namespace blink

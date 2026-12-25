@@ -933,13 +933,6 @@ PseudoId CSSSelectorParser::ParsePseudoElement(const String& selector_string,
         // Per CSSOM spec, getComputedStyle() should ignore the pseudo-element
         // argument if it doesn't start with a colon (e.g., "before" should be
         // ignored, but ":before" should match ::before).
-        if (num_colons == 0) {
-          if (parent) {
-            UseCounter::Count(
-                parent->GetDocument(),
-                WebFeature::kGetComputedStylePseudoElementWithoutColon);
-          }
-        }
         return pseudo_id;
       }
 
@@ -1260,7 +1253,6 @@ base::span<CSSSelector> CSSSelectorParser::ConsumeCompoundSelector(
     DCHECK(has_q_name);
     AtomicString namespace_uri = DetermineNamespace(namespace_prefix);
     if (namespace_uri.IsNull()) {
-      context_->Count(WebFeature::kCSSUnknownNamespacePrefixInSelector);
       failed_parsing_ = true;
       return {};
     }
@@ -1490,28 +1482,6 @@ bool CSSSelectorParser::ConsumePseudo(CSSParserTokenStream& stream,
   bool has_arguments = token.GetType() == kFunctionToken;
   selector.UpdatePseudoType(token.Value().ToAtomicString(), *context_,
                             has_arguments, context_->Mode());
-
-  if (selector.Match() == CSSSelector::kPseudoElement) {
-    switch (selector.GetPseudoType()) {
-      case CSSSelector::kPseudoBefore:
-      case CSSSelector::kPseudoAfter:
-        context_->Count(WebFeature::kHasBeforeOrAfterPseudoElement);
-        break;
-      case CSSSelector::kPseudoMarker:
-        if (context_->Mode() != kUASheetMode) {
-          context_->Count(WebFeature::kHasMarkerPseudoElement);
-        }
-        break;
-      case CSSSelector::kPseudoSpellingError:
-      case CSSSelector::kPseudoGrammarError:
-        if (context_->Mode() != kUASheetMode) {
-          context_->Count(WebFeature::kHasSpellingOrGrammarErrorPseudoElement);
-        }
-        break;
-      default:
-        break;
-    }
-  }
 
   if (selector.Match() == CSSSelector::kPseudoElement &&
       disallow_pseudo_elements_) {

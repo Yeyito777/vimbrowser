@@ -148,8 +148,6 @@ void MaybeParserAppendChild(Element* parent, Element* child) {
 bool ShouldShowPlaybackSpeedButton(HTMLMediaElement& media_element) {
   // The page disabled the button via the controlsList attribute.
   if (media_element.ControlsListInternal()->ShouldHidePlaybackRate()) {
-    UseCounter::Count(media_element.GetDocument(),
-                      WebFeature::kHTMLMediaElementControlsListNoPlaybackRate);
     return false;
   }
 
@@ -1262,8 +1260,6 @@ void MediaControlsImpl::UpdateOverflowMenuWanted() const {
       volume_control_container_->SetIsWanted(false);
   }
 
-  MaybeRecordElementsDisplayed();
-
   UpdateOverflowMenuItemCSSClass();
 }
 
@@ -1839,36 +1835,6 @@ void MediaControlsImpl::ComputeWhichControlsFit() {
   // won't benefit from that anwyay, we just do it here like JS will.
   UpdateOverflowMenuWanted();
   UpdateScrubbingMessageFits();
-}
-
-void MediaControlsImpl::MaybeRecordElementsDisplayed() const {
-  // Record the display state when needed. It is only recorded when the media
-  // element is in a state that allows it in order to reduce noise in the
-  // metrics.
-  if (!MediaControlInputElement::ShouldRecordDisplayStates(MediaElement()))
-    return;
-
-  MediaControlElementBase* elements[] = {
-      play_button_.Get(),
-      fullscreen_button_.Get(),
-      download_button_.Get(),
-      timeline_.Get(),
-      mute_button_.Get(),
-      volume_slider_.Get(),
-      toggle_closed_captions_button_.Get(),
-      playback_speed_button_.Get(),
-      picture_in_picture_button_.Get(),
-      current_time_display_.Get(),
-      duration_display_.Get(),
-      overlay_play_button_.Get(),
-  };
-
-  // Record which controls are used.
-  for (auto* const element : elements) {
-    if (element)
-      element->MaybeRecordDisplayed();
-  }
-  overflow_menu_->MaybeRecordDisplayed();
 }
 
 const MediaControlCurrentTimeDisplayElement&

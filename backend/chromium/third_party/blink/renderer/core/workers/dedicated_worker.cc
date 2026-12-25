@@ -69,7 +69,6 @@ DedicatedWorker* DedicatedWorker::Create(
     const WorkerOptions* options,
     ExceptionState& exception_state) {
   DCHECK(context->IsContextThread());
-  UseCounter::Count(context, WebFeature::kWorkerStart);
   if (context->IsContextDestroyed()) {
     exception_state.ThrowDOMException(DOMExceptionCode::kInvalidAccessError,
                                       "The context provided is invalid.");
@@ -89,9 +88,6 @@ DedicatedWorker* DedicatedWorker::Create(
     // ResolveURL().
     return nullptr;
   }
-
-  if (context->IsWorkerGlobalScope())
-    UseCounter::Count(context, WebFeature::kNestedDedicatedWorker);
 
   DedicatedWorker* worker = MakeGarbageCollected<DedicatedWorker>(
       context, script_request_url, options);
@@ -294,10 +290,6 @@ void DedicatedWorker::Start() {
     GetExecutionContext()->GetPublicURLManager().ResolveAsBlobURLToken(
         script_request_url_, blob_url_token.InitWithNewPipeAndPassReceiver(),
         /*is_top_level_navigation=*/false);
-  }
-
-  if (script_request_url_.ProtocolIs("data")) {
-    GetExecutionContext()->CountUse(WebFeature::kDataUrlDedicatedWorker);
   }
 
   factory_client_->CreateWorkerHost(

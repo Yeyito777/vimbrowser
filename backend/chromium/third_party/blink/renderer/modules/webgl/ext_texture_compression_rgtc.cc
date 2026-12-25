@@ -14,8 +14,6 @@ EXTTextureCompressionRGTC::EXTTextureCompressionRGTC(
     WebGLRenderingContextBase* context,
     ExecutionContext* execution_context)
     : WebGLExtension(context) {
-  UseCounter::CountWebDXFeature(execution_context,
-                                WebDXFeature::kExtTextureCompressionRgtc);
   context->ExtensionsUtil()->EnsureExtensionEnabled(
       "GL_EXT_texture_compression_rgtc");
   context->AddCompressedTextureFormat(GL_COMPRESSED_RED_RGTC1_EXT);

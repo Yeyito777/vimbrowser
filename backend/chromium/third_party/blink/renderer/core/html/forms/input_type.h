@@ -200,7 +200,6 @@ class CORE_EXPORT InputType : public GarbageCollected<InputType> {
 
   // Functions related to 'checked'
 
-  virtual void ReadingChecked() const;
   // The function is called just before updating checkedness.
   virtual void WillUpdateCheckedness(bool new_checked);
 
@@ -265,8 +264,6 @@ class CORE_EXPORT InputType : public GarbageCollected<InputType> {
   // Miscellaneous functions
 
   virtual bool LayoutObjectIsNeeded();
-  virtual void CountUsage();
-  virtual void DidRecalcStyle(const StyleRecalcChange);
   virtual void SanitizeValueInResponseToMinOrMaxAttributeChange();
   virtual bool ShouldRespectAlignAttribute();
   virtual FileList* Files();
@@ -332,7 +329,6 @@ class CORE_EXPORT InputType : public GarbageCollected<InputType> {
   ChromeClient* GetChromeClient() const;
   Locale& GetLocale() const;
   Decimal ParseToNumberOrNaN(const String&) const;
-  void CountUsageIfVisible(WebFeature) const;
 
   // Derive the step base, following the HTML algorithm steps.
   Decimal FindStepBase(const Decimal&) const;

@@ -566,9 +566,6 @@ ScriptPromise<IDLUndefined> SourceBuffer::appendEncodedChunks(
     ExceptionState& exception_state) {
   DVLOG(2) << __func__ << " this=" << this;
 
-  UseCounter::Count(ExecutionContext::From(script_state),
-                    WebFeature::kMediaSourceExtensionsForWebCodecs);
-
   TRACE_EVENT_BEGIN("media", "SourceBuffer::appendEncodedChunks",
                     perfetto::Track::FromPointer(this));
 
@@ -921,9 +918,6 @@ void SourceBuffer::ChangeTypeUsingConfig(ExecutionContext* execution_context,
                                          ExceptionState& exception_state) {
   DVLOG(2) << __func__ << " this=" << this;
 
-  UseCounter::Count(execution_context,
-                    WebFeature::kMediaSourceExtensionsForWebCodecs);
-
   // If this object has been removed from the sourceBuffers attribute of the
   //    parent media source, then throw an InvalidStateError exception and abort
   //    these steps.
@@ -1254,34 +1248,6 @@ bool SourceBuffer::InitializationSegmentReceived(
 void SourceBuffer::NotifyParseWarning(const ParseWarning warning) {
   DCHECK(source_);
   source_->AssertAttachmentsMutexHeldIfCrossThreadForDebugging();
-
-  switch (warning) {
-    case WebSourceBufferClient::kKeyframeTimeGreaterThanDependant:
-      // Report this problematic GOP structure to help inform follow-up work.
-      // TODO(wolenetz): Use the data to scope additional work. See
-      // https://crbug.com/739931.
-      UseCounter::Count(
-          GetExecutionContext(),
-          WebFeature::kMediaSourceKeyframeTimeGreaterThanDependant);
-      break;
-    case WebSourceBufferClient::kMuxedSequenceMode:
-      // Report this problematic API usage to help inform follow-up work.
-      // TODO(wolenetz): Use the data to scope additional work. See
-      // https://crbug.com/737757.
-      UseCounter::Count(GetExecutionContext(),
-                        WebFeature::kMediaSourceMuxedSequenceMode);
-      break;
-    case WebSourceBufferClient::kGroupEndTimestampDecreaseWithinMediaSegment:
-      // Report this problematic Media Segment structure usage to help inform
-      // follow-up work.
-      // TODO(wolenetz): Use the data to scope additional work. See
-      // https://crbug.com/920853 and
-      // https://github.com/w3c/media-source/issues/203.
-      UseCounter::Count(
-          GetExecutionContext(),
-          WebFeature::kMediaSourceGroupEndTimestampDecreaseWithinMediaSegment);
-      break;
-  }
 }
 
 bool SourceBuffer::HasPendingActivity() const {

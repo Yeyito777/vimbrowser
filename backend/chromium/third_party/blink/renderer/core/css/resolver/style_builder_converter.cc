@@ -368,10 +368,6 @@ ClipPathOperation* StyleBuilderConverter::ConvertClipPath(
       if (list->length() == 2) {
         geometry_box_value = DynamicTo<CSSIdentifierValue>(list->Item(1));
       }
-      if (geometry_box_value) {
-        UseCounter::Count(state.GetDocument(),
-                          WebFeature::kClipPathGeometryBox);
-      }
       // If <geometry-box> is omitted, default to border-box.
       GeometryBox geometry_box =
           geometry_box_value ? geometry_box_value->ConvertTo<GeometryBox>()
@@ -379,7 +375,6 @@ ClipPathOperation* StyleBuilderConverter::ConvertClipPath(
       return MakeGarbageCollected<ShapeClipPathOperation>(
           BasicShapeForValue(state, shape_value), geometry_box);
     }
-    UseCounter::Count(state.GetDocument(), WebFeature::kClipPathGeometryBox);
     auto& geometry_box_value = To<CSSIdentifierValue>(list->First());
     GeometryBox geometry_box = geometry_box_value.ConvertTo<GeometryBox>();
     return MakeGarbageCollected<GeometryBoxClipPathOperation>(geometry_box);
@@ -476,13 +471,6 @@ static bool ConvertFontFamilyName(
     generic_family = ConvertGenericFamily(cssValueID);
     if (generic_family != FontDescription::kNoFamily) {
       family_name = font_builder->GenericFontFamilyName(generic_family);
-      if (document_for_count && cssValueID == CSSValueID::kWebkitBody &&
-          !family_name.empty()) {
-        // TODO(crbug.com/1065468): Remove this counter when it's no longer
-        // necessary.
-        document_for_count->CountUse(
-            WebFeature::kFontBuilderCSSFontFamilyWebKitPrefixBody);
-      }
     } else if (cssValueID == CSSValueID::kSystemUi) {
       family_name = font_family_names::kSystemUi;
     } else if (cssValueID == CSSValueID::kMath) {
@@ -513,10 +501,6 @@ FontDescription::FamilyDescription StyleBuilderConverterBase::ConvertFontFamily(
                              FontFamily::Type::kFamilyName);
     return desc;
   }
-
-#if BUILDFLAG(IS_MAC)
-  bool count_blink_mac_system_font = false;
-#endif
 
   AtomicString family_name;
   FontFamily::Type family_type = FontFamily::Type::kFamilyName;
@@ -553,11 +537,7 @@ FontDescription::FamilyDescription StyleBuilderConverterBase::ConvertFontFamily(
     // necessary.
     if (IsA<CSSFontFamilyValue>(*family) &&
         family_name == FontCache::LegacySystemFontFamily()) {
-      count_blink_mac_system_font = true;
       family_name = font_family_names::kSystemUi;
-    } else if (is_generic && family_name == font_family_names::kSystemUi) {
-      // If system-ui comes before BlinkMacSystemFont don't use-count.
-      count_blink_mac_system_font = false;
     }
 #endif
 
@@ -565,12 +545,6 @@ FontDescription::FamilyDescription StyleBuilderConverterBase::ConvertFontFamily(
       desc.generic_family = generic_family;
     }
   }
-
-#if BUILDFLAG(IS_MAC)
-  if (document_for_count && count_blink_mac_system_font) {
-    document_for_count->CountUse(WebFeature::kBlinkMacSystemFont);
-  }
-#endif
 
   desc.family = FontFamily(family_name, family_type, std::move(next));
   return desc;
@@ -1515,25 +1489,18 @@ GridAutoFlow StyleBuilderConverter::ConvertGridAutoFlow(
   switch (first.GetValueID()) {
     case CSSValueID::kRow:
       if (second && second->GetValueID() == CSSValueID::kDense) {
-        UseCounter::Count(state.GetDocument(),
-                          WebFeature::kGridAutoFlowRowDense);
         return kAutoFlowRowDense;
       }
       return kAutoFlowRow;
     case CSSValueID::kColumn:
       if (second && second->GetValueID() == CSSValueID::kDense) {
-        UseCounter::Count(state.GetDocument(),
-                          WebFeature::kGridAutoFlowColumnDense);
         return kAutoFlowColumnDense;
       }
       return kAutoFlowColumn;
     case CSSValueID::kDense:
       if (second && second->GetValueID() == CSSValueID::kColumn) {
-        UseCounter::Count(state.GetDocument(),
-                          WebFeature::kGridAutoFlowColumnDense);
         return kAutoFlowColumnDense;
       }
-      UseCounter::Count(state.GetDocument(), WebFeature::kGridAutoFlowRowDense);
       return kAutoFlowRowDense;
     default:
       NOTREACHED();
@@ -1726,7 +1693,6 @@ ComputedGridTrackList* StyleBuilderConverter::ConvertGridTrackList(
   auto* identifier_value = DynamicTo<CSSIdentifierValue>(curr_value->Get());
   if (identifier_value &&
       identifier_value->GetValueID() == CSSValueID::kSubgrid) {
-    state.GetDocument().CountUse(WebFeature::kCSSSubgridLayout);
     computed_grid_track_list->SetGridAxisType(GridAxisType::kSubgriddedAxis);
     track_list.SetAxisType(GridAxisType::kSubgriddedAxis);
     is_subgrid = true;
@@ -2863,13 +2829,11 @@ SVGPaint StyleBuilderConverter::ConvertSVGPaint(StyleResolverState& state,
           // context-fill cannot be use as a uri fallback
           DCHECK(!paint.resource);
           paint.type = SVGPaintType::kContextFill;
-          state.GetDocument().CountUse(WebFeature::kSvgContextFillOrStroke);
           break;
         case CSSValueID::kContextStroke:
           // context-stroke cannot be use as a uri fallback
           DCHECK(!paint.resource);
           paint.type = SVGPaintType::kContextStroke;
-          state.GetDocument().CountUse(WebFeature::kSvgContextFillOrStroke);
           break;
         default:
           // For all other keywords, try to parse as a color.

@@ -50,8 +50,7 @@ const int kVKeyProcessKey = 229;
 bool MapKeyCodeForScroll(int key_code,
                          WebInputEvent::Modifiers modifiers,
                          mojom::blink::ScrollDirection* scroll_direction,
-                         ui::ScrollGranularity* scroll_granularity,
-                         WebFeature* scroll_use_uma) {
+                         ui::ScrollGranularity* scroll_granularity) {
   if (modifiers & WebInputEvent::kShiftKey ||
       modifiers & WebInputEvent::kMetaKey)
     return false;
@@ -83,49 +82,41 @@ bool MapKeyCodeForScroll(int key_code,
       *scroll_direction =
           mojom::blink::ScrollDirection::kScrollLeftIgnoringWritingMode;
       *scroll_granularity = ui::ScrollGranularity::kScrollByLine;
-      *scroll_use_uma = WebFeature::kScrollByKeyboardArrowKeys;
       break;
     case VKEY_RIGHT:
       *scroll_direction =
           mojom::blink::ScrollDirection::kScrollRightIgnoringWritingMode;
       *scroll_granularity = ui::ScrollGranularity::kScrollByLine;
-      *scroll_use_uma = WebFeature::kScrollByKeyboardArrowKeys;
       break;
     case VKEY_UP:
       *scroll_direction =
           mojom::blink::ScrollDirection::kScrollUpIgnoringWritingMode;
       *scroll_granularity = ui::ScrollGranularity::kScrollByLine;
-      *scroll_use_uma = WebFeature::kScrollByKeyboardArrowKeys;
       break;
     case VKEY_DOWN:
       *scroll_direction =
           mojom::blink::ScrollDirection::kScrollDownIgnoringWritingMode;
       *scroll_granularity = ui::ScrollGranularity::kScrollByLine;
-      *scroll_use_uma = WebFeature::kScrollByKeyboardArrowKeys;
       break;
     case VKEY_HOME:
       *scroll_direction =
           mojom::blink::ScrollDirection::kScrollUpIgnoringWritingMode;
       *scroll_granularity = ui::ScrollGranularity::kScrollByDocument;
-      *scroll_use_uma = WebFeature::kScrollByKeyboardHomeEndKeys;
       break;
     case VKEY_END:
       *scroll_direction =
           mojom::blink::ScrollDirection::kScrollDownIgnoringWritingMode;
       *scroll_granularity = ui::ScrollGranularity::kScrollByDocument;
-      *scroll_use_uma = WebFeature::kScrollByKeyboardHomeEndKeys;
       break;
     case VKEY_PRIOR:  // page up
       *scroll_direction =
           mojom::blink::ScrollDirection::kScrollUpIgnoringWritingMode;
       *scroll_granularity = ui::ScrollGranularity::kScrollByPage;
-      *scroll_use_uma = WebFeature::kScrollByKeyboardPageUpDownKeys;
       break;
     case VKEY_NEXT:  // page down
       *scroll_direction =
           mojom::blink::ScrollDirection::kScrollDownIgnoringWritingMode;
       *scroll_granularity = ui::ScrollGranularity::kScrollByPage;
-      *scroll_use_uma = WebFeature::kScrollByKeyboardPageUpDownKeys;
       break;
     default:
       return false;
@@ -380,8 +371,6 @@ void KeyboardEventManager::DefaultSpaceEventHandler(
   if (scroll_manager_->LogicalScroll(
           direction, ui::ScrollGranularity::kScrollByPage, nullptr,
           possible_focused_node, true) == LogicalScrollResult::kScrolled) {
-    UseCounter::Count(frame_->GetDocument(),
-                      WebFeature::kScrollByKeyboardSpacebarKey);
     last_scrolling_keycode_ = event->keyCode();
     has_pending_scrollend_on_key_up_ = true;
     event->SetDefaultHandled();
@@ -410,10 +399,8 @@ void KeyboardEventManager::DefaultArrowEventHandler(
 
   mojom::blink::ScrollDirection scroll_direction;
   ui::ScrollGranularity scroll_granularity;
-  WebFeature scroll_use_uma;
   if (!MapKeyCodeForScroll(event->keyCode(), event->GetModifiers(),
-                           &scroll_direction, &scroll_granularity,
-                           &scroll_use_uma))
+                           &scroll_direction, &scroll_granularity))
     return;
 
   // See KeyboardEventManager::DefaultSpaceEventHandler for the reason for
@@ -421,7 +408,6 @@ void KeyboardEventManager::DefaultArrowEventHandler(
   scrollend_event_target_.Clear();
   if (scroll_manager_->BubblingScroll(scroll_direction, scroll_granularity,
                                       nullptr, possible_focused_node, true)) {
-    UseCounter::Count(frame_->GetDocument(), scroll_use_uma);
     last_scrolling_keycode_ = event->keyCode();
     has_pending_scrollend_on_key_up_ = true;
     event->SetDefaultHandled();

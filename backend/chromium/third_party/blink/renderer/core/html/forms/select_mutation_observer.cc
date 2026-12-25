@@ -127,7 +127,6 @@ void SelectMutationObserver::AddDescendantDisallowedErrorToNode(Node& node) {
         &document, node.GetDomNodeId(), issue_reason,
         /* has_disallowed_attributes = */ HasTabIndexAttribute(node) ||
             IsContenteditable(node));
-    RecordIssueByType(issue_reason);
   }
 }
 
@@ -153,35 +152,6 @@ bool SelectMutationObserver::IsInteractiveElement(const Node& node) {
     return IsContenteditable(node) || html_element->IsInteractiveContent();
   }
   return false;
-}
-
-void SelectMutationObserver::RecordIssueByType(
-    ElementAccessibilityIssueReason issue_reason) {
-  switch (issue_reason) {
-    case ElementAccessibilityIssueReason::kDisallowedSelectChild:
-      UseCounter::Count(select_->GetDocument(),
-                        WebFeature::kDisallowedSelectChild);
-      break;
-    case ElementAccessibilityIssueReason::kDisallowedOptGroupChild:
-      UseCounter::Count(select_->GetDocument(),
-                        WebFeature::kDisallowedOptGroupChild);
-      break;
-    case ElementAccessibilityIssueReason::kNonPhrasingContentOptionChild:
-      UseCounter::Count(select_->GetDocument(),
-                        WebFeature::kNonPhrasingContentOptionChild);
-      break;
-    case ElementAccessibilityIssueReason::kInteractiveContentOptionChild:
-      UseCounter::Count(select_->GetDocument(),
-                        WebFeature::kInteractiveContentOptionChild);
-      break;
-    case ElementAccessibilityIssueReason::kInteractiveContentLegendChild:
-      UseCounter::Count(select_->GetDocument(),
-                        WebFeature::kInteractiveContentLegendChild);
-      break;
-    case ElementAccessibilityIssueReason::kValidChild:
-    default:
-      NOTREACHED();
-  }
 }
 
 ElementAccessibilityIssueReason SelectMutationObserver::CheckForIssue(

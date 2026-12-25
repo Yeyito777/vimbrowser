@@ -109,8 +109,6 @@ class CORE_EXPORT ClassicPendingScript final
   void NotifyFinished(Resource*) override;
   String DebugName() const override { return "PendingScript"; }
 
-  void RecordThirdPartyRequestWithCookieIfNeeded(const ResourceResponse&) const;
-
   const ScriptFetchOptions options_;
 
   const KURL source_url_for_inline_script_;

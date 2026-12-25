@@ -246,8 +246,6 @@ FormSubmission* FormSubmission::Create(HTMLFormElement* form,
           mojom::blink::InsecureRequestPolicy::kLeaveInsecureRequestsAlone &&
       action_url.ProtocolIs("http") &&
       !network::IsUrlPotentiallyTrustworthy(GURL(action_url))) {
-    UseCounter::Count(document,
-                      WebFeature::kUpgradeInsecureRequestsUpgradedRequestForm);
     action_url.SetProtocol("https");
     if (action_url.Port() == 80)
       action_url.SetPort(443);

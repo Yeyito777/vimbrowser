@@ -20,7 +20,6 @@
 #include "device/gamepad/dualshock4_controller.h"
 #include "device/gamepad/gamepad_blocklist.h"
 #include "device/gamepad/gamepad_id_list.h"
-#include "device/gamepad/gamepad_uma.h"
 #include "device/gamepad/hid_haptic_gamepad.h"
 #include "device/gamepad/nintendo_controller.h"
 #include "device/gamepad/xbox_hid_controller.h"

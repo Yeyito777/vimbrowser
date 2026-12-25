@@ -656,22 +656,14 @@ bool SMILTimeContainer::ApplyTimedEffects(SMILTime elapsed) {
   if (document_order_indexes_dirty_)
     UpdateDocumentOrderIndexes();
 
-  bool did_apply_effects = false;
   bool disable_throttling = false;
   for (auto& entry : animated_targets_) {
     ElementSMILAnimations* animations = entry.key->GetSMILAnimations();
     if (animations && animations->Apply(elapsed)) {
-      did_apply_effects = true;
-
       if (!disable_throttling && !CanThrottleTarget(*entry.key)) {
         disable_throttling = true;
       }
     }
-  }
-
-  if (did_apply_effects) {
-    UseCounter::Count(&GetDocument(),
-                      WebFeature::kSVGSMILAnimationAppliedEffect);
   }
 
   return disable_throttling;

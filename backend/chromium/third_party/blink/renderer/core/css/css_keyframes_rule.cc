@@ -209,12 +209,6 @@ CSSKeyframeRule* CSSKeyframesRule::Item(unsigned index,
 
 CSSKeyframeRule* CSSKeyframesRule::AnonymousIndexedGetter(
     unsigned index) const {
-  const Document* parent_document =
-      CSSStyleSheet::SingleOwnerDocument(parentStyleSheet());
-  if (parent_document) {
-    parent_document->CountUse(
-        WebFeature::kCSSKeyframesRuleAnonymousIndexedGetter);
-  }
   return Item(index);
 }
 

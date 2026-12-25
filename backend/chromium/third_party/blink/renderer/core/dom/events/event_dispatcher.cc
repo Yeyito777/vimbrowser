@@ -423,15 +423,6 @@ inline void EventDispatcher::DispatchEventPostProcess(
     node_->GetDocument().SetPopoverPickerPointerdown({.target = nullptr});
   }
 
-  // Track the usage of sending a mousedown event to a select element to force
-  // it to open. This measures a possible breakage of not allowing untrusted
-  // events to open select boxes.
-  if (!event_->isTrusted() && event_->IsMouseEvent() &&
-      event_->type() == event_type_names::kMousedown &&
-      IsA<HTMLSelectElement>(*node_)) {
-    UseCounter::Count(node_->GetDocument(),
-                      WebFeature::kUntrustedMouseDownEventDispatchedToSelect);
-  }
   // 16. If target's root is a shadow root, then set event's target attribute
   // and event's relatedTarget to null.
   event_->SetTarget(event_->GetEventPath().GetWindowEventContext().Target());

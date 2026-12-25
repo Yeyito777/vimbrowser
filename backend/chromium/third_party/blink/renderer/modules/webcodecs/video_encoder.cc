@@ -619,8 +619,6 @@ VideoEncoder::VideoEncoder(ScriptState* script_state,
                            ExceptionState& exception_state)
     : Base(script_state, init, exception_state),
       max_active_encodes_(ComputeMaxActiveEncodes()) {
-  UseCounter::Count(ExecutionContext::From(script_state),
-                    WebFeature::kWebCodecs);
 }
 
 VideoEncoder::~VideoEncoder() = default;
@@ -833,14 +831,6 @@ void VideoEncoder::ContinueConfigureWithGpuFactories(
     self->blocking_request_in_progress_ = nullptr;
     self->ProcessRequests();
   };
-  if (active_config_->codec == media::VideoCodec::kAV1 &&
-      active_config_->options.bitrate.value_or(media::Bitrate()).mode() ==
-          media::Bitrate::Mode::kExternal) {
-    // Count usages of Av1 encoding with per-frame QP, to estimate how many
-    // users would notice if we change Av1 QP range from 0-63 to 0-255.
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kWebCodecsAv1EncodingWithQP);
-  }
   last_decoder_config_.reset();
   first_output_after_configure_ = true;
   media_encoder_->Initialize(

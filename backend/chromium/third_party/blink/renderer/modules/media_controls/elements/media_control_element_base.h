@@ -43,7 +43,6 @@ class MODULES_EXPORT MediaControlElementBase : public GarbageCollectedMixin {
 
   // Called when recording the display state of the media control element should
   // happen. It will be a no-op if the element isn't displayed in the controls.
-  virtual void MaybeRecordDisplayed() = 0;
 
   // By default, media controls elements are not added to the overflow menu.
   // Controls that can be added to the overflow menu should override this

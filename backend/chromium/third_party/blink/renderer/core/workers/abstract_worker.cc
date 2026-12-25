@@ -80,8 +80,6 @@ bool AbstractWorker::CheckAllowedByCSPForNoThrow(const KURL& script_url) {
       GetExecutionContext()->GetContentSecurityPolicy();
   if (csp) {
     if (!csp->AllowWorkerContextFromSource(script_url)) {
-      UseCounter::Count(GetExecutionContext(),
-                        WebFeature::kCSPBlockedWorkerCreation);
       // In the spec, CSP check is part of fetch and should result in network
       // error and trigger error event asynchronously. See
       // https://www.w3.org/TR/CSP3/#fetch-integration.

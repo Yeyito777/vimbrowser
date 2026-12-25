@@ -139,7 +139,6 @@ void SVGFESpecularLightingElement::LightElementAttributeChanged(
 FilterEffect* SVGFESpecularLightingElement::Build(
     SVGFilterBuilder* filter_builder,
     Filter* filter) {
-  UseCounter::Count(GetDocument(), WebFeature::kSVGFESpecularLightingElement);
   FilterEffect* input1 = filter_builder->GetEffectById(
       AtomicString(in1_->CurrentValue()->Value()));
   DCHECK(input1);

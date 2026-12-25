@@ -1740,66 +1740,6 @@ void ImageCapture::SetMediaTrackConstraints(
     const MediaTrackConstraints* constraints) {
   DCHECK(constraints);
 
-  ExecutionContext* context = GetExecutionContext();
-  for (const MediaTrackConstraintSet* constraint_set :
-       AllConstraintSets(constraints)) {
-    if (constraint_set->hasWhiteBalanceMode()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureWhiteBalanceMode);
-    }
-    if (constraint_set->hasExposureMode()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureExposureMode);
-    }
-    if (constraint_set->hasFocusMode()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureFocusMode);
-    }
-    if (constraint_set->hasPointsOfInterest()) {
-      UseCounter::Count(context, WebFeature::kImageCapturePointsOfInterest);
-    }
-    if (constraint_set->hasExposureCompensation()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureExposureCompensation);
-    }
-    if (constraint_set->hasExposureTime()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureExposureTime);
-    }
-    if (constraint_set->hasColorTemperature()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureColorTemperature);
-    }
-    if (constraint_set->hasIso()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureIso);
-    }
-    if (constraint_set->hasBrightness()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureBrightness);
-    }
-    if (constraint_set->hasContrast()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureContrast);
-    }
-    if (constraint_set->hasSaturation()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureSaturation);
-    }
-    if (constraint_set->hasSharpness()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureSharpness);
-    }
-    if (constraint_set->hasFocusDistance()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureFocusDistance);
-    }
-    if (constraint_set->hasPan()) {
-      UseCounter::Count(context, WebFeature::kImageCapturePan);
-    }
-    if (constraint_set->hasTilt()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureTilt);
-    }
-    if (constraint_set->hasZoom()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureZoom);
-    }
-    if (constraint_set->hasTorch()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureTorch);
-    }
-    if (RuntimeEnabledFeatures::MediaCaptureBackgroundBlurEnabled(context) &&
-        constraint_set->hasBackgroundBlur()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureBackgroundBlur);
-    }
-  }
-
   if (!service_.is_bound()) {
     resolver->Reject(MakeGarbageCollected<DOMException>(
         DOMExceptionCode::kNotFoundError, kNoServiceError));
@@ -1852,50 +1792,6 @@ void ImageCapture::SetVideoTrackDeviceSettingsFromTrack(
                                           std::move(photo_state));
 
   if (device_settings) {
-    ExecutionContext* context = GetExecutionContext();
-    if (device_settings->exposure_compensation.has_value()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureExposureCompensation);
-    }
-    if (device_settings->exposure_time.has_value()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureExposureTime);
-    }
-    if (device_settings->color_temperature.has_value()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureColorTemperature);
-    }
-    if (device_settings->iso.has_value()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureIso);
-    }
-    if (device_settings->brightness.has_value()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureBrightness);
-    }
-    if (device_settings->contrast.has_value()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureContrast);
-    }
-    if (device_settings->saturation.has_value()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureSaturation);
-    }
-    if (device_settings->sharpness.has_value()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureSharpness);
-    }
-    if (device_settings->focus_distance.has_value()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureFocusDistance);
-    }
-    if (device_settings->pan.has_value()) {
-      UseCounter::Count(context, WebFeature::kImageCapturePan);
-    }
-    if (device_settings->tilt.has_value()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureTilt);
-    }
-    if (device_settings->zoom.has_value()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureZoom);
-    }
-    if (device_settings->torch.has_value()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureTorch);
-    }
-    if (device_settings->background_blur.has_value()) {
-      UseCounter::Count(context, WebFeature::kImageCaptureBackgroundBlur);
-    }
-
     auto settings = media::mojom::blink::PhotoSettings::New();
 
     if (device_settings->exposure_compensation.has_value() &&

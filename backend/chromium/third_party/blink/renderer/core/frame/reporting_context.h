@@ -54,8 +54,6 @@ class CORE_EXPORT ReportingContext : public GarbageCollected<ReportingContext>,
   void Trace(Visitor*) const override;
 
  private:
-  // Counts the use of a report type via UseCounter.
-  void CountReport(Report*);
 
   const HeapMojoRemote<mojom::blink::ReportingServiceProxy>&
   GetReportingService() const;

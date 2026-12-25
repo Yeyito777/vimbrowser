@@ -10,7 +10,6 @@
 namespace bookmarks {
 
 struct UrlLoadStats;
-struct UserFolderLoadStats;
 
 namespace metrics {
 // Enum for possible sources for edits, reported through UMA. Present in

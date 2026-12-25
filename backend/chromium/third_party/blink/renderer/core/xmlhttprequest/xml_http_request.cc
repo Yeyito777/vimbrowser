@@ -739,16 +739,6 @@ bool XMLHttpRequest::InitSend(ExceptionState& exception_state) {
         return false;
       }
     }
-    v8::Isolate* isolate = GetExecutionContext()->GetIsolate();
-    v8::MicrotaskQueue* microtask_queue =
-        ToMicrotaskQueue(GetExecutionContext());
-    if (isolate &&
-        ((microtask_queue && microtask_queue->IsRunningMicrotasks()) ||
-         (!microtask_queue &&
-          v8::MicrotasksScope::IsRunningMicrotasks(isolate)))) {
-      UseCounter::Count(GetExecutionContext(),
-                        WebFeature::kDuring_Microtask_SyncXHR);
-    }
   }
 
   error_ = false;
@@ -1070,8 +1060,6 @@ void XMLHttpRequest::CreateRequest(scoped_refptr<EncodedFormData> http_body,
   }
 
   if (async_) {
-    UseCounter::Count(&execution_context,
-                      WebFeature::kXMLHttpRequestAsynchronous);
     if (upload_)
       request.SetReportUploadProgress(true);
 
@@ -1079,23 +1067,7 @@ void XMLHttpRequest::CreateRequest(scoped_refptr<EncodedFormData> http_body,
     CHECK(!loader_);
     DCHECK(send_flag_);
   } else {
-    // Use count for XHR synchronous requests.
-    UseCounter::Count(&execution_context, WebFeature::kXMLHttpRequestSynchronous);
     if (auto* window = DynamicTo<LocalDOMWindow>(GetExecutionContext())) {
-      if (Frame* frame = window->GetFrame()) {
-        if (frame->IsCrossOriginToOutermostMainFrame()) {
-          UseCounter::Count(
-              &execution_context,
-              WebFeature::kXMLHttpRequestSynchronousInCrossOriginSubframe);
-        } else if (frame->IsMainFrame()) {
-          UseCounter::Count(&execution_context,
-                            WebFeature::kXMLHttpRequestSynchronousInMainFrame);
-        } else {
-          UseCounter::Count(
-              &execution_context,
-              WebFeature::kXMLHttpRequestSynchronousInSameOriginSubframe);
-        }
-      }
       if (PageDismissalScope::IsActive()) {
         HandleNetworkError();
         ThrowForLoadFailureIfNeeded(exception_state,
@@ -1106,8 +1078,6 @@ void XMLHttpRequest::CreateRequest(scoped_refptr<EncodedFormData> http_body,
       }
     } else {
       DCHECK(execution_context.IsWorkerGlobalScope());
-      UseCounter::Count(&execution_context,
-                        WebFeature::kXMLHttpRequestSynchronousInWorker);
     }
     resource_loader_options.synchronous_policy = kRequestSynchronously;
   }
@@ -1553,17 +1523,8 @@ void XMLHttpRequest::UpdateContentTypeAndCharset(
     SetRequestHeaderInternal(http_names::kContentType, default_content_type);
     return;
   }
-  String original_content_type = content_type;
   ReplaceCharsetInMediaType(content_type, charset);
   request_headers_.Set(http_names::kContentType, AtomicString(content_type));
-
-  if (original_content_type != content_type) {
-    UseCounter::Count(GetExecutionContext(), WebFeature::kReplaceCharsetInXHR);
-    if (!EqualIgnoringAsciiCase(original_content_type, content_type)) {
-      UseCounter::Count(GetExecutionContext(),
-                        WebFeature::kReplaceCharsetInXHRIgnoringCase);
-    }
-  }
 }
 
 bool XMLHttpRequest::ResponseIsXML() const {

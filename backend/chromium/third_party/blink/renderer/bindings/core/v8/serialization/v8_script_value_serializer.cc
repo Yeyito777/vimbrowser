@@ -450,10 +450,7 @@ bool V8ScriptValueSerializer::WriteDOMObject(ScriptWrappable* wrappable,
     if (transferables_)
       index = transferables_->image_bitmaps.Find(image_bitmap);
     if (index != kNotFound) {
-      if (image_bitmap->OriginClean()) {
-        execution_context->CountUse(
-            mojom::WebFeature::kOriginCleanImageBitmapTransfer);
-      } else {
+      if (!image_bitmap->OriginClean()) {
         exception_state.ThrowDOMException(
             DOMExceptionCode::kDataCloneError,
             "Non-origin-clean ImageBitmap cannot be transferred.");
@@ -467,10 +464,7 @@ bool V8ScriptValueSerializer::WriteDOMObject(ScriptWrappable* wrappable,
     }
 
     // Otherwise, it must be fully serialized.
-    if (image_bitmap->OriginClean()) {
-      execution_context->CountUse(
-          mojom::WebFeature::kOriginCleanImageBitmapSerialization);
-    } else {
+    if (!image_bitmap->OriginClean()) {
       exception_state.ThrowDOMException(
           DOMExceptionCode::kDataCloneError,
           "Non-origin-clean ImageBitmap cannot be cloned.");

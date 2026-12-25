@@ -8,7 +8,6 @@
 
 #include "components/google/core/common/google_util.h"
 #include "components/prefs/pref_service.h"
-#include "components/security_interstitials/core/metrics_helper.h"
 #include "components/security_interstitials/core/urls.h"
 #include "components/strings/grit/components_strings.h"
 #include "ui/base/l10n/l10n_util.h"
@@ -18,16 +17,10 @@ namespace security_interstitials {
 const char kDisplayCheckBox[] = "displaycheckbox";
 const char kHelpCenterUrl[] = "https://support.google.com/chrome/";
 
-ControllerClient::ControllerClient(
-    std::unique_ptr<MetricsHelper> metrics_helper)
-    : metrics_helper_(std::move(metrics_helper)),
-      help_center_url_(kHelpCenterUrl) {}
+ControllerClient::ControllerClient()
+    : help_center_url_(kHelpCenterUrl) {}
 
 ControllerClient::~ControllerClient() = default;
-
-MetricsHelper* ControllerClient::metrics_helper() const {
-  return metrics_helper_.get();
-}
 
 void ControllerClient::SetReportingPreference(bool report) {
   DCHECK(GetPrefService());

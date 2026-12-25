@@ -869,11 +869,6 @@ interface LocalFrame {
   // at that |window_point|).
   SaveImageAt(gfx.mojom.Point window_point);
 
-  // Updates the frame with a list of unique WebFeature values representing
-  // Blink features used, performed or encountered by the browser during the
-  // current page load happening on the frame.
-  ReportBlinkFeatureUsage(array<blink.mojom.WebFeature> features);
-
   // Sent to this frame in parent frame's process to render fallback contents.
   // This is only used for <object> elements that failed a navigation with a
   // network error.

@@ -134,8 +134,6 @@ File* File::Create(ExecutionContext* context,
   DCHECK(options->hasEndings());
   const bool normalize_line_endings_to_native =
       options->endings() == V8EndingType::Enum::kNative;
-  if (normalize_line_endings_to_native)
-    UseCounter::Count(context, WebFeature::kFileAPINativeLineEndings);
 
   auto blob_data = std::make_unique<BlobData>();
   blob_data->SetContentType(NormalizeType(options->type()));

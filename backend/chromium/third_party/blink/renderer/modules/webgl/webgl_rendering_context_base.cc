@@ -674,8 +674,6 @@ void WebGLRenderingContextBase::ForceNextWebGLContextCreationToFail() {
 ImageBitmap* WebGLRenderingContextBase::TransferToImageBitmapBase(
     ScriptState* script_state,
     ExceptionState& exception_state) {
-  WebFeature feature = WebFeature::kOffscreenCanvasTransferToImageBitmapWebGL;
-  UseCounter::Count(ExecutionContext::From(script_state), feature);
   if (!GetDrawingBuffer()) {
     exception_state.ThrowDOMException(
         DOMExceptionCode::kInvalidStateError,
@@ -1979,10 +1977,6 @@ GLenum WebGLRenderingContextBase::drawingBufferFormat() const {
 
 V8PredefinedColorSpace WebGLRenderingContextBase::drawingBufferColorSpace(
     ScriptState* script_state) const {
-  ExecutionContext* context = ExecutionContext::From(script_state);
-  UseCounter::CountWebDXFeature(
-      context, IsWebGL2() ? WebDXFeature::kWebgl2ColorManagement
-                          : WebDXFeature::kWebglColorManagement);
   return PredefinedColorSpaceToV8(drawing_buffer_color_space_);
 }
 
@@ -1990,10 +1984,6 @@ void WebGLRenderingContextBase::setDrawingBufferColorSpace(
     ScriptState* script_state,
     const V8PredefinedColorSpace& v8_color_space,
     ExceptionState& exception_state) {
-  ExecutionContext* context = ExecutionContext::From(script_state);
-  UseCounter::CountWebDXFeature(
-      context, IsWebGL2() ? WebDXFeature::kWebgl2ColorManagement
-                          : WebDXFeature::kWebglColorManagement);
   // Some values for PredefinedColorSpace are supposed to be guarded behind
   // runtime flags. Use `ValidateAndConvertColorSpace` to throw an exception if
   // `v8_color_space` should not be exposed.
@@ -2011,10 +2001,6 @@ void WebGLRenderingContextBase::setDrawingBufferColorSpace(
 
 V8PredefinedColorSpace WebGLRenderingContextBase::unpackColorSpace(
     ScriptState* script_state) const {
-  ExecutionContext* context = ExecutionContext::From(script_state);
-  UseCounter::CountWebDXFeature(
-      context, IsWebGL2() ? WebDXFeature::kWebgl2ColorManagement
-                          : WebDXFeature::kWebglColorManagement);
   return PredefinedColorSpaceToV8(unpack_color_space_);
 }
 
@@ -2022,10 +2008,6 @@ void WebGLRenderingContextBase::setUnpackColorSpace(
     ScriptState* script_state,
     const V8PredefinedColorSpace& v8_color_space,
     ExceptionState& exception_state) {
-  ExecutionContext* context = ExecutionContext::From(script_state);
-  UseCounter::CountWebDXFeature(
-      context, IsWebGL2() ? WebDXFeature::kWebgl2ColorManagement
-                          : WebDXFeature::kWebglColorManagement);
   PredefinedColorSpace color_space = PredefinedColorSpace::kSRGB;
   if (!ValidateAndConvertColorSpace(v8_color_space, color_space,
                                     exception_state)) {
@@ -3322,10 +3304,6 @@ bool WebGLRenderingContextBase::TimerQueryExtensionsEnabled() {
 ScriptObject WebGLRenderingContextBase::getExtension(ScriptState* script_state,
                                                      const String& name) {
   ExecutionContext* context = ExecutionContext::From(script_state);
-
-  if (name == WebGLDebugRendererInfo::ExtensionName()) {
-    UseCounter::Count(context, WebFeature::kWebGLDebugRendererInfo);
-  }
 
   WebGLExtension* extension = EnableExtensionIfSupported(name, context);
   return ScriptObject(
@@ -5535,9 +5513,6 @@ void WebGLRenderingContextBase::TexImageHelperHTMLImageElement(
   scoped_refptr<Image> image_for_render = image->CachedImage()->GetImage();
   bool have_svg_image = IsA<SVGImage>(image_for_render.get());
   if (have_svg_image || !image_for_render->HasDefaultOrientation()) {
-    if (have_svg_image && canvas()) {
-      UseCounter::Count(canvas()->GetDocument(), WebFeature::kSVGInWebGL);
-    }
     // If the SVG image doesn't have natural width/height, we need to resolve
     // against a default object size. This is 300x150 for legacy reasons.
     // Maybe it should be the resolved destination size?.

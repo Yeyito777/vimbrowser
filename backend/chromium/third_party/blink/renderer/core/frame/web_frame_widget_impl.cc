@@ -1234,8 +1234,6 @@ void WebFrameWidgetImpl::UpdateCompositorScrollState(
     devtools->SetPageIsScrolling(is_scroll_gesture_active_);
   }
 
-  RecordManipulationTypeCounts(commit_data.manipulation_info);
-
   if (commit_data.scroll_latched_element_id != cc::ElementId()) {
     if (commit_data.snap_strategy) {
       SendScrollSnapChangingEventIfNeeded(commit_data);
@@ -2225,9 +2223,6 @@ void WebFrameWidgetImpl::BeginCommitCompositorFrame() {
     Document* doc = local_root_->GetFrame()->GetDocument();
     bool tap_delay_enabled = doc->GetSettings()->GetViewportMetaEnabled() &&
                              !LayerTreeHost()->IsMobileOptimized();
-    if (tap_delay_enabled) {
-      UseCounter::Count(doc, WebFeature::kTapDelayEnabled);
-    }
     TRACE_EVENT_INSTANT2(TRACE_DISABLED_BY_DEFAULT("devtools.timeline"),
                          "BeginCommitCompositorFrame", TRACE_EVENT_SCOPE_THREAD,
                          "frame",
@@ -2273,31 +2268,6 @@ void WebFrameWidgetImpl::ApplyViewportChanges(
   CHECK(widget_base_);
   CHECK(web_view);
   web_view->ApplyViewportChanges(args);
-}
-
-void WebFrameWidgetImpl::RecordManipulationTypeCounts(
-    cc::ManipulationInfo info) {
-  // Manipulation counts are only recorded for the main frame.
-  if (!ForMainFrame())
-    return;
-
-  if ((info & cc::kManipulationInfoWheel) == cc::kManipulationInfoWheel) {
-    UseCounter::Count(LocalRootImpl()->GetDocument(),
-                      WebFeature::kScrollByWheel);
-  }
-  if ((info & cc::kManipulationInfoTouch) == cc::kManipulationInfoTouch) {
-    UseCounter::Count(LocalRootImpl()->GetDocument(),
-                      WebFeature::kScrollByTouch);
-  }
-  if ((info & cc::kManipulationInfoPinchZoom) ==
-      cc::kManipulationInfoPinchZoom) {
-    UseCounter::Count(LocalRootImpl()->GetDocument(), WebFeature::kPinchZoom);
-  }
-  if ((info & cc::kManipulationInfoPrecisionTouchPad) ==
-      cc::kManipulationInfoPrecisionTouchPad) {
-    UseCounter::Count(LocalRootImpl()->GetDocument(),
-                      WebFeature::kScrollByPrecisionTouchPad);
-  }
 }
 
 void WebFrameWidgetImpl::SetSuppressFrameRequestsWorkaroundFor704763Only(

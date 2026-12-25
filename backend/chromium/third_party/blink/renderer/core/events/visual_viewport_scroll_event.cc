@@ -17,9 +17,4 @@ VisualViewportScrollEvent::~VisualViewportScrollEvent() = default;
 VisualViewportScrollEvent::VisualViewportScrollEvent()
     : Event(event_type_names::kScroll, Bubbles::kNo, Cancelable::kNo) {}
 
-void VisualViewportScrollEvent::DoneDispatchingEventAtCurrentTarget() {
-  UseCounter::Count(currentTarget()->GetExecutionContext(),
-                    WebFeature::kVisualViewportScrollFired);
-}
-
 }  // namespace blink

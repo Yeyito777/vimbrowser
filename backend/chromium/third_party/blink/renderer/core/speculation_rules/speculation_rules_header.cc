@@ -42,8 +42,6 @@ void SpeculationRulesHeader::ProcessHeadersForDocumentResponse(
   if (!header_value)
     return;
 
-  window.CountUse(WebFeature::kSpeculationRulesHeader);
-
   // Only process speculation rules for main frame documents, since speculation
   // rules only work for top-level navigations.
   if (!window.GetFrame() || !window.GetFrame()->IsMainFrame()) {

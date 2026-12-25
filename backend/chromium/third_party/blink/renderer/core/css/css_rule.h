@@ -132,8 +132,6 @@ class CORE_EXPORT CSSRule : public ScriptWrappable {
 
   const CSSParserContext* ParserContext(SecureContextMode) const;
 
-  void CountUse(WebFeature) const {}
-
  private:
   bool VerifyParentIsCSSRule() const;
   bool VerifyParentIsCSSStyleSheet() const;

@@ -23,7 +23,6 @@ String URLFileAPI::createObjectURL(ScriptState* script_state,
   ExecutionContext* execution_context = ExecutionContext::From(script_state);
   DCHECK(execution_context);
 
-  UseCounter::Count(execution_context, WebFeature::kCreateObjectURLBlob);
   return DOMURL::CreatePublicURL(execution_context, blob);
 }
 

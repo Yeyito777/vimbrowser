@@ -73,7 +73,6 @@ const Vector<LayoutUnit>& RowSizes(const LayoutBox& box) {
 HTMLFrameSetElement::HTMLFrameSetElement(Document& document)
     : HTMLElement(html_names::kFramesetTag, document) {
   SetHasCustomStyleCallbacks();
-  UseCounter::Count(document, WebFeature::kHTMLFrameSetElement);
 }
 
 bool HTMLFrameSetElement::IsPresentationAttribute(

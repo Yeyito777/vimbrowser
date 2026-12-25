@@ -155,7 +155,6 @@ OfflineAudioContext* OfflineAudioContext::Create(
   if (RuntimeEnabledFeatures::WebAudioConfigurableRenderQuantumEnabled(
           context) &&
       options->hasRenderSizeHint()) {
-    UseCounter::Count(context, WebFeature::kWebAudioRenderSizeHint);
     if (options->renderSizeHint()->IsUnsignedLong()) {
       render_quantum_frames = options->renderSizeHint()->GetAsUnsignedLong();
     }

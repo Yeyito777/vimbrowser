@@ -167,24 +167,6 @@ void HTMLIFrameElement::ParseAttribute(
       FrameOwnerPropertiesChanged();
       should_call_did_change_attributes = true;
     }
-    if (name_.contains('\n')) {
-      UseCounter::Count(GetDocument(), WebFeature::kFrameNameContainsNewline);
-    }
-    if (name_.contains('<')) {
-      UseCounter::Count(GetDocument(), WebFeature::kFrameNameContainsBrace);
-    }
-    if (name_.contains('\n') && name_.contains('<')) {
-      UseCounter::Count(GetDocument(), WebFeature::kDanglingMarkupInWindowName);
-      if (!name_.ends_with('>')) {
-        UseCounter::Count(GetDocument(),
-                          WebFeature::kDanglingMarkupInWindowNameNotEndsWithGT);
-        if (!name_.ends_with('\n')) {
-          UseCounter::Count(
-              GetDocument(),
-              WebFeature::kDanglingMarkupInWindowNameNotEndsWithNewLineOrGT);
-        }
-      }
-    }
   } else if (name == html_names::kSandboxAttr) {
     sandbox_->DidUpdateAttributeValue(params.old_value, value);
 
@@ -204,27 +186,16 @@ void HTMLIFrameElement::ParseAttribute(
       }
     }
     SetSandboxFlags(current_flags);
-    UseCounter::Count(GetDocument(), WebFeature::kSandboxViaIFrame);
   } else if (name == html_names::kReferrerpolicyAttr) {
     referrer_policy_ = network::mojom::ReferrerPolicy::kDefault;
     if (!value.IsNull()) {
       SecurityPolicy::ReferrerPolicyFromString(
           value, kSupportReferrerPolicyLegacyKeywords, &referrer_policy_);
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kHTMLIFrameElementReferrerPolicyAttribute);
     }
   } else if (name == html_names::kAllowfullscreenAttr) {
     bool old_allow_fullscreen = allow_fullscreen_;
     allow_fullscreen_ = !value.IsNull();
     if (allow_fullscreen_ != old_allow_fullscreen) {
-      // TODO(iclelland): Remove this use counter when the allowfullscreen
-      // attribute state is snapshotted on document creation. crbug.com/682282
-      if (allow_fullscreen_ && ContentFrame()) {
-        UseCounter::Count(
-            GetDocument(),
-            WebFeature::
-                kHTMLIFrameElementAllowfullscreenAttributeSetAfterContentLoad);
-      }
       FrameOwnerPropertiesChanged();
       UpdateContainerPolicy();
     }
@@ -259,7 +230,6 @@ void HTMLIFrameElement::ParseAttribute(
     } else if (required_csp_ != value) {
       required_csp_ = value;
       should_call_did_change_attributes = true;
-      UseCounter::Count(GetDocument(), WebFeature::kIFrameCSPAttribute);
     }
   } else if (name == html_names::kCredentiallessAttr) {
     bool new_value = !value.IsNull();
@@ -271,10 +241,6 @@ void HTMLIFrameElement::ParseAttribute(
     if (allow_ != value) {
       allow_ = value;
       UpdateContainerPolicy();
-      if (!value.empty()) {
-        UseCounter::Count(GetDocument(),
-                          WebFeature::kFeaturePolicyAllowAttribute);
-      }
     }
   } else if (name == html_names::kPolicyAttr) {
     if (required_policy_ != value) {
@@ -324,12 +290,6 @@ DocumentPolicyFeatureState HTMLIFrameElement::ConstructRequiredPolicy() const {
   if (!RuntimeEnabledFeatures::DocumentPolicyNegotiationEnabled(
           GetExecutionContext())) {
     return {};
-  }
-
-  if (!required_policy_.empty()) {
-    UseCounter::Count(
-        GetDocument(),
-        mojom::blink::WebFeature::kDocumentPolicyIframePolicyAttribute);
   }
 
   PolicyParserMessageBuffer logger;
@@ -392,10 +352,7 @@ network::ParsedPermissionsPolicy HTMLIFrameElement::ConstructContainerPolicy()
         network::mojom::PermissionsPolicyFeature::kPayment, container_policy);
     // Measure cases where allowpaymentrequest had an actual effect, to see if
     // we can deprecate it. See https://crbug.com/1127988
-    if (policy_changed) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kAllowPaymentRequestAttributeHasEffect);
-    } else {
+    if (!policy_changed) {
       logger.Warn(
           "Allow attribute will take precedence over 'allowpaymentrequest'.");
     }

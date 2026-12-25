@@ -14,8 +14,6 @@ namespace blink {
 WebGLMultiDraw::WebGLMultiDraw(WebGLRenderingContextBase* context,
                                ExecutionContext* execution_context)
     : WebGLExtension(context) {
-  UseCounter::CountWebDXFeature(execution_context,
-                                WebDXFeature::kWebglMultiDraw);
   context->ExtensionsUtil()->EnsureExtensionEnabled("GL_WEBGL_multi_draw");
   context->ExtensionsUtil()->EnsureExtensionEnabled("GL_ANGLE_multi_draw");
 

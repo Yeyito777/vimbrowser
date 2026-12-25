@@ -43,7 +43,6 @@ class DateTimeLocalInputType final : public BaseTemporalInputType {
       : BaseTemporalInputType(Type::kDateTimeLocal, element) {}
 
  private:
-  void CountUsage() override;
   double ValueAsDate() const override;
   void SetValueAsDate(const std::optional<base::Time>&,
                       ExceptionState&) const override;

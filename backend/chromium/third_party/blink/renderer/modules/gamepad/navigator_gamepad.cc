@@ -123,17 +123,6 @@ HeapVector<Member<Gamepad>> NavigatorGamepad::Gamepads() {
   }
   is_gamepads_exposed_ = true;
 
-  ExecutionContext* context = DomWindow();
-
-  if (DomWindow() &&
-      DomWindow()->GetFrame()->IsCrossOriginToOutermostMainFrame()) {
-    UseCounter::Count(context, WebFeature::kGetGamepadsFromCrossOriginSubframe);
-  }
-
-  if (context && !context->IsSecureContext()) {
-    UseCounter::Count(context, WebFeature::kGetGamepadsFromInsecureContext);
-  }
-
   return gamepads_;
 }
 

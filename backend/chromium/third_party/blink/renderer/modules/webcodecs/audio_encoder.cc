@@ -429,8 +429,6 @@ AudioEncoder::AudioEncoder(ScriptState* script_state,
                            const AudioEncoderInit* init,
                            ExceptionState& exception_state)
     : Base(script_state, init, exception_state) {
-  UseCounter::Count(ExecutionContext::From(script_state),
-                    WebFeature::kWebCodecs);
 }
 
 AudioEncoder::~AudioEncoder() = default;

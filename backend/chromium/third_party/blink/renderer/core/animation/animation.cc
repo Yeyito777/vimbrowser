@@ -2189,8 +2189,6 @@ void Animation::ApplyPendingPlaybackRate() {
 
 void Animation::setPlaybackRate(double playback_rate,
                                 ExceptionState& exception_state) {
-  std::optional<AnimationTimeDelta> start_time_before = start_time_;
-
   // 1. Clear any pending playback rate on animation.
   // 2. Let previous time be the value of the current time of animation before
   //    changing the playback rate.
@@ -2222,17 +2220,6 @@ void Animation::setPlaybackRate(double playback_rate,
     }
   }
 
-  // Adds a UseCounter to check if setting playbackRate causes a compensatory
-  // seek forcing a change in start_time_
-  // We use an epsilon (1 microsecond) to handle precision issue.
-  double epsilon = 1e-6;
-  if (preserve_current_time && start_time_before && start_time_ &&
-      fabs(start_time_.value().InMillisecondsF() -
-           start_time_before.value().InMillisecondsF()) > epsilon &&
-      CalculateAnimationPlayState() != V8AnimationPlayState::Enum::kFinished) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kAnimationSetPlaybackRateCompensatorySeek);
-  }
   InvalidateNormalizedTiming();
   SetCompositorPending(CompositorPendingReason::kPendingUpdate);
   SetOutdated();
@@ -3189,8 +3176,6 @@ void Animation::AddedEventListener(
     const AtomicString& event_type,
     RegisteredEventListener& registered_listener) {
   EventTarget::AddedEventListener(event_type, registered_listener);
-  if (event_type == event_type_names::kFinish)
-    UseCounter::Count(GetExecutionContext(), WebFeature::kAnimationFinishEvent);
 }
 
 void Animation::SetEffectSuppressed(bool suppressed) {

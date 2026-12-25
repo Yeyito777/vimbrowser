@@ -392,7 +392,6 @@ AudioContext* AudioContext::Create(ExecutionContext* context,
   if (RuntimeEnabledFeatures::WebAudioConfigurableRenderQuantumEnabled(
           context) &&
       context_options->hasRenderSizeHint()) {
-    UseCounter::Count(context, WebFeature::kWebAudioRenderSizeHint);
     const auto* hint = context_options->renderSizeHint();
     switch (hint->GetContentType()) {
       case V8UnionAudioContextRenderSizeCategoryOrUnsignedLong::ContentType::
@@ -551,17 +550,6 @@ AudioContext::AudioContext(LocalDOMWindow& window,
       media_player_observer_(&window),
       stats_update_restrictor_(std::make_unique<StatsUpdateRestrictor>()) {
   SendLogMessage(__func__, GetAudioContextLogString(latency_hint, sample_rate));
-
-  if (should_interrupt_when_frame_is_hidden_) {
-    // The "media-playback-while-not-visible" permission policy default value
-    // was overridden, which means that either this frame or an ancestor frame
-    // changed the permission policy's default value. This should only happen if
-    // the MediaPlaybackWhileNotVisiblePermissionPolicyEnabled runtime flag is
-    // enabled.
-    UseCounter::Count(
-        GetExecutionContext(),
-        WebFeature::kMediaPlaybackWhileNotVisiblePermissionPolicy);
-  }
 
   destination_node_ = RealtimeAudioDestinationNode::Create(
       this, sink_descriptor_, latency_hint, sample_rate,
@@ -836,9 +824,6 @@ ScriptPromise<IDLUndefined> AudioContext::closeContext(
 }
 
 void AudioContext::DidClose() {
-  // Cancel any pending async transition to the "running" state.
-  pending_initial_transition_to_running_ = false;
-
   EnsureAudioContextManagerService();
   if (audio_context_manager_.is_bound()) {
     audio_context_manager_->AudioContextClosed(context_id_);
@@ -925,19 +910,6 @@ void AudioContext::SuspendRendering() {
 }
 
 V8AudioContextState AudioContext::state() const {
-  // Track state reads during pending async transitions after construction and
-  // after suspend(). Previously the state was updated immediately, but now we
-  // return the old state until the transition completes.
-  if (pending_initial_transition_to_running_) {
-    UseCounter::Count(
-        GetExecutionContext(),
-        WebFeature::kAudioContextAsyncTransitionToRunningStateRead);
-  } else if (suspended_by_user_ &&
-             ContextState() == V8AudioContextState::Enum::kRunning) {
-    UseCounter::Count(
-        GetExecutionContext(),
-        WebFeature::kAudioContextAsyncTransitionToSuspendedStateRead);
-  }
   return BaseAudioContext::state();
 }
 

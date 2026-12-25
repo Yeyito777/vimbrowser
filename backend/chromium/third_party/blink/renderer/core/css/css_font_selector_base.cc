@@ -35,8 +35,6 @@ bool CSSFontSelectorBase::IsPlatformFamilyMatchAvailable(
 }
 
 void CSSFontSelectorBase::ReportNotDefGlyph() const {
-  UseCounter::Count(GetUseCounter(),
-                    WebFeature::kFontShapingNotDefGlyphObserved);
 }
 
 void CSSFontSelectorBase::WillUseFontData(

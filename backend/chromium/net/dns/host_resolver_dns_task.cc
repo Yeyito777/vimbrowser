@@ -315,9 +315,6 @@ DnsQueryTypeSet HostResolverDnsTask::MaybeDisableAdditionalQueries(
     if (!secure_ && !client_->CanQueryAdditionalTypesViaInsecureDns()) {
       https_disabled_ = true;
       types.Remove(DnsQueryType::HTTPS);
-    } else {
-      DCHECK(!httpssvc_metrics_);
-      httpssvc_metrics_.emplace(secure_);
     }
   }
   DCHECK(!types.empty());
@@ -400,25 +397,9 @@ void HostResolverDnsTask::OnTimeout() {
                     [&] { return NetLogDnsTaskTimeoutParams(); });
 
   for (const TransactionInfo& transaction : transactions_in_progress_) {
-    base::TimeDelta elapsed_time = tick_clock_->NowTicks() - task_start_time_;
-
-    switch (transaction.type) {
-      case DnsQueryType::HTTPS:
-        if (httpssvc_metrics_) {
-          // Don't record provider ID for timeouts. It is not precisely known
-          // at this level which provider is actually to blame for the
-          // timeout, and breaking metrics out by provider is no longer
-          // important for current experimentation goals.
-          httpssvc_metrics_->SaveForHttps(HttpssvcDnsRcode::kTimedOut,
-                                          /*condensed_records=*/{},
-                                          elapsed_time);
-        }
-        break;
-      default:
-        // The timeout timer is only started when all other transactions have
-        // completed.
-        NOTREACHED();
-    }
+    // The timeout timer is only started when all other transactions have
+    // completed.
+    CHECK_EQ(transaction.type, DnsQueryType::HTTPS);
   }
 
   // Clear in-progress and scheduled transactions so that
@@ -447,26 +428,9 @@ void HostResolverDnsTask::OnDnsTransactionComplete(
   TransactionInfo transaction_info =
       std::move(transactions_in_progress_.extract(transaction_info_it).value());
 
-  const base::TimeTicks now = tick_clock_->NowTicks();
-  base::TimeDelta elapsed_time = now - task_start_time_;
-  enum HttpssvcDnsRcode rcode_for_httpssvc = HttpssvcDnsRcode::kNoError;
-  if (httpssvc_metrics_) {
-    if (net_error == ERR_DNS_TIMED_OUT) {
-      rcode_for_httpssvc = HttpssvcDnsRcode::kTimedOut;
-    } else if (net_error == ERR_NAME_NOT_RESOLVED) {
-      rcode_for_httpssvc = HttpssvcDnsRcode::kNoError;
-    } else if (response == nullptr) {
-      rcode_for_httpssvc = HttpssvcDnsRcode::kMissingDnsResponse;
-    } else {
-      rcode_for_httpssvc =
-          TranslateDnsRcodeForHttpssvcExperiment(response->rcode());
-    }
-  }
-
   // Handle network errors. Note that for NXDOMAIN, DnsTransaction returns
   // ERR_NAME_NOT_RESOLVED, so that is not a network error if received with a
   // valid response.
-  RecordHttpsTransactionError(net_error, transaction_info, response);
   std::optional<DnsResponse> fake_response;
   if (net_error != OK && !(net_error == ERR_NAME_NOT_RESOLVED && response &&
                            response->IsValid())) {
@@ -523,64 +487,8 @@ void HostResolverDnsTask::OnDnsTransactionComplete(
                       return dict;
                     });
 
-  if (httpssvc_metrics_) {
-    if (transaction_info.type == DnsQueryType::HTTPS) {
-      bool has_compatible_https = std::ranges::any_of(
-          results.value(),
-          [](const std::unique_ptr<HostResolverInternalResult>& result) {
-            return result->type() ==
-                   HostResolverInternalResult::Type::kMetadata;
-          });
-      if (has_compatible_https) {
-        httpssvc_metrics_->SaveForHttps(rcode_for_httpssvc,
-                                        std::vector<bool>{true}, elapsed_time);
-      } else {
-        httpssvc_metrics_->SaveForHttps(rcode_for_httpssvc, std::vector<bool>(),
-                                        elapsed_time);
-      }
-    } else {
-      httpssvc_metrics_->SaveForAddressQuery(elapsed_time, rcode_for_httpssvc);
-    }
-  }
-
   HandleTransactionResults(std::move(transaction_info),
                            std::move(results).value());
-}
-
-void HostResolverDnsTask::RecordHttpsTransactionError(
-    int transaction_error,
-    const TransactionInfo& transaction_info,
-    const DnsResponse* response) {
-  if (transaction_info.type != DnsQueryType::HTTPS) {
-    return;
-  }
-
-  // These values are logged to UMA. Entries should not be renumbered and
-  // numeric values should never be reused. Please keep in sync with
-  // "DNS.SvcbHttpsTransactionError" in
-  // src/tools/metrics/histograms/enums.xml.
-  enum class HttpsTransactionError {
-    kNoError = 0,
-    kInsecureError = 1,
-    kNonFatalError = 2,
-    kFatalErrorDisabled = 3,
-    kFatalErrorEnabled = 4,
-    kMaxValue = kFatalErrorEnabled
-  } error;
-
-  if (transaction_error == OK || (transaction_error == ERR_NAME_NOT_RESOLVED &&
-                                  response && response->IsValid())) {
-    error = HttpsTransactionError::kNoError;
-  } else if (!secure_) {
-    error = HttpsTransactionError::kInsecureError;
-  } else if (transaction_error == ERR_DNS_FORMAT_ERROR ||
-             transaction_error == ERR_DNS_NOT_IMPLEMENTED ||
-             transaction_error == ERR_DNS_REFUSED ||
-             transaction_error == ERR_DNS_OTHER_FAILURE) {
-    error = HttpsTransactionError::kNonFatalError;
-  } else {
-    error = HttpsTransactionError::kFatalErrorDisabled;
-  }
 }
 
 void HostResolverDnsTask::HandleTransactionResults(

@@ -578,14 +578,6 @@ void HTMLVideoElement::SetIsDominantVisibleContent(bool is_dominant) {
 void HTMLVideoElement::AddedEventListener(
     const AtomicString& event_type,
     RegisteredEventListener& registered_listener) {
-  if (event_type == event_type_names::kEnterpictureinpicture) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kEnterPictureInPictureEventListener);
-  } else if (event_type == event_type_names::kLeavepictureinpicture) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kLeavePictureInPictureEventListener);
-  }
-
   HTMLMediaElement::AddedEventListener(event_type, registered_listener);
 }
 

@@ -53,8 +53,6 @@ class CORE_EXPORT DocumentStyleEnvironmentVariables
   void InvalidateVariable(const AtomicString& name) override;
 
  private:
-  // Record variable usage using |UseCounter|.
-  void RecordVariableUsage(const AtomicString& name);
 
   HashSet<AtomicString> seen_variables_;
   Member<Document> document_;

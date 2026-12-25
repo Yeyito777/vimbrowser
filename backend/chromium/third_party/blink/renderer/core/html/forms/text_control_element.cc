@@ -854,7 +854,6 @@ void TextControlElement::ParseAttribute(
   if (params.name == html_names::kPlaceholderAttr) {
     UpdatePlaceholderText();
     UpdatePlaceholderVisibility();
-    UseCounter::Count(GetDocument(), WebFeature::kPlaceholderAttribute);
   } else if (params.name == html_names::kReadonlyAttr ||
              params.name == html_names::kDisabledAttr) {
     DisabledOrReadonlyAttributeChanged(params.name);

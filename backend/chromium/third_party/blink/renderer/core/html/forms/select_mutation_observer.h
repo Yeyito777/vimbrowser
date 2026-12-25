@@ -31,7 +31,6 @@ class SelectMutationObserver : public MutationObserver::Delegate {
   void AddDescendantDisallowedErrorToNode(Node& node);
   bool IsAllowedInteractiveElement(Node& node);
   bool IsInteractiveElement(const Node& node);
-  void RecordIssueByType(ElementAccessibilityIssueReason issue_reason);
   ElementAccessibilityIssueReason CheckForIssue(const Node& descendant);
   bool IsAllowedDescendantOfSelect(const Node& descendant, const Node& parent);
   bool IsAllowedDescendantOfOptgroup(const Node& descendant,

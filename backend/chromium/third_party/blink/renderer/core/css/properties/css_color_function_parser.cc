@@ -155,16 +155,6 @@ CSSValue* ConsumeRelativeColorChannel(
   return nullptr;
 }
 
-// Returns true if, when converted to Rec2020 space, all components of `color`
-// are in the interval [-1/255, 256/255].
-bool IsInGamutRec2020(Color color) {
-  const float kEpsilon = 1 / 255.f;
-  color.ConvertToColorSpace(Color::ColorSpace::kRec2020);
-  return -kEpsilon <= color.Param0() && color.Param0() <= 1.f + kEpsilon &&
-         -kEpsilon <= color.Param1() && color.Param1() <= 1.f + kEpsilon &&
-         -kEpsilon <= color.Param2() && color.Param2() <= 1.f + kEpsilon;
-}
-
 }  // namespace
 
 bool ColorFunctionParser::ConsumeColorSpaceAndOriginColor(
@@ -509,10 +499,6 @@ CSSValue* ColorFunctionParser::ConsumeFunctionalSyntaxColor(
     return nullptr;
   }
 
-  if (function_id == CSSValueID::kColor) {
-    context.Count(WebFeature::kCSSColorFunction);
-  }
-
   bool has_alpha = false;
   bool is_legacy_syntax = false;
   {
@@ -654,46 +640,6 @@ CSSValue* ColorFunctionParser::ConsumeFunctionalSyntaxColor(
 
     resolved_color = Color::FromColorSpace(color_space_, channels[0],
                                            channels[1], channels[2], alpha);
-  }
-
-  if (IsRelativeColor()) {
-    context.Count(WebFeature::kCSSRelativeColor);
-  } else {
-    switch (color_space_) {
-      case Color::ColorSpace::kSRGB:
-      case Color::ColorSpace::kSRGBLinear:
-      case Color::ColorSpace::kDisplayP3:
-      case Color::ColorSpace::kDisplayP3Linear:
-      case Color::ColorSpace::kA98RGB:
-      case Color::ColorSpace::kProPhotoRGB:
-      case Color::ColorSpace::kRec2020:
-      case Color::ColorSpace::kRec2100Linear:
-        context.Count(WebFeature::kCSSColor_SpaceRGB);
-        if (resolved_color.has_value() && !IsInGamutRec2020(*resolved_color)) {
-          context.Count(WebFeature::kCSSColor_SpaceRGB_outOfRec2020);
-        }
-        break;
-      case Color::ColorSpace::kOklab:
-      case Color::ColorSpace::kOklch:
-        context.Count(WebFeature::kCSSColor_SpaceOkLxx);
-        if (resolved_color.has_value() && !IsInGamutRec2020(*resolved_color)) {
-          context.Count(WebFeature::kCSSColor_SpaceOkLxx_outOfRec2020);
-        }
-        break;
-      case Color::ColorSpace::kLab:
-      case Color::ColorSpace::kLch:
-        context.Count(WebFeature::kCSSColor_SpaceLxx);
-        break;
-      case Color::ColorSpace::kHWB:
-        context.Count(WebFeature::kCSSColor_SpaceHwb);
-        break;
-      case Color::ColorSpace::kXYZD50:
-      case Color::ColorSpace::kXYZD65:
-      case Color::ColorSpace::kSRGBLegacy:
-      case Color::ColorSpace::kHSL:
-      case Color::ColorSpace::kNone:
-        break;
-    }
   }
 
   if (resolved_color.has_value()) {

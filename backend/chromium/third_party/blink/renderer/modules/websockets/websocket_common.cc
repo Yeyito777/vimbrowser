@@ -57,9 +57,6 @@ WebSocketCommon::ConnectResult WebSocketCommon::Connect(
 
   if (upgrade_insecure_requests_set && url_.Protocol() == "ws" &&
       !network::IsUrlPotentiallyTrustworthy(GURL(url_))) {
-    UseCounter::Count(
-        execution_context,
-        WebFeature::kUpgradeInsecureRequestsUpgradedRequestWebsocket);
     url_.SetProtocol("wss");
     if (url_.Port() == 80)
       url_.SetPort(443);

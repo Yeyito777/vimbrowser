@@ -239,10 +239,8 @@ void HTMLTextAreaElement::ParseAttribute(
   } else if (name == html_names::kAccesskeyAttr) {
     // ignore for the moment
   } else if (name == html_names::kMaxlengthAttr) {
-    UseCounter::Count(GetDocument(), WebFeature::kTextAreaMaxLength);
     SetNeedsValidityCheck();
   } else if (name == html_names::kMinlengthAttr) {
-    UseCounter::Count(GetDocument(), WebFeature::kTextAreaMinLength);
     SetNeedsValidityCheck();
   } else {
     TextControlElement::ParseAttribute(params);
@@ -251,9 +249,6 @@ void HTMLTextAreaElement::ParseAttribute(
 
 LayoutObject* HTMLTextAreaElement::CreateLayoutObject(
     const ComputedStyle& style) {
-  if (style.IsVerticalWritingMode()) {
-    UseCounter::Count(GetDocument(), WebFeature::kVerticalFormControls);
-  }
   return MakeGarbageCollected<LayoutTextControlMultiLine>(this);
 }
 

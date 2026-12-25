@@ -95,10 +95,6 @@ InputType::ValueMode ColorInputType::GetValueMode() const {
   return ValueMode::kValue;
 }
 
-void ColorInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeColor);
-}
-
 bool ColorInputType::SupportsRequired() const {
   return false;
 }
@@ -168,10 +164,6 @@ void ColorInputType::HandleDOMActivateEvent(Event& event) {
 
   ChromeClient* chrome_client = GetChromeClient();
   if (chrome_client && !HasOpenedPopup()) {
-    UseCounter::Count(document,
-                      event.IsFullyTrusted()
-                          ? WebFeature::kColorInputTypeChooserByTrustedClick
-                          : WebFeature::kColorInputTypeChooserByUntrustedClick);
     OpenPopupView();
   }
 

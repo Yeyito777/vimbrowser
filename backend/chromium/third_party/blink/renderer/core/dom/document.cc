@@ -64,7 +64,6 @@
 #include "third_party/blink/public/mojom/manifest/display_mode.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/page_state/page_state.mojom-blink.h"
 #include "third_party/blink/public/mojom/permissions/permission_status.mojom-blink-forward.h"
-#include "third_party/blink/public/mojom/use_counter/metrics/webdx_feature.mojom-blink.h"
 #include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/public/platform/web_content_settings_client.h"
@@ -933,15 +932,6 @@ void Document::SetCompatibilityMode(CompatibilityMode mode) {
   if (compatibility_mode_locked_ || mode == compatibility_mode_)
     return;
 
-  if (mode == kQuirksMode) {
-    UseCounter::Count(*this, WebFeature::kQuirksModeDocument);
-    if (urlForBinding().IsAboutBlankUrl()) {
-      UseCounter::Count(*this, WebFeature::kQuirksModeAboutBlankDocument);
-    }
-  } else if (mode == kLimitedQuirksMode) {
-    UseCounter::Count(*this, WebFeature::kLimitedQuirksModeDocument);
-  }
-
   compatibility_mode_ = mode;
   GetSelectorQueryCache().Invalidate();
 }
@@ -1126,8 +1116,6 @@ std::pair<CustomElementRegistry*, AtomicString> FlattenCreateElementOptions(
       break;
     }
     case V8UnionElementCreationOptionsOrString::ContentType::kString:
-      UseCounter::Count(document,
-                        WebFeature::kDocumentCreateElement2ndArgStringHandling);
       break;
   }
   // 5. Return registry and is.
@@ -1323,10 +1311,6 @@ ProcessingInstruction* Document::createProcessingInstruction(
         DOMExceptionCode::kInvalidCharacterError,
         StrCat({"The data provided ('", data, "') contains '?>'."}));
     return nullptr;
-  }
-  if (IsA<HTMLDocument>(this)) {
-    UseCounter::Count(*this,
-                      WebFeature::kHTMLDocumentCreateProcessingInstruction);
   }
   return MakeGarbageCollected<ProcessingInstruction>(*this, target, data);
 }
@@ -3004,9 +2988,6 @@ void Document::AddedEventListener(
     const AtomicString& event_type,
     RegisteredEventListener& registered_listener) {
   ContainerNode::AddedEventListener(event_type, registered_listener);
-  if (event_type == event_type_names::kAutofill) {
-    UseCounter::Count(*this, WebFeature::kAutofillEvent);
-  }
 }
 
 void Document::RemovedEventListener(
@@ -3292,19 +3273,6 @@ void Document::open(LocalDOMWindow* entered_window,
       Loader()->DidOpenDocumentInputStream(new_url);
 
     if (dom_window_ != entered_window) {
-      // 2023-03-28: Page use is 0.1%. Too much for a removal.
-      // https://chromestatus.com/metrics/feature/timeline/popularity/4374
-      CountUse(WebFeature::kDocumentOpenDifferentWindow);
-
-      if ((dom_window_->GetSecurityContext().GetSandboxFlags() |
-           entered_window->GetSandboxFlags()) !=
-          dom_window_->GetSecurityContext().GetSandboxFlags()) {
-        // 2023-03-28. Page use is 0.000005%. Most of the days, it is not even
-        //             recorded. Ready for removal!
-        // https://chromestatus.com/metrics/feature/timeline/popularity/4375
-        CountUse(WebFeature::kDocumentOpenMutateSandbox);
-      }
-
       // We would like to remove this block. See:
       // https://docs.google.com/document/d/1_89X4cNUab-PZE0iBDTKIftaQZsFbk7SbFmHbqY54os
       //
@@ -3317,11 +3285,6 @@ void Document::open(LocalDOMWindow* entered_window,
       // https://developer.chrome.com/blog/document-domain-setter-deprecation/
       dom_window_->GetSecurityContext().SetSecurityOrigin(
           entered_window->GetMutableSecurityOrigin());
-
-      // The SecurityOrigin is now shared in between two different window. It
-      // means mutating one can have side effect on the other.
-      entered_window->GetMutableSecurityOrigin()
-          ->set_aliased_by_document_open();
 
       // Question: Should we remove the inheritance of the CookieURL via
       // document.open?
@@ -3644,9 +3607,6 @@ Document* Document::open(v8::Isolate* isolate,
                          const AtomicString& type,
                          const AtomicString& replace,
                          ExceptionState& exception_state) {
-  if (replace == "replace") {
-    CountUse(WebFeature::kDocumentOpenTwoArgsWithReplace);
-  }
   open(EnteredDOMWindow(isolate), exception_state);
   return this;
 }
@@ -4084,7 +4044,6 @@ void Document::DispatchFreezeEvent() {
   SetFreezingInProgress(true);
   DispatchEvent(*Event::Create(event_type_names::kFreeze));
   SetFreezingInProgress(false);
-  UseCounter::Count(*this, WebFeature::kPageLifeCycleFreeze);
 }
 
 Document::PageDismissalType Document::PageDismissalEventBeingDispatched()
@@ -4204,10 +4163,6 @@ void Document::write(const String& text,
     if (ignore_opens_during_unload_count_)
       return;
 
-    if (ignore_destructive_write_module_script_count_) {
-      UseCounter::Count(*this,
-                        WebFeature::kDestructiveDocumentWriteAfterModuleScript);
-    }
     open(entered_window, ASSERT_NO_EXCEPTION);
   }
 
@@ -4488,8 +4443,6 @@ void Document::SetBaseURLOverride(const KURL& url) {
 }
 
 void Document::ProcessBaseElement() {
-  UseCounter::Count(*this, WebFeature::kBaseElement);
-
   // Find the first href attribute in a base element and the first target
   // attribute in a base element.
   const AtomicString* href = nullptr;
@@ -4508,11 +4461,6 @@ void Document::ProcessBaseElement() {
       if (!value.IsNull())
         target = &value;
     }
-    if (GetExecutionContext() &&
-        GetExecutionContext()->GetContentSecurityPolicy()->IsActive()) {
-      UseCounter::Count(*this,
-                        WebFeature::kContentSecurityPolicyWithBaseElement);
-    }
   }
 
   // FIXME: Since this doesn't share code with completeURL it may not handle
@@ -4527,16 +4475,10 @@ void Document::ProcessBaseElement() {
   if (!base_element_url.IsEmpty()) {
     if (base_element_url.ProtocolIsData() ||
         base_element_url.ProtocolIsJavaScript()) {
-      UseCounter::Count(*this, WebFeature::kBaseWithDataHref);
       AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
           ConsoleMessage::Source::kSecurity, ConsoleMessage::Level::kError,
           StrCat({"'", base_element_url.Protocol(),
                   "' URLs may not be used as base URLs for a document."})));
-    }
-    if (GetExecutionContext() &&
-        !GetExecutionContext()->GetSecurityOrigin()->CanRequest(
-            base_element_url)) {
-      UseCounter::Count(*this, WebFeature::kBaseWithCrossOriginHref);
     }
   }
 
@@ -4562,12 +4504,6 @@ void Document::ProcessBaseElement() {
 
   AtomicString old_base_target = base_target_;
   if (target) {
-    if (target->contains('\n') || target->contains('\r')) {
-      UseCounter::Count(*this, WebFeature::kBaseWithNewlinesInTarget);
-    }
-    if (target->contains('<')) {
-      UseCounter::Count(*this, WebFeature::kBaseWithOpenBracketInTarget);
-    }
     base_target_ = *target;
   } else {
     base_target_ = g_null_atom;
@@ -4671,14 +4607,6 @@ void Document::MaybeHandleHttpRefresh(const String& content,
     return;
   }
 
-  // Monitor blocking refresh usage when scripting is disabled.
-  // See https://crbug.com/63107
-  if (!dom_window_->CanExecuteScripts(kNotAboutToExecuteScript))
-    UseCounter::Count(this, WebFeature::kHttpRefreshWhenScriptingDisabled);
-
-  if (http_refresh_type == kHttpRefreshFromHeader) {
-    UseCounter::Count(this, WebFeature::kRefreshHeader);
-  }
   if (!http_refresh_scheduler_) {
     http_refresh_scheduler_ = MakeGarbageCollected<HttpRefreshScheduler>(this);
   }
@@ -6120,8 +6048,6 @@ String Document::cookie(ExceptionState& exception_state) const {
   if (!dom_window_ || !GetSettings()->GetCookieEnabled())
     return String();
 
-  CountUse(WebFeature::kCookieGet);
-
   // Report PerformanceIssue for DevTools
   if (auto* execution_context = GetExecutionContext()) {
     AuditsIssue::ReportDocumentCookiePerformanceIssue(execution_context);
@@ -6139,8 +6065,6 @@ String Document::cookie(ExceptionState& exception_state) const {
       exception_state.ThrowSecurityError("Access is denied for this document.");
     }
     return String();
-  } else if (dom_window_->GetSecurityOrigin()->IsLocal()) {
-    CountUse(WebFeature::kFileAccessedCookies);
   }
 
   return cookie_jar_->Cookies();
@@ -6149,8 +6073,6 @@ String Document::cookie(ExceptionState& exception_state) const {
 void Document::setCookie(const String& value, ExceptionState& exception_state) {
   if (!dom_window_ || !GetSettings()->GetCookieEnabled())
     return;
-
-  UseCounter::Count(*this, WebFeature::kCookieSet);
 
   if (!dom_window_->GetSecurityOrigin()->CanAccessCookies()) {
     if (dom_window_->IsSandboxed(
@@ -6164,8 +6086,6 @@ void Document::setCookie(const String& value, ExceptionState& exception_state) {
       exception_state.ThrowSecurityError("Access is denied for this document.");
     }
     return;
-  } else if (dom_window_->GetSecurityOrigin()->IsLocal()) {
-    UseCounter::Count(*this, WebFeature::kFileAccessedCookies);
   }
 
   cookie_jar_->SetCookie(value);
@@ -6204,8 +6124,6 @@ String Document::domain() const {
 
 void Document::setDomain(const String& raw_domain,
                          ExceptionState& exception_state) {
-  UseCounter::Count(*this, WebFeature::kDocumentSetDomain);
-
   if (!dom_window_) {
     exception_state.ThrowSecurityError(
         "A browsing context is required to set a domain.");
@@ -6284,20 +6202,12 @@ void Document::setDomain(const String& raw_domain,
   }
 
   if (GetFrame()) {
-    UseCounter::Count(*this,
-                      dom_window_->GetSecurityOrigin()->Port() == 0
-                          ? WebFeature::kDocumentDomainSetWithDefaultPort
-                          : WebFeature::kDocumentDomainSetWithNonDefaultPort);
     bool was_cross_origin_to_nearest_main_frame =
         GetFrame()->IsCrossOriginToNearestMainFrame();
     bool was_cross_origin_to_parent_frame =
         GetFrame()->IsCrossOriginToParentOrOuterDocument();
     SecurityOrigin* security_origin = dom_window_->GetMutableSecurityOrigin();
     security_origin->SetDomainFromDOM(new_domain);
-    if (security_origin->aliased_by_document_open()) {
-      UseCounter::Count(*this,
-                        WebFeature::kDocumentOpenAliasedOriginDocumentDomain);
-    }
 
     bool is_cross_origin_to_nearest_main_frame =
         GetFrame()->IsCrossOriginToNearestMainFrame();
@@ -6766,7 +6676,6 @@ void Document::setDesignMode(const String& value) {
   bool new_value = design_mode_;
   if (EqualIgnoringAsciiCase(value, keywords::kOn)) {
     new_value = true;
-    UseCounter::Count(*this, WebFeature::kDocumentDesignModeEnabeld);
   } else if (EqualIgnoringAsciiCase(value, keywords::kOff)) {
     new_value = false;
   }
@@ -7202,9 +7111,6 @@ void Document::SetTextScaleMetaTagPresent(bool present) {
     return;
   }
   text_scale_meta_tag_present_ = present;
-  if (present) {
-    UseCounter::CountWebDXFeature(this, WebDXFeature::kMetaTextScale);
-  }
   GetStyleEngine().InitialStyleChanged();
   GetStyleEngine()
       .EnsureEnvironmentVariables()
@@ -8320,11 +8226,6 @@ bool Document::IsFocusAllowed() const {
     return true;
   }
 
-  const bool sandboxed = dom_window_->IsSandboxed(
-      network::mojom::blink::WebSandboxFlags::kNavigation);
-  CountUse(sandboxed
-               ? WebFeature::kFocusWithoutUserActivationSandboxedNotAdFrame
-               : WebFeature::kFocusWithoutUserActivationNotSandboxedNotAdFrame);
   return true;
 }
 
@@ -8622,7 +8523,6 @@ Document* Document::parseHTMLInternal(ExecutionContext* context,
 Document* Document::parseHTMLUnsafe(ExecutionContext* context,
                                     const V8UnionStringOrTrustedHTML* html,
                                     ExceptionState& exception_state) {
-  UseCounter::Count(context, WebFeature::kHTMLUnsafeMethods);
   String compliant_html = TrustedTypesCheckForHTML(
       html, context, trusted_types_names::kDocument,
       trusted_types_names::kParseHTMLUnsafe, exception_state);
@@ -8637,7 +8537,6 @@ Document* Document::parseHTMLUnsafe(ExecutionContext* context,
                                     const V8UnionStringOrTrustedHTML* html,
                                     SetHTMLUnsafeOptions* options,
                                     ExceptionState& exception_state) {
-  UseCounter::Count(context, WebFeature::kHTMLUnsafeMethods);
   String compliant_html = TrustedTypesCheckForHTML(
       html, context, trusted_types_names::kDocument,
       trusted_types_names::kParseHTMLUnsafe, exception_state);

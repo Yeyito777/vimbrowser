@@ -462,12 +462,6 @@ network::mojom::ReferrerPolicy ExecutionContext::GetReferrerPolicy() const {
 
 void ExecutionContext::SetReferrerPolicy(
     network::mojom::ReferrerPolicy referrer_policy) {
-  // When a referrer policy has already been set, the latest value takes
-  // precedence.
-  UseCounter::Count(this, WebFeature::kSetReferrerPolicy);
-  if (GetReferrerPolicy() != network::mojom::ReferrerPolicy::kDefault)
-    UseCounter::Count(this, WebFeature::kResetReferrerPolicy);
-
   policy_container_->UpdateReferrerPolicy(referrer_policy);
 }
 

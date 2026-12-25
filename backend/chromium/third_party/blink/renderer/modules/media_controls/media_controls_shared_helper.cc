@@ -156,8 +156,6 @@ bool MediaControlsSharedHelpers::ShouldShowFullscreenButton(
     return false;
 
   if (media_element.ControlsListInternal()->ShouldHideFullscreen()) {
-    UseCounter::Count(media_element.GetDocument(),
-                      WebFeature::kHTMLMediaElementControlsListNoFullscreen);
     return false;
   }
 

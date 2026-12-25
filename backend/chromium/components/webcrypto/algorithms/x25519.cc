@@ -229,8 +229,7 @@ Status X25519Implementation::DeriveBits(
   // Truncation isn't safe!
   TruncateToBitLength(*length_bits, derived_bytes);
 
-  return *length_bits < derived_len_bits ? Status::SuccessDeriveBitsTruncation()
-                                         : Status::Success();
+  return Status::Success();
 }
 
 Status X25519Implementation::ImportKeyRaw(

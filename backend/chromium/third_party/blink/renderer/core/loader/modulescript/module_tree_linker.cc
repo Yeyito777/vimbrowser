@@ -521,9 +521,6 @@ void ModuleTreeLinker::Instantiate() {
     // <spec step="5.2">Perform record.Instantiate(). ...</spec>
     AdvanceState(State::kInstantiating);
 
-    UseCounter::Count(ExecutionContext::From(script_state),
-                      WebFeature::kInstantiateModuleScript);
-
     ScriptValue instantiation_error = result_->Instantiate();
 
     // <spec step="5.2">... If this throws an exception, set result's error to

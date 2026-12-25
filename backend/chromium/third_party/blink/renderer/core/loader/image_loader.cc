@@ -509,7 +509,6 @@ void ImageLoader::DoUpdateFromElement(const DOMWrapperWorld* world,
       resource_request.SetKeepalive(true);
       resource_request.SetRequestContext(
           mojom::blink::RequestContextType::PING);
-      UseCounter::Count(document, WebFeature::kImageLoadAtDismissalEvent);
     }
 
     // Plug-ins should not load via service workers as plug-ins may have their
@@ -785,7 +784,6 @@ void ImageLoader::ImageNotifyFinished(ImageResourceContent* content) {
       // Check that the SVGImage has completed loading (i.e the 'load' event
       // has been dispatched in the SVG document).
       svg_image->CheckLoaded();
-      svg_image->UpdateUseCountersAfterLoad(GetElement()->GetDocument());
     }
   }
 
@@ -884,10 +882,6 @@ gfx::Size ImageLoader::AccessNaturalSize() const {
       size = ToRoundedSize(PhysicalSize::FromSizeFFloor(
           blink::ConcreteObjectSize(*sizing_info, gfx::SizeF())));
     }
-    if (size != concrete_object_size) {
-      element_->GetDocument().CountUse(
-          WebFeature::kHTMLImageElementNaturalSizeDiffersForSvgImage);
-    }
     size = concrete_object_size;
   }
   return size;
@@ -952,8 +946,6 @@ ScriptPromise<IDLUndefined> ImageLoader::Decode(
                                       "The source image cannot be decoded.");
     return EmptyPromise();
   }
-
-  UseCounter::Count(execution_context, WebFeature::kImageDecodeAPI);
 
   auto* request = MakeGarbageCollected<DecodeRequest>(
       this, MakeGarbageCollected<ScriptPromiseResolver<IDLUndefined>>(

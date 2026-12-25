@@ -103,10 +103,6 @@ void HTMLScriptElement::ParseAttribute(
     // |non-blocking| flag must be unset."
     loader_->HandleAsyncAttribute();
   } else if (params.name == html_names::kFetchpriorityAttr) {
-    // The only thing we need to do for the the fetchPriority attribute/Priority
-    // Hints is count usage upon parsing. Processing the value happens when the
-    // element loads.
-    UseCounter::Count(GetDocument(), WebFeature::kPriorityHints);
   } else if (params.name == html_names::kBlockingAttr) {
     blocking_attribute_->OnAttributeValueChanged(params.old_value,
                                                  params.new_value);
@@ -122,13 +118,6 @@ void HTMLScriptElement::ParseAttribute(
 
 Node::InsertionNotificationRequest HTMLScriptElement::InsertedInto(
     ContainerNode& insertion_point) {
-  if (insertion_point.isConnected() && HasSourceAttribute() &&
-      ScriptLoader::GetScriptTypeAtPrepare(TypeAttributeValue(),
-                                           LanguageAttributeValue()) ==
-          ScriptLoader::ScriptTypeAtPrepare::kInvalid) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kScriptElementWithInvalidTypeHasSrc);
-  }
   HTMLElement::InsertedInto(insertion_point);
 
   return kInsertionShouldCallDidNotifySubtreeInsertions;

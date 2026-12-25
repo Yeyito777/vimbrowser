@@ -112,10 +112,6 @@ bool Document::execCommand(const String& command_name,
     return false;
   }
 
-  UseCounter::Count(*this, WebFeature::kExecCommand);
-  if (FocusedElement() && IsTextControl(*FocusedElement()))
-    UseCounter::Count(*this, WebFeature::kExecCommandOnInputOrTextarea);
-
   // We don't allow recursive |execCommand()| to protect against attack code.
   // Recursive call of |execCommand()| could be happened by moving iframe
   // with script triggered by insertion, e.g. <iframe src="javascript:...">

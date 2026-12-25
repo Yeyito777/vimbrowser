@@ -398,8 +398,6 @@ class CORE_EXPORT ViewTransition : public GarbageCollected<ViewTransition>,
   // API are never cross frame sink.
   bool MaybeCrossFrameSink() const;
 
-  void LogIfDocumentElementChanged() const;
-
   static int NextId() { return next_id_++; }
 
   State state_ = State::kInitial;

@@ -323,10 +323,6 @@ void StyleEngine::AddPendingBlockingSheet(Node& style_sheet_candidate_node,
 
   if (!is_render_blocking) {
     pending_parser_blocking_stylesheets_++;
-    if (GetDocument().body()) {
-      GetDocument().CountUse(
-          WebFeature::kPendingStylesheetAddedAfterBodyStarted);
-    }
     GetDocument().DidAddPendingParserBlockingStylesheet();
   }
 }
@@ -4280,39 +4276,6 @@ void StyleEngine::UpdateColorScheme() {
       preferred_contrast_ != old_preferred_contrast ||
       force_dark_mode_enabled_ != old_force_dark_mode_enabled) {
     PlatformColorsChanged();
-  }
-
-  UpdateColorSchemeMetrics();
-}
-
-void StyleEngine::UpdateColorSchemeMetrics() {
-  const Settings* settings = GetDocument().GetSettings();
-  if (settings->GetForceDarkModeEnabled()) {
-    UseCounter::Count(GetDocument(), WebFeature::kForcedDarkMode);
-  }
-
-  // True if the preferred color scheme will match dark.
-  if (preferred_color_scheme_ == mojom::blink::PreferredColorScheme::kDark) {
-    UseCounter::Count(GetDocument(), WebFeature::kPreferredColorSchemeDark);
-  }
-
-  // This is equal to kPreferredColorSchemeDark in most cases, but can differ
-  // with forced dark mode. With the system in dark mode and forced dark mode
-  // enabled, the preferred color scheme can be light while the setting is dark.
-  if (settings->GetPreferredColorScheme() ==
-      mojom::blink::PreferredColorScheme::kDark) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kPreferredColorSchemeDarkSetting);
-  }
-
-  // Record kColorSchemeDarkSupportedOnRoot if the meta color-scheme contains
-  // dark (though dark may not be used). This metric is also recorded in
-  // longhands_custom.cc (see: ColorScheme::ApplyValue) if the root style
-  // color-scheme contains dark.
-  if (page_color_schemes_ &
-      static_cast<ColorSchemeFlags>(ColorSchemeFlag::kDark)) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kColorSchemeDarkSupportedOnRoot);
   }
 }
 

@@ -64,9 +64,6 @@ class CORE_EXPORT LargestContentfulPaintCalculator final
     return latest_lcp_details_;
   }
 
-  void MaybeRecordRemovedCandidateUseCounter(const ImageRecord&);
-  void MaybeRecordRemovedCandidateUseCounter(const TextRecord&);
-
   // Flushes the pending largest text and largest image candidates to metrics
   // and performance timeline and invokes the relevant `Delegate` callbacks, if
   // needed.

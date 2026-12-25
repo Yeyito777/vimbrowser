@@ -110,9 +110,6 @@ void GenerateJavaScriptCallStack(v8::Isolate* isolate, void* data) {
                 kIncludeJSCallStacksInCrashReports)) {
       builder.Append(kWebsiteOwnerNotOptedInMessage);
     } else {
-      UseCounter::Count(
-          execution_context,
-          WebFeature::kDocumentPolicyIncludeJSCallStacksInCrashReports);
       CollectFilteredCallStack(isolate, builder);
     }
   }

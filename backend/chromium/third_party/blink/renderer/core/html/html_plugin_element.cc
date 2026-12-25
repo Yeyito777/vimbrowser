@@ -423,16 +423,10 @@ ScriptValue HTMLPlugInElement::AnonymousNamedGetter(const AtomicString& name) {
   v8::Local<v8::Context> context = isolate->GetCurrentContext();
   ScriptState* script_state = ScriptState::From(isolate, context);
   if (!script_state->World().IsMainWorld()) {
-    if (script_state->World().IsIsolatedWorld()) {
-      UseCounter::Count(GetExecutionContext(),
-                        WebFeature::kPluginInstanceAccessFromIsolatedWorld);
-    }
     // The plugin system cannot deal with multiple worlds, so block any
     // non-main world access.
     return ScriptValue();
   }
-  UseCounter::Count(GetExecutionContext(),
-                    WebFeature::kPluginInstanceAccessFromMainWorld);
 
   v8::Local<v8::Object> instance = PluginWrapper();
   if (instance.IsEmpty()) {
@@ -448,8 +442,6 @@ ScriptValue HTMLPlugInElement::AnonymousNamedGetter(const AtomicString& name) {
     return ScriptValue();
   }
 
-  UseCounter::Count(GetExecutionContext(),
-                    WebFeature::kPluginInstanceAccessSuccessful);
   return ScriptValue(script_state->GetIsolate(), value);
 }
 
@@ -703,16 +695,6 @@ bool HTMLPlugInElement::RequestObject(const PluginParameters& plugin_params) {
     ResetInstance();
   if (object_type == ObjectContentType::kFrame ||
       object_type == ObjectContentType::kImage || handled_externally) {
-    if (object_type == ObjectContentType::kFrame) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kPluginElementLoadedDocument);
-    } else if (object_type == ObjectContentType::kImage) {
-      UseCounter::Count(GetDocument(), WebFeature::kPluginElementLoadedImage);
-    } else {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kPluginElementLoadedExternal);
-    }
-
     if (ContentFrame() && ContentFrame()->IsRemoteFrame()) {
       // During lazy reattaching, the plugin element loses EmbeddedContentView.
       // Since the ContentFrame() is not torn down the options here are to

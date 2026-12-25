@@ -346,10 +346,6 @@ Token Parser::NextTokenInternal() {
       if (!LexQName(name))
         return Token(TokenType::kXPathError);
       // DOM XPath API doesn't support any variables.
-      if (use_counter_) {
-        UseCounter::Count(use_counter_,
-                          WebFeature::kXPathMissingVariableParsed);
-      }
       return Token(TokenType::kVariableReference, name);
     }
   }

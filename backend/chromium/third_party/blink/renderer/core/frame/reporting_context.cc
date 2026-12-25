@@ -85,8 +85,6 @@ void ReportingContext::QueueReport(Report* report,
     return;
   }
 
-  CountReport(report);
-
   NotifyInternal(report);
 
   // Send the report via the Reporting API.
@@ -95,8 +93,6 @@ void ReportingContext::QueueReport(Report* report,
 }
 
 void ReportingContext::RegisterObserver(blink::ReportingObserver* observer) {
-  UseCounter::Count(execution_context_, WebFeature::kReportingObserver);
-
   observers_.insert(observer);
   if (!observer->Buffered())
     return;
@@ -129,24 +125,6 @@ void ReportingContext::Trace(Visitor* visitor) const {
   visitor->Trace(reporting_service_);
   visitor->Trace(receivers_);
   Supplement<ExecutionContext>::Trace(visitor);
-}
-
-void ReportingContext::CountReport(Report* report) {
-  const String& type = report->type();
-  WebFeature feature;
-
-  if (type == ReportType::kDeprecation) {
-    feature = WebFeature::kDeprecationReport;
-  } else if (type == ReportType::kPermissionsPolicyViolation ||
-             type == ReportType::kPotentialPermissionsPolicyViolation) {
-    feature = WebFeature::kFeaturePolicyReport;
-  } else if (type == ReportType::kIntervention) {
-    feature = WebFeature::kInterventionReport;
-  } else {
-    return;
-  }
-
-  UseCounter::Count(execution_context_, feature);
 }
 
 const HeapMojoRemote<mojom::blink::ReportingServiceProxy>&

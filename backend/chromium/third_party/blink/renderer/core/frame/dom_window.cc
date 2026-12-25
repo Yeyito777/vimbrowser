@@ -56,158 +56,6 @@ namespace blink {
 
 namespace {
 
-struct WindowProxyAccessCounters {
-  // `property_access` is optional as most methods are measured through
-  // the idl itself, and only anonymous getters cannot use that attribute.
-  std::optional<WebFeature> property_access;
-  WebFeature cross_origin_property_access;
-  WebFeature cross_origin_property_access_from_other_page;
-};
-
-inline constexpr auto kWindowProxyAccessTypeToCounters = base::MakeFixedFlatMap<
-    mojom::blink::WindowProxyAccessType,
-    WindowProxyAccessCounters>({
-    {
-        mojom::blink::WindowProxyAccessType::kLocation,
-        {
-            std::nullopt,
-            WebFeature::kWindowProxyCrossOriginAccessLocation,
-            WebFeature::kWindowProxyCrossOriginAccessFromOtherPageLocation,
-        },
-    },
-    {
-
-        mojom::blink::WindowProxyAccessType::kClosed,
-        {
-            std::nullopt,
-            WebFeature::kWindowProxyCrossOriginAccessClosed,
-            WebFeature::kWindowProxyCrossOriginAccessFromOtherPageClosed,
-        },
-    },
-    {
-
-        mojom::blink::WindowProxyAccessType::kLength,
-        {
-            std::nullopt,
-            WebFeature::kWindowProxyCrossOriginAccessLength,
-            WebFeature::kWindowProxyCrossOriginAccessFromOtherPageLength,
-        },
-    },
-    {
-
-        mojom::blink::WindowProxyAccessType::kSelf,
-        {
-            std::nullopt,
-            WebFeature::kWindowProxyCrossOriginAccessSelf,
-            WebFeature::kWindowProxyCrossOriginAccessFromOtherPageSelf,
-        },
-    },
-    {
-
-        mojom::blink::WindowProxyAccessType::kWindow,
-        {
-            std::nullopt,
-            WebFeature::kWindowProxyCrossOriginAccessWindow,
-            WebFeature::kWindowProxyCrossOriginAccessFromOtherPageWindow,
-        },
-    },
-    {
-
-        mojom::blink::WindowProxyAccessType::kFrames,
-        {
-            std::nullopt,
-            WebFeature::kWindowProxyCrossOriginAccessFrames,
-            WebFeature::kWindowProxyCrossOriginAccessFromOtherPageFrames,
-        },
-    },
-    {
-
-        mojom::blink::WindowProxyAccessType::kOpener,
-        {
-            std::nullopt,
-            WebFeature::kWindowProxyCrossOriginAccessOpener,
-            WebFeature::kWindowProxyCrossOriginAccessFromOtherPageOpener,
-        },
-    },
-    {
-
-        mojom::blink::WindowProxyAccessType::kParent,
-        {
-            std::nullopt,
-            WebFeature::kWindowProxyCrossOriginAccessParent,
-            WebFeature::kWindowProxyCrossOriginAccessFromOtherPageParent,
-        },
-    },
-    {
-
-        mojom::blink::WindowProxyAccessType::kTop,
-        {
-            std::nullopt,
-            WebFeature::kWindowProxyCrossOriginAccessTop,
-            WebFeature::kWindowProxyCrossOriginAccessFromOtherPageTop,
-        },
-    },
-    {
-
-        mojom::blink::WindowProxyAccessType::kPostMessage,
-        {
-            std::nullopt,
-            WebFeature::kWindowProxyCrossOriginAccessPostMessage,
-            WebFeature::kWindowProxyCrossOriginAccessFromOtherPagePostMessage,
-        },
-    },
-    {
-
-        mojom::blink::WindowProxyAccessType::kAnonymousIndexedGetter,
-        {
-            WebFeature::kWindowProxyIndexedGetter,
-            WebFeature::kWindowProxyCrossOriginAccessIndexedGetter,
-            WebFeature::kWindowProxyCrossOriginAccessFromOtherPageIndexedGetter,
-        },
-    },
-    {
-
-        mojom::blink::WindowProxyAccessType::kClose,
-        {
-            std::nullopt,
-            WebFeature::kWindowProxyCrossOriginAccessClose,
-            WebFeature::kWindowProxyCrossOriginAccessFromOtherPageClose,
-        },
-    },
-    {
-
-        mojom::blink::WindowProxyAccessType::kFocus,
-        {
-            std::nullopt,
-            WebFeature::kWindowProxyCrossOriginAccessFocus,
-            WebFeature::kWindowProxyCrossOriginAccessFromOtherPageFocus,
-        },
-    },
-    {
-
-        mojom::blink::WindowProxyAccessType::kBlur,
-        {
-            std::nullopt,
-            WebFeature::kWindowProxyCrossOriginAccessBlur,
-            WebFeature::kWindowProxyCrossOriginAccessFromOtherPageBlur,
-        },
-    },
-    {
-
-        mojom::blink::WindowProxyAccessType::kAnonymousNamedGetter,
-        {
-            WebFeature::kWindowProxyNamedGetter,
-            WebFeature::kWindowProxyCrossOriginAccessNamedGetter,
-            WebFeature::kWindowProxyCrossOriginAccessFromOtherPageNamedGetter,
-        },
-    },
-});
-
-// Any new WindowProxy method UMA should garner UKM and vice-versa.
-static_assert(
-    kWindowProxyAccessTypeToCounters.size() ==
-    static_cast<int64_t>(mojom::blink::WindowProxyAccessType::kMaxValue) + 1u);
-
 String CoopReportOnlyErrorMessage(const String& property_name) {
   String call;
   if (property_name == "named") {
@@ -291,31 +139,22 @@ bool DOMWindow::IsWindowOrWorkerGlobalScope() const {
 }
 
 Location* DOMWindow::location() const {
-  RecordWindowProxyAccessMetrics(
-      mojom::blink::WindowProxyAccessType::kLocation);
   if (!location_)
     location_ = MakeGarbageCollected<Location>(const_cast<DOMWindow*>(this));
   return location_.Get();
 }
 
 bool DOMWindow::closed() const {
-  RecordWindowProxyAccessMetrics(
-      mojom::blink::WindowProxyAccessType::kClosed);
   return window_is_closing_ || !GetFrame() || !GetFrame()->GetPage();
 }
 
 unsigned DOMWindow::length() const {
-  RecordWindowProxyAccessMetrics(
-      mojom::blink::WindowProxyAccessType::kLength);
   return GetFrame() ? GetFrame()->Tree().ScopedChildCount() : 0;
 }
 
 DOMWindow* DOMWindow::self() const {
   if (!GetFrame())
     return nullptr;
-
-  RecordWindowProxyAccessMetrics(
-      mojom::blink::WindowProxyAccessType::kSelf);
 
   return GetFrame()->DomWindow();
 }
@@ -324,9 +163,6 @@ DOMWindow* DOMWindow::window() const {
   if (!GetFrame())
     return nullptr;
 
-  RecordWindowProxyAccessMetrics(
-      mojom::blink::WindowProxyAccessType::kWindow);
-
   return GetFrame()->DomWindow();
 }
 
@@ -334,15 +170,10 @@ DOMWindow* DOMWindow::frames() const {
   if (!GetFrame())
     return nullptr;
 
-  RecordWindowProxyAccessMetrics(
-      mojom::blink::WindowProxyAccessType::kFrames);
-
   return GetFrame()->DomWindow();
 }
 
 ScriptValue DOMWindow::openerForBindings(v8::Isolate* isolate) const {
-  RecordWindowProxyAccessMetrics(
-      mojom::blink::WindowProxyAccessType::kOpener);
   ScriptState* script_state = ScriptState::ForCurrentRealm(isolate);
   return ScriptValue(isolate, ToV8Traits<IDLNullable<DOMWindow>>::ToV8(
                                   script_state, opener()));
@@ -405,9 +236,6 @@ DOMWindow* DOMWindow::parent() const {
   if (!GetFrame())
     return nullptr;
 
-  RecordWindowProxyAccessMetrics(
-      mojom::blink::WindowProxyAccessType::kParent);
-
   Frame* parent = GetFrame()->Tree().Parent();
   return parent ? parent->DomWindow() : GetFrame()->DomWindow();
 }
@@ -415,9 +243,6 @@ DOMWindow* DOMWindow::parent() const {
 DOMWindow* DOMWindow::top() const {
   if (!GetFrame())
     return nullptr;
-
-  RecordWindowProxyAccessMetrics(
-      mojom::blink::WindowProxyAccessType::kTop);
 
   return GetFrame()->Tree().Top().DomWindow();
 }
@@ -438,11 +263,7 @@ void DOMWindow::postMessage(v8::Isolate* isolate,
                             const ScriptValue& message,
                             const WindowPostMessageOptions* options,
                             ExceptionState& exception_state) {
-  RecordWindowProxyAccessMetrics(
-      mojom::blink::WindowProxyAccessType::kPostMessage);
   LocalDOMWindow* incumbent_window = IncumbentDOMWindow(isolate);
-  UseCounter::Count(incumbent_window->document(),
-                    WebFeature::kWindowPostMessage);
 
   Transferables transferables;
   scoped_refptr<SerializedScriptValue> serialized_message =
@@ -456,8 +277,6 @@ void DOMWindow::postMessage(v8::Isolate* isolate,
 }
 
 DOMWindow* DOMWindow::AnonymousIndexedGetter(uint32_t index) {
-  RecordWindowProxyAccessMetrics(
-      mojom::blink::WindowProxyAccessType::kAnonymousIndexedGetter);
   ReportCoopAccess("indexed");
 
   if (!GetFrame())
@@ -632,9 +451,6 @@ void DOMWindow::Close(LocalDOMWindow* incumbent_window) {
     return;
   }
 
-  RecordWindowProxyAccessMetrics(
-      mojom::blink::WindowProxyAccessType::kClose);
-
   Settings* settings = GetFrame()->GetSettings();
   bool allow_scripts_to_close_windows =
       settings && settings->GetAllowScriptsToCloseWindows();
@@ -647,12 +463,6 @@ void DOMWindow::Close(LocalDOMWindow* incumbent_window) {
               mojom::blink::ConsoleMessageLevel::kWarning,
               "Scripts may close only the windows that were opened by them."));
       return;
-    } else {
-      // https://html.spec.whatwg.org/multipage/nav-history-apis.html#script-closable
-      // allows a window to be closed if its history length is 1, even if it was
-      // not opened by script.
-      UseCounter::Count(active_document,
-                        WebFeature::kWindowCloseHistoryLengthOne);
     }
   }
 
@@ -683,9 +493,6 @@ void DOMWindow::focus(v8::Isolate* isolate) {
   // TODO(dcheng): This null check is probably not needed.
   if (!page)
     return;
-
-  RecordWindowProxyAccessMetrics(
-      mojom::blink::WindowProxyAccessType::kFocus);
 
   // HTML standard doesn't require to check the incumbent realm, but Blink
   // historically checks it for some reasons, maybe the same reason as |close|.
@@ -755,8 +562,6 @@ void DOMWindow::focus(v8::Isolate* isolate) {
 }
 
 void DOMWindow::blur() {
-  RecordWindowProxyAccessMetrics(
-      mojom::blink::WindowProxyAccessType::kBlur);
 }
 
 InputDeviceCapabilitiesConstants* DOMWindow::GetInputDeviceCapabilities() {
@@ -937,69 +742,12 @@ void DOMWindow::DoPostMessage(scoped_refptr<SerializedScriptValue> message,
       PostMessageHelper::GetTargetOrigin(options, *source, exception_state);
   if (exception_state.HadException())
     return;
-  if (!target) {
-    UseCounter::Count(source, WebFeature::kUnspecifiedTargetOriginPostMessage);
-  }
 
   auto channels = MessagePort::DisentanglePorts(GetExecutionContext(), ports,
                                                 exception_state);
   if (exception_state.HadException())
     return;
 
-  const SecurityOrigin* target_security_origin =
-      GetFrame()->GetSecurityContext()->GetSecurityOrigin();
-  const SecurityOrigin* source_security_origin = source->GetSecurityOrigin();
-  bool is_source_secure = source_security_origin->IsPotentiallyTrustworthy();
-  bool is_target_secure = target_security_origin->IsPotentiallyTrustworthy();
-  if (is_target_secure) {
-    if (is_source_secure) {
-      UseCounter::Count(source, WebFeature::kPostMessageFromSecureToSecure);
-    } else {
-      UseCounter::Count(source, WebFeature::kPostMessageFromInsecureToSecure);
-      if (!GetFrame()
-               ->Tree()
-               .Top()
-               .GetSecurityContext()
-               ->GetSecurityOrigin()
-               ->IsPotentiallyTrustworthy()) {
-        UseCounter::Count(source,
-                          WebFeature::kPostMessageFromInsecureToSecureToplevel);
-      }
-    }
-  } else {
-    if (is_source_secure) {
-      UseCounter::Count(source, WebFeature::kPostMessageFromSecureToInsecure);
-    } else {
-      UseCounter::Count(source, WebFeature::kPostMessageFromInsecureToInsecure);
-    }
-  }
-
-  if (source->GetFrame() &&
-      source->GetFrame()->Tree().Top() != GetFrame()->Tree().Top()) {
-    if ((!target_security_origin->RegistrableDomain() &&
-         target_security_origin->Host() == source_security_origin->Host()) ||
-        (target_security_origin->RegistrableDomain() &&
-         target_security_origin->RegistrableDomain() ==
-             source_security_origin->RegistrableDomain())) {
-      if (target_security_origin->Protocol() ==
-          source_security_origin->Protocol()) {
-        UseCounter::Count(source, WebFeature::kSchemefulSameSitePostMessage);
-      } else {
-        UseCounter::Count(source, WebFeature::kSchemelesslySameSitePostMessage);
-        if (is_source_secure && !is_target_secure) {
-          UseCounter::Count(
-              source,
-              WebFeature::kSchemelesslySameSitePostMessageSecureToInsecure);
-        } else if (!is_source_secure && is_target_secure) {
-          UseCounter::Count(
-              source,
-              WebFeature::kSchemelesslySameSitePostMessageInsecureToSecure);
-        }
-      }
-    } else {
-      UseCounter::Count(source, WebFeature::kCrossSitePostMessage);
-    }
-  }
   UserActivation* user_activation = nullptr;
   if (options->includeUserActivation())
     user_activation = UserActivation::CreateSnapshot(source);
@@ -1058,49 +806,6 @@ void DOMWindow::DoPostMessage(scoped_refptr<SerializedScriptValue> message,
   posted_message->user_activation = user_activation;
   posted_message->delegated_capability = delegated_capability;
   SchedulePostMessage(posted_message);
-}
-
-void DOMWindow::RecordWindowProxyAccessMetrics(
-    mojom::blink::WindowProxyAccessType access_type) const {
-  const auto& counter_it = kWindowProxyAccessTypeToCounters.find(access_type);
-  CHECK(counter_it != kWindowProxyAccessTypeToCounters.end());
-
-  if (!GetFrame())
-    return;
-
-  v8::Isolate* isolate = window_proxy_manager_->GetIsolate();
-  if (!isolate)
-    return;
-
-  LocalDOMWindow* accessing_window = CurrentDOMWindow(isolate);
-  if (!accessing_window)
-    return;
-
-  LocalFrame* accessing_frame = accessing_window->GetFrame();
-  if (!accessing_frame)
-    return;
-
-  if (counter_it->second.property_access) {
-    UseCounter::Count(accessing_window, *counter_it->second.property_access);
-  }
-
-  // Note that SecurityOrigin can be null in unit tests.
-  if (!GetFrame()->GetSecurityContext()->GetSecurityOrigin() ||
-      !accessing_frame->GetSecurityContext()->GetSecurityOrigin() ||
-      accessing_frame->GetSecurityContext()
-          ->GetSecurityOrigin()
-          ->IsSameOriginWith(
-              GetFrame()->GetSecurityContext()->GetSecurityOrigin())) {
-    return;
-  }
-  UseCounter::Count(accessing_window->document(),
-                    counter_it->second.cross_origin_property_access);
-
-  if (accessing_frame->GetPage() != GetFrame()->GetPage()) {
-    UseCounter::Count(
-        accessing_window,
-        counter_it->second.cross_origin_property_access_from_other_page);
-  }
 }
 
 void DOMWindow::PostedMessage::Trace(Visitor* visitor) const {

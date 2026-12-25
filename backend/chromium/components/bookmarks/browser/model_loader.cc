@@ -21,7 +21,6 @@
 #include "components/bookmarks/browser/url_index.h"
 #include "components/bookmarks/common/bookmark_metrics.h"
 #include "components/bookmarks/common/url_load_stats.h"
-#include "components/bookmarks/common/user_folder_load_stats.h"
 
 namespace bookmarks {
 

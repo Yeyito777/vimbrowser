@@ -17,9 +17,4 @@ VisualViewportScrollEndEvent::~VisualViewportScrollEndEvent() = default;
 VisualViewportScrollEndEvent::VisualViewportScrollEndEvent()
     : Event(event_type_names::kScrollend, Bubbles::kNo, Cancelable::kNo) {}
 
-void VisualViewportScrollEndEvent::DoneDispatchingEventAtCurrentTarget() {
-  UseCounter::Count(currentTarget()->GetExecutionContext(),
-                    WebFeature::kVisualViewportScrollEndFired);
-}
-
 }  // namespace blink

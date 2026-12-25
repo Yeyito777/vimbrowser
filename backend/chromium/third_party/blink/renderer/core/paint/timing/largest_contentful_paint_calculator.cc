@@ -529,27 +529,4 @@ ImageRecord* LargestContentfulPaintCalculator::LargestPaintedOrPendingImage()
   return largest_painted_image_.Get();
 }
 
-void LargestContentfulPaintCalculator::MaybeRecordRemovedCandidateUseCounter(
-    const ImageRecord& record) {
-  // Use `LargestImage()` instead of `largest_painted_image_` since it's
-  // what's used to determine the largest image candidate. This might not end
-  // up affecting metrics, but it could, and it could be emitted to
-  // performance timeline (depending on the largest text).
-  ImageRecord* largest_image = LargestPaintedOrPendingImage();
-  if (!largest_image || largest_image->RecordedSize() < record.RecordedSize()) {
-    UseCounter::Count(window_performance_->DomWindow(),
-                      WebFeature::kLcpCandidateRemovedWhilePaintTimePending);
-  }
-}
-
-void LargestContentfulPaintCalculator::MaybeRecordRemovedCandidateUseCounter(
-    const TextRecord& record) {
-  // This might not end up affecting metrics, but it could, and it could be
-  // emitted to performance timeline (depending on the largest image).
-  if (!largest_text_ || largest_text_->RecordedSize() < record.RecordedSize()) {
-    UseCounter::Count(window_performance_->DomWindow(),
-                      WebFeature::kLcpCandidateRemovedWhilePaintTimePending);
-  }
-}
-
 }  // namespace blink

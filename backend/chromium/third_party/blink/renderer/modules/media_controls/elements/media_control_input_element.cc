@@ -34,26 +34,6 @@ const char kOverflowSubtitleCSSClass[] = "subtitle";
 
 namespace blink {
 
-// static
-bool MediaControlInputElement::ShouldRecordDisplayStates(
-    const HTMLMediaElement& media_element) {
-  // Only record when the metadat are available so that the display state of the
-  // buttons are fairly stable. For example, before metadata are available, the
-  // size of the element might differ, it's unknown if the file has an audio
-  // track, etc.
-  if (media_element.getReadyState() >= HTMLMediaElement::kHaveMetadata)
-    return true;
-
-  // When metadata are not available, only record the display state if the
-  // element will require a user gesture in order to load.
-  if (media_element.EffectivePreloadType() ==
-      WebMediaPlayer::Preload::kPreloadNone) {
-    return true;
-  }
-
-  return false;
-}
-
 HTMLElement* MediaControlInputElement::CreateOverflowElement(
     MediaControlInputElement* button) {
   if (!button)
@@ -165,23 +145,6 @@ void MediaControlInputElement::UpdateOverflowLabelAriaLabel(String subtitle) {
 
   overflow_label_element_->setAttribute(html_names::kAriaLabelAttr,
                                         AtomicString(full_aria_label));
-}
-
-void MediaControlInputElement::MaybeRecordDisplayed() {
-  // Display is defined as wanted and fitting. Overflow elements will only be
-  // displayed if their inline counterpart isn't displayed.
-  if (!IsWanted() || !DoesFit()) {
-    if (IsWanted() && overflow_element_)
-      overflow_element_->MaybeRecordDisplayed();
-    return;
-  }
-
-  // Keep this check after the block above because `display_recorded_` might be
-  // true for the inline element but not for the overflow one.
-  if (display_recorded_)
-    return;
-
-  display_recorded_ = true;
 }
 
 void MediaControlInputElement::UpdateOverflowString() {

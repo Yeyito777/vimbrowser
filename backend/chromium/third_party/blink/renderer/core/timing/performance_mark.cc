@@ -138,35 +138,6 @@ ScriptValue PerformanceMark::detail(ScriptState* script_state) {
   return ScriptValue(isolate, value);
 }
 
-// static
-const PerformanceMark::UserFeatureNameToWebFeatureMap&
-PerformanceMark::GetUseCounterMapping() {
-  DEFINE_THREAD_SAFE_STATIC_LOCAL(
-      ThreadSpecific<UserFeatureNameToWebFeatureMap>, map, ());
-  if (!map.IsSet()) {
-    *map = {
-        {"NgOptimizedImage", WebFeature::kUserFeatureNgOptimizedImage},
-        {"NgAfterRender", WebFeature::kUserFeatureNgAfterRender},
-        {"NgHydration", WebFeature::kUserFeatureNgHydration},
-        {"next-third-parties-ga", WebFeature::kUserFeatureNextThirdPartiesGA},
-        {"next-third-parties-gtm", WebFeature::kUserFeatureNextThirdPartiesGTM},
-        {"next-third-parties-YouTubeEmbed",
-         WebFeature::kUserFeatureNextThirdPartiesYouTubeEmbed},
-        {"next-third-parties-GoogleMapsEmbed",
-         WebFeature::kUserFeatureNextThirdPartiesGoogleMapsEmbed},
-        {"nuxt-image", WebFeature::kUserFeatureNuxtImage},
-        {"nuxt-picture", WebFeature::kUserFeatureNuxtPicture},
-        {"nuxt-third-parties-ga", WebFeature::kUserFeatureNuxtThirdPartiesGA},
-        {"nuxt-third-parties-gtm", WebFeature::kUserFeatureNuxtThirdPartiesGTM},
-        {"nuxt-third-parties-YouTubeEmbed",
-         WebFeature::kUserFeatureNuxtThirdPartiesYouTubeEmbed},
-        {"nuxt-third-parties-GoogleMaps",
-         WebFeature::kUserFeatureNuxtThirdPartiesGoogleMaps},
-    };
-  }
-  return *map;
-}
-
 void PerformanceMark::Trace(Visitor* visitor) const {
   visitor->Trace(deserialized_detail_map_);
   PerformanceEntry::Trace(visitor);

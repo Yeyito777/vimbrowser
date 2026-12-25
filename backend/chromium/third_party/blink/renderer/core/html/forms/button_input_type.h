@@ -41,7 +41,6 @@ class ButtonInputType final : public BaseButtonInputType {
       : BaseButtonInputType(Type::kButton, element) {}
 
  private:
-  void CountUsage() override;
   bool SupportsValidation() const override;
   void AdjustStyle(ComputedStyleBuilder&) override;
 };

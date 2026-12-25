@@ -34,29 +34,17 @@ import name_utilities
 import template_expander
 
 
-# All events on the following list are matched case-insensitively
-# in createEvent.
+# The events document.createEvent() can make, matched case-insensitively.
 #
 # https://dom.spec.whatwg.org/#dom-document-createevent
-def create_event_ignore_case_list(name):
+#
+# TODO(https://crbug.com/569690): The second group is not in the spec.
+def can_create_event(name):
     return (name == 'HTMLEvents' or name == 'Event' or name == 'Events'
             or name.startswith('UIEvent') or name.startswith('CustomEvent')
             or name == 'KeyboardEvent' or name == 'MessageEvent'
-            or name.startswith('MouseEvent') or name == 'TouchEvent')
-
-
-# All events that require ScriptState passed to their Create method.
-def needs_script_state(name):
-    return name == 'ErrorEvent'
-
-# All events on the following list are matched case-insensitively in createEvent
-# and are measured using UseCounter.
-#
-# TODO(https://crbug.com/569690): All events on this list should either be added
-# to the spec and moved to the above list (causing them to be matched
-# case-insensitively) or be deprecated/removed.
-def create_event_ignore_case_and_measure_list(name):
-    return (name == 'AnimationEvent' or name == 'BeforeUnloadEvent'
+            or name.startswith('MouseEvent') or name == 'TouchEvent'
+            ) or (name == 'AnimationEvent' or name == 'BeforeUnloadEvent'
             or name == 'CloseEvent' or name == 'CompositionEvent'
             or name == 'DeviceMotionEvent' or name == 'DeviceOrientationEvent'
             or name == 'DragEvent' or name == 'ErrorEvent'
@@ -69,8 +57,9 @@ def create_event_ignore_case_and_measure_list(name):
             or name == 'WheelEvent')
 
 
-def measure_name(name):
-    return 'DocumentCreateEvent' + name
+# All events that require ScriptState passed to their Create method.
+def needs_script_state(name):
+    return name == 'ErrorEvent'
 
 
 class EventFactoryWriter(json5_generator.Writer):
@@ -87,8 +76,6 @@ class EventFactoryWriter(json5_generator.Writer):
     filters = {
         'cpp_name': name_utilities.cpp_name,
         'name': lambda entry: entry['name'].original,
-        'create_event_ignore_case_list': create_event_ignore_case_list,
-        'measure_name': measure_name,
         'needs_script_state': needs_script_state,
     }
 
@@ -129,9 +116,8 @@ class EventFactoryWriter(json5_generator.Writer):
         'templates/event_factory.cc.tmpl', filters=filters)
     def generate_implementation(self):
         target_events = [
-            event for event in self.json5_file.name_dictionaries if
-            (create_event_ignore_case_list(event['name'].original) or
-             create_event_ignore_case_and_measure_list(event['name'].original))
+            event for event in self.json5_file.name_dictionaries
+            if can_create_event(event['name'].original)
         ]
         return {
             'include_header_paths':

@@ -511,11 +511,6 @@ void Getter(v8::Local<v8::Name> property,
 
   if (hasNamedProperty) {
     bindings::V8SetReturnValue(info, namedPropertyValue);
-    UseCounter::Count(
-        html_document,
-        hasPropertyInPrototypeChain
-            ? WebFeature::kDOMClobberedShadowedDocumentPropertyAccessed
-            : WebFeature::kDOMClobberedNotShadowedDocumentPropertyAccessed);
 
     return;
   }

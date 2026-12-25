@@ -317,8 +317,6 @@ void InputType::SetValueAsDecimal(const Decimal& new_value,
   GetElement().SetValue(Serialize(new_value), event_behavior);
 }
 
-void InputType::ReadingChecked() const {}
-
 void InputType::WillUpdateCheckedness(bool) {}
 
 bool InputType::SupportsValidation() const {
@@ -775,10 +773,6 @@ bool InputType::MayTriggerVirtualKeyboard() const {
   return false;
 }
 
-void InputType::CountUsage() {}
-
-void InputType::DidRecalcStyle(const StyleRecalcChange) {}
-
 bool InputType::ShouldRespectAlignAttribute() {
   return false;
 }
@@ -1224,14 +1218,6 @@ void InputType::StepUpFromLayoutObject(int n) {
   ApplyStep(current, current_was_invalid, n, kAnyIsDefaultStep,
             TextFieldEventBehavior::kDispatchChangeEvent,
             IGNORE_EXCEPTION_FOR_TESTING);
-}
-
-void InputType::CountUsageIfVisible(WebFeature feature) const {
-  if (const ComputedStyle* style = GetElement().GetComputedStyle()) {
-    if (style->Visibility() != EVisibility::kHidden) {
-      UseCounter::Count(GetElement().GetDocument(), feature);
-    }
-  }
 }
 
 Decimal InputType::FindStepBase(const Decimal& default_value) const {

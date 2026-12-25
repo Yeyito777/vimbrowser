@@ -1879,11 +1879,6 @@ bool WebLocalFrameImpl::IsOnInitialEmptyDocument() {
   return GetFrame()->GetDocument()->IsInitialEmptyDocument();
 }
 
-void WebLocalFrameImpl::BlinkFeatureUsageReport(
-    blink::mojom::WebFeature feature) {
-  UseCounter::Count(GetFrame()->GetDocument(), feature);
-}
-
 void WebLocalFrameImpl::DidDropNavigation() {
   GetFrame()->Loader().DidDropNavigation();
 }
@@ -2085,51 +2080,8 @@ bool WebLocalFrameImpl::IsCrossOriginToOutermostMainFrame() const {
   return GetFrame()->IsCrossOriginToOutermostMainFrame();
 }
 
-void WebLocalFrameImpl::UsageCountChromeLoadTimes(const WebString& metric) {
-  WebFeature feature = WebFeature::kChromeLoadTimesUnknown;
-  if (metric == "requestTime") {
-    feature = WebFeature::kChromeLoadTimesRequestTime;
-  } else if (metric == "startLoadTime") {
-    feature = WebFeature::kChromeLoadTimesStartLoadTime;
-  } else if (metric == "commitLoadTime") {
-    feature = WebFeature::kChromeLoadTimesCommitLoadTime;
-  } else if (metric == "finishDocumentLoadTime") {
-    feature = WebFeature::kChromeLoadTimesFinishDocumentLoadTime;
-  } else if (metric == "finishLoadTime") {
-    feature = WebFeature::kChromeLoadTimesFinishLoadTime;
-  } else if (metric == "firstPaintTime") {
-    feature = WebFeature::kChromeLoadTimesFirstPaintTime;
-  } else if (metric == "firstPaintAfterLoadTime") {
-    feature = WebFeature::kChromeLoadTimesFirstPaintAfterLoadTime;
-  } else if (metric == "navigationType") {
-    feature = WebFeature::kChromeLoadTimesNavigationType;
-  } else if (metric == "wasFetchedViaSpdy") {
-    feature = WebFeature::kChromeLoadTimesWasFetchedViaSpdy;
-  } else if (metric == "wasNpnNegotiated") {
-    feature = WebFeature::kChromeLoadTimesWasNpnNegotiated;
-  } else if (metric == "npnNegotiatedProtocol") {
-    feature = WebFeature::kChromeLoadTimesNpnNegotiatedProtocol;
-  } else if (metric == "wasAlternateProtocolAvailable") {
-    feature = WebFeature::kChromeLoadTimesWasAlternateProtocolAvailable;
-  } else if (metric == "connectionInfo") {
-    feature = WebFeature::kChromeLoadTimesConnectionInfo;
-  }
-  Deprecation::CountDeprecation(GetFrame()->DomWindow(), feature);
-}
-
 void WebLocalFrameImpl::UsageCountChromeCSI(const WebString& metric) {
   CHECK(GetFrame());
-  WebFeature feature = WebFeature::kChromeCSIUnknown;
-  if (metric == "onloadT") {
-    feature = WebFeature::kChromeCSIOnloadT;
-  } else if (metric == "pageT") {
-    feature = WebFeature::kChromeCSIPageT;
-  } else if (metric == "startE") {
-    feature = WebFeature::kChromeCSIStartE;
-  } else if (metric == "tran") {
-    feature = WebFeature::kChromeCSITran;
-  }
-  GetFrame()->DomWindow()->CountUse(feature);
 }
 
 FrameScheduler* WebLocalFrameImpl::Scheduler() const {

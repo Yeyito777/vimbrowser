@@ -148,75 +148,6 @@ void ReportBlockedEvent(EventTarget& target,
   registered_listener->SetBlockedEventWarningEmitted();
 }
 
-// UseCounts the event if it has the specified type. Returns true iff the event
-// type matches.
-bool CheckTypeThenUseCount(const Event& event,
-                           const AtomicString& event_type_to_count,
-                           const WebFeature feature,
-                           Document& document) {
-  if (event.type() != event_type_to_count)
-    return false;
-  UseCounter::Count(document, feature);
-  return true;
-}
-
-void CountFiringEventListeners(const Event& event,
-                               const LocalDOMWindow* executing_window) {
-  if (!executing_window)
-    return;
-  if (!executing_window->document())
-    return;
-  Document& document = *executing_window->document();
-
-  if (event.type() == event_type_names::kToggle &&
-      document.ToggleDuringParsing()) {
-    UseCounter::Count(document, WebFeature::kToggleEventHandlerDuringParsing);
-    return;
-  }
-  if (CheckTypeThenUseCount(event, event_type_names::kBeforeunload,
-                            WebFeature::kDocumentBeforeUnloadFired, document)) {
-    if (executing_window != executing_window->top())
-      UseCounter::Count(document, WebFeature::kSubFrameBeforeUnloadFired);
-    return;
-  }
-  if (CheckTypeThenUseCount(event, event_type_names::kPointerdown,
-                            WebFeature::kPointerDownFired, document)) {
-    if (IsA<PointerEvent>(event) &&
-        static_cast<const PointerEvent&>(event).pointerType() ==
-            pointer_type_names::kTouch) {
-      UseCounter::Count(document, WebFeature::kPointerDownFiredForTouch);
-    }
-    return;
-  }
-
-  struct CountedEvent {
-    const AtomicString& event_type;
-    const WebFeature feature;
-  };
-  static const CountedEvent counted_events[] = {
-      {event_type_names::kUnload, WebFeature::kDocumentUnloadFired},
-      {event_type_names::kPagehide, WebFeature::kDocumentPageHideFired},
-      {event_type_names::kPageshow, WebFeature::kDocumentPageShowFired},
-      {event_type_names::kDOMFocusIn, WebFeature::kDOMFocusInOutEvent},
-      {event_type_names::kDOMFocusOut, WebFeature::kDOMFocusInOutEvent},
-      {event_type_names::kFocusin, WebFeature::kFocusInOutEvent},
-      {event_type_names::kFocusout, WebFeature::kFocusInOutEvent},
-      {event_type_names::kTextInput, WebFeature::kTextInputFired},
-      {event_type_names::kTouchstart, WebFeature::kTouchStartFired},
-      {event_type_names::kMousedown, WebFeature::kMouseDownFired},
-      {event_type_names::kPointerenter, WebFeature::kPointerEnterLeaveFired},
-      {event_type_names::kPointerleave, WebFeature::kPointerEnterLeaveFired},
-      {event_type_names::kPointerover, WebFeature::kPointerOverOutFired},
-      {event_type_names::kPointerout, WebFeature::kPointerOverOutFired},
-      {event_type_names::kSearch, WebFeature::kSearchEventFired},
-  };
-  for (const auto& counted_event : counted_events) {
-    if (CheckTypeThenUseCount(event, counted_event.event_type,
-                              counted_event.feature, document))
-      return;
-  }
-}
-
 // See documentation for `ObservableSubscribeDelegate` below.
 class ObservableEventListener final : public NativeEventListener {
  public:
@@ -461,16 +392,6 @@ void EventTarget::SetDefaultAddEventListenerOptions(
     return;
   }
 
-  LocalDOMWindow* executing_window = ExecutingWindow();
-  if (executing_window) {
-    if (options->hasPassive()) {
-      UseCounter::Count(executing_window->document(),
-                        options->passive()
-                            ? WebFeature::kAddEventListenerPassiveTrue
-                            : WebFeature::kAddEventListenerPassiveFalse);
-    }
-  }
-
   if (IsTouchScrollBlockingEvent(event_type)) {
     if (!options->hasPassive() && IsTopLevelNode()) {
       options->setPassive(true);
@@ -480,20 +401,7 @@ void EventTarget::SetDefaultAddEventListenerOptions(
   }
 
   if (IsWheelScrollBlockingEvent(event_type) && IsTopLevelNode()) {
-    if (options->hasPassive()) {
-      if (executing_window) {
-        UseCounter::Count(
-            executing_window->document(),
-            options->passive()
-                ? WebFeature::kAddDocumentLevelPassiveTrueWheelEventListener
-                : WebFeature::kAddDocumentLevelPassiveFalseWheelEventListener);
-      }
-    } else {  // !options->hasPassive()
-      if (executing_window) {
-        UseCounter::Count(
-            executing_window->document(),
-            WebFeature::kAddDocumentLevelPassiveDefaultWheelEventListener);
-      }
+    if (!options->hasPassive()) {  // !options->hasPassive()
       options->setPassive(true);
       options->SetPassiveForcedForDocumentTarget(true);
       return;
@@ -606,19 +514,6 @@ bool EventTarget::AddEventListenerInternal(
     return false;
   }
 
-  if (event_type == event_type_names::kTouchcancel ||
-      event_type == event_type_names::kTouchend ||
-      event_type == event_type_names::kTouchmove ||
-      event_type == event_type_names::kTouchstart) {
-    if (const LocalDOMWindow* executing_window = ExecutingWindow()) {
-      if (const Document* document = executing_window->document()) {
-        document->CountUse(options->passive()
-                               ? WebFeature::kPassiveTouchEventListener
-                               : WebFeature::kNonPassiveTouchEventListener);
-      }
-    }
-  }
-
   RegisteredEventListener* registered_listener = nullptr;
   bool added = EnsureEventTargetData().event_listener_map.Add(
       event_type, listener, options, &registered_listener);
@@ -643,11 +538,6 @@ bool EventTarget::AddEventListenerInternal(
               WrapWeakPersistent(listener), options->capture()));
       AbortSignalRegistry::From(*execution_context)
           ->RegisterAbortAlgorithm(listener, handle);
-      if (const LocalDOMWindow* executing_window = ExecutingWindow()) {
-        if (const Document* document = executing_window->document()) {
-          document->CountUse(WebFeature::kAddEventListenerWithAbortSignal);
-        }
-      }
     }
 
     AddedEventListener(event_type, *registered_listener);
@@ -661,26 +551,6 @@ void EventTarget::AddedEventListener(
   const LocalDOMWindow* executing_window = ExecutingWindow();
   Document* document =
       executing_window ? executing_window->document() : nullptr;
-  if (document) {
-    if (event_type == event_type_names::kAuxclick) {
-      UseCounter::Count(*document, WebFeature::kAuxclickAddListenerCount);
-    } else if (event_util::IsPointerEventType(event_type)) {
-      UseCounter::Count(*document, WebFeature::kPointerEventAddListenerCount);
-    } else if (event_type == event_type_names::kSlotchange) {
-      UseCounter::Count(*document, WebFeature::kSlotChangeEventAddListener);
-    } else if (event_type == event_type_names::kBeforematch) {
-      UseCounter::Count(*document, WebFeature::kBeforematchHandlerRegistered);
-    } else if (event_type ==
-               event_type_names::kContentvisibilityautostatechange) {
-      UseCounter::Count(
-          *document,
-          WebFeature::kContentVisibilityAutoStateChangeHandlerRegistered);
-    } else if (event_type == event_type_names::kScrollend) {
-      UseCounter::Count(*document, WebFeature::kScrollend);
-    } else if (event_util::IsSnapEventType(event_type)) {
-      UseCounter::Count(*document, WebFeature::kSnapEvent);
-    }
-  }
 }
 
 bool EventTarget::removeEventListener(const AtomicString& event_type,
@@ -865,55 +735,6 @@ static const AtomicString& LegacyType(const Event& event) {
   return g_empty_atom;
 }
 
-void EventTarget::CountLegacyEvents(
-    const AtomicString& legacy_type_name,
-    EventListenerVector* listeners_vector,
-    EventListenerVector* legacy_listeners_vector) {
-  WebFeature unprefixed_feature;
-  WebFeature prefixed_feature;
-  WebFeature prefixed_and_unprefixed_feature;
-  if (legacy_type_name == event_type_names::kWebkitTransitionEnd) {
-    prefixed_feature = WebFeature::kPrefixedTransitionEndEvent;
-    unprefixed_feature = WebFeature::kUnprefixedTransitionEndEvent;
-    prefixed_and_unprefixed_feature =
-        WebFeature::kPrefixedAndUnprefixedTransitionEndEvent;
-  } else if (legacy_type_name == event_type_names::kWebkitAnimationEnd) {
-    prefixed_feature = WebFeature::kPrefixedAnimationEndEvent;
-    unprefixed_feature = WebFeature::kUnprefixedAnimationEndEvent;
-    prefixed_and_unprefixed_feature =
-        WebFeature::kPrefixedAndUnprefixedAnimationEndEvent;
-  } else if (legacy_type_name == event_type_names::kWebkitAnimationStart) {
-    prefixed_feature = WebFeature::kPrefixedAnimationStartEvent;
-    unprefixed_feature = WebFeature::kUnprefixedAnimationStartEvent;
-    prefixed_and_unprefixed_feature =
-        WebFeature::kPrefixedAndUnprefixedAnimationStartEvent;
-  } else if (legacy_type_name == event_type_names::kWebkitAnimationIteration) {
-    prefixed_feature = WebFeature::kPrefixedAnimationIterationEvent;
-    unprefixed_feature = WebFeature::kUnprefixedAnimationIterationEvent;
-    prefixed_and_unprefixed_feature =
-        WebFeature::kPrefixedAndUnprefixedAnimationIterationEvent;
-  } else if (legacy_type_name == event_type_names::kMousewheel) {
-    prefixed_feature = WebFeature::kMouseWheelEvent;
-    unprefixed_feature = WebFeature::kWheelEvent;
-    prefixed_and_unprefixed_feature = WebFeature::kMouseWheelAndWheelEvent;
-  } else {
-    return;
-  }
-
-  if (const LocalDOMWindow* executing_window = ExecutingWindow()) {
-    if (Document* document = executing_window->document()) {
-      if (legacy_listeners_vector) {
-        if (listeners_vector)
-          UseCounter::Count(*document, prefixed_and_unprefixed_feature);
-        else
-          UseCounter::Count(*document, prefixed_feature);
-      } else if (listeners_vector) {
-        UseCounter::Count(*document, unprefixed_feature);
-      }
-    }
-  }
-}
-
 DispatchEventResult EventTarget::FireEventListeners(Event& event) {
 #if DCHECK_IS_ON()
   DCHECK(!EventDispatchForbiddenScope::IsEventDispatchForbidden());
@@ -946,15 +767,6 @@ DispatchEventResult EventTarget::FireEventListeners(Event& event) {
     event.SetType(unprefixed_type_name);
   }
 
-  // Only invoke the callback if event listeners were fired for this phase.
-  if (fired_event_listeners) {
-    event.DoneDispatchingEventAtCurrentTarget();
-
-    // Only count uma metrics if we really fired an event listener.
-    Editor::CountEvent(GetExecutionContext(), event);
-    CountLegacyEvents(legacy_type_name, listeners_vector,
-                      legacy_listeners_vector);
-  }
   return GetDispatchEventResult(event);
 }
 
@@ -971,8 +783,6 @@ bool EventTarget::FireEventListeners(Event& event,
   ExecutionContext* context = GetExecutionContext();
   if (!context)
     return false;
-
-  CountFiringEventListeners(event, ExecutingWindow());
 
   base::TimeDelta blocked_event_threshold =
       BlockedEventsWarningThreshold(context, event);

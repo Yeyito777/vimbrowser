@@ -134,26 +134,15 @@ void Event::initEvent(const AtomicString& event_type_arg,
 
 bool Event::legacyReturnValue(ScriptState* script_state) const {
   bool return_value = !defaultPrevented();
-  if (return_value) {
-    UseCounter::Count(ExecutionContext::From(script_state),
-                      WebFeature::kEventGetReturnValueTrue);
-  } else {
-    UseCounter::Count(ExecutionContext::From(script_state),
-                      WebFeature::kEventGetReturnValueFalse);
-  }
   return return_value;
 }
 
 void Event::setLegacyReturnValue(ScriptState* script_state, bool return_value) {
   if (return_value) {
-    UseCounter::Count(ExecutionContext::From(script_state),
-                      WebFeature::kEventSetReturnValueTrue);
     // Don't allow already prevented events to be reset.
     if (!defaultPrevented())
       default_prevented_ = false;
   } else {
-    UseCounter::Count(ExecutionContext::From(script_state),
-                      WebFeature::kEventSetReturnValueFalse);
     preventDefault();
   }
 }

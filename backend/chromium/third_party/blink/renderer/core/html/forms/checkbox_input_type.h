@@ -44,7 +44,6 @@ class CheckboxInputType final : public BaseCheckableInputType {
   bool SupportsBaseAppearance(Element::BaseAppearanceValue) const override;
 
  private:
-  void CountUsage() override;
   AppearanceValue AutoAppearance() const override;
   String ValueMissingText() const override;
   void HandleKeyupEvent(KeyboardEvent&) override;

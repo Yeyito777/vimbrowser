@@ -136,15 +136,6 @@ class CORE_EXPORT KeyframeEffectModelBase : public EffectModel {
       DCHECK(static_check_result_ != StaticCheckResult::kUnset);
       return static_check_result_ == StaticCheckResult::kStatic;
     }
-    // Static if all specified keyframes meet the requirements to be strictly
-    // static. If there are any neutral keyframes, the underlying value must
-    // have been verified to match the value for the specified keyframes and
-    // composite mode must be replace.
-    bool IsCurrentlyStatic() const {
-      DCHECK(static_check_result_ != StaticCheckResult::kUnset);
-      return static_check_result_ == StaticCheckResult::kStatic ||
-             static_check_result_ == StaticCheckResult::kProvisionalChecked;
-    }
 
    private:
     void RemoveRedundantKeyframes();
@@ -227,8 +218,6 @@ class CORE_EXPORT KeyframeEffectModelBase : public EffectModel {
   // are treated as static if previously validated and dynamic otherwise.
   IterableDynamicProperties DynamicProperties(
       const Element* element = nullptr) const;
-
-  bool HasStaticProperty() const;
 
   using KeyframeVector = HeapVector<Member<Keyframe>>;
   const KeyframeVector& GetFrames() const { return keyframes_; }

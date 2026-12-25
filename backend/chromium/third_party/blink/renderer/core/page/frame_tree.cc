@@ -55,25 +55,10 @@ const AtomicString& FrameTree::GetName() const {
     auto* frame = DynamicTo<LocalFrame>(this_frame_.Get());
     if (!frame)
       frame = DynamicTo<LocalFrame>(&Top());
-    if (frame) {
-      UseCounter::Count(frame->GetDocument(),
-                        WebFeature::kCrossOriginMainFrameNulledNameAccessed);
-      if (!name_.empty()) {
-        UseCounter::Count(
-            frame->GetDocument(),
-            WebFeature::kCrossOriginMainFrameNulledNonEmptyNameAccessed);
-      }
-    }
   }
 
   if (cross_site_cross_browsing_context_group_set_nulled_name_) {
     auto* frame = DynamicTo<LocalFrame>(this_frame_.Get());
-    if (frame && frame->IsOutermostMainFrame() && !name_.empty()) {
-      UseCounter::Count(
-          frame->GetDocument(),
-          WebFeature::
-              kCrossBrowsingContextGroupMainFrameNulledNonEmptyNameAccessed);
-    }
   }
   return name_;
 }
@@ -234,25 +219,12 @@ FrameTree::FindResult FrameTree::FindOrCreateFrameForNavigation(
       frame = nullptr;
   }
 
-  if (frame && !current_frame->IsDescendantOf(frame) && frame->Parent() &&
-      !current_frame->GetSecurityContext()
-           ->GetSecurityOrigin()
-           ->IsSameOriginWith(
-               frame->Parent()->GetSecurityContext()->GetSecurityOrigin())) {
-    UseCounter::Count(
-        current_frame->GetDocument(),
-        WebFeature::kNonParentOriginInitiatedNavigationOfSubframe);
-  }
   return FindResult(frame, new_window);
 }
 
 Frame* FrameTree::FindFrameForNavigationInternal(const AtomicString& name,
                                                  const KURL& url) const {
   LocalFrame* current_frame = To<LocalFrame>(this_frame_.Get());
-
-  if (EqualIgnoringAsciiCase(name, "_current")) {
-    UseCounter::Count(current_frame->GetDocument(), WebFeature::kTargetCurrent);
-  }
 
   if (EqualIgnoringAsciiCase(name, "_self") ||
       EqualIgnoringAsciiCase(name, "_current") || name.empty()) {

@@ -134,7 +134,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   void EnableViewSourceMode(bool enable) override;
   WebDocumentLoader* GetDocumentLoader() const override;
   void SetReferrerForRequest(WebURLRequest&, const WebURL& referrer) override;
-  void BlinkFeatureUsageReport(blink::mojom::WebFeature feature) override;
   void ExecuteScript(const WebScriptSource&) override;
   void ExecuteScriptInIsolatedWorld(
       int32_t world_id,
@@ -223,7 +222,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   bool IsCrossOriginToOutermostMainFrame() const override;
   void SetTickmarks(const WebElement& target,
                     const std::vector<gfx::Rect>& tickmarks) override;
-  void UsageCountChromeLoadTimes(const WebString& metric) override;
   void UsageCountChromeCSI(const WebString& metric) override;
   bool DispatchedPagehideAndStillHidden() const override;
   FrameScheduler* Scheduler() const override;

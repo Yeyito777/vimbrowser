@@ -1038,8 +1038,6 @@ void FetchLoaderBase::PerformHTTPFetch(ExceptionState& exception_state) {
       if (form_data) {
         request.SetHttpBody(form_data);
       } else {
-        UseCounter::Count(execution_context_,
-                          WebFeature::kFetchUploadStreaming);
         DCHECK(!fetch_request_data_->Buffer()->IsStreamLocked());
         mojo::PendingRemote<network::mojom::blink::ChunkedDataPipeGetter>
             pending_remote;
@@ -1071,7 +1069,6 @@ void FetchLoaderBase::PerformHTTPFetch(ExceptionState& exception_state) {
 
   if (fetch_request_data_->Keepalive()) {
     request.SetKeepalive(true);
-    UseCounter::Count(execution_context_, mojom::WebFeature::kFetchKeepalive);
   }
 
   if (fetch_request_data_->HasRetryOptions()) {
@@ -1333,22 +1330,7 @@ class FetchLaterManager::DeferredLoader final
     ABORTED,
   };
   void SetInvokeState(InvokeState state) {
-    switch (state) {
-      case InvokeState::PENDING:
-        UseCounter::Count(GetExecutionContext(),
-                          WebFeature::kFetchLaterInvokeStatePending);
-        break;
-      case InvokeState::SENT:
-        UseCounter::Count(GetExecutionContext(),
-                          WebFeature::kFetchLaterInvokeStateSent);
-        break;
-      case InvokeState::ABORTED:
-        UseCounter::Count(GetExecutionContext(),
-                          WebFeature::kFetchLaterInvokeStateAborted);
-        break;
-      default:
-        NOTREACHED();
-    };
+    ;
     invoke_state_ = state;
   }
 
@@ -1555,8 +1537,6 @@ FetchLaterResult* FetchLaterManager::FetchLater(
   // 10. If request’s body is not null, and request's body length is null, then
   // throw a TypeError.
   if (request->Buffer() && request->BufferByteLength() == 0) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kFetchLaterErrorUnknownBodyLength);
     exception_state.ThrowTypeError(
         "fetchLater doesn't support body with unknown length.");
     return nullptr;
@@ -1570,8 +1550,6 @@ FetchLaterResult* FetchLaterManager::FetchLater(
       DomWindow()->GetFrame(), request->Url());
   auto total_request_length = FetchLaterUtil::CalculateRequestSize(*request);
   if (available_quota < total_request_length) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kFetchLaterErrorQuotaExceeded);
     QuotaExceededError::Throw(
         exception_state,
         String::Format(

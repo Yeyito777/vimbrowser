@@ -51,10 +51,6 @@ static const int kDateStepScaleFactor = 86400000;
 DateInputType::DateInputType(HTMLInputElement& element)
     : BaseTemporalInputType(Type::kDate, element) {}
 
-void DateInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeDate);
-}
-
 StepRange DateInputType::CreateStepRange(
     AnyStepHandling any_step_handling) const {
   DEFINE_STATIC_LOCAL(

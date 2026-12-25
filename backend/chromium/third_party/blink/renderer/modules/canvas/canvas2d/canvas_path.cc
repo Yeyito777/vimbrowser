@@ -567,8 +567,6 @@ void CanvasPath::roundRect(
     double double_height,
     const HeapVector<Member<V8UnionDOMPointInitOrUnrestrictedDouble>>& radii,
     ExceptionState& exception_state) {
-  UseCounter::Count(GetTopExecutionContext(),
-                    WebFeature::kCanvasRenderingContext2DRoundRect);
   constexpr int kMaxRadii = 4;
   const int num_radii = radii.size();
   if (num_radii < 1 || num_radii > kMaxRadii) [[unlikely]] {

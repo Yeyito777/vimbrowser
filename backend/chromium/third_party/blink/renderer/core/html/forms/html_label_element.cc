@@ -65,11 +65,6 @@ HTMLElement* HTMLLabelElement::controlForBinding() const {
     // order is the label element's labeled control."
     for (HTMLElement& element : Traversal<HTMLElement>::DescendantsOf(*this)) {
       if (element.IsLabelable()) {
-        if (!element.IsFormControlElement()) {
-          UseCounter::Count(
-              GetDocument(),
-              WebFeature::kHTMLLabelElementControlForNonFormAssociatedElement);
-        }
         return &element;
       }
     }
@@ -82,11 +77,6 @@ HTMLElement* HTMLLabelElement::controlForBinding() const {
   if (Element* element = GetTreeScope().getElementById(control_id)) {
     if (auto* html_element = DynamicTo<HTMLElement>(*element)) {
       if (html_element->IsLabelable()) {
-        if (!html_element->IsFormControlElement()) {
-          UseCounter::Count(
-              GetDocument(),
-              WebFeature::kHTMLLabelElementControlForNonFormAssociatedElement);
-        }
         return html_element;
       }
     }

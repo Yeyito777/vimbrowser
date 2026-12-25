@@ -1315,8 +1315,6 @@ mojom::blink::ColorScheme PaintLayerScrollableArea::UsedColorSchemeScrollbars()
             mojom::blink::PreferredColorScheme::kDark &&
         document.GetSettings()->GetPreferredRootScrollbarColorScheme() ==
             mojom::blink::PreferredColorScheme::kDark) {
-      UseCounter::Count(GetLayoutBox()->GetDocument(),
-                        WebFeature::kUsedColorSchemeRootScrollbarsDark);
       return mojom::blink::ColorScheme::kDark;
     }
   }
@@ -2598,21 +2596,6 @@ void PaintLayerScrollableArea::UpdateScrollableAreaSet() {
        ShouldSupplyScrollbarsForVisualViewport(kVerticalScrollbar)) &&
       is_visible;
 
-  if (GetLayoutBox()->IsScrollContainer() && !scrolls_overflow_ &&
-      (GetLayoutBox()->StyleRef().OverscrollBehaviorX() !=
-           EOverscrollBehavior::kAuto ||
-       GetLayoutBox()->StyleRef().OverscrollBehaviorY() !=
-           EOverscrollBehavior::kAuto)) {
-    UseCounter::Count(
-        GetLayoutBox()->GetDocument(),
-        WebFeature::kOverscrollBehaviorOnNonScrollableScrollContainer);
-    if (GetLayoutBox()->StyleRef().OverflowX() == EOverflow::kHidden &&
-        GetLayoutBox()->StyleRef().OverflowY() == EOverflow::kHidden) {
-      UseCounter::Count(GetLayoutBox()->GetDocument(),
-                        WebFeature::kOverscrollBehaviorWithOverflowHidden);
-    }
-  }
-
   if (did_scroll_overflow == ScrollsOverflow())
     return;
 
@@ -3202,54 +3185,6 @@ void PaintLayerScrollableArea::InvalidatePaintOfScrollControlsIfNeeded(
 
 void PaintLayerScrollableArea::ScrollControlWasSetNeedsPaintInvalidation() {
   SetShouldCheckForPaintInvalidation();
-}
-
-void PaintLayerScrollableArea::DidScrollWithScrollbar(
-    ScrollbarPart part,
-    ScrollbarOrientation orientation,
-    WebInputEvent::Type type) {
-  WebFeature scrollbar_use_uma;
-  switch (part) {
-    case kBackButtonEndPart:
-    case kForwardButtonStartPart:
-      UseCounter::Count(
-          GetLayoutBox()->GetDocument(),
-          WebFeature::kScrollbarUseScrollbarButtonReversedDirection);
-      [[fallthrough]];
-    case kBackButtonStartPart:
-    case kForwardButtonEndPart:
-      scrollbar_use_uma =
-          (orientation == kVerticalScrollbar
-               ? WebFeature::kScrollbarUseVerticalScrollbarButton
-               : WebFeature::kScrollbarUseHorizontalScrollbarButton);
-      break;
-    case kThumbPart:
-      if (orientation == kVerticalScrollbar) {
-        scrollbar_use_uma =
-            (WebInputEvent::IsMouseEventType(type)
-                 ? WebFeature::kVerticalScrollbarThumbScrollingWithMouse
-                 : WebFeature::kVerticalScrollbarThumbScrollingWithTouch);
-      } else {
-        scrollbar_use_uma =
-            (WebInputEvent::IsMouseEventType(type)
-                 ? WebFeature::kHorizontalScrollbarThumbScrollingWithMouse
-                 : WebFeature::kHorizontalScrollbarThumbScrollingWithTouch);
-      }
-      break;
-    case kBackTrackPart:
-    case kForwardTrackPart:
-      scrollbar_use_uma =
-          (orientation == kVerticalScrollbar
-               ? WebFeature::kScrollbarUseVerticalScrollbarTrack
-               : WebFeature::kScrollbarUseHorizontalScrollbarTrack);
-      break;
-    default:
-      return;
-  }
-
-  Document& document = GetLayoutBox()->GetDocument();
-
-  UseCounter::Count(document, scrollbar_use_uma);
 }
 
 CompositorElementId PaintLayerScrollableArea::GetScrollElementId() const {

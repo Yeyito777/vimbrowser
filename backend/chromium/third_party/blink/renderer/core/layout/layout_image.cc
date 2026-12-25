@@ -173,7 +173,6 @@ void LayoutImage::ImageChanged(WrappedImagePtr new_image,
   // https://github.com/igrigorik/http-client-hints/blob/master/draft-grigorik-http-client-hints-01.txt#L255
   if (image_resource_->CachedImage() &&
       image_resource_->CachedImage()->HasDevicePixelRatioHeaderValue()) {
-    UseCounter::Count(GetDocument(), WebFeature::kClientHintsContentDPR);
     image_device_pixel_ratio_ =
         1 / image_resource_->CachedImage()->DevicePixelRatioHeaderValue();
   }
@@ -273,16 +272,6 @@ void LayoutImage::PaintReplaced(const PaintInfo& paint_info,
 void LayoutImage::Paint(const PaintInfo& paint_info) const {
   NOT_DESTROYED();
   ImagePainter(*this).Paint(paint_info);
-
-  if (image_resource_ && image_resource_->MaybeAnimated()) {
-    if (const auto* cached_image = image_resource_->CachedImage();
-        cached_image && (cached_image->NumberOfObservers() > 2)) {
-      // Images have 2 observers HTMLImageLoader and LayoutImage, when they're
-      // repeated in the same document they'll have more than 2.
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kAnimatedImageUsedMoreThanOnce);
-    }
-  }
 }
 
 void LayoutImage::AreaElementFocusChanged(HTMLAreaElement* area_element) {

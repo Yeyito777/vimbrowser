@@ -153,18 +153,6 @@ ServiceWorkerMainResourceLoaderInterceptor::CreateForWorker(
               absl::ConvertVariantTo<ServiceWorkerClientInfo>(worker_token)),
       isolation_info);
 
-  // TODO(crbug.com/324939068): remove this UMA after the launch.
-  if (resource_request.destination ==
-      network::mojom::RequestDestination::kSharedWorker) {
-    if (resource_request.url.SchemeIsBlob() &&
-        navigation_handle->service_worker_client() &&
-        navigation_handle->service_worker_client()->controller()) {
-      navigation_handle->service_worker_client()->controller()->CountFeature(
-          blink::mojom::WebFeature::
-              kSharedWorkerScriptUnderServiceWorkerControlIsBlob);
-    }
-  }
-
   return base::WrapUnique(new ServiceWorkerMainResourceLoaderInterceptor(
       std::move(navigation_handle)));
 }

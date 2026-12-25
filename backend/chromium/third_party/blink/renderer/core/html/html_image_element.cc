@@ -266,9 +266,6 @@ void HTMLImageElement::SetBestFitURLAndDPRFromImageCandidate(
   bool intrinsic_sizing_viewport_dependant = false;
   if (candidate.GetResourceWidth() > 0) {
     intrinsic_sizing_viewport_dependant = true;
-    UseCounter::Count(GetDocument(), WebFeature::kSrcsetWDescriptor);
-  } else if (!candidate.SrcOrigin()) {
-    UseCounter::Count(GetDocument(), WebFeature::kSrcsetXDescriptor);
   }
 
   if (auto* layout_image = DynamicTo<LayoutImage>(GetLayoutObject())) {
@@ -314,9 +311,6 @@ void HTMLImageElement::ParseAttribute(
     network::mojom::ReferrerPolicy new_referrer_policy =
         network::mojom::ReferrerPolicy::kDefault;
     if (!params.new_value.IsNull()) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kHTMLImageElementReferrerPolicyAttribute);
-
       SecurityPolicy::ReferrerPolicyFromString(
           params.new_value, kSupportReferrerPolicyLegacyKeywords,
           &new_referrer_policy);
@@ -335,7 +329,6 @@ void HTMLImageElement::ParseAttribute(
           ImageLoader::kUpdateIgnorePreviousError);
     }
   } else if (name == html_names::kDecodingAttr) {
-    UseCounter::Count(GetDocument(), WebFeature::kImageDecodingAttribute);
     decoding_mode_ = ParseImageDecodingMode(params.new_value);
   } else if (name == html_names::kLoadingAttr) {
     LoadingAttributeValue loading = GetLoadingAttributeValue(params.new_value);
@@ -345,10 +338,6 @@ void HTMLImageElement::ParseAttribute(
       GetImageLoader().LoadDeferredImage();
     }
   } else if (name == html_names::kFetchpriorityAttr) {
-    // We only need to keep track of usage here, as the communication of the
-    // |fetchPriority| attribute to the loading pipeline takes place in
-    // ImageLoader.
-    UseCounter::Count(GetDocument(), WebFeature::kPriorityHints);
   } else if (name == html_names::kCrossoriginAttr) {
     // As per an image's relevant mutations [1], we must queue a new loading
     // microtask when the `crossorigin` attribute state has changed. Note that
@@ -406,10 +395,6 @@ bool HTMLImageElement::SupportedImageType(
 bool HTMLImageElement::HasLazyLoadingAttribute() const {
   return GetLoadingAttributeValue(FastGetAttribute(html_names::kLoadingAttr)) ==
          LoadingAttributeValue::kLazy;
-}
-
-bool HTMLImageElement::HasSizesAttribute() const {
-  return FastHasAttribute(html_names::kSizesAttr);
 }
 
 // http://picture.responsiveimages.org/#update-source-set
@@ -804,9 +789,6 @@ static SourceSizeValueResult SourceSizeValue(const Element* element,
     sizes = "auto";
   }
   result.has_attribute = !sizes.IsNull();
-  if (result.has_attribute) {
-    UseCounter::Count(current_document, WebFeature::kSizes);
-  }
 
   SizesAttributeParser sizes_attribute_parser{
       MediaValuesDynamic::Create(current_document), sizes,
@@ -814,16 +796,6 @@ static SourceSizeValueResult SourceSizeValue(const Element* element,
 
   result.value = sizes_attribute_parser.Size();
   result.is_auto = sizes_attribute_parser.IsAuto();
-
-  if (result.is_auto) {
-    if (img) {
-      if (img->HasLazyLoadingAttribute()) {
-        UseCounter::Count(current_document, WebFeature::kAutoSizesLazy);
-      } else {
-        UseCounter::Count(current_document, WebFeature::kAutoSizesNonLazy);
-      }
-    }
-  }
 
   return result;
 }

@@ -121,7 +121,6 @@ void SVGFECompositeElement::SvgAttributeChanged(
 
 FilterEffect* SVGFECompositeElement::Build(SVGFilterBuilder* filter_builder,
                                            Filter* filter) {
-  UseCounter::Count(GetDocument(), WebFeature::kSVGFECompositeElement);
   FilterEffect* input1 = filter_builder->GetEffectById(
       AtomicString(in1_->CurrentValue()->Value()));
   FilterEffect* input2 = filter_builder->GetEffectById(

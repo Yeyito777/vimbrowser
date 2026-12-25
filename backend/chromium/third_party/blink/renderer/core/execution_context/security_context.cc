@@ -122,18 +122,6 @@ void SecurityContext::SetSecurityOrigin(
               : SecureContextModeExplanation::kSecure;
     }
   }
-
-  bool is_secure = secure_context_mode_ == SecureContextMode::kSecureContext;
-  if (sandbox_flags_ != network::mojom::blink::WebSandboxFlags::kNone) {
-    UseCounter::Count(
-        execution_context_,
-        is_secure ? WebFeature::kSecureContextCheckForSandboxedOriginPassed
-                  : WebFeature::kSecureContextCheckForSandboxedOriginFailed);
-  }
-
-  UseCounter::Count(execution_context_,
-                    is_secure ? WebFeature::kSecureContextCheckPassed
-                              : WebFeature::kSecureContextCheckFailed);
 }
 
 bool SecurityContext::IsSandboxed(

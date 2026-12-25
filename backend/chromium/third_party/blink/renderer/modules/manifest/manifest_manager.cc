@@ -245,14 +245,7 @@ void ManifestManager::ParseManifestFromPage(const KURL& document_url,
   ManifestParser parser(data, manifest_url.value_or(document_url), document_url,
                         GetExecutionContext());
 
-  // Monitoring whether the manifest has comments is temporary. Once
-  // warning/deprecation period is over, we should remove this as it's
-  // technically incorrect JSON syntax anyway. See crbug.com/1264024
-  bool has_comments = parser.Parse();
-  if (has_comments) {
-    UseCounter::Count(GetSupplementable(),
-                      WebFeature::kWebAppManifestHasComments);
-  }
+  parser.Parse();
 
   const bool failed = parser.failed();
   Result result(
@@ -294,7 +287,6 @@ void ManifestManager::ParseManifestFromPage(const KURL& document_url,
         result.manifest().scope.IsValid());
 
   // At this point, the manifest is validly parsed, and is not the default one.
-  UseCounter::CountWebDXFeature(GetSupplementable(), WebDXFeature::kManifest);
   ResolveCallbacks(std::move(result));
 }
 

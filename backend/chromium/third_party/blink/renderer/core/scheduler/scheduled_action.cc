@@ -65,8 +65,6 @@ ScheduledAction::ScheduledAction(ScriptState* script_state,
     function_ = handler;
     arguments_ = arguments;
     task_state_ = CaptureCurrentTaskStateIfMainWorld(script_state);
-  } else {
-    UseCounter::Count(target, WebFeature::kScheduledActionIgnored);
   }
 }
 
@@ -81,8 +79,6 @@ ScheduledAction::ScheduledAction(ScriptState* script_state,
           To<LocalDOMWindow>(&target))) {
     code_ = handler;
     task_state_ = CaptureCurrentTaskStateIfMainWorld(script_state);
-  } else {
-    UseCounter::Count(target, WebFeature::kScheduledActionIgnored);
   }
 }
 

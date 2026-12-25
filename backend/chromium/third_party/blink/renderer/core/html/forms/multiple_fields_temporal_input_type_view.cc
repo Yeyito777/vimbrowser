@@ -450,10 +450,6 @@ void MultipleFieldsTemporalInputTypeView::DestroyShadowSubtree() {
 }
 
 void MultipleFieldsTemporalInputTypeView::HandleClickEvent(MouseEvent& event) {
-  if (!event.isTrusted()) {
-    UseCounter::Count(GetElement().GetDocument(),
-                      WebFeature::kTemporalInputTypeIgnoreUntrustedClick);
-  }
 }
 
 void MultipleFieldsTemporalInputTypeView::HandleFocusInEvent(

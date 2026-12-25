@@ -54,16 +54,10 @@ void DOMWindowFileSystem::webkitRequestFileSystem(
   auto error_callback_wrapper =
       AsyncCallbackHelper::ErrorCallback(error_callback);
 
-  if (SchemeRegistry::SchemeShouldBypassContentSecurityPolicy(
-          window.GetSecurityOrigin()->Protocol()))
-    UseCounter::Count(window, WebFeature::kRequestFileSystemNonWebbyOrigin);
-
   if (!window.GetSecurityOrigin()->CanAccessFileSystem()) {
     DOMFileSystem::ReportError(&window, std::move(error_callback_wrapper),
                                base::File::FILE_ERROR_SECURITY);
     return;
-  } else if (window.GetSecurityOrigin()->IsLocal()) {
-    UseCounter::Count(window, WebFeature::kFileAccessedFileSystem);
   }
 
   mojom::blink::FileSystemType file_system_type =
@@ -72,12 +66,6 @@ void DOMWindowFileSystem::webkitRequestFileSystem(
     DOMFileSystem::ReportError(&window, std::move(error_callback_wrapper),
                                base::File::FILE_ERROR_INVALID_OPERATION);
     return;
-  }
-
-  if (file_system_type == mojom::blink::FileSystemType::kTemporary) {
-    UseCounter::Count(window, WebFeature::kRequestedFileSystemTemporary);
-  } else if (file_system_type == mojom::blink::FileSystemType::kPersistent) {
-    UseCounter::Count(window, WebFeature::kRequestedFileSystemPersistent);
   }
 
   auto success_callback_wrapper =
@@ -109,8 +97,6 @@ void DOMWindowFileSystem::webkitResolveLocalFileSystemURL(
     DOMFileSystem::ReportError(&window, std::move(error_callback_wrapper),
                                base::File::FILE_ERROR_SECURITY);
     return;
-  } else if (window.GetSecurityOrigin()->IsLocal()) {
-    UseCounter::Count(window, WebFeature::kFileAccessedFileSystem);
   }
 
   if (!completed_url.IsValid()) {

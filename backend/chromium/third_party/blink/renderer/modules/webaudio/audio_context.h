@@ -504,11 +504,6 @@ class MODULES_EXPORT AudioContext final
   // context is destroyed without being properly closed.
   bool is_closed_ = false;
 
-  // Whether the initial task to transition to the "running" state is pending.
-  // Set at construction when the task is scheduled, cleared when it executes.
-  // Also cleared by close(), which makes the already-scheduled task a no-op.
-  bool pending_initial_transition_to_running_ = false;
-
   // Stores promise resolvers for suspend(). Note that resolvers for resume()
   // are stored in BaseAudioContext::pending_promises_resolvers_.
   HeapVector<Member<ScriptPromiseResolver<IDLUndefined>>>

@@ -42,10 +42,6 @@
 
 namespace blink {
 
-void ResetInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeReset);
-}
-
 bool ResetInputType::SupportsValidation() const {
   return false;
 }

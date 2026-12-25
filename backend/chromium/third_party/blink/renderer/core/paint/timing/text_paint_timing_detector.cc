@@ -324,8 +324,6 @@ void TextPaintTimingDetector::AssignPaintTimeToQueuedRecords(
 
   if (largest_removed_text) {
     CHECK(lcp_calculator);
-    lcp_calculator->MaybeRecordRemovedCandidateUseCounter(
-        *largest_removed_text);
   }
 }
 

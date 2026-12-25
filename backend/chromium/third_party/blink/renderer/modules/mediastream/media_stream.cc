@@ -435,13 +435,6 @@ bool MediaStream::AddEventListenerInternal(
     const AtomicString& event_type,
     EventListener* listener,
     const AddEventListenerOptionsResolved* options) {
-  if (event_type == event_type_names::kActive) {
-    UseCounter::Count(GetExecutionContext(), WebFeature::kMediaStreamOnActive);
-  } else if (event_type == event_type_names::kInactive) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kMediaStreamOnInactive);
-  }
-
   return EventTarget::AddEventListenerInternal(event_type, listener, options);
 }
 

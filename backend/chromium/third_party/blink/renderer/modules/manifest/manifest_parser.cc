@@ -305,122 +305,42 @@ bool ManifestParser::Parse() {
   manifest_->has_custom_id = id_parse_result == ParseIdResultType::kSucceed;
   manifest_->scope = ParseScope(root_object.get(), manifest_->start_url);
   manifest_->display = ParseDisplay(root_object.get());
-  if (manifest_->display != mojom::blink::DisplayMode::kUndefined) {
-    UseCounter::Count(execution_context_, WebFeature::kWebAppManifestDisplay);
-    switch (manifest_->display) {
-      case blink::mojom::DisplayMode::kBrowser:
-        UseCounter::Count(execution_context_,
-                          WebFeature::kWebAppManifestDisplayBrowser);
-        break;
-      case blink::mojom::DisplayMode::kMinimalUi:
-        UseCounter::Count(execution_context_,
-                          WebFeature::kWebAppManifestDisplayMinimalUI);
-        break;
-      case blink::mojom::DisplayMode::kFullscreen:
-        UseCounter::Count(execution_context_,
-                          WebFeature::kWebAppManifestDisplayFullscreen);
-        break;
-      case blink::mojom::DisplayMode::kStandalone:
-        UseCounter::Count(execution_context_,
-                          WebFeature::kWebAppManifestDisplayStandalone);
-        break;
-      default:
-        break;
-    }
-  }
 
   Vector<blink::Manifest::DisplayOverride> display_override =
       ParseDisplayOverride(root_object.get());
   for (const auto& item : display_override) {
     manifest_->display_override.push_back(
         mojom::blink::DisplayOverrideItem::New(item.display()));
-
-    switch (item.display()) {
-      case mojom::blink::DisplayMode::kWindowControlsOverlay:
-        UseCounter::Count(execution_context_,
-                          WebFeature::kWebAppWindowControlsOverlay);
-        break;
-      case mojom::blink::DisplayMode::kTabbed:
-        UseCounter::Count(execution_context_, WebFeature::kWebAppTabbed);
-        break;
-      default:
-        break;
-    }
   }
 
   manifest_->orientation = ParseOrientation(root_object.get());
   manifest_->icons = ParseIcons(root_object.get());
-  if (!manifest_->icons.empty()) {
-    UseCounter::Count(execution_context_, WebFeature::kWebAppManifestIcons);
-  }
   manifest_->screenshots = ParseScreenshots(root_object.get());
-  if (!manifest_->screenshots.empty()) {
-    UseCounter::Count(execution_context_,
-                      WebFeature::kWebAppManifestScreenshots);
-  }
 
   auto share_target = ParseShareTarget(root_object.get());
   if (share_target.has_value()) {
     manifest_->share_target = std::move(*share_target);
-    UseCounter::CountWebDXFeature(execution_context_,
-                                  WebDXFeature::kAppShareTargets);
   }
 
   manifest_->file_handlers = ParseFileHandlers(root_object.get());
   manifest_->protocol_handlers = ParseProtocolHandlers(root_object.get());
-  if (!manifest_->protocol_handlers.empty()) {
-    UseCounter::Count(execution_context_,
-                      WebFeature::kWebAppManifestProtocolHandlers);
-  }
 
   bool is_iwa = execution_context_ && execution_context_->IsIsolatedContext();
   if (!is_iwa) {
     manifest_->scope_extensions = ParseScopeExtensions(root_object.get());
-    if (!manifest_->scope_extensions.empty()) {
-      UseCounter::Count(execution_context_,
-                        WebFeature::kWebAppManifestScopeExtensions);
-    }
   }
   manifest_->lock_screen = ParseLockScreen(root_object.get());
-  if (!manifest_->lock_screen.is_null()) {
-    UseCounter::Count(execution_context_,
-                      WebFeature::kWebAppManifestLockScreen);
-  }
   manifest_->note_taking = ParseNoteTaking(root_object.get());
-  if (!manifest_->note_taking.is_null()) {
-    UseCounter::Count(execution_context_,
-                      WebFeature::kWebAppManifestNoteTaking);
-  }
   manifest_->related_applications = ParseRelatedApplications(root_object.get());
-  if (!manifest_->related_applications.empty()) {
-    UseCounter::Count(execution_context_,
-                      WebFeature::kWebAppManifestRelated_Applications);
-  }
   manifest_->prefer_related_applications =
       ParsePreferRelatedApplications(root_object.get());
-  if (manifest_->prefer_related_applications) {
-    UseCounter::Count(execution_context_,
-                      WebFeature::kWebAppManifestPrefer_Related_Applications);
-  }
 
   manifest_->theme_color = ParseThemeColor(root_object.get());
-  if (manifest_->theme_color.has_value()) {
-    UseCounter::Count(execution_context_,
-                      WebFeature::kWebAppManifestThemeColor);
-  }
 
   manifest_->background_color = ParseBackgroundColor(root_object.get());
-  if (manifest_->background_color.has_value()) {
-    UseCounter::Count(execution_context_,
-                      WebFeature::kWebAppManifestBackgroundColor);
-  }
 
   manifest_->gcm_sender_id = ParseGCMSenderID(root_object.get());
   manifest_->shortcuts = ParseShortcuts(root_object.get());
-  if (!manifest_->shortcuts.empty()) {
-    UseCounter::CountWebDXFeature(execution_context_,
-                                  WebDXFeature::kAppShortcuts);
-  }
 
   CheckIsolatedAppPermissions(root_object.get());
 
@@ -428,24 +348,13 @@ bool ManifestParser::Parse() {
       ParseIsolatedAppUpdateManifestUrl(root_object.get());
 
   manifest_->launch_handler = ParseLaunchHandler(root_object.get());
-  if (!manifest_->launch_handler.is_null()) {
-    UseCounter::Count(execution_context_,
-                      WebFeature::kWebAppManifestLaunchHandler);
-  }
 
   if (RuntimeEnabledFeatures::WebAppTabStripCustomizationsEnabled(
           execution_context_)) {
     manifest_->tab_strip = ParseTabStrip(root_object.get());
-    if (!manifest_->tab_strip.is_null()) {
-      UseCounter::Count(execution_context_,
-                        WebFeature::kWebAppManifestTabStrip);
-    }
   }
 
   manifest_->version = ParseVersion(root_object.get());
-  if (!manifest_->version.empty()) {
-    UseCounter::Count(execution_context_, WebFeature::kWebAppManifestVersion);
-  }
 
   ParseSucceeded(manifest_, document_url_);
 
@@ -749,7 +658,6 @@ std::pair<KURL, ManifestParser::ParseIdResultType> ManifestParser::ParseId(
   ParseIdResultType parse_result;
   if (id.IsValid()) {
     parse_result = ParseIdResultType::kSucceed;
-    UseCounter::Count(execution_context_, WebFeature::kWebAppManifestIdField);
   } else {
     // If id is not specified, sets to start_url
     parse_result = ParseIdResultType::kDefaultToStartUrl;
@@ -768,7 +676,6 @@ ManifestParser::ParseStartURL(const JSONObject* object,
     return std::make_pair(document_url,
                           ParseStartUrlResult::kDefaultDocumentUrl);
   }
-  UseCounter::Count(execution_context_, WebFeature::kWebAppManifestStartUrl);
   return std::make_pair(start_url, ParseStartUrlResult::kParsedFromJson);
 }
 
@@ -795,7 +702,6 @@ KURL ManifestParser::ParseScope(const JSONObject* object,
 
   DCHECK(scope.IsValid());
   DCHECK(SecurityOrigin::AreSameOrigin(scope, document_url_));
-  UseCounter::Count(execution_context_, WebFeature::kWebAppManifestScope);
   return scope;
 }
 
@@ -2015,9 +1921,6 @@ void ManifestParser::CheckIsolatedAppPermissions(const JSONObject* object) {
       }
     }
   }
-
-  UseCounter::Count(execution_context_,
-                    WebFeature::kWebAppManifestPermissionsPolicy);
 }
 
 std::optional<KURL> ManifestParser::ParseIsolatedAppUpdateManifestUrl(

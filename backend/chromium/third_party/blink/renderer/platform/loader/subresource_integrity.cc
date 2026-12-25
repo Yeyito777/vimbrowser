@@ -71,8 +71,6 @@ bool SubresourceIntegrity::CheckSubresourceIntegrity(
          "requires the request to be CORS enabled to check "
          "the integrity, and it is not. The resource has been "
          "blocked because the integrity cannot be enforced."}));
-    integrity_report.AddUseCount(
-        WebFeature::kSRIElementIntegrityAttributeButIneligible);
     return false;
   }
 
@@ -299,8 +297,6 @@ bool SubresourceIntegrity::CheckHashesImpl(
     // 5.4. If actualValue is a case-sensitive match for expectedValue, return
     // true set hash-match to true and break.
     if (actual_value == expected_value) {
-      integrity_report.AddUseCount(
-          WebFeature::kSRIElementWithMatchingIntegrityAttribute);
       if (computed_hashes) {
         computed_hashes->insert(
             hash_algo, GetIntegrityStringFromDigest(actual_value, hash_algo));
@@ -323,8 +319,6 @@ bool SubresourceIntegrity::CheckHashesImpl(
               IntegrityAlgorithmToString(strongest_algorithm, feature_context),
               " integrity '", Base64Encode(actual_value),
               "'. The resource has been blocked."}));
-  integrity_report.AddUseCount(
-      WebFeature::kSRIElementWithNonMatchingIntegrityAttribute);
   return false;
 }
 
@@ -496,8 +490,6 @@ void SubresourceIntegrity::ParseIntegrityAttribute(
                 StrCat({"Error parsing 'integrity' attribute ('", attribute,
                         "'). The specified hash algorithm must be one of ",
                         IntegrityAlgorithmsForConsole(feature_context), "."}));
-            integrity_report->AddUseCount(
-                WebFeature::kSRIElementWithUnparsableIntegrityAttribute);
             break;
           case kAlgorithmUnparsable:
             integrity_report->AddConsoleErrorMessage(
@@ -505,8 +497,6 @@ void SubresourceIntegrity::ParseIntegrityAttribute(
                         "'). The hash algorithm must be one of ",
                         IntegrityAlgorithmsForConsole(feature_context),
                         ", followed by a '-' character."}));
-            integrity_report->AddUseCount(
-                WebFeature::kSRIElementWithUnparsableIntegrityAttribute);
             break;
         }
       }
@@ -525,8 +515,6 @@ void SubresourceIntegrity::ParseIntegrityAttribute(
         integrity_report->AddConsoleErrorMessage(
             StrCat({"Error parsing 'integrity' attribute ('", attribute,
                     "'). The digest must be a valid, base64-encoded value."}));
-        integrity_report->AddUseCount(
-            WebFeature::kSRIElementWithUnparsableIntegrityAttribute);
       }
       continue;
     }
@@ -548,9 +536,7 @@ void SubresourceIntegrity::ParseIntegrityAttribute(
     IntegrityMetadata integrity_metadata(algorithm, decoded);
     if (integrity_report) {
       if (IsHashingAlgorithm(algorithm)) {
-        integrity_report->AddUseCount(WebFeature::kSRIHashAssertion);
       } else {
-        integrity_report->AddUseCount(WebFeature::kSRIPublicKeyAssertion);
       }
     }
     metadata_set.Insert(std::move(integrity_metadata));

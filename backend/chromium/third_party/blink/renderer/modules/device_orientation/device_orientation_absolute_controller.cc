@@ -55,9 +55,6 @@ void DeviceOrientationAbsoluteController::DidAddEventListener(
   if (!GetWindow().IsSecureContext())
     return;
 
-  UseCounter::Count(GetWindow(),
-                    WebFeature::kDeviceOrientationAbsoluteSecureOrigin);
-
   if (!has_event_listener_) {
     if (!CheckPolicyFeatures(
             {network::mojom::PermissionsPolicyFeature::kAccelerometer,

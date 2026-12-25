@@ -520,9 +520,6 @@ static bool ConsumeUnparsedValue(CSSParserTokenStream& stream,
                          has_dashed_functions, context)) {
             error = true;
           }
-          if (!error) {
-            context.Count(WebDXFeature::kIf);
-          }
           has_references = true;
           continue;
         default:

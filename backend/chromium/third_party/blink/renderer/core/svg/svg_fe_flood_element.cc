@@ -54,7 +54,6 @@ bool SVGFEFloodElement::SetFilterEffectAttribute(
 }
 
 FilterEffect* SVGFEFloodElement::Build(SVGFilterBuilder*, Filter* filter) {
-  UseCounter::Count(GetDocument(), WebFeature::kSVGFEFloodElement);
   const ComputedStyle* style = GetComputedStyle();
   if (!style)
     return nullptr;

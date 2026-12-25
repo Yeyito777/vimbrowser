@@ -269,10 +269,6 @@ void ImagePainter::PaintIntoRect(GraphicsContext& context,
     Document& document = layout_image_.GetDocument();
     LocalDOMWindow* window = document.domWindow();
     DCHECK(window);
-    if (!is_image_or_video_element) {
-      UseCounter::Count(document,
-                        WebFeature::kImageElementTimingNotImageOrVideoNode);
-    }
     ImageElementTiming::From(*window).NotifyImagePainted(
         layout_image_, *image_content,
         context.GetPaintController().CurrentPaintChunkProperties(),

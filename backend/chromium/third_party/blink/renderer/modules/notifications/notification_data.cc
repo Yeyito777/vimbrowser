@@ -14,7 +14,6 @@
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
 #include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/modules/notifications/notification.h"
-#include "third_party/blink/renderer/modules/notifications/notification_metrics.h"
 #include "third_party/blink/renderer/modules/notifications/timestamp_trigger.h"
 #include "third_party/blink/renderer/modules/vibration/vibration_controller.h"
 #include "third_party/blink/renderer/platform/bindings/enumeration_base.h"
@@ -171,8 +170,6 @@ mojom::blink::NotificationDataPtr CreateNotificationData(
   notification_data->actions = std::move(actions);
 
   if (options->hasShowTrigger()) {
-    UseCounter::Count(context, WebFeature::kNotificationShowTrigger);
-
     auto* timestamp_trigger = options->showTrigger();
     auto timestamp = base::Time::FromMillisecondsSinceUnixEpoch(
         base::checked_cast<int64_t>(timestamp_trigger->timestamp()));

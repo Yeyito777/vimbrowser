@@ -212,9 +212,6 @@ class CORE_EXPORT MouseEvent : public UIEventWithKeyState {
                               InputDeviceCapabilities* source_capabilities,
                               uint16_t buttons = 0);
 
-  // Record metrics for layerX and layerY.
-  void RecordLayerXYMetrics();
-
   // These values are exposed via DOM APIs and are invariant under zooming.
   gfx::Point movement_delta_;
   gfx::PointF layer_location_;

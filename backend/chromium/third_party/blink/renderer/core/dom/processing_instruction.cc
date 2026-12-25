@@ -356,8 +356,6 @@ bool ProcessingInstruction::CheckStyleSheet(String& href, String& charset) {
           client->SetDidEncounterXSL();
         }
       }
-    } else {
-      UseCounter::Count(GetDocument(), WebFeature::kXSLPIInSVGStandaloneDoc);
     }
   }
 

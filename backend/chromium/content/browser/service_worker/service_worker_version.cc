@@ -1037,12 +1037,6 @@ void ServiceWorkerVersion::Doom() {
 void ServiceWorkerVersion::SetPolicyContainerHost(
     scoped_refptr<PolicyContainerHost> policy_container_host) {
   policy_container_host_ = std::move(policy_container_host);
-  if (policy_container_host_ &&
-      policy_container_host_->policies()
-              .integrity_policy.blocked_destinations.size() > 0) {
-    CountFeature(
-        blink::mojom::WebFeature::kIntegrityPolicyInServiceWorkerResponse);
-  }
 }
 
 void ServiceWorkerVersion::InitializeGlobalScope() {

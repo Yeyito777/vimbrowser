@@ -33,7 +33,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "cc/paint/paint_flags.h"
 #include "cc/paint/paint_image.h"
-#include "third_party/blink/renderer/platform/graphics/bitmap_image_metrics.h"
 #include "third_party/blink/renderer/platform/graphics/deferred_image_decoder.h"
 #include "third_party/blink/renderer/platform/graphics/graphics_context.h"
 #include "third_party/blink/renderer/platform/graphics/image_observer.h"
@@ -167,14 +166,9 @@ gfx::Size BitmapImage::SizeWithConfig(SizeConfig config) const {
 }
 
 void BitmapImage::RecordDecodedImageType(UseCounter* use_counter) {
-  BitmapImageMetrics::CountDecodedImageType(decoder_->FilenameExtension(),
-                                            use_counter);
 }
 
 void BitmapImage::RecordDecodedImageC2PA(UseCounter* use_counter) {
-  if (decoder_->HasC2PAManifest()) {
-    BitmapImageMetrics::CountDecodedImageC2PA(use_counter);
-  }
 }
 
 bool BitmapImage::GetHotSpot(gfx::Point& hot_spot) const {

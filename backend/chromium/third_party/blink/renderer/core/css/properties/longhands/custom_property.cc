@@ -122,11 +122,6 @@ void CustomProperty::ApplyValue(StyleResolverState& state,
   ComputedStyleBuilder& builder = state.StyleBuilder();
   DCHECK(!value.IsCSSWideKeyword());
 
-  if (builder.StyleType() == kPseudoIdSelection) {
-    UseCounter::Count(state.GetDocument(),
-                      WebFeature::kSelectionCustomProperty);
-  }
-
   builder.SetHasVariableDeclaration();
 
   if (value.IsInvalidVariableValue()) {

@@ -322,12 +322,6 @@ bool HTMLSelectElement::IsPresentationAttribute(
 }
 
 namespace {
-void MaybeUseCountMultipleSizeOne(HTMLSelectElement& select) {
-  if (select.IsMultiple() && select.FastHasAttribute(html_names::kSizeAttr) &&
-      select.size() == 1) {
-    UseCounter::Count(select.GetDocument(), WebFeature::kSelectMultipleSizeOne);
-  }
-}
 }  // namespace
 
 void HTMLSelectElement::ParseAttribute(
@@ -346,10 +340,8 @@ void HTMLSelectElement::ParseAttribute(
       select_type_->UpdateTextStyleAndContent();
       select_type_->SaveListboxActiveSelection();
     }
-    MaybeUseCountMultipleSizeOne(*this);
   } else if (params.name == html_names::kMultipleAttr) {
     ParseMultipleAttribute(params.new_value);
-    MaybeUseCountMultipleSizeOne(*this);
   } else if (params.name == html_names::kAccesskeyAttr) {
     // FIXME: ignore for the moment.
     //
@@ -378,10 +370,6 @@ bool HTMLSelectElement::CanSelectAll() const {
 // layout despite the standardized inline-block display property.
 LayoutObject* HTMLSelectElement::CreateLayoutObject(
     const ComputedStyle& style) {
-  if (style.IsVerticalWritingMode()) {
-    UseCounter::Count(GetDocument(), WebFeature::kVerticalFormControls);
-  }
-
   if (UsesMenuList()) {
     if (SupportsBaseAppearance(style.EffectiveAppearance())) {
       // Don't hard code the layout object type for customizable select. The UA
@@ -1470,12 +1458,6 @@ PopupMenu* HTMLSelectElement::PopupForTesting() const {
 
 void HTMLSelectElement::DidRecalcStyle(const StyleRecalcChange change) {
   HTMLFormControlElementWithState::DidRecalcStyle(change);
-  if (auto* style = GetComputedStyle()) {
-    if (style->EffectiveAppearance() == AppearanceValue::kNone) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kSelectElementAppearanceNone);
-    }
-  }
   select_type_->DidRecalcStyle(change);
   UpdateMutationObserver();
 }
@@ -1486,15 +1468,6 @@ void HTMLSelectElement::AttachLayoutTree(AttachContext& context) {
   // to the base class's AttachLayoutTree() because that can sometimes do a
   // close on the LayoutObject.
   select_type_->UpdateTextStyle();
-
-  if (const ComputedStyle* style = GetComputedStyle()) {
-    if (style->Visibility() != EVisibility::kHidden) {
-      if (IsMultiple())
-        UseCounter::Count(GetDocument(), WebFeature::kSelectElementMultiple);
-      else
-        UseCounter::Count(GetDocument(), WebFeature::kSelectElementSingle);
-    }
-  }
 }
 
 void HTMLSelectElement::DetachLayoutTree(bool performing_reattach) {

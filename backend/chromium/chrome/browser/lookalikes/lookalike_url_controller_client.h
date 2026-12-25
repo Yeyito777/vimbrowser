@@ -18,9 +18,6 @@ class WebContents;
 class LookalikeUrlControllerClient
     : public security_interstitials::SecurityInterstitialControllerClient {
  public:
-  static std::unique_ptr<security_interstitials::MetricsHelper>
-  GetMetricsHelper(const GURL& url);
-
   LookalikeUrlControllerClient(
       content::WebContents* web_contents,
       const GURL& request_url,

@@ -128,10 +128,6 @@ bool ShouldDiscardEventTargetingFrame(const WebInputEvent& event,
           !frame.View()->RectInParentIsStableForIOv2(event.TimeStamp());
     }
   }
-  if (should_discard) {
-    UseCounter::Count(frame.GetDocument(),
-                      WebFeature::kDiscardInputEventToMovingIframe);
-  }
   return should_discard;
 }
 

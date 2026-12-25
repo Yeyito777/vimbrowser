@@ -236,11 +236,6 @@ void PendingScript::ExecuteScriptBlockInternal(
   base::TimeTicks script_exec_start_time = base::TimeTicks::Now();
 
   {
-    if (element->ElementHasDuplicateAttributes()) {
-      UseCounter::Count(element_document,
-                        WebFeature::kDuplicatedAttributeForExecutedScript);
-    }
-
     const bool is_imported_script = context_document != &element_document;
 
     // <spec step="3">If the script is from an external file, or the script's

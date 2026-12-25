@@ -134,9 +134,6 @@ class ClipboardHtmlReader final : public ClipboardReader {
   void Read() override {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-    promise_->GetExecutionContext()->CountUse(
-        sanitize_html_ ? WebFeature::kHtmlClipboardApiRead
-                       : WebFeature::kHtmlClipboardApiUnsanitizedRead);
     system_clipboard()->ReadHTML(
         BindOnce(&ClipboardHtmlReader::OnRead, WrapPersistent(this)));
   }
@@ -220,7 +217,6 @@ class ClipboardSvgReader final : public ClipboardReader {
   void Read() override {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-    promise_->GetExecutionContext()->CountUse(WebFeature::kClipboardSvgRead);
     system_clipboard()->ReadSvg(
         BindOnce(&ClipboardSvgReader::OnRead, WrapPersistent(this)));
   }
@@ -296,8 +292,6 @@ class ClipboardCustomFormatReader final : public ClipboardReader {
   void Read() override {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-    promise_->GetExecutionContext()->CountUse(
-        WebFeature::kClipboardCustomFormatRead);
     system_clipboard()->ReadUnsanitizedCustomFormat(
         mime_type_, BindOnce(&ClipboardCustomFormatReader::OnCustomFormatRead,
                              WrapPersistent(this)));

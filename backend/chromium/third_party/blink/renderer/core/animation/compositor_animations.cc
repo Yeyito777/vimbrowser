@@ -268,10 +268,6 @@ CompositorAnimations::CheckCanStartEffectOnCompositor(
   if (properties.empty()) {
     reasons |= kAnimationHasNoVisibleChange;
   }
-  if (keyframe_effect.HasStaticProperty()) {
-    UseCounter::Count(target_element.GetDocument(),
-                      WebFeature::kStaticPropertyInAnimation);
-  }
 
   // Limit to one native property and one CSS custom property per animation.
   for (const auto& property : properties) {

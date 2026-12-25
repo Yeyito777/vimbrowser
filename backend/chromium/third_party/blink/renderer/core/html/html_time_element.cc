@@ -12,7 +12,6 @@ namespace blink {
 
 HTMLTimeElement::HTMLTimeElement(Document& document)
     : HTMLElement(html_names::kTimeTag, document) {
-  UseCounter::Count(document, WebFeature::kTimeElement);
 }
 
 }  // namespace blink

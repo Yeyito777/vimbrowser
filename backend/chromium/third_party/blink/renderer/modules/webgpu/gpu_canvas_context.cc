@@ -745,10 +745,6 @@ GPUTexture* GPUCanvasContext::getCurrentTexture(
     texture_ = swap_texture_;
   }
 
-  ExecutionContext* execution_context = ExecutionContext::From(script_state);
-  UseCounter::Count(execution_context,
-                    WebFeature::kWebGPUCanvasContextGetCurrentTexture);
-
   return texture_.Get();
 }
 

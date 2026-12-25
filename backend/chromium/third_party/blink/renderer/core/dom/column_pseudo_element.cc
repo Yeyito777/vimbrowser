@@ -46,7 +46,6 @@ const PhysicalBoxFragment* GetColumnFragment(const ColumnPseudoElement& column,
 ColumnPseudoElement::ColumnPseudoElement(Element* originating_element,
                                          wtf_size_t index)
     : IndexedPseudoElement(originating_element, kPseudoIdColumn, index) {
-  UseCounter::Count(GetDocument(), WebFeature::kColumnPseudoElement);
 }
 
 Element* ColumnPseudoElement::FirstChildInDOMOrder() const {

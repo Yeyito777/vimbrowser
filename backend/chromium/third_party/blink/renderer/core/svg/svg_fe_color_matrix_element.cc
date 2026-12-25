@@ -95,7 +95,6 @@ void SVGFEColorMatrixElement::SvgAttributeChanged(
 
 FilterEffect* SVGFEColorMatrixElement::Build(SVGFilterBuilder* filter_builder,
                                              Filter* filter) {
-  UseCounter::Count(GetDocument(), WebFeature::kSVGFEColorMatrixElement);
   FilterEffect* input1 = filter_builder->GetEffectById(
       AtomicString(in1_->CurrentValue()->Value()));
   DCHECK(input1);

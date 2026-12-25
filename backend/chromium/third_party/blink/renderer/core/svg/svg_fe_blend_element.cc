@@ -129,7 +129,6 @@ void SVGFEBlendElement::SvgAttributeChanged(
 
 FilterEffect* SVGFEBlendElement::Build(SVGFilterBuilder* filter_builder,
                                        Filter* filter) {
-  UseCounter::Count(GetDocument(), WebFeature::kSVGFEBlendElement);
   FilterEffect* input1 = filter_builder->GetEffectById(
       AtomicString(in1_->CurrentValue()->Value()));
   FilterEffect* input2 = filter_builder->GetEffectById(

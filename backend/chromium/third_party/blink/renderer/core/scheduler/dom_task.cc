@@ -221,15 +221,10 @@ void DOMTask::OnAbort() {
   CHECK(context);
 
   if (execution_state_ == ExecutionState::kRunningAsync) {
-    UseCounter::Count(*context, WebFeature::kSchedulerPostTaskAsyncAbort);
     // The abort won't have an effect because the promise has already been
     // resolved.
     return;
   }
-  UseCounter::Count(*context,
-                    execution_state_ == ExecutionState::kRunningSync
-                        ? WebFeature::kSchedulerPostTaskSelfAbort
-                        : WebFeature::kSchedulerPostTaskAbortBeforeRunning);
 
   // Switch to the resolver's context to let DOMException pick up the resolver's
   // JS stack.

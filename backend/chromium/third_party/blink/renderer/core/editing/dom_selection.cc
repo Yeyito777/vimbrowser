@@ -86,12 +86,7 @@ void DOMSelection::UpdateFrameSelection(
   CacheRangeIfSelectionOfDocument(new_cached_range);
   if (!did_set)
     return;
-  Element* focused_element = DomWindow()->document()->FocusedElement();
   Selection().DidSetSelectionDeprecated(selection, options);
-  if (DomWindow() &&
-      focused_element != DomWindow()->document()->FocusedElement()) {
-    UseCounter::Count(DomWindow(), WebFeature::kSelectionFuncionsChangeFocus);
-  }
 }
 
 VisibleSelection DOMSelection::GetVisibleSelection() const {
@@ -253,7 +248,6 @@ void DOMSelection::collapse(Node* node,
   // 1. If node is null, this method must behave identically as
   // removeAllRanges() and abort these steps.
   if (!node) {
-    UseCounter::Count(DomWindow(), WebFeature::kSelectionCollapseNull);
     Selection().Clear();
     return;
   }
@@ -375,14 +369,10 @@ void DOMSelection::setBaseAndExtent(Node* base_node,
   // TODO(editing-dev): Behavior on where base or extent is null is still
   // under discussion: https://github.com/w3c/selection-api/issues/72
   if (!base_node) {
-    UseCounter::Count(DomWindow(),
-                      WebFeature::kSelectionSetBaseAndExtentNull);
     Selection().Clear();
     return;
   }
   if (!extent_node) {
-    UseCounter::Count(DomWindow(),
-                      WebFeature::kSelectionSetBaseAndExtentNull);
     extent_offset = 0;
   }
 
@@ -488,12 +478,7 @@ void DOMSelection::modify(const String& alter_string,
   DomWindow()->document()->UpdateStyleAndLayout(
       DocumentUpdateReason::kSelection);
 
-  Element* focused_element = DomWindow()->document()->FocusedElement();
   Selection().Modify(alter, direction, granularity, SetSelectionBy::kSystem);
-  if (DomWindow() &&
-      focused_element != DomWindow()->document()->FocusedElement()) {
-    UseCounter::Count(DomWindow(), WebFeature::kSelectionFuncionsChangeFocus);
-  }
 }
 
 // https://www.w3.org/TR/selection-api/#dom-selection-extend

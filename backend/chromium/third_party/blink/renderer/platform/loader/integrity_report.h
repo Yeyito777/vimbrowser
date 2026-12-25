@@ -13,17 +13,15 @@
 namespace blink {
 
 // During resource loading, integrity checks can fail in contexts that make
-// directly reporting an error difficult. Activities we wish to measure can
-// likewise occur when we lack the ability to directly access a UseCounter.
+// directly reporting an error difficult.
 //
-// This class wraps up errors and counters that occur during integrity checks,
-// allowing them to be reported after processing has completed, and we return
-// to a context where reporting is possible.
+// This class wraps up errors that occur during integrity checks, allowing them
+// to be reported after processing has completed, and we return to a context
+// where reporting is possible.
 class PLATFORM_EXPORT IntegrityReport final {
   DISALLOW_NEW();
 
  public:
-  void AddUseCount(WebFeature);
   void AddConsoleErrorMessage(const String&);
   void Clear();
 
@@ -32,7 +30,6 @@ class PLATFORM_EXPORT IntegrityReport final {
   void SendReports(UseCounterAndConsoleLogger*) const;
 
  private:
-  Vector<WebFeature> use_counts_;
   Vector<String> messages_;
 };
 

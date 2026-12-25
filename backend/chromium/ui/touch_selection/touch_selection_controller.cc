@@ -9,7 +9,6 @@
 #include "base/auto_reset.h"
 #include "base/check_op.h"
 #include "base/notreached.h"
-#include "ui/touch_selection/touch_selection_metrics.h"
 
 namespace ui {
 namespace {

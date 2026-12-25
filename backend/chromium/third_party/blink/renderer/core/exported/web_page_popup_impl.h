@@ -216,10 +216,6 @@ class CORE_EXPORT WebPagePopupImpl final : public WebPagePopup,
   Element* FocusedElement() const;
 
   bool IsViewportPointInWindow(int x, int y);
-  bool ShouldCheckPopupPositionForTelemetry() const;
-  void CheckScreenPointInOwnerWindowAndCount(const gfx::PointF& point_in_screen,
-                                             WebFeature feature) const;
-  gfx::Rect OwnerWindowRectInScreen() const;
   // Returns anchor rect in screen coordinates for this popup.
   gfx::Rect GetAnchorRectInScreen() const;
 

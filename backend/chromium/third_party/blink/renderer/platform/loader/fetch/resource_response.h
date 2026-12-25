@@ -277,7 +277,6 @@ class PLATFORM_EXPORT ResourceResponse final {
     cors_exposed_header_names_ = header_names;
   }
 
-  bool DidUseSharedDictionary() const { return did_use_shared_dictionary_; }
   void SetDidUseSharedDictionary(bool value) {
     did_use_shared_dictionary_ = value;
   }

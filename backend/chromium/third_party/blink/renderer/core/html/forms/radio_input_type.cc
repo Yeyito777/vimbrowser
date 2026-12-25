@@ -53,10 +53,6 @@ HTMLInputElement* NextInputElement(const HTMLInputElement& element,
 
 }  // namespace
 
-void RadioInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeRadio);
-}
-
 AppearanceValue RadioInputType::AutoAppearance() const {
   return AppearanceValue::kRadio;
 }
@@ -259,7 +255,6 @@ ClickHandlingState* RadioInputType::LegacyPreActivationBehavior() {
   state->checked = GetElement().Checked();
   state->checked_radio_button = CheckedRadioButtonForGroup();
   GetElement().SetChecked(true, TextFieldEventBehavior::kDispatchChangeEvent);
-  is_in_click_handler_ = true;
   return state;
 }
 
@@ -296,7 +291,6 @@ void RadioInputType::RunInputActivationBehavior(
     //      initialized to true.
     GetElement().DispatchInputAndChangeEventIfNeeded();
   }
-  is_in_click_handler_ = false;
   // The work we did in willDispatchClick was default handling.
   event.SetDefaultHandled();
 }

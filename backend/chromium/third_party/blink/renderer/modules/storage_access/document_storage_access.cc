@@ -278,11 +278,6 @@ ScriptPromise<T> DocumentStorageAccess::RequestStorageAccessImpl(
         "requestStorageAccess not allowed"));
     return promise;
   }
-  if (GetSupplementable()->GetExecutionContext()->IsFeatureEnabled(
-          network::mojom::PermissionsPolicyFeature::kIdentityCredentialsGet)) {
-    UseCounter::Count(GetSupplementable()->GetExecutionContext(),
-                      WebFeature::kFedCmWithStorageAccessAPI);
-  }
 
   // All reasons why the storage key might forbid unpartitioned storage access
   // should have been covered above. If this check fails, a feature must have
@@ -466,10 +461,6 @@ void DocumentStorageAccess::ProcessTopLevelStorageAccessPermissionState(
   ScriptState::Scope scope(script_state);
 
   if (status == mojom::blink::PermissionStatus::GRANTED) {
-    UseCounter::Count(
-        GetSupplementable(),
-        mojom::blink::WebFeature::
-            kStorageAccessAPI_requestStorageAccessFor_Method_AsyncSuccess);
     resolver->Resolve();
   } else {
     LocalFrame::ConsumeTransientUserActivation(GetSupplementable()->GetFrame());

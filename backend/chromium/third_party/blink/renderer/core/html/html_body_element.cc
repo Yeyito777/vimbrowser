@@ -192,8 +192,6 @@ void HTMLBodyElement::ParseAttribute(
         event_type_names::kScroll, JSEventHandlerForContentAttribute::Create(
                                        GetExecutionContext(), name, value));
   } else if (name == html_names::kOnselectionchangeAttr) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kHTMLBodyElementOnSelectionChangeAttribute);
     GetDocument().SetAttributeEventListener(
         event_type_names::kSelectionchange,
         JSEventHandlerForContentAttribute::Create(GetExecutionContext(), name,

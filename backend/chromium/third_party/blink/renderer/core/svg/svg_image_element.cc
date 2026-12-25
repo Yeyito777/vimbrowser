@@ -129,7 +129,6 @@ void SVGImageElement::SvgAttributeChanged(
 void SVGImageElement::ParseAttribute(
     const AttributeModificationParams& params) {
   if (params.name == svg_names::kDecodingAttr) {
-    UseCounter::Count(GetDocument(), WebFeature::kImageDecodingAttribute);
     decoding_mode_ = ParseImageDecodingMode(params.new_value);
   } else if (params.name == html_names::kCrossoriginAttr) {
     // As per an image's relevant mutations [1], we must queue a new loading

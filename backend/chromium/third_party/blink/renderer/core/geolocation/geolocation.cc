@@ -187,9 +187,7 @@ void Geolocation::RecordOriginTypeAccess() const {
   // It is required by isSecureContext() but isn't actually used. This could be
   // used later if a warning is shown in the developer console.
   String insecure_origin_msg;
-  if (window->IsSecureContext(insecure_origin_msg)) {
-    UseCounter::Count(window, WebFeature::kGeolocationSecureOrigin);
-  } else {
+  if (!window->IsSecureContext(insecure_origin_msg)) {
     Deprecation::CountDeprecation(window,
                                   WebFeature::kGeolocationInsecureOrigin);
     Deprecation::CountDeprecationCrossOriginIframe(
@@ -201,11 +199,6 @@ void Geolocation::getCurrentPositionForBindings(
     V8PositionCallback* success_callback,
     V8PositionErrorCallback* error_callback,
     const PositionOptions* options) {
-  if (options->enableHighAccuracy()) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kGeolocationGetCurrentPositionHighAccuracy);
-  }
-
   if (!GetFrame())
     return;
 
@@ -238,11 +231,6 @@ int Geolocation::watchPositionForBindings(
     V8PositionCallback* success_callback,
     V8PositionErrorCallback* error_callback,
     const PositionOptions* options) {
-  if (options->enableHighAccuracy()) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kGeolocationWatchPositionHighAccuracy);
-  }
-
   if (!GetFrame())
     return 0;
 
@@ -289,8 +277,6 @@ void Geolocation::StartRequest(GeoNotifier* notifier) {
   if (!GetExecutionContext()->IsFeatureEnabled(
           network::mojom::PermissionsPolicyFeature::kGeolocation,
           ReportOptions::kReportOnFailure, kFeaturePolicyConsoleWarning)) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kGeolocationDisabledByFeaturePolicy);
     notifier->SetFatalError(MakeGarbageCollected<GeolocationPositionError>(
         GeolocationPositionError::kPermissionDenied,
         kFeaturePolicyErrorMessage));
@@ -362,12 +348,6 @@ bool Geolocation::HaveSuitableCachedPosition(const PositionOptions* options) {
   bool is_last_position_suitable =
       options->maximumAge() &&
       last_position_->timestamp() > current_time_millis - options->maximumAge();
-  if (!is_last_position_suitable && !watchers_->IsEmpty()) {
-    UseCounter::Count(
-        DomWindow(),
-        WebFeature::
-            kGeolocationRequestPositionWithPotentiallyUpToDateWatchedCachedPosition);
-  }
 
   return is_last_position_suitable;
 }

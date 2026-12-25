@@ -48,7 +48,6 @@ namespace blink {
 
 HTMLDetailsElement::HTMLDetailsElement(Document& document)
     : HTMLElement(html_names::kDetailsTag, document) {
-  UseCounter::Count(document, WebFeature::kDetailsElement);
   EnsureUserAgentShadowRoot(SlotAssignmentMode::kManual);
 }
 
@@ -204,9 +203,6 @@ void HTMLDetailsElement::ParseAttribute(
             OtherElementsInNameGroup());
         for (HTMLDetailsElement* other_details : details_with_name) {
           CHECK_NE(other_details, this);
-          UseCounter::Count(
-              GetDocument(),
-              WebFeature::kHTMLDetailsElementNameAttributeClosesOther);
           other_details->setAttribute(html_names::kOpenAttr, g_null_atom);
         }
       }
@@ -223,10 +219,6 @@ void HTMLDetailsElement::ParseAttribute(
 void HTMLDetailsElement::AttributeChanged(
     const AttributeModificationParams& params) {
   if (params.name == html_names::kNameAttr) {
-    if (!params.new_value.empty()) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kHTMLDetailsElementNameAttribute);
-    }
     MaybeCloseForExclusivity();
   }
   if (params.name == html_names::kOpenAttr &&
@@ -259,8 +251,6 @@ void HTMLDetailsElement::MaybeCloseForExclusivity() {
     CHECK_NE(other_details, this);
     if (other_details->is_open_) {
       // close this details element
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kHTMLDetailsElementNameAttributeClosesSelf);
       ToggleOpen();
       break;
     }

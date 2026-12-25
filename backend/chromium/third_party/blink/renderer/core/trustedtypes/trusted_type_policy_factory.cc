@@ -214,14 +214,6 @@ TrustedTypePolicy* TrustedTypePolicyFactory::createPolicy(
                                       "The document is detached.");
     return nullptr;
   }
-  UseCounter::Count(GetExecutionContext(),
-                    WebFeature::kTrustedTypesCreatePolicy);
-
-  // Count policy creation with empty names.
-  if (policy_name.empty()) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kTrustedTypesCreatePolicyWithEmptyName);
-  }
 
   // TT requires two validity checks: One against the CSP, and one for the
   // default policy. Use |disallowed| (and |violation_details|) to aggregate
@@ -282,12 +274,8 @@ TrustedTypePolicy* TrustedTypePolicyFactory::createPolicy(
     return nullptr;
   }
 
-  UseCounter::Count(GetExecutionContext(),
-                    WebFeature::kTrustedTypesPolicyCreated);
   if (policy_name == "default") {
     DCHECK(!policy_map_.Contains("default"));
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kTrustedTypesDefaultPolicyCreated);
   }
 
   auto* policy = MakeGarbageCollected<TrustedTypePolicy>(
@@ -446,8 +434,6 @@ ScriptObject TrustedTypePolicyFactory::getTypeMapping(ScriptState* script_state,
 
 void TrustedTypePolicyFactory::CountTrustedTypeAssignmentError() {
   if (!hadAssignmentError) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kTrustedTypesAssignmentError);
     hadAssignmentError = true;
   }
 }

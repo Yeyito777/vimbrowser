@@ -23,7 +23,6 @@ namespace bookmarks {
 class BookmarkPermanentNode;
 class TitledUrlIndex;
 class UrlIndex;
-struct UserFolderLoadStats;
 
 // BookmarkLoadDetails represents the outcome of loading and parsing the JSON
 // file containing bookmarks. It is produced by ModelLoader in the backend task

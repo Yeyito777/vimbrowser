@@ -96,7 +96,6 @@ HTMLFormElement::HTMLFormElement(Document& document)
       did_finish_parsing_children_(false),
       is_in_reset_function_(false),
       rel_list_(MakeGarbageCollected<RelList>(this)) {
-  UseCounter::Count(document, WebFeature::kFormElement);
 }
 
 HTMLFormElement::~HTMLFormElement() = default;
@@ -220,15 +219,12 @@ void HTMLFormElement::SubmitImplicitly(const Event& event,
 }
 
 bool HTMLFormElement::ValidateInteractively() {
-  UseCounter::Count(GetDocument(), WebFeature::kFormValidationStarted);
   for (const auto& element : ListedElements())
     element->HideVisibleValidationMessage();
 
   ListedElement::List unhandled_invalid_controls;
   if (!CheckInvalidControlsAndCollectUnhandled(&unhandled_invalid_controls))
     return true;
-  UseCounter::Count(GetDocument(),
-                    WebFeature::kFormValidationAbortedSubmission);
   // Because the form has invalid controls, we abort the form submission and
   // show a validation message on a focusable form control.
 
@@ -240,8 +236,6 @@ bool HTMLFormElement::ValidateInteractively() {
   for (const auto& unhandled : unhandled_invalid_controls) {
     if (unhandled->ValidationAnchorOrHostIsFocusable()) {
       unhandled->ShowValidationMessage();
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kFormValidationShowedMessage);
       break;
     }
   }
@@ -289,15 +283,6 @@ void HTMLFormElement::PrepareForSubmission(
     return;
   }
 
-  // https://github.com/whatwg/html/issues/2253
-  for (ListedElement* element : ListedElements()) {
-    auto* form_control_element = DynamicTo<HTMLFormControlElement>(element);
-    if (form_control_element && form_control_element->BlocksFormSubmission()) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kFormSubmittedWithUnclosedFormControl);
-    }
-  }
-
   for (ListedElement* element : ListedElements()) {
     if (auto* form_control =
             DynamicTo<HTMLFormControlElementWithState>(element)) {
@@ -318,7 +303,6 @@ void HTMLFormElement::PrepareForSubmission(
     if (submit_button && submit_button->FormNoValidate())
       skip_validation = true;
 
-    UseCounter::Count(GetDocument(), WebFeature::kFormSubmissionStarted);
     // Interactive validation must be done before dispatching the submit event.
     if (!skip_validation && !ValidateInteractively()) {
       should_submit = false;
@@ -489,16 +473,6 @@ void HTMLFormElement::ScheduleFormSubmission(
     }
   }
 
-  UseCounter::Count(GetDocument(), WebFeature::kFormsSubmitted);
-  if (MixedContentChecker::IsMixedFormAction(GetDocument().GetFrame(),
-                                             form_submission->Action())) {
-    UseCounter::Count(GetDocument(), WebFeature::kMixedContentFormsSubmitted);
-  }
-  if (FastHasAttribute(html_names::kDisabledAttr)) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kFormDisabledAttributePresentAndSubmit);
-  }
-
   if (!target_frame)
     return;
 
@@ -613,13 +587,6 @@ void HTMLFormElement::ParseAttribute(
          mojom::blink::InsecureRequestPolicy::kUpgradeInsecureRequests) !=
             mojom::blink::InsecureRequestPolicy::kLeaveInsecureRequestsAlone)
       return;
-    KURL action_url = GetDocument().CompleteURL(
-        attributes_.Action().empty() ? GetDocument().Url().GetString()
-                                     : attributes_.Action());
-    if (MixedContentChecker::IsMixedFormAction(GetDocument().GetFrame(),
-                                               action_url)) {
-      UseCounter::Count(GetDocument(), WebFeature::kMixedContentFormPresent);
-    }
   } else if (name == html_names::kTargetAttr) {
     attributes_.SetTarget(params.new_value);
   } else if (name == html_names::kMethodAttr) {
@@ -629,7 +596,6 @@ void HTMLFormElement::ParseAttribute(
   } else if (name == html_names::kAcceptCharsetAttr) {
     attributes_.SetAcceptCharset(params.new_value);
   } else if (name == html_names::kDisabledAttr) {
-    UseCounter::Count(GetDocument(), WebFeature::kFormDisabledAttributePresent);
   } else if (name == html_names::kRelAttr) {
     rel_attribute_ = RelAttribute::kNone;
     rel_list_->DidUpdateAttributeValue(params.old_value, params.new_value);
@@ -682,7 +648,6 @@ void HTMLFormElement::DidAssociateByParser() {
   if (!did_finish_parsing_children_)
     return;
   has_elements_associated_by_parser_ = true;
-  UseCounter::Count(GetDocument(), WebFeature::kFormAssociationByParser);
 }
 
 HTMLFormControlsCollection* HTMLFormElement::elements() {
@@ -934,8 +899,6 @@ void HTMLFormElement::GetNamedElements(
     AddToPastNamesMap(named_items.front().Get(), name);
   } else if (element_from_past && named_items.empty()) {
     named_items.push_back(element_from_past);
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kFormNameAccessForPastNamesMap);
   }
 }
 
@@ -993,15 +956,10 @@ V8UnionElementOrRadioNodeList* HTMLFormElement::AnonymousNamedGetter(
   bool only_match_img =
       !elements.empty() && IsA<HTMLImageElement>(*elements.front());
   if (only_match_img) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kFormNameAccessForImageElement);
     // The following code has performance impact, but it should be small
     // because <img> access via <form> name getter is rarely used.
     for (auto& element : elements) {
       if (IsA<HTMLImageElement>(*element) && !element->IsDescendantOf(this)) {
-        UseCounter::Count(
-            GetDocument(),
-            WebFeature::kFormNameAccessForNonDescendantImageElement);
         break;
       }
     }
@@ -1033,17 +991,6 @@ void HTMLFormElement::InvalidateDefaultButtonStyle() const {
 void HTMLFormElement::UseCountPropertyAccess(
     v8::Local<v8::Name>& v8_property_name,
     const v8::PropertyCallbackInfo<v8::Value>& info) {
-  bool hasPropertyInPrototypeChain =
-      !info.Holder()
-           ->GetRealNamedPropertyInPrototypeChain(
-               info.GetIsolate()->GetCurrentContext(), v8_property_name)
-           .IsEmpty();
-
-  UseCounter::Count(
-      GetDocument(),
-      hasPropertyInPrototypeChain
-          ? WebFeature::kDOMClobberedShadowedFormPropertyAccessed
-          : WebFeature::kDOMClobberedNotShadowedFormPropertyAccessed);
 }
 
 }  // namespace blink

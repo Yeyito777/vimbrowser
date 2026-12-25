@@ -267,7 +267,6 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
   void UpdateOverflowMenuItemCSSClass() const;
   void UpdateScrubbingMessageFits() const;
   void UpdateSizingCSSClass();
-  void MaybeRecordElementsDisplayed() const;
 
   // When a video element has an audio track but no video track, we modify the
   // controls to display like audio controls.

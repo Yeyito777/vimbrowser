@@ -62,13 +62,6 @@ void DeviceMotionController::DidAddEventListener(
   if (!GetWindow().IsSecureContext())
     return;
 
-  UseCounter::Count(GetWindow(), WebFeature::kDeviceMotionSecureOrigin);
-
-  if (!has_requested_permission_) {
-    UseCounter::Count(GetWindow(),
-                      WebFeature::kDeviceMotionUsedWithoutPermissionRequest);
-  }
-
   if (!has_event_listener_) {
     if (!CheckPolicyFeatures(
             {network::mojom::PermissionsPolicyFeature::kAccelerometer,

@@ -264,7 +264,6 @@ Vector<MessagePortChannel> MessagePort::DisentanglePorts(
     return Vector<MessagePortChannel>();
 
   HeapHashSet<Member<MessagePort>> visited;
-  bool has_closed_ports = false;
 
   // Walk the incoming array - if there are any duplicate ports, or null ports
   // or cloned ports, throw an error (per section 8.3.3 of the HTML5 spec).
@@ -283,14 +282,8 @@ Vector<MessagePortChannel> MessagePort::DisentanglePorts(
           StrCat({"Port at index ", String::Number(i), " is ", type, "."}));
       return Vector<MessagePortChannel>();
     }
-    if (port->closed_)
-      has_closed_ports = true;
     visited.insert(port);
   }
-
-  UseCounter::Count(context, WebFeature::kMessagePortsTransferred);
-  if (has_closed_ports)
-    UseCounter::Count(context, WebFeature::kMessagePortTransferClosedPort);
 
   // Passed-in ports passed validity checks, so we can disentangle them.
   Vector<MessagePortChannel> channels;
@@ -433,20 +426,9 @@ Event* MessagePort::CreateMessageEvent(BlinkTransferableMessage& message) {
   if (message.locked_to_sender_agent_cluster) {
     DCHECK(message.sender_agent_cluster_id);
     if (!context->IsSameAgentCluster(message.sender_agent_cluster_id)) {
-      UseCounter::Count(
-          context,
-          WebFeature::kMessageEventSharedArrayBufferDifferentAgentCluster);
       return MessageEvent::CreateError();
     }
     const SecurityOrigin* target_origin = context->GetSecurityOrigin();
-    if (!message.sender_origin ||
-        !message.sender_origin->IsSameOriginWith(target_origin)) {
-      UseCounter::Count(
-          context, WebFeature::kMessageEventSharedArrayBufferSameAgentCluster);
-    } else {
-      UseCounter::Count(context,
-                        WebFeature::kMessageEventSharedArrayBufferSameOrigin);
-    }
   }
 
   if (!message.message->CanDeserializeIn(context))

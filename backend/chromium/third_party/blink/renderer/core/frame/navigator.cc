@@ -71,10 +71,6 @@ bool Navigator::cookieEnabled() const {
   if (!DomWindow())
     return false;
 
-  if (DomWindow()->GetStorageKey().IsThirdPartyContext()) {
-    DomWindow()->CountUse(WebFeature::kNavigatorCookieEnabledThirdParty);
-  }
-
   Settings* settings = DomWindow()->GetFrame()->GetSettings();
   bool cookie_enabled = settings && settings->GetCookieEnabled();
 

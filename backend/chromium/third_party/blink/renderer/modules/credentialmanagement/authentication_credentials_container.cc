@@ -349,20 +349,6 @@ ScriptPromise<IDLNullable<Credential>> AuthenticationCredentialsContainer::get(
     return promise;
   }
 
-  // TODO(cbiesinger): Consider removing the hasIdentity() check after FedCM
-  // ships. Before then, it is useful for RPs to pass both identity and
-  // federated while transitioning from the older to the new API.
-  if (options->hasFederated() && options->federated()->hasProviders() &&
-      options->federated()->providers().size() > 0 && !options->hasIdentity()) {
-    UseCounter::Count(
-        context, WebFeature::kCredentialManagerGetLegacyFederatedCredential);
-  }
-
-  if (options->hasPassword() && options->password()) {
-    UseCounter::Count(context,
-                      WebFeature::kCredentialManagerGetPasswordCredential);
-  }
-
   if (options->hasIdentity() && options->identity()->hasProviders()) {
     GetForIdentity(script_state, resolver, *options, *options->identity());
     return promise;
@@ -414,14 +400,6 @@ ScriptPromise<Credential> AuthenticationCredentialsContainer::store(
   if (!CheckSecurityRequirementsBeforeRequest(
           resolver, RequiredOriginType::kSecureAndSameWithAncestors)) {
     return promise;
-  }
-
-  if (credential->IsFederatedCredential()) {
-    UseCounter::Count(resolver->GetExecutionContext(),
-                      WebFeature::kCredentialManagerStoreFederatedCredential);
-  } else if (credential->IsPasswordCredential()) {
-    UseCounter::Count(resolver->GetExecutionContext(),
-                      WebFeature::kCredentialManagerStorePasswordCredential);
   }
 
   const KURL& url =
@@ -484,8 +462,6 @@ AuthenticationCredentialsContainer::create(
   }
 
   if (options->hasPassword()) {
-    UseCounter::Count(resolver->GetExecutionContext(),
-                      WebFeature::kCredentialManagerCreatePasswordCredential);
     auto* password_credentials =
         options->password()->IsPasswordCredentialData()
             ? PasswordCredential::Create(
@@ -500,8 +476,6 @@ AuthenticationCredentialsContainer::create(
     return promise;
   }
   if (options->hasFederated()) {
-    UseCounter::Count(resolver->GetExecutionContext(),
-                      WebFeature::kCredentialManagerCreateFederatedCredential);
     auto* federated_credentials =
         FederatedCredential::Create(options->federated(), exception_state);
     if (exception_state.HadException()) [[unlikely]] {
@@ -569,36 +543,16 @@ void AuthenticationCredentialsContainer::GetForIdentity(
       resolver->GetExecutionContext()
           ->GetContentSecurityPolicyForCurrentWorld();
   if (identity_options.providers().size() > 1) {
-    UseCounter::Count(resolver->GetExecutionContext(),
-                      WebFeature::kFedCmMultipleIdentityProviders);
     if (identity_options.providers().size() > 10u) {
       resolver->RejectWithTypeError("More than 10 providers are not allowed.");
       return;
     }
   }
 
-  // Log the UseCounter only when the WebID flag is enabled.
-  UseCounter::Count(context, WebFeature::kFedCm);
-  if (!To<LocalDOMWindow>(resolver->GetExecutionContext())
-           ->GetFrame()
-           ->IsMainFrame()) {
-    UseCounter::Count(resolver->GetExecutionContext(),
-                      WebFeature::kFedCmIframe);
-  }
-
   int provider_index = 0;
   Vector<mojom::blink::IdentityProviderRequestOptionsPtr>
       identity_provider_ptrs;
   for (const auto& provider : identity_options.providers()) {
-    if (provider->hasLoginHint()) {
-      UseCounter::Count(resolver->GetExecutionContext(),
-                        WebFeature::kFedCmLoginHint);
-    }
-    if (provider->hasDomainHint()) {
-      UseCounter::Count(resolver->GetExecutionContext(),
-                        WebFeature::kFedCmDomainHint);
-    }
-
     mojom::blink::IdentityProviderRequestOptionsPtr identity_provider;
     {
       // It is possible that serializing the custom parameters to JSON fails
@@ -648,8 +602,6 @@ void AuthenticationCredentialsContainer::GetForIdentity(
 
   mojom::blink::RpContext rp_context = mojom::blink::RpContext::kSignIn;
   if (identity_options.hasContext()) {
-    UseCounter::Count(resolver->GetExecutionContext(),
-                      WebFeature::kFedCmRpContext);
     rp_context =
         mojo::ConvertTo<mojom::blink::RpContext>(identity_options.context());
   }

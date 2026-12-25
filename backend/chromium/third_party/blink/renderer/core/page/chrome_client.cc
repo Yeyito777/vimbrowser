@@ -242,8 +242,6 @@ bool ChromeClient::Print(LocalFrame* frame) {
 
   if (frame->DomWindow()->IsSandboxed(
           network::mojom::blink::WebSandboxFlags::kModals)) {
-    UseCounter::Count(frame->DomWindow(),
-                      WebFeature::kDialogInSandboxedContext);
     frame->Console().AddMessage(MakeGarbageCollected<ConsoleMessage>(
         mojom::blink::ConsoleMessageSource::kSecurity,
         mojom::blink::ConsoleMessageLevel::kError,

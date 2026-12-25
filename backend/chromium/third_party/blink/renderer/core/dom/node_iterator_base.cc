@@ -78,11 +78,6 @@ unsigned NodeIteratorBase::AcceptNode(Node* node,
     return 0;
   }
 
-  UseCounter::Count(
-      ExecutionContext::From(filter_->CallbackRelevantScriptState()),
-      filter_->IsCallbackObjectCallable() ? WebFeature::kNodeFilterIsFunction
-                                          : WebFeature::kNodeFilterIsObject);
-
   // 7. Unset the active flag.
   // 8. Return result.
   return result;

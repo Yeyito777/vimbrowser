@@ -570,8 +570,6 @@ WebInputEventResult PointerEventManager::HandlePointerEvent(
         frame_->GetDocument()->domWindow() &&
         frame_->GetDocument()->domWindow()->IsSecureContext();
     if (!is_secure_context) {
-      UseCounter::Count(frame_->GetDocument(),
-                        WebFeature::kPointerRawUpdateEventsInInsecureContext);
       return WebInputEventResult::kHandledSystem;
     }
 
@@ -638,14 +636,6 @@ WebInputEventResult PointerEventManager::HandlePointerEvent(
       ComputePointerEventTarget(pointer_event);
 
   bool is_pointer_down = event.GetType() == WebInputEvent::Type::kPointerDown;
-  if (is_pointer_down && discarded_event_.target != kInvalidDOMNodeId &&
-      discarded_event_.target ==
-          pointer_event_target.target_element->GetDomNodeId() &&
-      pointer_event.TimeStamp() - discarded_event_.time <
-          event_handling_util::kDiscardedEventMistakeInterval) {
-    pointer_event_target.target_element->GetDocument().CountUse(
-        WebFeature::kInputEventToRecentlyMovedIframeMistakenlyDiscarded);
-  }
   bool discard = pointer_event_target.target_frame &&
                  event_handling_util::ShouldDiscardEventTargetingFrame(
                      event, *pointer_event_target.target_frame);
@@ -986,11 +976,6 @@ WebInputEventResult PointerEventManager::SendMousePointerEvent(
     bool is_secure_context =
         frame_->GetDocument()->domWindow() &&
         frame_->GetDocument()->domWindow()->IsSecureContext();
-
-    if (!is_secure_context) {
-      UseCounter::Count(frame_->GetDocument(),
-                        WebFeature::kPointerRawUpdateEventsInInsecureContext);
-    }
 
     if (is_secure_context) {
       DispatchPointerEvent(

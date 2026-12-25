@@ -199,8 +199,6 @@ DispatchEventResult PointerEvent::DispatchEvent(EventDispatcher& dispatcher) {
 }
 
 PointerId PointerEvent::pointerIdForBindings() const {
-  if (auto* document = GetDocument())
-    UseCounter::Count(document, WebFeature::kPointerId);
   return pointerId();
 }
 

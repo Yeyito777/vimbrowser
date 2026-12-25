@@ -39,10 +39,6 @@ v8::Local<v8::Value> WindowProperties::AnonymousNamedGetter(
   Frame* child = frame->Tree().ScopedChild(name);
   if (child) {
     window->ReportCoopAccess("named");
-    window->RecordWindowProxyAccessMetrics(
-        mojom::blink::WindowProxyAccessType::kAnonymousNamedGetter);
-    UseCounter::Count(CurrentExecutionContext(isolate),
-                      WebFeature::kNamedAccessOnWindow_ChildBrowsingContext);
 
     // step 3. Remove each browsing context from childBrowsingContexts whose
     // active document's origin is not same origin with activeDocument's origin
@@ -54,11 +50,6 @@ v8::Local<v8::Value> WindowProperties::AnonymousNamedGetter(
       return ToV8Traits<DOMWindow>::ToV8(ScriptState::ForCurrentRealm(isolate),
                                          child->DomWindow());
     }
-
-    UseCounter::Count(
-        CurrentExecutionContext(isolate),
-        WebFeature::
-            kNamedAccessOnWindow_ChildBrowsingContext_CrossOriginNameMismatch);
   }
 
   // This is a cross-origin interceptor. Check that the caller has access to the
@@ -81,8 +72,6 @@ v8::Local<v8::Value> WindowProperties::AnonymousNamedGetter(
     return v8::Local<v8::Value>();
   }
   window->ReportCoopAccess("named");
-  window->RecordWindowProxyAccessMetrics(
-      mojom::blink::WindowProxyAccessType::kAnonymousNamedGetter);
 
   // If we've reached this point, we know that we're accessing an element (or
   // collection of elements) in this window, and that this window is local. Wrap
@@ -92,14 +81,11 @@ v8::Local<v8::Value> WindowProperties::AnonymousNamedGetter(
                                             DOMWrapperWorld::Current(isolate));
   if (!has_named_item && has_id_item &&
       !doc->ContainsMultipleElementsWithId(name)) {
-    UseCounter::Count(doc, WebFeature::kDOMClobberedWindowPropertyAccessed);
     return ToV8Traits<Element>::ToV8(script_state, doc->getElementById(name));
   }
 
   HTMLCollection* items = doc->WindowNamedItems(name);
   if (!items->IsEmpty()) {
-    UseCounter::Count(doc, WebFeature::kDOMClobberedWindowPropertyAccessed);
-
     // TODO(esprehn): Firefox doesn't return an HTMLCollection here if there's
     // multiple with the same name, but Chrome and Safari does. What's the
     // right behavior?

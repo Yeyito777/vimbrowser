@@ -12,20 +12,11 @@
 #include "content/public/browser/web_contents.h"
 
 // static
-std::unique_ptr<security_interstitials::MetricsHelper>
-InsecureFormControllerClient::GetMetricsHelper(const GURL& url) {
-  security_interstitials::MetricsHelper::ReportDetails settings;
-  settings.metric_prefix = "insecure_form";
-  return std::make_unique<security_interstitials::MetricsHelper>(url, settings,
-                                                                 nullptr);
-}
-
 InsecureFormControllerClient::InsecureFormControllerClient(
     content::WebContents* web_contents,
     const GURL& form_target_url)
     : SecurityInterstitialControllerClient(
           web_contents,
-          GetMetricsHelper(form_target_url),
           Profile::FromBrowserContext(web_contents->GetBrowserContext())
               ->GetPrefs(),
           g_browser_process->GetApplicationLocale(),

@@ -38,8 +38,6 @@ component("gamepad") {
     "gamepad_shared_buffer.h",
     "gamepad_standard_mappings.cc",
     "gamepad_standard_mappings.h",
-    "gamepad_uma.cc",
-    "gamepad_uma.h",
     "gamepad_user_gesture.cc",
     "gamepad_user_gesture.h",
     "hid_haptic_gamepad.cc",

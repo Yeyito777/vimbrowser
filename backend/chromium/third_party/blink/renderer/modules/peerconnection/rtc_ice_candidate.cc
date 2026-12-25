@@ -62,10 +62,6 @@ RTCIceCandidate* RTCIceCandidate::Create(
   String sdp_mid = candidate_init->sdpMid();
 
   std::optional<uint16_t> sdp_m_line_index = candidate_init->sdpMLineIndex();
-  if (!sdp_m_line_index) {
-    UseCounter::Count(context,
-                      WebFeature::kRTCIceCandidateDefaultSdpMLineIndex);
-  }
 
   return MakeGarbageCollected<RTCIceCandidate>(
       MakeGarbageCollected<RTCIceCandidatePlatform>(

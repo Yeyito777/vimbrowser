@@ -68,15 +68,6 @@ RenderBlockingLevel BlockingAttribute::GetBlockingLevel() const {
 void BlockingAttribute::OnAttributeValueChanged(const AtomicString& old_value,
                                                 const AtomicString& new_value) {
   DidUpdateAttributeValue(old_value, new_value);
-  // TODO(crbug.com/397832388): Add use counter for full-frame-rate
-  if (contains(keywords::kRender)) {
-    GetElement().GetDocument().CountUse(
-        WebFeature::kBlockingAttributeRenderToken);
-  } else if (contains(keywords::kFullFrameRate) &&
-             RenderBlockingFullFrameRateEnabled()) {
-    GetElement().GetDocument().CountUse(
-        WebFeature::kBlockingAttributeFullFrameRateToken);
-  }
 }
 
 bool BlockingAttribute::RenderBlockingFullFrameRateEnabled() const {

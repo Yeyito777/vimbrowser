@@ -501,8 +501,6 @@ void Canvas2DRecorderContext::ResetInternal() {
 }
 
 void Canvas2DRecorderContext::reset() {
-  UseCounter::Count(GetTopExecutionContext(),
-                    WebFeature::kCanvasRenderingContext2DReset);
   ResetInternal();
 }
 
@@ -1986,8 +1984,6 @@ CanvasGradient* Canvas2DRecorderContext::createRadialGradient(
 CanvasGradient* Canvas2DRecorderContext::createConicGradient(double startAngle,
                                                              double centerX,
                                                              double centerY) {
-  UseCounter::Count(GetTopExecutionContext(),
-                    WebFeature::kCanvasRenderingContext2DConicGradient);
   if (!std::isfinite(startAngle) || !std::isfinite(centerX) ||
       !std::isfinite(centerY)) {
     return nullptr;
@@ -2295,12 +2291,6 @@ namespace {
 
 void Canvas2DRecorderContext::WillOverwriteCanvas(
     Canvas2DRecorderContext::OverdrawOp op) {
-  auto* host = GetCanvasRenderingContextHost();
-  if (host) {  // CSS paint use cases not counted.
-    UseCounter::Count(GetTopExecutionContext(),
-                      WebFeature::kCanvasRenderingContext2DHasOverdraw);
-  }
-
   // We only hit the kHasTransform bucket if the op is affected by transforms.
   if (MemoryManagedPaintRecorder* recorder = Recorder(); recorder != nullptr) {
     recorder->DropDrawOps();

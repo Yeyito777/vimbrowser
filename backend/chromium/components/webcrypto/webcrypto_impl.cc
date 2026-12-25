@@ -27,7 +27,6 @@
 #include "components/webcrypto/status.h"
 #include "third_party/blink/public/platform/web_crypto_key_algorithm.h"
 #include "third_party/blink/public/platform/web_string.h"
-#include "third_party/blink/public/web/web_crypto_histograms.h"
 
 namespace webcrypto {
 
@@ -268,11 +267,6 @@ void DoGenerateKey(std::unique_ptr<GenerateKeyState> passed_state) {
 void DoDeriveBitsReply(std::unique_ptr<DeriveBitsState> state) {
   TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("devtools.timeline"),
                "DoDeriveBitsReply");
-  if (!state->status.IsError()) {
-    HistogramDeriveBitsTruncation(state->result.GetExecutionContext(),
-                                  state->length_bits,
-                                  state->status.warning_type());
-  }
   CompleteWithBufferOrError(state->status, state->derived_bytes,
                             &state->result);
 }
@@ -628,10 +622,6 @@ void WebCryptoImpl::DeriveBits(
   {
     TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("devtools.timeline"),
                  "DoDeriveBitsReply");
-    if (!status.IsError()) {
-      HistogramDeriveBitsTruncation(result.GetExecutionContext(), length_bits,
-                                    status.warning_type());
-    }
     CompleteWithBufferOrError(status, derived_bytes, &result);
   }
 }

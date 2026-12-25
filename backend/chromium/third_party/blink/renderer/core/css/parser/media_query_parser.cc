@@ -431,7 +431,6 @@ const ConditionalExpNode* MediaQueryParser::ConsumeFeature(
           auto left = MediaQueryExpComparison();
           auto right = MediaQueryExpComparison(*value, op);
 
-          UseCountRangeSyntax();
           return MakeGarbageCollected<MediaQueryFeatureExpNode>(
               MediaQueryExp::Create(feature_name,
                                     MediaQueryExpBounds(left, right)));
@@ -497,7 +496,6 @@ const ConditionalExpNode* MediaQueryParser::ConsumeFeature(
     auto left = MediaQueryExpComparison(*value1, op1);
     auto right = MediaQueryExpComparison();
 
-    UseCountRangeSyntax();
     return MakeGarbageCollected<MediaQueryFeatureExpNode>(
         MediaQueryExp::Create(feature_name, MediaQueryExpBounds(left, right)));
   }
@@ -522,7 +520,6 @@ const ConditionalExpNode* MediaQueryParser::ConsumeFeature(
     return nullptr;
   }
 
-  UseCountRangeSyntax();
   return MakeGarbageCollected<MediaQueryFeatureExpNode>(MediaQueryExp::Create(
       feature_name,
       MediaQueryExpBounds(MediaQueryExpComparison(*value1, op1),
@@ -618,10 +615,6 @@ MediaQuerySet* MediaQueryParser::ParseImpl(CSSParserTokenStream& stream) {
   } while (!stream.AtEnd() && ConsumeUntilCommaInclusive(stream));
 
   return MakeGarbageCollected<MediaQuerySet>(std::move(queries));
-}
-
-void MediaQueryParser::UseCountRangeSyntax() {
-  UseCounter::Count(execution_context_, WebFeature::kMediaQueryRangeSyntax);
 }
 
 }  // namespace blink
