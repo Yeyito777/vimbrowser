@@ -26,20 +26,6 @@ struct ReplyHeader {
 
 }  // namespace
 
-ThrowAwaySizeRefCountedMemory::ThrowAwaySizeRefCountedMemory(
-    std::vector<uint8_t> data)
-    : data_(std::move(data)) {}
-
-ThrowAwaySizeRefCountedMemory::~ThrowAwaySizeRefCountedMemory() = default;
-
-void* ThrowAwaySizeRefCountedMemory::data() {
-  return data_.data();
-}
-
-const void* ThrowAwaySizeRefCountedMemory::data() const {
-  return data_.data();
-}
-
 SizedRefCountedMemory::SizedRefCountedMemory(
     scoped_refptr<UnsizedRefCountedMemory> mem,
     size_t size)
@@ -97,24 +83,13 @@ WriteBuffer::WriteBuffer(WriteBuffer&&) = default;
 
 WriteBuffer::~WriteBuffer() = default;
 
-void WriteBuffer::AppendBuffer(scoped_refptr<UnsizedRefCountedMemory> buffer,
-                               size_t size) {
-  AppendCurrentBuffer();
-  sized_buffers_.push_back(
-      // SAFETY: This relies on the caller to pass a correct size, as enforced
-      // by UNSAFE_BUFFER_USAGE in header.
-      UNSAFE_BUFFERS(base::span(buffer->bytes(), size)));
-  owned_buffers_.push_back(buffer);
-  offset_ += size;
-}
-
 void WriteBuffer::AppendSizedBuffer(
     scoped_refptr<base::RefCountedMemory> buffer) {
   AppendCurrentBuffer();
   std::vector<uint8_t> v(buffer->size());
   base::span(v).copy_from(*buffer);
   sized_buffers_.push_back(v);
-  owned_buffers_.push_back(ThrowAwaySizeRefCountedMemory::From(std::move(v)));
+  owned_buffers_.push_back(std::move(v));
   offset_ += buffer->size();
 }
 
@@ -130,8 +105,7 @@ void WriteBuffer::OffsetFirstBuffer(size_t offset) {
 
 void WriteBuffer::AppendCurrentBuffer() {
   sized_buffers_.push_back(base::span(current_buffer_));
-  owned_buffers_.push_back(
-      ThrowAwaySizeRefCountedMemory::From(std::move(current_buffer_)));
+  owned_buffers_.push_back(std::move(current_buffer_));
   current_buffer_.clear();
 }
 

@@ -206,13 +206,6 @@ SkColor NSDeviceColorToSkColor(NSColor* color) {
   return SkColor4f{red, green, blue, alpha}.toSkColor();
 }
 
-NSColor* SkColorToDeviceNSColor(SkColor color) {
-  return [NSColor colorWithDeviceRed:SkColorGetR(color) / 255.0f
-                               green:SkColorGetG(color) / 255.0f
-                                blue:SkColorGetB(color) / 255.0f
-                               alpha:SkColorGetA(color) / 255.0f];
-}
-
 NSColor* SkColorToSRGBNSColor(SkColor color) {
   const CGFloat components[] = {
       SkColorGetR(color) / 255.0f, SkColorGetG(color) / 255.0f,

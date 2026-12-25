@@ -48,18 +48,6 @@ size_t GetDefaultGpuDiskCacheSize() {
   return cache_size;
 }
 
-std::string GrContextTypeToString(GrContextType type) {
-  switch (type) {
-    case GrContextType::kNone:
-      return "None";
-    case GrContextType::kGL:
-      return "GaneshGL";
-    case GrContextType::kGraphiteDawn:
-      return "GraphiteDawn";
-  }
-  NOTREACHED() << "GrContextType=" << static_cast<int>(type);
-}
-
 std::string SkiaBackendTypeToString(SkiaBackendType type) {
   switch (type) {
     case SkiaBackendType::kUnknown:

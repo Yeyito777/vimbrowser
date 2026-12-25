@@ -9,7 +9,6 @@
 #include "base/logging.h"
 #include "base/no_destructor.h"
 #include "library_loaders/xlib_loader.h"
-#include "library_loaders/xlib_xcb_loader.h"
 
 namespace x11 {
 
@@ -25,11 +24,6 @@ XlibLoader* GetXlibLoader() {
   return xlib_loader.get();
 }
 
-XlibXcbLoader* GetXlibXcbLoader() {
-  static base::NoDestructor<XlibXcbLoader> xlib_xcb_loader;
-  return xlib_xcb_loader.get();
-}
-
 }  // namespace
 
 DISABLE_CFI_DLSYM
@@ -40,9 +34,6 @@ void InitXlib() {
   }
 
   CHECK(xlib_loader->Load("libX11.so.6"));
-
-  auto* xlib_xcb_loader = GetXlibXcbLoader();
-  CHECK(xlib_xcb_loader->Load("libX11-xcb.so.1"));
 
   CHECK(xlib_loader->XInitThreads());
 
@@ -81,11 +72,6 @@ XlibDisplay::~XlibDisplay() {
   // ExtractAsDangling clears the underlying pointer and returns another raw_ptr
   // instance that is allowed to dangle.
   loader->XCloseDisplay(display_.ExtractAsDangling());
-}
-
-DISABLE_CFI_DLSYM
-struct xcb_connection_t* XlibDisplay::GetXcbConnection() {
-  return GetXlibXcbLoader()->XGetXCBConnection(display_);
 }
 
 }  // namespace x11

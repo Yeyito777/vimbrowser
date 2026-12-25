@@ -41,15 +41,6 @@ generate_library_loader("xlib_loader") {
   ]
 }
 
-generate_library_loader("xlib_xcb_loader") {
-  name = "XlibXcbLoader"
-  output_h = "xlib_xcb_loader.h"
-  output_cc = "xlib_xcb_loader.cc"
-  header = "\"ui/gfx/x/xlib_xcb.h\""
-
-  functions = [ "XGetXCBConnection" ]
-}
-
 source_set("protos") {
   visibility = [ ":x" ]
   deps = [ "//base" ]
@@ -134,7 +125,6 @@ component("x") {
   ]
   deps = [
     ":xlib_loader",
-    ":xlib_xcb_loader",
     "//base",
     "//base:i18n",
     "//skia",

@@ -31,8 +31,6 @@ class COMPONENT_EXPORT(X11) XlibDisplay {
 
   operator struct _XDisplay *() { return display_; }
 
-  struct xcb_connection_t* GetXcbConnection();
-
  private:
   friend class Connection;
 

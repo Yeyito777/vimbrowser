@@ -70,12 +70,10 @@ void AggregatedRenderPassDrawQuad::SetNew(
 void AggregatedRenderPassDrawQuad::SetFilters(
     cc::FilterOperations pass_filters,
     cc::FilterOperations pass_backdrop_filters,
-    std::optional<SkPath> pass_backdrop_filter_bounds,
-    const gfx::Vector2dF& filters_scale) {
+    std::optional<SkPath> pass_backdrop_filter_bounds) {
   this->filters = std::move(pass_filters);
   this->backdrop_filters = std::move(pass_backdrop_filters);
   this->backdrop_filter_bounds = std::move(pass_backdrop_filter_bounds);
-  this->filters_scale = filters_scale;
 }
 
 void AggregatedRenderPassDrawQuad::SetAll(

@@ -7,14 +7,6 @@
 
 #include "third_party/skia/include/core/SkColorSpace.h"
 
-namespace skia {
-
-// Returns a transfer function that is equal to `alpha` * `x`.
-skcms_TransferFunction SK_API
-ScaleTransferFunction(const skcms_TransferFunction& f, float alpha);
-
-}  // namespace skia
-
 namespace SkNamedTransferFnExt {
 
 ////////////////////////////////////////////////////////////////////////////////

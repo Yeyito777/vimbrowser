@@ -7,7 +7,6 @@
 #include <utility>
 
 #include "base/memory/raw_ptr.h"
-#include "base/observer_list.h"
 #include "ui/compositor/compositor.h"
 #include "ui/compositor/layer.h"
 
@@ -21,14 +20,6 @@ LayerOwner::LayerOwner(std::unique_ptr<Layer> layer) {
 }
 
 LayerOwner::~LayerOwner() = default;
-
-void LayerOwner::AddObserver(Observer* observer) {
-  observers_.AddObserver(observer);
-}
-
-void LayerOwner::RemoveObserver(Observer* observer) {
-  observers_.RemoveObserver(observer);
-}
 
 void LayerOwner::SetLayer(std::unique_ptr<Layer> layer) {
   DCHECK(!OwnsLayer());
@@ -87,8 +78,6 @@ std::unique_ptr<Layer> LayerOwner::RecreateLayer() {
   // Install the delegate last so that the delegate isn't notified as we copy
   // state to the new layer.
   layer_->set_delegate(old_delegate);
-
-  observers_.Notify(&Observer::OnLayerRecreated, old_layer.get());
 
   return old_layer;
 }

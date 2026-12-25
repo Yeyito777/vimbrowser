@@ -217,7 +217,6 @@ component("skia") {
     "ext/rgba_to_yuva.cc",
     "ext/skcms_ext.cc",
     "ext/skcolorspace_primaries.cc",
-    "ext/skcolorspace_trfn.cc",
     "ext/skia_memory_dump_provider.cc",
     "ext/skia_trace_memory_dump_impl.cc",
     "ext/skia_utils_base.cc",

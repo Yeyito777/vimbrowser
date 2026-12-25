@@ -170,10 +170,6 @@ class VIZ_COMMON_EXPORT CopyOutputRequest {
   // Sends the result with an error code from executing this request.
   void SendError(CopyOutputResult::Error error);
 
-  // Creates a RGBA request with ResultDestination::kSystemMemory that ignores
-  // results, for testing purposes.
-  static std::unique_ptr<CopyOutputRequest> CreateStubForTesting();
-
   std::string ToString() const;
 
  private:

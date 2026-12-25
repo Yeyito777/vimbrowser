@@ -18,9 +18,6 @@ namespace features {
 // Controls if GPU should synchronize presentation with vsync.
 GL_EXPORT bool UseGpuVsync();
 
-// Controls if vsync interval should be based on compositor clock.
-GL_EXPORT bool UseCompositorClockVSyncInterval();
-
 GL_EXPORT bool IsANGLEValidationEnabled();
 
 GL_EXPORT void GetANGLEFeaturesFromCommandLineAndFinch(
