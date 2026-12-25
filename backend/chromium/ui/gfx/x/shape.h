@@ -2,27 +2,11 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// This file was automatically generated with:
-// ../../ui/gfx/x/gen_xproto.py \
-//    ../../third_party/xcbproto/src \
-//    gen/ui/gfx/x \
-//    bigreq \
-//    dri3 \
-//    glx \
-//    randr \
-//    render \
-//    screensaver \
-//    shape \
-//    shm \
-//    sync \
-//    xfixes \
-//    xinput \
-//    xkb \
-//    xproto \
-//    xtest
+// Written by Chromium's gen_xproto.py from the XML files of xcb-proto, then cut
+// down to the requests, events, errors and types this browser uses.
 
-#ifndef UI_GFX_X_GENERATED_PROTOS_SHAPE_H_
-#define UI_GFX_X_GENERATED_PROTOS_SHAPE_H_
+#ifndef UI_GFX_X_SHAPE_H_
+#define UI_GFX_X_SHAPE_H_
 
 #include <array>
 #include <cstddef>
@@ -36,8 +20,8 @@
 #include "base/memory/scoped_refptr.h"
 #include "ui/gfx/x/error.h"
 #include "ui/gfx/x/ref_counted_fd.h"
+#include "ui/gfx/x/xproto.h"
 #include "ui/gfx/x/xproto_types.h"
-#include "xproto.h"
 
 namespace x11 {
 
@@ -62,10 +46,6 @@ class COMPONENT_EXPORT(X11) Shape {
   uint8_t first_error() const { return info_.first_error; }
 
   Connection* connection() const { return connection_; }
-
-  enum class Operation : uint8_t {};
-
-  enum class Kind : uint8_t {};
 
   enum class So : int {
     Set = 0,
@@ -103,8 +83,6 @@ class COMPONENT_EXPORT(X11) Shape {
     uint16_t minor_version{};
   };
 
-  using QueryVersionResponse = Response<QueryVersionReply>;
-
   Future<QueryVersionReply> QueryVersion(const QueryVersionRequest& request);
 
   Future<QueryVersionReply> QueryVersion();
@@ -118,8 +96,6 @@ class COMPONENT_EXPORT(X11) Shape {
     int16_t y_offset{};
     std::vector<Rectangle> rectangles{};
   };
-
-  using RectanglesResponse = Response<void>;
 
   Future<void> Rectangles(const RectanglesRequest& request);
 
@@ -140,8 +116,6 @@ class COMPONENT_EXPORT(X11) Shape {
     Pixmap source_bitmap{};
   };
 
-  using MaskResponse = Response<void>;
-
   Future<void> Mask(const MaskRequest& request);
 
   Future<void> Mask(const So& operation = {},
@@ -151,95 +125,12 @@ class COMPONENT_EXPORT(X11) Shape {
                     const int16_t& y_offset = {},
                     const Pixmap& source_bitmap = {});
 
-  struct CombineRequest {
-    So operation{};
-    Sk destination_kind{};
-    Sk source_kind{};
-    Window destination_window{};
-    int16_t x_offset{};
-    int16_t y_offset{};
-    Window source_window{};
-  };
-
-  using CombineResponse = Response<void>;
-
-  Future<void> Combine(const CombineRequest& request);
-
-  Future<void> Combine(const So& operation = {},
-                       const Sk& destination_kind = {},
-                       const Sk& source_kind = {},
-                       const Window& destination_window = {},
-                       const int16_t& x_offset = {},
-                       const int16_t& y_offset = {},
-                       const Window& source_window = {});
-
-  struct OffsetRequest {
-    Sk destination_kind{};
-    Window destination_window{};
-    int16_t x_offset{};
-    int16_t y_offset{};
-  };
-
-  using OffsetResponse = Response<void>;
-
-  Future<void> Offset(const OffsetRequest& request);
-
-  Future<void> Offset(const Sk& destination_kind = {},
-                      const Window& destination_window = {},
-                      const int16_t& x_offset = {},
-                      const int16_t& y_offset = {});
-
-  struct QueryExtentsRequest {
-    Window destination_window{};
-  };
-
-  struct QueryExtentsReply {
-    uint16_t sequence{};
-    uint8_t bounding_shaped{};
-    uint8_t clip_shaped{};
-    int16_t bounding_shape_extents_x{};
-    int16_t bounding_shape_extents_y{};
-    uint16_t bounding_shape_extents_width{};
-    uint16_t bounding_shape_extents_height{};
-    int16_t clip_shape_extents_x{};
-    int16_t clip_shape_extents_y{};
-    uint16_t clip_shape_extents_width{};
-    uint16_t clip_shape_extents_height{};
-  };
-
-  using QueryExtentsResponse = Response<QueryExtentsReply>;
-
-  Future<QueryExtentsReply> QueryExtents(const QueryExtentsRequest& request);
-
-  Future<QueryExtentsReply> QueryExtents(const Window& destination_window = {});
-
   struct SelectInputRequest {
     Window destination_window{};
     uint8_t enable{};
   };
 
-  using SelectInputResponse = Response<void>;
-
   Future<void> SelectInput(const SelectInputRequest& request);
-
-  Future<void> SelectInput(const Window& destination_window = {},
-                           const uint8_t& enable = {});
-
-  struct InputSelectedRequest {
-    Window destination_window{};
-  };
-
-  struct InputSelectedReply {
-    uint8_t enabled{};
-    uint16_t sequence{};
-  };
-
-  using InputSelectedResponse = Response<InputSelectedReply>;
-
-  Future<InputSelectedReply> InputSelected(const InputSelectedRequest& request);
-
-  Future<InputSelectedReply> InputSelected(
-      const Window& destination_window = {});
 
   struct GetRectanglesRequest {
     Window window{};
@@ -286,4 +177,4 @@ inline constexpr x11::Shape::Sk operator&(x11::Shape::Sk l, x11::Shape::Sk r) {
   return static_cast<x11::Shape::Sk>(static_cast<T>(l) & static_cast<T>(r));
 }
 
-#endif  // UI_GFX_X_GENERATED_PROTOS_SHAPE_H_
+#endif  // UI_GFX_X_SHAPE_H_

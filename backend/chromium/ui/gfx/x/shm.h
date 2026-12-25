@@ -2,27 +2,11 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// This file was automatically generated with:
-// ../../ui/gfx/x/gen_xproto.py \
-//    ../../third_party/xcbproto/src \
-//    gen/ui/gfx/x \
-//    bigreq \
-//    dri3 \
-//    glx \
-//    randr \
-//    render \
-//    screensaver \
-//    shape \
-//    shm \
-//    sync \
-//    xfixes \
-//    xinput \
-//    xkb \
-//    xproto \
-//    xtest
+// Written by Chromium's gen_xproto.py from the XML files of xcb-proto, then cut
+// down to the requests, events, errors and types this browser uses.
 
-#ifndef UI_GFX_X_GENERATED_PROTOS_SHM_H_
-#define UI_GFX_X_GENERATED_PROTOS_SHM_H_
+#ifndef UI_GFX_X_SHM_H_
+#define UI_GFX_X_SHM_H_
 
 #include <array>
 #include <cstddef>
@@ -36,8 +20,8 @@
 #include "base/memory/scoped_refptr.h"
 #include "ui/gfx/x/error.h"
 #include "ui/gfx/x/ref_counted_fd.h"
+#include "ui/gfx/x/xproto.h"
 #include "ui/gfx/x/xproto_types.h"
-#include "xproto.h"
 
 namespace x11 {
 
@@ -97,8 +81,6 @@ class COMPONENT_EXPORT(X11) Shm {
     uint8_t pixmap_format{};
   };
 
-  using QueryVersionResponse = Response<QueryVersionReply>;
-
   Future<QueryVersionReply> QueryVersion(const QueryVersionRequest& request);
 
   Future<QueryVersionReply> QueryVersion();
@@ -109,23 +91,13 @@ class COMPONENT_EXPORT(X11) Shm {
     uint8_t read_only{};
   };
 
-  using AttachResponse = Response<void>;
-
   Future<void> Attach(const AttachRequest& request);
-
-  Future<void> Attach(const Seg& shmseg = {},
-                      const uint32_t& shmid = {},
-                      const uint8_t& read_only = {});
 
   struct DetachRequest {
     Seg shmseg{};
   };
 
-  using DetachResponse = Response<void>;
-
   Future<void> Detach(const DetachRequest& request);
-
-  Future<void> Detach(const Seg& shmseg = {});
 
   struct PutImageRequest {
     Drawable drawable{};
@@ -145,8 +117,6 @@ class COMPONENT_EXPORT(X11) Shm {
     uint32_t offset{};
   };
 
-  using PutImageResponse = Response<void>;
-
   Future<void> PutImage(const PutImageRequest& request);
 
   Future<void> PutImage(const Drawable& drawable = {},
@@ -165,95 +135,6 @@ class COMPONENT_EXPORT(X11) Shm {
                         const Seg& shmseg = {},
                         const uint32_t& offset = {});
 
-  struct GetImageRequest {
-    Drawable drawable{};
-    int16_t x{};
-    int16_t y{};
-    uint16_t width{};
-    uint16_t height{};
-    uint32_t plane_mask{};
-    uint8_t format{};
-    Seg shmseg{};
-    uint32_t offset{};
-  };
-
-  struct GetImageReply {
-    uint8_t depth{};
-    uint16_t sequence{};
-    VisualId visual{};
-    uint32_t size{};
-  };
-
-  using GetImageResponse = Response<GetImageReply>;
-
-  Future<GetImageReply> GetImage(const GetImageRequest& request);
-
-  Future<GetImageReply> GetImage(const Drawable& drawable = {},
-                                 const int16_t& x = {},
-                                 const int16_t& y = {},
-                                 const uint16_t& width = {},
-                                 const uint16_t& height = {},
-                                 const uint32_t& plane_mask = {},
-                                 const uint8_t& format = {},
-                                 const Seg& shmseg = {},
-                                 const uint32_t& offset = {});
-
-  struct CreatePixmapRequest {
-    Pixmap pid{};
-    Drawable drawable{};
-    uint16_t width{};
-    uint16_t height{};
-    uint8_t depth{};
-    Seg shmseg{};
-    uint32_t offset{};
-  };
-
-  using CreatePixmapResponse = Response<void>;
-
-  Future<void> CreatePixmap(const CreatePixmapRequest& request);
-
-  Future<void> CreatePixmap(const Pixmap& pid = {},
-                            const Drawable& drawable = {},
-                            const uint16_t& width = {},
-                            const uint16_t& height = {},
-                            const uint8_t& depth = {},
-                            const Seg& shmseg = {},
-                            const uint32_t& offset = {});
-
-  struct AttachFdRequest {
-    Seg shmseg{};
-    RefCountedFD shm_fd{};
-    uint8_t read_only{};
-  };
-
-  using AttachFdResponse = Response<void>;
-
-  Future<void> AttachFd(const AttachFdRequest& request);
-
-  Future<void> AttachFd(const Seg& shmseg = {},
-                        const RefCountedFD& shm_fd = {},
-                        const uint8_t& read_only = {});
-
-  struct CreateSegmentRequest {
-    Seg shmseg{};
-    uint32_t size{};
-    uint8_t read_only{};
-  };
-
-  struct CreateSegmentReply {
-    uint8_t nfd{};
-    uint16_t sequence{};
-    RefCountedFD shm_fd{};
-  };
-
-  using CreateSegmentResponse = Response<CreateSegmentReply>;
-
-  Future<CreateSegmentReply> CreateSegment(const CreateSegmentRequest& request);
-
-  Future<CreateSegmentReply> CreateSegment(const Seg& shmseg = {},
-                                           const uint32_t& size = {},
-                                           const uint8_t& read_only = {});
-
  private:
   Connection* const connection_;
   x11::QueryExtensionReply info_{};
@@ -261,4 +142,4 @@ class COMPONENT_EXPORT(X11) Shm {
 
 }  // namespace x11
 
-#endif  // UI_GFX_X_GENERATED_PROTOS_SHM_H_
+#endif  // UI_GFX_X_SHM_H_
