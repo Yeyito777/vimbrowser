@@ -38,7 +38,6 @@
 
 #include "base/compiler_specific.h"
 #include "base/containers/to_vector.h"
-#include "base/feature_list.h"
 #include "base/lazy_instance.h"
 #include "base/memory/ptr_util.h"
 #include "base/metrics/histogram_macros.h"
@@ -2501,14 +2500,6 @@ void RTCPeerConnection::DidModifyTransceivers(
         transceiver->receiver(), transceiver->receiver()->track(),
         transceiver->receiver()->streams(), transceiver);
     MaybeDispatchEvent(track_event);
-  }
-
-  // TODO(https://crbug.com/40821064): Remove killswitch after rollout.
-  if (!base::FeatureList::IsEnabled(kWebRtcUnmuteTracksWhenPacketArrives2)) {
-    for (auto& transceiver : track_events) {
-      transceiver->receiver()->track()->Component()->Source()->SetReadyState(
-          MediaStreamSource::kReadyStateLive);
-    }
   }
 
   // Transceiver modifications can cause changes in the set of ICE

@@ -25,7 +25,6 @@
 #include "api/call/bitrate_allocation.h"
 #include "api/environment/environment.h"
 #include "api/fec_controller.h"
-#include "api/metronome/metronome.h"
 #include "api/rtp_parameters.h"
 #include "api/rtp_sender_interface.h"
 #include "api/scoped_refptr.h"
@@ -80,7 +79,6 @@ class VideoSendStreamImpl : public webrtc::VideoSendStream,
                       int num_cpu_cores,
                       RtcpRttStats* call_stats,
                       RtpTransportControllerSendInterface* transport,
-                      Metronome* metronome,
                       BitrateAllocatorInterface* bitrate_allocator,
                       SendDelayStats* send_delay_stats,
                       VideoSendStream::Config config,

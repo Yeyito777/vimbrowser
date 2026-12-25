@@ -47,9 +47,7 @@ RTCEncodedAudioUnderlyingSource::RTCEncodedAudioUnderlyingSource(
       disconnect_callback_(std::move(disconnect_callback)),
       override_controller_(override_controller),
       enable_frame_restrictions_(enable_frame_restrictions),
-      owner_id_(owner_id),
-      realm_is_boostable_context_(ExecutionContext::From(script_state)
-                                      ->IsDedicatedWorkerGlobalScope()) {
+      owner_id_(owner_id) {
   DCHECK(disconnect_callback_);
 
   ExecutionContext* context = ExecutionContext::From(script_state);
@@ -126,16 +124,11 @@ void RTCEncodedAudioUnderlyingSource::OnFrameFromSource(
     encoded_frame =
         MakeGarbageCollected<RTCEncodedAudioFrame>(std::move(webrtc_frame));
   }
-  if (base::FeatureList::IsEnabled(features::kWebRtcUseMediaThreadTypes) &&
-      realm_is_boostable_context_ && !realm_thread_type_lease_.has_value()) {
-    realm_thread_type_lease_.emplace(base::ThreadType::kAudioProcessing);
-  }
   GetController()->Enqueue(encoded_frame);
 }
 
 void RTCEncodedAudioUnderlyingSource::Close() {
   DCHECK(task_runner_->BelongsToCurrentThread());
-  realm_thread_type_lease_ = std::nullopt;
   if (disconnect_callback_)
     std::move(disconnect_callback_).Run();
 

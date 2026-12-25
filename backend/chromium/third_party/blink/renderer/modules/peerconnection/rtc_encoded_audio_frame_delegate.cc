@@ -7,7 +7,6 @@
 #include <optional>
 #include <utility>
 
-#include "base/feature_list.h"
 #include "base/time/time.h"
 #include "base/types/expected.h"
 #include "third_party/blink/renderer/core/typed_arrays/dom_array_buffer.h"
@@ -257,8 +256,7 @@ std::optional<double> RTCEncodedAudioFrameDelegate::AudioLevel() const {
 std::unique_ptr<webrtc::TransformableAudioFrameInterface>
 RTCEncodedAudioFrameDelegate::PassWebRtcFrame() {
   base::AutoLock lock(lock_);
-  if (base::FeatureList::IsEnabled(kWebRtcEncodedTransformRememberMetadata) &&
-      webrtc_frame_) {
+  if (webrtc_frame_) {
     post_neuter_metadata_.ssrc = webrtc_frame_->GetSsrc();
     post_neuter_metadata_.payload_type = webrtc_frame_->GetPayloadType();
     post_neuter_metadata_.mime_type = webrtc_frame_->GetMimeType();

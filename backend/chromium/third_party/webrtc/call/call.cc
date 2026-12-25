@@ -867,7 +867,7 @@ webrtc::VideoSendStream* Call::CreateVideoSendStream(
 
   VideoSendStreamImpl* send_stream = new VideoSendStreamImpl(
       env_, num_cpu_cores_, call_stats_->AsRtcpRttStats(),
-      transport_send_.get(), config_.encode_metronome, bitrate_allocator_.get(),
+      transport_send_.get(), bitrate_allocator_.get(),
       video_send_delay_stats_.get(), std::move(config),
       std::move(encoder_config), suspended_video_send_ssrcs_,
       suspended_video_payload_states_, std::move(fec_controller));
