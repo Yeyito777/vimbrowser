@@ -63,7 +63,7 @@ struct BLINK_COMMON_EXPORT RendererPreferences {
   UserAgentOverride user_agent_override;
   std::string accept_languages;
   bool send_subresource_notification{false};
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   std::string system_font_family_name;
 #endif
 #if BUILDFLAG(IS_OZONE)
@@ -74,7 +74,6 @@ struct BLINK_COMMON_EXPORT RendererPreferences {
 #endif
   bool plugin_fullscreen_allowed{true};
   bool caret_browsing_enabled{false};
-  bool uses_platform_autofill{false};
   std::vector<uint16_t> explicitly_allowed_network_ports;
   // The default value must be false to avoid performance problems on very large
   // source pages.

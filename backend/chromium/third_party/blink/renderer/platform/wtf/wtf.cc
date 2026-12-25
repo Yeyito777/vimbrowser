@@ -47,21 +47,11 @@ namespace {
 
 bool g_initialized = false;
 
-#if defined(COMPONENT_BUILD) && BUILDFLAG(IS_WIN)
-constinit thread_local bool g_is_main_thread = false;
-#endif
-
 }  // namespace
 
 base::PlatformThreadId g_main_thread_identifier;
 
-#if defined(COMPONENT_BUILD) && BUILDFLAG(IS_WIN)
-bool IsMainThread() {
-  return g_is_main_thread;
-}
-#else
 constinit thread_local bool g_is_main_thread = false;
-#endif
 
 void InitializeWtf() {
   // WTF, and Blink in general, cannot handle being re-initialized.

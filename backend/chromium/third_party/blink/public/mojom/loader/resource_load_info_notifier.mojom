@@ -10,11 +10,6 @@ import "url/mojom/scheme_host_port.mojom";
 
 // Carries subresource certificate state and the final load summary.
 interface ResourceLoadInfoNotifier {
-  // Called to update information to determine whether a user gesture should
-  // carryover to future navigations, when a request is initiated.
-  [EnableIf=is_android]
-  NotifyUpdateUserGestureCarryoverInfo();
-
   // Only the security notification needs to run when headers arrive.
   NotifyResourceResponseReceived(url.mojom.SchemeHostPort final_response_url,
                                  uint32 cert_status,

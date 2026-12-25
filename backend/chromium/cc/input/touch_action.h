@@ -40,13 +40,7 @@ enum class TouchAction {
   // itself), we don't set this bit.
   kInternalPanXScrolls = 0x40,
 
-  // This is used internally by stylus handwriting feature. Stylus writing would
-  // not be started when this bit is set. When the element is non-password edit
-  // field and has kPan, we don't set this bit.
-  kInternalNotWritable = 0x80,
-
-  kAuto = kManipulation | kDoubleTapZoom | kInternalPanXScrolls |
-          kInternalNotWritable,
+  kAuto = kManipulation | kDoubleTapZoom | kInternalPanXScrolls,
   kMax = (1 << kTouchActionBits) - 1
 };
 
@@ -74,10 +68,6 @@ inline const char* TouchActionToString(TouchAction touch_action) {
   //  we skip printing internal panx scrolls since it's not a web exposed touch
   //  action field.
   touch_action &= ~TouchAction::kInternalPanXScrolls;
-
-  // we skip printing kInternalNotWritable since it's not a web exposed
-  // touch action field.
-  touch_action &= ~TouchAction::kInternalNotWritable;
 
   switch (static_cast<int>(touch_action)) {
     case 0:

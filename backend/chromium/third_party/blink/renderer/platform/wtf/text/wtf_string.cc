@@ -221,9 +221,7 @@ String String::Format(const char* format, ...) {
   // locale so that we aren't just lucky. Android's locales work
   // differently so can't check the same way there.
   DCHECK_EQ(StringView("."), localeconv()->decimal_point);
-#if !BUILDFLAG(IS_ANDROID)
   DCHECK_EQ(StringView("C"), setlocale(LC_NUMERIC, nullptr));
-#endif  // !BUILDFLAG(IS_ANDROID)
 
   va_list args;
 

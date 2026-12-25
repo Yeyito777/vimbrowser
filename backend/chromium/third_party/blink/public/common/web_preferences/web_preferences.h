@@ -36,10 +36,6 @@ BLINK_COMMON_EXPORT extern const char kCommonScript[];
 // Adding new values to this class probably involves updating
 // blink::WebSettings and browser/profiles/profile.cc.
 struct BLINK_COMMON_EXPORT WebPreferences {
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  static constexpr float kDefaultMinimumPageScaleFactor = 0.25f;
-  static constexpr bool kShrinksViewportContentsToFit = true;
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
 
   ScriptFontFamilyMap standard_font_family_map;
   // The value for Osaka font should be "Osaka", not "Osaka-Mono".
@@ -112,18 +108,10 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // If true - Blink will clamp the minimum scale factor to the content width,
   // preventing zoom beyond the visible content. This is really only needed if
   // `viewport_enabled` is on.
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  bool shrinks_viewport_contents_to_fit = kShrinksViewportContentsToFit;
-#else
   bool shrinks_viewport_contents_to_fit = false;
-#endif
 
   blink::mojom::ViewportStyle viewport_style =
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-      mojom::ViewportStyle::kMobile;
-#else
       mojom::ViewportStyle::kDefault;
-#endif
   bool main_frame_resizes_are_orientation_changes =
       BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS);
   bool smart_insert_delete_enabled = BUILDFLAG(IS_MAC);
@@ -172,10 +160,7 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // Default (used if the page or UA doesn't override these) values for page
   // scale limits. These are set directly on the WebView so there's no analogue
   // in WebSettings.
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  float default_minimum_page_scale_factor = kDefaultMinimumPageScaleFactor;
-  float default_maximum_page_scale_factor = 5.f;
-#elif BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
   float default_minimum_page_scale_factor = 1.f;
   float default_maximum_page_scale_factor = 3.f;
 #else
@@ -258,7 +243,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
 #if BUILDFLAG(IS_MAC)
   bool should_disable_external_popups = false;
 #endif  // BUILDFLAG(IS_MAC)
-
 
   // We try to keep the default values the same as the default values in
   // chrome, except for the cases where it would require lots of extra work for

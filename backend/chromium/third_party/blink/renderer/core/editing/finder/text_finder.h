@@ -61,12 +61,6 @@ class CORE_EXPORT TextFinder final : public GarbageCollected<TextFinder> {
   void SetFindEndstateFocusAndSelection();
   void StopFindingAndClearSelection();
   void IncreaseMatchCount(int identifier, int count);
-  int FindMatchMarkersVersion() const { return find_match_markers_version_; }
-#if BUILDFLAG(IS_ANDROID)
-  gfx::RectF ActiveFindMatchRect();
-  Vector<gfx::RectF> FindMatchRects();
-  int SelectNearestFindMatch(const gfx::PointF&, gfx::Rect* selection_rect);
-#endif
 
   // Starts brand new scoping request: resets the scoping state and
   // asynchronously calls scopeStringMatches().
@@ -81,14 +75,6 @@ class CORE_EXPORT TextFinder final : public GarbageCollected<TextFinder> {
   // the scoping effort.
   void ResetMatchCount();
 
-#if BUILDFLAG(IS_ANDROID)
-  // Return the index in the find-in-page cache of the match closest to the
-  // provided point in find-in-page coordinates, or -1 in case of error.
-  // The squared distance to the closest match is returned in the
-  // |distanceSquared| parameter.
-  int NearestFindMatch(const gfx::PointF&, float* distance_squared);
-#endif
-
   // Returns whether this frame has the active match.
   bool ActiveMatchFrame() const { return current_active_match_frame_; }
 
@@ -99,7 +85,7 @@ class CORE_EXPORT TextFinder final : public GarbageCollected<TextFinder> {
   void FlushCurrentScoping();
 
   // A match has been found by the current finding effort, so we should
-  // update the marker for that match and push it to our cache.
+  // update the marker for that match.
   void DidFindMatch(int identifier,
                     int current_total_matches,
                     Range* result_range);
@@ -109,7 +95,6 @@ class CORE_EXPORT TextFinder final : public GarbageCollected<TextFinder> {
   bool FrameScoping() const { return frame_scoping_; }
   int TotalMatchCount() const { return total_match_count_; }
   bool ScopingInProgress() const { return scoping_in_progress_; }
-  void IncreaseMarkerVersion();
 
   // Finishes the current scoping effort and triggers any updates if
   // appropriate.
@@ -124,24 +109,6 @@ class CORE_EXPORT TextFinder final : public GarbageCollected<TextFinder> {
   explicit TextFinder(WebLocalFrameImpl& owner_frame);
   TextFinder(const TextFinder&) = delete;
   TextFinder& operator=(const TextFinder&) = delete;
-
-  class FindMatch {
-    DISALLOW_NEW();
-
-   public:
-    FindMatch(Range*, int ordinal);
-
-    void Trace(Visitor*) const;
-
-    Member<Range> range_;
-
-    // 1-based index within this frame.
-    int ordinal_;
-
-    // In find-in-page coordinates.
-    // Lazily calculated by updateFindMatchRects.
-    gfx::RectF rect_;
-  };
 
   void Trace(Visitor*) const;
 
@@ -178,27 +145,6 @@ class CORE_EXPORT TextFinder final : public GarbageCollected<TextFinder> {
 
   void ReportFindInPageResultToAccessibility(int identifier);
   void ReportFindInPageTerminationToAccessibility();
-
-  // Clear the find-in-page matches cache forcing rects to be fully
-  // calculated again next time updateFindMatchRects is called.
-  void ClearFindMatchesCache();
-
-  // Forcing rects to be fully recomputed again next time UpdateFindMatchRects
-  // is called. This is different from ClearFindMatchesCache which will clear
-  // the matches cache.
-  void InvalidateFindMatchRects();
-
-#if BUILDFLAG(IS_ANDROID)
-  // Select a find-in-page match marker in the current frame using a cache
-  // match index returned by nearestFindMatch. Returns the ordinal of the new
-  // selected match or -1 in case of error. Also provides the bounding box of
-  // the marker in window coordinates if selectionRect is not null.
-  int SelectFindMatch(unsigned index, gfx::Rect* selection_rect);
-#endif
-
-  // Compute and cache the rects for FindMatches if required.
-  // Rects are automatically invalidated in case of content size changes.
-  void UpdateFindMatchRects();
 
   // Sets the markers within a range as active or inactive. Returns true if at
   // least one such marker found.
@@ -257,17 +203,6 @@ class CORE_EXPORT TextFinder final : public GarbageCollected<TextFinder> {
   // and the frame area.
   int next_invalidate_after_;
 
-  // Version number incremented whenever this frame's find-in-page match
-  // markers change.
-  int find_match_markers_version_;
-
-  // Local cache of the find match markers currently displayed for this frame.
-  HeapVector<FindMatch> find_matches_cache_;
-
-  // Contents size when find-in-page match rects were last computed for this
-  // frame's cache.
-  gfx::Size document_size_for_current_find_match_rects_;
-
   // This flag is used by the scoping effort to determine if we need to figure
   // out which rectangle is the active match. Once we find the active
   // rectangle we clear this flag.
@@ -276,15 +211,9 @@ class CORE_EXPORT TextFinder final : public GarbageCollected<TextFinder> {
   // Keeps track of whether there is an scoping effort ongoing in the frame.
   bool scoping_in_progress_;
 
-  // Determines if the rects in the find-in-page matches cache of this frame
-  // are invalid and should be recomputed.
-  bool find_match_rects_are_valid_;
-
   base::CancelableOnceClosure scroll_task_;
 };
 
 }  // namespace blink
-
-WTF_ALLOW_INIT_WITH_MEM_FUNCTIONS(blink::TextFinder::FindMatch)
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_CORE_EDITING_FINDER_TEXT_FINDER_H_

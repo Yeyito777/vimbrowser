@@ -166,7 +166,6 @@
 #include "third_party/blink/renderer/core/timing/performance.h"
 #include "third_party/blink/renderer/core/timing/window_performance.h"
 #include "third_party/blink/renderer/core/view_transition/view_transition_supplement.h"
-#include "third_party/blink/renderer/platform/fonts/font_cache.h"
 #include "third_party/blink/renderer/platform/fonts/generic_font_family_settings.h"
 #include "third_party/blink/renderer/platform/graphics/image.h"
 #include "third_party/blink/renderer/platform/graphics/paint/cull_rect.h"
@@ -339,7 +338,7 @@ void ApplyCommandLineToSettings(WebSettings* settings) {
   }
 }
 
-#if !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_WIN)
+#if !BUILDFLAG(IS_MAC)
 SkFontHinting RendererPreferencesToSkiaHinting(
     const blink::RendererPreferences& prefs) {
 #if BUILDFLAG(IS_LINUX)
@@ -373,7 +372,7 @@ SkFontHinting RendererPreferencesToSkiaHinting(
       NOTREACHED();
   }
 }
-#endif  // !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_WIN)
+#endif  // !BUILDFLAG(IS_MAC)
 
 void ForEachFrameWidgetControlledByView(
     WebViewImpl& web_view,
@@ -459,8 +458,6 @@ void WebViewImpl::SetNoStatePrefetchClient(
 }
 
 void WebViewImpl::CloseWindow() {
-#if !(BUILDFLAG(IS_ANDROID) || \
-      (BUILDFLAG(IS_CHROMEOS) && defined(ARCH_CPU_ARM64)))
   auto close_task_trace = close_task_posted_stack_trace_;
   base::debug::Alias(&close_task_trace);
   auto close_trace = close_called_stack_trace_;
@@ -470,7 +467,6 @@ void WebViewImpl::CloseWindow() {
   close_window_called_stack_trace_.emplace();
   auto cur_close_window_trace = close_window_called_stack_trace_;
   base::debug::Alias(&cur_close_window_trace);
-#endif
   SCOPED_CRASH_KEY_BOOL("Bug1499519", "page_exists", !!page_);
 
   // Have the browser process a close request. We should have either a
@@ -1013,8 +1009,6 @@ Frame* WebViewImpl::FocusedCoreFrame() const {
 // WebWidget ------------------------------------------------------------------
 
 void WebViewImpl::Close() {
-#if !(BUILDFLAG(IS_ANDROID) || \
-      (BUILDFLAG(IS_CHROMEOS) && defined(ARCH_CPU_ARM64)))
   auto close_task_trace = close_task_posted_stack_trace_;
   base::debug::Alias(&close_task_trace);
   auto prev_close_trace = close_called_stack_trace_;
@@ -1024,7 +1018,6 @@ void WebViewImpl::Close() {
   base::debug::Alias(&cur_close_trace);
   auto close_window_trace = close_window_called_stack_trace_;
   base::debug::Alias(&close_window_trace);
-#endif
   SCOPED_CRASH_KEY_BOOL("Bug1499519", "page_exists", !!page_);
 
   // Closership is a single relationship, so only 1 call to Close() should
@@ -3021,8 +3014,6 @@ void WebViewImpl::UpdateRendererPreferences(
   }
 
   if (old_accept_languages != renderer_preferences_.accept_languages) {
-    FontCache::AcceptLanguagesChanged(
-        String::FromUTF8(renderer_preferences_.accept_languages));
     if (GetPage()) {
       GetPage()->GetSettings().SetAcceptLanguages(
           String::FromUTF8(renderer_preferences_.accept_languages));
@@ -3530,8 +3521,6 @@ void WebViewImpl::DraggableRegionsChanged() {
 }
 
 void WebViewImpl::MojoDisconnected() {
-#if !(BUILDFLAG(IS_ANDROID) || \
-      (BUILDFLAG(IS_CHROMEOS) && defined(ARCH_CPU_ARM64)))
   auto prev_close_task_trace = close_task_posted_stack_trace_;
   base::debug::Alias(&prev_close_task_trace);
   close_task_posted_stack_trace_.emplace();
@@ -3541,7 +3530,6 @@ void WebViewImpl::MojoDisconnected() {
   base::debug::Alias(&close_trace);
   auto close_window_trace = close_window_called_stack_trace_;
   base::debug::Alias(&close_window_trace);
-#endif
   // This IPC can be called from re-entrant contexts. We can't destroy a
   // RenderViewImpl while references still exist on the stack, so we dispatch a
   // non-nestable task. This method is called exactly once by the browser

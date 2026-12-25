@@ -11,10 +11,6 @@ namespace blink {
 FakeResourceLoadInfoNotifier::FakeResourceLoadInfoNotifier() = default;
 FakeResourceLoadInfoNotifier::~FakeResourceLoadInfoNotifier() = default;
 
-#if BUILDFLAG(IS_ANDROID)
-void FakeResourceLoadInfoNotifier::NotifyUpdateUserGestureCarryoverInfo() {}
-#endif  // BUILDFLAG(IS_ANDROID)
-
 void FakeResourceLoadInfoNotifier::NotifyResourceResponseReceived(
     const url::SchemeHostPort& final_url,
     uint32_t cert_status,

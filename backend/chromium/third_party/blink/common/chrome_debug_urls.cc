@@ -53,13 +53,6 @@ bool IsRendererDebugURL(const GURL& url) {
     return true;
 #endif
 
-#if BUILDFLAG(IS_WIN) && defined(ADDRESS_SANITIZER)
-  if (url == kChromeUICrashCorruptHeapBlockURL ||
-      url == kChromeUICrashCorruptHeapURL) {
-    return true;
-  }
-#endif
-
   return false;
 }
 

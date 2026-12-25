@@ -93,27 +93,6 @@ const FontPlatformData* CreateFontPlatformDataForTypeface(
 }
 }  // namespace
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_WIN)
-// static
-const FontPlatformData* FontCache::CreateFontPlatformDataForCharacter(
-    SkFontMgr* fm,
-    UChar32 c,
-    const FontDescription& font_description,
-    const char* family_name,
-    FontFallbackPriority fallback_priority) {
-  DCHECK(fm);
-
-  Bcp47Vector locales =
-      GetBcp47LocaleForRequest(font_description, fallback_priority);
-  sk_sp<SkTypeface> typeface(fm->matchFamilyStyleCharacter(
-      family_name, font_description.SkiaFontStyle(), locales.data(),
-      locales.size(), c));
-
-  return CreateFontPlatformDataForTypeface(std::move(typeface),
-                                           font_description);
-}
-#endif
-
 void FontCache::PlatformInit() {}
 
 const SimpleFontData* FontCache::FallbackOnStandardFontStyle(
@@ -171,16 +150,6 @@ const SimpleFontData* FontCache::GetLastResortFallbackFont(
     ++last_resort_fallback_attempt;
   }
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_WIN)
-  if (!font_platform_data) {
-    // At least try to match locale.
-    font_platform_data = FontCache::CreateFontPlatformDataForCharacter(
-        skia::DefaultFontMgr().get(), ' ', description, nullptr,
-        FontFallbackPriority::kText);
-    ++last_resort_fallback_attempt;
-  }
-#endif
-
   if (!font_platform_data) {
     // Match anything.
     font_platform_data = CreateFontPlatformDataForTypeface(
@@ -208,7 +177,6 @@ sk_sp<SkTypeface> FontCache::CreateTypeface(
     const FontDescription& font_description,
     const FontFaceCreationParams& creation_params,
     std::string& name) {
-#if !BUILDFLAG(IS_WIN) && !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_FUCHSIA)
   // TODO(fuchsia): Revisit this and other font code for Fuchsia.
 
   if (creation_params.CreationType() == kCreateFontByFciIdAndTtcIndex) {
@@ -219,7 +187,6 @@ sk_sp<SkTypeface> FontCache::CreateTypeface(
     return SkTypeface_Factory::FromFilenameAndTtcIndex(
         creation_params.Filename().data(), creation_params.TtcIndex());
   }
-#endif
 
   const AtomicString& family = creation_params.Family();
   DCHECK_NE(family, font_family_names::kSystemUi);
@@ -238,7 +205,7 @@ const FontPlatformData* FontCache::CreateFontPlatformData(
   std::string name;
 
   sk_sp<SkTypeface> typeface;
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   bool noto_color_emoji_from_gmscore = false;
   if (alternate_name == AlternateFontName::kLocalUniqueFace ||
       noto_color_emoji_from_gmscore) {

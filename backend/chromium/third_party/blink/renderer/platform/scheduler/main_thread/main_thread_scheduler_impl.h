@@ -57,11 +57,6 @@
 #include "third_party/blink/renderer/platform/wtf/vector.h"
 #include "third_party/perfetto/include/perfetto/tracing/traced_value_forward.h"
 
-#if BUILDFLAG(IS_ANDROID)
-#include "base/functional/callback_forward.h"
-#include "base/threading/platform_thread.h"
-#endif
-
 namespace base {
 class LazyNow;
 class TaskObserver;
@@ -89,38 +84,6 @@ class FrameSchedulerImpl;
 class PageSchedulerImpl;
 class WebRenderWidgetSchedulingState;
 class WidgetSchedulerImpl;
-
-#if BUILDFLAG(IS_ANDROID)
-PLATFORM_EXPORT BASE_DECLARE_FEATURE(kRestrictMainThreadBigCoreAffinity);
-
-// Must be created on the main thread, can be deleted from any thread.
-class PLATFORM_EXPORT ThreadAffinityBoost {
- public:
-  ThreadAffinityBoost();
-  ~ThreadAffinityBoost();
-  static void StopDelayed(std::unique_ptr<ThreadAffinityBoost> boost,
-                          base::TimeDelta delay);
-
-  using SetCanRunOnBigCoreFn =
-      base::RepeatingCallback<void(base::PlatformThreadId, bool)>;
-
-  static void SetTaskRunnerForTesting(base::TaskRunner* task_runner) {
-    task_runner_for_testing_ = task_runner;
-  }
-
-  static void SetCanRunOnBigCoreOverrideForTesting(SetCanRunOnBigCoreFn* cb) {
-    set_can_run_on_big_core_override_ = cb;
-  }
-
- private:
-  static base::Lock& lock();
-
-  const base::PlatformThreadId thread_id_;
-  static uint64_t depth_ GUARDED_BY(lock());
-  static base::TaskRunner* task_runner_for_testing_;
-  static SetCanRunOnBigCoreFn* set_can_run_on_big_core_override_;
-};
-#endif  // BUILDFLAG(IS_ANDROID)
 
 class PLATFORM_EXPORT MainThreadSchedulerImpl
     : public ThreadSchedulerBase,
@@ -193,10 +156,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
   std::unique_ptr<WebAgentGroupScheduler> CreateWebAgentGroupScheduler()
       override;
   void SetRendererBackgrounded(bool backgrounded) override;
-#if BUILDFLAG(IS_ANDROID)
-  void PauseTimersForAndroidWebView() override;
-  void ResumeTimersForAndroidWebView() override;
-#endif
   void OnUrgentMessageReceived() override;
   void OnUrgentMessageProcessed() override;
 
@@ -773,12 +732,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
 
     // `WidgetScheduler`s that have not been shut down.
     HashSet<scoped_refptr<WidgetSchedulerImpl>> widget_schedulers;
-
-#if BUILDFLAG(IS_ANDROID)
-    // Used to change thread affinity when KRestrictMainThreadAffinity is
-    // enabled.
-    std::unique_ptr<ThreadAffinityBoost> affinity_boost = nullptr;
-#endif  // BUILDFLAG(IS_ANDROID)
 
   };
 

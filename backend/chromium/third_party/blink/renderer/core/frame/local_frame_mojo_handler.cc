@@ -1652,7 +1652,4 @@ void LocalFrameMojoHandler::AddResourceTimingEntryForFailedSubframeNavigation(
   subframe->Owner()->AddResourceTiming(std::move(info));
 }
 
-#if BUILDFLAG(IS_ANDROID)
-#endif
-
 }  // namespace blink

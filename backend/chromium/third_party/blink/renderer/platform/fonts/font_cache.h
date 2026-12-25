@@ -53,7 +53,7 @@
 #include "third_party/skia/include/core/SkFontMgr.h"
 #include "third_party/skia/include/core/SkRefCnt.h"
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 #include "ui/gfx/font_fallback_linux.h"
 #endif
 
@@ -81,12 +81,10 @@ enum class AlternateFontName {
   kLastResort
 };
 
-// "und-Zsye" and "und-Zsym", the special locale for retrieving the color emoji
-// font and text emoji font correspondingly defined in UTS #51:
+// "und-Zsye", the special locale for retrieving the color emoji font defined in
+// UTS #51:
 // https://unicode.org/reports/tr51/#Emoji_Script
 extern const char kColorEmojiLocale[];
-extern const char kMonoEmojiLocale[];
-
 
 class PLATFORM_EXPORT FontCache final {
   DISALLOW_NEW();
@@ -137,7 +135,7 @@ class PLATFORM_EXPORT FontCache final {
 
   static void PrewarmFamily(const AtomicString& family_name) {}
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   // These are needed for calling QueryRenderStyleForStrike, since
   // gfx::GetFontRenderParams makes distinctions based on DSF.
   static float DeviceScaleFactor() { return device_scale_factor_; }
@@ -157,15 +155,11 @@ class PLATFORM_EXPORT FontCache final {
   static void SetSystemFontFamily(const AtomicString&);
 #endif
 
-
-  static void AcceptLanguagesChanged(const String&);
-
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   static bool GetFontForCharacter(UChar32,
                                   const char* preferred_locale,
                                   gfx::FallbackFontData*);
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#endif  // BUILDFLAG(IS_LINUX)
 
   const SimpleFontData* FontDataFromFontPlatformData(
       const FontPlatformData*,
@@ -180,11 +174,6 @@ class PLATFORM_EXPORT FontCache final {
   ~FontCache();
 
  private:
-  // BCP47 list used when requesting fallback font for a character.
-  // inlineCapacity is set to 4: the array vector not need to hold more than 4
-  // elements.
-  using Bcp47Vector = Vector<const char*, 4>;
-
   const SimpleFontData* PlatformFallbackFontForCharacter(
       const FontDescription&,
       UChar32,
@@ -192,10 +181,6 @@ class PLATFORM_EXPORT FontCache final {
       FontFallbackPriority = FontFallbackPriority::kText);
   sk_sp<SkTypeface> CreateTypefaceFromUniqueName(
       const FontFaceCreationParams& creation_params);
-
-  static Bcp47Vector GetBcp47LocaleForRequest(
-      const FontDescription& font_description,
-      FontFallbackPriority fallback_priority);
 
   friend class FontGlobalContext;
   FontCache();
@@ -220,21 +205,10 @@ class PLATFORM_EXPORT FontCache final {
                                    const FontFaceCreationParams&,
                                    std::string& name);
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_WIN)
-  // SkFontMgr_FCI::onMatchFamilyStyleCharacter always crashes.
-  static const FontPlatformData* CreateFontPlatformDataForCharacter(
-      SkFontMgr*,
-      UChar32,
-      const FontDescription&,
-      const char* family_name,
-      FontFallbackPriority);
-#endif
-
   const SimpleFontData* FallbackOnStandardFontStyle(const FontDescription&,
                                                     UChar32);
 
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   static float device_scale_factor_;
 #endif
 
@@ -258,7 +232,6 @@ class PLATFORM_EXPORT FontCache final {
 };
 
 AtomicString ToAtomicString(const SkString&);
-
 
 }  // namespace blink
 

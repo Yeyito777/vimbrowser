@@ -35,7 +35,6 @@ class COMPONENT_EXPORT(INPUT) RenderInputRouterClient {
   virtual void OnImeCompositionRangeChanged(
       const gfx::Range& range,
       const std::optional<std::vector<gfx::Rect>>& character_bounds) = 0;
-
   virtual void OnUnconfirmedTapConvertedToTap() = 0;
 };
 

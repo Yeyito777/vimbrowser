@@ -580,13 +580,9 @@ float ChromeClientImpl::InputEventsScaleForEmulation() const {
   return web_view_->GetDevToolsEmulator()->InputEventsScaleForEmulation();
 }
 
-void ChromeClientImpl::ContentsSizeChanged(LocalFrame* frame,
-                                           const gfx::Size& size) const {
+void ChromeClientImpl::ContentsSizeChanged() const {
   DCHECK(web_view_);
   web_view_->DidChangeContentsSize();
-
-  WebLocalFrameImpl* webframe = WebLocalFrameImpl::FromFrame(frame);
-  webframe->DidChangeContentsSize(size);
 }
 
 bool ChromeClientImpl::DoubleTapToZoomEnabled() const {

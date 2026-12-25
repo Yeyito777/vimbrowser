@@ -5783,15 +5783,6 @@ bool WebGLRenderingContextBase::CanUseTexImageViaGPU(
   if (params.format == GL_RED_INTEGER)
     return false;
 
-#if BUILDFLAG(IS_ANDROID)
-  // TODO(kbr): bugs were seen on Android devices with NVIDIA GPUs
-  // when copying hardware-accelerated video textures to
-  // floating-point textures. Investigate the root cause of this and
-  // fix it. crbug.com/710874
-  if (params.type == GL_FLOAT)
-    return false;
-#endif
-
   // OES_texture_half_float doesn't support HALF_FLOAT_OES type for
   // CopyTexImage/CopyTexSubImage. And OES_texture_half_float doesn't require
   // HALF_FLOAT_OES type texture to be renderable. So, HALF_FLOAT_OES type
@@ -6091,9 +6082,6 @@ void WebGLRenderingContextBase::TexImageHelperVideoFrame(
                                 nullptr);
 }
 
-#if BUILDFLAG(IS_ANDROID)
-#endif
-
 void WebGLRenderingContextBase::TexImageHelperMediaVideoFrame(
     TexImageParams params,
     WebGLTexture* texture,
@@ -6219,15 +6207,7 @@ void WebGLRenderingContextBase::TexImageHelperMediaVideoFrame(
   // unmultiply has been requested or we need to never premultiply for Image
   // creation from a VideoFrame.
 
-#if BUILDFLAG(IS_ANDROID)
-  // TODO(crbug.com/1175907): Only TexImage2D seems to work with the GPU path on
-  // Android M -- appears to work fine on R, but to avoid regressions in <video>
-  // limit to TexImage2D only for now. Fails conformance test on Nexus 5X:
-  // conformance/textures/misc/texture-corner-case-videos.html
-  const bool function_supports_gpu_teximage =
-      params.function_id == kTexImage2D ||
-      (params.function_id == kTexSubImage2D);
-#elif BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
   // TODO(crbug.com/1181562): TexSubImage2D via the GPU path performs poorly on
   // Linux when used with frames backed by SharedImages holding shared memory.
   // We don't have a way to differentiate this case from that of true texture

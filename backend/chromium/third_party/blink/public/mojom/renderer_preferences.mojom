@@ -43,14 +43,6 @@ struct RendererPreferences {
   // positions for glyphs.  Currently only used by Linux.
   bool use_subpixel_positioning = false;
 
-  // Gamma correction and contrast values for glyph rendering. Currently
-  // only used by Windows.
-  [EnableIf=is_win]
-  float text_contrast = 0.5;
-
-  [EnableIf=is_win]
-  float text_gamma = 0.0;
-
   // The color of the focus ring.
   uint32 focus_ring_color = 0xFFE59700;
 
@@ -74,10 +66,6 @@ struct RendererPreferences {
 
   // Whether or not to set custom colors at all.
   bool use_custom_colors = true;
-
-  // Whether or not to use overlay scrollbar.
-  [EnableIf=is_chromeos]
-  bool use_overlay_scrollbar = false;
 
   // Set to false to not send referrers.
   bool enable_referrers = true;
@@ -139,58 +127,8 @@ struct RendererPreferences {
   // Whether or not caret browsing is enabled.
   bool caret_browsing_enabled = false;
 
-  [EnableIf=is_chromeos|is_linux]
+  [EnableIf=is_linux]
   string system_font_family_name;
-
-  // The default system font settings for caption, small caption, menu and
-  // status messages. Used only by Windows.
-  // TODO(https://crbug.com/869748): Consolidate all fields below into a new
-  // Win-only mojom struct to avoid using a [EnableIf=is_win] for each of them.
-  [EnableIf=is_win]
-  mojo_base.mojom.String16 caption_font_family_name;
-
-  [EnableIf=is_win]
-  int32 caption_font_height = 0;
-
-  [EnableIf=is_win]
-  mojo_base.mojom.String16 small_caption_font_family_name;
-
-  [EnableIf=is_win]
-  int32 small_caption_font_height = 0;
-
-  [EnableIf=is_win]
-  mojo_base.mojom.String16 menu_font_family_name;
-
-  [EnableIf=is_win]
-  int32 menu_font_height = 0;
-
-  [EnableIf=is_win]
-  mojo_base.mojom.String16 status_font_family_name;
-
-  [EnableIf=is_win]
-  int32 status_font_height = 0;
-
-  [EnableIf=is_win]
-  mojo_base.mojom.String16 message_font_family_name;
-
-  [EnableIf=is_win]
-  int32 message_font_height = 0;
-
-  // The width of a vertical scroll bar in dips.
-  [EnableIf=is_win]
-  int32 vertical_scroll_bar_width_in_dips = 0;
-
-  // The height of a horizontal scroll bar in dips.
-  [EnableIf=is_win]
-  int32 horizontal_scroll_bar_height_in_dips = 0;
-
-  // The height of the arrow bitmap on a vertical scroll bar in dips.
-  [EnableIf=is_win]
-  int32 arrow_bitmap_height_vertical_scroll_bar_in_dips = 0;
-
-  // The width of the arrow bitmap on a horizontal scroll bar in dips.
-  [EnableIf=is_win]
-  int32 arrow_bitmap_width_horizontal_scroll_bar_in_dips = 0;
 
   // Whether the selection clipboard buffer is available.  Linux environments
   // may support this.
@@ -200,13 +138,6 @@ struct RendererPreferences {
   // Whether to allow pasting text on middle click mouse events.
   [EnableIf=is_linux]
   bool middle_click_paste_allowed = true;
-
-  // Set to true if the renderer should assume that the embedder delegates all
-  // Autofill activity and requests to the platform instead of providing its
-  // own implementation.
-  // Currently only true on Android.
-  [EnableIf=is_android]
-  bool uses_platform_autofill = false;
 
   array<uint16> explicitly_allowed_network_ports;
 

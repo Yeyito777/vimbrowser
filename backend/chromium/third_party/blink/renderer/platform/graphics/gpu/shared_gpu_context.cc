@@ -354,12 +354,6 @@ bool SharedGpuContext::AllowSoftwareToAcceleratedCanvasUpgrade() {
                   gpu::DISABLE_SOFTWARE_TO_ACCELERATED_CANVAS_UPGRADE);
 }
 
-#if BUILDFLAG(IS_ANDROID)
-bool SharedGpuContext::MaySupportWebGLImageChromium() {
-  return ::features::IsAndroidSurfaceControlEnabled();
-}
-#endif  // BUILDFLAG(IS_ANDROID)
-
 bool SharedGpuContext::UseMappableSharedImagesForCanvas2D() {
   if (g_use_mappable_shared_images_for_canvas_2d_for_testing) {
     return g_use_mappable_shared_images_for_canvas_2d_for_testing.value();
@@ -421,13 +415,6 @@ bool SharedGpuContext::LowLatencyUsageSupportedForCanvas2D(
   if (can_use_swapchain) {
     return true;
   }
-
-#if BUILDFLAG(IS_ANDROID)
-  // Low-latency usage on Android is possible only with SurfaceControl.
-  if (!::features::IsAndroidSurfaceControlEnabled()) {
-    return false;
-  }
-#endif
 
   // NOTE: crbug.com/41435781 would need to be resolved in order to support
   // low-latency usage on Mac (currently setting the desynchronized attribute
