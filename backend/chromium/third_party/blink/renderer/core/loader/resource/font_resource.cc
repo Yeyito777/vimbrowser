@@ -419,9 +419,6 @@ void FontResource::AddClearDataObserver(
 
 std::unique_ptr<BackgroundResponseProcessorFactory>
 FontResource::MaybeCreateBackgroundResponseProcessorFactory() {
-  if (!features::kBackgroundFontResponseProcessor.Get()) {
-    return nullptr;
-  }
   return std::make_unique<BackgroundFontProcessorFactory>(
       MakeCrossThreadWeakHandle(this));
 }

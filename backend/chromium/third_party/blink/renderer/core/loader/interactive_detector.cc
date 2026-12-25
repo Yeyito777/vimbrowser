@@ -530,17 +530,15 @@ void InteractiveDetector::CheckTimeToInteractiveReached() {
   if (!interactive_time_.is_null())
     return;
 
-  const bool ignore_fcp =
-      base::FeatureList::IsEnabled(features::kInteractiveDetectorIgnoreFcp);
   // FCP and DCL have not been detected yet.
-  if ((page_event_times_.first_contentful_paint.is_null() && !ignore_fcp) ||
+  if (page_event_times_.first_contentful_paint.is_null() ||
       page_event_times_.dom_content_loaded_end.is_null()) {
     return;
   }
 
   const base::TimeTicks current_time = clock_->NowTicks();
-  if (!ignore_fcp && (current_time - page_event_times_.first_contentful_paint <
-                      kTimeToInteractiveWindow)) {
+  if (current_time - page_event_times_.first_contentful_paint <
+      kTimeToInteractiveWindow) {
     // Too close to FCP to determine Time to Interactive.
     return;
   }
@@ -552,11 +550,7 @@ void InteractiveDetector::CheckTimeToInteractiveReached() {
 
   // No Interactive Candidate found.
   if (interactive_candidate.is_null()) {
-    if (ignore_fcp) {
-      interactive_candidate = page_event_times_.dom_content_loaded_end;
-    } else {
-      return;
-    }
+    return;
   }
 
   interactive_time_ = std::max(

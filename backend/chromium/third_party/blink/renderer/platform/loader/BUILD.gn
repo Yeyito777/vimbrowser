@@ -38,7 +38,6 @@ blink_platform_sources("loader") {
     "fetch/back_forward_cache_loader_helper.h",
     "fetch/background_code_cache_host.cc",
     "fetch/background_code_cache_host.h",
-    "fetch/body_text_decoder.h",
     "fetch/buffering_bytes_consumer.cc",
     "fetch/buffering_bytes_consumer.h",
     "fetch/bytes_consumer.cc",

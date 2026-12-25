@@ -56,7 +56,6 @@
 #include "third_party/blink/renderer/core/html/html_meta_element.h"
 #include "third_party/blink/renderer/core/html/link_rel_attribute.h"
 #include "third_party/blink/renderer/core/html/loading_attribute.h"
-#include "third_party/blink/renderer/core/html/parser/background_html_scanner.h"
 #include "third_party/blink/renderer/core/html/parser/html_document_parser.h"
 #include "third_party/blink/renderer/core/html/parser/html_parser_idioms.h"
 #include "third_party/blink/renderer/core/html/parser/html_srcset_parser.h"
@@ -176,23 +175,11 @@ class TokenPreloadScanner::StartTagScanner {
       const StringImpl* tag_impl,
       MediaValuesCached* media_values,
       TokenPreloadScanner::ScannerType scanner_type,
-      const HashSet<String>* disabled_image_types,
-      features::LcppPreloadLazyLoadImageType preload_lazy_load_image_type)
+      const HashSet<String>* disabled_image_types)
       : tag_impl_(tag_impl),
         media_values_(media_values),
         scanner_type_(scanner_type),
-        disabled_image_types_(disabled_image_types),
-        preload_lazy_load_image_type_(preload_lazy_load_image_type) {
-    switch (preload_lazy_load_image_type_) {
-      case features::LcppPreloadLazyLoadImageType::kCustomLazyLoading:
-      case features::LcppPreloadLazyLoadImageType::kAll:
-        use_data_src_attr_match_for_image_ = true;
-        break;
-      case features::LcppPreloadLazyLoadImageType::kNone:
-      case features::LcppPreloadLazyLoadImageType::kNativeLazyLoading:
-        use_data_src_attr_match_for_image_ = false;
-        break;
-    }
+        disabled_image_types_(disabled_image_types) {
     if (Match(tag_impl_, html_names::kImgTag) ||
         Match(tag_impl_, html_names::kSourceTag) ||
         Match(tag_impl_, html_names::kLinkTag)) {
@@ -437,10 +424,6 @@ class TokenPreloadScanner::StartTagScanner {
     } else if (loading_attr_value_ == LoadingAttributeValue::kAuto &&
                Match(attribute_name, html_names::kLoadingAttr)) {
       loading_attr_value_ = GetLoadingAttributeValue(attribute_value);
-    } else if (use_data_src_attr_match_for_image_ &&
-               Match(attribute_name, html_names::kDataSrcAttr) &&
-               img_src_url_.IsNull()) {
-      img_src_url_ = attribute_value;
     }
   }
 
@@ -593,19 +576,8 @@ class TokenPreloadScanner::StartTagScanner {
     // whether it has loading="lazy" attribute or not, in order to make the LCP
     // image load completion faster. An exception to this is "lazy load auto
     // sizes" which must defer because sizes=auto requires layout information.
-    //
-    // If the dry run mode is enabled, prevents the actual preload request from
-    // being created.
-    const bool dry_run_mode = features::kLCPPLazyLoadImagePreloadDryRun.Get();
-    if (is_potentially_lcp_element && !source_size_is_auto_ && !dry_run_mode) {
-      switch (document_parameters.preload_lazy_load_image_type) {
-        case features::LcppPreloadLazyLoadImageType::kNativeLazyLoading:
-        case features::LcppPreloadLazyLoadImageType::kCustomLazyLoading:
-        case features::LcppPreloadLazyLoadImageType::kAll:
-          return false;
-        case features::LcppPreloadLazyLoadImageType::kNone:
-          break;
-      }
+    if (is_potentially_lcp_element && !source_size_is_auto_) {
+      return false;
     }
 
     return loading_attr_value_ == LoadingAttributeValue::kLazy;
@@ -805,8 +777,6 @@ class TokenPreloadScanner::StartTagScanner {
   const HashSet<String>* disabled_image_types_;
   std::optional<float> resource_width_;
   std::optional<float> resource_height_;
-  features::LcppPreloadLazyLoadImageType preload_lazy_load_image_type_;
-  bool use_data_src_attr_match_for_image_ = false;
 };
 
 TokenPreloadScanner::TokenPreloadScanner(
@@ -951,9 +921,6 @@ void TokenPreloadScanner::Scan(const HTMLToken& token,
       const StringImpl* tag_impl = TagImplFor(token.Data());
       const bool potentially_lcp_element =
           lcp_element_matcher_.ObserveStartTagAndReportMatch(tag_impl, token);
-      if (potentially_lcp_element) {
-        seen_potential_lcp_element_ = true;
-      }
 
       if (Match(tag_impl, html_names::kTemplateTag)) {
         bool is_declarative_shadow_root = false;
@@ -1066,8 +1033,7 @@ void TokenPreloadScanner::Scan(const HTMLToken& token,
       MediaValuesCached* media_values = EnsureMediaValues();
       StartTagScanner scanner(
           tag_impl, media_values, scanner_type_,
-          &document_parameters_->disabled_image_types,
-          document_parameters_->preload_lazy_load_image_type);
+          &document_parameters_->disabled_image_types);
       scanner.ProcessAttributes(token.Attributes());
 
       if (in_picture_ && media_values->Width()) {
@@ -1121,34 +1087,7 @@ std::unique_ptr<HTMLPreloadScanner> HTMLPreloadScanner::Create(
       std::make_unique<HTMLTokenizer>(options), document.Url(),
       std::make_unique<CachedDocumentParameters>(&document),
       std::make_unique<MediaValuesCached::MediaValuesCachedData>(document),
-      scanner_type, /* script_token_scanner=*/nullptr, TakePreloadFn(),
-      std::move(locators));
-}
-
-// static
-HTMLPreloadScanner::BackgroundPtr HTMLPreloadScanner::CreateBackground(
-    HTMLDocumentParser* parser,
-    HTMLParserOptions options,
-    scoped_refptr<base::SequencedTaskRunner> task_runner,
-    TakePreloadFn take_preload) {
-  auto* document = parser->GetDocument();
-
-  Vector<ElementLocator> locators;
-  if (LocalFrame* frame = document->GetFrame()) {
-    if (LCPCriticalPathPredictor* lcpp = frame->GetLCPP()) {
-      locators = lcpp->lcp_element_locators();
-    }
-  }
-
-  return BackgroundPtr(
-      new HTMLPreloadScanner(
-          std::make_unique<HTMLTokenizer>(options), document->Url(),
-          std::make_unique<CachedDocumentParameters>(document),
-          std::make_unique<MediaValuesCached::MediaValuesCachedData>(*document),
-          TokenPreloadScanner::ScannerType::kMainDocument,
-          BackgroundHTMLScanner::ScriptTokenScanner::Create(parser),
-          std::move(take_preload), std::move(locators)),
-      Deleter{task_runner});
+      scanner_type, std::move(locators));
 }
 
 HTMLPreloadScanner::HTMLPreloadScanner(
@@ -1158,18 +1097,13 @@ HTMLPreloadScanner::HTMLPreloadScanner(
     std::unique_ptr<MediaValuesCached::MediaValuesCachedData>
         media_values_cached_data,
     const TokenPreloadScanner::ScannerType scanner_type,
-    std::unique_ptr<BackgroundHTMLScanner::ScriptTokenScanner>
-        script_token_scanner,
-    TakePreloadFn take_preload,
     Vector<ElementLocator> locators)
     : scanner_(document_url,
                std::move(document_parameters),
                std::move(media_values_cached_data),
                scanner_type,
                std::move(locators)),
-      tokenizer_(std::move(tokenizer)),
-      script_token_scanner_(std::move(script_token_scanner)),
-      take_preload_(std::move(take_preload)) {
+      tokenizer_(std::move(tokenizer)) {
   TRACE_EVENT("blink", "HTMLPreloadScanner::HTMLPreloadScanner",
               perfetto::Flow::FromPointer(this));
 }
@@ -1198,12 +1132,6 @@ std::unique_ptr<PendingPreloadData> HTMLPreloadScanner::Scan(
   if (!starting_base_element_url.IsEmpty())
     scanner_.SetPredictedBaseElementURL(starting_base_element_url);
 
-  // The script scanner needs to know whether this is the first script in the
-  // chunk being scanned, since it may have different script compile behavior
-  // depending on this.
-  if (script_token_scanner_)
-    script_token_scanner_->set_first_script_in_scan(true);
-
   while (HTMLToken* token = tokenizer_->NextToken(source_)) {
     if (token->GetType() == HTMLToken::kStartTag)
       tokenizer_->UpdateStateFor(*token);
@@ -1211,8 +1139,6 @@ std::unique_ptr<PendingPreloadData> HTMLPreloadScanner::Scan(
     scanner_.Scan(*token, source_, pending_data->requests,
                   pending_data->meta_ch_values, &pending_data->viewport,
                   &csp_meta_tag_count);
-    if (script_token_scanner_)
-      script_token_scanner_->ScanToken(*token);
     pending_data->csp_meta_tag_count += csp_meta_tag_count;
     token->Clear();
 
@@ -1227,27 +1153,9 @@ std::unique_ptr<PendingPreloadData> HTMLPreloadScanner::Scan(
       tokenizer_->Reset();
       return pending_data;
     }
-
-    // Incrementally add preloads when scanning in the background.
-    if (take_preload_ && !pending_data->requests.empty()) {
-      take_preload_.Run(std::move(pending_data));
-      pending_data = std::make_unique<PendingPreloadData>();
-    }
   }
 
-  pending_data->has_located_potential_lcp_element =
-      scanner_.HasLocatedPotentialLcpElement();
-
   return pending_data;
-}
-
-void HTMLPreloadScanner::ScanInBackground(
-    const String& source,
-    const KURL& document_base_element_url) {
-  TRACE_EVENT("blink", "HTMLPreloadScanner::ScanInBackground",
-              perfetto::Flow::FromPointer(this));
-  source_.Append(source);
-  take_preload_.Run(Scan(document_base_element_url));
 }
 
 CachedDocumentParameters::CachedDocumentParameters(Document* document) {
@@ -1264,25 +1172,8 @@ CachedDocumentParameters::CachedDocumentParameters(Document* document) {
   } else {
     lazy_load_image_setting = LocalFrame::LazyLoadImageSetting::kDisabled;
   }
-  const features::LcppPreloadLazyLoadImageType
-      kPreloadLazyLoadImageType =
-          features::kLCPCriticalPathPredictorPreloadLazyLoadImageType.Get();
-  preload_lazy_load_image_type =
-      preload_lazy_load_image_type_for_testing.has_value()
-          ? preload_lazy_load_image_type_for_testing.value()
-          : kPreloadLazyLoadImageType;
   probe::GetDisabledImageTypes(document->GetExecutionContext(),
                                &disabled_image_types);
-}
-
-// static
-std::optional<features::LcppPreloadLazyLoadImageType>
-    CachedDocumentParameters::preload_lazy_load_image_type_for_testing =
-        std::nullopt;
-// static
-void CachedDocumentParameters::SetLcppPreloadLazyLoadImageTypeForTesting(
-    std::optional<features::LcppPreloadLazyLoadImageType> type) {
-  preload_lazy_load_image_type_for_testing = type;
 }
 
 }  // namespace blink

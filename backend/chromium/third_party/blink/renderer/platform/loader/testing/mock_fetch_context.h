@@ -57,21 +57,6 @@ class MockFetchContext : public FetchContext {
       const override {
     return std::nullopt;
   }
-  std::optional<ResourceRequestBlockedReason>
-  CanRequestBasedOnSubresourceFilterOnly(
-      ResourceType type,
-      const ResourceRequest& resource_request,
-      const KURL& url,
-      const ResourceLoaderOptions& options,
-      ReportingDisposition reporting_disposition,
-      base::optional_ref<const ResourceRequest::RedirectInfo> redirect_info)
-      const override {
-    if (blocked_urls_.Contains(url.GetString())) {
-      return ResourceRequestBlockedReason::kSubresourceFilter;
-    }
-
-    return std::nullopt;
-  }
   std::optional<ResourceRequestBlockedReason> CheckCSPForRequest(
       mojom::blink::RequestContextType,
       network::mojom::RequestDestination request_destination,

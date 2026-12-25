@@ -49,22 +49,6 @@ constexpr char kFirstCookieRequestHistogram[] =
 
 }  // namespace
 
-// Controls whether we apply an artificial delay to priming the CookieJar access
-// for all APIs. There are 2 parameters for each API that influence how long the
-// delay is, `factor` and `offset`. If the actual time taken is `elapsed` then
-// the delay will be `elapsed * factor + offset`.
-BASE_FEATURE(kCookieJarAblation, base::FEATURE_DISABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(double,
-                   kCookieJarAblationDelayFactor,
-                   &kCookieJarAblation,
-                   "factor",
-                   0.0);
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kCookieJarAblationDelayOffset,
-                   &kCookieJarAblation,
-                   "offset",
-                   base::Milliseconds(0));
-
 CookieJar::CookieJar(blink::Document* document)
     : backend_(document->GetExecutionContext()), document_(document) {}
 
@@ -111,15 +95,6 @@ void CookieJar::SetCookie(const String& value) {
 
   base::TimeDelta elapsed = timer.Elapsed();
   base::UmaHistogramTimes("Blink.SetCookieTime", elapsed);
-
-  if (base::FeatureList::IsEnabled(kCookieJarAblation)) {
-    base::TimeDelta delay = elapsed * kCookieJarAblationDelayFactor.Get() +
-                            kCookieJarAblationDelayOffset.Get();
-    base::UmaHistogramMediumTimes("Blink.SetCookieTime.AblationDelay", delay);
-    if (delay.is_positive()) {
-      base::PlatformThread::Sleep(delay);
-    }
-  }
 
   if (is_first_operation_) {
     LogFirstCookieRequest(FirstCookieRequest::kFirstOperationWasSet);
@@ -206,20 +181,6 @@ String CookieJar::Cookies() {
     base::UmaHistogramCustomCounts("Blink.CookiesTime.IpcNotNeeded2",
                                    elapsed.InMicroseconds(), kMinTimeMicros,
                                    kMaxTimeMicros, 50);
-  }
-
-  // We should run the ablation study only for scenarios with ipc.
-  if (base::FeatureList::IsEnabled(kCookieJarAblation) && ipc_needed) {
-    base::TimeDelta delay = elapsed * kCookieJarAblationDelayFactor.Get() +
-                            kCookieJarAblationDelayOffset.Get();
-    base::UmaHistogramMediumTimes("Blink.CookiesTime.AblationDelay2", delay);
-
-    if (delay.is_positive()) {
-      // Report the actual delay caused by PlatformThread::Sleep(). See
-      // https://crbug.com/412532502 for more details.
-      SCOPED_UMA_HISTOGRAM_TIMER_MICROS("Blink.CookiesTime.AblationSleepTime");
-      base::PlatformThread::Sleep(delay);
-    }
   }
 
   UpdateCacheAfterGetRequest(cookie_url, value, new_version);

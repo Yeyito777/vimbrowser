@@ -41,7 +41,6 @@
 #include "mojo/public/cpp/bindings/shared_remote.h"
 #include "net/storage_access_api/status.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
-#include "third_party/blink/public/common/fenced_frame/redacted_fenced_frame_config.h"
 #include "third_party/blink/public/common/frame/view_transition_state.h"
 #include "third_party/blink/public/common/permissions_policy/document_policy.h"
 #include "third_party/blink/public/common/scheduler/task_attribution_id.h"
@@ -350,7 +349,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
     return devtools_navigation_token_;
   }
 
-
   PrefetchedSignedExchangeManager* GetPrefetchedSignedExchangeManager() const;
 
   void SetCommitReason(CommitReason reason) { commit_reason_ = reason; }
@@ -413,11 +411,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
 
   HashMap<KURL, EarlyHintsPreloadEntry> GetEarlyHintsPreloadedResources();
 
-  const std::optional<FencedFrame::RedactedFencedFrameProperties>&
-  FencedFrameProperties() const {
-    return fenced_frame_properties_;
-  }
-
   // Detect if the page is reloaded or after form submitted. This method is
   // called in order to disable some interventions or optimizations based on the
   // heuristic that the user might reload the page when interventions cause
@@ -434,24 +427,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   // WebFrameLoadType::kStandard. DocumentLoader::GetNavigationType() doesn't
   // have this problem.
   bool IsReloadedOrFormSubmitted() const;
-
-  // (crbug.com/1371756) Record the page if the main resource is not fetched via
-  // ServiceWorker and at least one subresource is fetched via ServiceWorker.
-  // This method won't record the page if the main resource was not controlled
-  // by ServiceWorker at the time of the initial navigation. This helps us to
-  // understand the potential impact of the fetch fast-path effort.
-
-  // Starts loading the navigation body in a background thread.
-  static void MaybeStartLoadingBodyInBackground(
-      WebNavigationBodyLoader* body_loader,
-      LocalFrame* frame,
-      const KURL& url,
-      const ResourceResponse& response);
-
-  // This needs to be kept as public to be accessible from
-  // SameSizeAsDocumentLoader as GCC will fail to allow access
-  // even if it is friend of DocumentLoader
-  class DecodedBodyData;
 
   network::mojom::NavigationDeliveryType GetNavigationDeliveryType() const {
     return navigation_delivery_type_;
@@ -488,9 +463,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   Member<MHTMLArchive> archive_;
 
  private:
-  class BodyData;
-  class EncodedBodyData;
-
   Frame* CalculateOwnerFrame();
   scoped_refptr<SecurityOrigin> CalculateOrigin(Document* owner_document);
   void InitializeWindow(Document* owner_document);
@@ -550,24 +522,18 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
 
   void InitializeEmptyResponse();
 
-  void CommitData(BodyData& data);
-  // Processes the data stored in |data_buffer_| or |decoded_data_buffer_|, used
-  // to avoid appending data to the parser in a nested message loop.
-  void ProcessDataBuffer(BodyData* data = nullptr);
-  void BodyDataReceivedImpl(BodyData& data);
+  void CommitData(base::span<const char> data);
+  // Processes `data` and the data stored in `data_buffer_`, which is used to
+  // avoid appending data to the parser in a nested message loop.
+  void ProcessDataBuffer(base::span<const char> data = {});
 
   // WebNavigationBodyLoader::Client
   void BodyDataReceived(base::span<const char> data) override;
-  void DecodedBodyDataReceived(
-      const WebString& data,
-      const WebEncodingData& encoding_data,
-      base::SpanOrSize<const char> encoded_data) override;
   void BodyLoadingFinished(base::TimeTicks completion_time,
                            int64_t total_encoded_data_length,
                            int64_t total_encoded_body_length,
                            int64_t total_decoded_body_length,
                            const std::optional<WebURLError>& error) override;
-  ProcessBackgroundDataCallback TakeProcessBackgroundDataCallback() override;
 
   void ApplyClientHintsConfig(
       const std::vector<network::mojom::WebClientHintsType>&
@@ -688,10 +654,7 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   // Used to protect against reentrancy into CommitData().
   bool in_commit_data_;
 
-  // Either |data_buffer_| or |decoded_data_buffer_| will be used depending on
-  // whether BodyDataReceived() or DecodedBodyDataReceived() is called.
   scoped_refptr<SharedBuffer> data_buffer_;
-  Vector<DecodedBodyData> decoded_data_buffer_;
 
   const base::UnguessableToken devtools_navigation_token_;
 
@@ -783,19 +746,12 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   // navigation for a ViewTransition.
   std::optional<ViewTransitionState> view_transition_state_;
 
-  std::optional<FencedFrame::RedactedFencedFrameProperties>
-      fenced_frame_properties_;
-
   // The StorageAccessApiStatus that the document should be loaded with.
   const net::StorageAccessApiStatus storage_access_api_status_;
 
   // Only container-initiated navigations (e.g. iframe change src) report
   // their resource timing to the parent.
   mojom::blink::ParentResourceTimingAccess parent_resource_timing_access_;
-
-  // Indicates which browsing context group this frame belongs to. It is only
-  // set for a main frame committing in another browsing context group.
-  const std::optional<base::UnguessableToken> browsing_context_group_token_;
 
   // Runtime feature state override is applied to the document. They are applied
   // before JavaScript context creation (i.e. CreateParserPostCommit).

@@ -165,12 +165,6 @@ void ImageResourceContent::AddObserver(ImageResourceObserver* observer) {
     ProhibitAddRemoveObserverInScope prohibit_add_remove_observer_in_scope(
         this);
     observers_.insert(observer);
-    if (observer->CachedResourcePriority().has_value()) {
-      ApplyPriorityAndSpeculativeDecodeParams(
-          observer->CachedResourcePriority().value(),
-          observer->CachedSpeculativeDecodeSize(),
-          observer->CachedSpeculativeDecodeQuality());
-    }
   }
 
   if (info_->IsCacheValidator())
@@ -211,16 +205,16 @@ void ImageResourceContent::DidRemoveObserver() {
 void ImageResourceContent::UpdateResourceInfoFromObservers() {
   ProhibitAddRemoveObserverInScope prohibit_add_remove_observer_in_scope(this);
 
-  cached_info_.priority_.emplace();
-  cached_info_.priority_excluding_image_loader_.emplace();
-  cached_info_.max_size_ = gfx::Size();
-  cached_info_.max_interpolation_quality_ = kInterpolationNone;
+  priority_from_observers_.emplace();
 
   auto update = [this](const ImageResourceObserver* observer) -> void {
-    ApplyPriorityAndSpeculativeDecodeParams(
-        observer->ComputeResourcePriority(),
-        observer->ComputeSpeculativeDecodeSize(),
-        observer->ComputeSpeculativeDecodeQuality());
+    const ResourcePriority priority = observer->ComputeResourcePriority();
+    if (priority.visibility == ResourcePriority::kNotVisible) {
+      return;
+    }
+    priority_from_observers_->visibility = ResourcePriority::kVisible;
+    priority_from_observers_->intra_priority_value +=
+        priority.intra_priority_value;
   };
 
   for (const auto& it : finished_observers_) {
@@ -231,54 +225,9 @@ void ImageResourceContent::UpdateResourceInfoFromObservers() {
   }
 }
 
-void ImageResourceContent::ApplyPriorityAndSpeculativeDecodeParams(
-    const ResourcePriority& new_priority,
-    const gfx::Size& new_size,
-    InterpolationQuality new_quality) {
-  if (!cached_info_.priority_.has_value()) {
-    cached_info_.priority_.emplace();
-  }
-  if (!cached_info_.priority_excluding_image_loader_.has_value()) {
-    cached_info_.priority_excluding_image_loader_.emplace();
-  }
-
-  if (new_priority.visibility == ResourcePriority::kNotVisible) {
-    return;
-  }
-
-  cached_info_.priority_->visibility = ResourcePriority::kVisible;
-  cached_info_.priority_->intra_priority_value +=
-      new_priority.intra_priority_value;
-
-  if (new_priority.source != ResourcePriority::Source::kImageLoader) {
-    cached_info_.priority_excluding_image_loader_->visibility =
-        ResourcePriority::kVisible;
-    cached_info_.priority_excluding_image_loader_->intra_priority_value +=
-        new_priority.intra_priority_value;
-  }
-  cached_info_.max_size_.SetToMax(new_size);
-  cached_info_.max_interpolation_quality_ =
-      std::max(cached_info_.max_interpolation_quality_, new_quality);
-}
-
-bool ImageResourceContent::CanBeSpeculativelyDecoded() const {
-  for (const auto& it : finished_observers_) {
-    if (!it.key->CanBeSpeculativelyDecoded()) {
-      return false;
-    }
-  }
-  for (const auto& it : observers_) {
-    if (!it.key->CanBeSpeculativelyDecoded()) {
-      return false;
-    }
-  }
-  return true;
-}
-
-std::pair<std::optional<ResourcePriority>, std::optional<ResourcePriority>>
-ImageResourceContent::PriorityFromObservers() const {
-  return std::make_pair(cached_info_.priority_,
-                        cached_info_.priority_excluding_image_loader_);
+std::optional<ResourcePriority> ImageResourceContent::PriorityFromObservers()
+    const {
+  return priority_from_observers_;
 }
 
 std::optional<WebURLRequest::Priority> ImageResourceContent::RequestPriority()

@@ -39,7 +39,6 @@
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/css/media_values_cached.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
-#include "third_party/blink/renderer/core/html/parser/background_html_scanner.h"
 #include "third_party/blink/renderer/core/html/parser/css_preload_scanner.h"
 #include "third_party/blink/renderer/core/html/parser/html_token.h"
 #include "third_party/blink/renderer/core/html/parser/preload_request.h"
@@ -74,7 +73,6 @@ struct PendingPreloadData {
   MetaCHValues meta_ch_values;
   std::optional<ViewportDescription> viewport;
   int csp_meta_tag_count = 0;
-  bool has_located_potential_lcp_element = false;
   PreloadRequestStream requests;
 };
 
@@ -87,19 +85,11 @@ struct CORE_EXPORT CachedDocumentParameters {
  public:
   explicit CachedDocumentParameters(Document*);
   CachedDocumentParameters() = default;
-  static void SetLcppPreloadLazyLoadImageTypeForTesting(
-      std::optional<features::LcppPreloadLazyLoadImageType> type);
 
   ViewportLength default_viewport_min_width;
   bool viewport_meta_enabled;
   network::mojom::ReferrerPolicy referrer_policy;
   LocalFrame::LazyLoadImageSetting lazy_load_image_setting;
-  // Work with the element locators. If the LCP candidate image is found and
-  // that has a lazy loading indicator, ignore it and create preload request.
-  // This will override |lazy_load_image_setting| behavior.
-  features::LcppPreloadLazyLoadImageType preload_lazy_load_image_type;
-  static std::optional<features::LcppPreloadLazyLoadImageType>
-      preload_lazy_load_image_type_for_testing;
   HashSet<String> disabled_image_types;
 };
 
@@ -128,8 +118,6 @@ class TokenPreloadScanner {
   void SetPredictedBaseElementURL(const KURL& url) {
     predicted_base_element_url_ = url;
   }
-
-  bool HasLocatedPotentialLcpElement() { return seen_potential_lcp_element_; }
 
  private:
   class StartTagScanner;
@@ -173,7 +161,6 @@ class TokenPreloadScanner {
   bool in_script_web_bundle_;
   bool seen_body_;
   bool seen_img_;
-  bool seen_potential_lcp_element_ = false;
   PictureData picture_data_;
   size_t template_count_;
   std::unique_ptr<CachedDocumentParameters> document_parameters_;
@@ -188,39 +175,17 @@ class CORE_EXPORT HTMLPreloadScanner final {
   USING_FAST_MALLOC(HTMLPreloadScanner);
 
  public:
-  // Creates a HTMLPreloadScanner which can be used on the main thread.
   static std::unique_ptr<HTMLPreloadScanner> Create(
       Document& document,
       HTMLParserOptions options,
       TokenPreloadScanner::ScannerType scanner_type);
-
-  using TakePreloadFn =
-      CrossThreadRepeatingFunction<void(std::unique_ptr<PendingPreloadData>)>;
-
-  // Creates a HTMLPreloadScanner which will be bound to |task_runner|.
-  struct Deleter {
-    void operator()(const HTMLPreloadScanner* ptr) {
-      if (ptr)
-        task_runner_->DeleteSoon(FROM_HERE, ptr);
-    }
-    scoped_refptr<base::SequencedTaskRunner> task_runner_;
-  };
-  using BackgroundPtr = std::unique_ptr<HTMLPreloadScanner, Deleter>;
-  static BackgroundPtr CreateBackground(
-      HTMLDocumentParser* parser,
-      HTMLParserOptions options,
-      scoped_refptr<base::SequencedTaskRunner> task_runner,
-      TakePreloadFn take_preload);
 
   HTMLPreloadScanner(std::unique_ptr<HTMLTokenizer>,
                      const KURL& document_url,
                      std::unique_ptr<CachedDocumentParameters>,
                      std::unique_ptr<MediaValuesCached::MediaValuesCachedData>,
                      const TokenPreloadScanner::ScannerType,
-                     std::unique_ptr<BackgroundHTMLScanner::ScriptTokenScanner>
-                         script_token_scanner,
-                     TakePreloadFn take_preload = TakePreloadFn(),
-                     Vector<ElementLocator> locators = {});
+                     Vector<ElementLocator> locators);
   HTMLPreloadScanner(const HTMLPreloadScanner&) = delete;
   HTMLPreloadScanner& operator=(const HTMLPreloadScanner&) = delete;
   ~HTMLPreloadScanner();
@@ -230,22 +195,10 @@ class CORE_EXPORT HTMLPreloadScanner final {
   std::unique_ptr<PendingPreloadData> Scan(
       const KURL& document_base_element_url);
 
-  // Scans |source| and calls |take_preload| with the generated preload data.
-  void ScanInBackground(const String& source,
-                        const KURL& document_base_element_url);
-
-  base::WeakPtr<HTMLPreloadScanner> AsWeakPtr() {
-    return weak_ptr_factory_.GetWeakPtr();
-  }
-
  private:
   TokenPreloadScanner scanner_;
   SegmentedString source_;
   std::unique_ptr<HTMLTokenizer> tokenizer_;
-  std::unique_ptr<BackgroundHTMLScanner::ScriptTokenScanner>
-      script_token_scanner_;
-  TakePreloadFn take_preload_;
-  base::WeakPtrFactory<HTMLPreloadScanner> weak_ptr_factory_{this};
 };
 
 }  // namespace blink

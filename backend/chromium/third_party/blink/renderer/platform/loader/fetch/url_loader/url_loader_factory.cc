@@ -31,7 +31,6 @@ std::unique_ptr<URLLoader> URLLoaderFactory::CreateURLLoader(
     const network::ResourceRequest& request,
     scoped_refptr<base::SingleThreadTaskRunner> freezable_task_runner,
     scoped_refptr<base::SingleThreadTaskRunner> unfreezable_task_runner,
-    mojo::PendingRemote<mojom::blink::KeepAliveHandle> keep_alive_handle,
     BackForwardCacheLoaderHelper* back_forward_cache_loader_helper,
     Vector<std::unique_ptr<URLLoaderThrottle>> throttles) {
   DCHECK(freezable_task_runner);
@@ -39,8 +38,7 @@ std::unique_ptr<URLLoader> URLLoaderFactory::CreateURLLoader(
   return std::make_unique<URLLoader>(
       cors_exempt_header_list_, terminate_sync_load_event_,
       std::move(freezable_task_runner), std::move(unfreezable_task_runner),
-      loader_factory_, std::move(keep_alive_handle),
-      back_forward_cache_loader_helper, std::move(throttles));
+      loader_factory_, back_forward_cache_loader_helper, std::move(throttles));
 }
 
 }  // namespace blink

@@ -56,6 +56,16 @@ class KURL;
 // WeakMember<Resource> + Resource's prefinalizer cannot determine whether the
 // Resource was on MemoryCache or not, because WeakMember is already cleared
 // when the prefinalizer is executed.
+// The most bytes that the strong references keep, and that one resource with a
+// strong reference may have.
+#if BUILDFLAG(IS_MAC)
+inline constexpr size_t kStrongReferencesTotalSize = 200 * 1024 * 1024;
+inline constexpr size_t kStrongReferenceResourceSize = 100 * 1024 * 1024;
+#else
+inline constexpr size_t kStrongReferencesTotalSize = 15 * 1024 * 1024;
+inline constexpr size_t kStrongReferenceResourceSize = 3 * 1024 * 1024;
+#endif
+
 class MemoryCacheEntry final : public GarbageCollected<MemoryCacheEntry> {
  public:
   explicit MemoryCacheEntry(Resource* resource) : resource_(resource) {}
@@ -191,30 +201,8 @@ class PLATFORM_EXPORT MemoryCache final : public GarbageCollected<MemoryCache>,
   void RemoveInternal(ResourceMap*, const ResourceMap::iterator&);
   void RemoveAllResourcesFromMap(ResourceMap* resources);
 
-  // Multi-tiered pruning strategy for strong references.
-  //
-  // This strategy intentionally uses a two-pass system to separate two distinct
-  // eviction goals:
-  // 1. Staleness Prevention: A chronological pass removes any resource older
-  //    than a hard max lifetime. This guarantees that no resource, regardless
-  //    of its value, remains in the cache indefinitely.
-  // 2. Memory Management: If the cache is still over budget, a value-based
-  //    pass evicts the lowest-value items (scored by type, frequency, and
-  //    cost) until the size limit is met.
-  //
-  // TODO(crbug.com/429719026): In the future, consider making the
-  // chronological pass use a resource's specific expiration time (from its
-  // HTTP headers) instead of the global max_lifetime. This would allow for
-  // more precise eviction.
-  void PruneTieredStrongReferences();
-
   void PruneStrongReferences();
   void ClearStrongReferences();
-
-  // Helper for saving a resource to the tiered cache.
-  void SaveTieredStrongReference(Resource* resource);
-
-  double CalculateResourceValue(const Resource* resource) const;
 
   MemoryPressureListenerRegistration memory_pressure_listener_registration_;
 
@@ -223,7 +211,7 @@ class PLATFORM_EXPORT MemoryCache final : public GarbageCollected<MemoryCache>,
   // The number of bytes currently consumed by resources in the cache.
   size_t size_ = 0;
 
-  // The maximum size of `strong_references_` or `tiered_strong_references_`.
+  // The maximum size of `strong_references_`.
   // This limit decreases or increases when notified by the MemoryConsumer
   // interface.
   size_t strong_references_max_size_;
@@ -233,8 +221,6 @@ class PLATFORM_EXPORT MemoryCache final : public GarbageCollected<MemoryCache>,
   // of the list. This list is pruned from the front based on size and
   // age.
   HeapLinkedHashSet<Member<Resource>> strong_references_;
-
-  HeapVector<Member<Resource>> tiered_strong_references_;
 
   base::TimeTicks strong_references_prune_time_;
   base::TimeDelta strong_references_prune_duration_;

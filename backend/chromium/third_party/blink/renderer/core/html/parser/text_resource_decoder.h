@@ -25,13 +25,14 @@
 
 #include <memory>
 
+#include "base/containers/span.h"
 #include "base/memory/ptr_util.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/html/parser/html_meta_charset_parser.h"
-#include "third_party/blink/renderer/platform/loader/fetch/body_text_decoder.h"
 #include "third_party/blink/renderer/platform/loader/fetch/text_resource_decoder_options.h"
 #include "third_party/blink/renderer/platform/weborigin/kurl.h"
 #include "third_party/blink/renderer/platform/wtf/text/text_encoding.h"
+#include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 
 namespace blink {
 
@@ -42,9 +43,7 @@ namespace blink {
 //
 // To construct a string from known-UTF-8 data without BOM, please use
 // blink::String::FromUTF8 instead.
-// TODO(crbug.com/1373623): Move this to blink/renderer/platform and remove
-// BodyTextDecoder.
-class CORE_EXPORT TextResourceDecoder : public BodyTextDecoder {
+class CORE_EXPORT TextResourceDecoder {
   USING_FAST_MALLOC(TextResourceDecoder);
 
  public:
@@ -64,7 +63,7 @@ class CORE_EXPORT TextResourceDecoder : public BodyTextDecoder {
   explicit TextResourceDecoder(const TextResourceDecoderOptions&);
   TextResourceDecoder(const TextResourceDecoder&) = delete;
   TextResourceDecoder& operator=(const TextResourceDecoder&) = delete;
-  ~TextResourceDecoder() override;
+  ~TextResourceDecoder();
 
   void SetEncoding(const TextEncoding&, EncodingSource);
   const TextEncoding& Encoding() const { return encoding_; }
@@ -74,14 +73,13 @@ class CORE_EXPORT TextResourceDecoder : public BodyTextDecoder {
   }
 
   String Decode(base::span<const char> data,
-                String* auto_detected_charset) override;
+                String* auto_detected_charset);
   String Decode(base::span<const char> data) { return Decode(data, nullptr); }
   String Decode(base::span<const uint8_t> data,
                 String* auto_detected_charset = nullptr) {
     return Decode(base::as_chars(data), auto_detected_charset);
   }
-  String Flush() override;
-  WebEncodingData GetEncodingData() const override;
+  String Flush();
 
   bool SawError() const { return saw_error_; }
   MetaCharsetDisposition GetMetaCharsetDisposition() const {

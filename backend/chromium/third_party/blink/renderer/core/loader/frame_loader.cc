@@ -411,7 +411,6 @@ void FrameLoader::DispatchUnloadEventAndFillOldDocumentInfoIfNeeded(
   old_document_info->history_item = GetDocumentLoader()->GetHistoryItem();
   old_document_info->was_focused_frame =
       (frame_->GetPage()->GetFocusController().FocusedFrame() == frame_);
-  old_document_info->overlay_color = frame_->GetFrameOverlayColor();
 
   base::ElapsedTimer elapsed_timer;
   frame_->GetDocument()->DispatchUnloadEvents(
@@ -885,9 +884,6 @@ void FrameLoader::StartNavigation(FrameLoadRequest& request,
         NavigationApi::DispatchResult::kContinue) {
       return;
     }
-
-    request.SetResumeDeferredCommitListener(
-        std::move(params->resume_deferred_commit_listener));
   }
 
   // https://whatpr.org/html/10903/d1c086a...0e0afb3/browsing-the-web.html#beginning-navigation
@@ -943,15 +939,13 @@ void FrameLoader::StartNavigation(FrameLoadRequest& request,
       CalculateClientRedirectPolicy(
           request.GetClientNavigationReason(), frame_load_type,
           IsOnInitialEmptyDocument()) == ClientRedirectPolicy::kClientRedirect,
-      request.IsUnfencedTopNavigation(), request.GetTriggeringEventInfo(),
-      should_check_main_world_csp, request.GetBlobURLToken(),
-      request.GetInputStartTime(), request.GetCreationTime(),
-      request.HrefTranslate().GetString(), request.GetInitiatorFrameToken(),
-      request.GetSourceLocation(),
+      request.GetTriggeringEventInfo(), should_check_main_world_csp,
+      request.GetBlobURLToken(), request.GetInputStartTime(),
+      request.GetCreationTime(), request.HrefTranslate().GetString(),
+      request.GetInitiatorFrameToken(), request.GetSourceLocation(),
       request.TakeInitiatorNavigationStateKeepAliveHandle(),
       request.IsContainerInitiated(),
-      request.GetWindowFeatures().explicit_opener,
-      request.TakeResumeDeferredCommitListener());
+      request.GetWindowFeatures().explicit_opener);
 }
 
 static void FillStaticResponseIfNeeded(WebNavigationParams* params,
@@ -1091,20 +1085,6 @@ void FrameLoader::CommitNavigation(
     // TODO(https://crbug.com/862088): we should probably ignore print()
     // call in this case instead.
     return;
-  }
-
-  // The encoding may be inherited from the parent frame if the security context
-  // allows it, but we don't have the frame's security context set up yet. In
-  // this case avoid starting the body load since it requires the correct
-  // encoding. We'll try again after the security context is set up in
-  // DocumentLoader::CommitNavigation().
-  const ResourceResponse& response =
-      navigation_params->response.ToResourceResponse();
-  if (!response.TextEncodingName().empty() ||
-      !IsA<LocalFrame>(frame_->Tree().Parent())) {
-    DocumentLoader::MaybeStartLoadingBodyInBackground(
-        navigation_params->body_loader.get(), frame_.Get(),
-        navigation_params->url, response);
   }
 
   // TODO(dgozman): figure out the better place for this check

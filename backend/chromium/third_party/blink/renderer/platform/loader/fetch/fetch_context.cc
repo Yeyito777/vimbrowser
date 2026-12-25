@@ -58,8 +58,4 @@ void FetchContext::UpgradeResourceRequestForLoader(
     ResourceRequest&,
     const ResourceLoaderOptions&) {}
 
-bool FetchContext::StartSpeculativeImageDecode(Resource* resource) {
-  return false;
-}
-
 }  // namespace blink

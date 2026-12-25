@@ -55,7 +55,6 @@ class CORE_EXPORT LayoutImageResource
   virtual bool IsSizeAvailable() const {
     return cached_image_ && cached_image_->IsSizeAvailable();
   }
-  ResourcePriority ComputeResourcePriority() const;
 
   void ResetAnimation();
   bool MaybeAnimated() const;

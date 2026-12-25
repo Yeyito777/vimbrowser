@@ -81,15 +81,14 @@ ClassicScript* ClassicScript::Create(
     SanitizeScriptErrors sanitize_script_errors,
     CachedMetadataHandler* cache_handler,
     const TextPosition& start_position,
-    ScriptStreamer::NotStreamingReason not_streaming_reason,
-    InlineScriptStreamer* streamer) {
+    ScriptStreamer::NotStreamingReason not_streaming_reason) {
   // External files should use CreateFromResource().
   DCHECK(source_location_type != ScriptSourceLocationType::kExternalFile);
 
   return MakeGarbageCollected<ClassicScript>(
       ParkableString(source_text.Impl()), source_url, base_url, fetch_options,
       source_location_type, sanitize_script_errors, cache_handler,
-      start_position, streamer, not_streaming_reason);
+      start_position, /*streamer=*/nullptr, not_streaming_reason);
 }
 
 ClassicScript* ClassicScript::CreateFromResource(
@@ -137,14 +136,13 @@ ClassicScript* ClassicScript::CreateUnspecifiedScript(
 
 ClassicScript* ClassicScript::CreateUnspecifiedScript(
     const WebScriptSource& source,
-    SanitizeScriptErrors sanitize_script_errors,
-    ScriptStreamer* streamer) {
+    SanitizeScriptErrors sanitize_script_errors) {
   return MakeGarbageCollected<ClassicScript>(
       ParkableString(String(source.code).Impl()),
       StripFragmentIdentifier(source.url), NullUrl() /* base_url */,
       ScriptFetchOptions(), ScriptSourceLocationType::kUnknown,
       sanitize_script_errors, nullptr, TextPosition::MinimumPosition(),
-      streamer, ScriptStreamer::NotStreamingReason::kInlineScript);
+      /*streamer=*/nullptr, ScriptStreamer::NotStreamingReason::kInlineScript);
 }
 
 ClassicScript::ClassicScript(

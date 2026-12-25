@@ -453,8 +453,7 @@ void ImageLoader::DoUpdateFromElement(const DOMWrapperWorld* world,
 
   KURL url;
   AtomicString image_source_url = element_->ImageSourceURL();
-  if (base::FeatureList::IsEnabled(features::kOptimizeHTMLElementUrls) &&
-      source_url) {
+  if (source_url) {
     url = *source_url;
   } else {
     url = ImageSourceToKURL(image_source_url);
@@ -601,7 +600,6 @@ void ImageLoader::DoUpdateFromElement(const DOMWrapperWorld* world,
     // dispatched.
     if (new_image_content) {
       new_image_content->AddObserver(this);
-      document.Fetcher()->StartSpeculativeImageDecodes();
     }
     if (old_image_content) {
       old_image_content->RemoveObserver(this);
@@ -895,17 +893,6 @@ gfx::Size ImageLoader::AccessNaturalSize() const {
     size = concrete_object_size;
   }
   return size;
-}
-
-ResourcePriority ImageLoader::ComputeResourcePriority() const {
-  LayoutImageResource* image_resource = GetLayoutImageResource();
-  if (!image_resource)
-    return ResourcePriority();
-
-  ResourcePriority priority = image_resource->ComputeResourcePriority();
-  priority.source = ResourcePriority::Source::kImageLoader;
-
-  return priority;
 }
 
 bool ImageLoader::HasPendingEvent() const {

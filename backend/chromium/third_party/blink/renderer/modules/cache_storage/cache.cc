@@ -117,10 +117,9 @@ CodeCachePolicy GetCodeCachePolicy(ExecutionContext* context,
     return CodeCachePolicy::kAuto;
   }
 
-  String header_name(
-      features::kCacheStorageCodeCacheHintHeaderName.Get().data());
   String header_value;
-  if (!response->InternalHeaderList()->Get(header_name, header_value))
+  if (!response->InternalHeaderList()->Get("x-CacheStorageCodeCacheHint",
+                                           header_value))
     return CodeCachePolicy::kAuto;
 
   // Count the hint usage regardless of its value.
