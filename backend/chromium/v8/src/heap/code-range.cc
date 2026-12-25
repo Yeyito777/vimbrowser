@@ -319,6 +319,26 @@ bool CodeRange::InitReservation(v8::PageAllocator* page_allocator,
 #endif  // V8_OS_WIN64
   }
 
+#if defined(V8_OS_LINUX)
+  // With transparent huge pages always enabled, the first touch of a 2MB block
+  // that lies fully within one writable mapping commits the whole block. Below
+  // the range is made RWX in one go, so if it starts on such a block then the
+  // header of the first code page costs every process 2MB. Leave the first page
+  // out in that case: the block can't become a huge page, the ones after it can.
+  // (Renderers can't opt out with madvise(), their sandbox doesn't allow it.)
+  constexpr size_t kTransparentHugePageSize = 2 * MB;
+  if (kPageSize < kTransparentHugePageSize &&
+      params.page_initialization_mode ==
+          base::PageInitializationMode::kRecommitOnly &&
+      excluded_allocatable_area_size == 0 &&
+      IsAligned(page_allocator_->begin(), kTransparentHugePageSize)) {
+    excluded_allocatable_area_size = kPageSize;
+    CHECK(page_allocator_->AllocatePagesAt(page_allocator_->begin(),
+                                           excluded_allocatable_area_size,
+                                           PageAllocator::kNoAccess));
+  }
+#endif  // defined(V8_OS_LINUX)
+
 #if CONTIGUOUS_COMPRESSED_READ_ONLY_SPACE_BOOL
   red_zones_.Initialize(page_allocator_.get());
   // Contiguous RO space supports checking for RO space objects via raw
