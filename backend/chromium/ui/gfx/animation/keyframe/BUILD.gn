@@ -31,8 +31,6 @@ component("keyframe") {
     "target_property.h",
     "timing_function.cc",
     "timing_function.h",
-    "transition.cc",
-    "transition.h",
   ]
 
   defines = [ "GFX_KEYFRAME_ANIMATION_IMPLEMENTATION=1" ]

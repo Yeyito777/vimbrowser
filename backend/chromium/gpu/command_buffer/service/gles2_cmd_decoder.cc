@@ -24,11 +24,6 @@ DisallowedFeatures::DisallowedFeatures() = default;
 DisallowedFeatures::~DisallowedFeatures() = default;
 DisallowedFeatures::DisallowedFeatures(const DisallowedFeatures&) = default;
 
-bool GLES2Decoder::GetServiceTextureId(uint32_t client_texture_id,
-                                       uint32_t* service_texture_id) {
-  return false;
-}
-
 GLES2Decoder::GLES2Decoder(DecoderClient* client,
                            CommandBufferService* command_buffer_service,
                            Outputter* outputter)

@@ -156,9 +156,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
                                  gpu::SharedImageUsageSet usage,
                                  std::string_view debug_label,
                                  gpu::SurfaceHandle surface_handle) override;
-  gpu::Mailbox CreateSolidColorSharedImage(
-      const SkColor4f& color,
-      const gfx::ColorSpace& color_space) override;
   void DestroySharedImage(const gpu::Mailbox& mailbox) override;
   void SetSharedImagePurgeable(const gpu::Mailbox& mailbox,
                                bool purgeable) override;
@@ -174,9 +171,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
 
   // Set the fields of |capabilities_| and propagates to |impl_on_gpu_|. Should
   // be called after BindToClient().
-
-  void ReadbackForTesting(
-      CopyOutputRequest::CopyOutputRequestCallback result_callback) override;
 
  private:
   friend class SkiaOutputSurfaceSharedImageInterface;

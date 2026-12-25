@@ -193,8 +193,6 @@ class GPU_GLES2_EXPORT CompoundImageBacking
   SharedImageBackingType GetType() const override;
   void Update() override;
   bool CopyToGpuMemoryBuffer() override;
-  void CopyToGpuMemoryBufferAsync(
-      base::OnceCallback<void(bool)> callback) override;
   gfx::Rect ClearedRect() const override;
 
   // CompoundImageBacking now supports partial clear for upcoming use
@@ -314,9 +312,6 @@ class GPU_GLES2_EXPORT CompoundImageBacking
       base::trace_event::ProcessMemoryDump* pmd,
       uint64_t client_tracing_id) override;
 
-  // Returns a SkPixmap for shared memory backing.
-  const std::vector<SkPixmap>& GetSharedMemoryPixmaps();
-
   // Returns the shared memory element used for access stream
   // SharedImageAccessStream::kMemory. There can be only 1 shared memory element
   // at most.
@@ -355,8 +350,6 @@ class GPU_GLES2_EXPORT CompoundImageBacking
       SharedImageUsageSet usage,
       std::unique_ptr<SharedImageBacking>& backing);
 
-  void OnCopyToGpuMemoryBufferComplete(bool success);
-
   // This is required for CompoundImageBacking to be able to query an
   // appropriate SharedImageBackingFactory dynamically based on clients
   // required usage(Produce*) which typically happens after the backing
@@ -380,7 +373,6 @@ class GPU_GLES2_EXPORT CompoundImageBacking
   // where it can have any number of gpu backings and at most 1 cpu backing.
   std::vector<ElementHolder> elements_ GUARDED_BY(lock_);
 
-  base::OnceCallback<void(bool)> pending_copy_to_gmb_callback_;
   scoped_refptr<SharedImageCopyManager> copy_manager_;
   bool has_shm_backing_ = false;
 };

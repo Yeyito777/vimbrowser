@@ -62,8 +62,6 @@ class CC_PAINT_EXPORT RecordPaintCanvas : public PaintCanvas {
   int saveLayer(const SkRect& bounds, const PaintFlags& flags) override;
   int saveLayerAlphaf(float alpha) override;
   int saveLayerAlphaf(const SkRect& bounds, float alpha) override;
-  int saveLayerFilters(base::span<const sk_sp<PaintFilter>> filters,
-                       const PaintFlags& flags) override;
   void restore() override;
   int getSaveCount() const final;
   void restoreToCount(int save_count) override;
@@ -229,8 +227,6 @@ class CC_PAINT_EXPORT InspectableRecordPaintCanvas : public RecordPaintCanvas {
   int saveLayer(const SkRect& bounds, const PaintFlags& flags) override;
   int saveLayerAlphaf(float alpha) override;
   int saveLayerAlphaf(const SkRect& bounds, float alpha) override;
-  int saveLayerFilters(base::span<const sk_sp<PaintFilter>> filters,
-                       const PaintFlags& flags) override;
   void restore() override;
 
   void translate(SkScalar dx, SkScalar dy) override;

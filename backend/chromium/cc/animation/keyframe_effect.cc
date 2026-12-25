@@ -787,18 +787,6 @@ std::string KeyframeEffect::KeyframeModelsToString() const {
   return str;
 }
 
-base::TimeDelta KeyframeEffect::MinimumTickInterval() const {
-  base::TimeDelta min_interval = base::TimeDelta::Max();
-  for (const auto& model : keyframe_models()) {
-    base::TimeDelta interval = model->curve()->TickInterval();
-    if (interval.is_zero())
-      return interval;
-    if (interval < min_interval)
-      min_interval = interval;
-  }
-  return min_interval;
-}
-
 void KeyframeEffect::RemoveKeyframeModelRange(
     typename KeyframeModels::iterator to_remove_begin,
     typename KeyframeModels::iterator to_remove_end) {

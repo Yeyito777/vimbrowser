@@ -43,7 +43,6 @@ class SkiaOutputDeviceOffscreen : public SkiaOutputDevice {
   void DiscardBackbuffer() override;
   SkSurface* BeginPaint() override;
   void EndPaint() override;
-  void ReadbackForTesting(base::OnceCallback<void(SkBitmap)> callback) override;
 
  protected:
   bool HasBackbuffer() const;

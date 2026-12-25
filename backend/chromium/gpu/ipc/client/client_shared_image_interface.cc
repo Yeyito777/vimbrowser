@@ -231,26 +231,6 @@ scoped_refptr<ClientSharedImage> ClientSharedImageInterface::ImportSharedImage(
       new ClientSharedImage(std::move(exported_shared_image), holder_));
 }
 
-scoped_refptr<ClientSharedImage> ClientSharedImageInterface::NotifyMailboxAdded(
-    const Mailbox& mailbox,
-    viz::SharedImageFormat format,
-    const gfx::Size& size,
-    const gfx::ColorSpace& color_space,
-    GrSurfaceOrigin surface_origin,
-    SkAlphaType alpha_type,
-    gpu::SharedImageUsageSet usage,
-    uint32_t texture_target,
-    std::string_view debug_label) {
-  AddMailbox(mailbox);
-  proxy_->NotifyMailboxAdded(mailbox, usage);
-
-  SharedImageMetadata metadata(format, size, color_space, surface_origin,
-                               alpha_type, usage);
-  SharedImageInfo info(metadata, debug_label);
-  return base::WrapRefCounted<ClientSharedImage>(new ClientSharedImage(
-      mailbox, info, GenUnverifiedSyncToken(), holder_, texture_target));
-}
-
 Mailbox ClientSharedImageInterface::AddMailbox(const gpu::Mailbox& mailbox) {
   if (mailbox.IsZero())
     return mailbox;

@@ -449,13 +449,6 @@ bool SharedImageInterfaceProxy::AddMailboxOrAddReference(
   return info.ref_count == 1;
 }
 
-void SharedImageInterfaceProxy::NotifyMailboxAdded(
-    const Mailbox& mailbox,
-    gpu::SharedImageUsageSet usage) {
-  base::AutoLock lock(lock_);
-  AddMailbox(mailbox);
-}
-
 void SharedImageInterfaceProxy::CreateSharedImagePool(
     const SharedImagePoolId& pool_id,
     mojo::PendingRemote<mojom::SharedImagePoolClientInterface> client_remote) {
