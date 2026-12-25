@@ -50,12 +50,11 @@ namespace viz {
 class CapturableFrameSink;
 class CompositorFrameSinkSupport;
 class FrameSinkBundleImpl;
+class FrameSinkVideoCapturerImpl;
 class GmbVideoFramePoolContextProviderImpl;
 class OutputSurfaceProviderImpl;
 class SharedImageInterfaceProvider;
 struct VideoCaptureTarget;
-#if BUILDFLAG(IS_MAC)
-#endif
 
 // FrameSinkManagerImpl manages BeginFrame hierarchy. This is the implementation
 // detail for FrameSinkManagerImpl.
