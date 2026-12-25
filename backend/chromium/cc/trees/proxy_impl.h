@@ -196,9 +196,6 @@ class CC_EXPORT ProxyImpl : public LayerTreeHostImplClient,
 
   std::unique_ptr<DataForCommit> data_for_commit_;
 
-  // Set when the main thread is waiting for activation to complete.
-  std::unique_ptr<ScopedCommitCompletionEvent> activation_completion_event_;
-
   // Set when the next draw should post DidCommitAndDrawFrame to the main
   // thread.
   bool next_frame_is_newly_committed_frame_;

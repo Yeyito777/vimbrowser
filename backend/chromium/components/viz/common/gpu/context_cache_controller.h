@@ -82,8 +82,6 @@ class VIZ_COMMON_EXPORT ContextCacheController {
   raw_ptr<gpu::ContextSupport> context_support_;
   scoped_refptr<base::SequencedTaskRunner> task_runner_;
 
-  std::unique_ptr<ScopedVisibility> held_visibility_;
-
   // If set, |context_lock_| must be held before accessing any member within
   // the idle callback. Exceptions to this are |current_idle_generation_|,
   // which has its own lock, and weak_ptr_ and task_runner_, which may be

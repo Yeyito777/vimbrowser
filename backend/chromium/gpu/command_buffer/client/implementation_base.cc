@@ -260,8 +260,7 @@ gpu::ContextResult ImplementationBase::Initialize(
     return gpu::ContextResult::kFatalFailure;
   }
 
-  mapped_memory_ = std::make_unique<MappedMemoryManager>(
-      helper_, limits.mapped_memory_reclaim_limit);
+  mapped_memory_ = std::make_unique<MappedMemoryManager>(helper_);
   mapped_memory_->set_chunk_size_multiple(limits.mapped_memory_chunk_size);
   query_tracker_ = std::make_unique<gles2::QueryTracker>(mapped_memory_.get());
 

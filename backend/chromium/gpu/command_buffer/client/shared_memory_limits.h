@@ -39,8 +39,6 @@ struct SharedMemoryLimits {
   uint32_t min_transfer_buffer_size = 64 * 1024;
   uint32_t max_transfer_buffer_size = 16 * 1024 * 1024;
 
-  static constexpr uint32_t kNoLimit = 0;
-  uint32_t mapped_memory_reclaim_limit = kNoLimit;
   uint32_t mapped_memory_chunk_size = 2 * 1024 * 1024;
   uint32_t max_mapped_memory_for_texture_upload = 0;
 

@@ -42,10 +42,7 @@ ContextCacheController::ContextCacheController(
   weak_ptr_ = weak_factory_.GetWeakPtr();
 }
 
-ContextCacheController::~ContextCacheController() {
-  if (held_visibility_)
-    ClientBecameNotVisible(std::move(held_visibility_));
-}
+ContextCacheController::~ContextCacheController() = default;
 
 void ContextCacheController::SetLock(base::Lock* lock) {
   context_lock_ = lock;
