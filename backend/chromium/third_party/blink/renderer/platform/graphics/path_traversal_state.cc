@@ -113,9 +113,7 @@ static float CurveLength(PathTraversalState& traversal_state, CurveType curve) {
     } else {
       total_length += length;
       if (traversal_state.action_ ==
-              PathTraversalState::kTraversalPointAtLength ||
-          traversal_state.action_ ==
-              PathTraversalState::kTraversalNormalAngleAtLength) {
+          PathTraversalState::kTraversalPointAtLength) {
         traversal_state.previous_ = curve.start;
         traversal_state.current_ = curve.end;
         if (traversal_state.total_length_ + total_length >
@@ -131,11 +129,7 @@ static float CurveLength(PathTraversalState& traversal_state, CurveType curve) {
 }
 
 PathTraversalState::PathTraversalState(PathTraversalAction action)
-    : action_(action),
-      success_(false),
-      total_length_(0),
-      desired_length_(0),
-      normal_angle_(0) {}
+    : action_(action), success_(false), total_length_(0), desired_length_(0) {}
 
 float PathTraversalState::CloseSubpath() {
   float distance = DistanceLine(current_, start_);
@@ -160,24 +154,18 @@ float PathTraversalState::CubicBezierTo(const gfx::PointF& new_control1,
   float distance = CurveLength<CubicBezier>(
       *this, CubicBezier(current_, new_control1, new_control2, new_end));
 
-  if (action_ != kTraversalPointAtLength &&
-      action_ != kTraversalNormalAngleAtLength)
+  if (action_ != kTraversalPointAtLength) {
     current_ = new_end;
+  }
 
   return distance;
 }
 
 void PathTraversalState::ProcessSegment() {
-  if ((action_ == kTraversalPointAtLength ||
-       action_ == kTraversalNormalAngleAtLength) &&
-      total_length_ >= desired_length_) {
+  if (action_ == kTraversalPointAtLength && total_length_ >= desired_length_) {
     float slope = (current_ - previous_).SlopeAngleRadians();
-    if (action_ == kTraversalPointAtLength) {
-      float offset = desired_length_ - total_length_;
-      current_.Offset(offset * cosf(slope), offset * sinf(slope));
-    } else {
-      normal_angle_ = Rad2deg(slope);
-    }
+    float offset = desired_length_ - total_length_;
+    current_.Offset(offset * cosf(slope), offset * sinf(slope));
     success_ = true;
   }
   previous_ = current_;

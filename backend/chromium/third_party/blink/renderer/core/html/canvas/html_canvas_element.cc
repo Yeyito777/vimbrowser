@@ -292,7 +292,6 @@ bool HTMLCanvasElement::PrepareTransferableResource(
 }
 
 void HTMLCanvasElement::Dispose() {
-  disposing_ = true;
   // It's possible that the placeholder frame has been disposed but its ID still
   // exists. Make sure that it gets unregistered here
   UnregisterPlaceholderCanvas();

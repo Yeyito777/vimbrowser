@@ -107,7 +107,6 @@ class CORE_EXPORT InlinePaintContext {
   DecoratingBoxList decorating_boxes_;
   // The last |AppliedTextDecorations| |this| was synchronized with.
   const AppliedTextDecorationVector* last_decorations_ = nullptr;
-  const AppliedTextDecorationVector* line_decorations_ = nullptr;
   std::optional<InlineCursor> line_cursor_;
   PhysicalOffset paint_offset_;
 };

@@ -187,7 +187,6 @@ void PaintPropertyTreeBuilder::SetupContextForFrame(
   full_context.container_for_absolute_position = nullptr;
   full_context.container_for_fixed_position = nullptr;
   context.fixed_position = context.current;
-  context.fixed_position.fixed_position_children_fixed_to_root = true;
 }
 
 namespace {
@@ -3223,7 +3222,6 @@ void FragmentPaintPropertyTreeBuilder::UpdateOutOfFlowContext() {
     const auto* initial_fixed_transform = context_.fixed_position.transform;
 
     context_.fixed_position = context_.current;
-    context_.fixed_position.fixed_position_children_fixed_to_root = true;
 
     // Fixed position transform should not be affected.
     context_.fixed_position.transform = initial_fixed_transform;
@@ -3240,7 +3238,6 @@ void FragmentPaintPropertyTreeBuilder::UpdateOutOfFlowContext() {
     }
   } else if (object_.CanContainFixedPositionObjects()) {
     context_.fixed_position = context_.current;
-    context_.fixed_position.fixed_position_children_fixed_to_root = false;
   } else if (properties_ && properties_->CssClip()) {
     // CSS clip applies to all descendants, even if this object is not a
     // containing block ancestor of the descendant. It is okay for
@@ -3331,11 +3328,6 @@ void FragmentPaintPropertyTreeBuilder::UpdatePaintOffset() {
                   box_model_object.Container());
         SwitchToOOFContext(context_.fixed_position);
 
-        // Fixed-position elements that are fixed to the viewport have a
-        // transform above the scroll of the LayoutView. Child content is
-        // relative to that transform, and hence the fixed-position element.
-        if (context_.fixed_position.fixed_position_children_fixed_to_root)
-          context_.current.paint_offset_root = &box_model_object;
         break;
       }
       default:
@@ -3501,9 +3493,6 @@ void FragmentPaintPropertyTreeBuilder::UpdateForObjectLocation(
         scrollable_area->PositionOverflowControls();
     }
   }
-
-  if (paint_offset_translation)
-    context_.current.paint_offset_root = &To<LayoutBoxModelObject>(object_);
 }
 
 static bool IsLayoutShiftRoot(const LayoutObject& object,
@@ -3814,12 +3803,6 @@ void PaintPropertyTreeBuilder::InitPaintProperties() {
     // trees, paint offset, etc.
     context_.fragment_context = PaintPropertyTreeBuilderFragmentContext();
     context_.has_svg_hidden_container_ancestor = true;
-
-    PaintPropertyTreeBuilderFragmentContext& fragment_context =
-        context_.fragment_context;
-    fragment_context.current.paint_offset_root =
-        fragment_context.absolute_position.paint_offset_root =
-            fragment_context.fixed_position.paint_offset_root = &object_;
 
     object_.GetMutableForPainting().FragmentList().Shrink(1);
   }
