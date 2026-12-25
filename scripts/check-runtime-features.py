@@ -51,6 +51,8 @@ UNUSED_MEMBERS = {
 UNEXPOSED = {"CanvasPaintEvent": "CanvasDrawElement"}
 # Global scopes no page could make: V8's harmony_shadow_realm flag was off.
 UNUSED_SCOPES = {"ShadowRealmGlobalScope"}
+# Interfaces that neither product compiled: enable_compute_pressure was false.
+UNBUILT = {"PressureObserver", "PressureRecord"}
 PLATFORMS = {"linux": "IS_LINUX", "mac": "IS_MAC"}
 
 STUBS = {
@@ -414,7 +416,8 @@ def compare_exposure(control, new, fixed, defaults):
     # seen only through the constructs that took it, which are checked here too.
     def unseen(key):
         owner, member, _ = re.fullmatch(r"(\w+)(\.\w*)?( .*)", key).groups()
-        if owner in UNUSED_SCOPES:
+        if owner in UNUSED_SCOPES | UNBUILT or (
+                "exposed_constructs" in key and (member or "")[1:] in UNBUILT):
             return True
         if defaults.get(UNEXPOSED.get(owner)) is False:
             return True

@@ -207,14 +207,12 @@ media_use_symphonia=false
 enable_jxl_decoder=false
 # Google/enterprise features with no use in vimbrowser (no sign-in, no
 # management): enterprise content analysis/DLP (cloud and
-# local scanning, data controls, Telomere reporting), and the Compute
-# Pressure web API (feature-detected by sites).
+# local scanning, data controls, Telomere reporting).
 enterprise_cloud_content_analysis=false
 enterprise_local_content_analysis=false
 enterprise_content_analysis=false
 enterprise_data_controls=false
 enterprise_telomere_reporting=false
-enable_compute_pressure=false
 # debloat3 services: no Safe Browsing. Without a Google API key every Safe
 # Browsing request (list updates, hash/URL lookups, download pings, CSD model)
 # gets HTTP 400 "API key not valid", and --disable-background-networking

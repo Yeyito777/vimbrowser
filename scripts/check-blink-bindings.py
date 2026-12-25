@@ -87,9 +87,8 @@ def module_surface(mac):
         listed |= {(kind, "modules", name)
                    for name in re.findall(r'"([^"]+)"', match[1])}
     for scope in module_scopes(text):
-        # Compute Pressure is off in both products and WebGPU is macOS only.
-        if scope["name"] == "compute_pressure" or (scope["name"] == "webgpu"
-                                                   and not mac):
+        # WebGPU is macOS only.
+        if scope["name"] == "webgpu" and not mac:
             continue
         base = scope.get("idl_root", f"//{MODULES}/{scope['name']}")[2:]
         for key in IDL_KEYS:
