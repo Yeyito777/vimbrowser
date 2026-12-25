@@ -2830,7 +2830,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kDisableScrollToTextFragment,
       switches::kDisableSharedWorkers,
       switches::kDisableSkiaRuntimeOpts,
-      switches::kDisableThreadedCompositing,
       switches::kDisableV8IdleTasks,
       switches::kDisableVideoCaptureUseGpuMemoryBuffer,
       switches::kEnableAutomation,
@@ -2906,7 +2905,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       // chrome/browser/ash/login/chrome_restart_request.cc.
       switches::kDisableCheckerImaging,
       switches::kDisableCompositedAntialiasing,
-      switches::kDisableThreadedAnimation,
       switches::kEnableGpuBenchmarking,
       switches::kShowCompositedLayerBorders,
       switches::kShowFPSCounter,

@@ -485,13 +485,6 @@ class BLINK_PLATFORM_EXPORT Platform {
           void(std::unique_ptr<blink::WebGraphicsContext3DProvider>)> callback);
 #endif  // BUILDFLAG(USE_DAWN)
 
-  // When true, animations will run on a compositor thread independently from
-  // the blink main thread.
-  // This is true when there exists a renderer compositor in this process. But
-  // for unit tests, a single-threaded compositor may be used so it may remain
-  // false.
-  virtual bool IsThreadedAnimationEnabled() { return false; }
-
   // Whether the compositor is using gpu and expects gpu resources as inputs,
   // or software based resources.
   // NOTE: This function should not be called from core/ and modules/, but

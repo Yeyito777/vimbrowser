@@ -8,7 +8,6 @@
 #include <stdint.h>
 
 #include <algorithm>
-#include <limits>
 #include <map>
 #include <memory>
 #include <optional>
@@ -63,7 +62,6 @@
 #include "cc/raster/gpu_raster_buffer_provider.h"
 #include "cc/raster/one_copy_raster_buffer_provider.h"
 #include "cc/raster/raster_buffer_provider.h"
-#include "cc/raster/synchronous_task_graph_runner.h"
 #include "cc/raster/zero_copy_raster_buffer_provider.h"
 #include "cc/resources/memory_history.h"
 #include "cc/resources/resource_pool.h"
@@ -146,8 +144,6 @@ namespace {
 // for overlap checking. As a result, we are conservative and make OOPIFs
 // kHitTestAsk after the threshold is reached.
 const size_t kAssumeOverlapThreshold = 100;
-
-constexpr size_t kScheduledRasterTaskLimit = 32;
 
 constexpr auto kHasInputResetDelay = base::Milliseconds(250);
 
@@ -291,7 +287,7 @@ void LayerTreeHostImpl::DidUpdatePinchZoom() {
 }
 
 void LayerTreeHostImpl::DidStartScroll() {
-  if (!settings().single_thread_proxy_scheduler) {
+  if (!CommitsToActiveTree()) {
     client_->SetHasActiveThreadedScroll(true);
   }
   RenewTreePriority();
@@ -300,11 +296,10 @@ void LayerTreeHostImpl::DidStartScroll() {
 void LayerTreeHostImpl::DidEndScroll() {
   prioritize_new_content_due_to_checkerboarding_ = false;
 
-  if (!settings().single_thread_proxy_scheduler) {
+  if (!CommitsToActiveTree()) {
     client_->SetHasActiveThreadedScroll(false);
     client_->SetWaitingForScrollEvent(false);
   }
-
 }
 
 void LayerTreeHostImpl::DidMouseEnterNonViewportScroller(ElementId element_id) {
@@ -382,17 +377,11 @@ LayerTreeHostImpl::LayerTreeHostImpl(
       task_runner_provider_(task_runner_provider),
       current_begin_frame_tracker_(FROM_HERE),
       settings_(settings),
-      is_synchronous_single_threaded_(!task_runner_provider->HasImplThread() &&
-                                      !settings_.single_thread_proxy_scheduler),
       cached_managed_memory_policy_(settings.memory_policy),
-      // Must be initialized after is_synchronous_single_threaded_ and
-      // task_runner_provider_.
+      // Must be initialized after task_runner_provider_.
       tile_manager_(this,
                     GetTaskRunner(),
                     std::move(image_worker_task_runner),
-                    is_synchronous_single_threaded_
-                        ? std::numeric_limits<size_t>::max()
-                        : kScheduledRasterTaskLimit,
                     settings.ToTileManagerSettings()),
       memory_history_(MemoryHistory::Create()),
       debug_rect_history_(DebugRectHistory::Create()),
@@ -406,7 +395,7 @@ LayerTreeHostImpl::LayerTreeHostImpl(
       image_animation_controller_(GetTaskRunner(),
                                   this,
                                   settings_.enable_image_animation_resync),
-      frame_trackers_(settings.single_thread_proxy_scheduler),
+      frame_trackers_(settings.commit_to_active_tree),
       has_input_resetter_(
           GetTaskRunner(),
           base::BindRepeating(&LayerTreeHostImpl::ResetHasInputForFrameInterval,
@@ -457,7 +446,6 @@ LayerTreeHostImpl::~LayerTreeHostImpl() {
   DCHECK(!layer_tree_frame_sink_);
   DCHECK(!resource_pool_);
   DCHECK(!image_decode_cache_holder_);
-  DCHECK(!single_thread_synchronous_task_graph_runner_);
 
   DetachInputDelegateAndRenderFrameObserver();
 
@@ -2500,12 +2488,8 @@ viz::CompositorFrame LayerTreeHostImpl::GenerateCompositorFrame(
 
   compositor_frame.render_pass_list = std::move(frame->render_passes);
 
-  // We should always have a valid LocalSurfaceId in LayerTreeImpl unless we
-  // don't have a scheduler because without a scheduler commits are not deferred
-  // and LayerTrees without valid LocalSurfaceId might slip through, but
-  // single-thread-without-scheduler mode is only used in tests so it doesn't
-  // matter.
-  CHECK(!settings_.single_thread_proxy_scheduler ||
+  // We should always have a valid LocalSurfaceId in LayerTreeImpl.
+  CHECK(!CommitsToActiveTree() ||
         active_tree()->local_surface_id_from_parent().is_valid());
 
   layer_tree_frame_sink_->SetLocalSurfaceId(GetCurrentLocalSurfaceId());
@@ -2614,7 +2598,7 @@ uint32_t LayerTreeHostImpl::next_frame_token() const {
 }
 
 bool LayerTreeHostImpl::WillBeginImplFrame(const viz::BeginFrameArgs& args) {
-  if (!settings().single_thread_proxy_scheduler) {
+  if (!CommitsToActiveTree()) {
     client_->SetWaitingForScrollEvent(input_delegate_ &&
                                       input_delegate_->IsCurrentlyScrolling() &&
                                       !input_delegate_->HasQueuedInput());
@@ -2703,13 +2687,6 @@ void LayerTreeHostImpl::DidNotProduceFrame(const viz::BeginFrameAck& ack,
 
 void LayerTreeHostImpl::DidChangeBeginFrameSourcePaused(bool paused) {
   client_->DidChangeBeginFrameSourcePaused(paused);
-}
-
-void LayerTreeHostImpl::SynchronouslyInitializeAllTiles() {
-  // Only valid for the single-threaded non-scheduled/synchronous case
-  // using the zero copy raster worker pool.
-  tile_manager_.FlushImageControllerTasksForTesting();  // IN-TEST
-  single_thread_synchronous_task_graph_runner_->RunUntilIdle();
 }
 
 static uint32_t GetFlagsForSurfaceLayer(const SurfaceLayerImpl* layer) {
@@ -3207,18 +3184,8 @@ void LayerTreeHostImpl::CreateTileManagerResources() {
 
   raster_buffer_provider_ = CreateRasterBufferProvider();
 
-  // Pass the single-threaded synchronous task graph runner to the worker pool
-  // if we're in synchronous single-threaded mode.
-  TaskGraphRunner* task_graph_runner = task_graph_runner_;
-  if (is_synchronous_single_threaded_) {
-    DCHECK(!single_thread_synchronous_task_graph_runner_);
-    single_thread_synchronous_task_graph_runner_ =
-        std::make_unique<SynchronousTaskGraphRunner>();
-    task_graph_runner = single_thread_synchronous_task_graph_runner_.get();
-  }
-
   tile_manager_.SetResources(resource_pool_.get(), GetImageDecodeCache(),
-                             task_graph_runner, raster_buffer_provider_.get(),
+                             task_graph_runner_, raster_buffer_provider_.get(),
                              raster_caps().use_gpu_rasterization);
   UpdateTileManagerMemoryPolicy(ActualManagedMemoryPolicy());
 }
@@ -3339,7 +3306,6 @@ void LayerTreeHostImpl::DidChangeScrollbarVisibility() {
 
 void LayerTreeHostImpl::CleanUpTileManagerResources() {
   tile_manager_.FinishTasksAndCleanUp();
-  single_thread_synchronous_task_graph_runner_ = nullptr;
   image_decode_cache_holder_ = nullptr;
   raster_buffer_provider_ = nullptr;
   // Any resources that were allocated previously should be considered not good
@@ -3494,13 +3460,11 @@ void LayerTreeHostImpl::DidChangeBrowserControlsPosition() {
 }
 
 void LayerTreeHostImpl::DidObserveScrollDelay(
-    int source_frame_number,
     base::TimeDelta scroll_delay,
     base::TimeTicks scroll_timestamp) {
   // Record First Scroll Delay.
   if (!has_observed_first_scroll_delay_) {
-    client_->DidObserveFirstScrollDelay(source_frame_number, scroll_delay,
-                                        scroll_timestamp);
+    client_->DidObserveFirstScrollDelay(scroll_delay, scroll_timestamp);
     has_observed_first_scroll_delay_ = true;
   }
 }
@@ -3633,7 +3597,7 @@ void LayerTreeHostImpl::DidScrollContent(ElementId element_id,
   // interacting with content, but this needs to be evaluated only for direct
   // user scrolls, not for programmatic scrolls.
   if (input_delegate_->IsCurrentlyScrolling()) {
-    if (!settings().single_thread_proxy_scheduler) {
+    if (!CommitsToActiveTree()) {
       client_->SetWaitingForScrollEvent(false);
     }
     RenewTreePriority();
@@ -4821,10 +4785,6 @@ void LayerTreeHostImpl::RequestInvalidationForAnimatedImages() {
   client_->SetNeedsImplSideInvalidation(needs_first_draw_on_activation);
 }
 
-bool LayerTreeHostImpl::IsInSynchronousComposite() const {
-  return client_->IsInSynchronousComposite();
-}
-
 bool LayerTreeHostImpl::IsReadyToActivate() const {
   return client_->IsReadyToActivate();
 }
@@ -4865,14 +4825,13 @@ void LayerTreeHostImpl::ApplyFirstScrollTracking(const ui::LatencyInfo& latency,
   // presentation timestamp.
   std::vector<PresentationTimeCallbackBuffer::SuccessfulCallback> callbacks;
   callbacks.push_back(base::BindOnce(
-      [](base::TimeTicks event_creation, int source_frame_number,
+      [](base::TimeTicks event_creation,
          LayerTreeHostImpl* layer_tree_host_impl,
          base::TimeTicks presentation_timestamp) {
         layer_tree_host_impl->DidObserveScrollDelay(
-            source_frame_number, presentation_timestamp - event_creation,
-            event_creation);
+            presentation_timestamp - event_creation, event_creation);
       },
-      creation_timestamp, active_tree_->source_frame_number(), this));
+      creation_timestamp, this));
 
   // Register the callback to run with the presentation timestamp corresponding
   // to the given `frame_token`.

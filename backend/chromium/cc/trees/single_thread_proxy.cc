@@ -65,7 +65,6 @@ SingleThreadProxy::SingleThreadProxy(LayerTreeHost* layer_tree_host,
       animate_requested_(false),
       update_layers_requested_(false),
       commit_requested_(false),
-      inside_synchronous_composite_(false),
       needs_impl_frame_(false),
       layer_tree_frame_sink_creation_requested_(false),
       layer_tree_frame_sink_lost_(true) {
@@ -79,26 +78,22 @@ void SingleThreadProxy::Start() {
   DCHECK(task_runner_provider_->IsMainThread());
 
   const LayerTreeSettings& settings = layer_tree_host_->GetSettings();
-  DCHECK(settings.single_thread_proxy_scheduler ||
-         !settings.enable_checker_imaging)
-      << "Checker-imaging is not supported in synchronous single threaded mode";
+  DCHECK(settings.commit_to_active_tree);
   {
     DebugScopedSetMainThreadBlocked main_thread_blocked(task_runner_provider_);
     DebugScopedSetImplThread impl(task_runner_provider_);
     host_impl_ = layer_tree_host_->CreateLayerTreeHostImpl(this);
   }
-  if (settings.single_thread_proxy_scheduler && !scheduler_on_impl_thread_) {
-    SchedulerSettings scheduler_settings(settings.ToSchedulerSettings());
-    scheduler_settings.commit_to_active_tree = true;
+  SchedulerSettings scheduler_settings(settings.ToSchedulerSettings());
+  scheduler_settings.commit_to_active_tree = true;
 
-    std::unique_ptr<CompositorTimingHistory> compositor_timing_history(
-        new CompositorTimingHistory());
-    scheduler_on_impl_thread_ = std::make_unique<Scheduler>(
-        this, scheduler_settings, layer_tree_host_->GetId(),
-        task_runner_provider_->MainThreadTaskRunner(),
-        std::move(compositor_timing_history),
-        host_impl_->compositor_frame_reporting_controller());
-  }
+  std::unique_ptr<CompositorTimingHistory> compositor_timing_history(
+      new CompositorTimingHistory());
+  scheduler_on_impl_thread_ = std::make_unique<Scheduler>(
+      this, scheduler_settings, layer_tree_host_->GetId(),
+      task_runner_provider_->MainThreadTaskRunner(),
+      std::move(compositor_timing_history),
+      host_impl_->compositor_frame_reporting_controller());
 }
 
 SingleThreadProxy::~SingleThreadProxy() {
@@ -118,8 +113,7 @@ void SingleThreadProxy::SetVisible(bool visible) {
   TRACE_EVENT1("cc", "SingleThreadProxy::SetVisible", "visible", visible);
   DebugScopedSetImplThread impl(task_runner_provider_);
   host_impl_->SetVisible(visible);
-  if (scheduler_on_impl_thread_)
-    scheduler_on_impl_thread_->SetVisible(host_impl_->visible());
+  scheduler_on_impl_thread_->SetVisible(host_impl_->visible());
 }
 
 void SingleThreadProxy::RequestNewLayerTreeFrameSink() {
@@ -132,7 +126,6 @@ void SingleThreadProxy::RequestNewLayerTreeFrameSink() {
 }
 
 void SingleThreadProxy::DidObserveFirstScrollDelay(
-    int source_frame_number,
     base::TimeDelta first_scroll_delay,
     base::TimeTicks first_scroll_timestamp) {
   DCHECK(!task_runner_provider_->HasImplThread() ||
@@ -144,8 +137,7 @@ void SingleThreadProxy::ReleaseLayerTreeFrameSink() {
   layer_tree_frame_sink_lost_ = true;
   frame_sink_bound_weak_factory_.InvalidateWeakPtrs();
   DebugScopedSetImplThread impl(task_runner_provider_);
-  if (scheduler_on_impl_thread_)
-    scheduler_on_impl_thread_->DidLoseLayerTreeFrameSink();
+  scheduler_on_impl_thread_->DidLoseLayerTreeFrameSink();
   return host_impl_->ReleaseLayerTreeFrameSink();
 }
 
@@ -164,11 +156,9 @@ void SingleThreadProxy::SetLayerTreeFrameSink(
   if (success) {
     frame_sink_bound_weak_ptr_ = frame_sink_bound_weak_factory_.GetWeakPtr();
     layer_tree_host_->DidInitializeLayerTreeFrameSink();
-    if (scheduler_on_impl_thread_) {
+    {
       DebugScopedSetImplThread impl(task_runner_provider_);
       scheduler_on_impl_thread_->DidCreateAndInitializeLayerTreeFrameSink();
-    } else if (!inside_synchronous_composite_) {
-      SetNeedsCommit();
     }
     layer_tree_frame_sink_creation_requested_ = false;
     layer_tree_frame_sink_lost_ = false;
@@ -187,8 +177,7 @@ void SingleThreadProxy::SetNeedsAnimate(bool urgent) {
     return;
   animate_requested_ = true;
   DebugScopedSetImplThread impl(task_runner_provider_);
-  if (scheduler_on_impl_thread_)
-    scheduler_on_impl_thread_->SetNeedsBeginMainFrame(urgent);
+  scheduler_on_impl_thread_->SetNeedsBeginMainFrame(urgent);
   layer_tree_host_->OnCommitRequested();
 }
 
@@ -197,8 +186,7 @@ void SingleThreadProxy::SetNeedsUpdateLayers() {
   DCHECK(task_runner_provider_->IsMainThread());
   if (!RequestedAnimatePending()) {
     DebugScopedSetImplThread impl(task_runner_provider_);
-    if (scheduler_on_impl_thread_)
-      scheduler_on_impl_thread_->SetNeedsBeginMainFrame(/* urgent = */ false);
+    scheduler_on_impl_thread_->SetNeedsBeginMainFrame(/* urgent = */ false);
   }
   update_layers_requested_ = true;
 }
@@ -265,8 +253,7 @@ void SingleThreadProxy::CommitComplete() {
 
   DebugScopedSetMainThread main(task_runner_provider_);
   layer_tree_host_->DidBeginMainFrame();
-  layer_tree_host_->CommitComplete(source_frame_number_for_next_commit_,
-                                   {base::TimeTicks(), base::TimeTicks::Now()});
+  layer_tree_host_->CommitComplete({base::TimeTicks(), base::TimeTicks::Now()});
   source_frame_number_for_next_commit_ = kInvalidSourceFrameNumber;
 
   next_frame_is_newly_committed_frame_ = true;
@@ -278,8 +265,7 @@ void SingleThreadProxy::SetNeedsCommit() {
     return;
   commit_requested_ = true;
   DebugScopedSetImplThread impl(task_runner_provider_);
-  if (scheduler_on_impl_thread_)
-    scheduler_on_impl_thread_->SetNeedsBeginMainFrame(/* urgent = */ false);
+  scheduler_on_impl_thread_->SetNeedsBeginMainFrame(/* urgent = */ false);
 }
 
 void SingleThreadProxy::SetNeedsRedraw(const gfx::Rect& damage_rect) {
@@ -293,8 +279,6 @@ void SingleThreadProxy::SetNeedsRedraw(const gfx::Rect& damage_rect) {
 void SingleThreadProxy::SetTargetLocalSurfaceId(
     const viz::LocalSurfaceId& target_local_surface_id) {
   DCHECK(task_runner_provider_->IsMainThread());
-  if (!scheduler_on_impl_thread_)
-    return;
   DebugScopedSetImplThread impl(task_runner_provider_);
   host_impl_->SetTargetLocalSurfaceId(target_local_surface_id);
 }
@@ -314,9 +298,6 @@ bool SingleThreadProxy::RequestedAnimatePending() {
 
 void SingleThreadProxy::SetDeferMainFrameUpdate(bool defer_main_frame_update) {
   DCHECK(task_runner_provider_->IsMainThread());
-  // Deferring main frame updates only makes sense if there's a scheduler.
-  if (!scheduler_on_impl_thread_)
-    return;
   if (defer_main_frame_update_ == defer_main_frame_update)
     return;
 
@@ -340,10 +321,6 @@ void SingleThreadProxy::SetDeferMainFrameUpdate(bool defer_main_frame_update) {
 
 void SingleThreadProxy::SetPauseRendering(bool pause_rendering) {
   DCHECK(task_runner_provider_->IsMainThread());
-  // Pause updates only makes sense if there's a scheduler. In synchronous mode,
-  // the client controls when a frame is produced.
-  if (!scheduler_on_impl_thread_)
-    return;
   if (pause_rendering_ == pause_rendering)
     return;
 
@@ -417,8 +394,7 @@ void SingleThreadProxy::Stop() {
 
     // Prevent the scheduler from performing scheduled actions while we're in an
     // inconsistent state.
-    if (scheduler_on_impl_thread_)
-      scheduler_on_impl_thread_->Stop();
+    scheduler_on_impl_thread_->Stop();
 
     // Take away the LayerTreeFrameSink before destroying things so it doesn't
     // try to call into its client mid-shutdown.
@@ -426,9 +402,7 @@ void SingleThreadProxy::Stop() {
 
     // The `Scheduler` has a raw_ptr to the CompositorFrameReportingController
     // that is owned by the LTHI.
-    if (scheduler_on_impl_thread_) {
-      scheduler_on_impl_thread_->TearDown();
-    }
+    scheduler_on_impl_thread_->TearDown();
 
     // It is important to destroy LTHI before the Scheduler since it can make
     // callbacks that access it during destruction cleanup.
@@ -456,39 +430,33 @@ void SingleThreadProxy::OnCanDrawStateChanged(bool can_draw) {
          task_runner_provider_->IsImplThread());
   TRACE_EVENT1("cc", "SingleThreadProxy::OnCanDrawStateChanged", "can_draw",
                can_draw);
-  if (scheduler_on_impl_thread_)
-    scheduler_on_impl_thread_->SetCanDraw(can_draw);
+  scheduler_on_impl_thread_->SetCanDraw(can_draw);
 }
 
 void SingleThreadProxy::NotifyReadyToActivate() {
   DCHECK(!task_runner_provider_->HasImplThread() ||
          task_runner_provider_->IsImplThread());
   TRACE_EVENT0("cc", "SingleThreadProxy::NotifyReadyToActivate");
-  if (scheduler_on_impl_thread_)
-    scheduler_on_impl_thread_->NotifyReadyToActivate();
+  scheduler_on_impl_thread_->NotifyReadyToActivate();
 }
 
 bool SingleThreadProxy::IsReadyToActivate() {
   DCHECK(!task_runner_provider_->HasImplThread() ||
          task_runner_provider_->IsImplThread());
-  return scheduler_on_impl_thread_ &&
-         scheduler_on_impl_thread_->IsReadyToActivate();
+  return scheduler_on_impl_thread_->IsReadyToActivate();
 }
 
 void SingleThreadProxy::NotifyReadyToDraw() {
   DCHECK(!task_runner_provider_->HasImplThread() ||
          task_runner_provider_->IsImplThread());
   TRACE_EVENT0("cc", "SingleThreadProxy::NotifyReadyToDraw");
-  if (scheduler_on_impl_thread_)
-    scheduler_on_impl_thread_->NotifyReadyToDraw();
+  scheduler_on_impl_thread_->NotifyReadyToDraw();
 }
 
 void SingleThreadProxy::SetNeedsRedrawOnImplThread() {
   DCHECK(!task_runner_provider_->HasImplThread() ||
          task_runner_provider_->IsImplThread());
-  if (scheduler_on_impl_thread_) {
-    scheduler_on_impl_thread_->SetNeedsRedraw();
-  }
+  scheduler_on_impl_thread_->SetNeedsRedraw();
 }
 
 void SingleThreadProxy::SetNeedsOneBeginImplFrameOnImplThread() {
@@ -496,8 +464,7 @@ void SingleThreadProxy::SetNeedsOneBeginImplFrameOnImplThread() {
          task_runner_provider_->IsImplThread());
   TRACE_EVENT0("cc",
                "SingleThreadProxy::SetNeedsOneBeginImplFrameOnImplThread");
-  if (scheduler_on_impl_thread_)
-    scheduler_on_impl_thread_->SetNeedsOneBeginImplFrame();
+  scheduler_on_impl_thread_->SetNeedsOneBeginImplFrame();
   needs_impl_frame_ = true;
 }
 
@@ -505,15 +472,13 @@ void SingleThreadProxy::SetNeedsPrepareTilesOnImplThread() {
   DCHECK(!task_runner_provider_->HasImplThread() ||
          task_runner_provider_->IsImplThread());
   TRACE_EVENT0("cc", "SingleThreadProxy::SetNeedsPrepareTilesOnImplThread");
-  if (scheduler_on_impl_thread_)
-    scheduler_on_impl_thread_->SetNeedsPrepareTiles();
+  scheduler_on_impl_thread_->SetNeedsPrepareTiles();
 }
 
 void SingleThreadProxy::SetNeedsCommitOnImplThread(bool urgent) {
   DCHECK(!task_runner_provider_->HasImplThread() ||
          task_runner_provider_->IsImplThread());
-  if (scheduler_on_impl_thread_)
-    scheduler_on_impl_thread_->SetNeedsBeginMainFrame(urgent);
+  scheduler_on_impl_thread_->SetNeedsBeginMainFrame(urgent);
   commit_requested_ = true;
 }
 
@@ -546,8 +511,7 @@ void SingleThreadProxy::DidActivateSyncTree() {
 void SingleThreadProxy::DidPrepareTiles() {
   DCHECK(!task_runner_provider_->HasImplThread() ||
          task_runner_provider_->IsImplThread());
-  if (scheduler_on_impl_thread_)
-    scheduler_on_impl_thread_->DidPrepareTiles();
+  scheduler_on_impl_thread_->DidPrepareTiles();
 }
 
 void SingleThreadProxy::DidCompletePageScaleAnimationOnImplThread() {
@@ -569,16 +533,14 @@ void SingleThreadProxy::DidLoseLayerTreeFrameSinkOnImplThread() {
     layer_tree_host_->DidLoseLayerTreeFrameSink();
     single_thread_client_->DidLoseLayerTreeFrameSink();
   }
-  if (scheduler_on_impl_thread_)
-    scheduler_on_impl_thread_->DidLoseLayerTreeFrameSink();
+  scheduler_on_impl_thread_->DidLoseLayerTreeFrameSink();
   layer_tree_frame_sink_lost_ = true;
 }
 
 void SingleThreadProxy::SetBeginFrameSource(viz::BeginFrameSource* source) {
   DCHECK(!task_runner_provider_->HasImplThread() ||
          task_runner_provider_->IsImplThread());
-  if (scheduler_on_impl_thread_)
-    scheduler_on_impl_thread_->SetBeginFrameSource(source);
+  scheduler_on_impl_thread_->SetBeginFrameSource(source);
 }
 
 void SingleThreadProxy::DidReceiveCompositorFrameAckOnImplThread() {
@@ -586,8 +548,7 @@ void SingleThreadProxy::DidReceiveCompositorFrameAckOnImplThread() {
          task_runner_provider_->IsImplThread());
   TRACE_EVENT0("cc,benchmark",
                "SingleThreadProxy::DidReceiveCompositorFrameAckOnImplThread");
-  if (scheduler_on_impl_thread_)
-    scheduler_on_impl_thread_->DidReceiveCompositorFrameAck();
+  scheduler_on_impl_thread_->DidReceiveCompositorFrameAck();
 
   // We do a PostTask here because freeing resources in some cases (such as in
   // TextureLayer) is PostTasked and we want to make sure ack is received
@@ -602,10 +563,8 @@ void SingleThreadProxy::SetNeedsImplSideInvalidation(
     bool needs_first_draw_on_activation) {
   DCHECK(!task_runner_provider_->HasImplThread() ||
          task_runner_provider_->IsImplThread());
-  if (scheduler_on_impl_thread_) {
-    scheduler_on_impl_thread_->SetNeedsImplSideInvalidation(
-        needs_first_draw_on_activation);
-  }
+  scheduler_on_impl_thread_->SetNeedsImplSideInvalidation(
+      needs_first_draw_on_activation);
 }
 
 void SingleThreadProxy::NotifyImageDecodeRequestFinished(
@@ -643,9 +602,7 @@ void SingleThreadProxy::DidPresentCompositorFrameOnImplThread(
         frame_token, std::move(callbacks.main_callbacks),
         std::move(callbacks.main_successful_callbacks), details);
   }
-  if (scheduler_on_impl_thread_) {
-    scheduler_on_impl_thread_->DidPresentCompositorFrame(frame_token, details);
-  }
+  scheduler_on_impl_thread_->DidPresentCompositorFrame(frame_token, details);
 }
 
 void SingleThreadProxy::NotifyPaintWorkletStateChange(
@@ -654,116 +611,11 @@ void SingleThreadProxy::NotifyPaintWorkletStateChange(
   NOTREACHED();
 }
 
-bool SingleThreadProxy::IsInSynchronousComposite() const {
-  DCHECK(!task_runner_provider_->HasImplThread() ||
-         task_runner_provider_->IsImplThread());
-  return inside_synchronous_composite_;
-}
-
 void SingleThreadProxy::RequestBeginMainFrameNotExpected(bool new_state) {
   DCHECK(task_runner_provider_->IsMainThread());
-  if (scheduler_on_impl_thread_) {
-    DebugScopedSetImplThread impl(task_runner_provider_);
-    scheduler_on_impl_thread_->SetMainThreadWantsBeginMainFrameNotExpected(
-        new_state);
-  }
-}
-
-viz::BeginFrameArgs SingleThreadProxy::BeginImplFrameForTest(
-    base::TimeTicks frame_begin_time) {
-  viz::BeginFrameArgs begin_frame_args(viz::BeginFrameArgs::Create(
-      BEGINFRAME_FROM_HERE, viz::BeginFrameArgs::kManualSourceId,
-      begin_frame_sequence_number_++, frame_begin_time, base::TimeTicks(),
-      viz::BeginFrameArgs::DefaultInterval(), viz::BeginFrameArgs::NORMAL));
-
-  // Start the impl frame.
-  {
-    DebugScopedSetImplThread impl(task_runner_provider_);
-    WillBeginImplFrame(begin_frame_args);
-  }
-  return begin_frame_args;
-}
-
-void SingleThreadProxy::CompositeImmediatelyForTest(
-    base::TimeTicks frame_begin_time,
-    bool raster,
-    base::OnceClosure callback) {
-  TRACE_EVENT0("cc,benchmark",
-               "SingleThreadProxy::CompositeImmediatelyForTest");
-  DCHECK(task_runner_provider_->IsMainThread());
-#if DCHECK_IS_ON()
-  DCHECK(!inside_impl_frame_);
-#endif
-  base::AutoReset<bool> inside_composite(&inside_synchronous_composite_, true);
-
-  if (layer_tree_frame_sink_lost_) {
-    auto sync = layer_tree_host_->ForceSyncCompositeForTest();  // IN-TEST
-    RequestNewLayerTreeFrameSink();
-    // RequestNewLayerTreeFrameSink could have synchronously created an output
-    // surface, so check again before returning.
-    if (layer_tree_frame_sink_lost_) {
-      if (callback) {
-        std::move(callback).Run();
-      }
-      return;
-    }
-  }
-
-  viz::BeginFrameArgs begin_frame_args =
-      BeginImplFrameForTest(frame_begin_time);  // IN-TEST
-
-  // Run the "main thread" and get it to commit.
-  {
-#if DCHECK_IS_ON()
-    DCHECK(inside_impl_frame_);
-#endif
-    animate_requested_ = false;
-    needs_impl_frame_ = false;
-    // Prevent new commits from being requested inside DoBeginMainFrame.
-    // Note: We do not want to prevent SetNeedsAnimate from requesting
-    // a commit here.
-    commit_requested_ = true;
-    StopDeferringCommits(PaintHoldingCommitTrigger::kFeatureDisabled);
-    DoBeginMainFrame(begin_frame_args);
-    commit_requested_ = false;
-    DoPainting();
-    DoCommit(begin_frame_args);
-    DoPostCommit();
-
-    DCHECK_EQ(
-        0u,
-        layer_tree_host_->GetSwapPromiseManager()->num_queued_swap_promises())
-        << "Commit should always succeed and transfer promises.";
-  }
-
-  // Finish the impl frame.
-  {
-    DebugScopedSetImplThread impl(task_runner_provider_);
-    host_impl_->ActivateSyncTree();
-    if (raster) {
-      host_impl_->PrepareTiles();
-      host_impl_->SynchronouslyInitializeAllTiles();
-    }
-
-    // TODO(danakj): Don't do this last... we prepared the wrong things. D:
-    host_impl_->Animate();
-
-    if (raster) {
-      FrameData frame;
-      frame.begin_frame_ack = viz::BeginFrameAck(begin_frame_args, true);
-      frame.origin_begin_main_frame_args = begin_frame_args;
-      DoComposite(&frame);
-    }
-
-    // DoComposite could abort, but because this is a synchronous composite
-    // another draw will never be scheduled, so break remaining promises.
-    host_impl_->active_tree()->BreakSwapPromises(SwapPromise::SWAP_FAILS);
-
-    DidFinishImplFrame(begin_frame_args);
-  }
-  if (callback) {
-    std::move(callback).Run();
-  }
+  DebugScopedSetImplThread impl(task_runner_provider_);
+  scheduler_on_impl_thread_->SetMainThreadWantsBeginMainFrameNotExpected(
+      new_state);
 }
 
 bool SingleThreadProxy::ShouldComposite() const {
@@ -813,11 +665,9 @@ DrawResult SingleThreadProxy::DoComposite(FrameData* frame) {
     if (draw_frame) {
       if (std::optional<SubmitInfo> submit_info =
               host_impl_->DrawLayers(frame)) {
-        if (scheduler_on_impl_thread_) {
-          // Drawing implies we submitted a frame to the LayerTreeFrameSink.
-          scheduler_on_impl_thread_->DidSubmitCompositorFrame(
-              submit_info.value());
-        }
+        // Drawing implies we submitted a frame to the LayerTreeFrameSink.
+        scheduler_on_impl_thread_->DidSubmitCompositorFrame(
+            submit_info.value());
         single_thread_client_->DidSubmitCompositorFrame();
       }
     }
@@ -826,16 +676,16 @@ DrawResult SingleThreadProxy::DoComposite(FrameData* frame) {
     bool start_ready_animations = draw_frame;
     host_impl_->UpdateAnimationState(start_ready_animations);
   }
-  DidCommitAndDrawFrame(host_impl_->active_tree()->source_frame_number());
+  DidCommitAndDrawFrame();
 
   return draw_result;
 }
 
-void SingleThreadProxy::DidCommitAndDrawFrame(int source_frame_number) {
+void SingleThreadProxy::DidCommitAndDrawFrame() {
   if (next_frame_is_newly_committed_frame_) {
     DebugScopedSetMainThread main(task_runner_provider_);
     next_frame_is_newly_committed_frame_ = false;
-    layer_tree_host_->DidCommitAndDrawFrame(source_frame_number);
+    layer_tree_host_->DidCommitAndDrawFrame();
   }
 }
 
@@ -845,27 +695,16 @@ void SingleThreadProxy::SetSourceURL(const GURL& url) {
 
 void SingleThreadProxy::ClearHistory() {
   DCHECK(task_runner_provider_->IsImplThread());
-  if (scheduler_on_impl_thread_)
-    scheduler_on_impl_thread_->ClearHistory();
+  scheduler_on_impl_thread_->ClearHistory();
 }
 
 void SingleThreadProxy::SetHasActiveThreadedScroll(bool is_scrolling) {
-  // Some tests use `SingleThreadProxy` however they are setup with
-  // `LayerTreeSettings.single_thread_proxy_scheduler` true. Meaning we are in
-  // a mixed state. This is done to support `CompositeImmediatelyForTest`.
-  //
-  // We do not want to run the checks while in this state. We only create
-  // `scheduler_on_impl_thread_` when properly created with
-  // `single_thread_proxy_scheduler`.
-  if (scheduler_on_impl_thread_) {
-    NOTREACHED();
-  }
+  NOTREACHED();
 }
+
 void SingleThreadProxy::SetWaitingForScrollEvent(
     bool waiting_for_scroll_event) {
-  if (scheduler_on_impl_thread_) {
-    NOTREACHED();
-  }
+  NOTREACHED();
 }
 
 bool SingleThreadProxy::IsRenderingPaused() const {
@@ -878,7 +717,6 @@ void SingleThreadProxy::NotifyNewLocalSurfaceIdExpectedWhilePaused() {
 }
 
 size_t SingleThreadProxy::CommitDurationSampleCountForTesting() const {
-  DCHECK(scheduler_on_impl_thread_);
   return scheduler_on_impl_thread_
       ->CommitDurationSampleCountForTesting();  // IN-TEST
 }
@@ -958,9 +796,7 @@ void SingleThreadProxy::BeginMainFrame(
 
   base::TimeTicks frame_start_time = base::TimeTicks::Now();
 
-  if (scheduler_on_impl_thread_) {
-    scheduler_on_impl_thread_->NotifyBeginMainFrameStarted(frame_start_time);
-  }
+  scheduler_on_impl_thread_->NotifyBeginMainFrameStarted(frame_start_time);
 
   commit_requested_ = false;
   needs_impl_frame_ = false;
@@ -1053,10 +889,8 @@ void SingleThreadProxy::DoPainting() {
   // TODO(enne): SingleThreadProxy does not support cancelling commits yet,
   // search for CommitEarlyOutReason::FINISHED_NO_UPDATES inside
   // thread_proxy.cc
-  if (scheduler_on_impl_thread_) {
-    scheduler_on_impl_thread_->NotifyReadyToCommit(
-        std::move(begin_main_frame_metrics));
-  }
+  scheduler_on_impl_thread_->NotifyReadyToCommit(
+      std::move(begin_main_frame_metrics));
 }
 
 void SingleThreadProxy::BeginMainFrameAbortedOnImplThread(
@@ -1109,19 +943,8 @@ void SingleThreadProxy::ScheduledActionActivateSyncTree() {
 }
 
 void SingleThreadProxy::ScheduledActionBeginLayerTreeFrameSinkCreation() {
-  DCHECK(scheduler_on_impl_thread_);
   DebugScopedSetImplThread impl(task_runner_provider_);
-  // If possible, create the output surface in a post task.  Synchronously
-  // creating the output surface makes tests more awkward since this differs
-  // from the ThreadProxy behavior.  However, sometimes there is no
-  // task runner.
-  if (task_runner_provider_->MainThreadTaskRunner()) {
-    ScheduleRequestNewLayerTreeFrameSink();
-  } else {
-    DebugScopedSetMainThread main(task_runner_provider_);
-    auto sync = layer_tree_host_->ForceSyncCompositeForTest();  // IN-TEST
-    RequestNewLayerTreeFrameSink();
-  }
+  ScheduleRequestNewLayerTreeFrameSink();
 }
 
 void SingleThreadProxy::ScheduledActionPrepareTiles() {
@@ -1131,7 +954,6 @@ void SingleThreadProxy::ScheduledActionPrepareTiles() {
 }
 
 void SingleThreadProxy::ScheduledActionPerformImplSideInvalidation() {
-  DCHECK(scheduler_on_impl_thread_);
   DebugScopedSetImplThread impl(task_runner_provider_);
 
   host_impl_->InvalidateContentOnImplSide();
@@ -1167,9 +989,7 @@ void SingleThreadProxy::DidReceiveCompositorFrameAck() {
 }
 
 void SingleThreadProxy::SetShouldThrottleFrameRate(bool flag) {
-  if (scheduler_on_impl_thread_) {
-    scheduler_on_impl_thread_->SetShouldThrottleFrameRate(flag);
-  }
+  scheduler_on_impl_thread_->SetShouldThrottleFrameRate(flag);
 }
 
 }  // namespace cc

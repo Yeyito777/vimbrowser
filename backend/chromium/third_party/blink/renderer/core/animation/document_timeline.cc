@@ -33,7 +33,6 @@
 #include <algorithm>
 
 #include "cc/animation/animation_id_provider.h"
-#include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_document_timeline_options.h"
 #include "third_party/blink/renderer/core/animation/animation.h"
 #include "third_party/blink/renderer/core/animation/animation_clock.h"
@@ -87,8 +86,7 @@ DocumentTimeline::DocumentTimeline(Document* document,
       playback_rate_(1),
       timing_(timing),
       zero_time_initialized_(false) {
-  if (Platform::Current()->IsThreadedAnimationEnabled())
-    EnsureCompositorTimeline();
+  EnsureCompositorTimeline();
 
   DCHECK(document);
 }

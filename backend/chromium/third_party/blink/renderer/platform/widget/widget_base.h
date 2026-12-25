@@ -100,10 +100,8 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
   void InitializeCompositing(
       PageScheduler& page_scheduler,
       const display::ScreenInfos& screen_infos,
-      const cc::LayerTreeSettings* settings,
       base::WeakPtr<mojom::blink::FrameWidgetInputHandler>
-          frame_widget_input_handler,
-      WidgetBase* previous_widget);
+          frame_widget_input_handler);
 
   // Similar to `InitializeCompositing()` but for non-compositing widgets.
   // Exactly one of either `InitializeCompositing()` or this method must
@@ -185,8 +183,6 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
   void EndUpdateLayers() override;
   void UpdateVisualState() override;
   void WillBeginMainFrame() override;
-  std::unique_ptr<cc::RenderFrameMetadataObserver> CreateRenderFrameObserver()
-      override;
 
   // scheduler::WidgetScheduler::Delegate overrides:
   void RequestBeginMainFrameNotExpected(bool) override;
@@ -372,7 +368,6 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
   float GetOriginalDeviceScaleFactor() const;
 
  private:
-  static void AssertAreCompatible(const WidgetBase& a, const WidgetBase& b);
 
   bool CanComposeInline();
   void UpdateTextInputStateInternal(bool show_virtual_keyboard,
@@ -426,7 +421,7 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
   //   true
   // - Disconnects and releases the LayerTreeView's resources synchronously,
   //   if `delay_release` is false
-  void DisconnectLayerTreeView(WidgetBase* new_widget, bool delay_release);
+  void DisconnectLayerTreeView(bool delay_release);
 
   // Indicates that we are never visible, so never produce graphical output.
   const bool never_composited_;
@@ -546,10 +541,6 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
   // Delayed callback to ensure we have only one delayed ScheduleAnimation()
   // call going at a time.
   TaskRunnerTimer<WidgetBase> request_animation_after_delay_timer_;
-
-  // The task runner on the main thread used for compositor tasks.
-  scoped_refptr<base::SingleThreadTaskRunner>
-      main_thread_compositor_task_runner_;
 
   // The maximum bounds for buffers allocated for rasterization and compositing.
   // Set when the compositor is initialized.

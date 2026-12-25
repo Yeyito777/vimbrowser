@@ -625,9 +625,7 @@ void Compositor::DidFailToInitializeLayerTreeFrameSink() {
                      context_creation_weak_ptr_factory_.GetWeakPtr()));
 }
 
-void Compositor::DidCommit(int source_frame_number,
-                           base::TimeTicks,
-                           base::TimeTicks) {
+void Compositor::DidCommit(base::TimeTicks, base::TimeTicks) {
   observer_list_.Notify(&CompositorObserver::OnCompositingDidCommit, this);
 }
 

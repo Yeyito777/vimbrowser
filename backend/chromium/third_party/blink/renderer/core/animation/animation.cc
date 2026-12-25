@@ -37,7 +37,6 @@
 #include "base/debug/stack_trace.h"
 #include "base/types/optional_util.h"
 #include "cc/animation/animation_timeline.h"
-#include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_timeline_range_offset.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_union_cssnumericvalue_double.h"
@@ -3105,8 +3104,7 @@ void Animation::cancel() {
 void Animation::CreateCompositorAnimation(
     std::optional<int> replaced_cc_animation_id) {
   VERIFY_PAINT_CLEAN_LOG_ONCE()
-  if (Platform::Current()->IsThreadedAnimationEnabled() &&
-      !compositor_animation_) {
+  if (!compositor_animation_) {
     compositor_animation_ =
         CompositorAnimationHolder::Create(this, replaced_cc_animation_id);
     AttachCompositorTimeline();

@@ -25,7 +25,6 @@
 #include "third_party/blink/renderer/platform/wtf/functional.h"
 
 namespace base {
-class WaitableEvent;
 }
 
 namespace media {
@@ -168,7 +167,7 @@ class PLATFORM_EXPORT VideoFrameCompositor : public media::VideoRendererSink,
 
   // Signals the VideoFrameSubmitter to stop submitting frames. Sets whether the
   // video surface is visible within the view port.
-  void SetIsSurfaceVisible(bool is_visible, base::WaitableEvent* done_event);
+  void SetIsSurfaceVisible(bool is_visible);
 
   // Indicates whether the endpoint for the VideoFrame exists.
   bool IsClientSinkAvailable();

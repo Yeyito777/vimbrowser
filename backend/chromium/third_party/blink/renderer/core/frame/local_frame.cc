@@ -77,7 +77,6 @@
 #include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
 #include "third_party/blink/public/platform/interface_registry.h"
 #include "third_party/blink/public/platform/modules/service_worker/web_service_worker_network_provider.h"
-#include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/url_conversion.h"
 #include "third_party/blink/public/platform/web_background_resource_fetch_assets.h"
 #include "third_party/blink/public/platform/web_content_settings_client.h"
@@ -762,10 +761,7 @@ BackgroundColorPaintImageGenerator*
 LocalFrame::GetBackgroundColorPaintImageGenerator() {
   LocalFrame& local_root = LocalFrameRoot();
   // One background color paint worklet per root frame.
-  // There is no compositor thread in certain testing environment, and we
-  // should not composite background color animation in those cases.
-  if (Thread::CompositorThread() &&
-      !local_root.background_color_paint_image_generator_) {
+  if (!local_root.background_color_paint_image_generator_) {
     local_root.background_color_paint_image_generator_ =
         BackgroundColorPaintImageGenerator::Create(local_root);
   }

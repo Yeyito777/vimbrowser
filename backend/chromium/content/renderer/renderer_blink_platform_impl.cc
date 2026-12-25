@@ -395,11 +395,6 @@ bool RendererBlinkPlatformImpl::IsScrollAnimatorEnabled() {
   return thread ? thread->IsScrollAnimatorEnabled() : false;
 }
 
-bool RendererBlinkPlatformImpl::IsThreadedAnimationEnabled() {
-  RenderThreadImpl* thread = RenderThreadImpl::current();
-  return thread ? thread->IsThreadedAnimationEnabled() : true;
-}
-
 base::TimeDelta RendererBlinkPlatformImpl::GetHungRendererDelay() {
   return input::kHungRendererDelay;
 }

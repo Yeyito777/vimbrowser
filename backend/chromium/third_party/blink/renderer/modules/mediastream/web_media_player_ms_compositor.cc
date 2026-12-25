@@ -15,7 +15,6 @@
 #include "base/feature_list.h"
 #include "base/hash/hash.h"
 #include "base/not_fatal_until.h"
-#include "base/synchronization/waitable_event.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/common/task_annotator.h"
 #include "base/task/sequenced_task_runner.h"
@@ -269,13 +268,9 @@ void WebMediaPlayerMSCompositor::InitializeSubmitter() {
   submitter_->Initialize(this, /*is_media_stream=*/true);
 }
 
-void WebMediaPlayerMSCompositor::SetIsSurfaceVisible(
-    bool state,
-    base::WaitableEvent* done_event) {
+void WebMediaPlayerMSCompositor::SetIsSurfaceVisible(bool state) {
   DCHECK(video_frame_compositor_task_runner_->BelongsToCurrentThread());
   submitter_->SetIsSurfaceVisible(state);
-  if (done_event)
-    done_event->Signal();
 }
 
 // TODO(https://crbug/879424): Rename, since it really doesn't enable

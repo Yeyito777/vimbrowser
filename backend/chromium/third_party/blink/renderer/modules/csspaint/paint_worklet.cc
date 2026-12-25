@@ -43,8 +43,7 @@ PaintWorklet::PaintWorklet(LocalDOMWindow& window)
       Supplement<LocalDOMWindow>(window),
       pending_generator_registry_(
           MakeGarbageCollected<PaintWorkletPendingGeneratorRegistry>()),
-      worklet_id_(PaintWorkletIdGenerator::NextId()),
-      is_paint_off_thread_(Thread::CompositorThread()) {}
+      worklet_id_(PaintWorkletIdGenerator::NextId()) {}
 
 PaintWorklet::~PaintWorklet() = default;
 
@@ -166,14 +165,11 @@ void PaintWorklet::RegisterCSSPaintDefinition(const String& name,
     //
     // We are looking for kNumGlobalScopesPerThread number of definitions
     // regiserered from RegisterCSSPaintDefinition and one extra definition from
-    // RegisterMainThreadDocumentPaintDefinition if painting is off the main
-    // thread.
-    unsigned required_registered_count = is_paint_off_thread_
-                                             ? kNumGlobalScopesPerThread + 1
-                                             : kNumGlobalScopesPerThread;
+    // RegisterMainThreadDocumentPaintDefinition.
     if (existing_document_definition->GetRegisteredDefinitionCount() ==
-        required_registered_count)
+        kNumGlobalScopesPerThread + 1) {
       pending_generator_registry_->NotifyGeneratorReady(name);
+    }
   } else {
     auto document_definition = std::make_unique<DocumentPaintDefinition>(
         definition->NativeInvalidationProperties(),
@@ -214,11 +210,9 @@ void PaintWorklet::RegisterMainThreadDocumentPaintDefinition(
 }
 
 bool PaintWorklet::NeedsToCreateGlobalScope() {
-  wtf_size_t num_scopes_needed = kNumGlobalScopesPerThread;
-  // If we are running off main thread, we will need twice as many global scopes
-  if (is_paint_off_thread_)
-    num_scopes_needed *= 2;
-  return GetNumberOfGlobalScopes() < num_scopes_needed;
+  // One set of global scopes for the main thread and one for the worklet
+  // thread.
+  return GetNumberOfGlobalScopes() < 2 * kNumGlobalScopesPerThread;
 }
 
 WorkletGlobalScopeProxy* PaintWorklet::CreateGlobalScope() {
@@ -228,8 +222,7 @@ WorkletGlobalScopeProxy* PaintWorklet::CreateGlobalScope() {
   // scopes from the beginning of the vector.  If this code is changed to put
   // the main thread global scopes at the end, then SelectNewGlobalScope must
   // also be changed.
-  if (!is_paint_off_thread_ ||
-      GetNumberOfGlobalScopes() < kNumGlobalScopesPerThread) {
+  if (GetNumberOfGlobalScopes() < kNumGlobalScopesPerThread) {
     return MakeGarbageCollected<PaintWorkletGlobalScopeProxy>(
         To<LocalDOMWindow>(GetExecutionContext())->GetFrame(),
         ModuleResponsesMap(), GetNumberOfGlobalScopes() + 1);

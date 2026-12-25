@@ -73,14 +73,8 @@ class LayerTreeHostImplClient {
       Scheduler::PaintWorkletState state) = 0;
 
   virtual void DidObserveFirstScrollDelay(
-      int source_frame_number,
       base::TimeDelta first_scroll_delay,
       base::TimeTicks first_scroll_timestamp) = 0;
-
-  // Returns true if the client is currently compositing synchronously. This is
-  // only true in tests, but some behavior needs to be synchronized in non-test
-  // code as a result.
-  virtual bool IsInSynchronousComposite() const = 0;
 
   virtual void ClearHistory() = 0;
 

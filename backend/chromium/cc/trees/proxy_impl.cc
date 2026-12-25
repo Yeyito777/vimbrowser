@@ -62,14 +62,12 @@ constexpr auto kSmoothnessTakesPriorityExpirationDelay =
 class ScopedCommitCompletionEvent {
  public:
   ScopedCommitCompletionEvent(
-      int source_frame_number,
       CompletionEvent* event,
       base::TimeTicks start_time,
       base::SingleThreadTaskRunner* main_thread_task_runner,
       bool notify_main,
       base::WeakPtr<ProxyMain> proxy_main_weak_ptr)
-      : source_frame_number_(source_frame_number),
-        event_(event),
+      : event_(event),
         commit_timestamps_({start_time, base::TimeTicks()}),
         main_thread_task_runner_(main_thread_task_runner),
         notify_main_(notify_main),
@@ -79,9 +77,8 @@ class ScopedCommitCompletionEvent {
     event_.ExtractAsDangling()->Signal();
     if (notify_main_) {
       main_thread_task_runner_->PostTask(
-          FROM_HERE,
-          base::BindOnce(&ProxyMain::DidCompleteCommit, proxy_main_weak_ptr_,
-                         source_frame_number_, commit_timestamps_));
+          FROM_HERE, base::BindOnce(&ProxyMain::DidCompleteCommit,
+                                    proxy_main_weak_ptr_, commit_timestamps_));
     }
   }
   ScopedCommitCompletionEvent& operator=(const ScopedCommitCompletionEvent&) =
@@ -92,7 +89,6 @@ class ScopedCommitCompletionEvent {
   }
 
  private:
-  const int source_frame_number_;
   raw_ptr<CompletionEvent> event_;
   CommitTimestamps commit_timestamps_;
   raw_ptr<base::SingleThreadTaskRunner> main_thread_task_runner_;
@@ -285,10 +281,6 @@ void ProxyImpl::FinishGLOnImpl(CompletionEvent* completion) {
   completion->Signal();
 }
 
-bool ProxyImpl::IsInSynchronousComposite() const {
-  return false;
-}
-
 void ProxyImpl::SetHasActiveThreadedScroll(bool is_scrolling) {
   scheduler_->SetIsScrolling(is_scrolling);
 }
@@ -347,8 +339,7 @@ void ProxyImpl::NotifyReadyToCommitOnImpl(
   int source_frame_number = commit_state->source_frame_number;
   data_for_commit_ = std::make_unique<DataForCommit>(
       std::make_unique<ScopedCommitCompletionEvent>(
-          source_frame_number, completion_event, start_time,
-          MainThreadTaskRunner(),
+          completion_event, start_time, MainThreadTaskRunner(),
           /*notify_main*/ !commit_timestamps, proxy_main_weak_ptr_),
       std::move(commit_state), unsafe_state, commit_timestamps);
 
@@ -580,14 +571,13 @@ void ProxyImpl::NotifyPaintWorkletStateChange(
 }
 
 void ProxyImpl::DidObserveFirstScrollDelay(
-    int source_frame_number,
     base::TimeDelta first_scroll_delay,
     base::TimeTicks first_scroll_timestamp) {
   DCHECK(IsImplThread());
   MainThreadTaskRunner()->PostTask(
       FROM_HERE, base::BindOnce(&ProxyMain::DidObserveFirstScrollDelay,
-                                proxy_main_weak_ptr_, source_frame_number,
-                                first_scroll_delay, first_scroll_timestamp));
+                                proxy_main_weak_ptr_, first_scroll_delay,
+                                first_scroll_timestamp));
 }
 
 bool ProxyImpl::WillBeginImplFrame(const viz::BeginFrameArgs& args) {
@@ -823,9 +813,8 @@ DrawResult ProxyImpl::DrawInternal(bool forced_draw) {
   if (next_frame_is_newly_committed_frame_) {
     next_frame_is_newly_committed_frame_ = false;
     MainThreadTaskRunner()->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ProxyMain::DidCommitAndDrawFrame, proxy_main_weak_ptr_,
-                       host_impl_->active_tree()->source_frame_number()));
+        FROM_HERE, base::BindOnce(&ProxyMain::DidCommitAndDrawFrame,
+                                  proxy_main_weak_ptr_));
   }
 
   // The tile visibility/priority of the pending tree needs to be updated so

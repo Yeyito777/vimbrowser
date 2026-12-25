@@ -39,7 +39,6 @@
 
 namespace cc {
 class LayerTreeHost;
-class LayerTreeSettings;
 }
 
 namespace display {
@@ -66,11 +65,9 @@ class WebWidget {
  public:
   // Initialize compositing. This will create a LayerTreeHost but will not
   // allocate a frame sink or begin producing frames until SetCompositorVisible
-  // is called. |settings| is typically null. When |settings| is null
-  // the default settings will be used, tests may provide a |settings| object to
-  // override the defaults.
-  virtual void InitializeCompositing(const display::ScreenInfos& screen_info,
-                                     const cc::LayerTreeSettings* settings) = 0;
+  // is called.
+  virtual void InitializeCompositing(
+      const display::ScreenInfos& screen_info) = 0;
 
   // Set the compositor as visible. If |visible| is true, then the compositor
   // will request a new layer frame sink and begin producing frames from the

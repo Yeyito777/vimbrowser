@@ -146,37 +146,6 @@ bool ImageController::HasReadyToRunTask() const {
   return !worker_state_->image_decode_queue.empty();
 }
 
-void ImageController::FlushDecodeTasksForTesting() {
-  std::vector<base::OnceClosure> callbacks;
-  {
-    base::AutoLock hold(worker_state_->lock);
-    // If a worker task is running, post a task and wait for its completion to
-    // "flush" the queue.
-    while (worker_state_->task_state != WorkerTaskState::kNoTask) {
-      base::AutoUnlock release(worker_state_->lock);
-      CompletionEvent completion_event;
-      worker_task_runner_->PostTask(
-          FROM_HERE, base::BindOnce(&CompletionEvent::Signal,
-                                    base::Unretained(&completion_event)));
-      completion_event.Wait();
-    }
-    while (HasReadyToRunTask()) {
-      ImageController::ProcessNextImageDecodeWithLock(worker_state_.get());
-    }
-    for (auto& request_to_complete :
-         worker_state_->requests_needing_completion) {
-      ImageDecodeRequest& request = request_to_complete.second;
-      ImageDecodeResult result = CompleteTaskForRequest(request);
-      callbacks.emplace_back(
-          base::BindOnce(std::move(request.callback), request.id, result));
-    }
-    worker_state_->requests_needing_completion.clear();
-  }
-  for (auto& callback : callbacks) {
-    std::move(callback).Run();
-  }
-}
-
 void ImageController::SetImageDecodeCache(ImageDecodeCache* cache) {
   DCHECK(!cache_ || !cache);
 

@@ -75,7 +75,6 @@ class CC_EXPORT ImageController {
     return image_cache_max_limit_bytes_;
   }
 
-  void FlushDecodeTasksForTesting();
 
   ImageDecodeCache* cache() const { return cache_; }
 

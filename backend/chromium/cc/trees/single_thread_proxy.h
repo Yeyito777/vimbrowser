@@ -81,11 +81,7 @@ class CC_EXPORT SingleThreadProxy : public Proxy,
   void SetSourceURL(const GURL& url) override;
   void SetRenderFrameObserver(
       std::unique_ptr<RenderFrameMetadataObserver> observer) override;
-  void CompositeImmediatelyForTest(base::TimeTicks frame_begin_time,
-                                   bool raster,
-                                   base::OnceClosure callback) override;
   double GetAverageThroughput() const override;
-
 
   // SchedulerClient implementation
   bool WillBeginImplFrame(const viz::BeginFrameArgs& args) override;
@@ -143,7 +139,6 @@ class CC_EXPORT SingleThreadProxy : public Proxy,
       const viz::FrameTimingDetails& details) override;
   void NotifyPaintWorkletStateChange(
       Scheduler::PaintWorkletState state) override;
-  bool IsInSynchronousComposite() const override;
   void ClearHistory() override;
   void SetHasActiveThreadedScroll(bool is_scrolling) override;
   void SetWaitingForScrollEvent(bool waiting_for_scroll_event) override;
@@ -155,11 +150,8 @@ class CC_EXPORT SingleThreadProxy : public Proxy,
   void RequestNewLayerTreeFrameSink();
 
   void DidObserveFirstScrollDelay(
-      int source_frame_number,
       base::TimeDelta first_scroll_delay,
       base::TimeTicks first_scroll_timestamp) override;
-
-  viz::BeginFrameArgs BeginImplFrameForTest(base::TimeTicks frame_begin_time);
 
  protected:
   SingleThreadProxy(LayerTreeHost* layer_tree_host,
@@ -174,7 +166,7 @@ class CC_EXPORT SingleThreadProxy : public Proxy,
   void DoCommit(const viz::BeginFrameArgs& commit_args);
   void DoPostCommit();
   DrawResult DoComposite(FrameData* frame);
-  void DidCommitAndDrawFrame(int source_frame_number);
+  void DidCommitAndDrawFrame();
   void CommitComplete();
 
   bool ShouldComposite() const;
@@ -211,7 +203,6 @@ class CC_EXPORT SingleThreadProxy : public Proxy,
   bool animate_requested_;
   bool update_layers_requested_;
   bool commit_requested_;
-  bool inside_synchronous_composite_;
   bool needs_impl_frame_;
 
   // True if a request to the LayerTreeHostClient to create an output surface
@@ -220,10 +211,6 @@ class CC_EXPORT SingleThreadProxy : public Proxy,
   // When output surface is lost, is set to true until a new output surface is
   // initialized.
   bool layer_tree_frame_sink_lost_;
-
-  // A number that kept incrementing in CompositeImmediately, which indicates a
-  // new impl frame.
-  uint64_t begin_frame_sequence_number_ = 1u;
 
   int source_frame_number_for_next_commit_ = kInvalidSourceFrameNumber;
 

@@ -18,22 +18,15 @@
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/platform/graphics/image.h"
 #include "third_party/blink/renderer/platform/graphics/platform_paint_worklet_layer_painter.h"
-#include "third_party/blink/renderer/platform/scheduler/public/thread.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
 
 namespace blink {
 
-CSSPaintValue::CSSPaintValue(CSSCustomIdentValue* name,
-                             bool threaded_compositing_enabled)
+CSSPaintValue::CSSPaintValue(CSSCustomIdentValue* name)
     : CSSImageGeneratorValue(kPaintClass),
       name_(name),
       paint_image_generator_observer_(MakeGarbageCollected<Observer>(this)),
-      off_thread_paint_state_(!threaded_compositing_enabled
-                                  ? OffThreadPaintState::kMainThread
-                                  : OffThreadPaintState::kUnknown) {}
-
-CSSPaintValue::CSSPaintValue(CSSCustomIdentValue* name)
-    : CSSPaintValue(name, Thread::CompositorThread()) {}
+      off_thread_paint_state_(OffThreadPaintState::kUnknown) {}
 
 CSSPaintValue::~CSSPaintValue() = default;
 

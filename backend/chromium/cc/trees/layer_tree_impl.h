@@ -669,9 +669,6 @@ class CC_EXPORT LayerTreeImpl {
     return host_impl_->paint_worklet_tracker();
   }
 
-  bool IsInSynchronousComposite() const {
-    return host_impl_->IsInSynchronousComposite();
-  }
 
   ActivelyScrollingType GetActivelyScrollingType() const {
     return host_impl_->GetActivelyScrollingType();
