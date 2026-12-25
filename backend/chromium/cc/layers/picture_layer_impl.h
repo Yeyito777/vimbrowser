@@ -136,11 +136,6 @@ class CC_EXPORT PictureLayerImpl
   bool can_use_lcd_text() const {
     return lcd_text_disallowed_reason_ == LCDTextDisallowedReason::kNone;
   }
-  LCDTextDisallowedReason lcd_text_disallowed_reason() const {
-    return lcd_text_disallowed_reason_;
-  }
-
-  const Region& InvalidationForTesting() const { return invalidation_; }
 
   // Set the paint result (PaintRecord) for a given PaintWorkletInput.
   void SetPaintWorkletRecord(scoped_refptr<const PaintWorkletInput>,

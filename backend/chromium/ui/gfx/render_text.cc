@@ -591,13 +591,6 @@ void RenderText::SetObscuredRevealIndex(std::optional<size_t> index) {
   }
 }
 
-void RenderText::SetObscuredGlyphSpacing(int spacing) {
-  if (obscured_glyph_spacing_ != spacing) {
-    obscured_glyph_spacing_ = spacing;
-    OnLayoutTextAttributeChanged();
-  }
-}
-
 void RenderText::SetMultiline(bool multiline) {
   if (multiline != multiline_) {
     multiline_ = multiline;
@@ -615,13 +608,6 @@ void RenderText::SetMaxLines(size_t max_lines) {
 
 size_t RenderText::GetNumLines() {
   return GetShapedText()->lines().size();
-}
-
-size_t RenderText::GetTextIndexOfLine(size_t line) {
-  const std::vector<internal::Line>& lines = GetShapedText()->lines();
-  if (line >= lines.size())
-    return text_.size();
-  return DisplayIndexToTextIndex(lines[line].display_text_index);
 }
 
 void RenderText::SetWordWrapBehavior(WordWrapBehavior behavior) {
@@ -650,14 +636,6 @@ void RenderText::SetElideBehavior(ElideBehavior elide_behavior) {
     elide_behavior_ = elide_behavior;
     OnDisplayTextAttributeChanged();
   }
-}
-
-void RenderText::SetDrawStringsFlags(int flags) {
-  if (draw_strings_flags_ == flags)
-    return;
-  draw_strings_flags_ = flags;
-  cached_bounds_and_offset_valid_ = false;
-  OnTextAttributeChanged();
 }
 
 void RenderText::SetDisplayRect(const Rect& r) {
@@ -2088,18 +2066,6 @@ void RenderText::OnTextAttributeChanged() {
   text_elided_ = false;
 
   layout_text_up_to_date_ = false;
-  if (draw_strings_flags_ != 0) {
-    // Compute layout size with the mnemonic character underlined since it might
-    // be larger than with the underline hidden.
-    int char_pos = -1;
-    int char_span = 0;
-    layout_text_ =
-        gfx::LocateAndRemoveAcceleratorChar(layout_text_, &char_pos, &char_span);
-    if (char_pos != -1) {
-      gfx::Range range(char_pos, char_pos + char_span);
-      styles_[TEXT_STYLE_UNDERLINE].ApplyValue(true, range);
-    }
-  }
   OnLayoutTextAttributeChanged();
 }
 

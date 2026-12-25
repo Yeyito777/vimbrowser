@@ -76,10 +76,6 @@ class CC_EXPORT ScrollbarAnimationController {
 
   void UpdateTickmarksVisibility(bool show);
 
-  // These methods are public for testing.
-  bool MouseIsOverScrollbarThumb(ScrollbarOrientation orientation) const;
-  bool MouseIsNearScrollbarThumb(ScrollbarOrientation orientation) const;
-  bool MouseIsNearScrollbar(ScrollbarOrientation orientation) const;
   bool MouseIsNearAnyScrollbar() const;
 
   ScrollbarSet Scrollbars() const;

@@ -168,10 +168,6 @@ class CC_EXPORT Scheduler : public viz::BeginFrameObserverBase {
   // new tree can be activated.
   void SetNeedsImplSideInvalidation(bool needs_first_draw_on_activation);
 
-  bool pending_tree_is_ready_for_activation() const {
-    return state_machine_->pending_tree_is_ready_for_activation();
-  }
-
   // Drawing should result in submitting a CompositorFrame to the
   // LayerTreeFrameSink and then calling this.
   void DidSubmitCompositorFrame(const SubmitInfo& submit_info);
@@ -203,10 +199,6 @@ class CC_EXPORT Scheduler : public viz::BeginFrameObserverBase {
   void DidCreateAndInitializeLayerTreeFrameSink();
 
   bool CommitPending() const { return state_machine_->CommitPending(); }
-  bool RedrawPending() const { return state_machine_->RedrawPending(); }
-  bool PrepareTilesPending() const {
-    return state_machine_->PrepareTilesPending();
-  }
   bool ImplLatencyTakesPriority() const {
     return state_machine_->ImplLatencyTakesPriority();
   }

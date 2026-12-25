@@ -2613,28 +2613,6 @@ uint32_t LayerTreeHostImpl::next_frame_token() const {
   return *next_frame_token_;
 }
 
-void LayerTreeHostImpl::
-    RegisterMainThreadSuccessfulPresentationTimeCallbackForTesting(
-        uint32_t frame_token,
-        PresentationTimeCallbackBuffer::SuccessfulCallbackWithDetails
-            callback) {
-  std::vector<PresentationTimeCallbackBuffer::SuccessfulCallbackWithDetails>
-      as_vector;
-  as_vector.push_back(std::move(callback));
-  presentation_time_callbacks_.RegisterMainThreadSuccessfulCallbacks(
-      frame_token, std::move(as_vector));
-}
-
-void LayerTreeHostImpl::
-    RegisterCompositorThreadSuccessfulPresentationTimeCallbackForTesting(
-        uint32_t frame_token,
-        PresentationTimeCallbackBuffer::SuccessfulCallback callback) {
-  std::vector<PresentationTimeCallbackBuffer::SuccessfulCallback> as_vector;
-  as_vector.push_back(std::move(callback));
-  presentation_time_callbacks_.RegisterCompositorThreadSuccessfulCallbacks(
-      frame_token, std::move(as_vector));
-}
-
 bool LayerTreeHostImpl::WillBeginImplFrame(const viz::BeginFrameArgs& args) {
   if (!settings().single_thread_proxy_scheduler) {
     client_->SetWaitingForScrollEvent(input_delegate_ &&
@@ -4178,10 +4156,6 @@ const viz::BeginFrameArgs& LayerTreeHostImpl::CurrentBeginFrameArgs() const {
   // TODO(mithro): Replace call with current_begin_frame_tracker_.Current()
   // once all calls which happens outside impl frames are fixed.
   return current_begin_frame_tracker_.DangerousMethodCurrentOrLast();
-}
-
-base::TimeDelta LayerTreeHostImpl::CurrentBeginFrameInterval() const {
-  return current_begin_frame_tracker_.Interval();
 }
 
 std::unique_ptr<base::trace_event::ConvertableToTraceFormat>

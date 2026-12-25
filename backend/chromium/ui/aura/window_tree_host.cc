@@ -715,12 +715,6 @@ void WindowTreeHost::OnCompositingChildResizing(ui::Compositor* compositor) {
   // other platforms. See crbug.com/41359082.
 }
 
-void WindowTreeHost::OnSetPreferredRefreshRate(ui::Compositor*,
-                                               float preferred_refresh_rate) {
-  observers_.Notify(&WindowTreeHostObserver::OnSetPreferredRefreshRate, this,
-                    preferred_refresh_rate);
-}
-
 void WindowTreeHost::OnFirstSurfaceActivation(
     ui::Compositor*,
     const viz::SurfaceInfo& surface_info) {

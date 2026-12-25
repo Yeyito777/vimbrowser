@@ -536,11 +536,6 @@ void GpuWatchdogThread::DeliberatelyTerminateToRecoverFromHang() {
   }
 }
 
-bool GpuWatchdogThread::WithinOneMinFromPowerResumed() {
-  size_t count = base::ClampFloor<size_t>(base::Minutes(1) / watchdog_timeout_);
-  return power_resumed_event_ && num_of_timeout_after_power_resume_ <= count;
-}
-
 #if BUILDFLAG(IS_LINUX)
 void GpuWatchdogThread::UpdateActiveTTY() {
   active_tty_ = -1;

@@ -446,22 +446,6 @@ class CC_EXPORT LayerTreeHostImpl : public LayerTreeFrameSinkClient,
 
   uint32_t next_frame_token() const;
 
-  // Buffers `callback` until a relevant successful presentation occurs, at
-  // which point the callback will be posted to run on the main thread. A
-  // successful presentation is considered relevant if the presented frame's
-  // token is greater than or equal to `frame_token`.
-  void RegisterMainThreadSuccessfulPresentationTimeCallbackForTesting(
-      uint32_t frame_token,
-      PresentationTimeCallbackBuffer::SuccessfulCallbackWithDetails callback);
-
-  // Buffers `callback` until a relevant successful presentation occurs, at
-  // which point the callback will be run on the compositor thread. A successful
-  // presentation is considered relevant if the presented frame's token is
-  // greater than or equal to `frame_token`.
-  void RegisterCompositorThreadSuccessfulPresentationTimeCallbackForTesting(
-      uint32_t frame_token,
-      PresentationTimeCallbackBuffer::SuccessfulCallback callback);
-
   virtual bool WillBeginImplFrame(const viz::BeginFrameArgs& args);
   virtual void DidFinishImplFrame(const viz::BeginFrameArgs& args);
   void DidNotProduceFrame(const viz::BeginFrameAck& ack,
@@ -549,9 +533,6 @@ class CC_EXPORT LayerTreeHostImpl : public LayerTreeFrameSinkClient,
   // TODO(mithro): Remove this methods which exposes the internal
   // viz::BeginFrameArgs to external callers.
   virtual const viz::BeginFrameArgs& CurrentBeginFrameArgs() const;
-
-  // Expected time between two begin impl frame calls.
-  base::TimeDelta CurrentBeginFrameInterval() const;
 
   void AsValueWithFrameInto(FrameData* frame,
                             base::trace_event::TracedValue* value) const;
@@ -675,7 +656,6 @@ class CC_EXPORT LayerTreeHostImpl : public LayerTreeFrameSinkClient,
   void RequestImplSideInvalidationForRerasterTiling();
   void RequestImplSideInvalidationForRasterInducingScroll(
       ElementId scroll_element_id);
-  const LayerTreeHostImplClient* client_for_testing() const { return client_; }
 
   void SetViewTransitionContentRect(
       uint32_t sequence_id,

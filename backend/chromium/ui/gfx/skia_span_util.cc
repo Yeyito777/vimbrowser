@@ -33,23 +33,8 @@ base::span<uint8_t> SkPixmapToWritableSpan(const SkPixmap& pixmap) {
       base::span(static_cast<uint8_t*>(pixmap.writable_addr()), size_in_bytes));
 }
 
-base::span<const uint8_t> SkDataToSpan(sk_sp<const SkData> data) {
-  return SkDataToSpan(data.get());
-}
-
-base::span<const uint8_t> SkDataToSpan(const SkData* data) {
-  if (!data) {
-    return {};
-  }
-  return skia::as_byte_span(*data);
-}
-
 sk_sp<SkData> MakeSkDataFromSpanWithCopy(base::span<const uint8_t> data) {
   return SkData::MakeWithCopy(data.data(), data.size());
-}
-
-sk_sp<SkData> MakeSkDataFromSpanWithoutCopy(base::span<const uint8_t> data) {
-  return SkData::MakeWithoutCopy(data.data(), data.size());
 }
 
 }  // namespace gfx

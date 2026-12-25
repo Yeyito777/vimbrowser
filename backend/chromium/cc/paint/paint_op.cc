@@ -397,17 +397,6 @@ bool OpHasDiscardableImagesImpl(const PaintOp& op) {
   }
 }
 
-bool OpHasDrawTextOpsImpl(const PaintOp& op) {
-  switch (op.GetType()) {
-#define M(T)     \
-  case T::kType: \
-    return static_cast<const T&>(op).HasDrawTextOps();
-
-    TYPES(M)
-#undef M
-  }
-}
-
 size_t OpAdditionalOpCountImpl(const PaintOp& op) {
   switch (op.GetType()) {
 #define M(T)     \

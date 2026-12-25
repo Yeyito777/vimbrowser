@@ -892,19 +892,6 @@ void MathUtil::AddToTracedValue(const char* name,
 }
 
 void MathUtil::AddToTracedValue(const char* name,
-                                const gfx::BoxF& box,
-                                base::trace_event::TracedValue* res) {
-  res->BeginArray(name);
-  res->AppendInteger(box.x());
-  res->AppendInteger(box.y());
-  res->AppendInteger(box.z());
-  res->AppendInteger(box.width());
-  res->AppendInteger(box.height());
-  res->AppendInteger(box.depth());
-  res->EndArray();
-}
-
-void MathUtil::AddToTracedValue(const char* name,
                                 const gfx::RRectF& rect,
                                 base::trace_event::TracedValue* res) {
   res->BeginArray(name);

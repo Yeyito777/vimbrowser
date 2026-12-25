@@ -16,7 +16,6 @@
 #include "cc/base/base_export.h"
 #include "third_party/skia/include/core/SkM44.h"
 #include "third_party/skia/include/core/SkScalar.h"
-#include "ui/gfx/geometry/box_f.h"
 #include "ui/gfx/geometry/point3_f.h"
 #include "ui/gfx/geometry/point_f.h"
 
@@ -256,9 +255,6 @@ class CC_BASE_EXPORT MathUtil {
                                base::trace_event::TracedValue* res);
   static void AddToTracedValue(const char* name,
                                const gfx::Transform& transform,
-                               base::trace_event::TracedValue* res);
-  static void AddToTracedValue(const char* name,
-                               const gfx::BoxF& box,
                                base::trace_event::TracedValue* res);
   static void AddToTracedValue(const char* name,
                                const gfx::RRectF& rect,

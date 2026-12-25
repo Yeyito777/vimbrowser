@@ -120,9 +120,4 @@ gfx::Rect ToRoundedRect(const gfx::RectF& rect) {
   return result;
 }
 
-Rect ToFlooredRectDeprecated(const RectF& rect) {
-  return Rect(base::ClampFloor(rect.x()), base::ClampFloor(rect.y()),
-              base::ClampFloor(rect.width()), base::ClampFloor(rect.height()));
-}
-
 }  // namespace gfx

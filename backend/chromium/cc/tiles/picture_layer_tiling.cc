@@ -419,34 +419,6 @@ std::unique_ptr<Tile> PictureLayerTiling::TakeTileAt(int i, int j) {
   return result;
 }
 
-void PictureLayerTiling::SetTilePriorityRectsForTesting(
-    const gfx::Rect& visible_rect,
-    const gfx::Rect& skewport_rect,
-    const gfx::Rect& soon_border_rect,
-    const gfx::Rect& eventually_rect,
-    bool evicts_tiles) {
-  current_occlusion_in_layer_space_ = Occlusion();
-  current_content_to_screen_scale_ = 1.0;
-
-  SetPriorityRect(EnclosingLayerRectFromContentsRect(visible_rect),
-                  VISIBLE_RECT);
-  SetPriorityRect(EnclosingLayerRectFromContentsRect(skewport_rect),
-                  SKEWPORT_RECT);
-  SetPriorityRect(EnclosingLayerRectFromContentsRect(soon_border_rect),
-                  SOON_BORDER_RECT);
-  SetPriorityRect(EnclosingLayerRectFromContentsRect(eventually_rect),
-                  EVENTUALLY_RECT, evicts_tiles);
-
-  // Note that we use the largest skewport extent from the viewport as the
-  // "skewport extent". Also note that this math can't produce negative numbers,
-  // since skewport.Contains(visible_rect) is always true.
-  max_skewport_extent_in_screen_space_ = std::max(
-      {current_visible_rect_.x() - current_skewport_rect_.x(),
-       current_skewport_rect_.right() - current_visible_rect_.right(),
-       current_visible_rect_.y() - current_skewport_rect_.y(),
-       current_skewport_rect_.bottom() - current_visible_rect_.bottom()});
-}
-
 void PictureLayerTiling::Reset() {
   live_tiles_rect_ = gfx::Rect();
   tiles_.clear();
@@ -737,14 +709,6 @@ PrioritizedTile PictureLayerTiling::MakePrioritizedTile(
   return PrioritizedTile(tile, this, tile_priority, is_tile_occluded,
                          process_for_images_only,
                          ShouldDecodeCheckeredImagesForTile(tile));
-}
-
-void PictureLayerTiling::CreateAllTilesForTesting(
-    const gfx::Rect& rect_to_raster) {
-  SetTilePriorityRectsForTesting(  // IN-TEST
-      rect_to_raster, rect_to_raster, rect_to_raster, rect_to_raster,
-      /*evicts_tiles=*/true);
-  SetLiveTilesRect(rect_to_raster);
 }
 
 TilePriority PictureLayerTiling::ComputePriorityForTile(

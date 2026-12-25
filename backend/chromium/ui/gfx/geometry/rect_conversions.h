@@ -53,10 +53,6 @@ bool IsNearestRectWithinDistance(const gfx::RectF& rect, float distance);
 // Returns the Rect after rounding the corners of the RectF to an integer grid.
 COMPONENT_EXPORT(GEOMETRY) gfx::Rect ToRoundedRect(const gfx::RectF& rect);
 
-// Returns a Rect obtained by flooring the values of the given RectF.
-// Please prefer the previous two functions in new code.
-COMPONENT_EXPORT(GEOMETRY) Rect ToFlooredRectDeprecated(const RectF& rect);
-
 }  // namespace gfx
 
 #endif  // UI_GFX_GEOMETRY_RECT_CONVERSIONS_H_

@@ -127,9 +127,6 @@ class CC_EXPORT ImageAnimationController {
   void set_did_navigate() { did_navigate_ = true; }
 
   using NowCallback = base::RepeatingCallback<base::TimeTicks()>;
-  void set_now_callback_for_testing(NowCallback cb) {
-    scheduler_.set_now_callback_for_testing(cb);
-  }
 
   // If all animating images have the same frame duration, then returns the
   // frame duration and number of images.
@@ -262,9 +259,6 @@ class CC_EXPORT ImageAnimationController {
     void Cancel();
     void WillAnimate();
     void WillBeginImplFrame(const viz::BeginFrameArgs& args);
-    void set_now_callback_for_testing(NowCallback cb) {
-      now_callback_for_testing_ = cb;
-    }
 
    private:
     enum InvalidationState {

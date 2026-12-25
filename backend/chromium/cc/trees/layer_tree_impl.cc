@@ -186,11 +186,6 @@ void LayerTreeImpl::ReleaseResources() {
     layer->ReleaseResources();
 }
 
-void LayerTreeImpl::OnPurgeMemory() {
-  for (auto* layer : *this)
-    layer->OnPurgeMemory();
-}
-
 void LayerTreeImpl::RecreateTileResources() {
   for (auto* layer : *this)
     layer->RecreateTileResources();
@@ -371,13 +366,6 @@ const RenderSurfaceImpl* LayerTreeImpl::RootRenderSurface() const {
 
 bool LayerTreeImpl::LayerListIsEmpty() const {
   return layer_list_.empty();
-}
-
-void LayerTreeImpl::SetRootLayerForTesting(std::unique_ptr<LayerImpl> layer) {
-  DetachLayers();
-  if (layer)
-    AddLayer(std::move(layer));
-  host_impl_->OnCanDrawStateChangedForTree();
 }
 
 void LayerTreeImpl::OnCanDrawStateChangedForTree() {
@@ -1114,12 +1102,6 @@ LayerTreeImpl::TakeSuccessfulPresentationCallbacks() {
   return callbacks;
 }
 
-LayerImpl* LayerTreeImpl::InnerViewportScrollLayerForTesting() const {
-  if (auto* scroll_node = InnerViewportScrollNode())
-    return LayerByElementId(scroll_node->element_id);
-  return nullptr;
-}
-
 LayerImpl* LayerTreeImpl::OuterViewportScrollLayerForTesting() const {
   if (auto* scroll_node = OuterViewportScrollNode())
     return LayerByElementId(scroll_node->element_id);
@@ -1486,11 +1468,6 @@ void LayerTreeImpl::SetViewportPropertyIds(const ViewportPropertyIds& ids) {
     if (auto* inner_scroll_layer = LayerByElementId(inner_scroll->element_id))
       inner_scroll_layer->set_is_inner_viewport_scroll_layer();
   }
-}
-
-const TransformNode* LayerTreeImpl::OverscrollElasticityTransformNode() const {
-  return property_trees()->transform_tree().Node(
-      viewport_property_ids_.overscroll_elasticity_transform);
 }
 
 const TransformNode* LayerTreeImpl::PageScaleTransformNode() const {
@@ -1860,10 +1837,6 @@ const viz::BeginFrameArgs& LayerTreeImpl::CurrentBeginFrameArgs() const {
 
 void LayerTreeImpl::SetCreatedBeginFrameArgs(viz::BeginFrameArgs new_args) {
   created_begin_frame_args_ = std::move(new_args);
-}
-
-base::TimeDelta LayerTreeImpl::CurrentBeginFrameInterval() const {
-  return host_impl_->CurrentBeginFrameInterval();
 }
 
 std::unique_ptr<ScrollbarAnimationController>

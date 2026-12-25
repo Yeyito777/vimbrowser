@@ -67,8 +67,6 @@ class BreakList {
     ClearAndSetInitialValue(breaks().front().second);
   }
 
-  // Comparison functions for testing purposes.
-  bool EqualsValueForTesting(T value) const;
   bool EqualsForTesting(const std::vector<Break>& breaks) const;
 
  private:
@@ -166,11 +164,6 @@ Range BreakList<T>::GetRange(
   DCHECK(i != breaks_.end());
   const const_iterator next = i + 1;
   return Range(i->first, next == breaks_.end() ? max_ : next->first);
-}
-
-template<class T>
-bool BreakList<T>::EqualsValueForTesting(T value) const {
-  return breaks_.size() == 1 && breaks_[0] == Break(0, value);
 }
 
 template<class T>

@@ -368,8 +368,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
   // Overridden from CompositorObserver:
   void OnCompositingAckDeprecated(ui::Compositor* compositor) final;
   void OnCompositingChildResizing(ui::Compositor* compositor) final;
-  void OnSetPreferredRefreshRate(ui::Compositor*,
-                                 float preferred_refresh_rate) override;
   void OnFirstSurfaceActivation(ui::Compositor* compositor,
                                 const viz::SurfaceInfo& surface_info) override;
 

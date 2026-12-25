@@ -59,13 +59,6 @@ gfx::SizeF ConvertSizeToPixels(const gfx::SizeF& size_in_dips,
                                float device_scale_factor);
 
 COMPONENT_EXPORT(GEOMETRY)
-gfx::RectF ConvertRectToDips(const gfx::Rect& rect_in_pixels,
-                             float device_scale_factor);
-COMPONENT_EXPORT(GEOMETRY)
-gfx::RectF ConvertRectToDips(const gfx::RectF& rect_in_pixels,
-                             float device_scale_factor);
-
-COMPONENT_EXPORT(GEOMETRY)
 gfx::RectF ConvertRectToPixels(const gfx::Rect& rect_in_dips,
                                float device_scale_factor);
 COMPONENT_EXPORT(GEOMETRY)

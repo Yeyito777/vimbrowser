@@ -190,15 +190,6 @@ void Matrix44::PostScale(double sx, double sy) {
   }
 }
 
-void Matrix44::PostScale3d(double sx, double sy, double sz) {
-  if (AllTrue(Double4{sx, sy, sz, 1} == Double4{1, 1, 1, 1}))
-    return;
-
-  Double4 s{sx, sy, sz, 1};
-  for (int i = 0; i < 4; i++)
-    SetCol(i, Col(i) * s);
-}
-
 void Matrix44::RotateUnitSinCos(double x,
                                 double y,
                                 double z,

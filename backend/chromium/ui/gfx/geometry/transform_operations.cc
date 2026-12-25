@@ -10,7 +10,6 @@
 #include <utility>
 
 #include "base/numerics/angle_conversions.h"
-#include "ui/gfx/geometry/box_f.h"
 #include "ui/gfx/geometry/transform_util.h"
 #include "ui/gfx/geometry/vector3d_f.h"
 
@@ -53,45 +52,6 @@ TransformOperations TransformOperations::Blend(const TransformOperations& from,
     to_return = progress < 0.5 ? from : *this;
   }
   return to_return;
-}
-
-bool TransformOperations::BlendedBoundsForBox(const BoxF& box,
-                                              const TransformOperations& from,
-                                              SkScalar min_progress,
-                                              SkScalar max_progress,
-                                              BoxF* bounds) const {
-  *bounds = box;
-
-  bool from_identity = from.IsIdentity();
-  bool to_identity = IsIdentity();
-  if (from_identity && to_identity)
-    return true;
-
-  if (!MatchesTypes(from))
-    return false;
-
-  size_t num_operations = std::max(from_identity ? 0 : from.operations_.size(),
-                                   to_identity ? 0 : operations_.size());
-
-  // Because we are squashing all of the matrices together when applying
-  // them to the animation, we must apply them in reverse order when
-  // not squashing them.
-  for (size_t i = 0; i < num_operations; ++i) {
-    size_t operation_index = num_operations - 1 - i;
-    BoxF bounds_for_operation;
-    const TransformOperation* from_op =
-        from_identity ? nullptr : &from.operations_[operation_index];
-    const TransformOperation* to_op =
-        to_identity ? nullptr : &operations_[operation_index];
-    if (!TransformOperation::BlendedBoundsForBox(*bounds, from_op, to_op,
-                                                 min_progress, max_progress,
-                                                 &bounds_for_operation)) {
-      return false;
-    }
-    *bounds = bounds_for_operation;
-  }
-
-  return true;
 }
 
 bool TransformOperations::PreservesAxisAlignment() const {
@@ -157,21 +117,6 @@ bool TransformOperations::ScaleComponent(SkScalar* scale) const {
     }
   }
   *scale = operations_scale;
-  return true;
-}
-
-bool TransformOperations::MatchesTypes(const TransformOperations& other) const {
-  if (operations_.size() == 0 || other.operations_.size() == 0)
-    return true;
-
-  if (operations_.size() != other.operations_.size())
-    return false;
-
-  for (size_t i = 0; i < operations_.size(); ++i) {
-    if (operations_[i].type != other.operations_[i].type)
-      return false;
-  }
-
   return true;
 }
 

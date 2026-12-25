@@ -134,7 +134,6 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) Matrix44 {
   void PreScale3d(double sx, double sy, double sz);
   // this = scale * this.
   void PostScale(double sx, double sy);
-  void PostScale3d(double sx, double sy, double sz);
 
   // Rotates this matrix about the specified unit-length axis vector,
   // by an angle specified by its sin() and cos(). This does not attempt to

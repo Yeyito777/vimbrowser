@@ -1176,12 +1176,6 @@ void LayerTreeHost::SetViewportPropertyIds(const ViewportPropertyIds& ids) {
   pending_commit_state()->viewport_property_ids = ids;
 }
 
-Layer* LayerTreeHost::InnerViewportScrollLayerForTesting() {
-  auto* scroll_node = property_trees()->scroll_tree_mutable().Node(
-      pending_commit_state()->viewport_property_ids.inner_scroll);
-  return scroll_node ? LayerByElementId(scroll_node->element_id) : nullptr;
-}
-
 Layer* LayerTreeHost::OuterViewportScrollLayerForTesting() {
   return LayerByElementId(OuterViewportScrollElementId());
 }

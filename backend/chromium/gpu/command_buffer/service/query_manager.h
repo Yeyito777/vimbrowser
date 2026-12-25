@@ -111,14 +111,6 @@ class GPU_GLES2_EXPORT QueryManager {
       manager_->AddPendingQuery(this, submit_count);
     }
 
-    void BeginQueryHelper(GLenum target, GLuint id) {
-      manager_->BeginQueryHelper(target, id);
-    }
-
-    void EndQueryHelper(GLenum target) {
-      manager_->EndQueryHelper(target);
-    }
-
     base::subtle::Atomic32 submit_count() const { return submit_count_; }
 
    private:
@@ -213,11 +205,6 @@ class GPU_GLES2_EXPORT QueryManager {
   void StartTracking(Query* query);
   void StopTracking(Query* query);
 
-  // Wrappers for BeginQueryARB and EndQueryARB to hide differences between
-  // ARB_occlusion_query2 and EXT_occlusion_query_boolean.
-  void BeginQueryHelper(GLenum target, GLuint id);
-  void EndQueryHelper(GLenum target);
-
   // Adds to queue of queries waiting for completion.
   // Returns false if any query is pointing to invalid shared memory.
   void AddPendingQuery(Query* query, base::subtle::Atomic32 submit_count);
@@ -225,10 +212,6 @@ class GPU_GLES2_EXPORT QueryManager {
   // Removes a query from the queue of pending queries.
   // Returns false if any query is pointing to invalid shared memory.
   void RemovePendingQuery(Query* query);
-
-  // Returns a target used for the underlying GL extension
-  // used to emulate a query.
-  virtual GLenum AdjustTargetForEmulation(GLenum target);
 
   // Counts the number of Queries allocated with 'this' as their manager.
   // Allows checking no Query will outlive this.

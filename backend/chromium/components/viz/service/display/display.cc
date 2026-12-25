@@ -208,8 +208,6 @@ Display::Display(
 }
 
 Display::~Display() {
-  if (no_pending_swaps_callback_)
-    std::move(no_pending_swaps_callback_).Run();
 
   // Send gfx::PresentationFeedback::Failure() to any surfaces expecting
   // feedback.
@@ -321,30 +319,6 @@ void Display::InvalidateCurrentSurfaceId() {
   // Force a gc as the display may not be visible (gc occurs after drawing,
   // which won't happen when display is hidden).
   surface_manager_->GarbageCollectSurfaces();
-}
-
-void Display::DisableSwapUntilResize(
-    base::OnceClosure no_pending_swaps_callback) {
-  TRACE_EVENT0("viz", "Display::DisableSwapUntilResize");
-  DCHECK(no_pending_swaps_callback_.is_null());
-
-  if (!disable_swap_until_resize_) {
-    DCHECK(scheduler_);
-
-    if (!swapped_since_resize_)
-      scheduler_->ForceImmediateSwapIfPossible();
-
-    if (no_pending_swaps_callback && pending_swaps_ > 0 &&
-        output_surface_->AsSkiaOutputSurface()) {
-      no_pending_swaps_callback_ = std::move(no_pending_swaps_callback);
-    }
-
-    disable_swap_until_resize_ = true;
-  }
-
-  // There are no pending swaps for current size so immediately run callback.
-  if (no_pending_swaps_callback)
-    std::move(no_pending_swaps_callback).Run();
 }
 
 void Display::SetDisplayColorSpaces(
@@ -697,12 +671,11 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
     swap_frame_data.is_handling_interaction = has_interactive_frame;
     swap_frame_data.is_handling_animation = has_animated_frame;
 
-    // We must notify scheduler and increase |pending_swaps_| before calling
-    // SwapBuffers() as it can call DidReceiveSwapBuffersAck synchronously.
+    // We must notify the scheduler before calling SwapBuffers() as it can call
+    // DidReceiveSwapBuffersAck synchronously.
     if (scheduler_) {
       scheduler_->DidSwapBuffers();
     }
-    pending_swaps_++;
 
     renderer_->SwapBuffers(std::move(swap_frame_data));
   } else {
@@ -786,14 +759,10 @@ void Display::DidReceiveSwapBuffersAck(
     renderer_->SwapBuffersComplete(params);
   }
 
-  DCHECK_GT(pending_swaps_, 0);
-  pending_swaps_--;
   if (scheduler_) {
     scheduler_->DidReceiveSwapBuffersAck();
   }
 
-  if (no_pending_swaps_callback_ && pending_swaps_ == 0)
-    std::move(no_pending_swaps_callback_).Run();
 
   // It's possible to receive multiple calls to DidReceiveSwapBuffersAck()
   // before DidReceivePresentationFeedback(). Ensure that we're matching

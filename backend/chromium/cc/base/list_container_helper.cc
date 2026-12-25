@@ -93,7 +93,6 @@ class ListContainerHelper::CharAllocator {
 
     bool IsEmpty() const { return !size; }
     bool IsFull() { return capacity == size; }
-    size_t NumElementsAvailable() const { return capacity - size; }
 
     void* AddElement() {
       DCHECK_LT(size, capacity);
@@ -246,10 +245,6 @@ class ListContainerHelper::CharAllocator {
     while (storage_[id].size == 0)
       --id;
     return id;
-  }
-
-  size_t NumAvailableElementsInLastList() const {
-    return last_list_->NumElementsAvailable();
   }
 
  private:
@@ -480,17 +475,8 @@ bool ListContainerHelper::empty() const {
   return data_->IsEmpty();
 }
 
-size_t ListContainerHelper::GetCapacityInBytes() const {
-  return data_->Capacity() * data_->element_size();
-}
-
 void ListContainerHelper::clear() {
   data_->Clear();
-}
-
-size_t ListContainerHelper::AvailableSizeWithoutAnotherAllocationForTesting()
-    const {
-  return data_->NumAvailableElementsInLastList();
 }
 
 // ListContainerHelper::Iterator

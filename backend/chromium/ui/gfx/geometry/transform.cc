@@ -14,7 +14,6 @@
 #include "base/numerics/angle_conversions.h"
 #include "base/strings/stringprintf.h"
 #include "ui/gfx/geometry/axis_transform2d.h"
-#include "ui/gfx/geometry/box_f.h"
 #include "ui/gfx/geometry/clamp_float_geometry.h"
 #include "ui/gfx/geometry/decomposed_transform.h"
 #include "ui/gfx/geometry/double4.h"
@@ -111,16 +110,6 @@ Transform Transform::ColMajor(base::span<const double, 16> a) {
 
 // static
 
-Transform Transform::ColMajorF(base::span<const float, 16> a) {
-  if (AllTrue(Float4{a[1], a[2], a[3], a[4]} == Float4{0, 0, 0, 0} &
-              Float4{a[6], a[7], a[8], a[9]} == Float4{0, 0, 0, 0} &
-              Float4{a[10], a[11], a[14], a[15]} == Float4{1, 0, 0, 1})) {
-    return Transform(a[0], a[5], a[12], a[13]);
-  }
-  return Transform(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9],
-                   a[10], a[11], a[12], a[13], a[14], a[15]);
-}
-
 void Transform::GetColMajor(base::span<double, 16> a) const {
   if (!full_matrix_) [[likely]] {
     AxisTransform2dToColMajor(axis_2d_, a);
@@ -207,13 +196,6 @@ void Transform::Scale3d(float x, float y, float z) {
     Scale(x, y);
   else
     EnsureFullMatrix().PreScale3d(x, y, z);
-}
-
-void Transform::PostScale3d(float x, float y, float z) {
-  if (z == 1)
-    PostScale(x, y);
-  else
-    EnsureFullMatrix().PostScale3d(x, y, z);
 }
 
 void Transform::Translate(const Vector2dF& offset) {
@@ -785,25 +767,6 @@ std::optional<Rect> Transform::InverseMapRect(const Rect& rect) const {
     return ToEnclosingRect(mapped.value());
   }
   return std::nullopt;
-}
-
-BoxF Transform::MapBox(const BoxF& box) const {
-  BoxF bounds;
-  bool first_point = true;
-  for (int corner = 0; corner < 8; ++corner) {
-    gfx::Point3F point = box.origin();
-    point += gfx::Vector3dF(corner & 1 ? box.width() : 0.f,
-                            corner & 2 ? box.height() : 0.f,
-                            corner & 4 ? box.depth() : 0.f);
-    point = MapPoint(point);
-    if (first_point) {
-      bounds.set_origin(point);
-      first_point = false;
-    } else {
-      bounds.ExpandTo(point);
-    }
-  }
-  return bounds;
 }
 
 QuadF Transform::MapQuad(const QuadF& quad) const {

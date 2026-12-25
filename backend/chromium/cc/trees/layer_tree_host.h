@@ -428,7 +428,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   // Inline this back into RegisterViewportPropertyIds() once the code has
   // been fully migrated to layer lists.
   void SetViewportPropertyIds(const ViewportPropertyIds& ids);
-  Layer* InnerViewportScrollLayerForTesting();
   Layer* OuterViewportScrollLayerForTesting();
 
   ElementId OuterViewportScrollElementId() const;

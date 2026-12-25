@@ -27,14 +27,6 @@ SkPoint PointToSkPoint(const Point& point) {
   return SkPoint::Make(SkIntToScalar(point.x()), SkIntToScalar(point.y()));
 }
 
-SkIPoint PointToSkIPoint(const Point& point) {
-  return SkIPoint::Make(point.x(), point.y());
-}
-
-Point SkIPointToPoint(const SkIPoint& point) {
-  return Point(point.x(), point.y());
-}
-
 SkPoint PointFToSkPoint(const PointF& point) {
   return SkPoint::Make(SkFloatToScalar(point.x()), SkFloatToScalar(point.y()));
 }
@@ -105,14 +97,6 @@ SkMatrix AxisTransform2dToSkMatrix(const AxisTransform2d& transform) {
 SkM44 TransformToSkM44(const Transform& matrix) {
   // The parameters of this SkM44 constructor are in row-major order.
   return SkM44(
-      matrix.rc(0, 0), matrix.rc(0, 1), matrix.rc(0, 2), matrix.rc(0, 3),
-      matrix.rc(1, 0), matrix.rc(1, 1), matrix.rc(1, 2), matrix.rc(1, 3),
-      matrix.rc(2, 0), matrix.rc(2, 1), matrix.rc(2, 2), matrix.rc(2, 3),
-      matrix.rc(3, 0), matrix.rc(3, 1), matrix.rc(3, 2), matrix.rc(3, 3));
-}
-
-Transform SkM44ToTransform(const SkM44& matrix) {
-  return Transform::RowMajor(
       matrix.rc(0, 0), matrix.rc(0, 1), matrix.rc(0, 2), matrix.rc(0, 3),
       matrix.rc(1, 0), matrix.rc(1, 1), matrix.rc(1, 2), matrix.rc(1, 3),
       matrix.rc(2, 0), matrix.rc(2, 1), matrix.rc(2, 2), matrix.rc(2, 3),

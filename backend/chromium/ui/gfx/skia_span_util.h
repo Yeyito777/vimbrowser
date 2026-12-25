@@ -19,18 +19,8 @@ GFX_SKIA_EXPORT base::span<const uint8_t> SkPixmapToSpan(
 GFX_SKIA_EXPORT base::span<uint8_t> SkPixmapToWritableSpan(
     const SkPixmap& pixmap LIFETIME_BOUND);
 
-// Returns a span to `data` owned memory.
-GFX_SKIA_EXPORT base::span<const uint8_t> SkDataToSpan(
-    sk_sp<const SkData> data LIFETIME_BOUND);
-GFX_SKIA_EXPORT base::span<const uint8_t> SkDataToSpan(
-    const SkData* data LIFETIME_BOUND);
-
 // Wrapper around SkData::MakeWithCopy().
 GFX_SKIA_EXPORT sk_sp<SkData> MakeSkDataFromSpanWithCopy(
-    base::span<const uint8_t> data);
-
-// Wrapper around SkData::MakeWithoutCopy().
-GFX_SKIA_EXPORT sk_sp<SkData> MakeSkDataFromSpanWithoutCopy(
     base::span<const uint8_t> data);
 
 }  // namespace gfx

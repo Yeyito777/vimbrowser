@@ -164,17 +164,12 @@ class ListContainer {
 
   size_t size() const { return helper_.size(); }
   bool empty() const { return helper_.empty(); }
-  size_t GetCapacityInBytes() const { return helper_.GetCapacityInBytes(); }
 
   void clear() {
     for (Iterator i = begin(); i != end(); ++i) {
       i->~BaseElementType();
     }
     helper_.clear();
-  }
-
-  size_t AvailableSizeWithoutAnotherAllocationForTesting() const {
-    return helper_.AvailableSizeWithoutAnotherAllocationForTesting();
   }
 
   // Iterator classes that can be used to access data.

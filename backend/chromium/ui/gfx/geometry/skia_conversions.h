@@ -31,8 +31,6 @@ class Transform;
 
 // Convert between Skia and gfx types.
 COMPONENT_EXPORT(GEOMETRY_SKIA) SkPoint PointToSkPoint(const Point& point);
-COMPONENT_EXPORT(GEOMETRY_SKIA) SkIPoint PointToSkIPoint(const Point& point);
-COMPONENT_EXPORT(GEOMETRY_SKIA) Point SkIPointToPoint(const SkIPoint& point);
 COMPONENT_EXPORT(GEOMETRY_SKIA) SkPoint PointFToSkPoint(const PointF& point);
 COMPONENT_EXPORT(GEOMETRY_SKIA) PointF SkPointToPointF(const SkPoint& point);
 COMPONENT_EXPORT(GEOMETRY_SKIA) SkRect RectToSkRect(const Rect& rect);
@@ -53,7 +51,6 @@ SkMatrix AxisTransform2dToSkMatrix(const AxisTransform2d& transform);
 
 COMPONENT_EXPORT(GEOMETRY_SKIA)
 SkM44 TransformToSkM44(const Transform& tranform);
-COMPONENT_EXPORT(GEOMETRY_SKIA) Transform SkM44ToTransform(const SkM44& matrix);
 COMPONENT_EXPORT(GEOMETRY_SKIA)
 SkMatrix TransformToFlattenedSkMatrix(const Transform& transform);
 COMPONENT_EXPORT(GEOMETRY_SKIA)
