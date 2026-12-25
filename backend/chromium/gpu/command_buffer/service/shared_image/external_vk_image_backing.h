@@ -60,7 +60,8 @@ class ExternalVkImageBacking final : public ClearTrackingSharedImageBacking {
       GrSurfaceOrigin surface_origin,
       SkAlphaType alpha_type,
       gpu::SharedImageUsageSet usage,
-      std::string debug_label);
+      std::string debug_label,
+      std::optional<gfx::BufferUsage> buffer_usage = std::nullopt);
 
   static std::unique_ptr<ExternalVkImageBacking> CreateWithPixmap(
       scoped_refptr<SharedContextState> context_state,
@@ -93,7 +94,8 @@ class ExternalVkImageBacking final : public ClearTrackingSharedImageBacking {
       VulkanCommandPool* command_pool,
       bool use_separate_gl_texture,
       bool enable_webgpu_on_vk_via_gl_interop,
-      gfx::GpuMemoryBufferHandle handle = gfx::GpuMemoryBufferHandle());
+      gfx::GpuMemoryBufferHandle handle = gfx::GpuMemoryBufferHandle(),
+      std::optional<gfx::BufferUsage> buffer_usage = std::nullopt);
 
   ExternalVkImageBacking(const ExternalVkImageBacking&) = delete;
   ExternalVkImageBacking& operator=(const ExternalVkImageBacking&) = delete;
