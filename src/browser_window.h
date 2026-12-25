@@ -137,7 +137,7 @@ class BrowserWindow final : public CefWindowDelegate,
   void OnDevToolsNativeHintFocusedEditable();
   void OnDevToolsNativeHintsStopped();
   // Whether to end a key here that the page has left unhandled.
-  bool KeepReturnedKey(const CefKeyEvent& event) const;
+  bool KeepReturnedKey(const CefKeyEvent& event);
   bool HandleBrowserKeyEvent(const CefKeyEvent& event);
   void ShowDevToolsForClient(
       BrowserClient* client,
@@ -348,11 +348,13 @@ class BrowserWindow final : public CefWindowDelegate,
   void RegisterDwmSaveArgv();
   void AddTab(std::string url,
               bool activate,
-              std::string context_name = {});
-  void AddTabAfterSelection(std::string url, bool activate);
+              std::string context_name = {},
+              bool from_page = false);
+  void AddTabAfterSelection(std::string url, bool activate,
+                            bool from_page = false);
   std::optional<size_t> NewTabInsertionAnchorIndex() const;
   void InsertTab(SavedTab saved, size_t index, bool activate,
-                 bool defer_load = false);
+                 bool defer_load = false, bool from_page = false);
   Tab MakeTab(SavedTab saved) const;
   bool AddContextTab(std::string context_name,
                      std::string url,
@@ -789,6 +791,7 @@ class BrowserWindow final : public CefWindowDelegate,
   uint64_t modified_space_key_up_generation_ = 0;
   bool fps_update_scheduled_ = false;
   bool native_hints_active_ = false;
+  bool sending_hint_key_ = false;
   bool page_search_forward_ = true;
   bool page_search_highlights_visible_ = false;
   bool sidebar_search_highlights_visible_ = false;

@@ -815,6 +815,9 @@ void RenderWidgetHostImpl::WasHidden() {
   TRACE_EVENT0("renderer_host", "RenderWidgetHostImpl::WasHidden");
   is_hidden_ = true;
 
+  // Keys typed before leaving the tab would come as a surprise on return.
+  kept_keys_.clear();
+
   // Unthrottle SynchronizeVisualProperties IPCs so that the first call after
   // show goes through immediately.
   visual_properties_ack_pending_ = false;
@@ -1451,6 +1454,21 @@ void RenderWidgetHostImpl::DidNavigate() {
   }
 }
 
+void RenderWidgetHostImpl::KeepKeysUntilFirstFrame(bool keep) {
+  keep_keys_ = keep;
+  // What waited for the previous document goes with it.
+  kept_keys_.clear();
+}
+
+void RenderWidgetHostImpl::SendKeptKeys() {
+  base::WeakPtr<RenderWidgetHostImpl> self = weak_factory_.GetWeakPtr();
+  while (self && !kept_keys_.empty()) {
+    KeptKey key = std::move(kept_keys_.front());
+    kept_keys_.pop_front();
+    SendKeyboardEventToRenderer(key.event, std::move(key.commands));
+  }
+}
+
 void RenderWidgetHostImpl::InitializePaintHolding(bool active) {
   paint_holding_activated_ = active;
 
@@ -1702,8 +1720,30 @@ void RenderWidgetHostImpl::ForwardKeyboardEventWithCommands(
   // just because the normal pre-handle pass did not rediscover them.
   key_event_with_latency.event.is_browser_shortcut =
       key_event_with_latency.event.is_browser_shortcut || is_shortcut;
+
+  // Those already waiting go first.
+  bool keep_key = keep_keys_ && (!has_frame_ || !kept_keys_.empty());
+#if BUILDFLAG(IS_MAC)
+  // The application menu only gets its shortcuts once the page is done with
+  // them, and quitting must not wait for a slow page.
+  if (key_event.GetModifiers() & WebInputEvent::kMetaKey) {
+    keep_key = false;
+  }
+#endif
+  if (keep_key) {
+    kept_keys_.push_back(
+        {std::move(key_event_with_latency), std::move(commands)});
+    return;
+  }
+
+  SendKeyboardEventToRenderer(key_event_with_latency, std::move(commands));
+}
+
+void RenderWidgetHostImpl::SendKeyboardEventToRenderer(
+    const input::NativeWebKeyboardEventWithLatencyInfo& key_event,
+    std::vector<blink::mojom::EditCommandPtr> commands) {
   GetRenderInputRouter()->DispatchInputEventWithLatencyInfo(
-      key_event_with_latency.event, &key_event_with_latency.latency);
+      key_event.event, &key_event.latency);
   // TODO(foolip): |InputRouter::SendKeyboardEvent()| may filter events, in
   // which the commands will be treated as belonging to the next key event.
   // WidgetInputHandler::SetEditCommandsForNextKeyEvent should only be sent if
@@ -1718,7 +1758,7 @@ void RenderWidgetHostImpl::ForwardKeyboardEventWithCommands(
     input::ScopedDispatchToRendererCallback dispatch_callback(
         GetRenderInputRouter()->GetDispatchToRendererCallback());
     input_router()->SendKeyboardEvent(
-        key_event_with_latency,
+        key_event,
         base::BindOnce(&RenderWidgetHostImpl::OnKeyboardEventAck,
                        weak_factory_.GetWeakPtr()),
         dispatch_callback.callback);
@@ -2114,6 +2154,7 @@ void RenderWidgetHostImpl::RendererExited() {
   // This flag is set when creating the renderer widget.
   waiting_for_init_ = false;
 
+  kept_keys_.clear();
   blink_widget_.reset();
 
   // No need to perform a deferred show after the renderer crashes, and this
@@ -3498,6 +3539,16 @@ void RenderWidgetHostImpl::OnRenderFrameMetadataChangedAfterActivation(
     first_content_metadata_received_ = true;
     first_content_metadata_time_ = base::TimeTicks::Now();
     input_router()->MakeActive();
+  }
+  if (!has_frame_) {
+    has_frame_ = true;
+    if (!kept_keys_.empty()) {
+      // Not from here: the answer to a key can take this widget away.
+      GetUIThreadTaskRunner({BrowserTaskType::kUserInput})
+          ->PostTask(FROM_HERE,
+                     base::BindOnce(&RenderWidgetHostImpl::SendKeptKeys,
+                                    weak_factory_.GetWeakPtr()));
+    }
   }
 
   const auto& metadata =

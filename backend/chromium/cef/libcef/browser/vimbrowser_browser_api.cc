@@ -518,6 +518,12 @@ void CefBrowserHost::VimbrowserSendBrowserCommandKeyEvent(
   }
 }
 
+void CefBrowserHost::VimbrowserNextLoadIsFromPage(int browser_id) {
+  if (auto browser = CefBrowserHostBase::GetBrowserForBrowserId(browser_id)) {
+    browser->set_next_load_is_from_page();
+  }
+}
+
 bool CefBrowserHost::VimbrowserActivateElementBySelector(
     int browser_id,
     const CefString& selector,

@@ -366,8 +366,10 @@ class CefBrowserHostBase final : public CefBrowserHost,
   bool HasObserver(Observer* observer) const;
 
   // Methods called from CefFrameHostImpl.
-  void LoadMainFrameURL(const content::OpenURLParams& params);
+  void LoadMainFrameURL(content::OpenURLParams params);
   void OnSetFocus(cef_focus_source_t source);
+  // See CefBrowserHost::VimbrowserNextLoadIsFromPage().
+  void set_next_load_is_from_page() { next_load_is_from_page_ = true; }
   void ViewText(const std::string& text);
 
   void RunSelectFile(ui::SelectFileDialog::Listener* listener,
@@ -543,6 +545,9 @@ class CefBrowserHostBase final : public CefBrowserHost,
 
   // True if the OS window hosting the browser has been destroyed.
   bool window_destroyed_ = false;
+
+  // The next LoadMainFrameURL() is for an address that a page chose.
+  bool next_load_is_from_page_ = false;
 
   // True if currently in the OnSetFocus callback.
   bool is_in_onsetfocus_ = false;

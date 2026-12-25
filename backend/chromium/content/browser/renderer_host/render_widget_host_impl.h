@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "base/callback_list.h"
+#include "base/containers/circular_deque.h"
 #include "base/containers/flat_map.h"
 #include "base/containers/flat_set.h"
 #include "base/functional/callback.h"
@@ -511,6 +512,15 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // TODO(mustaq@chromium.org): Is this still correct for prerendered pages?
   void InitializePaintHolding(bool active);
 
+  // Called for every new document of the primary main frame.  Until a new page
+  // has a frame its input is dropped, here (see InputRouter::IsActive()) or in
+  // the renderer (see WidgetInputHandlerManager::DispatchEvent()), so that what
+  // is meant for the page still on screen can't act on the new one.  With
+  // `keep`, keys wait for the frame instead and are then sent in order.  That is
+  // only for a page that no other page can have put under the user's fingers;
+  // see Navigator::DidNavigate().
+  void KeepKeysUntilFirstFrame(bool keep);
+
   // Forwards the keyboard event with optional commands to the renderer. If
   // |key_event| is not forwarded for any reason, then |commands| are ignored.
   // |update_event| (if non-null) is set to indicate whether the underlying
@@ -996,6 +1006,11 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // destructor is called as well.
   void Destroy(bool also_delete);
 
+  void SendKeptKeys();
+  void SendKeyboardEventToRenderer(
+      const input::NativeWebKeyboardEventWithLatencyInfo& key_event,
+      std::vector<blink::mojom::EditCommandPtr> commands);
+
   // Called by |new_content_rendering_timeout_| if a renderer has loaded new
   // content but failed to produce a compositor frame in a defined time.
   void ClearDisplayedGraphics();
@@ -1326,6 +1341,16 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   std::unique_ptr<input::TimeoutMonitor> new_content_rendering_timeout_;
 
   bool paint_holding_activated_ = false;
+
+  // See KeepKeysUntilFirstFrame().
+  struct KeptKey {
+    input::NativeWebKeyboardEventWithLatencyInfo event;
+    std::vector<blink::mojom::EditCommandPtr> commands;
+  };
+  bool keep_keys_ = false;
+  // Whether a frame of the renderer has been shown.
+  bool has_frame_ = false;
+  base::circular_deque<KeptKey> kept_keys_;
 
   int next_browser_snapshot_id_ = 1;
   using PendingSnapshotMap = std::map<int, GetSnapshotFromBrowserCallback>;

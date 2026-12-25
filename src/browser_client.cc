@@ -1180,7 +1180,6 @@ bool BrowserClient::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
                                    CefRefPtr<CefFrame> frame,
                                    CefRefPtr<CefRequest> request,
                                    bool user_gesture, bool is_redirect) {
-  (void)browser;
   (void)user_gesture;
   (void)is_redirect;
 
@@ -1204,6 +1203,7 @@ bool BrowserClient::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
     return false;
   }
 
+  CefBrowserHost::VimbrowserNextLoadIsFromPage(browser->GetIdentifier());
   frame->LoadURL(stripped_url);
   return true;
 }

@@ -50,9 +50,11 @@ class NamedRequestContextHandler final : public CefRequestContextHandler {
 
 void BrowserWindow::AddTab(std::string url,
                            bool activate,
-                           std::string context_name) {
+                           std::string context_name,
+                           bool from_page) {
   InsertTab({.url = std::move(url), .folder_id = NewTabFolderId(),
-             .context = std::move(context_name)}, tabs_.size(), activate);
+             .context = std::move(context_name)}, tabs_.size(), activate,
+            /*defer_load=*/false, from_page);
 }
 
 std::optional<size_t> BrowserWindow::NewTabInsertionAnchorIndex() const {
@@ -71,7 +73,8 @@ std::optional<size_t> BrowserWindow::NewTabInsertionAnchorIndex() const {
   return std::nullopt;
 }
 
-void BrowserWindow::AddTabAfterSelection(std::string url, bool activate) {
+void BrowserWindow::AddTabAfterSelection(std::string url, bool activate,
+                                         bool from_page) {
   const std::optional<size_t> anchor = NewTabInsertionAnchorIndex();
   const size_t insert_index = anchor ? *anchor + 1 : tabs_.size();
   const uint64_t folder_id =
@@ -85,7 +88,7 @@ void BrowserWindow::AddTabAfterSelection(std::string url, bool activate) {
   }
   InsertTab({.url = std::move(url), .folder_id = folder_id,
              .sidebar_sort_order = sort_order, .context = std::move(context_name)},
-            insert_index, activate);
+            insert_index, activate, /*defer_load=*/false, from_page);
 }
 
 Tab BrowserWindow::MakeTab(SavedTab saved) const {
@@ -99,10 +102,12 @@ Tab BrowserWindow::MakeTab(SavedTab saved) const {
 }
 
 void BrowserWindow::InsertTab(SavedTab saved, size_t index, bool activate,
-                              bool defer_load) {
+                              bool defer_load, bool from_page) {
   last_tab_close_placeholder_ = false;
   const size_t insert_index = std::min(index, tabs_.size());
-  tabs_.Insert(insert_index, MakeTab(std::move(saved)));
+  Tab tab = MakeTab(std::move(saved));
+  tab.url_from_page = from_page;
+  tabs_.Insert(insert_index, std::move(tab));
   if (!defer_load || activate) {
     EnsureTabBrowser(insert_index);
   }

@@ -1048,8 +1048,13 @@ bool CefBrowserHostBase::HasObserver(Observer* observer) const {
   return observers_.HasObserver(observer);
 }
 
-void CefBrowserHostBase::LoadMainFrameURL(
-    const content::OpenURLParams& params) {
+void CefBrowserHostBase::LoadMainFrameURL(content::OpenURLParams params) {
+  if (CEF_CURRENTLY_ON_UIT() && next_load_is_from_page_) {
+    next_load_is_from_page_ = false;
+    params.transition = ui::PageTransitionFromInt(
+        params.transition & ~ui::PAGE_TRANSITION_FROM_ADDRESS_BAR);
+  }
+
   auto callback =
       base::BindOnce(&CefBrowserHostBase::LoadMainFrameURL, this, params);
   if (!CEF_CURRENTLY_ON_UIT()) {

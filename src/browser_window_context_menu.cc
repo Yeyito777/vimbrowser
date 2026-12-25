@@ -765,12 +765,14 @@ bool BrowserWindow::OnNativeContextMenuCommand(
       return true;
     case kContextCommandOpenLinkCurrent:
       if (target_browser && target_browser->GetMainFrame() && !link_url.empty()) {
+        CefBrowserHost::VimbrowserNextLoadIsFromPage(
+            target_browser->GetIdentifier());
         target_browser->GetMainFrame()->LoadURL(link_url);
       }
       return true;
     case kContextCommandOpenLinkNewTab:
       if (!link_url.empty()) {
-        AddTabAfterSelection(link_url, true);
+        AddTabAfterSelection(link_url, true, /*from_page=*/true);
       }
       return true;
     case kContextCommandCopyLinkAddress:
@@ -782,12 +784,14 @@ bool BrowserWindow::OnNativeContextMenuCommand(
     case kContextCommandOpenSourceCurrent:
       if (target_browser && target_browser->GetMainFrame() &&
           !menu.source_url.empty()) {
+        CefBrowserHost::VimbrowserNextLoadIsFromPage(
+            target_browser->GetIdentifier());
         target_browser->GetMainFrame()->LoadURL(menu.source_url);
       }
       return true;
     case kContextCommandOpenSourceNewTab:
       if (!menu.source_url.empty()) {
-        AddTabAfterSelection(menu.source_url, true);
+        AddTabAfterSelection(menu.source_url, true, /*from_page=*/true);
       }
       return true;
     case kContextCommandCopySourceAddress:
