@@ -66,6 +66,7 @@ DataListPopup::DataListPopup(ChromeClient& chrome_client)
 void DataListPopup::Trace(Visitor* visitor) const {
   visitor->Trace(chrome_client_);
   visitor->Trace(owner_);
+  visitor->Trace(edited_);
 }
 
 void DataListPopup::Open(HTMLInputElement& input) {
@@ -74,7 +75,15 @@ void DataListPopup::Open(HTMLInputElement& input) {
   }
 }
 
-bool DataListPopup::OpenFromKey(HTMLInputElement& input) {
+bool DataListPopup::OpenFromKey(HTMLInputElement& input, bool is_down) {
+  if (edited_ == &input) {
+    // The list of what was just typed is due, and the key is meant for it.
+    RefreshAfterEdit();
+    if (IsOpen(input)) {
+      Select(is_down ? 0 : static_cast<int>(items_.size()) - 1);
+      return true;
+    }
+  }
   if (IsOpen(input) || !CanSuggest(input) || !CaretIsAtEnd(input)) {
     return false;
   }
@@ -92,15 +101,17 @@ void DataListPopup::FieldEdited(HTMLInputElement& input) {
     Close(input);
     return;
   }
-  // The caret moves only after this.
+  // The caret moves only after this. The next key can overtake the task, so
+  // whatever handles one calls RefreshAfterEdit() itself.
+  edited_ = &input;
   input.GetDocument()
       .GetTaskRunner(TaskType::kInternalUserInteraction)
-      ->PostTask(FROM_HERE,
-                 BindOnce(&DataListPopup::RefreshAfterEdit,
-                          WrapWeakPersistent(this), WrapWeakPersistent(&input)));
+      ->PostTask(FROM_HERE, BindOnce(&DataListPopup::RefreshAfterEdit,
+                                     WrapWeakPersistent(this)));
 }
 
-void DataListPopup::RefreshAfterEdit(HTMLInputElement* input) {
+void DataListPopup::RefreshAfterEdit() {
+  HTMLInputElement* input = edited_.Release();
   if (!input) {
     return;
   }
@@ -276,6 +287,10 @@ bool DataListPopup::HandleOwnerKeyDown(const WebKeyboardEvent& event) {
   if (modifiers & (WebInputEvent::kControlKey | WebInputEvent::kMetaKey)) {
     return false;
   }
+  RefreshAfterEdit();
+  if (!popup_) {
+    return false;
+  }
   const bool alt = modifiers & WebInputEvent::kAltKey;
   const bool shift = modifiers & WebInputEvent::kShiftKey;
   const int last = static_cast<int>(items_.size()) - 1;
@@ -322,6 +337,7 @@ void DataListPopup::Select(int index) {
 void DataListPopup::Accept(wtf_size_t index) {
   HTMLInputElement* input = owner_;
   String value = items_[index].value;
+  edited_ = nullptr;
   EndSession();
   if (input->IsDisabledOrReadOnly() || !input->isConnected()) {
     return;
@@ -422,6 +438,7 @@ void DataListPopup::SetValue(const String& index) {
 }
 
 void DataListPopup::CancelPopup() {
+  edited_ = nullptr;
   EndSession();
 }
 
