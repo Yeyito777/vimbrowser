@@ -4,8 +4,9 @@
 
 #include "content/browser/wake_lock/wake_lock_service_impl.h"
 
-#include "content/public/browser/web_contents.h"
-#include "services/device/public/mojom/wake_lock_context.mojom.h"
+#include "content/public/browser/device_service.h"
+#include "mojo/public/cpp/bindings/remote.h"
+#include "services/device/public/mojom/wake_lock_provider.mojom.h"
 
 namespace content {
 
@@ -22,15 +23,11 @@ void WakeLockServiceImpl::GetWakeLock(
     device::mojom::WakeLockReason reason,
     const std::string& description,
     mojo::PendingReceiver<device::mojom::WakeLock> receiver) {
-  device::mojom::WakeLockContext* wake_lock_context =
-      WebContents::FromRenderFrameHost(&render_frame_host())
-          ->GetWakeLockContext();
-
-  if (!wake_lock_context)
-    return;
-
-  wake_lock_context->GetWakeLock(type, reason, description,
-                                 std::move(receiver));
+  mojo::Remote<device::mojom::WakeLockProvider> wake_lock_provider;
+  GetDeviceService().BindWakeLockProvider(
+      wake_lock_provider.BindNewPipeAndPassReceiver());
+  wake_lock_provider->GetWakeLock(type, reason, description,
+                                  std::move(receiver));
 }
 
 WakeLockServiceImpl::WakeLockServiceImpl(

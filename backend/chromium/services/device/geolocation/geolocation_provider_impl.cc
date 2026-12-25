@@ -30,15 +30,9 @@
 #include "services/device/public/cpp/geolocation/location_system_permission_status.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 
-
 namespace device {
 
 namespace {
-
-CustomLocationProviderCallback& GetCustomLocationProviderCallback() {
-  static base::NoDestructor<CustomLocationProviderCallback> callback;
-  return *callback;
-}
 
 std::unique_ptr<network::PendingSharedURLLoaderFactory>&
 GetPendingURLLoaderFactory() {
@@ -58,45 +52,22 @@ GeolocationSystemPermissionManager* g_geolocation_system_permission_manager =
 }  // namespace
 
 // static
-GeolocationProvider* GeolocationProvider::instance_for_testing_ = nullptr;
-
 // static
 GeolocationProvider* GeolocationProvider::GetInstance() {
-  if (instance_for_testing_) {
-    return instance_for_testing_;
-  }
   return GeolocationProviderImpl::GetInstance();
-}
-
-// static
-void GeolocationProvider::SetInstanceForTesting(
-    GeolocationProvider* instance_for_testing) {
-  instance_for_testing_ = instance_for_testing;
 }
 
 // static
 void GeolocationProviderImpl::SetGeolocationConfiguration(
     scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
     const std::string& api_key,
-    const CustomLocationProviderCallback& custom_location_provider_getter,
-    GeolocationSystemPermissionManager* geolocation_system_permission_manager,
-    bool use_gms_core_location_provider) {
+    GeolocationSystemPermissionManager* geolocation_system_permission_manager) {
   if (url_loader_factory) {
     GetPendingURLLoaderFactory() = url_loader_factory->Clone();
   }
   GetApiKey() = api_key;
-  GetCustomLocationProviderCallback() = custom_location_provider_getter;
   g_geolocation_system_permission_manager =
       geolocation_system_permission_manager;
-  if (use_gms_core_location_provider) {
-    NOTREACHED() << "GMS core location provider is only available for Android";
-  }
-}
-
-// static
-void GeolocationProviderImpl::SetGeolocationSystemPermissionManagerForTesting(
-    GeolocationSystemPermissionManager* instance_for_testing) {
-  g_geolocation_system_permission_manager = instance_for_testing;
 }
 
 base::CallbackListSubscription
@@ -118,20 +89,10 @@ GeolocationProviderImpl::AddLocationUpdateCallback(
   return subscription;
 }
 
-void GeolocationProviderImpl::OverrideLocationForTesting(
-    mojom::GeopositionResultPtr result) {
-  DCHECK(main_task_runner_->BelongsToCurrentThread());
-  ignore_location_updates_ = true;
-  NotifyClients(std::move(result));
-}
-
 void GeolocationProviderImpl::OnLocationUpdate(
     const LocationProvider* provider,
     mojom::GeopositionResultPtr result) {
   DCHECK(OnGeolocationThread());
-  // Will be true only in testing.
-  if (ignore_location_updates_)
-    return;
   main_task_runner_->PostTask(
       FROM_HERE, base::BindOnce(&GeolocationProviderImpl::NotifyClients,
                                 base::Unretained(this), std::move(result)));
@@ -192,11 +153,6 @@ GeolocationProviderImpl::~GeolocationProviderImpl() {
   DCHECK(!location_provider_manager_);
 }
 
-void GeolocationProviderImpl::SetLocationProviderManagerForTesting(
-    std::unique_ptr<LocationProvider> location_provider_manager) {
-  location_provider_manager_ = std::move(location_provider_manager);
-}
-
 bool GeolocationProviderImpl::OnGeolocationThread() const {
   return task_runner()->BelongsToCurrentThread();
 }
@@ -205,11 +161,9 @@ void GeolocationProviderImpl::OnClientsChanged() {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
   if (high_accuracy_callbacks_.empty() && low_accuracy_callbacks_.empty()) {
     DCHECK(IsRunning());
-    if (!ignore_location_updates_) {
-      // We have no more observers, so we clear the cached geoposition so that
-      // when the next observer is added we will not provide a stale position.
-      result_.reset();
-    }
+    // We have no more observers, so we clear the cached geoposition so that
+    // when the next observer is added we will not provide a stale position.
+    result_.reset();
     task_runner()->PostTask(
         FROM_HERE, base::BindOnce(&GeolocationProviderImpl::StopProviders,
                                   base::Unretained(this)));
@@ -303,7 +257,6 @@ void GeolocationProviderImpl::Init() {
   DCHECK(!net::NetworkChangeNotifier::CreateIfNeeded())
       << "PositionCacheImpl needs a global NetworkChangeNotifier";
   location_provider_manager_ = std::make_unique<LocationProviderManager>(
-      GetCustomLocationProviderCallback(),
       g_geolocation_system_permission_manager, std::move(url_loader_factory),
       GetApiKey(),
       std::make_unique<PositionCacheImpl>(

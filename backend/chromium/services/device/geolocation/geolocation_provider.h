@@ -36,27 +36,8 @@ class GeolocationProvider {
       const LocationUpdateCallback& callback,
       bool enable_high_accuracy) = 0;
 
-  // Sets the singleton GeolocationProvider that will be returned by
-  // GetInstance().
-  static void SetInstanceForTesting(GeolocationProvider* instance_for_testing);
-
-  // Overrides the current location for testing.
-  //
-  // Overrides the location for automation/testing. Suppresses any further
-  // updates from the actual providers and sends an update with the overridden
-  // position to all registered clients.
-  //
-  // Do not use this function in unit tests. The function instantiates the
-  // singleton geolocation stack in the background and manipulates it to report
-  // a fake location. Neither step can be undone, breaking unit test isolation
-  // (https://crbug.com/125931).
-  virtual void OverrideLocationForTesting(
-      mojom::GeopositionResultPtr result) = 0;
-
  protected:
   virtual ~GeolocationProvider() = default;
-
-  static GeolocationProvider* instance_for_testing_;
 };
 
 }  // namespace device

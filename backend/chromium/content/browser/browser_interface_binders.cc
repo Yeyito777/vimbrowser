@@ -723,13 +723,6 @@ void PopulateFrameBinders(bool allow_p2p,
       &BindRenderFrameHostImpl<
           &RenderFrameHostImpl::BindRestrictedCookieManager>);
 
-#if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS))
-  map->Add<device::mojom::NFC>(
-      &BindRenderFrameHostImpl<&RenderFrameHostImpl::BindNFCReceiver>);
-#endif  // BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) &&
-        // !BUILDFLAG(IS_IOS_TVOS))
-
-
 #if BUILDFLAG(IS_MAC)
   map->Add<blink::mojom::TextInputHost>(base::BindRepeating(
       [](RenderFrameHost* host,

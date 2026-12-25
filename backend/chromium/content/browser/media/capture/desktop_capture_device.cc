@@ -886,7 +886,7 @@ void DesktopCaptureDevice::Core::RequestWakeLock() {
         FROM_HERE, base::BindOnce(&BindWakeLockProvider, std::move(receiver)));
   }
 
-  wake_lock_provider->GetWakeLockWithoutContext(
+  wake_lock_provider->GetWakeLock(
       device::mojom::WakeLockType::kPreventDisplaySleep,
       device::mojom::WakeLockReason::kOther, "Native desktop capture",
       wake_lock_.BindNewPipeAndPassReceiver());

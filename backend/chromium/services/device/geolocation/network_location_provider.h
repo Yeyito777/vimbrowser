@@ -43,7 +43,6 @@ class NetworkLocationProvider : public LocationProvider {
   void SetUpdateCallback(const LocationProviderUpdateCallback& cb) override;
   void StartProvider(bool high_accuracy) override;
   void StopProvider() override;
-  const mojom::GeopositionResult* GetPosition() override;
   void OnPermissionGranted() override;
 
  private:

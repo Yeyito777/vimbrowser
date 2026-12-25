@@ -8,8 +8,6 @@ source_set("wake_lock") {
   sources = [
     "wake_lock.cc",
     "wake_lock.h",
-    "wake_lock_context.cc",
-    "wake_lock_context.h",
     "wake_lock_provider.cc",
     "wake_lock_provider.h",
   ]

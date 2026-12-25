@@ -3515,7 +3515,7 @@ device::mojom::WakeLock* RenderWidgetHostImpl::GetWakeLock() {
     mojo::Remote<device::mojom::WakeLockProvider> wake_lock_provider;
     GetDeviceService().BindWakeLockProvider(
         wake_lock_provider.BindNewPipeAndPassReceiver());
-    wake_lock_provider->GetWakeLockWithoutContext(
+    wake_lock_provider->GetWakeLock(
         device::mojom::WakeLockType::kPreventDisplaySleep,
         device::mojom::WakeLockReason::kOther, "GetSnapshot",
         wake_lock_.BindNewPipeAndPassReceiver());
