@@ -334,6 +334,8 @@ def same_condition(control, new, fixed):
                 return str(fixed[match[1]])
             if match[0] == "${feature_selector}.IsAll()":
                 return "True"
+            if match[0] == "${execution_context}->IsShadowRealmGlobalScope()":
+                return "False"
             return variables.setdefault(match[0], f"v{len(variables)}")
         text = TOKEN.sub(name, text)
         text = text.replace("&&", " and ").replace("||", " or ")
