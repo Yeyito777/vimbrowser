@@ -75,6 +75,13 @@ using base::sequence_manager::TaskTimeObserver;
 using base::sequence_manager::TimeDomain;
 
 namespace {
+
+// UseCaseToString gives null for kNone, which the trace can't hold as a value.
+const char* UseCaseName(UseCase use_case) {
+  const char* name = UseCaseToString(use_case).value;
+  return name ? name : "none";
+}
+
 const int kShortIdlePeriodDurationSampleCount = 10;
 const double kShortIdlePeriodDurationPercentile = 50;
 // Amount of idle time left in a frame (as a ratio of the vsync interval) above
@@ -1624,7 +1631,7 @@ void MainThreadSchedulerImpl::WriteIntoTraceLocked(
   if (optional_now.is_null())
     optional_now = helper_.NowTicks();
   dict.Add("current_use_case",
-           UseCaseToString(main_thread_only().current_use_case));
+           UseCaseName(main_thread_only().current_use_case));
   dict.Add("compositor_will_send_main_frame_not_expected",
            main_thread_only().compositor_will_send_main_frame_not_expected);
   dict.Add("blocking_input_expected_soon",
@@ -1695,7 +1702,7 @@ void MainThreadSchedulerImpl::Policy::WriteIntoTrace(
     perfetto::TracedValue context) const {
   auto dict = std::move(context).WriteDictionary();
   dict.Add("rail_mode", RAILModeToString(rail_mode));
-  dict.Add("use_case", UseCaseToString(use_case));
+  dict.Add("use_case", UseCaseName(use_case));
   dict.Add("should_pause_task_queues", should_pause_task_queues);
   dict.Add("should_pause_task_queues_for_android_webview",
            should_pause_task_queues_for_android_webview);
