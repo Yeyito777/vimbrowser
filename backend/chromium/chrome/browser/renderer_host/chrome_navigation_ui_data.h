@@ -12,8 +12,6 @@
 #include <string>
 
 #include "build/build_config.h"
-#include "components/offline_pages/buildflags/buildflags.h"
-#include "components/offline_pages/core/request_header/offline_page_navigation_ui_data.h"
 #include "content/public/browser/navigation_ui_data.h"
 
 namespace content {
@@ -40,16 +38,6 @@ class ChromeNavigationUIData : public content::NavigationUIData {
   // reflected in the clone.  All owned data members are deep copied.
   std::unique_ptr<content::NavigationUIData> Clone() override;
 
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  void SetOfflinePageNavigationUIData(
-      std::unique_ptr<offline_pages::OfflinePageNavigationUIData>
-          offline_page_data);
-
-  offline_pages::OfflinePageNavigationUIData* GetOfflinePageNavigationUIData()
-      const {
-    return offline_page_data_.get();
-  }
-#endif
   bool is_no_state_prefetching() const { return is_no_state_prefetching_; }
   bool is_using_https_as_default_scheme() const {
     return is_using_https_as_default_scheme_;
@@ -64,13 +52,6 @@ class ChromeNavigationUIData : public content::NavigationUIData {
   }
 
  private:
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  // Manages the lifetime of optional OfflinePageNavigationUIData information.
-  std::unique_ptr<offline_pages::OfflinePageNavigationUIData>
-      offline_page_data_;
-#endif
-
   bool is_no_state_prefetching_ = false;
 
   // True if the navigation was initiated by typing in the omnibox but the typed

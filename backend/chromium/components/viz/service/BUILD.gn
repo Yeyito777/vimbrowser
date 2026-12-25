@@ -220,8 +220,6 @@ viz_component("service") {
     "//build:chromecast_buildflags",
     "//cc/base",
     "//cc/paint",
-    "//components/crash/core/common:crash_key",
-    "//components/startup_metric_utils",
 
     # Note that dependency on //gpu/ipc/client is for MappableBuffer. This
     # dependency should not be in public_deps.
@@ -262,7 +260,6 @@ viz_component("service") {
     "//gpu/vulkan:buildflags",
     "//media/gpu/ipc/service",
     "//media/mojo/services",
-    "//services/metrics/public/cpp:metrics_cpp",
     "//services/viz/privileged/mojom/compositing",
     "//services/viz/privileged/mojom/gl",
     "//services/viz/public/mojom",

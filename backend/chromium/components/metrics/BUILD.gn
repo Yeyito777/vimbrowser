@@ -30,17 +30,11 @@ if (!is_cronet_build || is_ios) {
   # reporting scheduler, upload transport or installation-wide metrics state.
   static_library("metrics") {
     sources = [
-      "cloned_install_detector.cc",
       "daily_event.cc",
-      "machine_id_provider_nonwin.cc",
-      "metrics_service_accessor.cc",
     ]
     public = [
-      "cloned_install_detector.h",
       "daily_event.h",
       "date_changed_helper.h",
-      "machine_id_provider.h",
-      "metrics_service_accessor.h",
     ]
 
     configs += [
@@ -55,7 +49,6 @@ if (!is_cronet_build || is_ios) {
 
     deps = [
       "//base",
-      "//build:branding_buildflags",
       "//components/prefs",
     ]
   }

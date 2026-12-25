@@ -2,7 +2,6 @@
 
 include_rules = [
   "+cc/base",
-  "+components/startup_metric_utils",
   "-components/viz",
   "+components/viz/common",
   "+ui/base",

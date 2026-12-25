@@ -4,7 +4,6 @@
 
 import("//chrome/common/features.gni")
 import("//chrome/common/request_header_integrity/buildflags.gni")
-import("//components/offline_pages/buildflags/features.gni")
 import("//content/public/common/features.gni")
 import("//media/media_options.gni")
 import("//pdf/features.gni")
@@ -106,9 +105,6 @@ static_library("renderer") {
     "//components/cdm/renderer",
     "//components/content_settings/common:mojom",
     "//components/content_settings/renderer",
-    "//components/country_codes",
-    "//components/feed:feature_list",
-    "//components/feed/content/renderer:feed_renderer",
     "//components/google/core/common",
     "//components/language/core/common",
     "//components/network_hints/renderer",
@@ -120,11 +116,7 @@ static_library("renderer") {
     "//components/plugins/renderer",
     "//components/resources:components_resources",
     "//components/resources:components_scaled_resources",
-    "//components/safe_browsing:buildflags",
-    "//components/safe_browsing/content/renderer",
-    "//components/safe_browsing/content/renderer:throttles",
     "//components/safe_browsing/core/common",
-    "//components/safe_browsing/core/common:interfaces",
     "//components/security_interstitials/content/renderer",
     "//components/security_interstitials/core:",
     "//components/security_interstitials/core/common/mojom:",
@@ -145,8 +137,6 @@ static_library("renderer") {
     "//mojo/public/cpp/bindings",
     "//net",
     "//pdf:buildflags",
-    "//services/metrics/public/cpp:metrics_cpp",
-    "//services/metrics/public/cpp:ukm_builders",
     "//services/service_manager/public/cpp",
     "//skia",
     "//storage/common",

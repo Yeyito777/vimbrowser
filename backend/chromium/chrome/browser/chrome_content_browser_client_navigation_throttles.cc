@@ -20,23 +20,18 @@
 #include "chrome/browser/ssl/chrome_security_blocking_page_factory.h"
 #include "chrome/browser/ssl/https_defaulted_callbacks.h"
 #include "chrome/browser/ssl/https_upgrades_navigation_throttle.h"
-#include "chrome/browser/ui/blocked_content/tab_under_navigation_throttle.h"
 #include "chrome/browser/ui/login/login_navigation_throttle.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
 #include "components/captive_portal/content/captive_portal_service.h"
 #include "components/captive_portal/core/buildflags.h"
-#include "components/custom_handlers/protocol_handler_navigation_throttle.h"
 #include "components/dom_distiller/core/url_constants.h"
 #include "components/dom_distiller/core/url_utils.h"
 #include "components/error_page/content/browser/net_error_auto_reloader.h"
 #include "components/history/content/browser/visited_link_navigation_throttle.h"
-#include "components/offline_pages/buildflags/buildflags.h"
-#include "components/omnibox/common/omnibox_features.h"
 #include "components/policy/content/policy_blocklist_navigation_throttle.h"
 #include "components/policy/content/safe_search_service.h"
-#include "components/safe_browsing/buildflags.h"
 #include "components/security_interstitials/content/insecure_form_navigation_throttle.h"
 #include "components/security_interstitials/content/ssl_error_handler.h"
 #include "components/security_interstitials/content/ssl_error_navigation_throttle.h"
@@ -64,11 +59,6 @@
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 #include "chrome/browser/enterprise/signin/managed_profile_required_navigation_throttle.h"
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-#include "chrome/browser/offline_pages/offline_page_navigation_throttle.h"
-#endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 #include "chrome/browser/enterprise/platform_auth/platform_auth_navigation_throttle.h"
@@ -168,8 +158,6 @@ void CreateAndAddChromeThrottlesForNavigation(
   registry.AddThrottle(std::make_unique<pdf::PdfNavigationThrottle>(registry));
 #endif  // BUILDFLAG(ENABLE_PDF)
 
-  TabUnderNavigationThrottle::MaybeCreateAndAdd(registry);
-
   content::BrowserContext* context =
       handle.GetWebContents()->GetBrowserContext();
   registry.AddThrottle(std::make_unique<PolicyBlocklistNavigationThrottle>(
@@ -200,11 +188,6 @@ void CreateAndAddChromeThrottlesForNavigation(
     error_page::NetErrorAutoReloader::MaybeCreateAndAddNavigationThrottle(
         registry);
   }
-
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  offline_pages::OfflinePageNavigationThrottle::MaybeCreateAndAdd(registry);
-#endif
 
   if (profile) {
     HttpsUpgradesNavigationThrottle::MaybeCreateAndAdd(

@@ -32,17 +32,6 @@ class NetErrorPageController : public gin::Wrappable<NetErrorPageController> {
     // Button press notification from error page.
     virtual void ButtonPressed(NetErrorHelperCore::Button button) = 0;
 
-    // Schedules a request to save the page later. This is different from the
-    // download button in that the page is only saved temporarily. This is used
-    // only for the auto-fetch-on-net-error-page feature.
-    virtual void SavePageForLater() = 0;
-
-    // Cancels the request to save the page later. This cancels a previous call
-    // to |SavePageForLater|, or the automatic request made when loading the
-    // error page. This is used only for the auto-fetch-on-net-error-page
-    // feature.
-    virtual void CancelSavePage() = 0;
-
     // Save a new high score for the easer egg game in the user's synced
     // preferences.
     virtual void UpdateEasterEggHighScore(int high_score) = 0;
@@ -73,9 +62,6 @@ class NetErrorPageController : public gin::Wrappable<NetErrorPageController> {
   // gin::WrappableBase
   const gin::WrapperInfo* wrapper_info() const override;
 
-  // Execute a button click to download page later.
-  bool DownloadButtonClick();
-
   // Execute a "Reload" button click.
   bool ReloadButtonClick();
 
@@ -90,14 +76,8 @@ class NetErrorPageController : public gin::Wrappable<NetErrorPageController> {
   // Execute a "Diagnose Errors" button click.
   bool DiagnoseErrorsButtonClick();
 
-  // Execute a "Sign in to network" button click.
-  bool PortalSigninButtonClick();
-
   // Used internally by other button click methods.
   bool ButtonClick(NetErrorHelperCore::Button button);
-
-  void SavePageForLater();
-  void CancelSavePage();
 
   gin::ObjectTemplateBuilder GetObjectTemplateBuilder(
       v8::Isolate* isolate) override;

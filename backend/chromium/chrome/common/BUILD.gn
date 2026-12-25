@@ -8,7 +8,6 @@ import("//build/util/process_version.gni")
 import("//chrome/browser/downgrade/buildflags.gni")
 import("//chrome/common/features.gni")
 import("//components/cdm/common/playready.gni")
-import("//components/offline_pages/buildflags/features.gni")
 import("//components/signin/features.gni")
 import("//content/public/common/features.gni")
 import("//device/vr/buildflags/buildflags.gni")
@@ -101,8 +100,6 @@ static_library("common_lib") {
     "common_message_generator.cc",
     "common_message_generator.h",
     "content_restriction.h",
-    "crash_keys.cc",
-    "crash_keys.h",
     "google_url_loader_throttle.cc",
     "google_url_loader_throttle.h",
     "logging_chrome.cc",
@@ -150,7 +147,6 @@ static_library("common_lib") {
     "//components/client_hints/common",
     "//components/component_updater",
     "//components/content_settings/core/common",
-    "//components/crash/core/common",
     "//components/dom_distiller/core",
     "//components/embedder_support/origin_trials",
     "//components/error_page/common",
@@ -160,13 +156,9 @@ static_library("common_lib") {
     "//components/net_log",
     "//components/network_session_configurator/common",
     "//components/ntp_tiles",
-    "//components/offline_pages/buildflags",
-    "//components/offline_pages/core:switches",
-    "//components/omnibox/common",
     "//components/policy:generated",
     "//components/policy/core/common",
     "//components/prefs",
-    "//components/safe_browsing:buildflags",
     "//components/safe_search_api",
     "//components/strings",
     "//components/supervised_user/core/common",
@@ -200,7 +192,6 @@ static_library("common_lib") {
 
   deps = [
     "//components/cdm/common:buildflags",
-    "//components/crash/core/app",
     "//components/google/core/common",
     "//components/live_caption:constants",
     "//components/no_state_prefetch/common",
@@ -316,7 +307,6 @@ component("chrome_features") {
     ":buildflags",
     ":non_code_constants",
     "//base",
-    "//components/offline_pages/buildflags",
     "//content/public/common:buildflags",
     "//device/vr/buildflags",
     "//media:media_buildflags",
@@ -385,8 +375,6 @@ static_library("constants") {
     "//build:branding_buildflags",
     "//build:chromeos_buildflags",
     "//components/bookmarks/common",
-    "//components/offline_pages/buildflags",
-    "//components/policy/core/common:policy_path_constants",
     "//content/public/common:buildflags",
     "//media:media_buildflags",
     "//third_party/widevine/cdm:buildflags",
@@ -412,7 +400,6 @@ mojom("mojo_bindings") {
   disable_variants = true
 
   sources = [
-    "net/net_error_page_support.mojom",
     "net_benchmarking.mojom",
     "network_diagnostics.mojom",
     "network_easter_egg.mojom",
@@ -453,12 +440,6 @@ mojom("mojo_bindings") {
   ]
 
   component_deps = [ "//content/public/common" ]
-
-  if (enable_offline_pages) {
-    sources += [ "mhtml_page_notifier.mojom" ]
-    deps += [ "//third_party/blink/public/mojom:mojom_mhtml_load_result" ]
-    enabled_features += [ "enable_offline_pages" ]
-  }
 }
 
 mojom("offline_page_auto_fetcher_mojom") {

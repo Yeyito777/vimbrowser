@@ -49,7 +49,6 @@ class ChromeBrowserMainParts : public content::BrowserMainParts {
   void PostCreateThreads() override;
   int PreMainMessageLoopRun() override;
   bool ShouldInterceptMainMessageLoopRun() override;
-  void OnFirstIdle() override;
   void PostMainMessageLoopRun() override;
   void PostDestroyThreads() override;
 
@@ -66,9 +65,6 @@ class ChromeBrowserMainParts : public content::BrowserMainParts {
 
  private:
   friend class ChromeBrowserMainPartsTestApi;
-
-  // Record time from process startup to present time in an UMA histogram.
-  void RecordBrowserStartupTime();
 
   // Calling during PreEarlyInitialization() to complete the remaining tasks
   // after the local state is loaded. Return value is an exit status,

@@ -55,7 +55,6 @@
 #include "components/download/public/common/download_item.h"
 #include "components/download/public/common/download_item_rename_handler.h"
 #include "components/download/public/common/download_stats.h"
-#include "components/offline_pages/buildflags/buildflags.h"
 #include "components/pdf/common/constants.h"
 #include "components/pdf/common/pdf_util.h"
 #include "components/policy/core/browser/url_list/policy_blocklist_service.h"
@@ -63,9 +62,6 @@
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_member.h"
 #include "components/prefs/pref_service.h"
-#include "components/safe_browsing/buildflags.h"
-#include "components/safe_browsing/content/browser/web_ui/web_ui_content_info_singleton.h"
-#include "components/safe_browsing/core/common/features.h"
 #include "components/safe_search_api/safe_search_util.h"
 #include "components/services/quarantine/public/mojom/quarantine.mojom.h"
 #include "components/services/quarantine/quarantine_impl.h"
@@ -83,11 +79,6 @@
 #include "net/base/mime_util.h"
 #include "net/base/network_change_notifier.h"
 #include "ui/base/l10n/l10n_util.h"
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-#include "chrome/browser/offline_pages/offline_page_utils.h"
-#include "components/offline_pages/core/client_namespace_constants.h"
-#endif
 
 #include "cef/libcef/browser/download_manager_delegate.h"
 
@@ -462,28 +453,6 @@ bool ChromeDownloadManagerDelegate::InterceptDownloadIfApplicable(
     LOG(WARNING) << "URL is blocked by a policy.";
     return true;
   }
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  // For background service downloads we don't want offline pages backend to
-  // intercept the download. |is_transient| flag is used to determine whether
-  // the download corresponds to background service. Additionally we don't want
-  // offline pages backend to intercept html files explicitly marked as
-  // attachments.
-  // Also, we only want to respond to browser actions, like saving pages from
-  // a context menu, not content initiated actions. See crbug.com/425492793.
-  if (!is_transient && !is_content_initiated &&
-      !net::HttpContentDisposition(content_disposition, std::string())
-           .is_attachment() &&
-      offline_pages::OfflinePageUtils::CanDownloadAsOfflinePage(url,
-                                                                mime_type)) {
-    offline_pages::OfflinePageUtils::ScheduleDownload(
-        web_contents, offline_pages::kDownloadNamespace, url,
-        offline_pages::OfflinePageUtils::DownloadUIActionFlags::ALL,
-        request_origin);
-    return true;
-  }
-#endif
 
   return false;
 }
