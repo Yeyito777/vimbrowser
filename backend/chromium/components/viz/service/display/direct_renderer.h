@@ -21,6 +21,7 @@
 #include "components/viz/service/display/aggregated_frame.h"
 #include "components/viz/service/display/delegated_ink_point_renderer_skia.h"
 #include "components/viz/service/display/display_resource_provider.h"
+#include "components/viz/service/display/output_surface.h"
 #include "components/viz/service/display/overlay_candidate.h"
 #include "components/viz/service/display/render_pass_alpha_type.h"
 #include "components/viz/service/viz_service_export.h"
@@ -47,7 +48,6 @@ struct SwapBuffersCompleteParams;
 namespace viz {
 class BspWalkActionDrawPolygon;
 class DrawPolygon;
-class OutputSurface;
 struct DebugRendererSettings;
 class RendererSettings;
 
