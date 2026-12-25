@@ -211,12 +211,6 @@ WasmWrapperCache<CacheKey>::CacheCompiledWrapper(
   // To avoid lock order inversion, code printing must happen after the
   // end of the {cache_scope}.
   wasm_code->MaybePrint();
-  if (isolate) {
-    isolate->counters()->wasm_generated_code_size()->Increment(
-        wasm_code->instructions().length());
-    isolate->counters()->wasm_reloc_size()->Increment(
-        wasm_code->reloc_info().length());
-  }
   if (GetWasmEngine()->LogWrapperCode(wasm_code) && isolate) {
     // Log the code immediately in the current isolate.
     GetWasmEngine()->LogOutstandingCodesForIsolate(isolate);
@@ -247,9 +241,7 @@ size_t WasmWrapperCache<CacheKey>::EstimateCurrentMemoryConsumption() const {
   UPDATE_WHEN_CLASS_CHANGES(WasmWrapperCache<CacheKey>, 240);
   base::MutexGuard lock(&mutex_);
   return sizeof(WasmWrapperCache) + ContentSize(entry_map_) +
-         ContentSize(codes_) +
-         (counter_updates_.EstimateCurrentMemoryConsumption() -
-          sizeof(counter_updates_));
+         ContentSize(codes_);
 }
 
 }  // namespace v8::internal::wasm

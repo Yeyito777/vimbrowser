@@ -1086,27 +1086,15 @@ void Heap::GarbageCollectionEpilogueInSafepoint(GarbageCollector collector) {
       static_cast<int>(space()->CommittedMemory()));    \
   isolate_->counters()->space##_bytes_used()->Set(      \
       static_cast<int>(space()->SizeOfObjects()));
-#define UPDATE_FRAGMENTATION_FOR_SPACE(space)                          \
-  if (space()->CommittedMemory() > 0) {                                \
-    isolate_->counters()->external_fragmentation_##space()->AddSample( \
-        static_cast<int>(100 - (space()->SizeOfObjects() * 100.0) /    \
-                                   space()->CommittedMemory()));       \
-  }
-#define UPDATE_COUNTERS_AND_FRAGMENTATION_FOR_SPACE(space) \
-  UPDATE_COUNTERS_FOR_SPACE(space)                         \
-  UPDATE_FRAGMENTATION_FOR_SPACE(space)
 
   if (new_space()) {
     UPDATE_COUNTERS_FOR_SPACE(new_space)
   }
 
-  UPDATE_COUNTERS_AND_FRAGMENTATION_FOR_SPACE(old_space)
-  UPDATE_COUNTERS_AND_FRAGMENTATION_FOR_SPACE(code_space)
-
-  UPDATE_COUNTERS_AND_FRAGMENTATION_FOR_SPACE(lo_space)
+  UPDATE_COUNTERS_FOR_SPACE(old_space)
+  UPDATE_COUNTERS_FOR_SPACE(code_space)
+  UPDATE_COUNTERS_FOR_SPACE(lo_space)
 #undef UPDATE_COUNTERS_FOR_SPACE
-#undef UPDATE_FRAGMENTATION_FOR_SPACE
-#undef UPDATE_COUNTERS_AND_FRAGMENTATION_FOR_SPACE
 
 #ifdef DEBUG
   if (v8_flags.print_global_handles) isolate_->global_handles()->Print();
@@ -1153,21 +1141,6 @@ void Heap::GarbageCollectionEpilogue(GarbageCollector collector) {
 
   isolate_->counters()->alive_after_last_gc()->Set(
       static_cast<int>(SizeOfObjects()));
-
-  if (CommittedMemory() > 0) {
-    isolate_->counters()->external_fragmentation_total()->AddSample(
-        static_cast<int>(100 - (SizeOfObjects() * 100.0) / CommittedMemory()));
-
-    isolate_->counters()->heap_sample_total_committed()->AddSample(
-        static_cast<int>(CommittedMemory() / KB));
-    isolate_->counters()->heap_sample_total_used()->AddSample(
-        static_cast<int>(SizeOfObjects() / KB));
-    isolate_->counters()->heap_sample_code_space_committed()->AddSample(
-        static_cast<int>(code_space()->CommittedMemory() / KB));
-
-    isolate_->counters()->heap_sample_maximum_committed()->AddSample(
-        static_cast<int>(MaximumCommittedMemory() / KB));
-  }
 
 #ifdef DEBUG
   ReportStatisticsAfterGC();
@@ -1537,20 +1510,7 @@ void Heap::CollectGarbage(
 
     GarbageCollectionPrologue(gc_reason, gc_callback_flags);
     {
-      GCTracer::RecordGCPhasesInfo record_gc_phases_info(this, collector,
-                                                         gc_reason);
-      std::optional<TimedHistogramScope> histogram_timer_scope;
-      std::optional<OptionalTimedHistogramScope> histogram_timer_priority_scope;
-      TRACE_EVENT0("v8", record_gc_phases_info.trace_event_name());
-      if (record_gc_phases_info.type_timer()) {
-        histogram_timer_scope.emplace(record_gc_phases_info.type_timer(),
-                                      isolate_);
-      }
-      if (record_gc_phases_info.type_priority_timer()) {
-        histogram_timer_priority_scope.emplace(
-            record_gc_phases_info.type_priority_timer(), isolate_,
-            OptionalTimedHistogramScopeMode::TAKE_TIME);
-      }
+      TRACE_EVENT0("v8", GCTracer::TraceEventName(this, collector, gc_reason));
 
       PerformGarbageCollection(collector, gc_reason, collector_reason);
 
@@ -1560,10 +1520,6 @@ void Heap::CollectGarbage(
       is_current_gc_forced_ = false;
       is_current_gc_for_heap_profiler_ = false;
 
-      if (collector == GarbageCollector::MARK_COMPACTOR ||
-          collector == GarbageCollector::SCAVENGER) {
-        tracer()->RecordGCPhasesHistograms(record_gc_phases_info.mode());
-      }
       if (collector == GarbageCollector::MARK_COMPACTOR && cpp_heap()) {
         CppHeap::From(cpp_heap())->FinishAtomicSweepingIfRunning();
       }

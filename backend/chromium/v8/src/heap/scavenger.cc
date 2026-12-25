@@ -1775,7 +1775,7 @@ void ScavengerCollector::CollectGarbage() {
     DCHECK(heap_->concurrent_marking()->IsStopped());
     DCHECK(!heap_->incremental_marking()->IsMajorMarking());
     isolate->external_pointer_table().Sweep(
-        heap_->young_external_pointer_space(), isolate->counters());
+        heap_->young_external_pointer_space());
 #endif  // V8_COMPRESS_POINTERS
 
     HandleSurvivingNewLargeObjects(heap_,

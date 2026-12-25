@@ -230,20 +230,6 @@ bool MaglevCompilationJob::specialize_to_function_context() const {
 }
 
 void MaglevCompilationJob::RecordCompilationStats(Isolate* isolate) const {
-  // Don't record samples from machines without high-resolution timers,
-  // as that can cause serious reporting issues. See the thread at
-  // http://g/chrome-metrics-team/NwwJEyL8odU/discussion for more details.
-  if (base::TimeTicks::IsHighResolution()) {
-    Counters* const counters = isolate->counters();
-    counters->maglev_optimize_prepare()->AddSample(
-        static_cast<int>(time_taken_to_prepare_.InMicroseconds()));
-    counters->maglev_optimize_execute()->AddSample(
-        static_cast<int>(time_taken_to_execute_.InMicroseconds()));
-    counters->maglev_optimize_finalize()->AddSample(
-        static_cast<int>(time_taken_to_finalize_.InMicroseconds()));
-    counters->maglev_optimize_total_time()->AddSample(
-        static_cast<int>(ElapsedTime().InMicroseconds()));
-  }
   if (v8_flags.trace_opt_stats) {
     static double compilation_time = 0.0;
     static int compiled_functions = 0;

@@ -173,10 +173,6 @@ WasmImportWrapperCache::CompileWasmJsFastCallWrapper(
   // To avoid lock order inversion, code printing must happen after the
   // end of the {cache_scope}.
   wasm_code->MaybePrint();
-  isolate->counters()->wasm_generated_code_size()->Increment(
-      wasm_code->instructions().length());
-  isolate->counters()->wasm_reloc_size()->Increment(
-      wasm_code->reloc_info().length());
   if (GetWasmEngine()->LogWrapperCode(wasm_code)) {
     // Log the code immediately in the current isolate.
     GetWasmEngine()->LogOutstandingCodesForIsolate(isolate);

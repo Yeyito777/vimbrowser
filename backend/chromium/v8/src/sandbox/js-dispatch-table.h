@@ -16,7 +16,6 @@ namespace v8 {
 namespace internal {
 
 class Isolate;
-class Counters;
 class Code;
 enum class TieringBuiltin;
 
@@ -270,7 +269,7 @@ class V8_EXPORT_PRIVATE JSDispatchTable
   //
   // Returns the number of live entries after sweeping.
   template <typename Callback>
-  uint32_t Sweep(Space* space, Counters* counters, Callback callback);
+  uint32_t Sweep(Space* space, Callback callback);
 
   // Iterate over all active entries in the given space.
   //

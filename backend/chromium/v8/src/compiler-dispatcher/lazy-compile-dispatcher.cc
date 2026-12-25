@@ -64,8 +64,6 @@ LazyCompileDispatcher::LazyCompileDispatcher(Isolate* isolate,
     : isolate_(isolate),
       worker_thread_runtime_call_stats_(
           isolate->counters()->worker_thread_runtime_call_stats()),
-      background_compile_timer_(
-          isolate->counters()->compile_function_on_background()),
       taskrunner_(platform->GetForegroundTaskRunner(
           reinterpret_cast<v8::Isolate*>(isolate))),
       platform_(platform),
@@ -143,8 +141,7 @@ void LazyCompileDispatcher::Enqueue(
 
   Job* job = new Job(std::make_unique<BackgroundCompileTask>(
       isolate_, shared_info, std::move(character_stream),
-      worker_thread_runtime_call_stats_, background_compile_timer_,
-      static_cast<int>(max_stack_size_)));
+      worker_thread_runtime_call_stats_, static_cast<int>(max_stack_size_)));
 
   SetUncompiledDataJobPointer(isolate, shared_info,
                               reinterpret_cast<Address>(job));

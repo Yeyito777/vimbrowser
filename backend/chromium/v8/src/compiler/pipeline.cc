@@ -2725,8 +2725,7 @@ base::OwnedVector<uint8_t> SerializeInliningPositions(
 // static
 wasm::WasmCompilationResult Pipeline::GenerateWasmCode(
     wasm::CompilationEnv* env, WasmCompilationData& compilation_data,
-    wasm::WasmDetectedFeatures* detected,
-    DelayedCounterUpdates* counter_updates) {
+    wasm::WasmDetectedFeatures* detected) {
   auto* wasm_engine = wasm::GetWasmEngine();
   const wasm::WasmModule* module = env->module;
   base::TimeTicks start_time;
@@ -2908,31 +2907,6 @@ wasm::WasmCompilationResult Pipeline::GenerateWasmCode(
                    << " max/total bytes; bodysize "
                    << compilation_data.body_size() << " codesize " << codesize
                    << " name " << info.GetDebugName().get() << std::endl;
-  }
-
-  if (compilation_data.body_size() >= 100 * KB) {
-    size_t zone_bytes = zone_stats.GetMaxAllocatedBytes();
-    counter_updates->AddSample(
-        &Counters::wasm_compile_huge_function_peak_memory_bytes,
-        static_cast<int>(std::min(size_t{kMaxInt}, zone_bytes)));
-  }
-
-  // Add a "0 deopts" sample for the first tier-up of a function that contains
-  // any deopt data. This indicates a baseline of how many functions can
-  // potentially deopt, so that the statistics of having x functions that
-  // deopted at least once becomes more meaningful.
-  if (!result.deopt_data.empty()) {
-    DCHECK(v8_flags.wasm_deopt);
-    bool is_first_tierup = false;
-    {
-      const wasm::TypeFeedbackStorage& feedback = module->type_feedback;
-      base::MutexGuard mutex_guard(&feedback.mutex);
-      is_first_tierup = !feedback.deopt_count_for_function.contains(
-          compilation_data.func_index);
-    }
-    if (is_first_tierup) {
-      counter_updates->AddSample(&Counters::wasm_deopts_per_function, 0);
-    }
   }
 
   DCHECK(result.succeeded());

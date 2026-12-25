@@ -303,23 +303,11 @@ class CORE_EXPORT BackgroundInlineScriptStreamer final
 
   v8::ScriptCompiler::StreamedSource* Source(v8::ScriptType expected_type);
 
-  base::TimeDelta ElapsedTime() const {
-    CHECK(source_);
-    // This should only be accessed from the main thread after Run() has
-    // completed.
-    return base::Microseconds(
-        source_->compilation_details().background_time_in_microseconds);
-  }
-
-  uint64_t script_length() const { return script_length_; }
-
  private:
   friend class ThreadSafeRefCounted<BackgroundInlineScriptStreamer>;
   ~BackgroundInlineScriptStreamer() = default;
 
-  const uint64_t script_length_;
   const base::TimeDelta wait_timeout_;
-  const std::string timeout_histogram_name_;
   std::unique_ptr<v8::ScriptCompiler::StreamedSource> source_;
   std::unique_ptr<v8::ScriptCompiler::ScriptStreamingTask> task_;
   base::WaitableEvent event_;

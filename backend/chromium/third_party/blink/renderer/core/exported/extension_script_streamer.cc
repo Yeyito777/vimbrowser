@@ -4,7 +4,6 @@
 
 #include "third_party/blink/public/web/extension_script_streamer.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "base/time/time.h"
 #include "third_party/blink/public/platform/scheduler/web_agent_group_scheduler.h"
 #include "third_party/blink/public/platform/web_string.h"
@@ -18,30 +17,6 @@
 #include "third_party/blink/renderer/platform/wtf/cross_thread_functional.h"
 
 namespace blink {
-
-namespace {
-// Executed on the main thread only.
-void EmitCompilationHistograms(
-    scoped_refptr<BackgroundInlineScriptStreamer> script_streamer) {
-  if (script_streamer->TimedOut()) {
-    UMA_HISTOGRAM_TIMES(
-        "Extensions.BackgroundCompileInjectedScripts."
-        "ScriptCompilationTimeTimedOut",
-        script_streamer->ElapsedTime());
-    UMA_HISTOGRAM_MEMORY_KB(
-        "Extensions.BackgroundCompileInjectedScripts.ScriptSizeTimedOut",
-        script_streamer->script_length());
-  } else {
-    UMA_HISTOGRAM_TIMES(
-        "Extensions.BackgroundCompileInjectedScripts."
-        "ScriptCompilationTimeSuccess",
-        script_streamer->ElapsedTime());
-    UMA_HISTOGRAM_MEMORY_KB(
-        "Extensions.BackgroundCompileInjectedScripts.ScriptSizeSuccess",
-        script_streamer->script_length());
-  }
-}
-}  // namespace
 
 ExtensionScriptStreamer::ExtensionScriptStreamer(
     scoped_refptr<BackgroundInlineScriptStreamer>
@@ -89,13 +64,10 @@ ExtensionScriptStreamer::PostStreamingTaskToBackgroundThread(
   auto script_streamer = base::MakeRefCounted<BackgroundInlineScriptStreamer>(
       web_frame->GetAgentGroupScheduler()->Isolate(), content_str,
       v8::ScriptCompiler::CompileOptions::kNoCompileOptions, wait_timeout);
-  scoped_refptr<base::SingleThreadTaskRunner> frame_task_runner =
-      web_frame->GetTaskRunner(TaskType::kInternalDefault);
   worker_pool::PostTask(
       FROM_HERE, {base::TaskPriority::USER_BLOCKING},
       CrossThreadBindOnce(
           [](scoped_refptr<BackgroundInlineScriptStreamer> script_streamer,
-             scoped_refptr<base::SingleThreadTaskRunner> frame_task_runner,
              uint64_t script_id, const std::string url) {
             TRACE_EVENT_BEGIN1(
                 "v8,devtools.timeline," TRACE_DISABLED_BY_DEFAULT("v8.compile"),
@@ -106,16 +78,11 @@ ExtensionScriptStreamer::PostStreamingTaskToBackgroundThread(
                 });
 
             script_streamer->Run();
-            frame_task_runner->PostNonNestableTask(
-                FROM_HERE,
-                ConvertToBaseOnceCallback(CrossThreadBindOnce(
-                    &EmitCompilationHistograms, std::move(script_streamer))));
             TRACE_EVENT_END0(
                 "v8,devtools.timeline," TRACE_DISABLED_BY_DEFAULT("v8.compile"),
                 "v8.parseOnBackground");
           },
-          script_streamer, std::move(frame_task_runner), script_id,
-          std::string(url)));
+          script_streamer, script_id, std::string(url)));
   return ExtensionScriptStreamer(std::move(script_streamer));
 }
 

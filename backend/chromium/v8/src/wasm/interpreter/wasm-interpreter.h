@@ -344,52 +344,6 @@ struct FrameState {
 #endif  // V8_ENABLE_DRUMBRAKE_TRACING
 };
 
-// Manages the calculations of the
-// V8.WasmInterpreterExecutionInTenSecondsPercentage histogram, which measures
-// the percentage of time spent executing in the Wasm interpreter in a 10
-// seconds window and it is useful to detect applications that are CPU-bound
-// and that could be visibly slowed down by the interpreter. Only about one
-// sample per minute is generated.
-class WasmExecutionTimer {
- public:
-  WasmExecutionTimer(Isolate* isolate, bool track_jitless_wasm);
-
-  V8_INLINE void Start() {
-    if (execute_ratio_histogram_->Enabled()) StartInternal();
-  }
-
-  V8_INLINE void Stop() {
-    if (execute_ratio_histogram_->Enabled()) StopInternal();
-  }
-
-  void Terminate();
-
- private:
-  void StartInternal();
-  void StopInternal();
-
-  void BeginInterval(bool start_timer);
-  void EndInterval();
-
-  void AddSample(int running_ratio);
-
-  Histogram* execute_ratio_histogram_;
-  Histogram* slow_wasm_histogram_;
-  base::ElapsedTimer window_execute_timer_;
-  bool window_has_started_;
-  base::TimeTicks next_interval_time_;
-  base::TimeTicks start_interval_time_;
-  base::TimeDelta window_running_time_;
-  const base::TimeDelta sample_duration_;
-  base::TimeDelta cooldown_interval_;  // Pause between samples.
-  const int slow_threshold_;
-  const size_t slow_threshold_samples_count_;
-  std::vector<int> samples_;
-  Isolate* isolate_;
-
-  static const int kMaxPercentValue = 100000;
-};
-
 class V8_EXPORT_PRIVATE WasmInterpreterThreadMap {
  public:
   WasmInterpreterThread* GetCurrentInterpreterThread(Isolate* isolate);
@@ -725,10 +679,6 @@ class V8_EXPORT_PRIVATE WasmInterpreterThread {
   void EnsureRefStackSpace(size_t new_size);
   void ClearRefStackValues(size_t index, size_t count);
 
-  void StartExecutionTimer();
-  void StopExecutionTimer();
-  void TerminateExecutionTimers();
-
   static void SetRuntimeLastWasmError(Isolate* isolate,
                                       MessageTemplate message);
   static MessageTemplate GetRuntimeLastWasmError(Isolate* isolate);
@@ -792,8 +742,6 @@ class V8_EXPORT_PRIVATE WasmInterpreterThread {
   // caller.
   Handle<FixedArray> reference_stack_;
   size_t current_ref_stack_size_;
-
-  WasmExecutionTimer execution_timer_;
 };
 
 // The interpreter interface.
@@ -827,7 +775,6 @@ class V8_EXPORT_PRIVATE WasmInterpreter {
     const WasmModule* module_;
     ZoneVector<InterpreterCode> interpreter_code_;
 
-    base::TimeDelta bytecode_generation_time_;
     std::atomic<size_t> generated_code_size_;
   };
 

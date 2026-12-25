@@ -213,10 +213,6 @@ using UnhandledExceptionCallback =
 
 using CounterLookupCallback = int* (*)(const char* name);
 
-using CreateHistogramCallback = void* (*)(const char* name, int min, int max,
-                                          size_t buckets);
-
-using AddHistogramSampleCallback = void (*)(void* histogram, int sample);
 
 // --- Exceptions ---
 

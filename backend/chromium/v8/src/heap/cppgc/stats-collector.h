@@ -17,7 +17,6 @@
 #include "src/base/macros.h"
 #include "src/base/platform/time.h"
 #include "src/heap/cppgc/garbage-collector.h"
-#include "src/heap/cppgc/metric-recorder.h"
 #include "src/heap/cppgc/trace-event.h"
 
 namespace cppgc {
@@ -263,6 +262,12 @@ class V8_EXPORT_PRIVATE StatsCollector final {
     virtual void AllocatedSizeDecreased(size_t) {}
   };
 
+  // Told when sweeping finished, which ends a garbage collection cycle.
+  class SweepingObserver {
+   public:
+    virtual void SweepingCompleted() = 0;
+  };
+
   // Observers are implemented using virtual calls. Avoid notifications below
   // reasonably interesting sizes.
   static constexpr size_t kAllocationThresholdBytes = 1024;
@@ -327,11 +332,9 @@ class V8_EXPORT_PRIVATE StatsCollector final {
   size_t discarded_memory_size() const;
   size_t resident_memory_size() const;
 
-  void SetMetricRecorder(std::unique_ptr<MetricRecorder> histogram_recorder) {
-    metric_recorder_ = std::move(histogram_recorder);
+  void SetSweepingObserver(SweepingObserver* observer) {
+    sweeping_observer_ = observer;
   }
-
-  MetricRecorder* GetMetricRecorder() const { return metric_recorder_.get(); }
 
  private:
   enum class GarbageCollectionState : uint8_t {
@@ -339,9 +342,6 @@ class V8_EXPORT_PRIVATE StatsCollector final {
     kMarking,
     kSweeping
   };
-
-  void RecordHistogramSample(ScopeId, v8::base::TimeDelta);
-  void RecordHistogramSample(ConcurrentScopeId, v8::base::TimeDelta) {}
 
   // Invokes |callback| for all registered observers.
   template <typename Callback>
@@ -387,7 +387,7 @@ class V8_EXPORT_PRIVATE StatsCollector final {
   // The previous GC event which is populated at NotifySweepingFinished.
   Event previous_;
 
-  std::unique_ptr<MetricRecorder> metric_recorder_;
+  SweepingObserver* sweeping_observer_ = nullptr;
 
   // |platform_| is used by the TRACE_EVENT_* macros.
   Platform* platform_;
@@ -492,8 +492,6 @@ void StatsCollector::InternalScope<trace_category,
   v8::base::TimeDelta time = v8::base::TimeTicks::Now() - start_time_;
   if (scope_category == StatsCollector::ScopeContext::kMutatorThread) {
     stats_collector_->current_.scope_data[scope_id_] += time;
-    if (stats_collector_->metric_recorder_)
-      stats_collector_->RecordHistogramSample(scope_id_, time);
     return;
   }
   // scope_category == StatsCollector::ScopeContext::kConcurrentThread

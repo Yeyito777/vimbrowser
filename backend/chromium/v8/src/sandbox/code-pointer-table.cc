@@ -6,7 +6,6 @@
 
 #include "src/common/code-memory-access-inl.h"
 #include "src/execution/isolate.h"
-#include "src/logging/counters.h"
 #include "src/objects/objects-inl.h"
 #include "src/sandbox/code-pointer-table-inl.h"
 
@@ -15,11 +14,7 @@
 namespace v8 {
 namespace internal {
 
-uint32_t CodePointerTable::Sweep(Space* space, Counters* counters) {
-  uint32_t num_live_entries = GenericSweep(space);
-  counters->code_pointers_count()->AddSample(num_live_entries);
-  return num_live_entries;
-}
+uint32_t CodePointerTable::Sweep(Space* space) { return GenericSweep(space); }
 
 void CodePointerTable::Verify(Isolate* isolate, Space* space) {
   IterateEntriesIn(space, [&](uint32_t index) {

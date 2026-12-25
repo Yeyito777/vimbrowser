@@ -9,7 +9,6 @@
 #include "src/handles/handles-inl.h"
 #include "src/heap/heap-inl.h"
 #include "src/heap/read-only-heap.h"
-#include "src/logging/counters-scopes.h"
 #include "src/numbers/hash-seed.h"
 #include "src/objects/objects-inl.h"
 #include "src/objects/slots-inl.h"
@@ -163,8 +162,6 @@ ReadOnlyDeserializer::ReadOnlyDeserializer(Isolate* isolate,
 void ReadOnlyDeserializer::DeserializeIntoIsolate() {
   base::ElapsedTimer timer;
   if (V8_UNLIKELY(v8_flags.profile_deserialization)) timer.Start();
-  NestedTimedHistogramScope histogram_timer(
-      isolate()->counters()->snapshot_deserialize_rospace());
   HandleScope scope(isolate());
 
   ReadOnlyHeapImageDeserializer::Deserialize(isolate(), source());

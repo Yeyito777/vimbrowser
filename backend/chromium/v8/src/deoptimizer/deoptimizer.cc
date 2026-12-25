@@ -964,7 +964,6 @@ CompileWithLiftoffAndGetDeoptInfo(wasm::NativeModule* native_module,
       &env, body,
       wasm::LiftoffOptions{.func_index = function_index,
                            .for_debugging = for_debugging,
-                           .counter_updates = native_module->counter_updates(),
                            .deopt_info_bytecode_offset =
                                static_cast<uint32_t>(deopt_point.ToInt()),
                            .deopt_location_kind =
@@ -1440,8 +1439,7 @@ void Deoptimizer::DoComputeOutputFramesWasmImpl() {
     // queue.)
     feedback.feedback_for_function[code->index()].tierup_priority = 0;
     // Add sample for how many times this function was deopted.
-    isolate()->counters()->wasm_deopts_per_function()->AddSample(
-        ++feedback.deopt_count_for_function[code->index()]);
+    ++feedback.deopt_count_for_function[code->index()];
   }
 
   // Reset tiering budget of the function that triggered the deopt.
@@ -1456,9 +1454,7 @@ void Deoptimizer::DoComputeOutputFramesWasmImpl() {
         v8_flags.wasm_tiering_budget, std::memory_order_relaxed);
   }
 
-  isolate()->counters()->wasm_deopts_executed()->AddSample(
-      wasm::GetWasmEngine()->IncrementDeoptsExecutedCount());
-  native_module->counter_updates()->Publish(isolate());
+  wasm::GetWasmEngine()->IncrementDeoptsExecutedCount();
 
   if (verbose_tracing_enabled()) {
     TraceDeoptEnd(timer.Elapsed().InMillisecondsF());

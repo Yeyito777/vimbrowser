@@ -332,7 +332,6 @@ static_assert((1 << (32 - kExternalPointerIndexShift)) == kMaxExternalPointers,
 
 #else  // !V8_COMPRESS_POINTERS
 
-// Needed for the V8.SandboxedExternalPointersCount histogram.
 constexpr size_t kMaxExternalPointers = 0;
 
 #endif  // V8_COMPRESS_POINTERS
@@ -410,7 +409,6 @@ static_assert((1 << (32 - kCppHeapPointerIndexShift)) == kMaxCppHeapPointers,
 
 #else  // !V8_COMPRESS_POINTERS
 
-// Needed for the V8.SandboxedCppHeapPointersCount histogram.
 constexpr size_t kMaxCppHeapPointers = 0;
 
 #endif  // V8_COMPRESS_POINTERS
@@ -1023,10 +1021,8 @@ class Internals {
       kIsolateFastCCallCallerPcOffset + kApiSystemPointerSize;
   static const int kIsolateFastApiCallTargetOffset =
       kIsolateFastCCallCallerFpOffset + kApiSystemPointerSize;
-  static const int kIsolateLongTaskStatsCounterOffset =
-      kIsolateFastApiCallTargetOffset + kApiSystemPointerSize;
   static const int kIsolateThreadLocalTopOffset =
-      kIsolateLongTaskStatsCounterOffset + kApiSizetSize;
+      kIsolateFastApiCallTargetOffset + kApiSystemPointerSize;
   static const int kIsolateHandleScopeDataOffset =
       kIsolateThreadLocalTopOffset + kThreadLocalTopSize;
   static const int kIsolateEmbedderDataOffset =
@@ -1320,12 +1316,6 @@ class Internals {
     return reinterpret_cast<HandleScopeData*>(addr);
   }
 
-  V8_INLINE static void IncrementLongTasksStatsCounter(v8::Isolate* isolate) {
-    Address addr =
-        reinterpret_cast<Address>(isolate) + kIsolateLongTaskStatsCounterOffset;
-    ++(*reinterpret_cast<size_t*>(addr));
-  }
-
   V8_INLINE static Address* GetRootSlot(v8::Isolate* isolate, int index) {
     Address addr = reinterpret_cast<Address>(isolate) + kIsolateRootsOffset +
                    index * kApiSystemPointerSize;
@@ -1522,10 +1512,6 @@ V8_INLINE void PerformCastCheck(T* data) {
 // A base class for backing stores, which is needed due to vagaries of
 // how static casts work with std::shared_ptr.
 class BackingStoreBase {};
-
-// The maximum value in enum GarbageCollectionReason, defined in heap.h.
-// This is needed for histograms sampling garbage collection reasons.
-constexpr int kGarbageCollectionReasonMaxValue = 30;
 
 // Base class for the address block allocator compatible with standard
 // containers, which registers its allocated range as strong roots.

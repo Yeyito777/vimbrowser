@@ -174,11 +174,6 @@ void IncrementalMarking::Start(GarbageCollectionReason gc_reason,
         global_waste_mb, global_limit_mb, global_slack_mb);
   }
 
-  Counters* counters = isolate()->counters();
-  counters->incremental_marking_reason()->AddSample(
-      static_cast<int>(gc_reason));
-  NestedTimedHistogramScope incremental_marking_scope(
-      counters->gc_incremental_marking_start());
   DCHECK(!current_trace_id_.has_value());
   current_trace_id_.emplace(reinterpret_cast<uint64_t>(this) ^
                             heap_->tracer()->CurrentEpoch());
@@ -635,8 +630,6 @@ void IncrementalMarking::FetchBytesMarkedConcurrently() {
 void IncrementalMarking::Step(v8::base::TimeDelta max_duration,
                               size_t marked_bytes_limit,
                               StepOrigin step_origin) {
-  NestedTimedHistogramScope incremental_marking_scope(
-      isolate()->counters()->gc_incremental_marking());
   TRACE_EVENT1("v8", "V8.GCIncrementalMarking", "epoch",
                heap_->tracer()->CurrentEpoch());
   TRACE_GC_EPOCH_WITH_FLOW(

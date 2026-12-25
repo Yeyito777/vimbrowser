@@ -373,7 +373,6 @@ RUNTIME_FUNCTION(Runtime_WasmCompileLazy) {
   DCHECK(trusted_instance_data->has_native_context());
   isolate->set_context(trusted_instance_data->native_context());
   bool success = wasm::CompileLazy(isolate, native_module, func_index);
-  native_module->counter_updates()->Publish(isolate);
   if (!success) {
     DCHECK(v8_flags.wasm_lazy_validation);
     AllowHeapAllocation throwing_unwinds_the_stack;
@@ -610,7 +609,6 @@ RUNTIME_FUNCTION(Runtime_TierUpWasmToJSWrapper) {
         cache->GetCompiled(isolate, {kind, sig, expected_arity, suspend});
     DCHECK_EQ(TrustedCast<WasmInternalFunction>(*origin)->call_target(),
               wrapper_handle->code_pointer());
-    cache->PublishCounterUpdates(isolate);
     return ReadOnlyRoots(isolate).undefined_value();
   }
 
@@ -665,8 +663,6 @@ RUNTIME_FUNCTION(Runtime_TierUpWasmToJSWrapper) {
               wrapper_handle->code_pointer());
   }
 #endif  // DEBUG
-
-  cache->PublishCounterUpdates(isolate);
 
   return ReadOnlyRoots(isolate).undefined_value();
 }
@@ -2650,32 +2646,6 @@ RUNTIME_FUNCTION(Runtime_WasmStringViewWtf8Slice) {
                                   unibrow::Utf8Variant::kWtf8)
               .ToHandleChecked();
 }
-
-#ifdef V8_ENABLE_DRUMBRAKE
-RUNTIME_FUNCTION(Runtime_WasmTraceBeginExecution) {
-  DCHECK(v8_flags.slow_histograms && !v8_flags.wasm_jitless &&
-         v8_flags.wasm_enable_exec_time_histograms);
-  DCHECK_EQ(0, args.length());
-  HandleScope scope(isolate);
-
-  wasm::WasmExecutionTimer* timer = isolate->wasm_execution_timer();
-  timer->Start();
-
-  return ReadOnlyRoots(isolate).undefined_value();
-}
-
-RUNTIME_FUNCTION(Runtime_WasmTraceEndExecution) {
-  DCHECK(v8_flags.slow_histograms && !v8_flags.wasm_jitless &&
-         v8_flags.wasm_enable_exec_time_histograms);
-  DCHECK_EQ(0, args.length());
-  HandleScope scope(isolate);
-
-  wasm::WasmExecutionTimer* timer = isolate->wasm_execution_timer();
-  timer->Stop();
-
-  return ReadOnlyRoots(isolate).undefined_value();
-}
-#endif  // V8_ENABLE_DRUMBRAKE
 
 RUNTIME_FUNCTION(Runtime_WasmStringFromCodePoint) {
   DCHECK_EQ(1, args.length());

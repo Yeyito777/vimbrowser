@@ -17,7 +17,6 @@
 #include "src/heap/cppgc/compactor.h"
 #include "src/heap/cppgc/heap-object-header.h"
 #include "src/heap/cppgc/marker.h"
-#include "src/heap/cppgc/metric-recorder.h"
 #include "src/heap/cppgc/object-allocator.h"
 #include "src/heap/cppgc/platform.h"
 #include "src/heap/cppgc/process-heap-statistics.h"
@@ -191,10 +190,6 @@ class V8_EXPORT_PRIVATE HeapBase : public cppgc::HeapHandle {
   virtual void StartIncrementalGarbageCollectionForTesting() = 0;
   virtual void FinalizeIncrementalGarbageCollectionForTesting(
       EmbedderStackState) = 0;
-
-  void SetMetricRecorder(std::unique_ptr<MetricRecorder> histogram_recorder) {
-    stats_collector_->SetMetricRecorder(std::move(histogram_recorder));
-  }
 
   virtual bool CurrentThreadIsHeapThread() const;
 

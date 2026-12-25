@@ -108,7 +108,7 @@ class CORE_EXPORT PerformanceMonitor final
   void UnsubscribeAll(Client*);
   void Shutdown();
 
-  PerformanceMonitor(LocalFrame*, v8::Isolate*);
+  explicit PerformanceMonitor(LocalFrame*);
   PerformanceMonitor(const PerformanceMonitor&) = delete;
   PerformanceMonitor& operator=(const PerformanceMonitor&) = delete;
   ~PerformanceMonitor() override;
@@ -163,8 +163,6 @@ class CORE_EXPORT PerformanceMonitor final
 
   Member<LocalFrame> local_root_;
   Member<ExecutionContext> task_execution_context_;
-  // This is needed for calling v8::metrics::LongTaskStats::Reset.
-  v8::Isolate* const isolate_;
   bool task_has_multiple_contexts_ = false;
   bool task_should_be_reported_ = false;
   using ClientThresholds = GCedHeapHashMap<WeakMember<Client>, base::TimeDelta>;

@@ -637,10 +637,7 @@ size_t WasmCode::EstimateCurrentMemoryConsumption() const {
   return result;
 }
 
-WasmCodeAllocator::WasmCodeAllocator(DelayedCounterUpdates* counter_updates)
-    : counter_updates_(counter_updates) {
-  owned_code_space_.reserve(4);
-}
+WasmCodeAllocator::WasmCodeAllocator() { owned_code_space_.reserve(4); }
 
 WasmCodeAllocator::~WasmCodeAllocator() {
   GetWasmCodeManager()->FreeNativeModule(base::VectorOf(owned_code_space_),
@@ -654,8 +651,6 @@ void WasmCodeAllocator::Init(VirtualMemory code_space) {
     free_code_space_.Merge(code_space.region());
     owned_code_space_.emplace_back(std::move(code_space));
   }
-  counter_updates_->AddSample(&Counters::wasm_module_num_code_spaces,
-                              code_space.IsReserved() ? 1 : 0);
 }
 
 namespace {
@@ -888,9 +883,6 @@ base::Vector<uint8_t> WasmCodeAllocator::AllocateForCodeInRegion(
     if (native_module) {
       code_manager->AssignRange(new_region, native_module);
       native_module->AddCodeSpaceLocked(new_region);
-
-      counter_updates_->AddSample(&Counters::wasm_module_num_code_spaces,
-                                  static_cast<int>(owned_code_space_.size()));
     }
 
     code_space = free_code_space_.Allocate(size);
@@ -1013,7 +1005,6 @@ NativeModule::NativeModule(WasmEnabledFeatures enabled_features,
                            std::shared_ptr<NativeModule>* shared_this)
     : engine_scope_(
           GetWasmEngine()->GetBarrierForBackgroundCompile()->TryLock()),
-      code_allocator_(&counter_updates_),
       enabled_features_(enabled_features),
       compile_imports_(std::move(compile_imports)),
       module_(std::move(module)),
@@ -1957,20 +1948,6 @@ void NativeModule::SetWireBytes(base::OwnedVector<const uint8_t> wire_bytes) {
   }
 }
 
-void NativeModule::AddLazyCompilationTimeSample(int64_t sample_in_micro_sec) {
-  num_lazy_compilations_.fetch_add(1, std::memory_order_relaxed);
-  sum_lazy_compilation_time_in_micro_sec_.fetch_add(sample_in_micro_sec,
-                                                    std::memory_order_relaxed);
-  int64_t max =
-      max_lazy_compilation_time_in_micro_sec_.load(std::memory_order_relaxed);
-  while (sample_in_micro_sec > max &&
-         !max_lazy_compilation_time_in_micro_sec_.compare_exchange_weak(
-             max, sample_in_micro_sec, std::memory_order_relaxed,
-             std::memory_order_relaxed)) {
-    // Repeat until we set the new maximum sucessfully.
-  }
-}
-
 void NativeModule::TransferNewOwnedCodeLocked() const {
   allocation_mutex_.AssertHeld();
   DCHECK(!new_owned_code_.empty());
@@ -2624,54 +2601,6 @@ std::shared_ptr<NativeModule> WasmCodeManager::NewNativeModule(
   return ret;
 }
 
-void NativeModule::SampleCodeSize(Counters* counters) const {
-  size_t code_size = code_allocator_.committed_code_space();
-  int code_size_mb = static_cast<int>(code_size / MB);
-#if V8_ENABLE_DRUMBRAKE
-  if (v8_flags.wasm_jitless) {
-    base::MutexGuard lock(&module_->interpreter_mutex_);
-    if (auto interpreter = module_->interpreter_.lock()) {
-      code_size_mb = static_cast<int>(interpreter->TotalBytecodeSize() / MB);
-    }
-  }
-#endif  // V8_ENABLE_DRUMBRAKE
-  counters->wasm_module_code_size_mb()->AddSample(code_size_mb);
-  int code_size_kb = static_cast<int>(code_size / KB);
-  counters->wasm_module_code_size_kb()->AddSample(code_size_kb);
-  // Record the size of metadata.
-  Histogram* metadata_histogram = counters->wasm_module_metadata_size_kb();
-  if (metadata_histogram->Enabled()) {
-    // TODO(349610478): EstimateCurrentMemoryConsumption() acquires a large
-    // amount of locks per NativeModule. This estimation is run on every
-    // mark-compact GC. Reconsider whether this should be run less frequently.
-    // (Probably incomplete) list of locks acquired:
-    // - TypeFeedbackStorage::mutex
-    // - LazilyGeneratedNames::mutex_
-    // - CompilationStateImpl::mutex_
-    // - CompilationUnitQueues::queues_mutex_
-    //   - per queue: QueueImpl::mutex
-    // - BigUnitsQueue::mutex
-    // - WasmImportWrapperCache::mutex_
-    // - NativeModule::allocation_mutex_
-    // - LazilyGeneratedNames::mutex_
-    // - DebugInfoImpl::debug_side_tables_mutex_
-    // - DebugInfoImpl::mutex_
-    int metadata_size_kb =
-        static_cast<int>(EstimateCurrentMemoryConsumption() / KB);
-    metadata_histogram->AddSample(metadata_size_kb);
-  }
-  // If this is a wasm module of >= 2MB, also sample the freed code size,
-  // absolute and relative. Code GC does not happen on asm.js
-  // modules, and small modules will never trigger GC anyway.
-  size_t generated_size = code_allocator_.generated_code_size();
-  if (generated_size >= 2 * MB && module()->origin == kWasmOrigin) {
-    size_t freed_size = code_allocator_.freed_code_size();
-    DCHECK_LE(freed_size, generated_size);
-    int freed_percent = static_cast<int>(100 * freed_size / generated_size);
-    counters->wasm_module_freed_code_size_percent()->AddSample(freed_percent);
-  }
-}
-
 UnpublishedWasmCode NativeModule::AddCompiledCode(
     WasmCompilationResult& result) {
   std::vector<UnpublishedWasmCode> code = AddCompiledCode({&result, 1});
@@ -2950,9 +2879,6 @@ size_t NativeModule::EstimateCurrentMemoryConsumption() const {
       result += names_provider_->EstimateCurrentMemoryConsumption();
     }
   }
-
-  result += counter_updates_.EstimateCurrentMemoryConsumption() -
-            sizeof(counter_updates_);
 
   // We cannot hold the `allocation_mutex_` while calling
   // `debug_info_->EstimateCurrentMemoryConsumption`, as we would run into a

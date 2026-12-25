@@ -559,11 +559,7 @@ struct UnpublishedWasmCode {
 // the {WasmImportWrapperCache}.
 class WasmCodeAllocator {
  public:
-  // The passed {DelayedCounterUpdates} object must outlive the
-  // {WasmCodeAllocator}. It's typically a field in the class which also holds
-  // the code allocator.
-  explicit WasmCodeAllocator(DelayedCounterUpdates*);
-
+  WasmCodeAllocator();
   ~WasmCodeAllocator();
 
   // Call before use, after the {NativeModule} / {WasmImportWrapperCache} is set
@@ -623,8 +619,6 @@ class WasmCodeAllocator {
   std::atomic<size_t> committed_code_space_{0};
   std::atomic<size_t> generated_code_size_{0};
   std::atomic<size_t> freed_code_size_{0};
-
-  DelayedCounterUpdates* counter_updates_;
 };
 
 class V8_EXPORT_PRIVATE NativeModule final {
@@ -777,36 +771,7 @@ class V8_EXPORT_PRIVATE NativeModule final {
   size_t generated_code_size() const {
     return code_allocator_.generated_code_size();
   }
-  size_t liftoff_bailout_count() const {
-    return liftoff_bailout_count_.load(std::memory_order_relaxed);
-  }
-
-  void AddLazyCompilationTimeSample(int64_t sample);
-
-  int num_lazy_compilations() const {
-    return num_lazy_compilations_.load(std::memory_order_relaxed);
-  }
-
-  int64_t sum_lazy_compilation_time_in_ms() const {
-    return sum_lazy_compilation_time_in_micro_sec_.load(
-               std::memory_order_relaxed) /
-           1000;
-  }
-
-  int64_t max_lazy_compilation_time_in_ms() const {
-    return max_lazy_compilation_time_in_micro_sec_.load(
-               std::memory_order_relaxed) /
-           1000;
-  }
-
-  // To avoid double-reporting, only the first instantiation should report lazy
-  // compilation performance metrics.
-  bool ShouldLazyCompilationMetricsBeReported() {
-    return should_metrics_be_reported_.exchange(false,
-                                                std::memory_order_relaxed);
-  }
-
-  // Similar to above, scheduling a repeated task to write out PGO data is only
+  // Scheduling a repeated task to write out PGO data is only
   // needed once per module, not per instantiation.
   bool ShouldPgoDataBeWritten() {
     return should_pgo_data_be_written_.exchange(false,
@@ -819,10 +784,6 @@ class V8_EXPORT_PRIVATE NativeModule final {
   }
   void SetWireBytes(base::OwnedVector<const uint8_t> wire_bytes);
 
-  void AddLiftoffBailout() {
-    liftoff_bailout_count_.fetch_add(1, std::memory_order_relaxed);
-  }
-
   WasmCode* Lookup(Address) const;
 
   WasmEnabledFeatures enabled_features() const { return enabled_features_; }
@@ -831,9 +792,6 @@ class V8_EXPORT_PRIVATE NativeModule final {
   // Returns the builtin that corresponds to the given address (which
   // must be a far jump table slot). Returns {kNoBuiltinId} on failure.
   Builtin GetBuiltinInJumptableSlot(Address target) const;
-
-  // Sample the current code size of this modules to the given counters.
-  void SampleCodeSize(Counters*) const;
 
   V8_WARN_UNUSED_RESULT UnpublishedWasmCode
   AddCompiledCode(WasmCompilationResult&);
@@ -956,8 +914,6 @@ class V8_EXPORT_PRIVATE NativeModule final {
   const std::shared_ptr<WasmModuleCoverageData>& coverage_data() const {
     return coverage_data_;
   }
-
-  DelayedCounterUpdates* counter_updates() { return &counter_updates_; }
 
  private:
   friend class WasmCode;
@@ -1140,13 +1096,6 @@ class V8_EXPORT_PRIVATE NativeModule final {
   //////////////////////////////////////////////////////////////////////////////
 
   bool lazy_compile_frozen_ = false;
-  std::atomic<size_t> liftoff_bailout_count_{0};
-
-  // Metrics for lazy compilation.
-  std::atomic<int> num_lazy_compilations_{0};
-  std::atomic<int64_t> sum_lazy_compilation_time_in_micro_sec_{0};
-  std::atomic<int64_t> max_lazy_compilation_time_in_micro_sec_{0};
-  std::atomic<bool> should_metrics_be_reported_{true};
 
   // Whether the next instantiation should trigger repeated output of PGO data
   // (if --experimental-wasm-pgo-to-file is enabled).
@@ -1162,11 +1111,6 @@ class V8_EXPORT_PRIVATE NativeModule final {
   std::shared_ptr<FastApiData[]> fast_api_data_;
 
   std::shared_ptr<WasmModuleCoverageData> coverage_data_;
-
-  // The native module does not belong to an isolate, so we cannot immediately
-  // update counters in an isolate. Store them here instead and publish them the
-  // next time we get hold of an isolate.
-  DelayedCounterUpdates counter_updates_;
 };
 
 class V8_EXPORT_PRIVATE WasmCodeManager final {

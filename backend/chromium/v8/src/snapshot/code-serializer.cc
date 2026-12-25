@@ -17,7 +17,6 @@
 #include "src/handles/persistent-handles.h"
 #include "src/heap/heap-inl.h"
 #include "src/heap/parked-scope.h"
-#include "src/logging/counters-scopes.h"
 #include "src/logging/log.h"
 #include "src/logging/runtime-call-stats-scope.h"
 #include "src/objects/objects-inl.h"
@@ -51,8 +50,6 @@ CodeSerializer::CodeSerializer(Isolate* isolate, uint32_t source_hash)
 ScriptCompiler::CachedData* CodeSerializer::Serialize(
     Isolate* isolate, Handle<SharedFunctionInfo> info) {
   TRACE_EVENT_CALL_STATS_SCOPED(isolate, "v8", "V8.SerializeCode");
-  NestedTimedHistogramScope histogram_timer(
-      isolate->counters()->compile_serialize());
   RCS_SCOPE(isolate, RuntimeCallCounterId::kCompileSerialize);
   TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("v8.compile"), "V8.CompileSerialize");
 
@@ -517,8 +514,6 @@ MaybeDirectHandle<SharedFunctionInfo> CodeSerializer::Deserialize(
       PrintF("[Cached code failed check: %s]\n", ToString(sanity_check_result));
     }
     DCHECK(cached_data->rejected());
-    isolate->counters()->code_cache_reject_reason()->AddSample(
-        static_cast<int>(sanity_check_result));
     return MaybeDirectHandle<SharedFunctionInfo>();
   }
 
@@ -654,8 +649,6 @@ CodeSerializer::FinishOffThreadDeserialize(
       PrintF("[Cached code failed check: %s]\n", ToString(sanity_check_result));
     }
     DCHECK(cached_data->rejected());
-    isolate->counters()->code_cache_reject_reason()->AddSample(
-        static_cast<int>(sanity_check_result));
     return MaybeDirectHandle<SharedFunctionInfo>();
   }
 

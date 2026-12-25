@@ -362,8 +362,6 @@ void MemoryMeasurement::ReportResults() {
          request.shared,
          request.wasm_code,
          request.wasm_metadata});
-    isolate_->counters()->measure_memory_delay_ms()->AddSample(
-        static_cast<int>(request.timer.Elapsed().InMilliseconds()));
   }
 }
 

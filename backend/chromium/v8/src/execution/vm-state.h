@@ -5,13 +5,15 @@
 #ifndef V8_EXECUTION_VM_STATE_H_
 #define V8_EXECUTION_VM_STATE_H_
 
+#include "include/v8-exception.h"
 #include "include/v8-internal.h"
 #include "include/v8-unwinder.h"
 #include "src/common/globals.h"
-#include "src/logging/counters-scopes.h"
 
 namespace v8 {
 namespace internal {
+
+class ExternalCallbackScope;
 
 // Logging and profiling. A StateTag represents a possible state of the VM. The
 // logger maintains a stack of these. Creating a VMState object enters a state
@@ -61,7 +63,6 @@ class V8_NODISCARD ExternalCallbackScope {
   ExternalCallbackScope* const previous_scope_;
   VMState<EXTERNAL> const vm_state_;
   v8::ExceptionContext exception_context_;
-  PauseNestedTimedHistogramScope const pause_timed_histogram_scope_;
 #if USE_SIMULATOR || V8_USE_ADDRESS_SANITIZER || V8_USE_SAFE_STACK
   Address js_stack_comparable_address_;
 #endif

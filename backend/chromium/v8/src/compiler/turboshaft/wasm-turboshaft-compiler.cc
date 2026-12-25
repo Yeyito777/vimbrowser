@@ -18,10 +18,9 @@ namespace v8::internal::compiler::turboshaft {
 
 wasm::WasmCompilationResult ExecuteTurboshaftWasmCompilation(
     wasm::CompilationEnv* env, compiler::WasmCompilationData& data,
-    wasm::WasmDetectedFeatures* detected,
-    DelayedCounterUpdates* counter_updates) {
+    wasm::WasmDetectedFeatures* detected) {
   wasm::WasmCompilationResult result =
-      Pipeline::GenerateWasmCode(env, data, detected, counter_updates);
+      Pipeline::GenerateWasmCode(env, data, detected);
   DCHECK(result.succeeded());
   DCHECK_EQ(wasm::ExecutionTier::kTurbofan, result.result_tier);
   DCHECK_NULL(result.assumptions);

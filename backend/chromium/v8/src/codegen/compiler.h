@@ -42,7 +42,6 @@ class IsCompiledScope;
 class OptimizedCompilationInfo;
 class ParseInfo;
 class RuntimeCallStats;
-class TimedHistogram;
 class TurbofanCompilationJob;
 class UnoptimizedCompilationInfo;
 class UnoptimizedCompilationJob;
@@ -172,8 +171,7 @@ class V8_EXPORT_PRIVATE Compiler : public AllStatic {
   V8_WARN_UNUSED_RESULT static MaybeDirectHandle<JSFunction> GetWrappedFunction(
       Isolate* isolate, Handle<String> source, DirectHandle<Context> context,
       const ScriptDetails& script_details, AlignedCachedData* cached_data,
-      v8::ScriptCompiler::CompileOptions compile_options,
-      v8::ScriptCompiler::NoCacheReason no_cache_reason);
+      v8::ScriptCompiler::CompileOptions compile_options);
 
   // Create a (bound) function for a String source within a context for eval.
   V8_WARN_UNUSED_RESULT static MaybeDirectHandle<JSFunction>
@@ -200,9 +198,7 @@ class V8_EXPORT_PRIVATE Compiler : public AllStatic {
       Isolate* isolate, Handle<String> source,
       const ScriptDetails& script_details,
       ScriptCompiler::CompileOptions compile_options,
-      ScriptCompiler::NoCacheReason no_cache_reason,
-      NativesFlag is_natives_code,
-      ScriptCompiler::CompilationDetails* compilation_details);
+      NativesFlag is_natives_code);
 
   // Create a shared function info object for a String source.
   static MaybeDirectHandle<SharedFunctionInfo>
@@ -210,8 +206,7 @@ class V8_EXPORT_PRIVATE Compiler : public AllStatic {
       Isolate* isolate, Handle<String> source,
       const ScriptDetails& script_details, v8::Extension* extension,
       ScriptCompiler::CompileOptions compile_options,
-      NativesFlag is_natives_code,
-      ScriptCompiler::CompilationDetails* compilation_details);
+      NativesFlag is_natives_code);
 
   // Create a shared function info object for a String source and serialized
   // cached data. The cached data may be rejected, in which case this function
@@ -221,9 +216,7 @@ class V8_EXPORT_PRIVATE Compiler : public AllStatic {
       Isolate* isolate, Handle<String> source,
       const ScriptDetails& script_details, AlignedCachedData* cached_data,
       ScriptCompiler::CompileOptions compile_options,
-      ScriptCompiler::NoCacheReason no_cache_reason,
-      NativesFlag is_natives_code,
-      ScriptCompiler::CompilationDetails* compilation_details);
+      NativesFlag is_natives_code);
 
   // Create a shared function info object for a String source and a task that
   // has deserialized cached data on a background thread. The cached data from
@@ -235,9 +228,7 @@ class V8_EXPORT_PRIVATE Compiler : public AllStatic {
       const ScriptDetails& script_details,
       BackgroundDeserializeTask* deserialize_task,
       ScriptCompiler::CompileOptions compile_options,
-      ScriptCompiler::NoCacheReason no_cache_reason,
-      NativesFlag is_natives_code,
-      ScriptCompiler::CompilationDetails* compilation_details);
+      NativesFlag is_natives_code);
 
   static MaybeDirectHandle<SharedFunctionInfo>
   GetSharedFunctionInfoForScriptWithCompileHints(
@@ -246,9 +237,7 @@ class V8_EXPORT_PRIVATE Compiler : public AllStatic {
       v8::CompileHintCallback compile_hint_callback,
       void* compile_hint_callback_data,
       ScriptCompiler::CompileOptions compile_options,
-      ScriptCompiler::NoCacheReason no_cache_reason,
-      NativesFlag is_natives_code,
-      ScriptCompiler::CompilationDetails* compilation_details);
+      NativesFlag is_natives_code);
 
   // Create a shared function info object for a Script source that has already
   // been parsed and possibly compiled on a background thread while being loaded
@@ -256,11 +245,11 @@ class V8_EXPORT_PRIVATE Compiler : public AllStatic {
   // have been released, however the object itself isn't freed and is still
   // owned by the caller.
   static MaybeDirectHandle<SharedFunctionInfo>
-  GetSharedFunctionInfoForStreamedScript(
-      Isolate* isolate, Handle<String> source,
-      const ScriptDetails& script_details, ScriptStreamingData* streaming_data,
-      IsCompiledScope* is_compiled_scope,
-      ScriptCompiler::CompilationDetails* compilation_details);
+  GetSharedFunctionInfoForStreamedScript(Isolate* isolate,
+                                         Handle<String> source,
+                                         const ScriptDetails& script_details,
+                                         ScriptStreamingData* streaming_data,
+                                         IsCompiledScope* is_compiled_scope);
 
   // Create a shared function info object for the given function literal
   // node (the code may be lazily compiled).
@@ -587,7 +576,6 @@ class V8_EXPORT_PRIVATE BackgroundCompileTask {
   BackgroundCompileTask(ScriptStreamingData* data, Isolate* isolate,
                         v8::ScriptType type,
                         ScriptCompiler::CompileOptions options,
-                        ScriptCompiler::CompilationDetails* compilation_details,
                         CompileHintCallback compile_hint_callback = nullptr,
                         void* compile_hint_callback_data = nullptr);
   BackgroundCompileTask(const BackgroundCompileTask&) = delete;
@@ -601,7 +589,7 @@ class V8_EXPORT_PRIVATE BackgroundCompileTask {
       Isolate* isolate, Handle<SharedFunctionInfo> shared_info,
       std::unique_ptr<Utf16CharacterStream> character_stream,
       WorkerThreadRuntimeCallStats* worker_thread_runtime_stats,
-      TimedHistogram* timer, int max_stack_size);
+      int max_stack_size);
 
   void Run();
   void RunOnMainThread(Isolate* isolate);
@@ -634,8 +622,6 @@ class V8_EXPORT_PRIVATE BackgroundCompileTask {
   std::unique_ptr<Utf16CharacterStream> character_stream_;
   int stack_size_;
   WorkerThreadRuntimeCallStats* worker_thread_runtime_call_stats_;
-  TimedHistogram* timer_;
-  ScriptCompiler::CompilationDetails* compilation_details_;
 
   // Data needed for merging onto the main thread after background finalization.
   std::unique_ptr<PersistentHandles> persistent_handles_;
@@ -709,17 +695,11 @@ class V8_EXPORT_PRIVATE BackgroundDeserializeTask {
 
   bool rejected() const { return cached_data_.rejected(); }
 
-  int64_t background_time_in_microseconds() const {
-    return background_time_in_microseconds_;
-  }
-
  private:
   Isolate* isolate_for_local_isolate_;
   AlignedCachedData cached_data_;
   CodeSerializer::OffThreadDeserializeData off_thread_data_;
   BackgroundMergeTask background_merge_task_;
-  TimedHistogram* timer_;
-  int64_t background_time_in_microseconds_ = 0;
 };
 
 }  // namespace internal

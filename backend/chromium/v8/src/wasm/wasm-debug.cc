@@ -260,7 +260,6 @@ class DebugInfoImpl {
         &env, body,
         LiftoffOptions{.func_index = func_index,
                        .for_debugging = for_debugging,
-                       .counter_updates = native_module_->counter_updates(),
                        .breakpoints = offsets,
                        .debug_sidetable = generate_debug_sidetable
                                               ? &debug_sidetable

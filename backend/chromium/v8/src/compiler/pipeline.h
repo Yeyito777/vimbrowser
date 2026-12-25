@@ -121,8 +121,7 @@ class Pipeline : public AllStatic {
 
   static wasm::WasmCompilationResult GenerateWasmCode(
       wasm::CompilationEnv* env, WasmCompilationData& compilation_data,
-      wasm::WasmDetectedFeatures* detected,
-      DelayedCounterUpdates* counter_updates);
+      wasm::WasmDetectedFeatures* detected);
 
   // Returns a new compilation job for a wasm heap stub.
   static std::unique_ptr<TurbofanCompilationJob> NewWasmHeapStubCompilationJob(

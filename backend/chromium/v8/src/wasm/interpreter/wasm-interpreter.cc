@@ -9,7 +9,6 @@
 #include <optional>
 #include <type_traits>
 
-#include "include/v8-metrics.h"
 #include "src/base/overflowing-math.h"
 #include "src/builtins/builtins.h"
 #include "src/handles/global-handles-inl.h"
@@ -197,7 +196,6 @@ WasmInterpreter::CodeMap::CodeMap(Isolate* isolate, const WasmModule* module,
       isolate_(isolate),
       module_(module),
       interpreter_code_(zone),
-      bytecode_generation_time_(),
       generated_code_size_(0) {
   if (module == nullptr) return;
   interpreter_code_.reserve(module->functions.size());
@@ -217,39 +215,13 @@ void WasmInterpreter::CodeMap::Preprocess(uint32_t function_index) {
   DCHECK_EQ(code->function->imported, code->start == nullptr);
   DCHECK(!code->bytecode && code->start);
 
-  base::TimeTicks start_time = base::TimeTicks::Now();
-
   // Compute the control targets map and the local declarations.
   BytecodeIterator it(code->start, code->end, &code->locals, zone_);
 
   WasmBytecodeGenerator bytecode_generator(function_index, code, module_);
   code->bytecode = bytecode_generator.GenerateBytecode();
 
-  // Generate histogram sample to measure the time spent generating the
-  // bytecode. Reuse the WasmCompileModuleMicroSeconds.wasm that is currently
-  // obsolete.
-  if (base::TimeTicks::IsHighResolution()) {
-    base::TimeDelta duration = base::TimeTicks::Now() - start_time;
-    bytecode_generation_time_ += duration;
-    int bytecode_generation_time_usecs =
-        static_cast<int>(bytecode_generation_time_.InMicroseconds());
-
-    // TODO(paolosev@microsoft.com) Do not add a sample for each function!
-    isolate_->counters()->wasm_compile_wasm_module_time()->AddSample(
-        bytecode_generation_time_usecs);
-  }
-
-  // Generate histogram sample to measure the bytecode size. Reuse the
-  // V8.WasmModuleCodeSizeMiB (see {NativeModule::SampleCodeSize}).
-  int prev_code_size_mb = generated_code_size_ == 0
-                              ? -1
-                              : static_cast<int>(generated_code_size_ / MB);
   generated_code_size_.fetch_add(code->bytecode->GetCodeSize());
-  int code_size_mb = static_cast<int>(generated_code_size_ / MB);
-  if (prev_code_size_mb < code_size_mb) {
-    Histogram* histogram = isolate_->counters()->wasm_module_code_size_mb();
-    histogram->AddSample(code_size_mb);
-  }
 }
 
 // static
@@ -279,7 +251,6 @@ void WasmInterpreterThreadMap::NotifyIsolateDisposal(Isolate* isolate) {
   while (it != map_.end()) {
     WasmInterpreterThread* thread = it->second.get();
     if (thread->GetIsolate() == isolate) {
-      thread->TerminateExecutionTimers();
       map_.erase(it++);
     } else {
       ++it;
@@ -312,139 +283,6 @@ void FrameState::DisposeCaughtExceptionsArray(Isolate* isolate) {
   if (!caught_exceptions_.is_null()) {
     isolate->global_handles()->Destroy(caught_exceptions_.location());
     caught_exceptions_ = Handle<FixedArray>::null();
-  }
-}
-
-WasmExecutionTimer::WasmExecutionTimer(Isolate* isolate,
-                                       bool track_jitless_wasm)
-    : execute_ratio_histogram_(
-          track_jitless_wasm
-              ? isolate->counters()->wasm_jitless_execution_ratio()
-              : isolate->counters()->wasm_jit_execution_ratio()),
-      slow_wasm_histogram_(
-          track_jitless_wasm
-              ? isolate->counters()->wasm_jitless_execution_too_slow()
-              : isolate->counters()->wasm_jit_execution_too_slow()),
-      window_has_started_(false),
-      next_interval_time_(),
-      start_interval_time_(),
-      window_running_time_(),
-      sample_duration_(base::TimeDelta::FromMilliseconds(std::max(
-          0, v8_flags.wasm_exec_time_histogram_sample_duration.value()))),
-      slow_threshold_(v8_flags.wasm_exec_time_histogram_slow_threshold.value()),
-      slow_threshold_samples_count_(std::max(
-          1, v8_flags.wasm_exec_time_slow_threshold_samples_count.value())),
-      isolate_(isolate) {
-  int cooldown_interval_in_msec = std::max(
-      0, v8_flags.wasm_exec_time_histogram_sample_period.value() -
-             v8_flags.wasm_exec_time_histogram_sample_duration.value());
-  cooldown_interval_ =
-      base::TimeDelta::FromMilliseconds(cooldown_interval_in_msec);
-}
-
-void WasmExecutionTimer::BeginInterval(bool start_timer) {
-  window_has_started_ = true;
-  start_interval_time_ = base::TimeTicks::Now();
-  window_running_time_ = base::TimeDelta();
-  if (start_timer) {
-    window_execute_timer_.Start();
-  }
-}
-
-void WasmExecutionTimer::EndInterval() {
-  window_has_started_ = false;
-  base::TimeTicks now = base::TimeTicks::Now();
-  next_interval_time_ = now + cooldown_interval_;
-  int running_ratio = kMaxPercentValue *
-                      window_running_time_.TimesOf(now - start_interval_time_);
-  AddSample(running_ratio);
-}
-
-void WasmExecutionTimer::AddSample(int running_ratio) {
-  DCHECK(v8_flags.wasm_enable_exec_time_histograms && v8_flags.slow_histograms);
-
-  execute_ratio_histogram_->AddSample(running_ratio);
-
-  // Emit a Jit[less]WasmExecutionTooSlow sample if the average of the last
-  // {v8_flags.wasm_exec_time_slow_threshold_samples_count} samples is above
-  // {v8_flags.wasm_exec_time_histogram_slow_threshold}.
-  samples_.push_back(running_ratio);
-  if (samples_.size() == slow_threshold_samples_count_) {
-    int sum = 0;
-    for (int sample : samples_) sum += sample;
-    int average = sum / slow_threshold_samples_count_;
-    if (average >= slow_threshold_) {
-      slow_wasm_histogram_->AddSample(average);
-
-      if (isolate_ && !isolate_->context().is_null()) {
-        // Skip this event because not(yet) supported by Chromium.
-
-        // HandleScope scope(isolate_);
-        // v8::metrics::WasmInterpreterSlowExecution event;
-        // event.slow_execution = true;
-        // event.jitless = v8_flags.wasm_jitless;
-        // event.cpu_percentage = average;
-        // v8::metrics::Recorder::ContextId context_id =
-        //     isolate_->GetOrRegisterRecorderContextId(
-        //         isolate_->native_context());
-        // isolate_->metrics_recorder()->DelayMainThreadEvent(event,
-        // context_id);
-      }
-    }
-
-    samples_.clear();
-  }
-}
-
-void WasmExecutionTimer::StartInternal() {
-  DCHECK(v8_flags.wasm_enable_exec_time_histograms && v8_flags.slow_histograms);
-  DCHECK(!window_execute_timer_.IsStarted());
-
-  base::TimeTicks now = base::TimeTicks::Now();
-  if (window_has_started_) {
-    if (now - start_interval_time_ > sample_duration_) {
-      EndInterval();
-    } else {
-      window_execute_timer_.Start();
-    }
-  } else {
-    if (now >= next_interval_time_) {
-      BeginInterval(true);
-    } else {
-      // Ignore this start event.
-    }
-  }
-}
-
-void WasmExecutionTimer::StopInternal() {
-  DCHECK(v8_flags.wasm_enable_exec_time_histograms && v8_flags.slow_histograms);
-
-  base::TimeTicks now = base::TimeTicks::Now();
-  if (window_has_started_) {
-    DCHECK(window_execute_timer_.IsStarted());
-    base::TimeDelta elapsed = window_execute_timer_.Elapsed();
-    window_running_time_ += elapsed;
-    window_execute_timer_.Stop();
-    if (now - start_interval_time_ > sample_duration_) {
-      EndInterval();
-    }
-  } else {
-    if (now >= next_interval_time_) {
-      BeginInterval(false);
-    } else {
-      // Ignore this stop event.
-    }
-  }
-}
-
-void WasmExecutionTimer::Terminate() {
-  if (execute_ratio_histogram_->Enabled()) {
-    if (window_has_started_) {
-      if (window_execute_timer_.IsStarted()) {
-        window_execute_timer_.Stop();
-      }
-      EndInterval();
-    }
   }
 }
 
@@ -616,24 +454,6 @@ MessageTemplate WasmInterpreterThread::GetRuntimeLastWasmError(
   WasmInterpreterThread* current_thread = GetCurrentInterpreterThread(isolate);
   // TODO(paolosev@microsoft.com): store in new data member?
   return current_thread->message_template_;
-}
-
-void WasmInterpreterThread::StartExecutionTimer() {
-  if (v8_flags.wasm_enable_exec_time_histograms && v8_flags.slow_histograms) {
-    execution_timer_.Start();
-  }
-}
-
-void WasmInterpreterThread::StopExecutionTimer() {
-  if (v8_flags.wasm_enable_exec_time_histograms && v8_flags.slow_histograms) {
-    execution_timer_.Stop();
-  }
-}
-
-void WasmInterpreterThread::TerminateExecutionTimers() {
-  if (v8_flags.wasm_enable_exec_time_histograms && v8_flags.slow_histograms) {
-    execution_timer_.Terminate();
-  }
 }
 
 #if !defined(V8_DRUMBRAKE_BOUNDS_CHECKS)

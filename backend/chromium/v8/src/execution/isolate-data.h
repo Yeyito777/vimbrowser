@@ -363,10 +363,6 @@ class IsolateData final {
   // generated code.
   Address fast_api_call_target_ = kNullAddress;
 
-  // Used for implementation of LongTaskStats. Counts the number of potential
-  // long tasks.
-  size_t long_task_stats_counter_ = 0;
-
   ThreadLocalTop thread_local_top_;
   HandleScopeData handle_scope_data_;
 

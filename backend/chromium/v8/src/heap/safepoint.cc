@@ -23,7 +23,6 @@
 #include "src/heap/local-heap-inl.h"
 #include "src/heap/local-heap.h"
 #include "src/heap/parked-scope.h"
-#include "src/logging/counters-scopes.h"
 #include "src/objects/objects.h"
 
 namespace v8 {
@@ -42,7 +41,6 @@ void IsolateSafepoint::EnterLocalSafepointScope() {
   // Local safepoint can only be initiated on the isolate's main thread.
   DCHECK_EQ(ThreadId::Current(), isolate()->thread_id());
 
-  TimedHistogramScope timer(isolate()->counters()->gc_time_to_safepoint());
   TRACE_GC(heap_->tracer(), GCTracer::Scope::TIME_TO_SAFEPOINT);
 
   barrier_.Arm();

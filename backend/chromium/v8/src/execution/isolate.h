@@ -19,7 +19,6 @@
 #include "include/v8-context.h"
 #include "include/v8-internal.h"
 #include "include/v8-isolate.h"
-#include "include/v8-metrics.h"
 #include "include/v8-snapshot.h"
 #include "src/base/macros.h"
 #include "src/base/platform/mutex.h"
@@ -186,14 +185,9 @@ namespace win64_unwindinfo {
 class BuiltinUnwindInfo;
 }  // namespace win64_unwindinfo
 
-namespace metrics {
-class Recorder;
-}  // namespace metrics
-
 namespace wasm {
 
 #if V8_ENABLE_DRUMBRAKE
-class WasmExecutionTimer;
 #endif  // V8_ENABLE_DRUMBRAKE
 class WasmCodeLookupCache;
 class WasmOrphanedGlobalHandle;
@@ -1152,16 +1146,10 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
 #undef NATIVE_CONTEXT_FIELD_ACCESSOR
 
   Bootstrapper* bootstrapper() { return bootstrapper_; }
-  // Use for updating counters on a foreground thread.
-  Counters* counters() { return async_counters().get(); }
-  // Use for updating counters on a background thread.
-  const std::shared_ptr<Counters>& async_counters() {
+  Counters* counters() {
     // Make sure InitializeCounters() has been called.
-    DCHECK_NOT_NULL(async_counters_.get());
-    return async_counters_;
-  }
-  const std::shared_ptr<metrics::Recorder>& metrics_recorder() {
-    return metrics_recorder_;
+    DCHECK_NOT_NULL(counters_);
+    return counters_.get();
   }
   TieringManager* tiering_manager() { return tiering_manager_; }
   CompilationCache* compilation_cache() { return compilation_cache_; }
@@ -2165,14 +2153,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   static Address load_from_stack_count_address(const char* function_name);
   static Address store_to_stack_count_address(const char* function_name);
 
-  v8::metrics::Recorder::ContextId GetOrRegisterRecorderContextId(
-      DirectHandle<NativeContext> context);
-  MaybeLocal<v8::Context> GetContextFromRecorderContextId(
-      v8::metrics::Recorder::ContextId id);
-
-  void UpdateLongTaskStats();
-  v8::metrics::LongTaskStats* GetCurrentLongTaskStats();
-
   LocalIsolate* main_thread_local_isolate() {
     return main_thread_local_isolate_.get();
   }
@@ -2296,14 +2276,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
     using IsDebugActive = HasAsyncEventDelegate::Next<bool, 1>;
   };
 
-#if V8_ENABLE_DRUMBRAKE
-  void initialize_wasm_execution_timer();
-
-  wasm::WasmExecutionTimer* wasm_execution_timer() const {
-    return wasm_execution_timer_.get();
-  }
-#endif  // V8_ENABLE_DRUMBRAKE
-
   bool log_object_relocation() const { return log_object_relocation_; }
 
 #if USE_SIMULATOR
@@ -2418,7 +2390,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   // See IsolateForSandbox.
   Isolate* ForSandbox() { return this; }
 
-  static void RemoveContextIdCallback(const v8::WeakCallbackInfo<void>& data);
 
   void FireCallCompletedCallbackInternal(MicrotaskQueue* microtask_queue);
 
@@ -2523,7 +2494,7 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   Bootstrapper* bootstrapper_ = nullptr;
   TieringManager* tiering_manager_ = nullptr;
   CompilationCache* compilation_cache_ = nullptr;
-  std::shared_ptr<Counters> async_counters_;
+  std::unique_ptr<Counters> counters_;
   base::RecursiveMutex break_access_;
   base::Mutex feedback_vector_access_;
   base::Mutex internalized_string_access_;
@@ -2721,13 +2692,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
 #ifdef V8_ENABLE_MAGLEV
   std::shared_ptr<CompilationStatistics> maglev_statistics_;
 #endif
-  std::shared_ptr<metrics::Recorder> metrics_recorder_;
-  uintptr_t last_recorder_context_id_ = 0;
-  std::unordered_map<uintptr_t, v8::Global<v8::Context>>
-      recorder_context_id_map_;
-
-  size_t last_long_task_stats_counter_ = 0;
-  v8::metrics::LongTaskStats long_task_stats_;
 
   std::vector<Tagged<Object>> startup_object_cache_;
 
@@ -2831,9 +2795,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   // Atomic because a profiler signal can read it while it is being installed.
   std::atomic<wasm::WasmCodeLookupCache*> wasm_code_look_up_cache_ = nullptr;
   std::vector<std::unique_ptr<wasm::StackMemory>> wasm_stacks_;
-#if V8_ENABLE_DRUMBRAKE
-  std::unique_ptr<wasm::WasmExecutionTimer> wasm_execution_timer_;
-#endif  // V8_ENABLE_DRUMBRAKE
   wasm::WasmOrphanedGlobalHandle* wasm_orphaned_handle_ = nullptr;
   wasm::StackPool stack_pool_;
 #endif

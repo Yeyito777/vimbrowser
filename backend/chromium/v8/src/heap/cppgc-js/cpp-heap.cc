@@ -36,7 +36,6 @@
 #include "src/heap/cppgc/marker.h"
 #include "src/heap/cppgc/marking-state.h"
 #include "src/heap/cppgc/marking-visitor.h"
-#include "src/heap/cppgc/metric-recorder.h"
 #include "src/heap/cppgc/object-allocator.h"
 #include "src/heap/cppgc/page-memory.h"
 #include "src/heap/cppgc/platform.h"
@@ -321,110 +320,8 @@ UnifiedHeapMarker::UnifiedHeapMarker(
   DCHECK_NOT_NULL(schedule_);
 }
 
-void CppHeap::MetricRecorderAdapter::AddMainThreadEvent(
-    const GCCycle& cppgc_event) {
-  auto* tracer = GetIsolate()->heap()->tracer();
-  DCHECK(!last_full_gc_event_);
-  last_full_gc_event_ = cppgc_event;
-  tracer->NotifyFullCppGCCompleted();
-}
-
-void CppHeap::MetricRecorderAdapter::AddMainThreadEvent(
-    const MainThreadIncrementalMark& cppgc_event) {
-  // Incremental marking steps might be nested in V8 marking steps. In such
-  // cases, stash the relevant values and delegate to V8 to report them. For
-  // non-nested steps, report to the Recorder directly.
-  if (cpp_heap_.is_in_v8_marking_step_) {
-    last_incremental_mark_event_ = cppgc_event;
-    return;
-  }
-  // This is a standalone incremental marking step.
-  const std::shared_ptr<metrics::Recorder>& recorder =
-      GetIsolate()->metrics_recorder();
-  DCHECK_NOT_NULL(recorder);
-  if (!recorder->HasEmbedderRecorder()) return;
-  incremental_mark_batched_events_.events.emplace_back();
-  incremental_mark_batched_events_.events.back().cpp_wall_clock_duration_in_us =
-      cppgc_event.duration_us;
-  if (incremental_mark_batched_events_.events.size() == kMaxBatchedEvents) {
-    recorder->AddMainThreadEvent(std::move(incremental_mark_batched_events_),
-                                 GetContextId());
-    incremental_mark_batched_events_ = {};
-  }
-}
-
-void CppHeap::MetricRecorderAdapter::AddMainThreadEvent(
-    const MainThreadIncrementalSweep& cppgc_event) {
-  // Incremental sweeping steps are never nested inside V8 sweeping steps, so
-  // report to the Recorder directly.
-  const std::shared_ptr<metrics::Recorder>& recorder =
-      GetIsolate()->metrics_recorder();
-  DCHECK_NOT_NULL(recorder);
-  if (!recorder->HasEmbedderRecorder()) return;
-  incremental_sweep_batched_events_.events.emplace_back();
-  incremental_sweep_batched_events_.events.back()
-      .cpp_wall_clock_duration_in_us = cppgc_event.duration_us;
-  if (incremental_sweep_batched_events_.events.size() == kMaxBatchedEvents) {
-    recorder->AddMainThreadEvent(std::move(incremental_sweep_batched_events_),
-                                 GetContextId());
-    incremental_sweep_batched_events_ = {};
-  }
-}
-
-void CppHeap::MetricRecorderAdapter::FlushBatchedIncrementalEvents() {
-  const std::shared_ptr<metrics::Recorder>& recorder =
-      GetIsolate()->metrics_recorder();
-  DCHECK_NOT_NULL(recorder);
-  if (!incremental_mark_batched_events_.events.empty()) {
-    recorder->AddMainThreadEvent(std::move(incremental_mark_batched_events_),
-                                 GetContextId());
-    incremental_mark_batched_events_ = {};
-  }
-  if (!incremental_sweep_batched_events_.events.empty()) {
-    recorder->AddMainThreadEvent(std::move(incremental_sweep_batched_events_),
-                                 GetContextId());
-    incremental_sweep_batched_events_ = {};
-  }
-}
-
-bool CppHeap::MetricRecorderAdapter::FullGCMetricsReportPending() const {
-  return last_full_gc_event_.has_value();
-}
-
-const std::optional<cppgc::internal::MetricRecorder::GCCycle>
-CppHeap::MetricRecorderAdapter::ExtractLastFullGcEvent() {
-  auto res = std::move(last_full_gc_event_);
-  last_full_gc_event_.reset();
-  return res;
-}
-
-const std::optional<cppgc::internal::MetricRecorder::MainThreadIncrementalMark>
-CppHeap::MetricRecorderAdapter::ExtractLastIncrementalMarkEvent() {
-  auto res = std::move(last_incremental_mark_event_);
-  last_incremental_mark_event_.reset();
-  return res;
-}
-
-void CppHeap::MetricRecorderAdapter::ClearCachedEvents() {
-  incremental_mark_batched_events_.events.clear();
-  incremental_sweep_batched_events_.events.clear();
-  last_incremental_mark_event_.reset();
-  last_full_gc_event_.reset();
-}
-
-Isolate* CppHeap::MetricRecorderAdapter::GetIsolate() const {
-  DCHECK_NOT_NULL(cpp_heap_.isolate());
-  return reinterpret_cast<Isolate*>(cpp_heap_.isolate());
-}
-
-v8::metrics::Recorder::ContextId CppHeap::MetricRecorderAdapter::GetContextId()
-    const {
-  DCHECK_NOT_NULL(GetIsolate());
-  if (GetIsolate()->context().is_null())
-    return v8::metrics::Recorder::ContextId::Empty();
-  HandleScope scope(GetIsolate());
-  return GetIsolate()->GetOrRegisterRecorderContextId(
-      GetIsolate()->native_context());
+void CppHeap::SweepingCompleted() {
+  heap_->tracer()->NotifyFullCppGCCompleted();
 }
 
 // static
@@ -555,7 +452,7 @@ void CppHeap::AttachIsolate(Isolate* isolate) {
     heap_profiler->set_native_move_listener(
         std::make_unique<MoveListenerImpl>(heap_profiler, this));
   }
-  SetMetricRecorder(std::make_unique<MetricRecorderAdapter>(*this));
+  stats_collector_->SetSweepingObserver(this);
   oom_handler().SetCustomHandler(&FatalOutOfMemoryHandlerImpl);
   UpdateGCCapabilitiesFromFlags();
   sweeping_on_mutator_thread_observer_ =
@@ -601,7 +498,7 @@ void CppHeap::DetachIsolate() {
     heap_profiler->SetInternalBuildEmbedderGraphCallback(nullptr, nullptr);
     heap_profiler->set_native_move_listener(nullptr);
   }
-  SetMetricRecorder(nullptr);
+  stats_collector_->SetSweepingObserver(nullptr);
 
   // Propagate overridden stack state from the attached heap, if necessary.
   // TODO(b/326503098): This should not be required, to be removed when the
@@ -689,10 +586,6 @@ void CppHeap::InitializeMarking(
 
   CHECK(!sweeper_.IsSweepingInProgress());
 
-  // Check that previous cycle metrics have been reported.
-  DCHECK_IMPLIES(GetMetricRecorder(),
-                 !GetMetricRecorder()->FullGCMetricsReportPending());
-
   if (gc_flags == GarbageCollectionFlagValues::kNoFlags) {
     if (heap()->is_current_gc_forced()) {
       gc_flags |= CppHeap::GarbageCollectionFlagValues::kForced;
@@ -753,7 +646,6 @@ bool CppHeap::AdvanceMarking(v8::base::TimeDelta max_duration,
   if (!TracingInitialized()) {
     return true;
   }
-  is_in_v8_marking_step_ = true;
   cppgc::internal::StatsCollector::EnabledScope stats_scope(
       stats_collector(),
       in_atomic_pause_ ? cppgc::internal::StatsCollector::kAtomicMark
@@ -766,7 +658,6 @@ bool CppHeap::AdvanceMarking(v8::base::TimeDelta max_duration,
   marking_done_ = marker_->To<UnifiedHeapMarker>().AdvanceMarkingOnStep(
       max_duration, marked_bytes_limit, stack_state);
   DCHECK_IMPLIES(in_atomic_pause_, marking_done_);
-  is_in_v8_marking_step_ = false;
   return marking_done_;
 }
 
@@ -1108,11 +999,6 @@ void CppHeap::CollectCustomSpaceStatisticsAtLastGC(
   }
   ReportCustomSpaceStatistics(raw_heap(), std::move(custom_spaces),
                               std::move(receiver));
-}
-
-CppHeap::MetricRecorderAdapter* CppHeap::GetMetricRecorder() const {
-  return static_cast<MetricRecorderAdapter*>(
-      stats_collector_->GetMetricRecorder());
 }
 
 void CppHeap::FinishSweepingIfRunning() {

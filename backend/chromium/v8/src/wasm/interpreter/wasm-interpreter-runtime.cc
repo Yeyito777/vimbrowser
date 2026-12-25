@@ -2246,7 +2246,6 @@ ExternalCallResult WasmInterpreterRuntime::CallExternalJSFunction(
   }
 
   DCHECK_NOT_NULL(current_thread_);
-  current_thread_->StopExecutionTimer();
   {
     // If there were Ref values passed as arguments they have already been read
     // in BeginExecution(), so we can re-enable GC.
@@ -2254,7 +2253,6 @@ ExternalCallResult WasmInterpreterRuntime::CallExternalJSFunction(
 
     CallWasmToJSBuiltin(isolate_, object_ref, packer.argv(), sig);
   }
-  current_thread_->StartExecutionTimer();
 
 #ifdef V8_ENABLE_DRUMBRAKE_TRACING
   if (v8_flags.trace_drumbrake_execution) {
@@ -2930,13 +2928,11 @@ V8_EXPORT_PRIVATE bool InterpreterHandle::Execute(
   DCHECK_EQ(sig->parameter_count(), argument_values.size());
   DCHECK_EQ(sig->return_count(), return_values.size());
 
-  thread->StartExecutionTimer();
   interpreter_.BeginExecution(thread, func_index, frame_pointer,
                               thread->NextFrameAddress(),
                               thread->NextRefStackOffset(), argument_values);
 
   WasmInterpreterThread::State state = RunExecutionLoop(thread, true);
-  thread->StopExecutionTimer();
 
   switch (state) {
     case WasmInterpreterThread::RUNNING:

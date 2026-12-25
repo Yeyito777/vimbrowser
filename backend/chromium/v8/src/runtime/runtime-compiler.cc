@@ -271,13 +271,6 @@ RUNTIME_FUNCTION(Runtime_FunctionLogNextExecution) {
   return js_function->code(isolate);
 }
 
-// The enum values need to match "AsmJsInstantiateResult" in
-// tools/metrics/histograms/enums.xml.
-enum AsmJsInstantiateResult {
-  kAsmJsInstantiateSuccess = 0,
-  kAsmJsInstantiateFail = 1,
-};
-
 RUNTIME_FUNCTION(Runtime_InstantiateAsmJs) {
   HandleScope scope(isolate);
   DCHECK_EQ(args.length(), 4);
@@ -302,8 +295,6 @@ RUNTIME_FUNCTION(Runtime_InstantiateAsmJs) {
     MaybeDirectHandle<Object> result = AsmJs::InstantiateAsmWasm(
         isolate, shared, data, stdlib, foreign, memory);
     if (!result.is_null()) {
-      isolate->counters()->asmjs_instantiate_result()->AddSample(
-          kAsmJsInstantiateSuccess);
       return *result.ToHandleChecked();
     }
     if (isolate->has_exception()) {
@@ -313,8 +304,6 @@ RUNTIME_FUNCTION(Runtime_InstantiateAsmJs) {
       DCHECK(isolate->is_execution_terminating());
       return ReadOnlyRoots{isolate}.exception();
     }
-    isolate->counters()->asmjs_instantiate_result()->AddSample(
-        kAsmJsInstantiateFail);
 
     // Remove wasm data, mark as broken for asm->wasm, replace AsmWasmData on
     // the SFI with UncompiledData and set entrypoint to CompileLazy builtin,

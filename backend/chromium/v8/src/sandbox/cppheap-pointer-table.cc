@@ -5,7 +5,6 @@
 #include "src/sandbox/cppheap-pointer-table.h"
 
 #include "src/execution/isolate.h"
-#include "src/logging/counters.h"
 #include "src/sandbox/cppheap-pointer-table-inl.h"
 
 #ifdef V8_COMPRESS_POINTERS
@@ -14,8 +13,7 @@ namespace v8 {
 namespace internal {
 
 // TODO(saelo): Reduce duplication with EPT::SweepAndCompact.
-uint32_t CppHeapPointerTable::SweepAndCompact(Space* space,
-                                              Counters* counters) {
+uint32_t CppHeapPointerTable::SweepAndCompact(Space* space) {
   DCHECK(space->BelongsTo(this));
 
   // Lock the space. Technically this is not necessary since no other thread can
@@ -148,9 +146,7 @@ uint32_t CppHeapPointerTable::SweepAndCompact(Space* space,
   space->freelist_head_.store(new_freelist, std::memory_order_release);
   DCHECK_EQ(space->freelist_length(), current_freelist_length);
 
-  uint32_t num_live_entries = space->capacity() - current_freelist_length;
-  counters->cppheap_pointers_count()->AddSample(num_live_entries);
-  return num_live_entries;
+  return space->capacity() - current_freelist_length;
 }
 
 void CppHeapPointerTable::ResolveEvacuationEntryDuringSweeping(

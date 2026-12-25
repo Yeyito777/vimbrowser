@@ -47,7 +47,6 @@
 #include "src/heap/visit-object.h"
 #include "src/init/bootstrapper.h"
 #include "src/interpreter/interpreter.h"
-#include "src/logging/counters-scopes.h"
 #include "src/logging/log-inl.h"
 #include "src/logging/runtime-call-stats-scope.h"
 #include "src/objects/feedback-cell-inl.h"
@@ -552,56 +551,7 @@ void TurbofanCompilationJob::RecordCompilationStats(ConcurrencyMode mode,
           compiled_functions, code_size, compilation_time);
     }
   }
-  // Don't record samples from machines without high-resolution timers,
-  // as that can cause serious reporting issues. See the thread at
-  // http://g/chrome-metrics-team/NwwJEyL8odU/discussion for more details.
-  if (!base::TimeTicks::IsHighResolution()) return;
-
-  int elapsed_microseconds = static_cast<int>(ElapsedTime().InMicroseconds());
-  Counters* const counters = isolate->counters();
-  counters->turbofan_ticks()->AddSample(static_cast<int>(
-      compilation_info()->tick_counter().CurrentTicks() / 1000));
-
-  if (compilation_info()->is_osr()) {
-    counters->turbofan_osr_prepare()->AddSample(
-        static_cast<int>(time_taken_to_prepare_.InMicroseconds()));
-    counters->turbofan_osr_execute()->AddSample(
-        static_cast<int>(time_taken_to_execute_.InMicroseconds()));
-    counters->turbofan_osr_finalize()->AddSample(
-        static_cast<int>(time_taken_to_finalize_.InMicroseconds()));
-    counters->turbofan_osr_total_time()->AddSample(elapsed_microseconds);
-    return;
-  }
-
-  DCHECK(!compilation_info()->is_osr());
-  counters->turbofan_optimize_prepare()->AddSample(
-      static_cast<int>(time_taken_to_prepare_.InMicroseconds()));
-  counters->turbofan_optimize_execute()->AddSample(
-      static_cast<int>(time_taken_to_execute_.InMicroseconds()));
-  counters->turbofan_optimize_finalize()->AddSample(
-      static_cast<int>(time_taken_to_finalize_.InMicroseconds()));
-  counters->turbofan_optimize_total_time()->AddSample(elapsed_microseconds);
-
-  // Compute foreground / background time.
-  base::TimeDelta time_background;
-  base::TimeDelta time_foreground =
-      time_taken_to_prepare_ + time_taken_to_finalize_;
-  switch (mode) {
-    case ConcurrencyMode::kConcurrent:
-      time_background += time_taken_to_execute_;
-      counters->turbofan_optimize_concurrent_total_time()->AddSample(
-          elapsed_microseconds);
-      break;
-    case ConcurrencyMode::kSynchronous:
-      counters->turbofan_optimize_non_concurrent_total_time()->AddSample(
-          elapsed_microseconds);
-      time_foreground += time_taken_to_execute_;
-      break;
-  }
-  counters->turbofan_optimize_total_background()->AddSample(
-      static_cast<int>(time_background.InMicroseconds()));
-  counters->turbofan_optimize_total_foreground()->AddSample(
-      static_cast<int>(time_foreground.InMicroseconds()));
+  if (compilation_info()->is_osr()) return;
 
   if (v8_flags.profile_guided_optimization &&
       shared->cached_tiering_decision() ==
@@ -1561,13 +1511,6 @@ MaybeHandle<SharedFunctionInfo> CompileToplevel(
                       Compiler::ClearExceptionFlag::KEEP_EXCEPTION);
     return MaybeHandle<SharedFunctionInfo>();
   }
-  // Measure how long it takes to do the compilation; only take the
-  // rest of the function into account to avoid overlap with the
-  // parsing statistics.
-  NestedTimedHistogram* rate = parse_info->flags().is_eval()
-                                   ? isolate->counters()->compile_eval()
-                                   : isolate->counters()->compile();
-  NestedTimedHistogramScope timer(rate);
   TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("v8.compile"),
                parse_info->flags().is_eval() ? "V8.CompileEval" : "V8.Compile");
 
@@ -1640,7 +1583,6 @@ DeferredFinalizationJobData::DeferredFinalizationJobData(
 BackgroundCompileTask::BackgroundCompileTask(
     ScriptStreamingData* streamed_data, Isolate* isolate, ScriptType type,
     ScriptCompiler::CompileOptions options,
-    ScriptCompiler::CompilationDetails* compilation_details,
     CompileHintCallback compile_hint_callback, void* compile_hint_callback_data)
     : isolate_for_local_isolate_(isolate),
       flags_(UnoptimizedCompileFlags::ForToplevelCompile(
@@ -1653,8 +1595,6 @@ BackgroundCompileTask::BackgroundCompileTask(
       stack_size_(v8_flags.stack_size),
       worker_thread_runtime_call_stats_(
           isolate->counters()->worker_thread_runtime_call_stats()),
-      timer_(isolate->counters()->compile_script_on_background()),
-      compilation_details_(compilation_details),
       start_position_(0),
       end_position_(0),
       function_literal_id_(kFunctionLiteralIdTopLevel),
@@ -1683,7 +1623,7 @@ BackgroundCompileTask::BackgroundCompileTask(
     Isolate* isolate, Handle<SharedFunctionInfo> shared_info,
     std::unique_ptr<Utf16CharacterStream> character_stream,
     WorkerThreadRuntimeCallStats* worker_thread_runtime_stats,
-    TimedHistogram* timer, int max_stack_size)
+    int max_stack_size)
     : isolate_for_local_isolate_(isolate),
       // TODO(leszeks): Create this from parent compile flags, to avoid
       // accessing the Isolate.
@@ -1692,8 +1632,6 @@ BackgroundCompileTask::BackgroundCompileTask(
       character_stream_(std::move(character_stream)),
       stack_size_(max_stack_size),
       worker_thread_runtime_call_stats_(worker_thread_runtime_stats),
-      timer_(timer),
-      compilation_details_(nullptr),
       start_position_(shared_info->StartPosition()),
       end_position_(shared_info->EndPosition()),
       function_literal_id_(shared_info->function_literal_id(kRelaxedLoad)) {
@@ -1907,12 +1845,6 @@ void BackgroundCompileTask::RunOnMainThread(Isolate* isolate) {
 
 void BackgroundCompileTask::Run(
     LocalIsolate* isolate, ReusableUnoptimizedCompileState* reusable_state) {
-  TimedHistogramScope timer(
-      timer_, nullptr,
-      compilation_details_
-          ? &compilation_details_->background_time_in_microseconds
-          : nullptr);
-
   TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("v8.compile"),
                "BackgroundCompileTask::Run");
   RCS_SCOPE(isolate, RuntimeCallCounterId::kCompileCompileTask,
@@ -2795,8 +2727,7 @@ void BackgroundCompileTask::ReportStatistics(Isolate* isolate) {
 BackgroundDeserializeTask::BackgroundDeserializeTask(
     Isolate* isolate, std::unique_ptr<ScriptCompiler::CachedData> cached_data)
     : isolate_for_local_isolate_(isolate),
-      cached_data_(cached_data->data, cached_data->length),
-      timer_(isolate->counters()->deserialize_script_on_background()) {
+      cached_data_(cached_data->data, cached_data->length) {
   // If the passed in cached data has ownership of the buffer, move it to the
   // task.
   if (cached_data->buffer_policy == ScriptCompiler::CachedData::BufferOwned &&
@@ -2810,7 +2741,6 @@ void BackgroundDeserializeTask::Run() {
   base::FlushDenormalsScope flush_denormals_scope(
       isolate_for_local_isolate_->flush_denormals());
 
-  TimedHistogramScope timer(timer_, nullptr, &background_time_in_microseconds_);
   LocalIsolate isolate(isolate_for_local_isolate_, ThreadKind::kBackground);
   UnparkedScope unparked_scope(&isolate);
   LocalHandleScope handle_scope(&isolate);
@@ -2909,8 +2839,6 @@ bool Compiler::CollectSourcePositions(
   RCS_SCOPE(isolate, RuntimeCallCounterId::kCompileCollectSourcePositions);
   TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("v8.compile"),
                "V8.CollectSourcePositions");
-  NestedTimedHistogramScope timer(
-      isolate->counters()->collect_source_positions());
 
   // Set up parse info.
   UnoptimizedCompileFlags flags =
@@ -2988,7 +2916,6 @@ bool Compiler::Compile(Isolate* isolate, Handle<SharedFunctionInfo> shared_info,
   TimerEventScope<TimerEventCompileCode> compile_timer(isolate);
   RCS_SCOPE(isolate, RuntimeCallCounterId::kCompileFunction);
   TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("v8.compile"), "V8.CompileCode");
-  AggregatedHistogramTimerScope timer(isolate->counters()->compile_lazy());
 
   Handle<Script> script(Cast<Script>(shared_info->script()), isolate);
 
@@ -3534,203 +3461,6 @@ MaybeDirectHandle<JSFunction> Compiler::GetFunctionFromString(
 
 namespace {
 
-struct ScriptCompileTimerScope {
- public:
-  // TODO(leszeks): There are too many blink-specific entries in this enum,
-  // figure out a way to push produce/hit-isolate-cache/consume/consume-failed
-  // back up the API and log them in blink instead.
-  enum class CacheBehaviour {
-    kProduceCodeCache,
-    kHitIsolateCacheWhenNoCache,
-    kConsumeCodeCache,
-    kConsumeCodeCacheFailed,
-    kNoCacheBecauseInlineScript,
-    kNoCacheBecauseScriptTooSmall,
-    kNoCacheBecauseCacheTooCold,
-    kNoCacheNoReason,
-    kNoCacheBecauseNoResource,
-    kNoCacheBecauseInspector,
-    kNoCacheBecauseCachingDisabled,
-    kNoCacheBecauseModule,
-    kNoCacheBecauseStreamingSource,
-    kNoCacheBecauseV8Extension,
-    kHitIsolateCacheWhenProduceCodeCache,
-    kHitIsolateCacheWhenConsumeCodeCache,
-    kNoCacheBecauseExtensionModule,
-    kNoCacheBecausePacScript,
-    kNoCacheBecauseInDocumentWrite,
-    kNoCacheBecauseResourceWithNoCacheHandler,
-    kHitIsolateCacheWhenStreamingSource,
-    kNoCacheBecauseStaticCodeCache,
-    kCount
-  };
-
-  ScriptCompileTimerScope(
-      Isolate* isolate, ScriptCompiler::NoCacheReason no_cache_reason,
-      ScriptCompiler::CompilationDetails* compilation_details)
-      : isolate_(isolate),
-        histogram_scope_(&compilation_details->foreground_time_in_microseconds),
-        all_scripts_histogram_scope_(isolate->counters()->compile_script()),
-        no_cache_reason_(no_cache_reason),
-        hit_isolate_cache_(false),
-        consuming_code_cache_(false),
-        consuming_code_cache_failed_(false) {}
-
-  ~ScriptCompileTimerScope() {
-    CacheBehaviour cache_behaviour = GetCacheBehaviour();
-
-    Histogram* cache_behaviour_histogram =
-        isolate_->counters()->compile_script_cache_behaviour();
-    // Sanity check that the histogram has exactly one bin per enum entry.
-    DCHECK_EQ(0, cache_behaviour_histogram->min());
-    DCHECK_EQ(static_cast<int>(CacheBehaviour::kCount),
-              cache_behaviour_histogram->max() + 1);
-    DCHECK_EQ(static_cast<int>(CacheBehaviour::kCount),
-              cache_behaviour_histogram->num_buckets());
-    cache_behaviour_histogram->AddSample(static_cast<int>(cache_behaviour));
-
-    histogram_scope_.set_histogram(
-        GetCacheBehaviourTimedHistogram(cache_behaviour));
-  }
-
-  void set_hit_isolate_cache() { hit_isolate_cache_ = true; }
-
-  void set_consuming_code_cache() { consuming_code_cache_ = true; }
-
-  void set_consuming_code_cache_failed() {
-    consuming_code_cache_failed_ = true;
-  }
-
- private:
-  Isolate* isolate_;
-  LazyTimedHistogramScope histogram_scope_;
-  // TODO(leszeks): This timer is the sum of the other times, consider removing
-  // it to save space.
-  NestedTimedHistogramScope all_scripts_histogram_scope_;
-  ScriptCompiler::NoCacheReason no_cache_reason_;
-  bool hit_isolate_cache_;
-  bool consuming_code_cache_;
-  bool consuming_code_cache_failed_;
-
-  CacheBehaviour GetCacheBehaviour() {
-    if (consuming_code_cache_) {
-      if (hit_isolate_cache_) {
-        return CacheBehaviour::kHitIsolateCacheWhenConsumeCodeCache;
-      } else if (consuming_code_cache_failed_) {
-        return CacheBehaviour::kConsumeCodeCacheFailed;
-      }
-      return CacheBehaviour::kConsumeCodeCache;
-    }
-
-    if (hit_isolate_cache_) {
-      // A roundabout way of knowing the embedder is going to produce a code
-      // cache (which is done by a separate API call later) is to check whether
-      // no_cache_reason_ is
-      // ScriptCompiler::kNoCacheBecauseDeferredProduceCodeCache.
-      if (no_cache_reason_ ==
-          ScriptCompiler::kNoCacheBecauseDeferredProduceCodeCache) {
-        return CacheBehaviour::kHitIsolateCacheWhenProduceCodeCache;
-      } else if (no_cache_reason_ ==
-                 ScriptCompiler::kNoCacheBecauseStreamingSource) {
-        return CacheBehaviour::kHitIsolateCacheWhenStreamingSource;
-      }
-      return CacheBehaviour::kHitIsolateCacheWhenNoCache;
-    }
-
-    switch (no_cache_reason_) {
-      case ScriptCompiler::kNoCacheBecauseInlineScript:
-        return CacheBehaviour::kNoCacheBecauseInlineScript;
-      case ScriptCompiler::kNoCacheBecauseScriptTooSmall:
-        return CacheBehaviour::kNoCacheBecauseScriptTooSmall;
-      case ScriptCompiler::kNoCacheBecauseCacheTooCold:
-        return CacheBehaviour::kNoCacheBecauseCacheTooCold;
-      case ScriptCompiler::kNoCacheNoReason:
-        return CacheBehaviour::kNoCacheNoReason;
-      case ScriptCompiler::kNoCacheBecauseNoResource:
-        return CacheBehaviour::kNoCacheBecauseNoResource;
-      case ScriptCompiler::kNoCacheBecauseInspector:
-        return CacheBehaviour::kNoCacheBecauseInspector;
-      case ScriptCompiler::kNoCacheBecauseCachingDisabled:
-        return CacheBehaviour::kNoCacheBecauseCachingDisabled;
-      case ScriptCompiler::kNoCacheBecauseModule:
-        return CacheBehaviour::kNoCacheBecauseModule;
-      case ScriptCompiler::kNoCacheBecauseStreamingSource:
-        return CacheBehaviour::kNoCacheBecauseStreamingSource;
-      case ScriptCompiler::kNoCacheBecauseV8Extension:
-        return CacheBehaviour::kNoCacheBecauseV8Extension;
-      case ScriptCompiler::kNoCacheBecauseExtensionModule:
-        return CacheBehaviour::kNoCacheBecauseExtensionModule;
-      case ScriptCompiler::kNoCacheBecausePacScript:
-        return CacheBehaviour::kNoCacheBecausePacScript;
-      case ScriptCompiler::kNoCacheBecauseInDocumentWrite:
-        return CacheBehaviour::kNoCacheBecauseInDocumentWrite;
-      case ScriptCompiler::kNoCacheBecauseResourceWithNoCacheHandler:
-        return CacheBehaviour::kNoCacheBecauseResourceWithNoCacheHandler;
-      case ScriptCompiler::kNoCacheBecauseDeferredProduceCodeCache:
-        return CacheBehaviour::kProduceCodeCache;
-      case ScriptCompiler::kNoCacheBecauseStaticCodeCache:
-        return CacheBehaviour::kNoCacheBecauseStaticCodeCache;
-      }
-    UNREACHABLE();
-  }
-
-  TimedHistogram* GetCacheBehaviourTimedHistogram(
-      CacheBehaviour cache_behaviour) {
-    switch (cache_behaviour) {
-      case CacheBehaviour::kProduceCodeCache:
-      // Even if we hit the isolate's compilation cache, we currently recompile
-      // when we want to produce the code cache.
-      case CacheBehaviour::kHitIsolateCacheWhenProduceCodeCache:
-        return isolate_->counters()->compile_script_with_produce_cache();
-      case CacheBehaviour::kHitIsolateCacheWhenNoCache:
-      case CacheBehaviour::kHitIsolateCacheWhenConsumeCodeCache:
-      case CacheBehaviour::kHitIsolateCacheWhenStreamingSource:
-        return isolate_->counters()->compile_script_with_isolate_cache_hit();
-      case CacheBehaviour::kConsumeCodeCacheFailed:
-        return isolate_->counters()->compile_script_consume_failed();
-      case CacheBehaviour::kConsumeCodeCache:
-        return isolate_->counters()->compile_script_with_consume_cache();
-
-      // Note that this only counts the finalization part of streaming, the
-      // actual streaming compile is counted by BackgroundCompileTask into
-      // "compile_script_on_background".
-      case CacheBehaviour::kNoCacheBecauseStreamingSource:
-        return isolate_->counters()->compile_script_streaming_finalization();
-
-      case CacheBehaviour::kNoCacheBecauseInlineScript:
-        return isolate_->counters()
-            ->compile_script_no_cache_because_inline_script();
-      case CacheBehaviour::kNoCacheBecauseScriptTooSmall:
-        return isolate_->counters()
-            ->compile_script_no_cache_because_script_too_small();
-      case CacheBehaviour::kNoCacheBecauseCacheTooCold:
-        return isolate_->counters()
-            ->compile_script_no_cache_because_cache_too_cold();
-
-      // Aggregate all the other "no cache" counters into a single histogram, to
-      // save space.
-      case CacheBehaviour::kNoCacheNoReason:
-      case CacheBehaviour::kNoCacheBecauseNoResource:
-      case CacheBehaviour::kNoCacheBecauseInspector:
-      case CacheBehaviour::kNoCacheBecauseCachingDisabled:
-      // TODO(leszeks): Consider counting separately once modules are more
-      // common.
-      case CacheBehaviour::kNoCacheBecauseModule:
-      case CacheBehaviour::kNoCacheBecauseV8Extension:
-      case CacheBehaviour::kNoCacheBecauseExtensionModule:
-      case CacheBehaviour::kNoCacheBecausePacScript:
-      case CacheBehaviour::kNoCacheBecauseInDocumentWrite:
-      case CacheBehaviour::kNoCacheBecauseResourceWithNoCacheHandler:
-      case CacheBehaviour::kNoCacheBecauseStaticCodeCache:
-        return isolate_->counters()->compile_script_no_cache_other();
-
-      case CacheBehaviour::kCount:
-        UNREACHABLE();
-    }
-    UNREACHABLE();
-  }
-};
-
 Handle<Script> NewScript(Isolate* isolate, ParseInfo* parse_info,
                          DirectHandle<String> source,
                          ScriptDetails script_details, NativesFlag natives) {
@@ -3782,8 +3512,7 @@ class StressBackgroundCompileThread : public ParkingThread {
                           : ScriptType::kClassic;
     data()->task = std::make_unique<i::BackgroundCompileTask>(
         data(), isolate, type,
-        ScriptCompiler::CompileOptions::kNoCompileOptions,
-        &streamed_source_.compilation_details());
+        ScriptCompiler::CompileOptions::kNoCompileOptions);
   }
 
   void Run() override { data()->task->Run(); }
@@ -3882,11 +3611,10 @@ CompileScriptOnBothBackgroundAndMainThread(Handle<String> source,
   // Join with background thread and finalize compilation.
   background_compile_thread.ParkedJoin(isolate->main_thread_local_isolate());
 
-  ScriptCompiler::CompilationDetails compilation_details;
   MaybeDirectHandle<SharedFunctionInfo> maybe_result =
       Compiler::GetSharedFunctionInfoForStreamedScript(
           isolate, source, script_details, background_compile_thread.data(),
-          is_compiled_scope, &compilation_details);
+          is_compiled_scope);
 
   // Either both compiles should succeed, or both should fail. The one exception
   // to this is that the main-thread compilation might stack overflow while the
@@ -3901,29 +3629,13 @@ CompileScriptOnBothBackgroundAndMainThread(Handle<String> source,
   return maybe_result;
 }
 
-namespace {
-ScriptCompiler::InMemoryCacheResult CategorizeLookupResult(
-    const CompilationCacheScript::LookupResult& lookup_result) {
-  return !lookup_result.toplevel_sfi().is_null()
-             ? ScriptCompiler::InMemoryCacheResult::kHit
-         : !lookup_result.script().is_null()
-             ? ScriptCompiler::InMemoryCacheResult::kPartial
-             : ScriptCompiler::InMemoryCacheResult::kMiss;
-}
-}  // namespace
-
 MaybeDirectHandle<SharedFunctionInfo> GetSharedFunctionInfoForScriptImpl(
     Isolate* isolate, Handle<String> source,
     const ScriptDetails& script_details, v8::Extension* extension,
     AlignedCachedData* cached_data, BackgroundDeserializeTask* deserialize_task,
     v8::CompileHintCallback compile_hint_callback,
     void* compile_hint_callback_data,
-    ScriptCompiler::CompileOptions compile_options,
-    ScriptCompiler::NoCacheReason no_cache_reason, NativesFlag natives,
-    ScriptCompiler::CompilationDetails* compilation_details) {
-  ScriptCompileTimerScope compile_timer(isolate, no_cache_reason,
-                                        compilation_details);
-
+    ScriptCompiler::CompileOptions compile_options, NativesFlag natives) {
   if (compile_options & ScriptCompiler::kConsumeCodeCache) {
     // Have to have exactly one of cached_data or deserialize_task.
     DCHECK(cached_data || deserialize_task);
@@ -3942,10 +3654,6 @@ MaybeDirectHandle<SharedFunctionInfo> GetSharedFunctionInfoForScriptImpl(
     DCHECK_NULL(compile_hint_callback_data);
   }
 
-  compilation_details->background_time_in_microseconds =
-      deserialize_task ? deserialize_task->background_time_in_microseconds()
-                       : 0;
-
   LanguageMode language_mode = construct_language_mode(v8_flags.use_strict);
   CompilationCache* compilation_cache = isolate->compilation_cache();
 
@@ -3959,25 +3667,14 @@ MaybeDirectHandle<SharedFunctionInfo> GetSharedFunctionInfoForScriptImpl(
   if (use_compilation_cache) {
     bool can_consume_code_cache =
         compile_options & ScriptCompiler::kConsumeCodeCache;
-    if (can_consume_code_cache) {
-      compile_timer.set_consuming_code_cache();
-    }
-
     // First check per-isolate compilation cache.
     CompilationCacheScript::LookupResult lookup_result =
         compilation_cache->LookupScript(source, script_details, language_mode);
-    compilation_details->in_memory_cache_result =
-        CategorizeLookupResult(lookup_result);
     maybe_script = lookup_result.script();
     maybe_result = lookup_result.toplevel_sfi();
     is_compiled_scope = lookup_result.is_compiled_scope();
-    if (!maybe_result.is_null()) {
-      compile_timer.set_hit_isolate_cache();
-    } else if (can_consume_code_cache) {
-      compile_timer.set_consuming_code_cache();
+    if (maybe_result.is_null() && can_consume_code_cache) {
       // Then check cached code provided by embedder.
-      NestedTimedHistogramScope timer(
-          isolate->counters()->compile_deserialize());
       RCS_SCOPE(isolate, RuntimeCallCounterId::kCompileDeserialize);
       TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("v8.compile"),
                    "V8.CompileDeserialize");
@@ -4008,19 +3705,13 @@ MaybeDirectHandle<SharedFunctionInfo> GetSharedFunctionInfoForScriptImpl(
             isolate, cached_data, source, script_details, maybe_script);
       }
 
-      bool consuming_code_cache_succeeded = false;
       DirectHandle<SharedFunctionInfo> result;
       if (maybe_result.ToHandle(&result)) {
         is_compiled_scope = result->is_compiled_scope(isolate);
         if (is_compiled_scope.is_compiled()) {
-          consuming_code_cache_succeeded = true;
           // Promote to per-isolate compilation cache.
           compilation_cache->PutScript(source, language_mode, result);
         }
-      }
-      if (!consuming_code_cache_succeeded) {
-        // Deserializer failed. Fall through to compile.
-        compile_timer.set_consuming_code_cache_failed();
       }
     }
   }
@@ -4083,36 +3774,30 @@ MaybeDirectHandle<SharedFunctionInfo> GetSharedFunctionInfoForScriptImpl(
 MaybeDirectHandle<SharedFunctionInfo> Compiler::GetSharedFunctionInfoForScript(
     Isolate* isolate, Handle<String> source,
     const ScriptDetails& script_details,
-    ScriptCompiler::CompileOptions compile_options,
-    ScriptCompiler::NoCacheReason no_cache_reason, NativesFlag natives,
-    ScriptCompiler::CompilationDetails* compilation_details) {
-  return GetSharedFunctionInfoForScriptImpl(
-      isolate, source, script_details, nullptr, nullptr, nullptr, nullptr,
-      nullptr, compile_options, no_cache_reason, natives, compilation_details);
+    ScriptCompiler::CompileOptions compile_options, NativesFlag natives) {
+  return GetSharedFunctionInfoForScriptImpl(isolate, source, script_details,
+                                            nullptr, nullptr, nullptr, nullptr,
+                                            nullptr, compile_options, natives);
 }
 
 MaybeDirectHandle<SharedFunctionInfo>
 Compiler::GetSharedFunctionInfoForScriptWithExtension(
     Isolate* isolate, Handle<String> source,
     const ScriptDetails& script_details, v8::Extension* extension,
-    ScriptCompiler::CompileOptions compile_options, NativesFlag natives,
-    ScriptCompiler::CompilationDetails* compilation_details) {
+    ScriptCompiler::CompileOptions compile_options, NativesFlag natives) {
   return GetSharedFunctionInfoForScriptImpl(
       isolate, source, script_details, extension, nullptr, nullptr, nullptr,
-      nullptr, compile_options, ScriptCompiler::kNoCacheBecauseV8Extension,
-      natives, compilation_details);
+      nullptr, compile_options, natives);
 }
 
 MaybeDirectHandle<SharedFunctionInfo>
 Compiler::GetSharedFunctionInfoForScriptWithCachedData(
     Isolate* isolate, Handle<String> source,
     const ScriptDetails& script_details, AlignedCachedData* cached_data,
-    ScriptCompiler::CompileOptions compile_options,
-    ScriptCompiler::NoCacheReason no_cache_reason, NativesFlag natives,
-    ScriptCompiler::CompilationDetails* compilation_details) {
+    ScriptCompiler::CompileOptions compile_options, NativesFlag natives) {
   return GetSharedFunctionInfoForScriptImpl(
       isolate, source, script_details, nullptr, cached_data, nullptr, nullptr,
-      nullptr, compile_options, no_cache_reason, natives, compilation_details);
+      nullptr, compile_options, natives);
 }
 
 MaybeDirectHandle<SharedFunctionInfo>
@@ -4120,13 +3805,10 @@ Compiler::GetSharedFunctionInfoForScriptWithDeserializeTask(
     Isolate* isolate, Handle<String> source,
     const ScriptDetails& script_details,
     BackgroundDeserializeTask* deserialize_task,
-    ScriptCompiler::CompileOptions compile_options,
-    ScriptCompiler::NoCacheReason no_cache_reason, NativesFlag natives,
-    ScriptCompiler::CompilationDetails* compilation_details) {
+    ScriptCompiler::CompileOptions compile_options, NativesFlag natives) {
   return GetSharedFunctionInfoForScriptImpl(
       isolate, source, script_details, nullptr, nullptr, deserialize_task,
-      nullptr, nullptr, compile_options, no_cache_reason, natives,
-      compilation_details);
+      nullptr, nullptr, compile_options, natives);
 }
 
 MaybeDirectHandle<SharedFunctionInfo>
@@ -4135,25 +3817,18 @@ Compiler::GetSharedFunctionInfoForScriptWithCompileHints(
     const ScriptDetails& script_details,
     v8::CompileHintCallback compile_hint_callback,
     void* compile_hint_callback_data,
-    ScriptCompiler::CompileOptions compile_options,
-    ScriptCompiler::NoCacheReason no_cache_reason, NativesFlag natives,
-    ScriptCompiler::CompilationDetails* compilation_details) {
+    ScriptCompiler::CompileOptions compile_options, NativesFlag natives) {
   return GetSharedFunctionInfoForScriptImpl(
       isolate, source, script_details, nullptr, nullptr, nullptr,
       compile_hint_callback, compile_hint_callback_data, compile_options,
-      no_cache_reason, natives, compilation_details);
+      natives);
 }
 
 // static
 MaybeDirectHandle<JSFunction> Compiler::GetWrappedFunction(
     Isolate* isolate, Handle<String> source, DirectHandle<Context> context,
     const ScriptDetails& script_details, AlignedCachedData* cached_data,
-    v8::ScriptCompiler::CompileOptions compile_options,
-    v8::ScriptCompiler::NoCacheReason no_cache_reason) {
-  ScriptCompiler::CompilationDetails compilation_details;
-  ScriptCompileTimerScope compile_timer(isolate, no_cache_reason,
-                                        &compilation_details);
-
+    v8::ScriptCompiler::CompileOptions compile_options) {
   if (compile_options & ScriptCompiler::kConsumeCodeCache) {
     DCHECK(cached_data);
     DCHECK_EQ(script_details.repl_mode, REPLMode::kNo);
@@ -4176,28 +3851,19 @@ MaybeDirectHandle<JSFunction> Compiler::GetWrappedFunction(
   maybe_result = lookup_result.toplevel_sfi();
   if (maybe_result.ToHandle(&result)) {
     is_compiled_scope = result->is_compiled_scope(isolate);
-    compile_timer.set_hit_isolate_cache();
   } else if (can_consume_code_cache) {
-    compile_timer.set_consuming_code_cache();
     // Then check cached code provided by embedder.
-    NestedTimedHistogramScope timer(isolate->counters()->compile_deserialize());
     RCS_SCOPE(isolate, RuntimeCallCounterId::kCompileDeserialize);
     TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("v8.compile"),
                  "V8.CompileDeserialize");
     maybe_result = CodeSerializer::Deserialize(isolate, cached_data, source,
                                                script_details);
-    bool consuming_code_cache_succeeded = false;
     if (maybe_result.ToHandle(&result)) {
       is_compiled_scope = result->is_compiled_scope(isolate);
       if (is_compiled_scope.is_compiled()) {
-        consuming_code_cache_succeeded = true;
         // Promote to per-isolate compilation cache.
         compilation_cache->PutScript(source, language_mode, result);
       }
-    }
-    if (!consuming_code_cache_succeeded) {
-      // Deserializer failed. Fall through to compile.
-      compile_timer.set_consuming_code_cache_failed();
     }
   }
 
@@ -4261,13 +3927,9 @@ MaybeDirectHandle<SharedFunctionInfo>
 Compiler::GetSharedFunctionInfoForStreamedScript(
     Isolate* isolate, Handle<String> source,
     const ScriptDetails& script_details, ScriptStreamingData* streaming_data,
-    IsCompiledScope* is_compiled_scope,
-    ScriptCompiler::CompilationDetails* compilation_details) {
+    IsCompiledScope* is_compiled_scope) {
   DCHECK(!script_details.origin_options.IsWasm());
 
-  ScriptCompileTimerScope compile_timer(
-      isolate, ScriptCompiler::kNoCacheBecauseStreamingSource,
-      compilation_details);
   PostponeInterruptsScope postpone(isolate);
 
   BackgroundCompileTask* task = streaming_data->task.get();
@@ -4283,16 +3945,10 @@ Compiler::GetSharedFunctionInfoForStreamedScript(
     CompilationCacheScript::LookupResult lookup_result =
         compilation_cache->LookupScript(source, script_details,
                                         task->flags().outer_language_mode());
-    compilation_details->in_memory_cache_result =
-        CategorizeLookupResult(lookup_result);
     *is_compiled_scope = lookup_result.is_compiled_scope();
 
     if (!lookup_result.toplevel_sfi().is_null()) {
       maybe_result = lookup_result.toplevel_sfi();
-    }
-
-    if (!maybe_result.is_null()) {
-      compile_timer.set_hit_isolate_cache();
     } else {
       maybe_cached_script = lookup_result.script();
     }
