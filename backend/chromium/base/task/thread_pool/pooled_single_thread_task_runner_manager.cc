@@ -138,8 +138,6 @@ class WorkerThreadDelegate : public WorkerThread::Delegate {
       task_source_with_transaction.emplace(
           RegisteredTaskSourceAndTransaction::FromTaskSource(
               std::move(task_source)));
-      task_source_with_transaction->task_source.WillReEnqueue(
-          TimeTicks::Now(), &task_source_with_transaction->transaction);
     }
     CheckedAutoLock auto_lock(lock_);
     if (task_source_with_transaction.has_value()) {

@@ -28,7 +28,6 @@
 #include "build/build_config.h"
 #include "third_party/abseil-cpp/absl/container/inlined_vector.h"
 
-
 namespace base {
 
 class WorkerThreadObserver;
@@ -99,9 +98,6 @@ class BASE_EXPORT ThreadGroup {
   // Registers the thread group in TLS.
   void BindToCurrentThread();
 
-  // Resets the thread group in TLS.
-  void UnbindFromCurrentThread();
-
   // Returns true if the thread group is registered in TLS.
   bool IsBoundToCurrentThread() const;
 
@@ -164,38 +160,6 @@ class BASE_EXPORT ThreadGroup {
   // Returns true if a thread group is registered in TLS. Used by diagnostic
   // code to check whether it's inside a ThreadPool task.
   static bool CurrentThreadHasGroup();
-
-  // Returns |max_tasks_|/|max_best_effort_tasks_|.
-  size_t GetMaxTasksForTesting() const;
-  size_t GetMaxBestEffortTasksForTesting() const;
-
-  // Waits until at least |n| workers are idle. Note that while workers are
-  // disallowed from cleaning up during this call: tests using a custom
-  // |suggested_reclaim_time_| need to be careful to invoke this swiftly after
-  // unblocking the waited upon workers as: if a worker is already detached by
-  // the time this is invoked, it will never make it onto the idle set and
-  // this call will hang.
-  void WaitForWorkersIdleForTesting(size_t n);
-
-  // Waits until at least |n| workers are idle.
-  void WaitForWorkersIdleLockRequiredForTesting(size_t n)
-      EXCLUSIVE_LOCKS_REQUIRED(lock_);
-
-  // Waits until all workers are idle.
-  void WaitForAllWorkersIdleForTesting();
-
-  // Waits until |n| workers have cleaned up (went through
-  // WorkerThread::Delegate::OnMainExit()) since the last call to
-  // WaitForWorkersCleanedUpForTesting() (or Start() if that wasn't called yet).
-  void WaitForWorkersCleanedUpForTesting(size_t n);
-
-  // Returns the number of workers in this thread group.
-  size_t NumberOfWorkersForTesting() const;
-  // Returns the number of workers that are idle (i.e. not running tasks).
-  size_t NumberOfIdleWorkersForTesting() const;
-  // Returns the number of workers that are idle (i.e. not running tasks).
-  virtual size_t NumberOfIdleWorkersLockRequiredForTesting() const
-      EXCLUSIVE_LOCKS_REQUIRED(lock_) = 0;
 
   class ThreadGroupWorkerDelegate;
 
@@ -279,7 +243,6 @@ class BASE_EXPORT ThreadGroup {
   ThreadGroup(TrackedRef<TaskTracker> task_tracker,
               TrackedRef<Delegate> delegate);
 
-
   const TrackedRef<TaskTracker> task_tracker_;
   const TrackedRef<Delegate> delegate_;
 
@@ -331,13 +294,6 @@ class BASE_EXPORT ThreadGroup {
   // for a worker that is within a MAY_BLOCK ScopedBlockingCall.
   TimeDelta may_block_threshold_for_testing() const {
     return after_start().may_block_threshold;
-  }
-
-  // Interval at which the service thread checks for workers in this thread
-  // group that have been in a MAY_BLOCK ScopedBlockingCall for more than
-  // may_block_threshold().
-  TimeDelta blocked_workers_poll_period_for_testing() const {
-    return after_start().blocked_workers_poll_period;
   }
 
   // Schedules AdjustMaxTasks() if required.

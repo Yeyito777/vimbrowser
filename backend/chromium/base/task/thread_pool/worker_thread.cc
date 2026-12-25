@@ -201,11 +201,6 @@ void WorkerThread::Destroy() {
   }
 }
 
-bool WorkerThread::ThreadAliveForTesting() const {
-  CheckedAutoLock auto_lock(thread_lock_);
-  return !thread_handle_.is_null();
-}
-
 void WorkerThread::JoinForTesting() {
   DCHECK(!join_called_for_testing_.IsSet());
   join_called_for_testing_.Set();
@@ -367,7 +362,6 @@ NOINLINE void WorkerThread::RunBackgroundDedicatedWorker() {
   RunWorker();
   NO_CODE_FOLDING();
 }
-
 
 void WorkerThread::RunWorker() {
   DCHECK_EQ(self_, this);

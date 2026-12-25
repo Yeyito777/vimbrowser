@@ -63,22 +63,17 @@ struct BASE_EXPORT ExecutionEnvironment {
 };
 
 // A TaskSource is a virtual class that provides a series of Tasks that must be
-// executed immediately or in the future.
+// executed.
 //
-// When a task source has delayed tasks but no immediate tasks, the scheduler
-// must call OnBecomeReady() after HasReadyTasks(now) == true, which is
-// guaranteed once now >= GetDelayedSortKey().
-//
-// A task source is registered when it's ready to be added to the immediate
-// queue. A task source is ready to be queued when either:
-// 1- It has new tasks that can run concurrently as a result of external
+// A task source is registered when it's ready to be added to the queue. A task
+// source is ready to be queued when either: 1- It has new tasks that can run
+// concurrently as a result of external
 //    operations, e.g. posting a new immediate task to an empty Sequence or
 //    increasing max concurrency of a JobTaskSource;
-// 2- A worker finished running a task from it and both DidProcessTask() and
-//    WillReEnqueue() returned true; or
+// 2- A worker finished running a task from it and DidProcessTask() returned
+//    true; or
 // 3- A worker is about to run a task from it and WillRunTask() returned
 //    kAllowedNotSaturated.
-// 4- A delayed task became ready and OnBecomeReady() returns true.
 //
 // A worker may perform the following sequence of operations on a
 // RegisteredTaskSource after obtaining it from the queue:
@@ -88,8 +83,7 @@ struct BASE_EXPORT ExecutionEnvironment {
 //    with TakeTask().
 // 3- (optional) Execute the task.
 // 4- Inform the task source that a task was processed with DidProcessTask(),
-//    and re-enqueue the task source iff requested. The task source is ready to
-//    run immediately iff WillReEnqueue() returns true.
+//    and re-enqueue the task source iff requested.
 // When a task source is registered multiple times, many overlapping chains of
 // operations may run concurrently, as permitted by WillRunTask(). This allows
 // tasks from the same task source to run in parallel.
@@ -180,16 +174,6 @@ class BASE_EXPORT TaskSource : public RefCountedThreadSafe<TaskSource> {
 
   // Returns a TaskSourceSortKey representing the priority of the TaskSource.
   virtual TaskSourceSortKey GetSortKey() const = 0;
-  // Returns a Timeticks object representing the next delayed runtime of the
-  // TaskSource.
-  virtual TimeTicks GetDelayedSortKey() const = 0;
-  // Returns true if there are tasks ready to be executed. Thread-safe but the
-  // returned value may immediately be obsolete.
-  virtual bool HasReadyTasks(TimeTicks now) const = 0;
-  // Returns true if the TaskSource should be moved to the immediate queue
-  // due to ready delayed tasks. Note: Returns false if the TaskSource contains
-  // ready delayed tasks, but expects to already be in the immediate queue.
-  virtual bool OnBecomeReady() = 0;
 
   // Support for IntrusiveHeap in ThreadGroup::PriorityQueue.
   void SetImmediateHeapHandle(const HeapHandle& handle);
@@ -199,13 +183,6 @@ class BASE_EXPORT TaskSource : public RefCountedThreadSafe<TaskSource> {
   }
 
   HeapHandle immediate_heap_handle() const { return immediate_pq_heap_handle_; }
-
-  // Support for IntrusiveHeap in ThreadGroup::DelayedPriorityQueue.
-  void SetDelayedHeapHandle(const HeapHandle& handle);
-  void ClearDelayedHeapHandle();
-  HeapHandle GetDelayedHeapHandle() const { return delayed_pq_heap_handle_; }
-
-  HeapHandle delayed_heap_handle() const { return delayed_pq_heap_handle_; }
 
   // Returns a racy thread_type of the TaskSource. Can be accessed without a
   // Transaction but may return an outdated result.
@@ -235,12 +212,10 @@ class BASE_EXPORT TaskSource : public RefCountedThreadSafe<TaskSource> {
 
   virtual RunStatus WillRunTask() = 0;
 
-  // Implementations of TakeTask(), DidProcessTask(), WillReEnqueue(), and
-  // Clear() must ensure proper synchronization iff |transaction| is nullptr.
+  // Implementations of TakeTask(), DidProcessTask(), and Clear() must ensure
+  // proper synchronization iff |transaction| is nullptr.
   virtual Task TakeTask(TaskSource::Transaction* transaction) = 0;
   virtual bool DidProcessTask(TaskSource::Transaction* transaction) = 0;
-  virtual bool WillReEnqueue(TimeTicks now,
-                             TaskSource::Transaction* transaction) = 0;
 
   // This may be called for each outstanding RegisteredTaskSource that's ready.
   // The implementation needs to support this being called multiple times;
@@ -267,10 +242,6 @@ class BASE_EXPORT TaskSource : public RefCountedThreadSafe<TaskSource> {
   // by the PriorityQueue's lock.
   HeapHandle immediate_pq_heap_handle_;
 
-  // The TaskSource's position in its current DelayedPriorityQueue. Access is
-  // protected by the DelayedPriorityQueue's lock.
-  HeapHandle delayed_pq_heap_handle_;
-
   TaskSourceExecutionMode execution_mode_;
 };
 
@@ -279,7 +250,7 @@ class BASE_EXPORT TaskSource : public RefCountedThreadSafe<TaskSource> {
 // used by a single worker at a time. However, the same task source may be
 // registered several times, spawning multiple RegisteredTaskSources. A
 // RegisteredTaskSource resets to its initial state when WillRunTask() fails
-// or after DidProcessTask() and WillReEnqueue(), so it can be used again.
+// or after DidProcessTask(), so it can be used again.
 class BASE_EXPORT RegisteredTaskSource {
  public:
   RegisteredTaskSource();
@@ -322,13 +293,6 @@ class BASE_EXPORT RegisteredTaskSource {
   // should only be provided if this operation is already part of a transaction.
   // Returns true if the TaskSource should be queued after this operation.
   bool DidProcessTask(TaskSource::Transaction* transaction = nullptr);
-
-  // Must be called iff DidProcessTask() previously returns true .
-  // |transaction| is optional and should only be provided if this
-  // operation is already part of a transaction. Returns true if the
-  // TaskSource is ready to run immediately.
-  bool WillReEnqueue(TimeTicks now,
-                     TaskSource::Transaction* transaction = nullptr);
 
   // Returns a task that clears this TaskSource to make it empty. |transaction|
   // is optional and should only be provided if this operation is already part

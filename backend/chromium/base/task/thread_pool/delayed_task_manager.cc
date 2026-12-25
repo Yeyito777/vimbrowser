@@ -162,19 +162,6 @@ void DelayedTaskManager::ProcessRipeTasks() {
   }
 }
 
-std::optional<TimeTicks> DelayedTaskManager::NextScheduledRunTime() const {
-  CheckedAutoLock auto_lock(queue_lock_);
-  if (delayed_task_queue_.empty()) {
-    return std::nullopt;
-  }
-  return delayed_task_queue_.top().task.delayed_run_time;
-}
-
-subtle::DelayPolicy DelayedTaskManager::TopTaskDelayPolicyForTesting() const {
-  CheckedAutoLock auto_lock(queue_lock_);
-  return delayed_task_queue_.top().task.delay_policy;
-}
-
 void DelayedTaskManager::Shutdown() {
   scoped_refptr<SequencedTaskRunner> service_thread_task_runner;
 
