@@ -18,7 +18,6 @@
 #include "components/viz/common/quads/compositor_frame_transition_directive.h"
 #include "components/viz/common/quads/frame_deadline.h"
 #include "components/viz/common/quads/frame_interval_inputs.h"
-#include "components/viz/common/quads/offset_tag.h"
 #include "components/viz/common/surfaces/region_capture_bounds.h"
 #include "components/viz/common/surfaces/surface_id.h"
 #include "components/viz/common/surfaces/surface_range.h"
@@ -209,18 +208,6 @@ class VIZ_COMMON_EXPORT CompositorFrameMetadata {
   // When set, this frame contains software resources. See
   // TransferableResource::is_software for details.
   bool is_software = false;
-
-  // List of tags that will be added on quads in this CompositorFrame.
-  // Note: The `SurfaceRange`s used in these definitions MUST be a subset of
-  // `referenced_surfaces`.
-  // TODO(crbug.com/41445303): Rather than having a separate list of
-  // OffsetTagDefinitions, each member of referenced_surfaces can have a set of
-  // OffsetTagDefinitions.
-  std::vector<OffsetTagDefinition> offset_tag_definitions;
-
-  // List of values for tags that apply to tagged quads in an embedding
-  // CompositorFrame.
-  std::vector<OffsetTagValue> offset_tag_values;
 
   // Information used to compute overall ideal frame interval.
   FrameIntervalInputs frame_interval_inputs;

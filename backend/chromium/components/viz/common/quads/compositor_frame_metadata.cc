@@ -99,20 +99,6 @@ void CompositorFrameMetadata::AsValueInto(
                     has_shared_element_resources);
   value->SetBoolean("is_software", is_software);
 
-  value->BeginArray("offset_tag_definitions");
-  for (const auto& definition : offset_tag_definitions) {
-    value->BeginDictionary();
-    definition.AsValueInto(value);
-    value->EndDictionary();
-  }
-  value->EndArray();
-
-  value->BeginArray("offset_tag_values");
-  for (const auto& tag_value : offset_tag_values) {
-    value->AppendString(tag_value.ToString());
-  }
-  value->EndArray();
-
   value->BeginDictionary("frame_interval_inputs");
   frame_interval_inputs.AsValueInto(value);
   value->EndDictionary();
@@ -145,8 +131,6 @@ CompositorFrameMetadata::CompositorFrameMetadata(
       transition_directives(other.transition_directives),
       has_shared_element_resources(other.has_shared_element_resources),
       is_software(other.is_software),
-      offset_tag_definitions(other.offset_tag_definitions),
-      offset_tag_values(other.offset_tag_values),
       frame_interval_inputs(other.frame_interval_inputs) {
   if (other.delegated_ink_metadata) {
     delegated_ink_metadata = std::make_unique<gfx::DelegatedInkMetadata>(

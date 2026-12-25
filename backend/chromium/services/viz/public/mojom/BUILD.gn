@@ -541,7 +541,6 @@ mojom("surfaces") {
   sources = [
     "compositing/frame_sink_id.mojom",
     "compositing/local_surface_id.mojom",
-    "compositing/offset_tag.mojom",
     "compositing/surface_id.mojom",
     "compositing/surface_info.mojom",
     "compositing/surface_range.mojom",
@@ -572,21 +571,6 @@ mojom("surfaces") {
       traits_headers = [
         "//services/viz/public/cpp/compositing/local_surface_id_mojom_traits.h",
       ]
-      traits_public_deps = [ "//components/viz/common" ]
-    },
-    {
-      types = [
-        {
-          mojom = "viz.mojom.OffsetTag"
-          cpp = "::viz::OffsetTag"
-        },
-        {
-          mojom = "viz.mojom.OffsetTagValue"
-          cpp = "::viz::OffsetTagValue"
-        },
-      ]
-      traits_headers =
-          [ "//services/viz/public/cpp/compositing/offset_tag_mojom_traits.h" ]
       traits_public_deps = [ "//components/viz/common" ]
     },
     {
