@@ -17,8 +17,6 @@
 #include "build/build_config.h"
 #include "ui/aura/client/cursor_client.h"
 #include "ui/aura/env.h"
-#include "ui/aura/host_frame_rate_throttler.h"
-#include "ui/aura/native_window_occlusion_tracker.h"
 #include "ui/aura/window.h"
 #include "ui/aura/window_event_dispatcher.h"
 #include "ui/aura/window_tree_host_observer.h"
@@ -343,18 +341,7 @@ int64_t WindowTreeHostPlatform::OnStateUpdate(
     OnBoundsChanged({origin_changed});
   }
 
-  bool needs_frame = latest.WillProduceFrameOnUpdateFrom(old);
-  if (old.occlusion_state != latest.occlusion_state &&
-      NativeWindowOcclusionTracker::
-          IsNativeWindowOcclusionTrackingAlwaysEnabled(this)) {
-    const bool visible_before = compositor()->IsVisible();
-    OnOcclusionStateChanged(latest.occlusion_state);
-    if (!visible_before && compositor()->IsVisible()) {
-      // If the compositor has become visible, make sure to wait for a frame.
-      needs_frame = true;
-    }
-  }
-
+  const bool needs_frame = latest.WillProduceFrameOnUpdateFrom(old);
   // Only set the sequence ID if this change will produce a frame.
   // If it won't, we may wait indefinitely for a frame that will never come.
   // If the compositor is not visible, we will not get a frame, so don't wait.

@@ -9,14 +9,6 @@
 
 namespace viz {
 
-void FrameSinkThrottler::SetThrottleInterval(base::TimeDelta interval) {
-  if (throttle_interval_ == interval) {
-    return;
-  }
-  throttle_interval_ = interval;
-  UpdateBeginFrameInterval();
-}
-
 void FrameSinkThrottler::SetAllowThrottling(bool allowed) {
   if (throttling_allowed_ == allowed) {
     return;
@@ -42,24 +34,9 @@ void FrameSinkThrottler::SetLastKnownVsync(base::TimeDelta interval) {
 }
 
 void FrameSinkThrottler::UpdateBeginFrameInterval() {
-  if (!throttling_allowed_) {
-    begin_frame_interval_ = base::TimeDelta();
-    return;
-  }
-
-  // Fall back to explicitly-requested throttle interval if simple cadence
-  // throttling is not possible.
-  base::TimeDelta interval = throttle_interval_;
-
-  if (IsThrottledBySimpleCadence()) {
-    // TODO(crbug.com/477624461): Re-evaluate if simple cadence should take
-    // priority over background/battery throttling to prevent video stuttering.
-    //
-    // For now, simple cadence wins to avoid stuttering.
-    interval = cadence_throttle_interval_;
-  }
-
-  begin_frame_interval_ = interval;
+  begin_frame_interval_ = throttling_allowed_ && IsThrottledBySimpleCadence()
+                              ? cadence_throttle_interval_
+                              : base::TimeDelta();
 }
 
 bool FrameSinkThrottler::IsThrottledBySimpleCadence() const {

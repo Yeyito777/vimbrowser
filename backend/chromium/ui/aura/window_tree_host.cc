@@ -25,8 +25,6 @@
 #include "ui/aura/client/capture_client.h"
 #include "ui/aura/client/cursor_client.h"
 #include "ui/aura/env.h"
-#include "ui/aura/host_frame_rate_throttler.h"
-#include "ui/aura/native_window_occlusion_tracker.h"
 #include "ui/aura/scoped_keyboard_hook.h"
 #include "ui/aura/window.h"
 #include "ui/aura/window_event_dispatcher.h"
@@ -94,10 +92,6 @@ class ScopedLocalSurfaceIdValidator {
 
 WindowTreeHost::VideoCaptureLock::~VideoCaptureLock() {
   if (host_) {
-    if (NativeWindowOcclusionTracker::
-            IsNativeWindowOcclusionTrackingAlwaysEnabled(host_.get())) {
-      host_->DecrementVideoCaptureCountForOcclusionTracking();
-    }
     host_->OnVideoCaptureLockDestroyed();
   }
 }
@@ -115,7 +109,6 @@ const char WindowTreeHost::kWindowTreeHostUsesParent[] =
 
 WindowTreeHost::~WindowTreeHost() {
   DCHECK(!compositor_) << "compositor must be destroyed before root window";
-  DCHECK(!HostFrameRateThrottler::GetInstance().hosts().contains(this));
 }
 
 // static
@@ -329,25 +322,14 @@ bool WindowTreeHost::ShouldSendKeyEventToIme() {
 }
 
 void WindowTreeHost::SetNativeWindowOcclusionState(
-    Window::OcclusionState raw_occlusion_state,
-    const SkRegion& raw_occluded_region) {
-  raw_occlusion_state_ = raw_occlusion_state;
-  raw_occluded_region_ = raw_occluded_region;
-
-  auto state = video_capture_count_for_occlusion_tracking_ > 0
-                   ? Window::OcclusionState::VISIBLE
-                   : raw_occlusion_state;
-  auto occluded_region = video_capture_count_for_occlusion_tracking_ > 0
-                             ? SkRegion()
-                             : raw_occluded_region;
-
+    Window::OcclusionState state,
+    const SkRegion& occluded_region) {
   if (occlusion_state_ == state && occluded_region_ == occluded_region) {
     return;
   }
 
   occlusion_state_ = state;
   occluded_region_ = occluded_region;
-  MaybeUpdateCompositorVisibilityForNativeOcclusion();
 
   observers_.Notify(&WindowTreeHostObserver::OnOcclusionStateChanged, this,
                     state, occluded_region);
@@ -407,12 +389,6 @@ void WindowTreeHost::UnlockMouse(Window* window) {
 
 std::unique_ptr<WindowTreeHost::VideoCaptureLock>
 WindowTreeHost::CreateVideoCaptureLock() {
-  if (NativeWindowOcclusionTracker::
-          IsNativeWindowOcclusionTrackingAlwaysEnabled(this)) {
-    ++video_capture_count_for_occlusion_tracking_;
-    MaybeUpdateComposibleVisibilityForVideoLockCountChange();
-  }
-
   // WrapUnique() is used as constructor is private.
   return base::WrapUnique(new VideoCaptureLock(this));
 }
@@ -434,16 +410,6 @@ void WindowTreeHost::UpdateCompositorVisibility(bool visible) {
   if (!compositor())
     return;
 
-  if (NativeOcclusionAffectsThrottle()) {
-    // If NativeOcclusionAffectsThrottle() is true, then this function should
-    // only be called if visibility is changed externally. In this case, assume
-    // `occlusion_state_` is being ignored, and that throttling should be
-    // disabled. For the most part, if NativeOcclusionAffectsThrottle() is true,
-    // the handling of occlusion changing is done in
-    // SetNativeWindowOcclusionState().
-    HostFrameRateThrottler::GetInstance().RemoveHost(this);
-  }
-
   compositor()->SetVisible(visible);
 }
 
@@ -451,14 +417,8 @@ void WindowTreeHost::DestroyCompositor() {
   if (!compositor_)
     return;
 
-  HostFrameRateThrottler::GetInstance().RemoveHost(this);
-
   compositor_->RemoveObserver(this);
   compositor_.reset();
-  if (NativeWindowOcclusionTracker::
-          IsNativeWindowOcclusionTrackingAlwaysEnabled(this)) {
-    NativeWindowOcclusionTracker::DisableNativeWindowOcclusionTracking(this);
-  }
 }
 
 void WindowTreeHost::DestroyDispatcher() {
@@ -482,9 +442,6 @@ void WindowTreeHost::OnAcceleratedWidgetMadeVisible(bool value) {
     return;
 
   accelerated_widget_made_visible_ = value;
-  // Always update the compositor (ignoring occlusion-state) as it is entirely
-  // possible the occlusion-state is out of date at this point. It is expected
-  // that the proper occlusion state is provided soon after this.
   UpdateCompositorVisibility(value);
 }
 
@@ -522,10 +479,6 @@ void WindowTreeHost::OnAcceleratedWidgetAvailable() {
   compositor_->SetAcceleratedWidget(GetAcceleratedWidget());
   prop_ = std::make_unique<ui::ViewProp>(
       GetAcceleratedWidget(), kWindowTreeHostForAcceleratedWidget, this);
-  if (NativeWindowOcclusionTracker::
-          IsNativeWindowOcclusionTrackingAlwaysEnabled(this)) {
-    NativeWindowOcclusionTracker::EnableNativeWindowOcclusionTracking(this);
-  }
 }
 
 void WindowTreeHost::OnHostMovedInPixels() {
@@ -598,81 +551,6 @@ gfx::Rect WindowTreeHost::GetTransformedRootWindowBoundsFromPixelSize(
 
 ////////////////////////////////////////////////////////////////////////////////
 // WindowTreeHost, private:
-
-void WindowTreeHost::DecrementVideoCaptureCountForOcclusionTracking() {
-  DCHECK_GT(video_capture_count_for_occlusion_tracking_, 0);
-  --video_capture_count_for_occlusion_tracking_;
-  MaybeUpdateComposibleVisibilityForVideoLockCountChange();
-}
-
-void WindowTreeHost::MaybeUpdateComposibleVisibilityForVideoLockCountChange() {
-  // Only need to check for changes when transitioning between lock and no lock.
-  if (video_capture_count_for_occlusion_tracking_ > 1) {
-    return;
-  }
-  // If we no longer have video capture locks, update the occlusion state to
-  // what the platform last sent us.
-  SetNativeWindowOcclusionState(raw_occlusion_state_, raw_occluded_region_);
-  MaybeUpdateCompositorVisibilityForNativeOcclusion();
-}
-
-void WindowTreeHost::MaybeUpdateCompositorVisibilityForNativeOcclusion() {
-  if (!compositor() || !accelerated_widget_made_visible_ ||
-      !NativeWindowOcclusionTracker::
-          IsNativeWindowOcclusionTrackingAlwaysEnabled(this)) {
-    return;
-  }
-  const bool visible = CalculateCompositorVisibilityFromOcclusionState();
-  if (visible != compositor()->IsVisible()) {
-    UpdateCompositorVisibility(visible);
-  }
-
-  if (NativeOcclusionAffectsThrottle()) {
-    if (ShouldThrottle()) {
-      HostFrameRateThrottler::GetInstance().AddHost(this);
-    } else {
-      HostFrameRateThrottler::GetInstance().RemoveHost(this);
-    }
-  }
-}
-
-bool WindowTreeHost::CalculateCompositorVisibilityFromOcclusionState() const {
-  // For example, visibility should not be changed if we should only change
-  // throttle status.
-  if (!NativeOcclusionAffectsVisibility()) {
-    return true;
-  }
-  switch (occlusion_state_) {
-    case Window::OcclusionState::UNKNOWN:
-      return true;
-    case Window::OcclusionState::VISIBLE:
-      return true;
-    case Window::OcclusionState::OCCLUDED: {
-      // The compositor needs to be visible when capturing video.
-      return video_capture_count_for_occlusion_tracking_ != 0;
-    }
-    case Window::OcclusionState::HIDDEN:
-      // TODO: On windows, this likely needs other changes to really work
-      // (such as when an HWND is iconified it is sized to 0x0).
-      return video_capture_count_for_occlusion_tracking_ != 0;
-  }
-}
-
-bool WindowTreeHost::NativeOcclusionAffectsThrottle() const {
-  return false;
-}
-
-bool WindowTreeHost::NativeOcclusionAffectsVisibility() const {
-  return false;
-}
-
-bool WindowTreeHost::ShouldThrottle() const {
-  // Only throttle if allowed and there are no video captures and we are
-  // occluded.
-  DCHECK(NativeOcclusionAffectsThrottle());
-  return video_capture_count_for_occlusion_tracking_ == 0 &&
-         occlusion_state_ == Window::OcclusionState::OCCLUDED;
-}
 
 void WindowTreeHost::MoveCursorToInternal(const gfx::Point& root_location,
                                           const gfx::Point& host_location) {

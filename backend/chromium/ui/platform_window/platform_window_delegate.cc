@@ -44,7 +44,6 @@ std::string PlatformWindowDelegate::State::ToString() const {
   result << ", size_px = " << size_px.ToString();
   result << ", window_scale = " << window_scale;
   result << ", ui_scale = " << ui_scale;
-  result << ", occlusion_state = " << static_cast<int>(occlusion_state);
   result << "}";
   return result.str();
 }

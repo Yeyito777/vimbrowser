@@ -222,12 +222,11 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
   virtual bool ShouldSendKeyEventToIme();
 
   // Remembers the current occlusion state, and if it has changed, notifies
-  // observers of the change. `raw_occluded_region` is only applicable when
-  // visible and gives the occluded region. If `raw_occluded_region` is empty,
-  // the entire AcceleratedWidget is visible.
-  virtual void SetNativeWindowOcclusionState(
-      Window::OcclusionState raw_occlusion_state,
-      const SkRegion& raw_occluded_region);
+  // observers of the change. `occluded_region` is only applicable when visible
+  // and gives the occluded region. If `occluded_region` is empty, the entire
+  // AcceleratedWidget is visible.
+  virtual void SetNativeWindowOcclusionState(Window::OcclusionState state,
+                                             const SkRegion& occluded_region);
 
   Window::OcclusionState GetNativeWindowOcclusionState() {
     return occlusion_state_;
@@ -340,21 +339,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
  private:
   friend class test::WindowTreeHostTestApi;
 
-  void DecrementVideoCaptureCountForOcclusionTracking();
-  void MaybeUpdateComposibleVisibilityForVideoLockCountChange();
-  void MaybeUpdateCompositorVisibilityForNativeOcclusion();
-  bool CalculateCompositorVisibilityFromOcclusionState() const;
-
-  // See `kApplyNativeOcclusionToCompositorTypeThrottle` for details.
-  bool NativeOcclusionAffectsThrottle() const;
-
-  // True if native occlusion only affects throttle, not compositor visibility.
-  bool NativeOcclusionAffectsVisibility() const;
-
-  // True if we should throttle, assuming the native occlusion settings allow
-  // it.
-  bool ShouldThrottle() const;
-
   // Moves the cursor to the specified location. This method is internally used
   // by MoveCursorToLocationInDIP() and MoveCursorToLocationInPixels().
   void MoveCursorToInternal(const gfx::Point& root_location,
@@ -376,20 +360,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
   // notifications to observers when it changes.
   Window::OcclusionState occlusion_state_ = Window::OcclusionState::UNKNOWN;
   SkRegion occluded_region_;
-
-  // If there are video capture locks, we need to force the occlusion state
-  // to visible. But, when the video capture locks are done, we need to restore
-  // the occlusion state to what the last occlusion state from the platform was.
-  // We keep the latest occlusion state from the platform in
-  // `raw_occlusion_state_` and `raw_occluded_region_`.
-  Window::OcclusionState raw_occlusion_state_ = Window::OcclusionState::UNKNOWN;
-  SkRegion raw_occluded_region_;
-
-  // This is set if we know whether the window is on the current workspace.
-  // This is useful on Windows, where a COM call is required to determine this,
-  // which can block the UI. The native window occlusion tracking code already
-  // figures this out, so it's cheaper to store the fact here.
-  std::optional<bool> on_current_workspace_;
 
   // Allow reentrancy because OnHostMoved can be called within OnHostResized.
   base::ObserverList<WindowTreeHostObserver,
@@ -428,18 +398,11 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
   // Set to true if this WindowTreeHost is currently holding pointer moves.
   bool holding_pointer_moves_ = false;
 
-  // Set to true if native window occlusion should be calculated.
-  bool native_window_occlusion_enabled_ = false;
-
   bool accelerated_widget_made_visible_ = false;
 
   // The explicitly set display color spaces. If set, this takes precedence over
   // the color spaces associated with the display for this host.
   scoped_refptr<const gfx::DisplayColorSpacesRef> display_color_spaces_;
-
-  // Number of VideoCaptureLocks that have been created and not destroyed.
-  // This is only used when occlusion tracking is always enabled.
-  int video_capture_count_for_occlusion_tracking_ = 0;
 
   base::WeakPtrFactory<WindowTreeHost> weak_factory_{this};
 };

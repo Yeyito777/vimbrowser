@@ -316,20 +316,6 @@ void HostFrameSinkManager::RequestCopyOfOutput(
       surface_id, std::move(request), capture_exact_surface_id, timeout);
 }
 
-void HostFrameSinkManager::Throttle(const std::vector<FrameSinkId>& ids,
-                                    base::TimeDelta interval) {
-  frame_sink_manager_remote_->Throttle(ids, interval);
-}
-
-void HostFrameSinkManager::StartThrottlingAllFrameSinks(
-    base::TimeDelta interval) {
-  frame_sink_manager_remote_->StartThrottlingAllFrameSinks(interval);
-}
-
-void HostFrameSinkManager::StopThrottlingAllFrameSinks() {
-  frame_sink_manager_remote_->StopThrottlingAllFrameSinks();
-}
-
 void HostFrameSinkManager::AddHitTestRegionObserver(
     HitTestRegionObserver* observer) {
   observers_.AddObserver(observer);

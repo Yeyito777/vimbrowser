@@ -218,10 +218,6 @@ base::TimeDelta CompositorFrameSinkSupport::begin_frame_interval() const {
   return throttler_.begin_frame_interval();
 }
 
-void CompositorFrameSinkSupport::SetThrottleInterval(base::TimeDelta interval) {
-  throttler_.SetThrottleInterval(interval);
-}
-
 void CompositorFrameSinkSupport::SetAllowThrottling(bool allowed) {
   throttler_.SetAllowThrottling(allowed);
 }
