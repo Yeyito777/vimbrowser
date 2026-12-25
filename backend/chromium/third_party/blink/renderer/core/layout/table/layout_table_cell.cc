@@ -52,7 +52,7 @@ LayoutUnit LayoutTableCell::BorderTop() const {
   // To compute cell border, cell needs to know its starting row
   // and column, which are not available here.
   // PhysicalFragmentCount() > 0 check should not be necessary,
-  // but it is because of TextAutosizer/ScrollAnchoring.
+  // but it is because of ScrollAnchoring.
   if (Table()->HasCollapsedBorders() && PhysicalFragmentCount() > 0) {
     return GetPhysicalFragment(0)->Borders().top;
   }

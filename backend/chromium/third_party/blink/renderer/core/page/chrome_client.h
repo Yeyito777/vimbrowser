@@ -121,7 +121,6 @@ struct WebWindowFeatures;
 
 namespace mojom {
 namespace blink {
-class TextAutosizerPageInfo;
 }
 }  // namespace mojom
 
@@ -531,9 +530,6 @@ class CORE_EXPORT ChromeClient : public GarbageCollected<ChromeClient> {
   virtual int GetLayerTreeId(LocalFrame& frame) = 0;
 
   virtual void Trace(Visitor*) const;
-
-  virtual void DidUpdateTextAutosizerPageInfo(
-      const mojom::blink::TextAutosizerPageInfo&) {}
 
   virtual void DocumentDetached(Document&) {}
 
