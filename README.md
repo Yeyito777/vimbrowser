@@ -258,7 +258,7 @@ and profile only. Requires `xenv`, `vimbrowser-cli`, Python and Pillow.
 - native content blocking is enabled by default for known ad-auction,
   identity-sync, and analytics hosts; set `VIMBROWSER_CONTENT_BLOCKING=0` or
   pass `--disable-vimbrowser-content-blocking` for a diagnostic run without it
-- web content runs in Chromium's sandbox on Linux x64; on macOS set
+- web content runs in Chromium's sandbox on Linux; on macOS set
   `VIMBROWSER_SANDBOX=1` for it, and on either `0` turns it off. The GPU
   process is confined with AMD GPUs, not with every other driver (see
   `docs/engine.md`)

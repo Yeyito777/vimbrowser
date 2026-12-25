@@ -80,7 +80,7 @@ truncation, issuer replacement and lookups after the input buffer is gone.
 
 ## The sandbox
 
-Linux x64 runs the engine in Chromium's sandbox by default. macOS does with
+Linux runs the engine in Chromium's sandbox by default. macOS does with
 `VIMBROWSER_SANDBOX=1`. With `0` every process has the user's full rights. The
 browser does not start if a switch such as `--no-sandbox` contradicts the
 sandbox; set `0` to use one. Chromium's fallback to a network process without a
@@ -120,8 +120,8 @@ Linux.
 
 `tests/engine_sandbox_test.py` reads the state of each process from `/proc` and
 makes system calls inside a live renderer, GPU process and storage service.
-The A26 phone runs as root and without a zygote, so the Linux arm64 build stays
-unsandboxed.
+The A26 phone runs as root and without a zygote, so its launch script turns the
+sandbox off.
 
 ### macOS
 
@@ -411,6 +411,13 @@ the link needs 8 GB of memory.
 checks the CPU before the engine loads and stops with a message on an older
 one. With the profile it makes `libcef` 1 MB smaller and Speedometer no
 faster, so it is not part of a release.
+
+`VIMBROWSER_TARGET_CPU=arm64` cross-compiles for a Linux arm64 desktop, on an
+x64 host. Set it for `make build-chromium-cef` and `make source-distrib`, and
+build the shell on the arm64 machine with the resulting `CEF_ROOT`. The engine
+reads the page size at run time, so it works with 4, 16 and 64 KiB pages. It
+has no SwiftShader: without a GPU it draws with Mesa's software renderer.
+Google has no Widevine for Linux arm64.
 
 `scripts/measure-engine-builds.py` builds such settings side by side and
 `scripts/measure-engine-variants.py` times them.

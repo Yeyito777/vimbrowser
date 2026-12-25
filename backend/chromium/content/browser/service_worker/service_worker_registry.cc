@@ -9,6 +9,7 @@
 
 #include "base/byte_size.h"
 #include "base/check_is_test.h"
+#include "base/functional/callback_helpers.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"

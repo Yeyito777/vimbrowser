@@ -1,6 +1,6 @@
 #pragma once
 
-// Web content runs in Chromium's sandbox by default on Linux x64, and with
+// Web content runs in Chromium's sandbox by default on Linux, and with
 // VIMBROWSER_SANDBOX=1 elsewhere; 0 turns it off. On Linux Chromium ends without
 // user namespaces and goes on without some other parts, so check first what the
 // kernel can do. If something is missing, a sandbox that was asked for is an
@@ -37,8 +37,7 @@ struct SandboxChoice {
   std::string warning;  // Why it starts without the default sandbox.
 };
 
-// The Linux arm64 build is the A26 phone's, which runs as root without a zygote.
-#if defined(__linux__) && defined(__x86_64__)
+#if defined(__linux__)
 inline constexpr bool kSandboxByDefault = true;
 #else
 inline constexpr bool kSandboxByDefault = false;

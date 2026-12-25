@@ -35,10 +35,12 @@ sync-source-distrib:
 slim-runtime:
 	./scripts/slim-cef-runtime.sh "$(abspath $(BUILD_DIR))/Release"
 
+source-distrib: LINUX_CPU = $(or $(VIMBROWSER_TARGET_CPU),x64)
+source-distrib: LINUX_DISTRIB = $(if $(filter arm64,$(LINUX_CPU)),linuxarm64,linux64)
 source-distrib:
-	cd backend/chromium && PATH="$(CURDIR)/backend/depot_tools:$$PATH" autoninja -C out/Release_GN_x64 chrome_sandbox
-	cd backend/chromium/cef/tools && PATH="$(CURDIR)/backend/depot_tools:$$PATH" DEPOT_TOOLS_UPDATE=0 ./make_distrib.sh --ninja-build --x64-build --minimal --allow-partial --no-archive --no-format --output-dir ../binary_distrib
-	./scripts/slim-cef-runtime.sh "$$(ls -d backend/chromium/cef/binary_distrib/cef_binary_*_linux64_minimal 2>/dev/null | tail -n 1)"
+	cd backend/chromium && PATH="$(CURDIR)/backend/depot_tools:$$PATH" autoninja -C out/Release_GN_$(LINUX_CPU) chrome_sandbox
+	cd backend/chromium/cef/tools && PATH="$(CURDIR)/backend/depot_tools:$$PATH" DEPOT_TOOLS_UPDATE=0 ./make_distrib.sh --ninja-build --$(LINUX_CPU)-build --minimal --allow-partial --no-archive --no-format --output-dir ../binary_distrib
+	STRIP="$(CURDIR)/backend/chromium/third_party/llvm-build/Release+Asserts/bin/llvm-strip" ./scripts/slim-cef-runtime.sh "$$(ls -d backend/chromium/cef/binary_distrib/cef_binary_*_$(LINUX_DISTRIB)_minimal 2>/dev/null | tail -n 1)"
 
 mac-source-distrib:
 	cd backend/chromium/cef/tools && PATH="$(CURDIR)/backend/depot_tools:$$PATH" ./make_distrib.sh --ninja-build --arm64-build --minimal --allow-partial --no-archive --no-format --output-dir ../binary_distrib

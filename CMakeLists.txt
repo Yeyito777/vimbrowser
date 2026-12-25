@@ -65,11 +65,14 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_BUILD_TYPE STREQUAL "Release"
   list(REMOVE_ITEM wrapper_sources
     base/cef_lock.cc
     base/cef_lock_impl.cc
-    base/cef_ref_counted.cc
     base/cef_thread_checker_impl.cc
     cpptoc/base_ref_counted_cpptoc.cc
     cpptoc/base_scoped_cpptoc.cc
   )
+  if(PROJECT_ARCH STREQUAL "x86_64")
+    # Its functions are inline on x86 only.
+    list(REMOVE_ITEM wrapper_sources base/cef_ref_counted.cc)
+  endif()
   set_property(TARGET libcef_dll_wrapper PROPERTY SOURCES "${wrapper_sources}")
 
   # Default ccache settings cannot reuse objects built with a forced prefix.

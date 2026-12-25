@@ -134,6 +134,24 @@ def filter_entries(src_of, dead):
     return sorted(candidates - used)
 
 
+def read_filter(text):
+    """{cpu: sources} from the shared list and the one of each CPU."""
+    shared, *rest = re.split(r'^if \(target_cpu == "(\w+)"\) \{$', text, flags=re.M)
+    entries = [set(re.findall(r'^ +"(//[^"]+)",$', part, re.M)) for part in [shared, *rest[1::2]]]
+    return {cpu: entries[0] | own for cpu, own in zip(rest[::2], entries[1:])}
+
+
+def write_filter(prefix, lists):
+    def rows(paths, indent):
+        return ''.join(f'{indent}"{p}",\n' for p in sorted(paths))
+    shared = set.intersection(*lists.values())
+    text = f'{prefix}vimbrowser_link_dead_sources = [\n{rows(shared, "  ")}]\n'
+    for cpu, paths in sorted(lists.items()):
+        text += (f'if (target_cpu == "{cpu}") {{\n  vimbrowser_link_dead_sources += [\n'
+                 f'{rows(paths - shared, "    ")}  ]\n}}\n')
+    return text
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('out')
@@ -290,10 +308,12 @@ def main():
         entries = filter_entries(src_of, set(dead))
         if not entries:
             sys.exit('Empty filter')
-        prefix, marker, _ = FILTER.read_text().partition('vimbrowser_link_dead_sources = [\n')
+        text = FILTER.read_text()
+        prefix, marker, _ = text.partition('vimbrowser_link_dead_sources = [\n')
         if not marker:
             sys.exit(f'Missing list in {FILTER}')
-        dest.write_text(prefix + marker + ''.join(f'  "{p}",\n' for p in entries) + ']\n')
+        cpu = re.search(r'^target_cpu\s*=\s*"(\w+)"', flags, re.M)[1]
+        dest.write_text(write_filter(prefix, read_filter(text) | {cpu: set(entries)}))
         print(f'GN filter: {len(entries)} unique sources')
 
 

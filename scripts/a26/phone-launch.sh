@@ -197,6 +197,7 @@ exec chroot "$root" /usr/bin/env -i \
   XDG_CACHE_HOME=/var/lib/vimbrowser/.cache \
   XDG_CONFIG_HOME=/var/lib/vimbrowser/.config \
   XDG_RUNTIME_DIR=/tmp/vimbrowser-runtime \
+  VIMBROWSER_SANDBOX=0 \
   A26_VIMBROWSER_XTEST_CHAR_WORKAROUND=1 \
   A26_VIMBROWSER_PROXY="$proxy" \
   /bin/sh -c '

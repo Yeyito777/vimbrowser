@@ -26,7 +26,7 @@ endif()
 
 # Determine the project architecture.
 if(NOT DEFINED PROJECT_ARCH)
-  if(("${CMAKE_HOST_SYSTEM_PROCESSOR}" STREQUAL "arm64") OR
+  if(("${CMAKE_HOST_SYSTEM_PROCESSOR}" MATCHES "^(arm64|aarch64)$") OR
      ("${CMAKE_CXX_COMPILER_ARCHITECTURE_ID}" STREQUAL "ARM64"))
     set(PROJECT_ARCH "arm64")
   elseif(CMAKE_SIZEOF_VOID_P MATCHES 8)
@@ -225,6 +225,10 @@ if(OS_LINUX)
     v8_context_snapshot.bin
     vk_swiftshader_icd.json
     )
+  if(NOT EXISTS "${CEF_BINARY_DIR_RELEASE}/libvk_swiftshader.so")
+    # The arm64 build leaves it out.
+    list(REMOVE_ITEM CEF_BINARY_FILES libvk_swiftshader.so vk_swiftshader_icd.json)
+  endif()
 
   # List of CEF resource files.
   set(CEF_RESOURCE_FILES

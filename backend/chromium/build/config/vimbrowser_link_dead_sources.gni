@@ -6,10 +6,11 @@
 # after changing dependencies. Verify the filtered build before shipping.
 
 declare_args() {
-  # The list comes from a Linux x64 libcef link, so it only holds there. On
-  # macOS it would drop sources the arm64 framework links (Apple BoringSSL
-  # assembly, POSIX/Mac platform code).
-  vimbrowser_drop_link_dead_sources = is_linux && target_cpu == "x64"
+  # The lists come from Linux libcef links, so they only hold there. On macOS
+  # they would drop sources the framework links (Apple BoringSSL assembly,
+  # POSIX/Mac platform code).
+  vimbrowser_drop_link_dead_sources =
+      is_linux && (target_cpu == "x64" || target_cpu == "arm64")
 }
 
 vimbrowser_link_dead_sources = [
@@ -3043,3 +3044,7 @@ vimbrowser_link_dead_sources = [
   "//v8/src/zone/type-stats.cc",
   "//v8/third_party/siphash/halfsiphash.cc",
 ]
+if (target_cpu == "x64") {
+  vimbrowser_link_dead_sources += [
+  ]
+}

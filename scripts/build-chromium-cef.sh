@@ -12,9 +12,14 @@ case "$(uname -s):$(uname -m)" in
     target_cpu=arm64
     ;;
   Linux:x86_64)
-    default_build_dir=Release_GN_x64
+    # VIMBROWSER_TARGET_CPU=arm64 cross-compiles for a Linux arm64 desktop.
+    target_cpu=${VIMBROWSER_TARGET_CPU:-x64}
+    [[ "${target_cpu}" == x64 || "${target_cpu}" == arm64 ]] || {
+      echo "error: VIMBROWSER_TARGET_CPU must be x64 or arm64" >&2
+      exit 1
+    }
+    default_build_dir=Release_GN_${target_cpu}
     default_target=libcef
-    target_cpu=x64
     ;;
   *)
     echo "error: unsupported Chromium build host $(uname -s)/$(uname -m)" >&2
@@ -117,7 +122,7 @@ enable_rlz=true
 enable_stripping=true
 EOF
   else
-    # This is a native build. Pack libcef's relocations when the loader
+    # Pack libcef's relocations when the loader
     # supports them and keep the two ABIs in separate distribution caches.
     local glibc relr=false
     glibc=$(getconf GNU_LIBC_VERSION 2>/dev/null || true)
@@ -141,6 +146,13 @@ ozone_platform_x11=true
 use_dawn=false
 skia_use_dawn=false
 EOF
+    if [[ "${target_cpu}" == arm64 ]]; then
+      cat <<'EOF'
+# Mesa has the software renderer. SwiftShader would need all of LLVM here.
+enable_swiftshader=false
+angle_enable_swiftshader=false
+EOF
+    fi
     # Build only the string packs that slim-cef-runtime.sh keeps. GN rejects a
     # second value for a list, so leave it out if GN_DEFINES has its own.
     if [[ "${VIMBROWSER_PRUNE_LOCALES:-1}" == 1 &&
@@ -285,6 +297,10 @@ fi
 "${repo_dir}/scripts/fetch-builtins-profile.py"
 
 cd "${chromium_src}"
+
+if [[ "$(uname -s)" == Linux && "${target_cpu}" == arm64 ]]; then
+  build/linux/sysroot_scripts/install-sysroot.py --arch=arm64
+fi
 
 mkdir -p "out/${build_dir}"
 args_path="out/${build_dir}/args.gn"
