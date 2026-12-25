@@ -1,6 +1,0 @@
-include_rules = [
-  "+extensions/buildflags/buildflags.h",
-  "+extensions/common/constants.h",
-  "+pdf/buildflags.h",
-  "+third_party/skia/include/core/SkColor.h",
-]

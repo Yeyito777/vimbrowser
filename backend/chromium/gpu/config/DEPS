@@ -1,7 +1,0 @@
-include_rules = [
-  "+components/viz/common/resources/shared_image_format.h",
-  "+skia/buildflags.h",
-  "+third_party/dawn/include",
-  "+third_party/microsoft_dxheaders",
-  "+third_party/skia",
-]

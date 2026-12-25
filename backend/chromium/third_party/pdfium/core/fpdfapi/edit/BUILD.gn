@@ -6,9 +6,6 @@ source_set("edit") {
   sources = [
     "cpdf_creator.cpp",
     "cpdf_creator.h",
-    "cpdf_npagetooneexporter.h",
-    "cpdf_pageexporter.h",
-    "cpdf_pageorganizer.h",
   ]
   configs += [
     "../../../:pdfium_strict_config",

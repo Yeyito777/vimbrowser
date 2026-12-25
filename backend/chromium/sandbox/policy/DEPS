@@ -1,8 +1,0 @@
-include_rules = [
-  "+media/media_buildflags.h",
-  # TODO(crbug.com/40220507): remove this.
-  "+net/base/features.h",
-  "+sandbox/constants.h",
-  "+sandbox",
-  "+services/screen_ai/buildflags",
-]
