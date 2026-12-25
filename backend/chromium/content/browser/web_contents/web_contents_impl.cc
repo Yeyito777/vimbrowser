@@ -532,16 +532,8 @@ class DefaultColorProviderSource : public ui::ColorProviderSource,
 
 size_t GetFrameTreeSize(FrameTree* frame_tree) {
   size_t tree_size = 0;
-  FrameTree::NodeRange node_range = frame_tree->Nodes();
-  FrameTree::NodeIterator node_iter = node_range.begin();
-  while (node_iter != node_range.end()) {
-    // Skip over collapsed frame trees.
-    if ((*node_iter)->is_collapsed()) {
-      node_iter.AdvanceSkippingChildren();
-    } else {
-      ++tree_size;
-      ++node_iter;
-    }
+  for ([[maybe_unused]] FrameTreeNode* node : frame_tree->Nodes()) {
+    ++tree_size;
   }
   return tree_size;
 }

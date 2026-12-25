@@ -361,7 +361,6 @@ class CONTENT_EXPORT NavigationRequest
   int GetInitiatorProcessId() override;
   const std::optional<url::Origin>& GetInitiatorOrigin() override;
   const std::optional<GURL>& GetInitiatorBaseUrl() override;
-  const std::vector<std::string>& GetDnsAliases() override;
   NavigationEntry* GetNavigationEntry() const override;
   int GetNavigationEntryOffset() const override;
   void RegisterSubresourceOverride(
@@ -1445,13 +1444,11 @@ class CONTENT_EXPORT NavigationRequest
   // true, the registered NavigationThrottle(s) won't get a chance to intercept
   // NavigationThrottle::WillFailRequest. It should be used when a request
   // failed due to a throttle result itself. |error_page_content| is only used
-  // when |skip_throttles| is true. If |collapse_frame| is true, the associated
-  // frame tree node is collapsed.
+  // when |skip_throttles| is true.
   void OnRequestFailedInternal(
       const network::URLLoaderCompletionStatus& status,
       bool skip_throttles,
-      const std::optional<std::string>& error_page_content,
-      bool collapse_frame);
+      const std::optional<std::string>& error_page_content);
 
   // Called when the NavigationThrottles have been checked by the
   // NavigationHandle.

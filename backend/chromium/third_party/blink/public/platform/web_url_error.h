@@ -57,10 +57,6 @@ struct BLINK_PLATFORM_EXPORT WebURLError {
     kFalse,
     kTrue,
   };
-  enum class ShouldCollapseInitiator {
-    kFalse,
-    kTrue,
-  };
 
   static WebURLError Create(const network::URLLoaderCompletionStatus&,
                             const WebURL&);
@@ -74,8 +70,7 @@ struct BLINK_PLATFORM_EXPORT WebURLError {
               net::ResolveErrorInfo resolve_error_info,
               HasCopyInCache,
               IsWebSecurityViolation,
-              const WebURL&,
-              ShouldCollapseInitiator);
+              const WebURL&);
   WebURLError(network::mojom::BlockedByResponseReason blocked_reason,
               net::ResolveErrorInfo resolve_error_info,
               HasCopyInCache,
@@ -97,7 +92,6 @@ struct BLINK_PLATFORM_EXPORT WebURLError {
   blocked_by_response_reason() const {
     return blocked_by_response_reason_;
   }
-  bool should_collapse_initiator() const { return should_collapse_initiator_; }
 
  private:
   // A numeric error code detailing the reason for this error. The value must
@@ -122,9 +116,6 @@ struct BLINK_PLATFORM_EXPORT WebURLError {
 
   // Optional CORS error details.
   std::optional<network::CorsErrorStatus> cors_error_status_;
-
-  // True if the initiator of this request should be collapsed.
-  bool should_collapse_initiator_ = false;
 
   // More detailed reason for failing the response with
   // ERR_net::ERR_BLOCKED_BY_RESPONSE |error_code|.

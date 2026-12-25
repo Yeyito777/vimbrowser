@@ -107,7 +107,6 @@ class LocalFrameMojoHandler
   void SwapInImmediately() final;
   void CheckCompleted() final;
   void StopLoading() final;
-  void Collapse(bool collapsed) final;
   void EnableViewSourceMode() final;
   void Focus() final;
   void VimbrowserActivateElement(
