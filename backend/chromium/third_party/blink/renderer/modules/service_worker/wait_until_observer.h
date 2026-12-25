@@ -8,7 +8,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/script_promise.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context_lifecycle_observer.h"
 #include "third_party/blink/renderer/modules/modules_export.h"
-#include "third_party/blink/renderer/platform/timer.h"
 #include "third_party/blink/renderer/platform/wtf/forward.h"
 
 namespace blink {
@@ -28,8 +27,6 @@ class MODULES_EXPORT WaitUntilObserver final
     kInstall,
     kMessage,
     kMessageerror,
-    kNotificationClick,
-    kNotificationClose,
     kSync,
   };
 
@@ -95,8 +92,6 @@ class MODULES_EXPORT WaitUntilObserver final
   // associated with this observer was rejected.
   void OnPromiseRejected();
 
-  void ConsumeWindowInteraction(TimerBase*);
-
   void MaybeCompleteEvent();
 
   EventType type_;
@@ -104,7 +99,6 @@ class MODULES_EXPORT WaitUntilObserver final
   int pending_promises_ = 0;
   EventDispatchState event_dispatch_state_ = EventDispatchState::kInitial;
   bool has_rejected_promise_ = false;
-  HeapTaskRunnerTimer<WaitUntilObserver> consume_window_interaction_timer_;
 };
 
 }  // namespace blink
