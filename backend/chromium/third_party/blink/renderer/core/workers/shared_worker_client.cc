@@ -12,7 +12,6 @@
 #include "third_party/blink/renderer/core/inspector/console_message.h"
 #include "third_party/blink/renderer/core/workers/shared_worker.h"
 #include "third_party/blink/renderer/platform/bindings/source_location.h"
-#include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 
 namespace blink {
 
@@ -38,11 +37,8 @@ void SharedWorkerClient::OnCreated(
                 : mojom::SharedWorkerCreationContextType::kNonsecure);
 }
 
-void SharedWorkerClient::OnConnected(
-    const Vector<mojom::WebFeature>& features_used) {
+void SharedWorkerClient::OnConnected() {
   worker_->SetIsBeingConnected(false);
-  for (auto feature : features_used)
-    OnFeatureUsed(feature);
 }
 
 void SharedWorkerClient::OnScriptLoadFailed(const String& error_message) {
@@ -88,9 +84,6 @@ void SharedWorkerClient::OnReportException(
   } else {
     worker_->DispatchEvent(*Event::CreateCancelable(event_type_names::kError));
   }
-}
-
-void SharedWorkerClient::OnFeatureUsed(mojom::WebFeature feature) {
 }
 
 }  // namespace blink
