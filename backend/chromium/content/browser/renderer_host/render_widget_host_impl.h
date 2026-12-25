@@ -1003,6 +1003,9 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // destructor is called as well.
   void Destroy(bool also_delete);
 
+  // Whether to keep a key.  One held since before the page came, as Enter in the
+  // page before may be, is not meant for this one, nor are its repeats.
+  bool PressedForNewPage(const input::NativeWebKeyboardEvent& key_event);
   void SendKeptKeys();
   void SendKeyboardEventToRenderer(
       const input::NativeWebKeyboardEventWithLatencyInfo& key_event,
@@ -1338,6 +1341,7 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // Whether a frame of the renderer has been shown.
   bool has_frame_ = false;
   base::circular_deque<KeptKey> kept_keys_;
+  base::flat_set<int> keys_pressed_for_new_page_;
 
   int next_browser_snapshot_id_ = 1;
   using PendingSnapshotMap = std::map<int, GetSnapshotFromBrowserCallback>;
