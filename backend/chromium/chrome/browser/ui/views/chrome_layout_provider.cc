@@ -7,7 +7,6 @@
 #include <algorithm>
 
 #include "chrome/browser/ui/views/chrome_typography.h"
-#include "components/omnibox/common/omnibox_features.h"
 #include "ui/base/pointer/touch_ui_controller.h"
 #include "ui/gfx/shadow_value.h"
 
