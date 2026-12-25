@@ -33,9 +33,6 @@ bool IsJSCompatibleSignature(const CanonicalSig* sig) {
     if (type == kWasmS128) return false;
     if (type.is_ref() && !type.has_index()) {
       switch (type.generic_kind()) {
-        case GenericKind::kStringViewWtf8:
-        case GenericKind::kStringViewWtf16:
-        case GenericKind::kStringViewIter:
         case GenericKind::kExn:
         case GenericKind::kNoExn:
           return false;

@@ -64,7 +64,6 @@
 #include "chrome/browser/content_settings/cookie_settings_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/custom_handlers/protocol_handler_registry_factory.h"
-#include "chrome/browser/data_saver/data_saver.h"
 #include "chrome/browser/defaults.h"
 #include "chrome/browser/download/chrome_download_manager_delegate.h"
 #include "chrome/browser/download/download_prefs.h"
@@ -80,7 +79,6 @@
 #include "chrome/browser/media/prefs/capture_device_ranking.h"
 #include "chrome/browser/media/unified_autoplay_config.h"
 #include "chrome/browser/media/webrtc/capture_policy_utils.h"
-#include "chrome/browser/media/webrtc/chrome_screen_enumerator.h"
 #include "chrome/browser/media/webrtc/media_capture_devices_dispatcher.h"
 #include "chrome/browser/media/webrtc/media_device_salt_service_factory.h"
 #include "chrome/browser/metrics/chrome_feature_list_creator.h"
@@ -735,10 +733,6 @@ ChromeContentBrowserClient::GetWebContentsViewDelegate(
   return CreateWebContentsViewDelegate(web_contents);
 }
 
-bool ChromeContentBrowserClient::AllowGpuLaunchRetryOnIOThread() {
-  return true;
-}
-
 void ChromeContentBrowserClient::RenderProcessWillLaunch(
     content::RenderProcessHost* host) {
   Profile* profile = Profile::FromBrowserContext(host->GetBrowserContext());
@@ -890,14 +884,6 @@ std::string ChromeContentBrowserClient::GetSiteDisplayNameForCdmProcess(
   return name;
 }
 
-void ChromeContentBrowserClient::OverrideURLLoaderFactoryParams(
-    content::BrowserContext* browser_context,
-    const url::Origin& origin,
-    bool is_for_isolated_world,
-    bool is_for_service_worker,
-    network::mojom::URLLoaderFactoryParams* factory_params) {
-}
-
 // These are treated as WebUI schemes but do not get WebUI bindings. Also,
 // view-source is allowed for these schemes.
 void ChromeContentBrowserClient::GetAdditionalWebUISchemes(
@@ -993,10 +979,6 @@ bool ChromeContentBrowserClient::MayReuseHost(
   }
 
   return true;
-}
-
-size_t ChromeContentBrowserClient::GetProcessCountToIgnoreForLimit() {
-  return 0;
 }
 
 bool ChromeContentBrowserClient::ShouldTryToUseExistingProcessHost(
@@ -1182,11 +1164,6 @@ bool ChromeContentBrowserClient::IsIsolatedContextAllowedForUrl(
   return false;
 }
 
-bool ChromeContentBrowserClient::IsMultiCaptureAllowed(
-    content::RenderFrameHost* render_frame_host) {
-  return false;
-}
-
 bool ChromeContentBrowserClient::IsFileAccessAllowed(
     const base::FilePath& path,
     const base::FilePath& absolute_path,
@@ -1226,9 +1203,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
     if (process) {
       if (IsViewerProcess(process)) {
         command_line->AppendSwitch(pdf::kViewerProcess);
-      }
-      for (auto& part : extra_parts_) {
-        part->AppendExtraRendererCommandLineSwitches(command_line, *process);
       }
     }
 
@@ -1400,15 +1374,6 @@ gfx::ImageSkia ChromeContentBrowserClient::GetDefaultFavicon() {
   return favicon::GetDefaultFavicon().AsImageSkia();
 }
 
-bool ChromeContentBrowserClient::IsDataSaverEnabled(
-    content::BrowserContext* browser_context) {
-  if (!browser_context || browser_context->IsOffTheRecord()) {
-    return false;
-  }
-
-  return data_saver::IsDataSaverEnabled();
-}
-
 void ChromeContentBrowserClient::UpdateRendererPreferencesForWorker(
     content::BrowserContext* browser_context,
     blink::RendererPreferences* out_prefs) {
@@ -1560,11 +1525,6 @@ bool ChromeContentBrowserClient::AllowWorkerWebLocks(
           Profile::FromBrowserContext(browser_context));
   return embedder_support::AllowWorkerWebLocks(url, cookie_settings.get(),
                                                storage_key);
-}
-
-std::string ChromeContentBrowserClient::GetWebBluetoothBlocklist() {
-  return base::GetFieldTrialParamValue("WebBluetoothBlocklist",
-                                       "blocklist_additions");
 }
 
 bool ChromeContentBrowserClient::IsFullCookieAccessAllowed(
@@ -2078,8 +2038,6 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
     web_prefs->strict_mixed_content_checking = true;
   }
 
-  web_prefs->data_saver_enabled = IsDataSaverEnabled(profile);
-
   if (web_contents) {
 
   }
@@ -2307,11 +2265,6 @@ std::unique_ptr<content::NavigationUIData>
 ChromeContentBrowserClient::GetNavigationUIData(
     content::NavigationHandle* navigation_handle) {
   return std::make_unique<ChromeNavigationUIData>(navigation_handle);
-}
-
-std::unique_ptr<media::ScreenEnumerator>
-ChromeContentBrowserClient::CreateScreenEnumerator() const {
-  return std::make_unique<ChromeScreenEnumerator>();
 }
 
 std::unique_ptr<content::DevToolsManagerDelegate>
@@ -2601,7 +2554,6 @@ void ChromeContentBrowserClient::WillCreateURLLoaderFactory(
     network::URLLoaderFactoryBuilder& factory_builder,
     mojo::PendingRemote<network::mojom::TrustedURLLoaderHeaderClient>*
         header_client,
-    bool* bypass_redirect_checks,
     bool* disable_secure_dns,
     network::mojom::URLLoaderFactoryOverridePtr* factory_override,
     scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner) {
@@ -2711,13 +2663,6 @@ base::DictValue ChromeContentBrowserClient::GetNetLogConstants() {
 
 bool ChromeContentBrowserClient::AllowRenderingMhtmlOverHttp(
     content::NavigationUIData* navigation_ui_data) {
-  return false;
-}
-
-bool ChromeContentBrowserClient::ShouldForceDownloadResource(
-    content::BrowserContext* browser_context,
-    const GURL& url,
-    const std::string& mime_type) {
   return false;
 }
 
@@ -3002,12 +2947,6 @@ void ChromeContentBrowserClient::IsClipboardCopyAllowedByPolicy(
     std::move(callback).Run(metadata.format_type, data,
                             std::move(replacement_data));
   }
-}
-
-bool ChromeContentBrowserClient::IsDragAllowedByPolicy(
-    const content::ClipboardEndpoint& source,
-    const content::DropData& drop_data) {
-  return true;
 }
 
 bool ChromeContentBrowserClient::
@@ -3296,9 +3235,8 @@ bool ChromeContentBrowserClient::ShouldDisableOriginAgentClusterDefault(
 }
 
 bool ChromeContentBrowserClient::WillProvidePublicFirstPartySets() {
-  return !is_minimal_mode_ &&
-         !base::CommandLine::ForCurrentProcess()->HasSwitch(
-             switches::kDisableComponentUpdate);
+  return !base::CommandLine::ForCurrentProcess()->HasSwitch(
+      switches::kDisableComponentUpdate);
 }
 
 bool ChromeContentBrowserClient::
@@ -3369,10 +3307,6 @@ bool ChromeContentBrowserClient::
     return pref->GetValue()->GetBool();
   }
   return true;
-}
-
-void ChromeContentBrowserClient::SetIsMinimalMode(bool minimal) {
-  is_minimal_mode_ = minimal;
 }
 
 bool ChromeContentBrowserClient::
@@ -3479,18 +3413,6 @@ ChromeContentBrowserClient::MaybeOverrideLocalURLCrossOriginEmbedderPolicy(
   return pdf_embedder->GetCrossOriginEmbedderPolicy();
 }
 #endif  // BUILDFLAG(ENABLE_PDF)
-
-bool ChromeContentBrowserClient::IsFileSystemAccessApiFilePickerAllowed(
-    WebContents* web_contents) {
-  // vimbrowser: the actor is removed.
-  return true;
-}
-
-bool ChromeContentBrowserClient::ShouldSkipBeforeUnloadDialog(
-    content::RenderFrameHost* rfh) {
-  // vimbrowser: the actor is removed.
-  return false;
-}
 
 std::optional<bool>
 ChromeContentBrowserClient::GetOverrideValueForStaticStorageQuota(

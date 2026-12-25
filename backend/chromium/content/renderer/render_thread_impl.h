@@ -272,8 +272,6 @@ class CONTENT_EXPORT RenderThreadImpl
   // IPC::Listener
   void OnChannelError() override;
 
-  void SetBatterySaverMode(bool battery_saver_mode_enabled) override;
-
   bool IsMainThread();
 
   void Init();
@@ -376,12 +374,8 @@ class CONTENT_EXPORT RenderThreadImpl
   std::vector<std::unique_ptr<media::MojoGpuVideoAcceleratorFactories>>
       gpu_factories_;
 
-  // Thread or sequenced task runner (depending on
-  // kBlinkMediaIsPooledSequencedTaskRunner) for running multimedia operations
-  // (e.g., video decoding). Exactly one of these is in use after
-  // GetMediaSequencedTaskRunner has been called.
+  // Thread for running multimedia operations (e.g., video decoding).
   std::unique_ptr<base::Thread> media_thread_;
-  scoped_refptr<base::SequencedTaskRunner> media_task_runner_;
 
   // Will point to appropriate task runner after initialization,
   // regardless of whether |compositor_thread_| is overriden.
@@ -455,9 +449,6 @@ class CONTENT_EXPORT RenderThreadImpl
 
   blink::mojom::PerformanceTier cpu_performance_tier_ =
       blink::mojom::PerformanceTier::kUnknown;
-
-  std::optional<base::ThreadPoolInstance::ScopedRestrictedTasks>
-      restrict_thread_pool_;
 
   base::WeakPtrFactory<RenderThreadImpl> weak_factory_{this};
 };

@@ -1955,9 +1955,9 @@ size_t WasmEngine::EstimateCurrentMemoryConsumption() const {
 #else
   UPDATE_WHEN_CLASS_CHANGES(WasmEngine, 8440);
 #endif
-  UPDATE_WHEN_CLASS_CHANGES(IsolateInfo, 168);
+  UPDATE_WHEN_CLASS_CHANGES(IsolateInfo, 152);
   UPDATE_WHEN_CLASS_CHANGES(NativeModuleInfo, 56);
-  UPDATE_WHEN_CLASS_CHANGES(CurrentGCInfo, 96);
+  UPDATE_WHEN_CLASS_CHANGES(CurrentGCInfo, 88);
   size_t result = sizeof(WasmEngine);
   result += GetCanonicalTypeNamesProvider()->EstimateCurrentMemoryConsumption();
   result += type_canonicalizer_.EstimateCurrentMemoryConsumption();

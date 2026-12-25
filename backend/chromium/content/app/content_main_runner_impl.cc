@@ -58,12 +58,10 @@
 #include "components/power_monitor/make_power_monitor_device_source.h"
 #include "components/variations/variations_command_line.h"
 #include "content/app/mojo_ipc_support.h"
-#include "content/browser/browser_main.h"
 #include "content/browser/browser_process_io_thread.h"
 #include "content/browser/browser_thread_impl.h"
 #include "content/browser/first_party_sets/first_party_sets_handler_impl.h"
 #include "content/browser/gpu/gpu_main_thread_factory.h"
-#include "content/browser/memory_coordinator/browser_memory_coordinator.h"
 #include "content/browser/renderer_host/render_process_host_impl.h"
 #include "content/browser/scheduler/browser_task_executor.h"
 #include "content/browser/service_host/utility_process_host.h"
@@ -71,7 +69,6 @@
 #include "content/browser/startup_helper.h"
 #include "content/browser/tracing/memory_instrumentation_util.h"
 #include "content/child/field_trial.h"
-#include "content/child/memory_coordinator/child_memory_coordinator.h"
 #include "content/common/content_constants_internal.h"
 #include "content/common/pseudonymization_salt.h"
 #include "content/common/url_schemes.h"
@@ -554,12 +551,9 @@ static void RegisterMainThreadFactories() {
 // Returns the exit code for this process.
 int RunBrowserProcessMain(MainFunctionParams main_function_params,
                           ContentMainDelegate* delegate) {
+  // The embedder runs the browser process itself.
   auto exit_code = delegate->RunProcess("", std::move(main_function_params));
-  if (std::holds_alternative<int>(exit_code)) {
-    DCHECK_GE(std::get<int>(exit_code), 0);
-    return std::get<int>(exit_code);
-  }
-  return BrowserMain(std::move(std::get<MainFunctionParams>(exit_code)));
+  return std::get<int>(exit_code);
 }
 
 // Run the FooMain() for a given process type.
@@ -583,9 +577,10 @@ NO_STACK_PROTECTOR int RunOtherNamedProcessTypeMain(
   // base::MemoryPressureListener API is deleted in favor of
   // base::MemoryConsumer.
   base::MemoryPressureListenerRegistry memory_pressure_listener_registry;
-  // Create the memory coordinator as early as possible to support
-  // MemoryConsumers that register very early in the process lifetime.
-  ChildMemoryCoordinator child_memory_coordinator;
+  // Create the registry as early as possible to support MemoryConsumers that
+  // register very early in the process lifetime.
+  base::ScopedMemoryConsumerRegistry<MemoryConsumerRegistry>
+      memory_consumer_registry;
 
   for (const MainFunction& main_function : kMainFunctions) {
     if (process_type == main_function.name) {
@@ -695,13 +690,7 @@ int ContentMainRunnerImpl::Initialize(ContentMainParams params) {
 // On Android, AtExitManager is set up when library is loaded.
 // A consequence of this is that you can't use the ctor/dtor-based
 // TRACE_EVENT methods on Linux or iOS builds till after we set this up.
-  if (!content_main_params_->ui_task) {
-    // When running browser tests, don't create a second AtExitManager as that
-    // interfers with shutdown when objects created before ContentMain is
-    // called are destructed when it returns.
-    exit_manager_ = std::make_unique<base::AtExitManager>();
-  }
-
+  exit_manager_ = std::make_unique<base::AtExitManager>();
 
   if (!GetContentClient())
     ContentClientCreator::Create(delegate_);
@@ -710,10 +699,8 @@ int ContentMainRunnerImpl::Initialize(ContentMainParams params) {
   if (basic_startup_exit_code.has_value())
     return basic_startup_exit_code.value();
 
-  if (!delegate_->IsInitFeatureListEarly()) {
-    base::allocator::PartitionAllocSupport::Get()->ReconfigureEarlyish(
-        process_type);
-  }
+  base::allocator::PartitionAllocSupport::Get()->ReconfigureEarlyish(
+      process_type);
 
   RegisterContentSchemes();
   ContentClientInitializer::Set(process_type, delegate_);
@@ -900,16 +887,11 @@ NO_STACK_PROTECTOR int ContentMainRunnerImpl::Run() {
   }
 
   MainFunctionParams main_params(command_line);
-  main_params.ui_task = std::move(content_main_params_->ui_task);
-  main_params.created_main_parts_closure =
-      std::move(content_main_params_->created_main_parts_closure);
   main_params.needs_startup_tracing_after_sandbox_init =
       needs_startup_tracing_after_sandbox_init;
 #if BUILDFLAG(IS_MAC)
   main_params.autorelease_pool = content_main_params_->autorelease_pool;
 #endif
-
-  const bool start_minimal_browser = content_main_params_->minimal_browser_mode;
 
   // ContentMainParams cannot be wholesaled moved into MainFunctionParams
   // because MainFunctionParams is in common/ and can't depend on
@@ -921,14 +903,13 @@ NO_STACK_PROTECTOR int ContentMainRunnerImpl::Run() {
   RegisterMainThreadFactories();
 
   if (process_type.empty())
-    return RunBrowser(std::move(main_params), start_minimal_browser);
+    return RunBrowser(std::move(main_params));
 
   return RunOtherNamedProcessTypeMain(process_type, std::move(main_params),
                                       delegate_);
 }
 
-int ContentMainRunnerImpl::RunBrowser(MainFunctionParams main_params,
-                                      bool start_minimal_browser) {
+int ContentMainRunnerImpl::RunBrowser(MainFunctionParams main_params) {
   TRACE_EVENT_INSTANT0("startup", "ContentMainRunnerImpl::RunBrowser(begin)",
                        TRACE_EVENT_SCOPE_THREAD);
   if (is_browser_main_loop_started_)
@@ -940,8 +921,7 @@ int ContentMainRunnerImpl::RunBrowser(MainFunctionParams main_params,
   }
   variations::MaybeUnpackVariationsStateFile();
   if (!mojo_ipc_support_) {
-    const ContentMainDelegate::InvokedInBrowserProcess invoked_in_browser{
-        .is_running_test = !main_params.ui_task.is_null()};
+    const ContentMainDelegate::InvokedInBrowserProcess invoked_in_browser;
     if (delegate_->ShouldCreateFeatureList(invoked_in_browser)) {
       // This is intentionally leaked since it needs to live for the duration
       // of the process and there's no benefit in cleaning it up at exit.
@@ -956,52 +936,37 @@ int ContentMainRunnerImpl::RunBrowser(MainFunctionParams main_params,
     }
 
     memory_pressure_listener_registry_.emplace();
-    browser_memory_coordinator_ = std::make_unique<BrowserMemoryCoordinator>();
+    memory_consumer_registry_.emplace();
 
     std::optional<int> pre_browser_main_exit_code = delegate_->PreBrowserMain();
     if (pre_browser_main_exit_code.has_value())
       return pre_browser_main_exit_code.value();
 
-
-    // When this is enabled, these things will have already been initialized.
-    if (!delegate_->IsInitFeatureListEarly()) {
-      // Register the TaskExecutor for posting task to the BrowserThreads. It is
-      // incorrect to post to a BrowserThread before this point. This
-      // instantiates and binds the MessageLoopForUI on the main thread (but
-      // it's only labeled as BrowserThread::UI in
-      // BrowserMainLoop::CreateMainMessageLoop).
-      BrowserTaskExecutor::Create();
-    }
+    // Register the TaskExecutor for posting task to the BrowserThreads. It is
+    // incorrect to post to a BrowserThread before this point. This
+    // instantiates and binds the MessageLoopForUI on the main thread (but
+    // it's only labeled as BrowserThread::UI in
+    // BrowserMainLoop::CreateMainMessageLoop).
+    BrowserTaskExecutor::Create();
 
     std::optional<int> post_early_initialization_exit_code =
         delegate_->PostEarlyInitialization(invoked_in_browser);
     if (post_early_initialization_exit_code.has_value())
       return post_early_initialization_exit_code.value();
 
-      tracing::InitTracing(
-          /*is_browser=*/true, /*will_trace_thread_restart=*/false);
+    tracing::InitTracing(
+        /*is_browser=*/true, /*will_trace_thread_restart=*/false);
 
-    if (!delegate_->IsInitFeatureListEarly()) {
-      // The FeatureList needs to be created before starting the ThreadPool.
-      StartBrowserThreadPool();
+    // The FeatureList needs to be created before starting the ThreadPool.
+    StartBrowserThreadPool();
 
-      BrowserTaskExecutor::
-          InstallPartitionAllocSchedulerLoopQuarantineTaskObserver();
-    }
+    BrowserTaskExecutor::
+        InstallPartitionAllocSchedulerLoopQuarantineTaskObserver();
 
-    // PowerMonitor is needed in reduced mode. BrowserMainLoop will safely skip
-    // initializing it again if it has already been initialized.
+    // PowerMonitor is needed in reduced mode. BrowserMainLoop will safely
+    // skip initializing it again if it has already been initialized.
     base::PowerMonitor::GetInstance()->Initialize(
         MakePowerMonitorDeviceSource(), /*emit_global_event=*/true);
-
-    GetContentClient()->browser()->SetIsMinimalMode(start_minimal_browser);
-    if (start_minimal_browser) {
-      ForceInProcessNetworkService();
-      // Minimal browser mode doesn't initialize First-Party Sets the "usual"
-      // way, so we do it manually.
-      content::FirstPartySetsHandlerImpl::GetInstance()->Init(
-          base::FilePath(), net::LocalSetDeclaration());
-    }
 
     discardable_shared_memory_manager_ =
         std::make_unique<discardable_memory::DiscardableSharedMemoryManager>();
@@ -1012,27 +977,19 @@ int ContentMainRunnerImpl::RunBrowser(MainFunctionParams main_params,
     download::SetIOTaskRunner(mojo_ipc_support_->io_thread()->task_runner());
 
     InitializeBrowserMemoryInstrumentationClient();
-
   }
 
-  if (!delegate_->IsInitFeatureListEarly()) {
-    // No specified process type means this is the Browser process.
-    base::allocator::PartitionAllocSupport::Get()
-        ->ReconfigureAfterFeatureListInit("");
-    base::allocator::PartitionAllocSupport::Get()
-        ->ReconfigureAfterTaskRunnerInit("");
-  }
+  // No specified process type means this is the Browser process.
+  base::allocator::PartitionAllocSupport::Get()
+      ->ReconfigureAfterFeatureListInit("");
+  base::allocator::PartitionAllocSupport::Get()->ReconfigureAfterTaskRunnerInit(
+      "");
 
   BrowserTaskExecutor::GetIOThreadTaskRunner({base::TaskPriority::BEST_EFFORT})
       ->PostTask(FROM_HERE, base::BindOnce([] {
                    base::allocator::ReconfigureSchedulerLoopQuarantineBranch(
                        base::allocator::SchedulerLoopQuarantineBranchType::kIO);
                  }));
-
-  if (start_minimal_browser) {
-    DVLOG(0) << "Chrome is running in minimal browser mode.";
-    return -1;
-  }
 
   is_browser_main_loop_started_ = true;
   main_params.startup_data = mojo_ipc_support_->CreateBrowserStartupData();
@@ -1065,7 +1022,7 @@ void ContentMainRunnerImpl::Shutdown() {
 void ContentMainRunnerImpl::ShutdownOnUIThread() {
   base::ScopedAllowBaseSyncPrimitivesForTesting allow_wait;
   discardable_shared_memory_manager_.reset();
-  browser_memory_coordinator_.reset();
+  memory_consumer_registry_.reset();
   memory_pressure_listener_registry_.reset();
 }
 

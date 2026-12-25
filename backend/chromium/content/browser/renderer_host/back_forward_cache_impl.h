@@ -100,15 +100,6 @@ class CONTENT_EXPORT BackForwardCacheImpl
   friend class BackForwardCacheMetrics;
 
  public:
-  enum MessageHandlingPolicyWhenCached {
-    kMessagePolicyNone,
-    kMessagePolicyLog,
-    kMessagePolicyDump,
-  };
-
-  static MessageHandlingPolicyWhenCached
-  GetChannelAssociatedMessageHandlingPolicy();
-
   // BackForwardCache entry, consisting of the page and associated metadata.
   class Entry {
    public:
@@ -163,16 +154,6 @@ class CONTENT_EXPORT BackForwardCacheImpl
 
   ~BackForwardCacheImpl() override;
 
-  // Log an unexpected message from the renderer. Doing it here so that it is
-  // grouped with other back/forward cache vlogging and e.g. will show up in
-  // test logs. `message_name` varies in each build however when a test failure
-  // occurs, it should be possible to recreate the build and find which message
-  // corresponds to this the value.
-  static void VlogUnexpectedRendererToBrowserMessage(
-      const char* interface_name_,
-      uint32_t message_name,
-      RenderFrameHostImpl* rfh);
-
   // Returns the reasons (if any) why this document and its children cannot
   // enter the back/forward cache. Depends on the |render_frame_host| and its
   // children's state. Should only be called after we've navigated away from
@@ -184,11 +165,8 @@ class CONTENT_EXPORT BackForwardCacheImpl
   // browser has not received an IPC ACK from the renderer. See also the
   // comments for |RequestedFeatures|. If you always want to include non-sticky
   // features, use GetCompleteBackForwardCacheEligibilityForReporting() instead.
-  // |is_becoming_forward_entry| is true for back navigations, which might
-  // prevent caching if the embedder disallows forward entries.
   BackForwardCacheCanStoreDocumentResultWithTree
-  GetCurrentBackForwardCacheEligibility(RenderFrameHostImpl* render_frame_host,
-                                        bool is_becoming_forward_entry);
+  GetCurrentBackForwardCacheEligibility(RenderFrameHostImpl* render_frame_host);
 
   // Whether a RenderFrameHost could be stored into the BackForwardCache at some
   // point in the future. Different than GetCurrentBackForwardCacheEligibility()
@@ -212,8 +190,7 @@ class CONTENT_EXPORT BackForwardCacheImpl
   // cache, and this result will include them anyway.
   BackForwardCacheCanStoreDocumentResultWithTree
   GetCompleteBackForwardCacheEligibilityForReporting(
-      RenderFrameHostImpl* render_frame_host,
-      bool is_becoming_forward_entry);
+      RenderFrameHostImpl* render_frame_host);
 
   // Moves the specified BackForwardCache entry into the BackForwardCache. It
   // can be reused in a future history navigation by using RestoreEntry(). When
@@ -302,24 +279,6 @@ class CONTENT_EXPORT BackForwardCacheImpl
   // Gets the maximum number of entries the BackForwardCache can hold per tab.
   size_t GetCacheSize();
 
-  // The back-forward cache is experimented on a limited set of URLs. This
-  // method returns true if the |url| matches one of those. URL not matching
-  // this won't enter the back-forward cache. This can still return true even
-  // when BackForwardCache is disabled for metrics purposes. It checks
-  // |IsHostPathAllowed| then |IsHostPathAllowed|
-  bool IsAllowed(const GURL& current_url);
-  // Returns true if the host and path are allowed according to the
-  // "allowed_websites" and "blocked_webites" parameters of
-  // |feature::kBackForwardCache|. An empty "allowed_websites" implies that all
-  // websites are allowed.
-  bool IsHostPathAllowed(const GURL& current_url);
-  // Returns true if query does not contain any of the parameters in
-  // "blocked_cgi_params" parameter of |feature::kBackForwardCache|. The
-  // comparison is done by splitting the query string on "&" and looking for
-  // exact matches in the list (parameter name and value). It does not consider
-  // URL escaping.
-  bool IsQueryAllowed(const GURL& current_url);
-
   // Called just before commit for a navigation that's served out of the back
   // forward cache. This method will disable eviction in renderers and invoke
   // |done_callback| when they are ready for the navigation to be committed.
@@ -348,10 +307,6 @@ class CONTENT_EXPORT BackForwardCacheImpl
   bool IsForwardEntry(const std::unique_ptr<Entry>& entry,
                       NavigationControllerImpl& controller,
                       int current_nav_entry_index);
-
-  // LINT.ThenChange(//tools/metrics/histograms/metadata/navigation/enums.xml:BackForwardCacheEntryMatchResult)
-
-  bool IsCachingForwardEntriesAllowed() const;
 
   // BackForwardCache overrides:
   void Flush() override;
@@ -401,10 +356,6 @@ class CONTENT_EXPORT BackForwardCacheImpl
     return should_allow_storing_pages_with_cache_control_no_store_;
   }
 
-  // Removes all BackForwardCache entries that have a navigation index greater
-  // than |target_entry_index|.
-  void PruneForwardEntries(int target_entry_index);
-
  private:
   // Destroys all evicted frames in the BackForwardCache.
   void DestroyEvictedFrames();
@@ -413,8 +364,7 @@ class CONTENT_EXPORT BackForwardCacheImpl
   // browser settings, the main document's URL & HTTP status, etc.
   void PopulateReasonsForMainDocument(
       BackForwardCacheCanStoreDocumentResult& result,
-      RenderFrameHostImpl* render_frame_host,
-      bool is_becoming_forward_entry);
+      RenderFrameHostImpl* render_frame_host);
 
   // This enum indicates what features to include when recording
   // NotRestoredReasons.
@@ -435,13 +385,10 @@ class CONTENT_EXPORT BackForwardCacheImpl
   // through its return value.
   // |requested_features| controls whether we include non-sticky reasons in the
   // result.
-  // |is_becoming_forward_entry| indicates whether the |rfh| is becoming a
-  // forward entry.
   BackForwardCacheCanStoreDocumentResultWithTree PopulateReasonsForPage(
       RenderFrameHostImpl* rfh,
       BackForwardCacheCanStoreDocumentResult& flattened_result,
-      RequestedFeatures requested_features,
-      bool is_becoming_forward_entry);
+      RequestedFeatures requested_features);
 
   // Updates the result to include CacheControlNoStore reasons if the flag is
   // on.
@@ -491,29 +438,6 @@ class CONTENT_EXPORT BackForwardCacheImpl
   // Only used for tests. This task runner is used for precise injection in
   // browser tests and for timing control.
   scoped_refptr<base::SingleThreadTaskRunner> task_runner_for_testing_;
-
-  // To enter the back-forward cache, the main document URL's must match one of
-  // the field trial parameter "allowed_websites". This is represented here by a
-  // set of host and path prefix. When |allowed_urls_| is empty, it means there
-  // are no restrictions on URLs.
-  const base::flat_map<std::string,              // URL's host,
-                       std::vector<std::string>  // URL's path prefix
-                       >
-      allowed_urls_;
-
-  // This is an emergency kill switch per url to stop BFCache. The data will be
-  // provided via the field trial parameter "blocked_websites".
-  // "blocked_websites" have priority over "allowed_websites". This is
-  // represented here by a set of host and path prefix.
-  const base::flat_map<std::string,              // URL's host,
-                       std::vector<std::string>  // URL's path prefix
-                       >
-      blocked_urls_;
-
-  // Data provided from the "blocked_cgi_params" feature param. If any of these
-  // occur in the query of the URL then the page is not eligible for caching.
-  // See |IsQueryAllowed|.
-  const base::flat_set<std::string> blocked_cgi_params_;
 
   // Helper class to iterate through the frame tree in the page and populate the
   // NotRestoredReasons.
@@ -599,10 +523,6 @@ class CONTENT_EXPORT BackForwardCacheImpl
     // (instead of the reasons for the whole tree).
     std::optional<EvictionInfo> eviction_info_;
   };
-
-  std::optional<size_t> embedder_supplied_cache_size_;
-  std::optional<base::TimeDelta> embedder_supplied_time_to_live_;
-  std::optional<bool> embedder_supplied_cache_forward_entries_allowed_;
 
   std::optional<base::MemoryPressureListenerRegistration>
       memory_pressure_listener_registration_;

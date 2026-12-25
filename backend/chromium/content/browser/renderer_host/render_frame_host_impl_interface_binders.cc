@@ -80,75 +80,34 @@ class MessageFilterChain final : public mojo::MessageFilter {
   std::vector<std::unique_ptr<mojo::MessageFilter>> filters_;
 };
 
-// This class can be added as a MessageFilter to a mojo receiver to detect
-// messages received while the the associated frame is in the Back-Forward
-// Cache. Documents that are in the bfcache should not be sending mojo messages
-// back to the browser.
-class BackForwardCacheMessageFilter : public mojo::MessageFilter {
+// Rejects messages that arrive once the frame has no RenderViewHost anymore.
+class RenderViewHostMessageFilter : public mojo::MessageFilter {
  public:
-  explicit BackForwardCacheMessageFilter(
-      RenderFrameHostImpl* render_frame_host,
-      const char* interface_name,
-      BackForwardCacheImpl::MessageHandlingPolicyWhenCached policy)
-      : render_frame_host_(render_frame_host),
-        interface_name_(interface_name),
-        policy_(policy) {}
+  explicit RenderViewHostMessageFilter(RenderFrameHostImpl* render_frame_host)
+      : render_frame_host_(render_frame_host) {}
 
-  ~BackForwardCacheMessageFilter() override = default;
+  ~RenderViewHostMessageFilter() override = default;
 
  private:
   // mojo::MessageFilter overrides.
   bool WillDispatch(mojo::Message* message) override {
-    if (!render_frame_host_->render_view_host())
-      return false;
-    if (render_frame_host_->render_view_host()
-            ->GetPageLifecycleStateManager()
-            ->RendererExpectedToSendChannelAssociatedIpcs() ||
-        ProcessHoldsNonCachedPages() ||
-        policy_ == BackForwardCacheImpl::kMessagePolicyNone) {
-      return true;
-    }
-
-    BackForwardCacheImpl::VlogUnexpectedRendererToBrowserMessage(
-        interface_name_, message->name(), render_frame_host_);
-
-    TRACE_EVENT2(
-        "content", "BackForwardCacheMessageFilter::WillDispatch bad_message",
-        "interface_name", interface_name_, "message_name", message->name());
-
-    switch (policy_) {
-      case BackForwardCacheImpl::kMessagePolicyNone:
-      case BackForwardCacheImpl::kMessagePolicyLog:
-        return true;
-      case BackForwardCacheImpl::kMessagePolicyDump:
-        base::debug::DumpWithoutCrashing();
-        return true;
-    }
+    return !!render_frame_host_->render_view_host();
   }
 
   void DidDispatchOrReject(mojo::Message* message, bool accepted) override {}
 
-  // TODO(crbug.com/40147948): Remove once a well-behaved frozen
-  // RenderFrame never send IPCs messages, even if there are active pages in the
-  // process.
-  bool ProcessHoldsNonCachedPages() {
-    return RenderViewHostImpl::HasNonBackForwardCachedInstancesForProcess(
-        render_frame_host_->GetProcess());
-  }
-
   const raw_ptr<RenderFrameHostImpl> render_frame_host_;
-  const char* const interface_name_;
-  const BackForwardCacheImpl::MessageHandlingPolicyWhenCached policy_;
 };
 
 }  // namespace
 
 std::unique_ptr<mojo::MessageFilter>
-RenderFrameHostImpl::CreateMessageFilterForAssociatedReceiverInternal(
-    const char* interface_name,
-    BackForwardCacheImpl::MessageHandlingPolicyWhenCached policy) {
+RenderFrameHostImpl::CreateMessageFilterForAssociatedReceiver(
+    const char* interface_name) {
   return std::make_unique<BackForwardCacheMessageFilter>(this, interface_name,
                                                          policy);
+  filter_chain->Add(std::make_unique<RenderViewHostMessageFilter>(this));
+  // RenderViewHostMessageFilter might drop messages so add
 }
 
 void RenderFrameHostImpl::SetUpMojoConnection() {
@@ -175,9 +134,8 @@ void RenderFrameHostImpl::SetUpMojoConnection() {
         impl->back_forward_cache_controller_host_associated_receiver_.Bind(
             std::move(receiver));
         impl->back_forward_cache_controller_host_associated_receiver_.SetFilter(
-            impl->CreateMessageFilterForAssociatedReceiverInternal(
-                blink::mojom::BackForwardCacheControllerHost::Name_,
-                BackForwardCacheImpl::kMessagePolicyNone));
+            impl->CreateMessageFilterForAssociatedReceiver(
+                blink::mojom::BackForwardCacheControllerHost::Name_));
       },
       base::Unretained(this)));
 

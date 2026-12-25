@@ -67,8 +67,6 @@ class CONTENT_EXPORT ChildProcessHostImpl : public ChildProcessHost,
   std::optional<mojo::OutgoingInvitation>& GetMojoInvitation() override;
   void CreateChannel() override;
   void BindReceiver(mojo::GenericPendingReceiver receiver) override;
-  void SetBatterySaverMode(bool battery_saver_mode_enabled) override;
-
 
   base::Process& GetPeerProcess();
   mojom::ChildProcess* child_process() { return child_process_.get(); }

@@ -105,9 +105,6 @@ namespace {
 
 using ::ui::mojom::DragOperation;
 
-WebContentsViewAura::RenderWidgetHostViewCreateFunction
-    g_create_render_widget_host_view = nullptr;
-
 RenderWidgetHostViewAura* ToRenderWidgetHostViewAura(
     RenderWidgetHostView* view) {
   DCHECK(!view || !static_cast<RenderWidgetHostViewBase*>(view)
@@ -779,9 +776,7 @@ RenderWidgetHostViewBase* WebContentsViewAura::CreateViewForWidget(
   }
 
   RenderWidgetHostViewAura* view =
-      g_create_render_widget_host_view
-          ? g_create_render_widget_host_view(render_widget_host)
-          : new RenderWidgetHostViewAura(render_widget_host);
+      new RenderWidgetHostViewAura(render_widget_host);
   view->InitAsChild(GetRenderWidgetHostViewParent());
 
   RenderWidgetHostImpl* host_impl =
@@ -809,11 +804,6 @@ void WebContentsViewAura::SetPageTitle(const std::u16string& title) {
     child_window->SetTitle(title);
 }
 
-void WebContentsViewAura::RenderViewReady() {}
-
-void WebContentsViewAura::RenderViewHostChanged(RenderViewHost* old_host,
-                                                RenderViewHost* new_host) {}
-
 void WebContentsViewAura::UpdateLayerRetention() {
   // Background tabs keep their windows in the window tree. Their layers would
   // otherwise add to the cost of every frame of the browser window. A capture
@@ -832,8 +822,6 @@ void WebContentsViewAura::OnCapturerCountChanged() {
   }
 }
 
-void WebContentsViewAura::FullscreenStateChanged(bool is_fullscreen) {}
-
 ////////////////////////////////////////////////////////////////////////////////
 // WebContentsViewAura, RenderViewHostDelegateView implementation:
 
@@ -850,13 +838,6 @@ void WebContentsViewAura::ShowContextMenu(RenderFrameHost& render_frame_host,
     delegate_->ShowContextMenu(render_frame_host, params);
     // WARNING: we may have been deleted during the call to ShowContextMenu().
   }
-}
-
-bool WebContentsViewAura::IsDragAllowedByDataControlPolicy(
-    const ClipboardEndpoint& source,
-    const DropData& drop_data) {
-  return GetContentClient()->browser()->IsDragAllowedByPolicy(source,
-                                                              drop_data);
 }
 
 void WebContentsViewAura::StartDragging(
@@ -884,33 +865,6 @@ void WebContentsViewAura::StartDragging(
   base::WeakPtr<WebContentsViewAura> weak_this = weak_ptr_factory_.GetWeakPtr();
 
   drag_security_info_.OnDragInitiated(source_rwh, drop_data);
-
-  GURL source_url = web_contents_->GetPrimaryMainFrame()->GetLastCommittedURL();
-  ui::DataTransferEndpoint data_endpoint(
-      source_url,
-      {.notify_if_restricted = true,
-       .off_the_record = web_contents_->GetBrowserContext()->IsOffTheRecord()});
-
-  ClipboardEndpoint source_endpoint(
-      base::optional_ref<const ui::DataTransferEndpoint>(data_endpoint),
-      base::BindRepeating(
-          [](GlobalRenderFrameHostId rfh_id) -> BrowserContext* {
-            auto* rfh = RenderFrameHost::FromID(rfh_id);
-            if (!rfh) {
-              return nullptr;
-            }
-            return rfh->GetBrowserContext();
-          },
-          web_contents_->GetPrimaryMainFrame()->GetGlobalId()),
-      *web_contents_->GetPrimaryMainFrame());
-
-  // Synchronous policy check.
-  // If drag is not allowed, it means the policy blocked the action.
-  if (!IsDragAllowedByDataControlPolicy(source_endpoint, drop_data)) {
-    // Critical: We must notify the renderer that the drag has ended.
-    web_contents_->SystemDragEnded(source_rwh);
-    return;
-  }
 
   ui::TouchSelectionController* selection_controller = GetSelectionController();
   if (selection_controller)

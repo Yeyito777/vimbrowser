@@ -13,6 +13,7 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory_coordinator/memory_consumer_registry.h"
 #include "content/browser/startup_data_impl.h"
+#include "content/common/memory_coordinator/memory_consumer_registry.h"
 #include "content/public/app/content_main.h"
 #include "content/public/app/content_main_runner.h"
 #include "content/public/common/main_function_params.h"
@@ -28,7 +29,6 @@ class DiscardableSharedMemoryManager;
 
 namespace content {
 
-class BrowserMemoryCoordinator;
 class MojoIpcSupport;
 
 class CONTENT_EXPORT ContentMainRunnerImpl : public ContentMainRunner {
@@ -51,8 +51,7 @@ class CONTENT_EXPORT ContentMainRunnerImpl : public ContentMainRunner {
   void ShutdownOnUIThread();
 
  private:
-  int RunBrowser(MainFunctionParams main_function_params,
-                 bool start_minimal_browser);
+  int RunBrowser(MainFunctionParams main_params);
 
   bool is_browser_main_loop_started_ = false;
 
@@ -63,7 +62,8 @@ class CONTENT_EXPORT ContentMainRunnerImpl : public ContentMainRunner {
   std::optional<base::MemoryPressureListenerRegistry>
       memory_pressure_listener_registry_;
 
-  std::unique_ptr<BrowserMemoryCoordinator> browser_memory_coordinator_;
+  std::optional<base::ScopedMemoryConsumerRegistry<MemoryConsumerRegistry>>
+      memory_consumer_registry_;
 
   std::unique_ptr<discardable_memory::DiscardableSharedMemoryManager>
       discardable_shared_memory_manager_;

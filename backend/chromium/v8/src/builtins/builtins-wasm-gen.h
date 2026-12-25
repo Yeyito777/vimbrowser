@@ -33,7 +33,6 @@ class WasmBuiltinsAssembler : public CodeStubAssembler {
   TNode<FixedArray> LoadManagedObjectMapsFromInstanceData(
       TNode<WasmTrustedInstanceData>);
 
-  TNode<Float64T> StringToFloat64(TNode<String>);
 
 };
 

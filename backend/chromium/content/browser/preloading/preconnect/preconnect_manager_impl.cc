@@ -95,10 +95,6 @@ void PreconnectManagerImpl::SetNetworkContextForTesting(
   network_context_ = network_context;
 }
 
-void PreconnectManagerImpl::SetObserverForTesting(Observer* observer) {
-  observer_ = observer;
-}
-
 void PreconnectManagerImpl::Start(
     const GURL& url,
     std::vector<content::PreconnectRequest> requests,
@@ -198,9 +194,6 @@ void PreconnectManagerImpl::PreconnectUrl(
     const content::StoragePartitionConfig* storage_partition_config) const {
   DCHECK(url.DeprecatedGetOriginAsURL() == url);
   DCHECK(url.SchemeIsHTTPOrHTTPS());
-  if (observer_) {
-    observer_->OnPreconnectUrl(url, num_sockets, allow_credentials);
-  }
 
   auto* network_context = GetNetworkContext(storage_partition_config);
 
@@ -285,11 +278,6 @@ void PreconnectManagerImpl::OnPreresolveFinished(PreresolveJobId job_id,
   PreresolveJob* job = preresolve_jobs_.Lookup(job_id);
   DCHECK(job);
 
-  if (observer_) {
-    observer_->OnPreresolveFinished(job->url, job->network_anonymization_key,
-                                    success);
-  }
-
   job->resolve_host_client = nullptr;
   FinishPreresolveJob(job_id, success);
 }
@@ -299,11 +287,6 @@ void PreconnectManagerImpl::OnProxyLookupFinished(PreresolveJobId job_id,
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
   PreresolveJob* job = preresolve_jobs_.Lookup(job_id);
   DCHECK(job);
-
-  if (observer_) {
-    observer_->OnProxyLookupFinished(job->url, job->network_anonymization_key,
-                                     success);
-  }
 
   if (success) {
     FinishPreresolveJob(job_id, success);

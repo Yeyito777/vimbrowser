@@ -571,10 +571,6 @@ bool ChromeContentRendererClient::IsSafeRedirectTarget(
   return !target_url.SchemeIs(pdf::kViewerScheme);
 }
 
-void ChromeContentRendererClient::DidSetUserAgent(
-    const std::string& user_agent) {
-}
-
 void ChromeContentRendererClient::AppendContentSecurityPolicy(
     const blink::WebURL& url,
     std::vector<blink::WebContentSecurityPolicyHeader>* csp) {

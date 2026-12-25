@@ -238,8 +238,6 @@ bool ContentRendererClient::IsSafeRedirectTarget(
   return true;
 }
 
-void ContentRendererClient::DidSetUserAgent(const std::string& user_agent) {}
-
 std::optional<::media::AudioRendererAlgorithmParameters>
 ContentRendererClient::GetAudioRendererAlgorithmParameters(
     media::AudioParameters audio_parameters) {

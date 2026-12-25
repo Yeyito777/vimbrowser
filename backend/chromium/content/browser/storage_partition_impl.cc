@@ -73,7 +73,6 @@
 #include "content/browser/network/shared_dictionary_util.h"
 #include "content/browser/network_context_client_base_impl.h"
 #include "content/browser/network_service_instance_impl.h"
-#include "content/browser/notifications/platform_notification_context_impl.h"
 #include "content/browser/quota/quota_context.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/renderer_host/navigation_request.h"
@@ -104,7 +103,6 @@
 #include "content/public/browser/service_process_host.h"
 #include "content/public/browser/session_storage_usage_info.h"
 #include "content/public/browser/shared_cors_origin_access_list.h"
-#include "content/public/browser/storage_notification_service.h"
 #include "content/public/browser/storage_partition_config.h"
 #include "content/public/browser/storage_usage_info.h"
 #include "content/public/common/child_process_id_util.h"
@@ -969,10 +967,6 @@ void StoragePartitionImpl::OnBrowserContextWillBeDestroyed() {
     GetFileSystemAccessManager()->Shutdown();
   }
 
-  if (GetPlatformNotificationContext()) {
-    GetPlatformNotificationContext()->Shutdown();
-  }
-
   if (keep_alive_url_loader_service_) {
     keep_alive_url_loader_service_->Shutdown();
   }
@@ -1057,19 +1051,6 @@ void StoragePartitionImpl::Initialize(
   scoped_refptr<storage::QuotaManagerProxy> quota_manager_proxy =
       quota_manager_->proxy();
 
-  StorageNotificationService* storage_notification_service =
-      browser_context_->GetStorageNotificationService();
-  if (storage_notification_service) {
-    // The weak ptr associated with the pressure notification callback will be
-    // created and evaluated by a task runner on the UI thread, as confirmed by
-    // the DCHECK's above, ensuring that the task runner does not attempt to run
-    // the callback in the case that the storage notification service is already
-    // destructed.
-    quota_manager_->SetStoragePressureCallback(
-        storage_notification_service
-            ->CreateThreadSafePressureNotificationCallback());
-  }
-
   // Each consumer is responsible for registering its QuotaClient during
   // its construction.
   filesystem_context_ = CreateFileSystemContext(
@@ -1116,10 +1097,6 @@ void StoragePartitionImpl::Initialize(
 
   host_zoom_level_context_.reset(new HostZoomLevelContext(
       browser_context_->CreateZoomLevelDelegate(partition_path_)));
-
-  platform_notification_context_ = new PlatformNotificationContextImpl(
-      path, browser_context_, service_worker_context_);
-  platform_notification_context_->Initialize();
 
   devtools_background_services_context_ =
       std::make_unique<DevToolsBackgroundServicesContextImpl>(
@@ -1369,12 +1346,6 @@ ZoomLevelDelegate* StoragePartitionImpl::GetZoomLevelDelegate() {
   DCHECK(initialized_);
   DCHECK(host_zoom_level_context_.get());
   return host_zoom_level_context_->GetZoomLevelDelegate();
-}
-
-PlatformNotificationContextImpl*
-StoragePartitionImpl::GetPlatformNotificationContext() {
-  DCHECK(initialized_);
-  return platform_notification_context_.get();
 }
 
 BroadcastChannelService* StoragePartitionImpl::GetBroadcastChannelService() {

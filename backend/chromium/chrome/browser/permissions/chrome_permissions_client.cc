@@ -4,71 +4,24 @@
 
 #include "chrome/browser/permissions/chrome_permissions_client.h"
 
-#include <algorithm>
 #include <optional>
-#include <vector>
 
-#include "base/check_deref.h"
-#include "base/feature_list.h"
-#include "base/functional/callback_helpers.h"
 #include "base/no_destructor.h"
-#include "base/strings/string_util.h"
-#include "base/time/time.h"
 #include "build/build_config.h"
 #include "chrome/browser/app_mode/app_mode_utils.h"
-#include "chrome/browser/browser_process.h"
 #include "chrome/browser/content_settings/cookie_settings_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
-#include "chrome/browser/engagement/important_sites_util.h"
-#include "chrome/browser/media/webrtc/media_stream_device_permissions.h"
 #include "chrome/browser/permissions/permission_decision_auto_blocker_factory.h"
 #include "chrome/browser/permissions/system/system_permission_settings.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/profiles/profiles_state.h"
-#include "chrome/common/channel_info.h"
-#include "chrome/common/pref_names.h"
-#include "chrome/common/url_constants.h"
-#include "chrome/grit/branded_strings.h"
-#include "components/content_settings/core/browser/content_settings_type_set.h"
 #include "components/content_settings/core/browser/cookie_settings.h"
-#include "components/content_settings/core/browser/permission_settings_info.h"
-#include "components/content_settings/core/browser/permission_settings_registry.h"
 #include "components/content_settings/core/common/content_settings.h"
-#include "components/google/core/common/google_util.h"
-#include "components/permissions/constants.h"
-#include "components/permissions/permission_request.h"
-#include "components/permissions/permission_util.h"
 #include "components/permissions/permissions_client.h"
-#include "components/permissions/request_type.h"
 #include "components/permissions/resolvers/permission_prompt_options.h"
 #include "components/prefs/pref_service.h"
 #include "components/site_engagement/content/site_engagement_service.h"
-#include "components/version_info/version_info.h"
-#include "content/public/browser/navigation_controller.h"
-#include "content/public/browser/navigation_entry.h"
-#include "content/public/browser/render_frame_host.h"
-#include "content/public/browser/web_contents.h"
-#include "content/public/common/url_constants.h"
-#include "net/base/registry_controlled_domains/registry_controlled_domain.h"
-#include "ui/base/l10n/l10n_util.h"
-#include "url/origin.h"
 
 #include "chrome/browser/ui/permission_bubble/permission_prompt.h"
-#include "components/vector_icons/vector_icons.h"
-
-
-namespace {
-
-bool IsPermissionSetByAdministator(
-    PermissionSetting setting,
-    const content_settings::PermissionSettingsInfo* permission_info,
-    const content_settings::SettingInfo& info) {
-  return !permission_info->delegate().IsUndecided(setting) &&
-         (info.source == content_settings::SettingSource::kPolicy ||
-          info.source == content_settings::SettingSource::kSupervised);
-}
-
-}  // namespace
 
 // static
 ChromePermissionsClient* ChromePermissionsClient::GetInstance() {
@@ -89,15 +42,6 @@ ChromePermissionsClient::GetCookieSettings(
       Profile::FromBrowserContext(browser_context));
 }
 
-permissions::ObjectPermissionContextBase*
-ChromePermissionsClient::GetChooserContext(
-    content::BrowserContext* browser_context,
-    ContentSettingsType type) {
-  // vimbrowser: WebUSB, Web Bluetooth and Web Serial are not built, so there
-  // are no device chooser contexts.
-  return nullptr;
-}
-
 permissions::PermissionDecisionAutoBlocker*
 ChromePermissionsClient::GetPermissionDecisionAutoBlocker(
     content::BrowserContext* browser_context) {
@@ -113,59 +57,6 @@ double ChromePermissionsClient::GetSiteEngagementScore(
       ->GetScore(origin);
 }
 
-void ChromePermissionsClient::AreSitesImportant(
-    content::BrowserContext* browser_context,
-    std::vector<std::pair<url::Origin, bool>>* origins) {
-  // We need to limit our size due to the algorithm in ImportantSiteUtil,
-  // but we want to be more on the liberal side here as we're not exposing
-  // these sites to the user, we're just using them for our 'clear
-  // unimportant' feature in ManageSpaceActivity.java.
-  const int kMaxImportantSites = 10;
-  std::vector<site_engagement::ImportantSitesUtil::ImportantDomainInfo>
-      important_domains =
-          site_engagement::ImportantSitesUtil::GetImportantRegisterableDomains(
-              Profile::FromBrowserContext(browser_context), kMaxImportantSites);
-
-  for (auto& entry : *origins) {
-    const url::Origin& origin = entry.first;
-    const std::string& host = origin.host();
-    std::string registerable_domain =
-        net::registry_controlled_domains::GetDomainAndRegistry(
-            origin,
-            net::registry_controlled_domains::INCLUDE_PRIVATE_REGISTRIES);
-    if (registerable_domain.empty()) {
-      registerable_domain = host;  // IP address or internal hostname.
-    }
-    entry.second =
-        std::ranges::contains(important_domains, registerable_domain,
-                              &site_engagement::ImportantSitesUtil::
-                                  ImportantDomainInfo::registerable_domain);
-  }
-}
-
-// Some Google-affiliated domains are not allowed to delete cookies for
-// supervised accounts.
-bool ChromePermissionsClient::IsCookieDeletionDisabled(
-    content::BrowserContext* browser_context,
-    const GURL& origin) {
-  if (!Profile::FromBrowserContext(browser_context)->IsChild()) {
-    return false;
-  }
-
-  return google_util::IsYoutubeDomainUrl(origin, google_util::ALLOW_SUBDOMAIN,
-                                         google_util::ALLOW_NON_STANDARD_PORTS);
-}
-
-permissions::IconId ChromePermissionsClient::GetOverrideIconId(
-    permissions::RequestType request_type) {
-  return PermissionsClient::GetOverrideIconId(request_type);
-}
-
-std::optional<url::Origin> ChromePermissionsClient::GetAutoApprovalOrigin(
-    content::BrowserContext* browser_context) {
-  return std::nullopt;
-}
-
 std::optional<permissions::PermissionAction>
 ChromePermissionsClient::GetAutoApprovalStatus(
     content::BrowserContext* browser_context,
@@ -175,18 +66,7 @@ ChromePermissionsClient::GetAutoApprovalStatus(
     return permissions::PermissionAction::GRANTED_ONCE;
   }
 
-  std::optional<url::Origin> auto_approval_origin =
-      GetAutoApprovalOrigin(browser_context);
-
-  if (!auto_approval_origin.has_value()) {
-    return std::nullopt;
-  }
-
-  if (url::Origin::Create(origin) == auto_approval_origin.value()) {
-    return permissions::PermissionAction::GRANTED;
-  }
-
-  return permissions::PermissionAction::IGNORED;
+  return std::nullopt;
 }
 
 std::unique_ptr<permissions::PermissionPrompt>
@@ -214,85 +94,3 @@ bool ChromePermissionsClient::CanRequestDevicePermission(
 #endif
 }
 
-// TODO(41014586): Integrate policy-set media permissions into
-// SettingsSource.policy. Currently, AudioCaptureAllowed, VideoCaptureAllowed
-// are not checked within |IsPermissionSetByAdministrator|, so
-// |IsPermissionBlockedByDevicePolicy| and |IsPermissionAllowedByDevicePolicy|
-// methods are needed to show the appropriate policy screen.
-bool ChromePermissionsClient::IsPermissionBlockedByDevicePolicy(
-    content::WebContents* web_contents,
-    PermissionSetting setting,
-    const content_settings::SettingInfo& info,
-    ContentSettingsType type) const {
-  auto* permission_info =
-      content_settings::PermissionSettingsRegistry::GetInstance()->Get(type);
-
-  if (IsPermissionSetByAdministator(setting, permission_info, info) &&
-      permission_info->delegate().IsBlocked(setting)) {
-    return true;
-  }
-
-  Profile* profile =
-      Profile::FromBrowserContext(web_contents->GetBrowserContext());
-  if (type == ContentSettingsType::MEDIASTREAM_MIC) {
-    return GetDevicePolicy(profile, web_contents->GetLastCommittedURL(),
-                           prefs::kAudioCaptureAllowed,
-                           prefs::kAudioCaptureAllowedUrls) ==
-           MediaStreamDevicePolicy::ALWAYS_DENY;
-  }
-
-  if (type == ContentSettingsType::MEDIASTREAM_CAMERA) {
-    return GetDevicePolicy(profile, web_contents->GetLastCommittedURL(),
-                           prefs::kVideoCaptureAllowed,
-                           prefs::kVideoCaptureAllowedUrls) ==
-           MediaStreamDevicePolicy::ALWAYS_DENY;
-  }
-
-  return false;
-}
-
-bool ChromePermissionsClient::IsPermissionAllowedByDevicePolicy(
-    content::WebContents* web_contents,
-    PermissionSetting setting,
-    const content_settings::SettingInfo& info,
-    ContentSettingsType type) const {
-  auto* permission_info =
-      content_settings::PermissionSettingsRegistry::GetInstance()->Get(type);
-  if (IsPermissionSetByAdministator(setting, permission_info, info) &&
-      permission_info->delegate().IsAnyPermissionAllowed(setting)) {
-    return true;
-  }
-
-  Profile* profile =
-      Profile::FromBrowserContext(web_contents->GetBrowserContext());
-  if (type == ContentSettingsType::MEDIASTREAM_MIC) {
-    return GetDevicePolicy(profile, web_contents->GetLastCommittedURL(),
-                           prefs::kAudioCaptureAllowed,
-                           prefs::kAudioCaptureAllowedUrls) ==
-           MediaStreamDevicePolicy::ALWAYS_ALLOW;
-  }
-
-  if (type == ContentSettingsType::MEDIASTREAM_CAMERA) {
-    return GetDevicePolicy(profile, web_contents->GetLastCommittedURL(),
-                           prefs::kVideoCaptureAllowed,
-                           prefs::kVideoCaptureAllowedUrls) ==
-           MediaStreamDevicePolicy::ALWAYS_ALLOW;
-  }
-
-  return false;
-}
-
-bool ChromePermissionsClient::IsSystemDenied(ContentSettingsType type) const {
-  return system_permission_settings::IsDenied(type);
-}
-
-bool ChromePermissionsClient::CanPromptSystemPermission(
-    ContentSettingsType type) const {
-  return system_permission_settings::CanPrompt(type);
-}
-
-bool ChromePermissionsClient::IsActorOperatingOnWebContents(
-    content::WebContents* web_contents) const {
-  // vimbrowser: the actor is removed.
-  return false;
-}

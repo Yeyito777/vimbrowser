@@ -65,9 +65,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   bool allow_scripts_to_close_windows = false;
   bool remote_fonts_enabled = true;
   bool javascript_can_access_clipboard = false;
-  // Preference to save data. When enabled, requests will contain the header
-  // 'Save-Data: on'.
-  bool data_saver_enabled = false;
   bool local_storage_enabled = false;
   bool tabs_to_links = true;
   bool disable_ipc_flooding_protection = false;

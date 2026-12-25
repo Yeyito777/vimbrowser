@@ -210,8 +210,6 @@ class WasmInterpreterRuntime {
                    bool null_succeeds) const;
   bool RefIsArray(const WasmRef obj, const ValueType obj_type,
                   bool null_succeeds) const;
-  bool RefIsString(const WasmRef obj, const ValueType obj_type,
-                   bool null_succeeds) const;
   inline bool IsNullTypecheck(const WasmRef obj,
                               const ValueType obj_type) const;
   inline static bool IsNull(Isolate* isolate, const WasmRef obj,

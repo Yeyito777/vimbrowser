@@ -26,7 +26,6 @@ class GURL;
 class PrefService;
 class ProfileDestroyer;
 class ProfileKey;
-class TestingProfile;
 
 namespace base {
 class FilePath;
@@ -182,16 +181,9 @@ class Profile : public content::BrowserContext {
   // the creation time of the profile object instance.
   virtual base::Time GetCreationTime() const = 0;
 
-  // Typesafe downcast.
-  virtual TestingProfile* AsTestingProfile();
-
   // Returns sequenced task runner where browser context dependent I/O
   // operations should be performed.
   virtual scoped_refptr<base::SequencedTaskRunner> GetIOTaskRunner() = 0;
-
-  // Returns the username associated with this profile, if any. In non-test
-  // implementations, this is usually the Google-services email address.
-  virtual std::string GetProfileUserName() const = 0;
 
   // Return an OffTheRecord version of this profile with the given
   // |otr_profile_id|. The returned pointer is owned by the receiving profile.
@@ -254,10 +246,6 @@ class Profile : public content::BrowserContext {
   // Returns the main URLLoaderFactory.
   virtual scoped_refptr<network::SharedURLLoaderFactory>
   GetURLLoaderFactory() = 0;
-
-  // Return whether two profiles are the same or one is the OffTheRecord version
-  // of the other.
-  virtual bool IsSameOrParent(Profile* profile) = 0;
 
   // Returns the time the profile was started. This is not the time the profile
   // was created, rather it is the time the user started chrome and logged into
@@ -351,8 +339,6 @@ class Profile : public content::BrowserContext {
   static std::unique_ptr<Profile> CreateOffTheRecordProfile(
       Profile* parent,
       const OTRProfileID& otr_profile_id);
-
-  void NotifyProfileInitializationComplete();
 
   // Returns whether the user has signed in this profile to an account.
   virtual bool IsSignedIn() = 0;

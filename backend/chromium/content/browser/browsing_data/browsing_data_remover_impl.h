@@ -236,12 +236,6 @@ class CONTENT_EXPORT BrowsingDataRemoverImpl
   // Removal tasks to be processed.
   std::deque<RemovalTask> task_queue_;
 
-  // If non-null, the |would_complete_callback_| is called each time an instance
-  // is about to complete a browsing data removal process, and has the ability
-  // to artificially delay completion. Used for testing.
-  base::RepeatingCallback<void(base::OnceClosure continue_to_completion)>
-      would_complete_callback_;
-
   // Records which tasks of a deletion are currently active.
   std::set<TracingDataType> pending_sub_tasks_;
 

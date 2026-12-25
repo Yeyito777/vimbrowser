@@ -71,12 +71,10 @@ void BackgroundSyncOpScheduler::MaybeRunOperation() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   // If there are no operations, then we can't run anything.
   if (pending_operations_.empty()) {
-    DoneStartingAvailableOperations();
     return;
   }
 
   if (running_operation_) {
-    DoneStartingAvailableOperations();
     return;
   }
 
@@ -86,8 +84,6 @@ void BackgroundSyncOpScheduler::MaybeRunOperation() {
   task_runner_->PostTask(
       FROM_HERE, base::BindOnce(&BackgroundSyncOpScheduler::Operation::Run,
                                 running_operation_->AsWeakPtr()));
-
-  DoneStartingAvailableOperations();
 }
 
 }  // namespace content

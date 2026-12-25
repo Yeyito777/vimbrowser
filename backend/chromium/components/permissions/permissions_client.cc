@@ -4,15 +4,9 @@
 
 #include "components/permissions/permissions_client.h"
 
-#include "base/functional/callback.h"
-#include "build/build_config.h"
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/permissions/resolvers/permission_prompt_options.h"
 #include "content/public/browser/web_contents.h"
-
-#if !BUILDFLAG(IS_ANDROID)
-#include "ui/gfx/vector_icon_types.h"
-#endif
 
 namespace permissions {
 namespace {
@@ -40,33 +34,6 @@ double PermissionsClient::GetSiteEngagementScore(
   return 0.0;
 }
 
-void PermissionsClient::AreSitesImportant(
-    content::BrowserContext* browser_context,
-    std::vector<std::pair<url::Origin, bool>>* origins) {
-  for (auto& entry : *origins) {
-    entry.second = false;
-  }
-}
-
-bool PermissionsClient::IsCookieDeletionDisabled(
-    content::BrowserContext* browser_context,
-    const GURL& origin) {
-  return false;
-}
-
-IconId PermissionsClient::GetOverrideIconId(RequestType request_type) {
-#if BUILDFLAG(IS_ANDROID)
-  return 0;
-#else
-  return gfx::VectorIcon::EmptyIcon();
-#endif
-}
-
-std::optional<url::Origin> PermissionsClient::GetAutoApprovalOrigin(
-    content::BrowserContext* browser_context) {
-  return std::nullopt;
-}
-
 std::optional<PermissionAction> PermissionsClient::GetAutoApprovalStatus(
     content::BrowserContext* browser_context,
     const GURL& origin) {
@@ -91,40 +58,11 @@ std::optional<GURL> PermissionsClient::GetEmbeddingOriginOverride(
   return std::nullopt;
 }
 
-#if BUILDFLAG(IS_ANDROID)
-bool PermissionsClient::IsDseOrigin(content::BrowserContext* browser_context,
-                                    const url::Origin& origin) {
-  return false;
-}
-
-std::unique_ptr<PermissionsClient::PermissionMessageDelegate>
-PermissionsClient::MaybeCreateMessageUI(
-    content::WebContents* web_contents,
-    ContentSettingsType type,
-    base::WeakPtr<PermissionPromptAndroid> prompt) {
-  return nullptr;
-}
-
-void PermissionsClient::RepromptForAndroidPermissions(
-    content::WebContents* web_contents,
-    const std::vector<ContentSettingsType>& content_settings_types,
-    const std::vector<ContentSettingsType>& filtered_content_settings_types,
-    const std::vector<std::string>& required_permissions,
-    const std::vector<std::string>& optional_permissions,
-    PermissionsUpdatedCallback callback) {
-  std::move(callback).Run(false);
-}
-
-int PermissionsClient::MapToJavaDrawableId(int resource_id) {
-  return 0;
-}
-#else
 std::unique_ptr<PermissionPrompt> PermissionsClient::CreatePrompt(
     content::WebContents* web_contents,
     PermissionPrompt::Delegate* delegate) {
   return nullptr;
 }
-#endif
 
 bool PermissionsClient::HasDevicePermission(ContentSettingsType type) const {
   return true;
@@ -133,41 +71,6 @@ bool PermissionsClient::HasDevicePermission(ContentSettingsType type) const {
 bool PermissionsClient::CanRequestDevicePermission(
     ContentSettingsType type) const {
   return false;
-}
-
-bool PermissionsClient::IsPermissionAllowedByDevicePolicy(
-    content::WebContents* web_contents,
-    PermissionSetting setting,
-    const content_settings::SettingInfo& info,
-    ContentSettingsType type) const {
-  return false;
-}
-
-bool PermissionsClient::IsPermissionBlockedByDevicePolicy(
-    content::WebContents* web_contents,
-    PermissionSetting setting,
-    const content_settings::SettingInfo& info,
-    ContentSettingsType type) const {
-  return false;
-}
-
-bool PermissionsClient::IsSystemDenied(ContentSettingsType type) const {
-  return false;
-}
-
-bool PermissionsClient::CanPromptSystemPermission(
-    ContentSettingsType type) const {
-  return false;
-}
-
-bool PermissionsClient::IsActorOperatingOnWebContents(
-    content::WebContents* web_contents) const {
-  return false;
-}
-
-favicon::FaviconService* PermissionsClient::GetFaviconService(
-    content::BrowserContext* browser_context) {
-  return nullptr;
 }
 
 }  // namespace permissions

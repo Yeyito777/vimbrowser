@@ -44,7 +44,6 @@
 #include "content/public/common/content_features.h"
 #include "content/public/common/url_utils.h"
 #include "media/audio/audio_manager.h"
-#include "media/capture/content/screen_enumerator.h"
 #include "mojo/public/cpp/bindings/message.h"
 #include "net/base/isolation_info.h"
 #include "net/cookies/cookie_setting_override.h"
@@ -78,8 +77,8 @@
 
 namespace content {
 
-std::unique_ptr<BrowserMainParts> ContentBrowserClient::CreateBrowserMainParts(
-    bool /* is_integration_test */) {
+std::unique_ptr<BrowserMainParts>
+ContentBrowserClient::CreateBrowserMainParts() {
   return nullptr;
 }
 
@@ -103,10 +102,6 @@ ContentBrowserClient::GetWebContentsViewDelegate(WebContents* web_contents) {
 
 bool ContentBrowserClient::IsShuttingDown() {
   return false;
-}
-
-bool ContentBrowserClient::AllowGpuLaunchRetryOnIOThread() {
-  return true;
 }
 
 std::optional<GURL> ContentBrowserClient::GetEffectiveURL(
@@ -198,13 +193,6 @@ std::string ContentBrowserClient::GetSiteDisplayNameForCdmProcess(
   return site_url.spec();
 }
 
-void ContentBrowserClient::OverrideURLLoaderFactoryParams(
-    BrowserContext* browser_context,
-    const url::Origin& origin,
-    bool is_for_isolated_world,
-    bool is_for_service_worker,
-    network::mojom::URLLoaderFactoryParams* factory_params) {}
-
 bool ContentBrowserClient::ShouldBlockTrackers(RenderFrameHost* frame) {
   return false;
 }
@@ -259,10 +247,6 @@ bool ContentBrowserClient::MayReuseHost(RenderProcessHost* process_host) {
   return true;
 }
 
-size_t ContentBrowserClient::GetProcessCountToIgnoreForLimit() {
-  return 0;
-}
-
 bool ContentBrowserClient::ShouldTryToUseExistingProcessHost(
     BrowserContext* browser_context,
     const GURL& url) {
@@ -284,11 +268,6 @@ bool ContentBrowserClient::ShouldSwapBrowsingInstancesForNavigation(
 
 bool ContentBrowserClient::ShouldIsolateErrorPage(bool in_main_frame) {
   return in_main_frame;
-}
-
-std::unique_ptr<media::ScreenEnumerator>
-ContentBrowserClient::CreateScreenEnumerator() const {
-  return nullptr;
 }
 
 std::vector<url::Origin>
@@ -322,11 +301,6 @@ bool ContentBrowserClient::IsTopChromeWebUIURL(const GURL& url) {
 bool ContentBrowserClient::IsIsolatedContextAllowedForUrl(
     BrowserContext* browser_context,
     const GURL& lock_url) {
-  return false;
-}
-
-bool ContentBrowserClient::IsMultiCaptureAllowed(
-    content::RenderFrameHost* render_frame_host) {
   return false;
 }
 
@@ -437,11 +411,6 @@ bool ContentBrowserClient::WebPreferencesNeedUpdateForColorRelatedStateChanges(
   return false;
 }
 
-bool ContentBrowserClient::IsDataSaverEnabled(BrowserContext* context) {
-  DCHECK(context);
-  return false;
-}
-
 void ContentBrowserClient::UpdateRendererPreferencesForWorker(
     BrowserContext* browser_context,
     blink::RendererPreferences* out_prefs) {
@@ -479,10 +448,6 @@ bool ContentBrowserClient::AllowWorkerWebLocks(
     const std::vector<GlobalRenderFrameHostId>& render_frames,
     const blink::StorageKey& storage_key) {
   return true;
-}
-
-std::string ContentBrowserClient::GetWebBluetoothBlocklist() {
-  return std::string();
 }
 
 bool ContentBrowserClient::IsFullCookieAccessAllowed(
@@ -706,7 +671,6 @@ void ContentBrowserClient::WillCreateURLLoaderFactory(
     network::URLLoaderFactoryBuilder& factory_builder,
     mojo::PendingRemote<network::mojom::TrustedURLLoaderHeaderClient>*
         header_client,
-    bool* bypass_redirect_checks,
     bool* disable_secure_dns,
     network::mojom::URLLoaderFactoryOverridePtr* factory_override,
     scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner) {
@@ -751,13 +715,6 @@ base::DictValue ContentBrowserClient::GetNetLogConstants() {
 
 bool ContentBrowserClient::AllowRenderingMhtmlOverHttp(
     NavigationUIData* navigation_ui_data) {
-  return false;
-}
-
-bool ContentBrowserClient::ShouldForceDownloadResource(
-    content::BrowserContext* browser_context,
-    const GURL& url,
-    const std::string& mime_type) {
   return false;
 }
 
@@ -937,12 +894,6 @@ void ContentBrowserClient::IsClipboardCopyAllowedByPolicy(
   std::move(callback).Run(metadata.format_type, data, std::nullopt);
 }
 
-bool ContentBrowserClient::IsDragAllowedByPolicy(
-    const ClipboardEndpoint& source,
-    const DropData& drop_data) {
-  return true;
-}
-
 
 bool ContentBrowserClient::ShouldInheritCrossOriginEmbedderPolicyImplicitly(
     const GURL& url) {
@@ -1059,18 +1010,8 @@ bool ContentBrowserClient::
   return true;
 }
 
-bool ContentBrowserClient::IsFileSystemAccessApiFilePickerAllowed(
-    WebContents* web_contents) {
-  return true;
-}
-
 bool ContentBrowserClient::ShouldUseFirstPartyStorageKey(
     const url::Origin& origin) {
-  return false;
-}
-
-bool ContentBrowserClient::ShouldSkipBeforeUnloadDialog(
-    content::RenderFrameHost* rfh) {
   return false;
 }
 

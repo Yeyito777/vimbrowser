@@ -56,7 +56,6 @@ source_set("impl") {
     "//chrome/browser/picture_in_picture",
     "//chrome/browser/profiles",
     "//chrome/browser/profiles:profile",
-    "//chrome/browser/ui/tabs:utils",
     "//components/content_settings/browser",
     "//components/content_settings/core/browser",
     "//components/content_settings/core/browser:cookie_settings",
@@ -94,7 +93,6 @@ source_set("content_settings_factory_impl") {
   deps = [
     ":content_settings",
     ":content_settings_factory",
-    "//chrome/browser/notifications",
     "//chrome/browser/permissions",
     "//chrome/browser/profiles",
     "//chrome/browser/profiles:profile",

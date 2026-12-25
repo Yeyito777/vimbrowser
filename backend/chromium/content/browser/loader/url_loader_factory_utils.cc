@@ -127,7 +127,6 @@ ContentClientParams::ContentClientParams(
     int render_process_id,
     const url::Origin& request_initiator,
     const net::IsolationInfo& isolation_info,
-    bool* bypass_redirect_checks,
     std::optional<int64_t> navigation_id,
     scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner)
     : browser_context_(browser_context),
@@ -135,7 +134,6 @@ ContentClientParams::ContentClientParams(
       render_process_id_(render_process_id),
       request_initiator_(request_initiator),
       isolation_info_(isolation_info),
-      bypass_redirect_checks_(bypass_redirect_checks),
       navigation_id_(navigation_id),
       navigation_response_task_runner_(
           std::move(navigation_response_task_runner)) {}
@@ -156,7 +154,7 @@ void ContentClientParams::Run(
       browser_context_.get(), frame_.get(), render_process_id_, type,
       request_initiator_.get(), isolation_info_.get(),
       std::move(navigation_id_), factory_builder, header_client,
-      bypass_redirect_checks_.get(), disable_secure_dns, factory_override,
+      disable_secure_dns, factory_override,
       std::move(navigation_response_task_runner_));
 }
 

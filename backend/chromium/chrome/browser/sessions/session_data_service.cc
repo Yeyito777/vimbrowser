@@ -5,6 +5,7 @@
 #include "chrome/browser/sessions/session_data_service.h"
 
 #include "base/functional/bind.h"
+#include "base/functional/callback_helpers.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/sessions/exit_type_service.h"
@@ -79,12 +80,8 @@ void SessionDataService::MaybeContinueDeletionFromLastSesssion(
   // Skip session cookie deletion as they already get cleared on startup.
   // (SQLitePersistentCookieStore::Backend::DeleteSessionCookiesOnStartup)
   deleter_->DeleteSessionOnlyData(
-      /*skip_session_cookies=*/true,
-      base::BindOnce(&SessionDataService::OnCleanupAtStartupFinished,
-                     weak_factory_.GetWeakPtr()));
+      /*skip_session_cookies=*/true, base::DoNothing());
 }
-
-void SessionDataService::OnCleanupAtStartupFinished() {}
 
 void SessionDataService::SetStatusPref(Status status) {
   profile_->GetPrefs()->SetInteger(kSessionDataStatusPref,

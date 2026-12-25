@@ -9,8 +9,6 @@ import("//components/signin/features.gni")
 
 source_set("configs") {
   sources = [
-    "chrome_untrusted_web_ui_configs.cc",
-    "chrome_untrusted_web_ui_configs.h",
     "chrome_web_ui_configs.cc",
     "chrome_web_ui_configs.h",
   ]

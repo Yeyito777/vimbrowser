@@ -18,10 +18,6 @@
 namespace ash {
 }  // namespace ash
 
-namespace installer {
-class InitialPreferences;
-}  // namespace installer
-
 namespace network_time {
 class NetworkTimeTracker;
 }  // namespace network_time
@@ -78,9 +74,6 @@ class ChromeFeatureListCreator {
 
   void InstallFeatureList();
 
-  // Imports initial preferences into local state on first run.
-  void SetupInitialPrefs();
-
   // Must be destroyed after |local_state_|.
   std::unique_ptr<policy::ChromeBrowserPolicyConnector>
       browser_policy_connector_;
@@ -94,10 +87,6 @@ class ChromeFeatureListCreator {
   std::string actual_locale_;
 
   std::unique_ptr<network_time::NetworkTimeTracker> network_time_tracker_;
-
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  std::unique_ptr<installer::InitialPreferences> installer_initial_prefs_;
-#endif
 
 };
 

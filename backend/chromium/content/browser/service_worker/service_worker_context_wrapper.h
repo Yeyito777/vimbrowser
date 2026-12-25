@@ -198,8 +198,6 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
   const base::flat_map<int64_t, ServiceWorkerRunningInfo>&
   GetRunningServiceWorkerInfos() override;
   bool IsLiveRunningServiceWorker(int64_t service_worker_version_id) override;
-  blink::AssociatedInterfaceProvider& GetRemoteAssociatedInterfaces(
-      int64_t service_worker_version_id) override;
   void AddMessageToConsole(int64_t service_worker_version_id,
                            blink::mojom::ConsoleMessageLevel level,
                            const std::string& message) override;
@@ -324,13 +322,6 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
       network::mojom::ClientSecurityStatePtr client_security_state);
 
   const base::FilePath& user_data_directory() { return user_data_directory_; }
-
-  using StorageControlBinder = base::RepeatingCallback<void(
-      mojo::PendingReceiver<storage::mojom::ServiceWorkerStorageControl>)>;
-  // Sets a callback to bind ServiceWorkerStorageControl for testing.
-  StorageControlBinder& storage_control_binder_for_test() {
-    return storage_control_binder_for_test_;
-  }
 
  private:
   friend class BackgroundSyncManagerTest;
@@ -480,9 +471,6 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
   // These fields are used to (re)create `storage_control_`.
   base::FilePath user_data_directory_;
   scoped_refptr<storage::QuotaManagerProxy> quota_manager_proxy_;
-
-  // A callback to bind ServiceWorkerStorageControl. Used for tests.
-  StorageControlBinder storage_control_binder_for_test_;
 
  private:
   // Returns a version if the worker is live, otherwise nullptr.

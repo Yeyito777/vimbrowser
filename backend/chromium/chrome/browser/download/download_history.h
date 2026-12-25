@@ -13,7 +13,6 @@
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/observer_list.h"
 #include "components/download/content/public/all_download_item_notifier.h"
 #include "components/download/public/common/download_item.h"
 #include "components/history/core/browser/history_service.h"
@@ -55,30 +54,6 @@ class DownloadHistory : public download::AllDownloadItemNotifier::Observer {
     raw_ptr<history::HistoryService> history_;
   };
 
-  class Observer {
-   public:
-    Observer();
-    virtual ~Observer();
-
-    // Fires when a download is added to or updated in the database, just after
-    // the task is posted to the history thread.
-    virtual void OnDownloadStored(download::DownloadItem* item,
-                                  const history::DownloadRow& info) {}
-
-    // Fires when RemoveDownloads messages are sent to the DB thread.
-    virtual void OnDownloadsRemoved(const IdSet& ids) {}
-
-    // Fires when the DownloadHistory completes the initial history query.
-    // Unlike the other observer methods, this one is invoked if the initial
-    // history query has already completed by the time the caller calls
-    // AddObserver().
-    virtual void OnHistoryQueryComplete() {}
-
-    // Fires when the DownloadHistory is being destroyed so that implementors
-    // can RemoveObserver() and nullify their DownloadHistory*s.
-    virtual void OnDownloadHistoryDestroyed() {}
-  };
-
   // Returns true if the download is persisted. Not reliable when called from
   // within a DownloadManager::Observer::OnDownloadCreated handler since the
   // persisted state may not yet have been updated for a download that was
@@ -95,9 +70,6 @@ class DownloadHistory : public download::AllDownloadItemNotifier::Observer {
   DownloadHistory& operator=(const DownloadHistory&) = delete;
 
   ~DownloadHistory() override;
-
-  void AddObserver(Observer* observer);
-  void RemoveObserver(Observer* observer);
 
  private:
   // Callback from |history_| containing all entries in the downloads database
@@ -156,10 +128,6 @@ class DownloadHistory : public download::AllDownloadItemNotifier::Observer {
   // TODO(benjhayden) Can this be removed now that it doesn't need to wait for
   // the db_handle, and can rely on PostTask sequentiality?
   IdSet removed_while_adding_;
-
-  bool initial_history_query_complete_;
-
-  base::ObserverList<Observer>::Unchecked observers_;
 
   base::WeakPtrFactory<DownloadHistory> weak_ptr_factory_{this};
 };

@@ -619,33 +619,6 @@ class ImmediatesPrinter {
     }
   }
 
-  void StringConst(StringConstImmediate& imm) {
-    if (imm.index >= owner_->module_->stringref_literals.size()) {
-      out_ << " " << imm.index << " INVALID";
-      return;
-    }
-    if (owner_->wire_bytes_.start() == nullptr) {
-      out_ << " " << imm.index;
-      return;
-    }
-    out_ << " \"";
-    const WasmStringRefLiteral& lit =
-        owner_->module_->stringref_literals[imm.index];
-    const uint8_t* start = owner_->wire_bytes_.start() + lit.source.offset();
-    static constexpr uint32_t kMaxCharsPrinted = 40;
-    if (lit.source.length() <= kMaxCharsPrinted) {
-      const uint8_t* end =
-          owner_->wire_bytes_.start() + lit.source.end_offset();
-      PrintStringRaw(out_, start, end);
-    } else {
-      const uint8_t* end = start + kMaxCharsPrinted - 1;
-      PrintStringRaw(out_, start, end);
-      out_ << "…";
-    }
-    out_ << '"';
-    if (kIndicesAsComments) out_ << " (;" << imm.index << ";)";
-  }
-
   void MemoryInit(MemoryInitImmediate& imm) {
     DataSegmentIndex(imm.data_segment);
     if (imm.memory.index != 0) out_ << " " << uint32_t{imm.memory.index};
@@ -977,19 +950,7 @@ void ModuleDisassembler::PrintModule(Indentation indentation, size_t max_mb) {
     out_ << ")";
   }
 
-  // VII. String literals
-  size_t num_strings = module_->stringref_literals.size();
-  for (uint32_t i = 0; i < num_strings; i++) {
-    const WasmStringRefLiteral lit = module_->stringref_literals[i];
-    out_.NextLine(offsets_->string_offset(i));
-    out_ << indentation << "(string \"";
-    PrintString(lit.source);
-    out_ << '"';
-    if (kIndicesAsComments) out_ << " (;" << i << ";)";
-    out_ << ")";
-  }
-
-  // VIII. Globals
+  // VII. Globals
   for (uint32_t i = module_->num_imported_globals; i < module_->globals.size();
        i++) {
     const WasmGlobal& global = module_->globals[i];

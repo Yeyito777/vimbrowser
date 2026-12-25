@@ -80,8 +80,6 @@ WasmOpcode FromInitExprOperator(WasmInitExpr::Operator op) {
       return kExprArrayNewFixed;
     case WasmInitExpr::kRefI31:
       return kExprRefI31;
-    case WasmInitExpr::kStringConst:
-      return kExprStringConst;
     case WasmInitExpr::kAnyConvertExtern:
       return kExprAnyConvertExtern;
     case WasmInitExpr::kExternConvertAny:
@@ -178,11 +176,6 @@ void WriteInitializerExpressionWithoutEnd(ZoneBuffer* buffer,
       buffer->write_u8(opcode);
       break;
     }
-    case WasmInitExpr::kStringConst:
-      buffer->write_u8(kGCPrefix);
-      buffer->write_u32v(kExprStringConst & 0xFF);
-      buffer->write_u32v(init.immediate().index);
-      break;
   }
 }
 

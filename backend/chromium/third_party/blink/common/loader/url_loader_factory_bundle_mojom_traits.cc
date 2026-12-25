@@ -35,11 +35,6 @@ Traits::isolated_world_factories(BundleInfoType& bundle) {
 }
 
 // static
-bool Traits::bypass_redirect_checks(BundleInfoType& bundle) {
-  return bundle->bypass_redirect_checks();
-}
-
-// static
 blink::mojom::LocalResourceLoaderConfigPtr Traits::local_resource_loader_config(
     BundleInfoType& bundle) {
   return std::move(bundle->local_resource_loader_config());
@@ -60,8 +55,6 @@ bool Traits::Read(blink::mojom::URLLoaderFactoryBundleDataView data,
           &(*out_bundle)->pending_isolated_world_factories())) {
     return false;
   }
-
-  (*out_bundle)->set_bypass_redirect_checks(data.bypass_redirect_checks());
 
   if (!data.ReadLocalResourceLoaderConfig(
           &(*out_bundle)->local_resource_loader_config())) {

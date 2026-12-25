@@ -52,10 +52,6 @@ class CONTENT_EXPORT BackgroundSyncOpScheduler {
         weak_ptr_factory_.GetWeakPtr(), std::move(callback));
   }
 
- protected:
-  // virtual for testing
-  virtual void DoneStartingAvailableOperations() {}
-
  private:
   class Operation;
 

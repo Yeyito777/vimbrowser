@@ -236,15 +236,6 @@ void AddDPRHeader(net::HttpRequestHeaders* headers,
                     device_scale_factor * zoom_factor);
 }
 
-void AddSaveDataHeader(net::HttpRequestHeaders* headers,
-                       BrowserContext* context) {
-  DCHECK(headers);
-  DCHECK(context);
-  // Unlike other client hints, this one is only sent when it has a value.
-  if (GetContentClient()->browser()->IsDataSaverEnabled(context))
-    SetHeaderToString(headers, WebClientHintsType::kSaveData, "on");
-}
-
 RenderWidgetHostView* GetRenderWidgetHostViewFromFrameTreeNode(
     FrameTreeNode* frame_tree_node) {
   if (!frame_tree_node || !frame_tree_node->current_frame_host())
@@ -838,9 +829,6 @@ void AddRequestClientHintsHeaders(
                           WebClientHintsType::kPrefersReducedTransparency)) {
     AddPrefersReducedTransparencyHeader(headers, frame_tree_node);
   }
-
-  if (ShouldAddClientHint(data, WebClientHintsType::kSaveData))
-    AddSaveDataHeader(headers, context);
 
   // Static assert that triggers if a new client hint header is added. If a
   // new client hint header is added, the following assertion should be updated.

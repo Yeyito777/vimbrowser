@@ -39,7 +39,6 @@
 #include "base/process/kill.h"
 #include "base/rand_util.h"
 #include "base/state_transitions.h"
-#include "base/strings/escape.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/to_string.h"
@@ -142,7 +141,6 @@
 #include "content/browser/url_loader_factory_params_helper.h"
 #include "content/browser/web_exposed_isolation_info.h"
 #include "content/browser/web_package/prefetched_signed_exchange_cache.h"
-#include "content/browser/webid/flags.h"
 #include "content/browser/webid/request_service.h"
 #include "content/browser/websockets/websocket_connector_impl.h"
 #include "content/browser/webtransport/web_transport_connector_impl.h"
@@ -209,7 +207,6 @@
 #include "mojo/public/cpp/bindings/urgent_message_scope.h"
 #include "mojo/public/cpp/system/data_pipe.h"
 #include "net/base/isolation_info.h"
-#include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "net/base/schemeful_site.h"
 #include "net/cert/cert_status_flags.h"
 #include "net/cookies/cookie_setting_override.h"
@@ -851,36 +848,6 @@ bool IsDocumentLoadedWithoutUrlLoaderClient(
          url.SchemeIs(url::kDataScheme) || !IsURLHandledByNetworkStack(url);
 }
 
-std::vector<GURL> GetTargetUrlsOfBoostRenderProcessForLoading() {
-  std::optional<base::Value> json_value = base::JSONReader::Read(
-      base::UnescapeURLComponent(
-          blink::features::kBoostRenderProcessForLoadingTargetUrls.Get(),
-          base::UnescapeRule::SPACES),
-      base::JSON_PARSE_CHROMIUM_EXTENSIONS);
-
-  if (!json_value) {
-    return {};
-  }
-
-  base::ListValue* entries = json_value->GetIfList();
-  if (!entries) {
-    return {};
-  }
-
-  std::vector<GURL> result;
-  result.reserve(entries->size());
-  for (const base::Value& entry : *entries) {
-    const std::string* target_url = entry.GetIfString();
-    if (target_url) {
-      GURL url(*target_url);
-      if (url.is_valid()) {
-        result.emplace_back(std::move(url));
-      }
-    }
-  }
-  return result;
-}
-
 bool ShouldBoostRenderProcessForLoading(
     RenderFrameHostImpl::LifecycleStateImpl lifecycle_state) {
   switch (lifecycle_state) {
@@ -893,66 +860,6 @@ bool ShouldBoostRenderProcessForLoading(
     case RenderFrameHostImpl::LifecycleStateImpl::kReadyToBeDeleted:
       return false;
   }
-}
-
-bool BoostRendererInitiatedNavigation() {
-  // If this is set to true, then the renderer initiated navigation is boosted
-  // in addition to the browser initiated navigation.
-  static const bool boost_renderer_initiated_navigation =
-      base::GetFieldTrialParamByFeatureAsBool(
-          blink::features::kBoostRenderProcessForLoading,
-          "prioritize_renderer_initiated", true);
-  return boost_renderer_initiated_navigation;
-}
-
-std::optional<std::string_view> GetHostnameMinusRegistry(const GURL& url) {
-  const size_t registry_length =
-      net::registry_controlled_domains::GetRegistryLength(
-          url, net::registry_controlled_domains::EXCLUDE_UNKNOWN_REGISTRIES,
-          net::registry_controlled_domains::EXCLUDE_PRIVATE_REGISTRIES);
-
-  const std::string_view hostname = url.host();
-  if (registry_length == 0 || registry_length == std::string::npos ||
-      registry_length >= hostname.length()) {
-    return std::nullopt;
-  }
-
-  // Removes the tld and the preceding dot.
-  return hostname.substr(0, hostname.length() - (registry_length + 1));
-}
-
-bool IsSameHostnameMinusRegistry(const GURL& url1, const GURL& url2) {
-  auto hostname_minus_registry1 = GetHostnameMinusRegistry(url1);
-  auto hostname_minus_registry2 = GetHostnameMinusRegistry(url2);
-  if (!hostname_minus_registry1 || !hostname_minus_registry2) {
-    return false;
-  }
-  return *hostname_minus_registry1 == *hostname_minus_registry2;
-}
-
-bool IsTargetUrlOfBoostRenderProcessForLoading(const GURL& url) {
-  static const bool kIsEnabled = base::FeatureList::IsEnabled(
-      blink::features::kBoostRenderProcessForLoading);
-
-  if (!kIsEnabled) {
-    return false;
-  }
-
-  static const base::NoDestructor<std::vector<GURL>> kTargetUrls(
-      GetTargetUrlsOfBoostRenderProcessForLoading());
-
-  if (kTargetUrls->empty()) {
-    return true;
-  }
-
-  for (GURL target_url : *kTargetUrls) {
-    if (IsSameHostnameMinusRegistry(url, target_url) &&
-        url.path() == target_url.path()) {
-      return true;
-    }
-  }
-
-  return false;
 }
 
 // Helper to record trace events for a navigation to `url`, using the timestamps
@@ -2661,7 +2568,7 @@ void RenderFrameHostImpl::RequestVideoFrameAtWithBoundsHint(
       std::move(callback));
 }
 
-bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactory(
+void RenderFrameHostImpl::CreateNetworkServiceDefaultFactory(
     mojo::PendingReceiver<network::mojom::URLLoaderFactory>
         default_factory_receiver) {
   // Factory config below is based on the last committed navigation, under the
@@ -2674,7 +2581,7 @@ bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactory(
   auto subresource_loader_factories_config =
       SubresourceLoaderFactoriesConfig::ForLastCommittedNavigation(*this);
 
-  return CreateNetworkServiceDefaultFactoryAndObserve(
+  CreateNetworkServiceDefaultFactoryAndObserve(
       CreateURLLoaderFactoryParamsForMainWorld(
           subresource_loader_factories_config,
           "RFHI::CreateNetworkServiceDefaultFactory"),
@@ -4978,10 +4885,6 @@ bool RenderFrameHostImpl::IsFrozen() {
 void RenderFrameHostImpl::DidCommitProvisionalLoad(
     mojom::DidCommitProvisionalLoadParamsPtr params,
     mojom::DidCommitProvisionalLoadInterfaceParamsPtr interface_params) {
-  if (!MaybeInterceptCommitCallback(nullptr, &params, &interface_params)) {
-    return;
-  }
-
   DCHECK(params);
   DidCommitNavigation(nullptr, std::move(params), std::move(interface_params));
 }
@@ -5095,9 +4998,6 @@ void RenderFrameHostImpl::DidCommitSameDocumentNavigation(
   std::unique_ptr<NavigationRequest> request =
       is_browser_initiated ? std::move(request_entry->second) : nullptr;
   same_document_navigation_requests_.erase(params->navigation_token);
-  if (!MaybeInterceptCommitCallback(request.get(), &params, nullptr)) {
-    return;
-  }
   if (!DidCommitNavigationInternal(std::move(request), std::move(params),
                                    std::move(same_document_params),
                                    did_commit_ipc_received_time)) {
@@ -5686,12 +5586,6 @@ void RenderFrameHostImpl::RunBeforeUnloadConfirm(
   // or is contained in a Fenced Frame.
   if (!IsActive() || IsNestedWithinFencedFrame()) {
     std::move(ipc_response_callback).Run(/*success=*/false);
-    return;
-  }
-
-  // Don't show the dialog and indicate navigation should continue.
-  if (GetContentClient()->browser()->ShouldSkipBeforeUnloadDialog(this)) {
-    std::move(ipc_response_callback).Run(/*success=*/true);
     return;
   }
 
@@ -6414,10 +6308,9 @@ void RenderFrameHostImpl::UpdateSubresourceLoaderFactories() {
           *this);
 
   mojo::PendingRemote<network::mojom::URLLoaderFactory> default_factory_remote;
-  bool bypass_redirect_checks = false;
   if (recreate_default_url_loader_factory_after_network_service_crash_) {
     DCHECK(!IsOutOfProcessNetworkService() || factory_reset_subscription_);
-    bypass_redirect_checks = CreateNetworkServiceDefaultFactoryAndObserve(
+    CreateNetworkServiceDefaultFactoryAndObserve(
         CreateURLLoaderFactoryParamsForMainWorld(
             subresource_loader_factories_config,
             "RFHI::UpdateSubresourceLoaderFactories"),
@@ -6432,7 +6325,7 @@ void RenderFrameHostImpl::UpdateSubresourceLoaderFactories() {
               CreateURLLoaderFactoriesForIsolatedWorlds(
                   subresource_loader_factories_config,
                   isolated_worlds_requiring_separate_url_loader_factory_),
-              /*local_resource_loader_config=*/nullptr, bypass_redirect_checks);
+              /*local_resource_loader_config=*/nullptr);
 
   GetMojomFrameInRenderer()->UpdateSubresourceLoaderFactories(
       std::move(subresource_loader_factories));
@@ -6447,9 +6340,8 @@ void RenderFrameHostImpl::UpdateSubresourceLoaderFactories() {
   // its own bundle.
   auto update = [](blink::URLLoaderFactoryBundle& bundle, auto create) {
     auto factories = std::make_unique<blink::PendingURLLoaderFactoryBundle>();
-    factories->set_bypass_redirect_checks(
-        create(factories->pending_default_factory()
-                   .InitWithNewPipeAndPassReceiver()));
+    create(
+        factories->pending_default_factory().InitWithNewPipeAndPassReceiver());
     bundle.Update(std::move(factories));
   };
   if (NavigationRequest* committing =
@@ -6457,7 +6349,7 @@ void RenderFrameHostImpl::UpdateSubresourceLoaderFactories() {
       committing && committing->subresource_proxying_factory_bundle()) {
     update(*committing->subresource_proxying_factory_bundle(),
            [&](auto receiver) {
-             return CreateNetworkServiceDefaultFactoryAndObserve(
+             CreateNetworkServiceDefaultFactoryAndObserve(
                  CreateURLLoaderFactoryParamsForMainWorld(
                      subresource_loader_factories_config,
                      "RFHI::UpdateSubresourceLoaderFactories"),
@@ -6466,7 +6358,7 @@ void RenderFrameHostImpl::UpdateSubresourceLoaderFactories() {
   }
   if (auto* factories = document_associated_data_->proxying_factories()) {
     update(*factories, [&](auto receiver) {
-      return CreateNetworkServiceDefaultFactory(std::move(receiver));
+      CreateNetworkServiceDefaultFactory(std::move(receiver));
     });
     // Cross-origin prefetches have a factory of their own, made on demand.
     if (auto* context = document_associated_data_->proxying_context();
@@ -6821,11 +6713,6 @@ void RenderFrameHostImpl::DispatchLoad() {
                "render_frame_host", this);
 
   // Only active documents are allowed to dispatch load events to the parent.
-  // If we ignored the last commit callback, this RenderFrameHost might be
-  // stuck on the kPendingCommit stage. In this case, just ignore the load.
-  if (did_ignore_last_commit_callback_) {
-    return;
-  }
   // Don't forward the load event to the parent on behalf of inactive
   // RenderFrameHost, which can happen in a race where this inactive
   // RenderFrameHost finishes loading just after the frame navigates away.
@@ -7940,12 +7827,11 @@ RenderFrameHostImpl::CreateCrossOriginPrefetchLoaderFactoryBundle() {
           subresource_loader_factories_config.cookie_setting_overrides());
 
   mojo::PendingRemote<network::mojom::URLLoaderFactory> pending_default_factory;
-  bool bypass_redirect_checks = false;
   // Passing an empty IsolationInfo ensures the factory is not initialized with
   // a IsolationInfo. This is necessary for a cross-origin prefetch factory
   // because the factory must use the value provided by requests going through
   // it.
-  bypass_redirect_checks = CreateNetworkServiceDefaultFactoryAndObserve(
+  CreateNetworkServiceDefaultFactoryAndObserve(
       std::move(factory_params),
       pending_default_factory.InitWithNewPipeAndPassReceiver());
 
@@ -7955,7 +7841,7 @@ RenderFrameHostImpl::CreateCrossOriginPrefetchLoaderFactoryBundle() {
       CreateURLLoaderFactoriesForIsolatedWorlds(
           subresource_loader_factories_config,
           isolated_worlds_requiring_separate_url_loader_factory_),
-      /*local_resource_loader_config=*/nullptr, bypass_redirect_checks);
+      /*local_resource_loader_config=*/nullptr);
 }
 
 base::WeakPtr<RenderFrameHostImpl> RenderFrameHostImpl::GetWeakPtr() {
@@ -8660,10 +8546,6 @@ void RenderFrameHostImpl::HandleAXEvents(
   if (tree_id != GetAXTreeID()) {
     // The message has arrived after the frame has navigated which means its
     // events are no longer relevant and can be discarded.
-    if (!accessibility_testing_callback_.is_null()) {
-      // The callback must still run, otherwise dump event tests can hang.
-      accessibility_testing_callback_.Run(this, ax::mojom::Event::kNone, 0);
-    }
     return;
   }
 
@@ -8748,24 +8630,6 @@ void RenderFrameHostImpl::HandleAXEvents(
 
   // This call steals the contents of the data to avoid copying.
   SendAccessibilityEventsToManager(updates_and_events);
-
-  // For testing only.
-  if (!accessibility_testing_callback_.is_null()) {
-    if (updates_and_events.events.empty()) {
-      // Objects were marked dirty but no events were provided.
-      // The callback must still run, otherwise dump event tests can hang.
-      accessibility_testing_callback_.Run(this, ax::mojom::Event::kNone, 0);
-    } else {
-      // Call testing callback functions for each event to fire.
-      for (auto& event : updates_and_events.events) {
-        if (static_cast<int>(event.event_type) < 0) {
-          continue;
-        }
-
-        accessibility_testing_callback_.Run(this, event.event_type, event.id);
-      }
-    }
-  }
 
   if (!accessibility_reset_start_.is_null()) {
     accessibility_reset_start_ = base::TimeTicks();
@@ -9712,14 +9576,10 @@ void RenderFrameHostImpl::CommitNavigation(
 
       // Otherwise default to a Network Service-backed loader from the
       // appropriate NetworkContext.
-      bool bypass_redirect_checks =
-          CreateNetworkServiceDefaultFactoryAndObserve(
-              CreateURLLoaderFactoryParamsForMainWorld(
-                  subresource_loader_factories_config,
-                  "RFHI::CommitNavigation"),
-              pending_default_factory.InitWithNewPipeAndPassReceiver());
-      subresource_loader_factories->set_bypass_redirect_checks(
-          bypass_redirect_checks);
+      CreateNetworkServiceDefaultFactoryAndObserve(
+          CreateURLLoaderFactoryParamsForMainWorld(
+              subresource_loader_factories_config, "RFHI::CommitNavigation"),
+          pending_default_factory.InitWithNewPipeAndPassReceiver());
     }
 
     DCHECK(pending_default_factory);
@@ -9810,8 +9670,7 @@ void RenderFrameHostImpl::CommitNavigation(
     DCHECK_EQ(previous_rfh, this);
     const base::UnguessableToken& navigation_token =
         commit_params->navigation_token;
-    commit_params->has_ua_visual_transition =
-        navigation_request->was_initiated_by_animated_transition();
+    commit_params->has_ua_visual_transition = false;
     DCHECK(GetSameDocumentNavigationRequest(navigation_token));
     bool should_replace_current_entry =
         common_params->should_replace_current_entry;
@@ -9920,13 +9779,8 @@ void RenderFrameHostImpl::CommitNavigation(
         navigation_request->CreatePolicyContainerForBlink();
 
     if (common_params->url.SchemeIsHTTPOrHTTPS() && IsOutermostMainFrame() &&
-        (!navigation_request->IsRestore() ||
-         blink::features::kBoostRenderProcessForLoadingPrioritizeRestore
-             .Get()) &&
-        ShouldBoostRenderProcessForLoading(lifecycle_state_) &&
-        (!navigation_request->IsRendererInitiated() ||
-         BoostRendererInitiatedNavigation()) &&
-        IsTargetUrlOfBoostRenderProcessForLoading(common_params->url)) {
+        !navigation_request->IsRestore() &&
+        ShouldBoostRenderProcessForLoading(lifecycle_state_)) {
       BoostRenderProcessForLoading();
     }
 
@@ -9969,7 +9823,7 @@ void RenderFrameHostImpl::FailedNavigation(
   std::unique_ptr<blink::PendingURLLoaderFactoryBundle>
       subresource_loader_factories;
   mojo::PendingRemote<network::mojom::URLLoaderFactory> default_factory_remote;
-  bool bypass_redirect_checks = CreateNetworkServiceDefaultFactoryAndObserve(
+  CreateNetworkServiceDefaultFactoryAndObserve(
       CreateURLLoaderFactoryParamsForMainWorld(
           SubresourceLoaderFactoriesConfig::ForPendingNavigation(
               *navigation_request),
@@ -9980,7 +9834,7 @@ void RenderFrameHostImpl::FailedNavigation(
           std::move(default_factory_remote),
           blink::PendingURLLoaderFactoryBundle::SchemeMap(),
           blink::PendingURLLoaderFactoryBundle::OriginMap(),
-          /*local_resource_loader_config=*/nullptr, bypass_redirect_checks);
+          /*local_resource_loader_config=*/nullptr);
   recreate_default_url_loader_factory_after_network_service_crash_ = true;
 
   mojom::NavigationClient* navigation_client =
@@ -10754,11 +10608,11 @@ RenderFrameHostImpl::CreateURLLoaderFactoryParamsForMainWorld(
       config.cookie_setting_overrides(), debug_tag);
 }
 
-bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryAndObserve(
+void RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryAndObserve(
     network::mojom::URLLoaderFactoryParamsPtr params,
     mojo::PendingReceiver<network::mojom::URLLoaderFactory>
         default_factory_receiver) {
-  bool bypass_redirect_checks = CreateNetworkServiceDefaultFactoryInternal(
+  CreateNetworkServiceDefaultFactoryInternal(
       std::move(params), std::move(default_factory_receiver));
 
   if (IsOutOfProcessNetworkService() && !factory_reset_subscription_) {
@@ -10767,10 +10621,9 @@ bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryAndObserve(
             &RenderFrameHostImpl::UpdateSubresourceLoaderFactories,
             weak_ptr_factory_.GetWeakPtr()));
   }
-  return bypass_redirect_checks;
 }
 
-bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryInternal(
+void RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryInternal(
     network::mojom::URLLoaderFactoryParamsPtr params,
     mojo::PendingReceiver<network::mojom::URLLoaderFactory>
         default_factory_receiver) {
@@ -10779,7 +10632,6 @@ bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryInternal(
       params->request_initiator_origin_lock.value();
   const net::IsolationInfo isolation_info = params->isolation_info;
 
-  bool bypass_redirect_checks = false;
   url_loader_factory::CreateAndConnectToPendingReceiver(
       std::move(default_factory_receiver),
       ContentBrowserClient::URLLoaderFactoryType::kDocumentSubResource,
@@ -10790,10 +10642,9 @@ bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryInternal(
           url_loader_factory::DisableSecureDnsOption::kAllow),
       url_loader_factory::ContentClientParams(
           GetBrowserContext(), this, GetProcess()->GetDeprecatedID(),
-          request_initiator, isolation_info, &bypass_redirect_checks),
+          request_initiator, isolation_info),
       devtools_instrumentation::WillCreateURLLoaderFactoryParams::ForFrame(
           this));
-  return bypass_redirect_checks;
 }
 
 bool RenderFrameHostImpl::CanExecuteJavaScript() {
@@ -11119,14 +10970,6 @@ void RenderFrameHostImpl::CreateWebTransportConnector(
           last_committed_origin_, isolation_info_.network_anonymization_key(),
           BuildClientSecurityState()),
       std::move(receiver));
-}
-
-void RenderFrameHostImpl::CreateNotificationService(
-    mojo::PendingReceiver<blink::mojom::NotificationService> receiver) {
-  GetProcess()->CreateNotificationService(
-      GetGlobalId(),
-      RenderProcessHost::NotificationServiceCreatorType::kDocument,
-      GetStorageKey(), std::move(receiver));
 }
 
 void RenderFrameHostImpl::CreateCodeCacheHostWithKeys(
@@ -11511,14 +11354,6 @@ bool RenderFrameHostImpl::ShouldBypassSecurityChecksForErrorPage(
   return false;
 }
 
-std::unique_ptr<mojo::MessageFilter>
-RenderFrameHostImpl::CreateMessageFilterForAssociatedReceiver(
-    const char* interface_name) {
-  return CreateMessageFilterForAssociatedReceiverInternal(
-      interface_name,
-      BackForwardCacheImpl::GetChannelAssociatedMessageHandlingPolicy());
-}
-
 network::mojom::ClientSecurityStatePtr
 RenderFrameHostImpl::BuildClientSecurityState() const {
   // TODO(crbug.com/40752428) Remove this bandaid.
@@ -11730,23 +11565,6 @@ bool RenderFrameHostImpl::ValidateDidCommitParams(
     bad_message::ReceivedBadMessage(process,
                                     bad_message::NI_IN_PAGE_NAVIGATION);
     return false;
-  }
-
-  // Same document navigations should not be possible on post-commit error pages
-  // and would leave the NavigationController in a weird state. Kill the
-  // renderer before getting to NavigationController::RendererDidNavigate if
-  // that happens.
-  if (is_same_document_navigation) {
-    // `owner_` must exist, because `DidCommitSameDocumentNavigation()` returns
-    // early for RenderFrameHost pending deletion or in the BackForwardCache.
-    CHECK(owner_);
-    if (owner_->GetCurrentNavigator()
-            .controller()
-            .has_post_commit_error_entry()) {
-      bad_message::ReceivedBadMessage(
-          process, bad_message::NC_SAME_DOCUMENT_POST_COMMIT_ERROR);
-      return false;
-    }
   }
 
   // Check(s) specific to sub-frame navigation.
@@ -13013,10 +12831,6 @@ void RenderFrameHostImpl::DidCommitNavigation(
   // the map of NavigationRequests.
   if (committing_navigation_request) {
     committing_navigation_request->IgnoreCommitInterfaceDisconnection();
-    if (!MaybeInterceptCommitCallback(committing_navigation_request, &params,
-                                      &interface_params)) {
-      return;
-    }
 
     auto find_request =
         navigation_requests_.find(committing_navigation_request);
@@ -13253,19 +13067,6 @@ base::WeakPtr<ServiceWorkerClient>
 RenderFrameHostImpl::GetLastCommittedServiceWorkerClient() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   return last_committed_service_worker_client_;
-}
-
-bool RenderFrameHostImpl::MaybeInterceptCommitCallback(
-    NavigationRequest* navigation_request,
-    mojom::DidCommitProvisionalLoadParamsPtr* params,
-    mojom::DidCommitProvisionalLoadInterfaceParamsPtr* interface_params) {
-  if (commit_callback_interceptor_) {
-    did_ignore_last_commit_callback_ =
-        !commit_callback_interceptor_->WillProcessDidCommitNavigation(
-            navigation_request, params, interface_params);
-    return !did_ignore_last_commit_callback_;
-  }
-  return true;
 }
 
 void RenderFrameHostImpl::PostMessageEvent(
@@ -14144,7 +13945,7 @@ void RenderFrameHostImpl::MaybeEvictFromBackForwardCache() {
   RenderFrameHostImpl* outermost_main_frame = GetOutermostMainFrame();
   BackForwardCacheCanStoreDocumentResultWithTree bfcache_eligibility =
       GetBackForwardCache().GetCurrentBackForwardCacheEligibility(
-          outermost_main_frame, /*is_becoming_forward_entry=*/false);
+          outermost_main_frame);
 
   TRACE_EVENT("navigation",
               "RenderFrameHostImpl::MaybeEvictFromBackForwardCache",

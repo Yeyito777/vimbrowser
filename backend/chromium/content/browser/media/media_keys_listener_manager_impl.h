@@ -198,10 +198,6 @@ class MediaKeysListenerManagerImpl
       web_app_system_media_controls_manager_;
 #endif  // USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
 
-  // False if media key handling has been explicitly disabled by a call to
-  // |DisableInternalMediaKeyHandling()|.
-  bool media_key_handling_enabled_ = true;
-
   // True if auxiliary services have already been started.
   bool auxiliary_services_started_ = false;
 

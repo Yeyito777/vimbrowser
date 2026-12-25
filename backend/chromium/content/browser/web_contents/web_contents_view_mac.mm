@@ -36,6 +36,7 @@
 #include "content/public/browser/clipboard_types.h"
 #include "content/public/browser/web_contents_delegate.h"
 #include "content/public/browser/web_contents_view_delegate.h"
+#include "content/public/common/drop_data.h"
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
 #include "mojo/public/cpp/bindings/pending_associated_remote.h"
 #include "ui/base/dragdrop/mojom/drag_drop_types.mojom.h"
@@ -68,9 +69,6 @@ void PromiseWriterHelper(const DropData& drop_data, base::File file) {
   DCHECK(file.IsValid());
   file.WriteAtCurrentPos(base::as_bytes(base::span(drop_data.file_contents)));
 }
-
-WebContentsViewMac::RenderWidgetHostViewCreateFunction
-    g_create_render_widget_host_view = nullptr;
 
 // Sets read/write permissions on `file` based on the users umask.
 void SetReadWritePermissionsForFile(base::File& file) {
@@ -177,8 +175,6 @@ gfx::Rect WebContentsViewMac::GetContainerBounds() const {
 
 void WebContentsViewMac::OnCapturerCountChanged() {}
 
-void WebContentsViewMac::FullscreenStateChanged(bool is_fullscreen) {}
-
 void WebContentsViewMac::StartDragging(
     const DropData& drop_data,
     const url::Origin& source_origin,
@@ -198,34 +194,6 @@ void WebContentsViewMac::StartDragging(
   // The drag invokes a nested event loop, arrange to continue
   // processing events.
   base::CurrentThread::ScopedAllowApplicationTasksInNativeNestedLoop allow;
-
-  GURL source_url = web_contents_->GetPrimaryMainFrame()->GetLastCommittedURL();
-  ui::DataTransferEndpoint data_endpoint(
-      source_url,
-      {.notify_if_restricted = true,
-       .off_the_record = web_contents_->GetBrowserContext()->IsOffTheRecord()});
-
-  // TODO(crbug.com/410835513): Unify with other declarations of
-  // CreateClipboardEndpoint.
-  ClipboardEndpoint source_endpoint(
-      base::optional_ref<const ui::DataTransferEndpoint>(data_endpoint),
-      base::BindRepeating(
-          [](GlobalRenderFrameHostId rfh_id) -> BrowserContext* {
-            auto* rfh = RenderFrameHost::FromID(rfh_id);
-            if (!rfh) {
-              return nullptr;
-            }
-            return rfh->GetBrowserContext();
-          },
-          web_contents_->GetPrimaryMainFrame()->GetGlobalId()),
-      *web_contents_->GetPrimaryMainFrame());
-
-  // Checks if the drag operation is allowed by enterprise policies
-  if (!GetContentClient()->browser()->IsDragAllowedByPolicy(source_endpoint,
-                                                            drop_data)) {
-    web_contents_->SystemDragEnded(source_rwh);
-    return;
-  }
 
   NSDragOperation mask = static_cast<NSDragOperation>(allowed_operations);
 
@@ -404,9 +372,7 @@ RenderWidgetHostViewBase* WebContentsViewMac::CreateViewForWidget(
   }
 
   RenderWidgetHostViewMac* view =
-      g_create_render_widget_host_view
-          ? g_create_render_widget_host_view(render_widget_host)
-          : new RenderWidgetHostViewMac(render_widget_host);
+      new RenderWidgetHostViewMac(render_widget_host);
   if (delegate()) {
     view->SetDelegate(
         delegate()->GetDelegateForHost(render_widget_host, /*is_popup=*/false));
@@ -462,11 +428,6 @@ RenderWidgetHostViewBase* WebContentsViewMac::CreateViewForChildWidget(
 void WebContentsViewMac::SetPageTitle(const std::u16string& title) {
   // Meaningless on the Mac; widgets don't have a "title" attribute
 }
-
-void WebContentsViewMac::RenderViewReady() {}
-
-void WebContentsViewMac::RenderViewHostChanged(RenderViewHost* old_host,
-                                               RenderViewHost* new_host) {}
 
 // Arrange to call CloseTab() after we're back to the main event loop.
 // The obvious way to do this would be to post a NonNestable task, but that

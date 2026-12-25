@@ -128,7 +128,6 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
       uint32_t frame_token,
       base::OnceCallback<void(const viz::FrameTimingDetails&)> callback);
 
-
 #if BUILDFLAG(IS_APPLE)
   void AddCoreAnimationErrorCodeCallback(
       uint32_t frame_token,
@@ -425,8 +424,6 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
         compositor_frame_sink_client;
     mojo::PendingReceiver<cc::mojom::blink::RenderFrameMetadataObserverClient>
         render_frame_metadata_observer_client_receiver;
-    mojo::PendingRemote<cc::mojom::blink::RenderFrameMetadataObserver>
-        render_frame_metadata_observer_remote;
     std::unique_ptr<RenderFrameMetadataObserverImpl>
         render_frame_metadata_observer;
     std::unique_ptr<cc::mojo_embedder::AsyncLayerTreeFrameSink::InitParams>

@@ -170,11 +170,6 @@ class CONTENT_EXPORT ContentRendererClient {
   virtual bool ShouldUseCodeCacheWithHashing(
       const blink::WebURL& request_url) const;
 
-  // Called immediately after the sandbox is initialized on the main thread.
-  // (If the renderer is run with --no-sandbox, it is still called in
-  // RendererMain at about the same time.)
-  virtual void PostSandboxInitialized() {}
-
   // Service worker may react on the activity. For example, reset the idle
   // timer.
   virtual bool ShouldNotifyServiceWorkerOnWebSocketActivity(
@@ -296,10 +291,6 @@ class CONTENT_EXPORT ContentRendererClient {
       const GURL& from_url,
       const GURL& to_url,
       const std::optional<url::Origin>& request_initiator);
-
-  // The user agent string is given from the browser process. This is called at
-  // most once.
-  virtual void DidSetUserAgent(const std::string& user_agent);
 
   // Optionally returns audio renderer algorithm parameters.
   virtual std::optional<::media::AudioRendererAlgorithmParameters>

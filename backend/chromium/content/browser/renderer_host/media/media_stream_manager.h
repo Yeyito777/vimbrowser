@@ -291,10 +291,6 @@ class CONTENT_EXPORT MediaStreamManager
 
   void OnCaptureConfigurationChanged(const base::UnguessableToken& session_id);
 
-  void OnRegionCaptureRectChanged(
-      const base::UnguessableToken& session_id,
-      const std::optional<gfx::Rect>& region_capture_rect);
-
 #if BUILDFLAG(ENABLE_SCREEN_CAPTURE)
   // Determines whether the captured surface (tab/window) should be focused.
   // This can be called at most once, and only within the first 1s of the
@@ -666,13 +662,6 @@ class CONTENT_EXPORT MediaStreamManager
   // tests / web tests via the command line flag --use-fake-ui-for-media-stream.
   base::RepeatingCallback<std::unique_ptr<FakeMediaStreamUIProxy>(void)>
       fake_ui_factory_;
-
-  // The fake UI doesn't work for getUserMedia desktop captures, so in general
-  // we won't use it for them, even if fake_ui_factory_ is set (see
-  // crbug.com/919485).
-  // Some unittests do still require the fake ui to be used for all captures, so
-  // set this indicator to true.
-  bool use_fake_ui_for_gum_desktop_capture_ = false;
 
   // If `true`, the fake UI factory is used only for cameras and microphones,
   // and NOT for any form of screen-capture, regardless if that screen-capture

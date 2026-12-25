@@ -213,10 +213,6 @@ std::string Profile::GetDebugName() const {
   return name.empty() ? "UnknownProfile" : name;
 }
 
-TestingProfile* Profile::AsTestingProfile() {
-  return nullptr;
-}
-
 ChromeZoomLevelPrefs* Profile::GetZoomLevelPrefs() {
   return nullptr;
 }
@@ -310,13 +306,6 @@ void Profile::NotifyOffTheRecordProfileCreated(Profile* off_the_record) {
   DCHECK(off_the_record->IsOffTheRecord());
   for (auto& observer : observers_)
     observer.OnOffTheRecordProfileCreated(off_the_record);
-}
-
-void Profile::NotifyProfileInitializationComplete() {
-  DCHECK(!IsOffTheRecord());
-  for (auto& observer : observers_) {
-    observer.OnProfileInitializationComplete(this);
-  }
 }
 
 Profile* Profile::GetPrimaryOTRProfile(bool create_if_needed) {

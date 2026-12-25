@@ -127,8 +127,7 @@ ChildPendingURLLoaderFactoryBundle::ChildPendingURLLoaderFactoryBundle(
           std::move(base_factories->pending_default_factory()),
           std::move(base_factories->pending_scheme_specific_factories()),
           std::move(base_factories->pending_isolated_world_factories()),
-          std::move(base_factories->local_resource_loader_config()),
-          base_factories->bypass_redirect_checks()) {}
+          std::move(base_factories->local_resource_loader_config())) {}
 
 ChildPendingURLLoaderFactoryBundle::ChildPendingURLLoaderFactoryBundle(
     mojo::PendingRemote<network::mojom::URLLoaderFactory>
@@ -141,14 +140,12 @@ ChildPendingURLLoaderFactoryBundle::ChildPendingURLLoaderFactoryBundle(
         pending_keep_alive_loader_factory,
     mojo::PendingAssociatedRemote<blink::mojom::FetchLaterLoaderFactory>
         pending_fetch_later_loader_factory,
-    mojom::LocalResourceLoaderConfigPtr local_resource_loader_config,
-    bool bypass_redirect_checks)
+    mojom::LocalResourceLoaderConfigPtr local_resource_loader_config)
     : PendingURLLoaderFactoryBundle(
           std::move(pending_default_factory),
           std::move(pending_scheme_specific_factories),
           std::move(pending_isolated_world_factories),
-          std::move(local_resource_loader_config),
-          bypass_redirect_checks),
+          std::move(local_resource_loader_config)),
       pending_subresource_proxying_loader_factory_(
           std::move(pending_subresource_proxying_loader_factory)),
       pending_keep_alive_loader_factory_(
@@ -173,7 +170,6 @@ ChildPendingURLLoaderFactoryBundle::CreateFactory() {
       std::move(pending_keep_alive_loader_factory_);
   other->pending_fetch_later_loader_factory_ =
       std::move(pending_fetch_later_loader_factory_);
-  other->bypass_redirect_checks_ = bypass_redirect_checks_;
 
   return base::MakeRefCounted<ChildURLLoaderFactoryBundle>(std::move(other));
 }
@@ -295,7 +291,7 @@ ChildURLLoaderFactoryBundle::Clone() {
       std::move(pending_subresource_proxying_loader_factory),
       std::move(pending_keep_alive_loader_factory),
       std::move(pending_fetch_later_loader_factory),
-      local_resource_loader_config_.Clone(), bypass_redirect_checks_);
+      local_resource_loader_config_.Clone());
 }
 
 std::unique_ptr<ChildPendingURLLoaderFactoryBundle>
@@ -329,7 +325,7 @@ ChildURLLoaderFactoryBundle::PassInterface() {
       std::move(pending_subresource_proxying_loader_factory),
       std::move(pending_keep_alive_loader_factory),
       std::move(pending_fetch_later_loader_factory),
-      std::move(local_resource_loader_config_), bypass_redirect_checks_);
+      std::move(local_resource_loader_config_));
 }
 
 void ChildURLLoaderFactoryBundle::Update(

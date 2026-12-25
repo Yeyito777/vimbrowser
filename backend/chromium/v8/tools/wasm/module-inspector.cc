@@ -568,13 +568,6 @@ class HexDumpModuleDis : public ITracer {
       NextLine();
     }
   }
-  void StringOffset(uint32_t offset) override {
-    if (!module_ || module_->stringref_literals.size() > 3) {
-      description_ << "string literal #" << next_string_index_++;
-      NextLine();
-    }
-  }
-
   // We handle recgroups via {Description()} hooks.
   void RecGroupOffset(uint32_t offset, uint32_t group_size) override {}
 
@@ -739,7 +732,6 @@ class HexDumpModuleDis : public ITracer {
   uint32_t next_tag_index_{0};
   uint32_t next_segment_index_{0};
   uint32_t next_data_segment_index_{0};
-  uint32_t next_string_index_{0};
 };
 
 class FunctionStatistics {

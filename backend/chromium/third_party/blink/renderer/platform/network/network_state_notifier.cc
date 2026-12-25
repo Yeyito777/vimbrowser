@@ -152,15 +152,6 @@ NetworkStateNotifier::AddConnectionObserver(
       this, ObserverType::kConnectionType, observer, task_runner);
 }
 
-void NetworkStateNotifier::SetSaveDataEnabled(bool enabled) {
-  DCHECK(IsMainThread());
-  ScopedNotifier notifier(*this);
-  {
-    base::AutoLock locker(lock_);
-    state_.save_data = enabled;
-  }
-}
-
 std::unique_ptr<NetworkStateNotifier::NetworkStateObserverHandle>
 NetworkStateNotifier::AddOnLineObserver(
     NetworkStateObserver* observer,

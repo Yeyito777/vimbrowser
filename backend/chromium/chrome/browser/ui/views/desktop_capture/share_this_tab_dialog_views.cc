@@ -10,7 +10,6 @@
 #include "build/build_config.h"
 #include "build/config/chromebox_for_meetings/buildflags.h"  // PLATFORM_CFM
 #include "chrome/browser/media/webrtc/desktop_media_list.h"
-#include "chrome/browser/media/webrtc/desktop_media_picker_manager.h"
 #include "chrome/browser/media/webrtc/desktop_media_picker_utils.h"
 #include "chrome/browser/ui/color/chrome_color_id.h"
 #include "chrome/browser/ui/layout_constants.h"
@@ -347,7 +346,6 @@ void ShareThisTabMediaPicker::Show(
   CHECK(!callback_);
   CHECK(!dialog_);
 
-  DesktopMediaPickerManager::Get()->OnShowDialog(params);
   callback_ = std::move(done_callback);
   dialog_ = new ShareThisTabDialogView(params, this);
 }
@@ -360,8 +358,6 @@ void ShareThisTabMediaPicker::NotifyDialogResult(
   // Once this method is called the |dialog_| will close and destroy itself.
   dialog_->DetachParent();
   dialog_ = nullptr;
-
-  DesktopMediaPickerManager::Get()->OnHideDialog();
 
   if (callback_.is_null()) {
     return;

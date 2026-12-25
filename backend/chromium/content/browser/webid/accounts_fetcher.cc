@@ -8,7 +8,6 @@
 #include <set>
 
 #include "content/browser/webid/config_fetcher.h"
-#include "content/browser/webid/flags.h"
 #include "content/browser/webid/idp_network_request_manager.h"
 #include "content/browser/webid/mappers.h"
 #include "content/browser/webid/webid_utils.h"

@@ -132,7 +132,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   std::unique_ptr<content::WebContentsViewDelegate> GetWebContentsViewDelegate(
       content::WebContents* web_contents) override;
   void RenderProcessWillLaunch(content::RenderProcessHost* host) override;
-  bool AllowGpuLaunchRetryOnIOThread() override;
   std::optional<GURL> GetEffectiveURL(content::BrowserContext* browser_context,
                                       const GURL& url) override;
   bool ShouldCompareEffectiveURLsForSiteInstanceSelection(
@@ -168,12 +167,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   std::string GetSiteDisplayNameForCdmProcess(
       content::BrowserContext* browser_context,
       const GURL& site_url) override;
-  void OverrideURLLoaderFactoryParams(
-      content::BrowserContext* browser_context,
-      const url::Origin& origin,
-      bool is_for_isolated_world,
-      bool is_for_service_worker,
-      network::mojom::URLLoaderFactoryParams* factory_params) override;
   void GetAdditionalWebUISchemes(
       std::vector<std::string>* additional_schemes) override;
   void GetAdditionalViewSourceSchemes(
@@ -191,7 +184,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool IsSuitableHost(content::RenderProcessHost* process_host,
                       const GURL& site_url) override;
   bool MayReuseHost(content::RenderProcessHost* process_host) override;
-  size_t GetProcessCountToIgnoreForLimit() override;
   bool ShouldTryToUseExistingProcessHost(
       content::BrowserContext* browser_context,
       const GURL& url) override;
@@ -220,8 +212,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool IsTopChromeWebUIURL(const GURL& url) override;
   bool IsIsolatedContextAllowedForUrl(content::BrowserContext* browser_context,
                                       const GURL& lock_url) override;
-  bool IsMultiCaptureAllowed(
-      content::RenderFrameHost* render_frame_host) override;
   bool IsFileAccessAllowed(const base::FilePath& path,
                            const base::FilePath& absolute_path,
                            const base::FilePath& profile_path) override;
@@ -233,7 +223,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   std::string GetApplicationLocale() override;
   std::string GetAcceptLangs(content::BrowserContext* context) override;
   gfx::ImageSkia GetDefaultFavicon() override;
-  bool IsDataSaverEnabled(content::BrowserContext* context) override;
   void UpdateRendererPreferencesForWorker(
       content::BrowserContext* browser_context,
       blink::RendererPreferences* out_prefs) override;
@@ -289,7 +278,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::BrowserContext* browser_context,
       const std::vector<content::GlobalRenderFrameHostId>& render_frames,
       const blink::StorageKey& storage_key) override;
-  std::string GetWebBluetoothBlocklist() override;
   bool IsFullCookieAccessAllowed(
       content::BrowserContext* browser_context,
       content::WebContents* web_contents,
@@ -398,14 +386,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::WebUIBrowserInterfaceBrokerRegistry& registry) override;
   void RegisterUntrustedWebUIInterfaceBrokers(
       content::WebUIBrowserInterfaceBrokerRegistry& registry) override;
-  void RegisterBrowserInterfaceBindersForServiceWorker(
-      content::BrowserContext* browser_context,
-      const content::ServiceWorkerVersionBaseInfo& service_worker_version_info,
-      mojo::BinderMapWithContext<const content::ServiceWorkerVersionBaseInfo&>*
-          map) override;
-  void RegisterAssociatedInterfaceBindersForServiceWorker(
-      const content::ServiceWorkerVersionBaseInfo& service_worker_version_info,
-      blink::AssociatedInterfaceRegistry& associated_registry) override;
   void RegisterAssociatedInterfaceBindersForRenderFrameHost(
       content::RenderFrameHost& render_frame_host,
       blink::AssociatedInterfaceRegistry& associated_registry) override;
@@ -422,8 +402,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::NavigationThrottleRegistry& registry) override;
   std::unique_ptr<content::NavigationUIData> GetNavigationUIData(
       content::NavigationHandle* navigation_handle) override;
-  std::unique_ptr<media::ScreenEnumerator> CreateScreenEnumerator()
-      const override;
   base::FilePath GetLoggingFileName(
       const base::CommandLine& command_line) override;
   std::vector<std::unique_ptr<blink::URLLoaderThrottle>>
@@ -464,7 +442,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       network::URLLoaderFactoryBuilder& factory_builder,
       mojo::PendingRemote<network::mojom::TrustedURLLoaderHeaderClient>*
           header_client,
-      bool* bypass_redirect_checks,
       bool* disable_secure_dns,
       network::mojom::URLLoaderFactoryOverridePtr* factory_override,
       scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner)
@@ -491,9 +468,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   base::DictValue GetNetLogConstants() override;
   bool AllowRenderingMhtmlOverHttp(
       content::NavigationUIData* navigation_ui_data) override;
-  bool ShouldForceDownloadResource(content::BrowserContext* browser_context,
-                                   const GURL& url,
-                                   const std::string& mime_type) override;
   std::unique_ptr<net::ClientCertStore> CreateClientCertStore(
       content::BrowserContext* browser_context) override;
   std::unique_ptr<content::LoginDelegate> CreateLoginDelegate(
@@ -571,9 +545,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       const ClipboardPasteData& data,
       IsClipboardCopyAllowedCallback callback) override;
 
-  bool IsDragAllowedByPolicy(const content::ClipboardEndpoint& source,
-                             const content::DropData& drop_data) override;
-
   bool ShouldInheritCrossOriginEmbedderPolicyImplicitly(
       const GURL& url) override;
   bool ShouldServiceWorkerInheritPolicyContainerFromCreator(
@@ -635,12 +606,8 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
 
   bool IsTransientActivationRequiredForShowFileOrDirectoryPicker(
       content::WebContents* web_contents) override;
-  bool IsFileSystemAccessApiFilePickerAllowed(
-      content::WebContents* web_contents) override;
 
   bool ShouldUseFirstPartyStorageKey(const url::Origin& origin) override;
-
-  bool ShouldSkipBeforeUnloadDialog(content::RenderFrameHost* rfh) override;
 
   bool ShouldAllowBackForwardCacheForCacheControlNoStorePage(
       content::BrowserContext* browser_context) override;
@@ -650,8 +617,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
 
   bool IsClearWindowNameForNewBrowsingContextGroupAllowed(
       content::BrowserContext* browser_context) override;
-
-  void SetIsMinimalMode(bool minimal) override;
 
   bool UseOutermostMainFrameOrEmbedderForSubCaptureTargets() const override;
 
@@ -747,7 +712,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
 
   // Tracks whether the browser was started in "minimal" mode (as opposed to
   // full browser mode), where most subsystems are not initialized.
-  bool is_minimal_mode_ = false;
 
   base::WeakPtrFactory<ChromeContentBrowserClient> weak_factory_{this};
 };

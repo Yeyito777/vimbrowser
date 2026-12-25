@@ -33,13 +33,3 @@ source_set("tabs_public") {
 source_set("tab_enums") {
   sources = [ "tab_enums.h" ]
 }
-
-# Shared tab utilities for both desktop and android.
-source_set("utils") {
-  sources = [
-    "tab_muted_utils.cc",
-    "tab_muted_utils.h",
-  ]
-  public_deps = [ ":tab_enums" ]
-  deps = [ "//content/public/browser" ]
-}

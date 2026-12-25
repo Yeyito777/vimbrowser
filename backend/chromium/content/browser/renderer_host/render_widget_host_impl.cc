@@ -144,7 +144,6 @@
 #include "ui/gfx/skbitmap_operations.h"
 #include "ui/snapshot/snapshot.h"
 
-
 #if BUILDFLAG(IS_MAC)
 #include "content/browser/renderer_host/input/fling_scheduler_mac.h"
 #include "services/device/public/mojom/wake_lock_provider.mojom.h"
@@ -710,16 +709,6 @@ void RenderWidgetHostImpl::RendererWidgetCreated(bool for_frame_widget) {
       std::move(browser_remote));
   GetRenderInputRouter()->RendererWidgetCreated(for_frame_widget);
 
-  // TODO(crbug.com/40162510): The `view_` can be null. :( Speculative
-  // RenderViews along with the main frame and its widget before the
-  // RenderWidgetHostView is created. Normally the RenderWidgetHostView should
-  // come first. Historically, unit tests also set things up in the wrong order
-  // and could get here with a null, but that is no longer the case (hopefully
-  // that remains true).
-  if (view_) {
-    view_->OnRendererWidgetCreated();
-  }
-
   // These two methods avoid running until `renderer_widget_created_` is true,
   // so we run them here after we set it.
   SendScreenRects();
@@ -927,7 +916,6 @@ void RenderWidgetHostImpl::CancelSuccessfulPresentationTimeRequest() {
   CHECK(!pending_show_params_);
   blink_widget_->CancelSuccessfulPresentationTimeRequest();
 }
-
 
 blink::VisualProperties RenderWidgetHostImpl::GetInitialVisualProperties() {
   blink::VisualProperties initial_props = GetVisualProperties();
@@ -2356,7 +2344,6 @@ void RenderWidgetHostImpl::DidOverscroll(
 }
 
 void RenderWidgetHostImpl::ClearDisplayedGraphics() {
-  NotifyNewContentRenderingTimeoutForTesting();
   if (view_) {
     view_->ResetFallbackToFirstNavigationSurface();
   }
@@ -2588,8 +2575,6 @@ void RenderWidgetHostImpl::OnUpdateScreenRectsAck() {
 
   SendScreenRects();
 }
-
-void RenderWidgetHostImpl::OnRenderFrameSubmission() {}
 
 void RenderWidgetHostImpl::OnLocalSurfaceIdChanged(
     const cc::RenderFrameMetadata& metadata) {
@@ -3104,10 +3089,6 @@ bool RenderWidgetHostImpl::KeyPressListenersHandleEvent(
   return false;
 }
 
-void RenderWidgetHostImpl::OnInputIgnored(const blink::WebInputEvent& event) {
-  delegate_->OnInputIgnored(event);
-}
-
 const mojo::AssociatedRemote<blink::mojom::FrameWidget>&
 RenderWidgetHostImpl::GetAssociatedFrameWidget() {
   return blink_frame_widget_;
@@ -3388,12 +3369,9 @@ void RenderWidgetHostImpl::MaybeDispatchBufferedFrameSinkRequest() {
 
 void RenderWidgetHostImpl::RegisterRenderFrameMetadataObserver(
     mojo::PendingReceiver<cc::mojom::RenderFrameMetadataObserverClient>
-        render_frame_metadata_observer_client_receiver,
-    mojo::PendingRemote<cc::mojom::RenderFrameMetadataObserver>
-        render_frame_metadata_observer) {
+        render_frame_metadata_observer_client_receiver) {
   render_frame_metadata_provider_.Bind(
-      std::move(render_frame_metadata_observer_client_receiver),
-      std::move(render_frame_metadata_observer));
+      std::move(render_frame_metadata_observer_client_receiver));
 }
 
 bool RenderWidgetHostImpl::HasGestureStopped() {
@@ -3527,9 +3505,6 @@ void RenderWidgetHostImpl::UnlockKeyboard() {
         .Run(blink::mojom::KeyboardLockRequestResult::kRequestFailedError);
   }
 }
-
-void RenderWidgetHostImpl::OnRenderFrameMetadataChangedBeforeActivation(
-    const cc::RenderFrameMetadata& metadata) {}
 
 void RenderWidgetHostImpl::OnRenderFrameMetadataChangedAfterActivation(
     base::TimeTicks activation_time) {

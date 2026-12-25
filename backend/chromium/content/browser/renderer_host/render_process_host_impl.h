@@ -307,7 +307,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
 #if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
   void DumpProfilingData(base::OnceClosure callback) override;
 #endif
-  void SetBatterySaverMode(bool battery_saver_mode_enabled) override;
   uint64_t GetPrivateMemoryFootprint() override;
 
   void PauseSocketManagerForRenderFrameHost(
@@ -675,18 +674,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   void CreatePermissionService(
       const url::Origin& origin,
       mojo::PendingReceiver<blink::mojom::PermissionService> receiver) override;
-
-  // Binds `creator_type`, `origin`, `receiver` and the information obtained
-  // from the (possibly empty) `rfh_id` to the NotificationService instance
-  // owned by `storage_partition_impl_`, and is used by documents and workers
-  // via BrowserInterfaceBroker.
-  void CreateNotificationService(
-      GlobalRenderFrameHostId rfh_id,
-      RenderProcessHost::NotificationServiceCreatorType creator_type,
-      const blink::StorageKey& storage_key,
-      mojo::PendingReceiver<blink::mojom::NotificationService> receiver)
-      override;
-
 
 #if BUILDFLAG(IS_P2P_ENABLED)
   void BindP2PSocketManager(
@@ -1216,11 +1203,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
 
   std::unique_ptr<mojo::Receiver<viz::mojom::CompositingModeReporter>>
       compositing_mode_reporter_;
-
-  // Stores the amount of time that this RenderProcessHost's shutdown has been
-  // delayed to run unload handlers, or zero if the process shutdown was not
-  // delayed due to unload handlers.
-  base::TimeDelta time_spent_running_unload_handlers_;
 
   // If the RenderProcessHost is being shutdown via Shutdown(), this records the
   // exit code.

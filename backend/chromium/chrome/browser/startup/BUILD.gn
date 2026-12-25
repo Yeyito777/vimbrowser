@@ -21,7 +21,6 @@ source_set("startup") {
     "//chrome/browser:browser_process",
     "//chrome/common:constants",
     "//chrome/common:non_code_constants",
-    "//chrome/installer/util:with_no_strings",
     "//components/prefs",
     "//ui/base/unowned_user_data",
   ]

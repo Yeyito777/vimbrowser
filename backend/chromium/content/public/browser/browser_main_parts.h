@@ -121,17 +121,6 @@ class CONTENT_EXPORT BrowserMainParts {
   virtual void PostCreateThreads() {}
   virtual int PreMainMessageLoopRun();
 
-  // This method returns true by default, telling InterceptMainMessageLoopRun
-  // that it should attempt to intercept the main message loop run. Overriding
-  // it enables the embedder to conditionally cancel that attempt and the
-  // message loop run itself(by returning false). This is key in some
-  // integration tests that verify early exit by testing that the test body
-  // (entered when the main message loop run is intercepted) is never entered.
-  // On Android, BrowserMainLoop never enters MainMessageLoopRun() but this
-  // method is still relevant to control whether InterceptMainMessageLoopRun()
-  // is allowed to take control of the browser main loop (browser tests).
-  virtual bool ShouldInterceptMainMessageLoopRun();
-
   virtual void OnFirstIdle() {}
   virtual void PostMainMessageLoopRun() {}
   virtual void PostDestroyThreads() {}

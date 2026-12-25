@@ -43,15 +43,13 @@ PendingURLLoaderFactoryBundle::PendingURLLoaderFactoryBundle(
         pending_default_factory,
     SchemeMap pending_scheme_specific_factories,
     OriginMap pending_isolated_world_factories,
-    mojom::LocalResourceLoaderConfigPtr local_resource_loader_config,
-    bool bypass_redirect_checks)
+    mojom::LocalResourceLoaderConfigPtr local_resource_loader_config)
     : pending_default_factory_(std::move(pending_default_factory)),
       pending_scheme_specific_factories_(
           std::move(pending_scheme_specific_factories)),
       pending_isolated_world_factories_(
           std::move(pending_isolated_world_factories)),
-      local_resource_loader_config_(std::move(local_resource_loader_config)),
-      bypass_redirect_checks_(bypass_redirect_checks) {}
+      local_resource_loader_config_(std::move(local_resource_loader_config)) {}
 
 PendingURLLoaderFactoryBundle::~PendingURLLoaderFactoryBundle() = default;
 
@@ -68,7 +66,6 @@ PendingURLLoaderFactoryBundle::CreateFactory() {
       std::move(pending_scheme_specific_factories_);
   other->pending_isolated_world_factories_ =
       std::move(pending_isolated_world_factories_);
-  other->bypass_redirect_checks_ = bypass_redirect_checks_;
 
   return base::MakeRefCounted<URLLoaderFactoryBundle>(std::move(other));
 }
@@ -147,13 +144,9 @@ URLLoaderFactoryBundle::Clone() {
           std::move(pending_default_factory),
           CloneRemoteMapToPendingRemoteMap(scheme_specific_factories_),
           CloneRemoteMapToPendingRemoteMap(isolated_world_factories_),
-          local_resource_loader_config_.Clone(), bypass_redirect_checks_);
+          local_resource_loader_config_.Clone());
 
   return pending_factories;
-}
-
-bool URLLoaderFactoryBundle::BypassRedirectChecks() const {
-  return bypass_redirect_checks_;
 }
 
 void URLLoaderFactoryBundle::Update(
@@ -169,7 +162,6 @@ void URLLoaderFactoryBundle::Update(
   BindPendingRemoteMapToRemoteMap(
       &isolated_world_factories_,
       std::move(pending_factories->pending_isolated_world_factories()));
-  bypass_redirect_checks_ = pending_factories->bypass_redirect_checks();
   local_resource_loader_config_ =
       std::move(pending_factories->local_resource_loader_config());
 }

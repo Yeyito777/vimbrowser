@@ -218,8 +218,7 @@ DownloadTargetDeterminer::Result
     confirmation_reason_ = NeedsConfirmation(generated_filename);
     base::FilePath target_directory;
     if (confirmation_reason_ != DownloadConfirmationReason::NONE) {
-      if (download_prefs_->IsDownloadPathManaged())
-        DCHECK(confirmation_reason_ == DownloadConfirmationReason::DLP_BLOCKED);
+      DCHECK(!download_prefs_->IsDownloadPathManaged());
       // If the user is going to be prompted and the user has been prompted
       // before, then always prefer the last directory that the user selected.
       target_directory = download_prefs_->SaveFilePath();
@@ -860,16 +859,12 @@ DownloadConfirmationReason DownloadTargetDeterminer::NeedsConfirmation(
     return DownloadConfirmationReason::NONE;
   }
 
-  // If the download path is blocked by DLP, the user should be prompted even if
-  // the path is managed or PromptForDownload is false.
-  bool isDefaultPathDlpBlocked =
-      IsDownloadDlpBlocked(download_prefs_->DownloadPath());
-
   // Don't ask where to save if the download path is managed. Even if the user
   // wanted to be prompted for "all" downloads, or if this was a 'Save As'
-  // download. Ask if the default path is blocked by DLP.
-  if (download_prefs_->IsDownloadPathManaged() && !isDefaultPathDlpBlocked)
+  // download.
+  if (download_prefs_->IsDownloadPathManaged()) {
     return DownloadConfirmationReason::NONE;
+  }
 
   // Prompt if this is a 'Save As' download.
   if (download_->GetTargetDisposition() ==
@@ -883,18 +878,12 @@ DownloadConfirmationReason DownloadTargetDeterminer::NeedsConfirmation(
   // For everything else, prompting is controlled by the PromptForDownload pref.
   // The user may still be prompted even if this pref is disabled due to, for
   // example, there being an unresolvable filename conflict or the target path
-  // is not writeable, or if the path is blocked by DLP.
+  // is not writeable.
   if (download_prefs_->PromptForDownload()) {
     return DownloadConfirmationReason::PREFERENCE;
   } else {
-    return isDefaultPathDlpBlocked ? DownloadConfirmationReason::DLP_BLOCKED
-                                   : DownloadConfirmationReason::NONE;
+    return DownloadConfirmationReason::NONE;
   }
-}
-
-bool DownloadTargetDeterminer::IsDownloadDlpBlocked(
-    const base::FilePath& download_path) const {
-  return false;
 }
 
 bool DownloadTargetDeterminer::HasPromptedForPath() const {

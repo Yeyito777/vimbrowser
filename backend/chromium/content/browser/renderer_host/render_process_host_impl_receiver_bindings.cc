@@ -17,7 +17,6 @@
 #include "content/browser/file_system/file_system_manager_impl.h"
 #include "content/browser/gpu/gpu_data_manager_impl.h"
 #include "content/browser/media/media_internals.h"
-#include "content/browser/memory_coordinator/browser_memory_coordinator.h"
 #include "content/browser/mime_registry_impl.h"
 #include "content/browser/renderer_host/embedded_frame_sink_provider_impl.h"
 #include "content/browser/renderer_host/render_message_filter.h"
@@ -32,6 +31,7 @@
 #include "services/device/public/mojom/time_zone_monitor.mojom.h"
 #include "services/network/public/cpp/network_service_buildflags.h"
 #include "services/resource_coordinator/public/mojom/memory_instrumentation/memory_instrumentation.mojom.h"
+#include "third_party/blink/public/common/associated_interfaces/associated_interface_registry.h"
 #include "third_party/blink/public/public_buildflags.h"
 
 #if BUILDFLAG(IS_P2P_ENABLED)
@@ -87,17 +87,6 @@ void RenderProcessHostImpl::RegisterMojoInterfaces() {
             std::move(receiver));
       },
       GetDeprecatedID(), widget_helper_));
-
-  AddUIThreadInterface(
-      registry.get(),
-      base::BindRepeating(
-          [](ChildProcessId rph_id,
-             mojo::PendingReceiver<mojom::ChildMemoryConsumerRegistryHost>
-                 receiver) {
-            BrowserMemoryCoordinator::Get().Bind(PROCESS_TYPE_RENDERER, rph_id,
-                                                 std::move(receiver));
-          },
-          GetID()));
 
   AddUIThreadInterface(
       registry.get(),

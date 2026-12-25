@@ -135,10 +135,6 @@ class CONTENT_EXPORT CodeCacheHostImpl : public blink::mojom::CodeCacheHost {
 
   // The key used to partition code cached in the cache API.
   const blink::StorageKey storage_key_;
-
-  // Used to override the CacheStorageControl from the RHPI as needed.
-  raw_ptr<storage::mojom::CacheStorageControl>
-      cache_storage_control_for_testing_ = nullptr;
 };
 
 }  // namespace content

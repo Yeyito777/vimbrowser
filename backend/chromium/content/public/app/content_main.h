@@ -24,11 +24,8 @@ struct SandboxInterfaceInfo;
 
 namespace content {
 
-class BrowserMainParts;
 class ContentMainDelegate;
 class ContentMainRunner;
-
-using CreatedMainPartsClosure = base::OnceCallback<void(BrowserMainParts*)>;
 
 struct CONTENT_EXPORT ContentMainParams {
   explicit ContentMainParams(ContentMainDelegate* delegate);
@@ -42,18 +39,6 @@ struct CONTENT_EXPORT ContentMainParams {
 
   int argc = 0;
   raw_ptr<const char*> argv = nullptr;
-
-  // Used by BrowserTestBase. If set, BrowserMainLoop runs this task instead of
-  // the main message loop.
-  base::OnceClosure ui_task;
-
-  // Used by BrowserTestBase. If set, this is invoked after BrowserMainParts has
-  // been created and before PreEarlyInitialization().
-  CreatedMainPartsClosure created_main_parts_closure;
-
-  // Indicates whether to run in a minimal browser mode where most subsystems
-  // are left uninitialized.
-  bool minimal_browser_mode = false;
 
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
   // Indicates whether to disable signal handlers

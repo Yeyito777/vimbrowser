@@ -264,8 +264,6 @@ void TypeCanonicalizer::AddPredefinedTypes() {
       CanonicalValueType::RefNull(kPredefinedArrayI8Index, RefTypeKind::kArray);
   static constexpr CanonicalValueType kA16 = CanonicalValueType::RefNull(
       kPredefinedArrayI16Index, RefTypeKind::kArray);
-  static constexpr CanonicalValueType kN8 =
-      CanonicalValueType::Ref(kPredefinedArrayI8Index, RefTypeKind::kArray);
   static constexpr CanonicalValueType kAE = CanonicalValueType::RefNull(
       kPredefinedArrayExternRefIndex, RefTypeKind::kArray);
   static constexpr CanonicalValueType kAF = CanonicalValueType::RefNull(
@@ -283,11 +281,6 @@ void TypeCanonicalizer::AddPredefinedTypes() {
                                                          kI32};
   static constexpr CanonicalValueType kReps_i_ra16i[] = {kI32, kExternRef, kA16,
                                                          kI32};
-  static constexpr CanonicalValueType kReps_i_ra8i[] = {kI32, kExternRef, kA8,
-                                                        kI32};
-  static constexpr CanonicalValueType kReps_n8_r[] = {kN8, kExternRef};
-  static constexpr CanonicalValueType kReps_e_a8ii[] = {kRefExtern, kA8, kI32,
-                                                        kI32};
   static constexpr CanonicalValueType kReps_configureAll[] = {kAE, kAF, kA8,
                                                               kExternRef};
 
@@ -304,9 +297,6 @@ void TypeCanonicalizer::AddPredefinedTypes() {
           {kPredefinedSigIndex_i_rr, 1, 2, kReps_i_rr},
           {kPredefinedSigIndex_e_a16ii, 1, 3, kReps_e_a16ii},
           {kPredefinedSigIndex_i_ra16i, 1, 3, kReps_i_ra16i},
-          {kPredefinedSigIndex_i_ra8i, 1, 3, kReps_i_ra8i},
-          {kPredefinedSigIndex_n8_r, 1, 1, kReps_n8_r},
-          {kPredefinedSigIndex_e_a8ii, 1, 3, kReps_e_a8ii},
           {kPredefinedSigIndex_configureAll, 0, 4, kReps_configureAll}};
   for (auto [index, return_count, parameter_count, reps] : kPredefinedSigs) {
     DCHECK_GT(kNumberOfPredefinedTypes, index.index);

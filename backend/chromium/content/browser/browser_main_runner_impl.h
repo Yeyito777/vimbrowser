@@ -32,7 +32,6 @@ class BrowserMainRunnerImpl : public BrowserMainRunner {
 
   // BrowserMainRunner:
   int Initialize(MainFunctionParams parameters) override;
-  int Run() override;
   void Shutdown() override;
 
  private:

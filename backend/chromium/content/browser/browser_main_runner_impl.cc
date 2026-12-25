@@ -82,17 +82,10 @@ int BrowserMainRunnerImpl::Initialize(MainFunctionParams parameters) {
 
     gfx::InitializeFonts();
 
-    auto created_main_parts_closure =
-        std::move(parameters.created_main_parts_closure);
-
     main_loop_ = std::make_unique<BrowserMainLoop>(
         std::move(parameters), std::move(scoped_execution_fence_));
 
     main_loop_->Init();
-
-    if (created_main_parts_closure) {
-      std::move(created_main_parts_closure).Run(main_loop_->parts());
-    }
 
     const int early_init_error_code = main_loop_->EarlyInitialization();
     if (early_init_error_code > 0) {
@@ -122,13 +115,6 @@ int BrowserMainRunnerImpl::Initialize(MainFunctionParams parameters) {
 
   // Return -1 to indicate no early termination.
   return -1;
-}
-
-int BrowserMainRunnerImpl::Run() {
-  DCHECK(initialization_started_);
-  DCHECK(!is_shutdown_);
-  main_loop_->RunMainMessageLoop();
-  return main_loop_->GetResultCode();
 }
 
 void BrowserMainRunnerImpl::Shutdown() {

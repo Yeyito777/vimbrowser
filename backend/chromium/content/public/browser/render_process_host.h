@@ -44,7 +44,6 @@
 #include "third_party/blink/public/mojom/filesystem/file_system.mojom-forward.h"
 #include "third_party/blink/public/mojom/indexeddb/indexeddb.mojom-forward.h"
 #include "third_party/blink/public/mojom/locks/lock_manager.mojom-forward.h"
-#include "third_party/blink/public/mojom/notifications/notification_service.mojom-forward.h"
 #include "third_party/blink/public/mojom/permissions/permission.mojom-forward.h"
 #include "third_party/blink/public/mojom/quota/quota_manager_host.mojom-forward.h"
 #include "third_party/blink/public/mojom/websockets/websocket_connector.mojom-forward.h"
@@ -119,13 +118,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   enum class CrashReportMode {
     NO_CRASH_DUMP,
     GENERATE_CRASH_DUMP,
-  };
-
-  enum class NotificationServiceCreatorType {
-    kDocument,
-    kDedicatedWorker,
-    kSharedWorker,
-    kServiceWorker
   };
 
   // General functions ---------------------------------------------------------
@@ -393,8 +385,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   //
   //   1. IO thread, |ChildProcessImpl::BindReceiver()| (child_thread_impl.cc)
   //   2. IO thread ,|ContentClient::BindChildProcessInterface()|
-  //   3. Main thread, |ChildThreadImpl::OnBindReceiver()| (virtual)
-  //   4. Possibly more steps, depending on the ChildThreadImpl subclass.
   virtual void BindReceiver(mojo::GenericPendingReceiver receiver) = 0;
 
   // Returns the time of the last call to Init that was completed successfully
@@ -593,16 +583,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   virtual void CreatePermissionService(
       const url::Origin& origin,
       mojo::PendingReceiver<blink::mojom::PermissionService> receiver) = 0;
-  // `rfh_id` is the id for RenderFrameHost for the `receiver` if
-  // the notification service is created by a document, or the id for the
-  // ancestor RenderFrameHost of the worker if the notification service is
-  // created by a dedicated worker, or empty value otherwise.
-  virtual void CreateNotificationService(
-      GlobalRenderFrameHostId rfh_id,
-      NotificationServiceCreatorType creator_type,
-      const blink::StorageKey& storage_key,
-      mojo::PendingReceiver<blink::mojom::NotificationService> receiver) = 0;
-
 
   // Returns the current number of active views in this process.  Excludes
   // any RenderViewHosts that are swapped out.
@@ -653,13 +633,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   // |callback| once this has completed.
   virtual void DumpProfilingData(base::OnceClosure callback) {}
 #endif
-
-
-  // Asks the renderer process to prioritize energy efficiency because the
-  // embedder is in battery saver mode. This signal is propagated to blink and
-  // v8. The default state is `false`, meaning the power/speed tuning is left up
-  // to the different components to figure out.
-  virtual void SetBatterySaverMode(bool battery_saver_mode_enabled) = 0;
 
   // Return the memory usage of this process. On Android this value is
   // provided by the renderer periodically. On other platforms this value is

@@ -12,7 +12,6 @@
 #include <optional>
 #include <set>
 #include <string>
-#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -382,12 +381,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
                                          base::Time end,
                                          GetBucketsCallback callback);
 
-  // Called when StoragePartition is initialized if embedder has an
-  // implementation of StorageNotificationService.
-  void SetStoragePressureCallback(
-      base::RepeatingCallback<void(const blink::StorageKey&)>
-          storage_pressure_callback);
-
   // DevTools Quota Override methods:
   int GetOverrideHandleId();
   void OverrideQuotaForStorageKey(int handle_id,
@@ -589,11 +582,7 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
 
   // Called when the quota database or a quota client run into low disk space
   // errors.
-  void OnFullDiskError(std::optional<blink::StorageKey> storage_key);
-
-  // Notifies the embedder that space is too low. This ends up showing a
-  // user-facing dialog in Chrome.
-  void NotifyWriteFailed(const blink::StorageKey& storage_key);
+  void OnFullDiskError();
 
   // Methods for MediaLicenseDB logic.
   void DeleteMediaLicenseDatabase();
@@ -677,10 +666,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
   void DidGetModifiedBetween(GetBucketsCallback callback,
                              QuotaErrorOr<std::set<BucketLocator>> result);
 
-  void MaybeRunStoragePressureCallback(const blink::StorageKey& storage_key,
-                                       int64_t total_space,
-                                       int64_t available_space);
-
   std::optional<int64_t> GetQuotaOverrideForStorageKey(
       const blink::StorageKey&);
 
@@ -712,8 +697,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
   bool eviction_disabled_ = false;
   bool bootstrap_disabled_for_testing_ = false;
 
-  std::optional<blink::StorageKey>
-      storage_key_for_pending_storage_pressure_callback_;
   scoped_refptr<base::SingleThreadTaskRunner> io_thread_;
   scoped_refptr<base::SequencedTaskRunner> db_runner_;
 
@@ -728,21 +711,12 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
 
   GetQuotaSettingsFunc get_settings_function_;
   scoped_refptr<base::TaskRunner> get_settings_task_runner_;
-  base::RepeatingCallback<void(const blink::StorageKey&)>
-      storage_pressure_callback_;
   QuotaSettings settings_;
   base::TimeTicks settings_timestamp_;
-  std::tuple<base::TimeTicks, int64_t, int64_t>
-      cached_disk_stats_for_storage_pressure_;
   CallbackQueue<QuotaSettingsCallback, const QuotaSettings&>
       settings_callbacks_;
   CallbackQueue<StorageCapacityCallback, int64_t, int64_t>
       storage_capacity_callbacks_;
-
-  // The storage key for the last time a bucket was opened. This is used as an
-  // imperfect estimate of which site may have encountered the last quota
-  // database full disk error.
-  std::optional<blink::StorageKey> last_opened_bucket_site_;
 
   // The last time that an eviction round was started due to a full disk error.
   base::TimeTicks last_full_disk_eviction_time_;

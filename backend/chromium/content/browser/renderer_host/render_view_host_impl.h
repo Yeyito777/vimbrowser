@@ -104,14 +104,6 @@ class CONTENT_EXPORT RenderViewHostImpl
 
   static void GetPlatformSpecificPrefs(blink::RendererPreferences* prefs);
 
-  // Checks whether any RenderViewHostImpl instance associated with a given
-  // process is not currently in the back-forward cache.
-  // TODO(crbug.com/40147948): Remove once a well-behaved frozen
-  // RenderFrame never send IPCs messages, even if there are active pages in the
-  // process.
-  static bool HasNonBackForwardCachedInstancesForProcess(
-      RenderProcessHost* process);
-
   RenderViewHostImpl(
       FrameTree* frame_tree,
       SiteInstanceGroup* group,
@@ -363,8 +355,6 @@ class CONTENT_EXPORT RenderViewHostImpl
 
   // This controls the lifecycle change and notify the renderer.
   std::unique_ptr<PageLifecycleStateManager> page_lifecycle_state_manager_;
-
-  bool updating_web_preferences_ = false;
 
   // BackForwardCache:
   bool is_in_back_forward_cache_ = false;

@@ -430,11 +430,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
   static bool ShouldProtectUrlInNavigationApi(
       network::mojom::ReferrerPolicy referrer_policy);
 
-  // Returns whether the last NavigationEntry encountered a post-commit error.
-  bool has_post_commit_error_entry() const {
-    return entry_replaced_by_post_commit_error_ != nullptr;
-  }
-
   // Whether to maintain a session history with just one entry.
   //
   // This returns true for a page in preview mode and for fenced frames.
@@ -825,16 +820,12 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
 
   // Inserts a new entry or replaces the current entry with a new one, removing
   // all entries after it. The new entry will become the active one.
-  // If |was_post_commit_error_| is set, the last committed entry will be saved,
-  // the new entry will replace it, and on any navigation away from the new
-  // entry or on reloads, the old one will replace |entry|.
   // If |deferred_notifier| is provided, notifications are requested on the
   // notifier and sent when it goes out of scope; passing null causes
   // notifications to send immediately.
   void InsertOrReplaceEntry(
       std::unique_ptr<NavigationEntryImpl> entry,
       bool replace,
-      bool was_post_commit_error,
       bool is_in_fenced_frame_tree,
       ScopedDeferredNavigationStateChangeNotifier* deferred_notifier = nullptr);
 
@@ -1094,17 +1085,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
 
 #if BUILDFLAG(IS_ANDROID)
 #endif  // BUILDFLAG(IS_ANDROID)
-
-  // Holds the entry that was committed at the time an error page was triggered
-  // due to a call to LoadPostCommitErrorPage. The error entry will take its
-  // place until the user navigates again, at which point it will go back into
-  // the entry list instead of the error entry. Set to nullptr if there is no
-  // post commit error entry. Note that this entry must always correspond to the
-  // last committed entry index, and that there can be only a single post-commit
-  // error page entry in its place in entries_. This ensures that its spot in
-  // entries_ cannot go away (e.g., due to PruneForwardEntries) and that it can
-  // go back into place after any subsequent commit.
-  std::unique_ptr<NavigationEntryImpl> entry_replaced_by_post_commit_error_;
 
   // NOTE: This must be the last member.
   base::WeakPtrFactory<NavigationControllerImpl> weak_factory_{this};

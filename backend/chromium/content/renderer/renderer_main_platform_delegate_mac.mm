@@ -51,9 +51,6 @@ void RendererMainPlatformDelegate::PlatformInitialize() {
   }
 }
 
-void RendererMainPlatformDelegate::PlatformUninitialize() {
-}
-
 bool RendererMainPlatformDelegate::EnableSandbox() {
   // The sandbox is enabled as part of process launching, so assert that it has
   // been initialized.

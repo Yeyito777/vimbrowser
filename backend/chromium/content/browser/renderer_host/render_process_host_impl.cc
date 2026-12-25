@@ -95,7 +95,6 @@
 #include "content/browser/media/frameless_media_interface_proxy.h"
 #include "content/browser/media/media_internals.h"
 #include "content/browser/network_service_instance_impl.h"
-#include "content/browser/notifications/platform_notification_context_impl.h"
 #include "content/browser/permissions/permission_service_context.h"
 #include "content/browser/process_lock.h"
 #include "content/browser/process_reuse_policy.h"
@@ -1948,40 +1947,6 @@ void RenderProcessHostImpl::CreatePermissionService(
                                                       std::move(receiver));
 }
 
-void RenderProcessHostImpl::CreateNotificationService(
-    GlobalRenderFrameHostId rfh_id,
-    const RenderProcessHost::NotificationServiceCreatorType creator_type,
-    const blink::StorageKey& storage_key,
-    mojo::PendingReceiver<blink::mojom::NotificationService> receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  RenderFrameHost* rfh = RenderFrameHost::FromID(rfh_id);
-  WeakDocumentPtr weak_document_ptr =
-      rfh ? rfh->GetWeakDocumentPtr() : WeakDocumentPtr();
-  switch (creator_type) {
-    case RenderProcessHost::NotificationServiceCreatorType::kServiceWorker:
-    case RenderProcessHost::NotificationServiceCreatorType::kSharedWorker:
-    case RenderProcessHost::NotificationServiceCreatorType::kDedicatedWorker: {
-      storage_partition_impl_->GetPlatformNotificationContext()->CreateService(
-          this, storage_key, /*document_url=*/GURL(), weak_document_ptr,
-          creator_type, std::move(receiver));
-      break;
-    }
-    case RenderProcessHost::NotificationServiceCreatorType::kDocument: {
-      CHECK(rfh);
-
-      storage_partition_impl_->GetPlatformNotificationContext()->CreateService(
-          this, storage_key, rfh->GetLastCommittedURL(), weak_document_ptr,
-          creator_type, std::move(receiver));
-      break;
-    }
-  }
-}
-
-
-void RenderProcessHostImpl::SetBatterySaverMode(
-    bool battery_saver_mode_enabled) {
-  child_process_->SetBatterySaverMode(battery_saver_mode_enabled);
-}
 
 
 base::ScopedClosureRunner RenderProcessHostImpl::DelayProcessShutdown(
@@ -2020,8 +1985,6 @@ base::ScopedClosureRunner RenderProcessHostImpl::DelayProcessShutdown(
       FROM_HERE, callback,
       std::min(subframe_shutdown_timeout + unload_handler_timeout,
                kKeepAliveHandleFactoryTimeout));
-
-  time_spent_running_unload_handlers_ = unload_handler_timeout;
 
   return base::ScopedClosureRunner(callback);
 }
@@ -3998,13 +3961,7 @@ size_t RenderProcessHostImpl::GetLiveCount() {
 
 // static
 size_t RenderProcessHostImpl::GetProcessCountForLimit() {
-  // Let the embedder specify a number of processes to ignore when checking
-  // against the process limit, to avoid forcing normal pages to reuse processes
-  // too soon.
-  size_t process_count_to_ignore =
-      GetContentClient()->browser()->GetProcessCountToIgnoreForLimit();
-  CHECK_LE(process_count_to_ignore, RenderProcessHostImpl::GetCount());
-  return RenderProcessHostImpl::GetCount() - process_count_to_ignore;
+  return RenderProcessHostImpl::GetCount();
 }
 
 // static

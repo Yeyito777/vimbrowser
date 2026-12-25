@@ -193,7 +193,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/history",
     "//chrome/browser/lookalikes",
     "//chrome/browser/media/webrtc",
-    "//chrome/browser/notifications",
     "//chrome/browser/permissions",
     "//chrome/browser/predictors",
     "//chrome/browser/prefs",

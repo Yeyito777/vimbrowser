@@ -455,7 +455,7 @@ bool MediaKeysListenerManagerImpl::AnyDelegatesListening() const {
 
 bool MediaKeysListenerManagerImpl::
     CanActiveMediaSessionControllerReceiveEvents() const {
-  return media_key_handling_enabled_ && !AnyDelegatesListening();
+  return !AnyDelegatesListening();
 }
 
 bool MediaKeysListenerManagerImpl::ShouldActiveMediaSessionControllerReceiveKey(

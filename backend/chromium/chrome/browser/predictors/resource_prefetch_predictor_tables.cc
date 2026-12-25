@@ -217,12 +217,4 @@ void ResourcePrefetchPredictorTables::CreateOrClearTablesIfNecessary() {
     ResetDB();
 }
 
-void ResourcePrefetchPredictorTables::LogDatabaseStats() {
-  DCHECK(GetTaskRunner()->RunsTasksInCurrentSequence());
-  if (CantAccessDatabase())
-    return;
-
-  // TODO(alexilin): Add existing tables stats.
-}
-
 }  // namespace predictors

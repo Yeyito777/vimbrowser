@@ -395,8 +395,6 @@ void PrefetchedSignedExchangeCache::Store(
     return;
   const GURL outer_url = cached_exchange->outer_url();
   exchanges_[outer_url] = std::move(cached_exchange);
-  for (TestObserver& observer : test_observers_)
-    observer.OnStored(this, outer_url);
 }
 
 void PrefetchedSignedExchangeCache::Clear() {

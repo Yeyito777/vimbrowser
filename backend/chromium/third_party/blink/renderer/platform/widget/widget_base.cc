@@ -64,11 +64,9 @@
 #include "ui/gfx/geometry/dip_util.h"
 #include "ui/gfx/presentation_feedback.h"
 
-
 namespace blink {
 
 namespace {
-
 
 // Used for renderer compositor thread context, WebGL (when high priority is
 // not requested by workaround), canvas, etc.
@@ -675,8 +673,6 @@ void WidgetBase::RequestNewLayerTreeFrameSink(
       render_frame_metadata_client_remote.InitWithNewPipeAndPassReceiver();
   params.render_frame_metadata_observer =
       std::make_unique<RenderFrameMetadataObserverImpl>(
-          params.render_frame_metadata_observer_remote
-              .InitWithNewPipeAndPassReceiver(),
           std::move(render_frame_metadata_client_remote));
 
   params.embedder_params->compositor_task_runner =
@@ -737,8 +733,7 @@ void WidgetBase::FinishRequestNewLayerTreeFrameSink(
         std::move(params.compositor_frame_sink_receiver),
         std::move(params.compositor_frame_sink_client));
     widget_host_->RegisterRenderFrameMetadataObserver(
-        std::move(params.render_frame_metadata_observer_client_receiver),
-        std::move(params.render_frame_metadata_observer_remote));
+        std::move(params.render_frame_metadata_observer_client_receiver));
     std::move(params.callback)
         .Run(std::make_unique<cc::mojo_embedder::AsyncLayerTreeFrameSink>(
                  /*context_provider=*/nullptr,
@@ -784,8 +779,7 @@ void WidgetBase::FinishRequestNewLayerTreeFrameSink(
       std::move(params.compositor_frame_sink_receiver),
       std::move(params.compositor_frame_sink_client));
   widget_host_->RegisterRenderFrameMetadataObserver(
-      std::move(params.render_frame_metadata_observer_client_receiver),
-      std::move(params.render_frame_metadata_observer_remote));
+      std::move(params.render_frame_metadata_observer_client_receiver));
   std::move(params.callback)
       .Run(std::make_unique<cc::mojo_embedder::AsyncLayerTreeFrameSink>(
                std::move(context_provider), std::move(worker_context_provider),
@@ -859,8 +853,6 @@ void WidgetBase::ScheduleAnimationForWebTests() {
 
 std::unique_ptr<cc::RenderFrameMetadataObserver>
 WidgetBase::CreateRenderFrameObserver() {
-  mojo::PendingRemote<cc::mojom::blink::RenderFrameMetadataObserver>
-      render_frame_metadata_observer_remote;
   mojo::PendingRemote<cc::mojom::blink::RenderFrameMetadataObserverClient>
       render_frame_metadata_client_remote;
   mojo::PendingReceiver<cc::mojom::blink::RenderFrameMetadataObserverClient>
@@ -868,12 +860,9 @@ WidgetBase::CreateRenderFrameObserver() {
           render_frame_metadata_client_remote.InitWithNewPipeAndPassReceiver();
   auto render_frame_metadata_observer =
       std::make_unique<RenderFrameMetadataObserverImpl>(
-          render_frame_metadata_observer_remote
-              .InitWithNewPipeAndPassReceiver(),
           std::move(render_frame_metadata_client_remote));
   widget_host_->RegisterRenderFrameMetadataObserver(
-      std::move(render_frame_metadata_observer_client_receiver),
-      std::move(render_frame_metadata_observer_remote));
+      std::move(render_frame_metadata_observer_client_receiver));
   return render_frame_metadata_observer;
 }
 

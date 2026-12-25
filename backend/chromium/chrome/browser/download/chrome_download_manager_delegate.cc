@@ -50,7 +50,6 @@
 #include "components/download/public/common/download_danger_type.h"
 #include "components/download/public/common/download_interrupt_reasons.h"
 #include "components/download/public/common/download_item.h"
-#include "components/download/public/common/download_item_rename_handler.h"
 #include "components/pdf/common/constants.h"
 #include "components/pdf/common/pdf_util.h"
 #include "components/policy/core/browser/url_list/policy_blocklist_service.h"
@@ -794,12 +793,6 @@ download::QuarantineConnectionCallback
 ChromeDownloadManagerDelegate::GetQuarantineConnectionCallback() {
   return base::BindRepeating(
       &ChromeDownloadManagerDelegate::ConnectToQuarantineService);
-}
-
-std::unique_ptr<download::DownloadItemRenameHandler>
-ChromeDownloadManagerDelegate::GetRenameHandlerForDownload(
-    download::DownloadItem* download_item) {
-  return nullptr;
 }
 
 void ChromeDownloadManagerDelegate::OnCheckDownloadAllowedComplete(

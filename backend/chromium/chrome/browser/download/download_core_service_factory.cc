@@ -6,7 +6,6 @@
 
 #include "chrome/browser/download/download_core_service_impl.h"
 #include "chrome/browser/history/history_service_factory.h"
-#include "chrome/browser/notifications/notification_display_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
 
 
@@ -36,7 +35,6 @@ DownloadCoreServiceFactory::DownloadCoreServiceFactory()
               .WithAshInternals(ProfileSelection::kOwnInstance)
               .Build()) {
   DependsOn(HistoryServiceFactory::GetInstance());
-  DependsOn(NotificationDisplayServiceFactory::GetInstance());
 }
 
 DownloadCoreServiceFactory::~DownloadCoreServiceFactory() = default;

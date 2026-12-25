@@ -109,18 +109,6 @@ class NetExportMessageHandler final
   // Reveal |path| in the shell on desktop platforms.
   void ShowFileInShell(const base::FilePath& path);
 
-  // chrome://net-export can be used on both mobile and desktop platforms.
-  // On mobile a user cannot pick where their NetLog file is saved to.
-  // Instead, everything is saved on the user's temp directory. Thus the
-  // mobile user has the UI available to send their NetLog file as an
-  // email while the desktop user, who gets to choose their NetLog file's
-  // location, does not. Furthermore, since every time a user starts logging
-  // to a new NetLog file on mobile platforms it overwrites the previous
-  // NetLog file, a warning message appears on the Start Logging button
-  // that informs the user of this. This does not exist on the desktop
-  // UI.
-  static bool UsingMobileUI();
-
   // Fires net-log-info-changed event to update the JavaScript UI in the
   // renderer.
   void NotifyUIWithState(const base::DictValue& state);
@@ -218,9 +206,6 @@ void NetExportMessageHandler::OnStartNetLog(const base::ListValue& params) {
     max_log_file_size_ = params[1].GetInt();
   }
 
-  if (UsingMobileUI()) {
-    StartNetLog(base::FilePath());
-  } else {
     base::FilePath initial_dir =
         GetLastSaveDir().empty()
             ? DownloadPrefs::FromBrowserContext(
@@ -230,7 +215,6 @@ void NetExportMessageHandler::OnStartNetLog(const base::ListValue& params) {
     base::FilePath initial_path =
         initial_dir.Append(FILE_PATH_LITERAL("chrome-net-export-log.json"));
     ShowSelectFileDialog(initial_path);
-  }
 }
 
 void NetExportMessageHandler::OnStopNetLog(const base::ListValue& list) {
@@ -309,11 +293,6 @@ void NetExportMessageHandler::ShowFileInShell(const base::FilePath& path) {
   Profile* profile = Profile::FromWebUI(web_ui());
 
   platform_util::ShowItemInFolder(profile, path);
-}
-
-// static
-bool NetExportMessageHandler::UsingMobileUI() {
-  return false;
 }
 
 void NetExportMessageHandler::NotifyUIWithState(const base::DictValue& state) {

@@ -413,14 +413,12 @@ void WorkerScriptFetcher::CreateScriptLoader(
             std::move(url_loader_network_observer),
             std::move(devtools_observer), client_security_state.Clone(),
             /*debug_tag=*/"CreateScriptLoader",
-            require_cross_site_request_for_cookies,
-            /*is_for_service_worker=*/false);
+            require_cross_site_request_for_cookies);
     // We are sure the URLLoaderFactory made with the param is only used within
     // `WorkerScriptFetcher` in the browser process. We can mark this trusted
     // safely.
     factory_params->is_trusted = true;
 
-    bool bypass_redirect_checks = false;
     url_loader_factory::CreateAndConnectToPendingReceiver(
         factory_bundle_for_browser_info->pending_default_factory()
             .InitWithNewPipeAndPassReceiver(),
@@ -433,13 +431,11 @@ void WorkerScriptFetcher::CreateScriptLoader(
         url_loader_factory::ContentClientParams(
             browser_context, creator_render_frame_host,
             factory_process->GetDeprecatedID(), request_initiator,
-            net::IsolationInfo(), &bypass_redirect_checks),
+            net::IsolationInfo()),
         devtools_instrumentation::WillCreateURLLoaderFactoryParams::
             ForWorkerMainScript(devtools_agent_host, devtools_worker_token,
                                 ancestor_render_frame_host));
 
-    factory_bundle_for_browser_info->set_bypass_redirect_checks(
-        bypass_redirect_checks);
     url_loader_factory = base::MakeRefCounted<blink::URLLoaderFactoryBundle>(
         std::move(factory_bundle_for_browser_info));
   }

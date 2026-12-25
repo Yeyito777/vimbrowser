@@ -44,7 +44,6 @@
 #include "build/build_config.h"
 #include "content/child/browser_exposed_child_interfaces.h"
 #include "content/child/child_process.h"
-#include "content/child/memory_coordinator/child_memory_coordinator.h"
 #include "content/common/child_process.mojom.h"
 #include "content/common/content_constants_internal.h"
 #include "content/common/features.h"
@@ -294,12 +293,8 @@ class ChildThreadImpl::IOThreadState
       return;
     }
 
-    if (interface_binders_.TryBind(&receiver))
-      return;
-
-    main_thread_task_runner_->PostTask(
-        FROM_HERE, base::BindOnce(&ChildThreadImpl::OnBindReceiver,
-                                  weak_main_thread_, std::move(receiver)));
+    // A receiver nobody binds is dropped.
+    std::ignore = interface_binders_.TryBind(&receiver);
   }
 
 #if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
@@ -336,13 +331,6 @@ class ChildThreadImpl::IOThreadState
         FROM_HERE,
         base::BindOnce(&ChildThreadImpl::OnMemoryPressureFromBrowserReceived,
                        weak_main_thread_, level));
-  }
-
-  void SetBatterySaverMode(bool battery_saver_mode_enabled) override {
-    main_thread_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ChildThreadImpl::SetBatterySaverMode, weak_main_thread_,
-                       battery_saver_mode_enabled));
   }
 
   const scoped_refptr<base::SequencedTaskRunner> main_thread_task_runner_;
@@ -545,11 +533,6 @@ void ChildThreadImpl::Init(const Options& options) {
     source_ptr->Init(std::move(remote_power_monitor));
   }
 
-  if (!IsInBrowserProcess()) {
-    // Connect the global ChildMemoryCoordinator with the browser registry.
-    BindHostReceiver(ChildMemoryCoordinator::BindAndPassReceiver());
-  }
-
   // Check that --process-type is specified so we don't do this in unit tests
   // and single-process mode.
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(
@@ -679,8 +662,6 @@ void ChildThreadImpl::BindServiceInterface(
               << *receiver.interface_name();
 }
 
-void ChildThreadImpl::OnBindReceiver(mojo::GenericPendingReceiver receiver) {}
-
 ChildThreadImpl* ChildThreadImpl::current() {
   return child_thread_impl;
 }
@@ -691,8 +672,6 @@ void ChildThreadImpl::OnProcessFinalRelease() {
 
   quit_closure_.Run();
 }
-
-void ChildThreadImpl::SetBatterySaverMode(bool battery_saver_mode_enabled) {}
 
 void ChildThreadImpl::EnsureConnected(int connection_timeout) {
   VLOG(0) << "Terminating current process after " << connection_timeout

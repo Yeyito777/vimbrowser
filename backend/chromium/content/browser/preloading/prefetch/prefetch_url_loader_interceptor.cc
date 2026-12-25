@@ -280,7 +280,6 @@ void PrefetchURLLoaderInterceptor::OnGetPrefetchComplete(
       FrameTreeNode::GloballyFindByID(frame_tree_node_id_);
   RenderFrameHost* render_frame_host = frame_tree_node->current_frame_host();
   NavigationRequest* navigation_request = frame_tree_node->navigation_request();
-  bool bypass_redirect_checks = false;
 
   if (GetPrefetchCompleteCallbackForTesting()) {
     GetPrefetchCompleteCallbackForTesting().Run(prefetch_container);  // IN-TEST
@@ -301,7 +300,7 @@ void PrefetchURLLoaderInterceptor::OnGetPrefetchComplete(
                   BrowserContextFromFrameTreeNodeId(frame_tree_node_id_),
                   render_frame_host,
                   render_frame_host->GetProcess()->GetDeprecatedID(),
-                  url::Origin(), net::IsolationInfo(), &bypass_redirect_checks,
+                  url::Origin(), net::IsolationInfo(),
                   navigation_request->GetNavigationId())),
           /*subresource_loader_params=*/{}));
 }

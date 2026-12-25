@@ -245,7 +245,6 @@ void MediaStreamDispatcherHost::OnZoomLevelChange(
 
 void MediaStreamDispatcherHost::GenerateStreamsChecksOnUIThread(
     GlobalRenderFrameHostId render_frame_host_id,
-    bool request_all_screens,
     base::OnceCallback<void(MediaDeviceSaltAndOriginCallback)>
         get_salt_and_origin_cb,
     base::OnceCallback<void(GenerateStreamsUIThreadCheckResult)>
@@ -261,40 +260,8 @@ void MediaStreamDispatcherHost::GenerateStreamsChecksOnUIThread(
     return;
   }
 
-  if (request_all_screens) {
-    CheckRequestAllScreensAllowed(std::move(get_salt_and_origin_cb),
-                                  std::move(result_callback),
-                                  render_frame_host);
-    return;
-  }
-
   CheckStreamsPermissionResultReceived(std::move(get_salt_and_origin_cb),
                                        std::move(result_callback));
-}
-
-void MediaStreamDispatcherHost::CheckRequestAllScreensAllowed(
-    base::OnceCallback<void(MediaDeviceSaltAndOriginCallback)>
-        get_salt_and_origin_cb,
-    base::OnceCallback<void(GenerateStreamsUIThreadCheckResult)>
-        result_callback,
-    RenderFrameHost* render_frame_host) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  if (!render_frame_host || !render_frame_host->IsActive()) {
-    std::move(result_callback)
-        .Run(
-            base::unexpected(MediaStreamRequestResult::FAILED_DUE_TO_SHUTDOWN));
-    return;
-  }
-
-  if (GetContentClient()->browser()->IsMultiCaptureAllowed(render_frame_host)) {
-    CheckStreamsPermissionResultReceived(std::move(get_salt_and_origin_cb),
-                                         std::move(result_callback));
-  } else {
-    MediaStreamRequestResult error_value;
-    error_value = MediaStreamRequestResult::MULTI_CAPTURE_NOT_SUPPORTED;
-    std::move(result_callback).Run(base::unexpected(error_value));
-  }
 }
 
 void MediaStreamDispatcherHost::CheckStreamsPermissionResultReceived(
@@ -364,7 +331,7 @@ void MediaStreamDispatcherHost::GenerateStreams(
       FROM_HERE,
       base::BindOnce(
           &MediaStreamDispatcherHost::GenerateStreamsChecksOnUIThread,
-          render_frame_host_id_, controls.request_all_screens,
+          render_frame_host_id_,
           base::BindOnce(get_salt_and_origin_cb_, render_frame_host_id_),
           base::BindPostTaskToCurrentDefault(base::BindOnce(
               &MediaStreamDispatcherHost::DoGenerateStreams,

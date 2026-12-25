@@ -20,11 +20,6 @@ class ProfileManagerObserver : public base::CheckedObserver {
   // This is called once on every run, provided that the Profile is in use.
   virtual void OnProfileAdded(Profile* profile) {}
 
-  // Called when the profile manager is destroying. As the `ProfileManager` is
-  // owned by the `BrowserProcessImpl`, this will only be called during
-  // shutdown.
-  virtual void OnProfileManagerDestroying() {}
-
   // Called when a keep alive is added to a profile, with the respective keep
   // alive origin.
   virtual void OnKeepAliveAdded(const Profile* profile,

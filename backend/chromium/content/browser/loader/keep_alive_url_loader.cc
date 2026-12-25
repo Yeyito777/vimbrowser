@@ -40,30 +40,18 @@
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 #include "third_party/blink/public/common/features.h"
 
-namespace features {
+namespace content {
+namespace {
 
 // See third_party/blink/renderer/core/fetch/retry_options.idl for details of
 // each parameter.
 // Note that we allow script to set their own policies for retry, but these
 // browser-configured limits act as both lower/upper bounds and also default
 // values if not set by script.
-
-const base::FeatureParam<size_t> kMaxRetryCount{&blink::features::kFetchRetry,
-                                                "max_retry_count", 10};
-const base::FeatureParam<base::TimeDelta> kMinRetryDelta{
-    &blink::features::kFetchRetry, "min_retry_delta", base::Milliseconds(500)};
-const base::FeatureParam<double> kMinRetryBackoffFactor{
-    &blink::features::kFetchRetry, "min_retry_backoff", 1.0};
-const base::FeatureParam<base::TimeDelta> kMaxRetryAge{
-    &blink::features::kFetchRetry, "max_retry_age", base::Days(1)};
-// TODO(crbug.com/417930271): This should be reviewed beyond OT.
-const base::FeatureParam<bool> kAddRetryHeader{&blink::features::kFetchRetry,
-                                               "add_retry_header", true};
-
-}  // namespace features
-
-namespace content {
-namespace {
+constexpr size_t kMaxRetryCount = 10;
+constexpr base::TimeDelta kMinRetryDelta = base::Milliseconds(500);
+constexpr double kMinRetryBackoffFactor = 1.0;
+constexpr base::TimeDelta kMaxRetryAge = base::Days(1);
 
 constexpr net::NetworkTrafficAnnotationTag kKeepAliveRetryAnnotationTag =
     net::DefineNetworkTrafficAnnotation("keepalive_fetch_retry", R"(
@@ -125,16 +113,8 @@ constexpr net::NetworkTrafficAnnotationTag kKeepAliveRetryAnnotationTag =
 // receiving disconnection notification from the renderer.
 //
 // Defaults to 30s, the same as pre-migration's timeout.
-constexpr base::TimeDelta kDefaultDisconnectedKeepAliveURLLoaderTimeout =
+constexpr base::TimeDelta kDisconnectedKeepAliveURLLoaderTimeout =
     base::Seconds(30);
-
-base::TimeDelta GetDisconnectedKeepAliveURLLoaderTimeout() {
-  return base::Seconds(GetFieldTrialParamByFeatureAsInt(
-      blink::features::kKeepAliveInBrowserMigration,
-      "disconnected_loader_timeout_seconds",
-      base::checked_cast<int32_t>(
-          kDefaultDisconnectedKeepAliveURLLoaderTimeout.InSeconds())));
-}
 
 // A ContentSecurityPolicy context for KeepAliveURLLoader.
 class KeepAliveURLLoaderCSPContext final : public network::CSPContext {
@@ -604,11 +584,6 @@ void KeepAliveURLLoader::EndReceiveRedirect(
   last_url_ = GURL(redirect_info.new_url);
   // TODO(crbug.com/40880984): Remove Authorization header upon cross-origin
   // redirect.
-  if (observer_for_testing_) {
-    CHECK_IS_TEST();
-    observer_for_testing_->OnReceiveRedirectProcessed(this);
-  }
-
   // Asks `url_loader_` to directly forward the action to the network service.
   // The modified headers are stored there, if exists.
   //
@@ -627,11 +602,6 @@ void KeepAliveURLLoader::OnReceiveResponse(
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   TRACE_EVENT("loading", "KeepAliveURLLoader::OnReceiveResponse", "request_id",
               request_id_, "url", last_url_);
-
-  if (observer_for_testing_) {
-    CHECK_IS_TEST();
-    observer_for_testing_->OnReceiveResponse(this);
-  }
 
   if (IsFetchLater()) {
     // Logs to DevTools only if the initiator is still alive.
@@ -655,11 +625,6 @@ void KeepAliveURLLoader::OnReceiveResponse(
     return;
   }
 
-  if (observer_for_testing_) {
-    CHECK_IS_TEST();
-    observer_for_testing_->OnReceiveResponseProcessed(this);
-  }
-
   // When reaching here, the loader counterpart in renderer is already
   // disconnected before receiving response. However, the renderer may still be
   // alive, and waiting for DevTools logger to finish with `OnComplete()`. For
@@ -674,7 +639,7 @@ void KeepAliveURLLoader::OnReceiveResponse(
   // to trigger, but also prevents this loader from staying alive indefinitely.
   if (IsFetchLater() && !disconnected_loader_timer_.IsRunning()) {
     disconnected_loader_timer_.Start(
-        FROM_HERE, GetDisconnectedKeepAliveURLLoaderTimeout(),
+        FROM_HERE, kDisconnectedKeepAliveURLLoaderTimeout,
         base::BindOnce(&KeepAliveURLLoader::OnDisconnectedLoaderTimerFired,
                        // `this` owns `disconnected_loader_timer_`.
                        base::Unretained(this)));
@@ -689,11 +654,6 @@ void KeepAliveURLLoader::OnReceiveResponse(
 
 void KeepAliveURLLoader::NotifyOnCompleteForTestAndDevTools(
     const network::URLLoaderCompletionStatus& completion_status) {
-  if (observer_for_testing_) {
-    CHECK_IS_TEST();
-    observer_for_testing_->OnComplete(this, completion_status);
-  }
-
   if (IsFetchLater()) {
     // Logs to DevTools only if the initiator is still alive.
     if (RenderFrameHostImpl* rfh = GetInitiator(); rfh) {
@@ -752,11 +712,6 @@ void KeepAliveURLLoader::OnCompleteInternal(
   }
 
   // TODO(crbug.com/40236167): Handle in the browser process.
-  if (observer_for_testing_) {
-    CHECK_IS_TEST();
-    observer_for_testing_->OnCompleteProcessed(this, completion_status);
-  }
-
   DeleteSelf();
   // DO NOT touch any members after this line. `this` is already deleted.
 }
@@ -764,36 +719,36 @@ void KeepAliveURLLoader::OnCompleteInternal(
 size_t KeepAliveURLLoader::GetMaxAttemptsForRetry() const {
   CHECK(resource_request_.fetch_retry_options.has_value());
   return std::min(
-      features::kMaxRetryCount.Get(),
+      kMaxRetryCount,
       static_cast<size_t>(resource_request_.fetch_retry_options->max_attempts));
 }
 
 base::TimeDelta KeepAliveURLLoader::GetMaxAgeForRetry() const {
   CHECK(resource_request_.fetch_retry_options.has_value());
   if (!resource_request_.fetch_retry_options->max_age.has_value()) {
-    return features::kMaxRetryAge.Get();
+    return kMaxRetryAge;
   }
 
-  return std::min(features::kMaxRetryAge.Get(),
+  return std::min(kMaxRetryAge,
                   resource_request_.fetch_retry_options->max_age.value());
 }
 
 base::TimeDelta KeepAliveURLLoader::GetInitialTimeDeltaForRetry() const {
   CHECK(resource_request_.fetch_retry_options.has_value());
   if (!resource_request_.fetch_retry_options->initial_delay.has_value()) {
-    return features::kMinRetryDelta.Get();
+    return kMinRetryDelta;
   }
-  return std::max(features::kMinRetryDelta.Get(),
+  return std::max(kMinRetryDelta,
                   resource_request_.fetch_retry_options->initial_delay.value());
 }
 
 double KeepAliveURLLoader::GetBackoffFactorForRetry() const {
   CHECK(resource_request_.fetch_retry_options.has_value());
   if (!resource_request_.fetch_retry_options->backoff_factor.has_value()) {
-    return features::kMinRetryBackoffFactor.Get();
+    return kMinRetryBackoffFactor;
   }
   return std::max(
-      features::kMinRetryBackoffFactor.Get(),
+      kMinRetryBackoffFactor,
       resource_request_.fetch_retry_options->backoff_factor.value());
 }
 
@@ -956,11 +911,9 @@ void KeepAliveURLLoader::AttemptRetryIfAllowed() {
   // Retry using the original request, even if the failure happens after
   // redirects.
   resource_request_ = original_resource_request_;
-  if (features::kAddRetryHeader.Get()) {
-    // Add retry information in the header.
-    resource_request_.headers.SetHeader(kRetryAttemptsHeader,
-                                        base::NumberToString(retry_count_));
-  }
+  // Add retry information in the header.
+  resource_request_.headers.SetHeader(kRetryAttemptsHeader,
+                                      base::NumberToString(retry_count_));
 
   StartInternal(/*is_retry=*/true);
 }
@@ -1010,10 +963,6 @@ void KeepAliveURLLoader::ForwardURLLoad() {
         std::move(stored_url_load_->redirects.front()->head));
     stored_url_load_->redirects.pop();
 
-    if (observer_for_testing_) {
-      CHECK_IS_TEST();
-      observer_for_testing_->OnReceiveRedirectForwarded(this);
-    }
     // The rest of `stored_url_load_->redirects` will be forwarded in the next
     // visit to this method when `FollowRedirect()` is called by the renderer.
     return;
@@ -1033,19 +982,10 @@ void KeepAliveURLLoader::ForwardURLLoad() {
         std::move(stored_url_load_->response->metadata));
     stored_url_load_->response = nullptr;
 
-    if (observer_for_testing_) {
-      CHECK_IS_TEST();
-      observer_for_testing_->OnReceiveResponseForwarded(this);
-    }
   }
 
   if (stored_url_load_->completion_status.has_value()) {
     forwarding_client_->OnComplete(*(stored_url_load_->completion_status));
-    if (observer_for_testing_) {
-      CHECK_IS_TEST();
-      observer_for_testing_->OnCompleteForwarded(
-          this, *(stored_url_load_->completion_status));
-    }
     stored_url_load_ = nullptr;
 
     DeleteSelf();
@@ -1225,7 +1165,7 @@ void KeepAliveURLLoader::OnURLLoaderDisconnected() {
   // Prevents this loader from staying alive indefinitely.
   if (!disconnected_loader_timer_.IsRunning()) {
     disconnected_loader_timer_.Start(
-        FROM_HERE, GetDisconnectedKeepAliveURLLoaderTimeout(),
+        FROM_HERE, kDisconnectedKeepAliveURLLoaderTimeout,
         base::BindOnce(&KeepAliveURLLoader::OnDisconnectedLoaderTimerFired,
                        // `this` owns `disconnected_loader_timer_`.
                        base::Unretained(this)));
@@ -1283,11 +1223,6 @@ void KeepAliveURLLoader::Cancel() {
 void KeepAliveURLLoader::DeleteSelf() {
   CHECK(on_delete_callback_);
   std::move(on_delete_callback_).Run();
-}
-
-void KeepAliveURLLoader::SetObserverForTesting(
-    scoped_refptr<TestObserver> observer) {
-  observer_for_testing_ = observer;
 }
 
 }  // namespace content

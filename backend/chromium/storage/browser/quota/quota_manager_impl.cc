@@ -75,15 +75,6 @@ namespace storage {
 
 namespace {
 
-// Take action on write errors if there is <= 2% disk space
-// available.
-constexpr double kStoragePressureThresholdRatio = 0.02;
-
-// Limit how frequently QuotaManagerImpl polls for free disk space when
-// only using that information to identify storage pressure.
-constexpr base::TimeDelta kStoragePressureCheckDiskStatsInterval =
-    base::Minutes(5);
-
 // The path where media license data is persisted on disk, relative to the path
 // for the respective storage bucket.
 constexpr base::FilePath::CharType kMediaLicenseDirectory[] =
@@ -981,8 +972,6 @@ void QuotaManagerImpl::UpdateOrCreateBucket(
     return;
   }
 
-  last_opened_bucket_site_ = bucket_params.storage_key;
-
   // The default bucket skips the quota check.
   if (bucket_params.name == kDefaultBucketName) {
     PostTaskAndReplyWithResultForDBThread(
@@ -1414,7 +1403,7 @@ void QuotaManagerImpl::GetBucketSpaceRemaining(
 
 void QuotaManagerImpl::OnClientWriteFailed(const StorageKey& storage_key) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  OnFullDiskError(storage_key);
+  OnFullDiskError();
 }
 
 void QuotaManagerImpl::SetUsageCacheEnabled(QuotaClientType client_id,
@@ -1979,7 +1968,7 @@ void QuotaManagerImpl::OnDbError(int error_code) {
   // Start the storage eviction routine on a full disk error.
   if (static_cast<sql::SqliteErrorCode>(error_code) ==
       sql::SqliteErrorCode::kFullDisk) {
-    OnFullDiskError(std::nullopt);
+    OnFullDiskError();
     return;
   }
 
@@ -2018,41 +2007,12 @@ void QuotaManagerImpl::OnDbError(int error_code) {
                      weak_factory_.GetWeakPtr()));
 }
 
-void QuotaManagerImpl::OnFullDiskError(std::optional<StorageKey> storage_key) {
+void QuotaManagerImpl::OnFullDiskError() {
   if ((base::TimeTicks::Now() - last_full_disk_eviction_time_) >
       base::Minutes(15)) {
     last_full_disk_eviction_time_ = base::TimeTicks::Now();
     StartEviction();
   }
-
-  // We may already be evicting, either due to the above or just by chance. In
-  // either case, do nothing more for now.
-  if (temporary_storage_evictor_ && temporary_storage_evictor_->in_round()) {
-    return;
-  }
-
-  if (storage_key) {
-    NotifyWriteFailed(*storage_key);
-  } else if (last_opened_bucket_site_) {
-    NotifyWriteFailed(*last_opened_bucket_site_);
-  }
-}
-
-void QuotaManagerImpl::NotifyWriteFailed(const blink::StorageKey& storage_key) {
-  auto [time_of_last_stats, total_space, available_space] =
-      cached_disk_stats_for_storage_pressure_;
-  auto age_of_disk_stats = base::TimeTicks::Now() - time_of_last_stats;
-
-  // Avoid polling for free disk space if disk stats have been recently
-  // queried.
-  if (age_of_disk_stats < kStoragePressureCheckDiskStatsInterval) {
-    MaybeRunStoragePressureCallback(storage_key, total_space, available_space);
-    return;
-  }
-
-  GetStorageCapacity(
-      base::BindOnce(&QuotaManagerImpl::MaybeRunStoragePressureCallback,
-                     weak_factory_.GetWeakPtr(), storage_key));
 }
 
 void QuotaManagerImpl::StartEviction() {
@@ -2196,43 +2156,6 @@ void QuotaManagerImpl::DidDeleteBucketForRecreation(
     UpdateOrCreateBucket(params, std::move(callback));
   } else {
     std::move(callback).Run(base::unexpected(QuotaError::kDatabaseError));
-  }
-}
-
-void QuotaManagerImpl::MaybeRunStoragePressureCallback(
-    const StorageKey& storage_key,
-    int64_t total_space,
-    int64_t available_space) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK_GE(total_space, 0, base::NotFatalUntil::M148);
-  CHECK_GE(available_space, 0, base::NotFatalUntil::M148);
-
-  // TODO(crbug.com/40121667): Figure out what 0 total_space means
-  // and how to handle the storage pressure callback in these cases.
-  if (total_space == 0) {
-    return;
-  }
-
-  if (!storage_pressure_callback_) {
-    // Quota will hold onto a storage pressure notification if no storage
-    // pressure callback is set.
-    storage_key_for_pending_storage_pressure_callback_ = std::move(storage_key);
-    return;
-  }
-
-  if (available_space < kStoragePressureThresholdRatio * total_space) {
-    storage_pressure_callback_.Run(std::move(storage_key));
-  }
-}
-
-void QuotaManagerImpl::SetStoragePressureCallback(
-    base::RepeatingCallback<void(const StorageKey&)>
-        storage_pressure_callback) {
-  storage_pressure_callback_ = storage_pressure_callback;
-  if (storage_key_for_pending_storage_pressure_callback_.has_value()) {
-    storage_pressure_callback_.Run(
-        std::move(storage_key_for_pending_storage_pressure_callback_.value()));
-    storage_key_for_pending_storage_pressure_callback_ = std::nullopt;
   }
 }
 
@@ -2537,8 +2460,6 @@ void QuotaManagerImpl::DidGetStorageCapacity(
   int64_t available_space = quota_usage.available;
   CHECK_GE(available_space, 0, base::NotFatalUntil::M148);
 
-  cached_disk_stats_for_storage_pressure_ =
-      std::make_tuple(base::TimeTicks::Now(), total_space, available_space);
   storage_capacity_callbacks_.Run(total_space, available_space);
 }
 

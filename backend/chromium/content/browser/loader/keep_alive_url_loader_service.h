@@ -216,12 +216,6 @@ class CONTENT_EXPORT KeepAliveURLLoaderService {
   // a given NetworkIsolationKey.
   base::LRUCache<net::NetworkIsolationKey, size_t> retry_counts_;
 
-  // For testing only:
-  // Not owned.
-  scoped_refptr<KeepAliveURLLoader::TestObserver> loader_test_observer_ =
-      nullptr;
-  KeepAliveURLLoader::URLLoaderThrottlesGetter
-      url_loader_throttles_getter_for_testing_ = base::NullCallback();
 };
 
 }  // namespace content

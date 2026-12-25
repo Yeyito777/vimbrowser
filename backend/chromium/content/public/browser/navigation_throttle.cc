@@ -88,19 +88,11 @@ NavigationThrottle::WillCommitWithoutUrlLoader() {
 }
 
 void NavigationThrottle::Resume() {
-  if (resume_callback_) {
-    resume_callback_.Run();
-    return;
-  }
   NavigationRequest::From(&registry_->GetNavigationHandle())->Resume(this);
 }
 
 void NavigationThrottle::CancelDeferredNavigation(
     NavigationThrottle::ThrottleCheckResult result) {
-  if (cancel_deferred_navigation_callback_) {
-    cancel_deferred_navigation_callback_.Run(result);
-    return;
-  }
   NavigationRequest::From(&registry_->GetNavigationHandle())
       ->CancelDeferredNavigation(this, result);
 }

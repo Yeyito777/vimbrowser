@@ -43,24 +43,6 @@ namespace {
 base::LazyInstance<ChromeContentRendererClientCef>::DestructorAtExit
     g_chrome_content_renderer_client = LAZY_INSTANCE_INITIALIZER;
 
-template <typename FeatureType>
-bool IsFeatureEnabledByDefault(const FeatureType& feature) {
-#if BUILDFLAG(FIELDTRIAL_TESTING_ENABLED)
-  // May be enabled via the experiments platform in non-Official builds.
-  return true;
-#else
-  return feature.default_state == base::FEATURE_ENABLED_BY_DEFAULT;
-#endif
-}
-
-template <typename FeatureType>
-void DisableFeatureByDefault(const FeatureType& feature,
-                             std::vector<std::string>& disable_features) {
-  if (IsFeatureEnabledByDefault(feature)) {
-    disable_features.push_back(feature.name);
-  }
-}
-
 void InitLogging(const base::CommandLine* command_line) {
   logging::LogSeverity log_severity = logging::LOGGING_INFO;
 
@@ -312,29 +294,6 @@ std::optional<int> ChromeMainDelegateCef::BasicStartupComplete() {
           base::NumberToString(settings_->remote_debugging_port));
     }
 
-    std::vector<std::string> disable_features;
-
-
-    // Disable features that crash during Chrome browser initialization.
-    // -- "Gemini in Chrome" Actor UI support. See issue #3982.
-    DisableFeatureByDefault(features::kGlicActorUi, disable_features);
-
-    if (!disable_features.empty()) {
-      DCHECK(!base::FeatureList::GetInstance());
-      std::string disable_features_str =
-          command_line->GetSwitchValueASCII(switches::kDisableFeatures);
-      if (!disable_features_str.empty()) {
-        for (std::string_view feature_name :
-             base::FeatureList::SplitFeatureListString(disable_features_str)) {
-          if (!std::ranges::contains(disable_features, feature_name)) {
-            disable_features.emplace_back(feature_name);
-          }
-        }
-      }
-      command_line->RemoveSwitch(switches::kDisableFeatures);
-      command_line->AppendSwitchASCII(switches::kDisableFeatures,
-                                      base::JoinString(disable_features, ","));
-    }
   }
 
   if (application_) {

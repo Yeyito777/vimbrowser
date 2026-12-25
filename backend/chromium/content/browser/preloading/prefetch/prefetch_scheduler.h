@@ -14,58 +14,12 @@ namespace content {
 class PrefetchContainer;
 class PrefetchService;
 
-// Priority of `PrefetchContainer`
-//
-// - Larger values take priority.
-// - If `PrefetchContainer` has a priority larger than `kBurstThreshold`, it
-//   will be executed with additional capacity. For more details, see the
-//   comment #algorithm in `PrefetchScheduler::Progress()`.
-// - Note that priority should be explicitly re-calculated if related attributes
-//   of `PrefetchContainer` are changed. See
-//   `PrefetchScheduler::CalculatePriority()` and the call sites.
-//
-// Maintenance policy:
-//
-// - Put a priority per reason. Think twice before mixing multiple reasons into
-//   a priority. (For ease of understanding the behavior.)
-// - It's safe to renumber with preserving the order. Do it if needed.
-//
-// TODO(crbug.com/406403063): Rethink about granularity. We don't stick on the
-// above policy. More rough priorities e.g. kBase/kHigh/kBurst might work well.
-enum class PrefetchSchedulerPriority {
-  // Default.
-  kBase = 0,
-  // For tests. Do not use outside tests.
-  kHighTest = 1,
-  // It's a threshold for burst. Do not use it in
-  // `PrefetchQueue::CalculatePriority()`. For burst, see a comment of
-  // `PrefetchScheduler`.
-  kBurstThreshold = 10,
-  // For tests. Do not use outside tests.
-  kBurstTest = 11,
-};
-
-// Priority queue for prefetches
+// First-in-first-out queue for prefetches
 //
 // It's a pure data structure and intended to be used in only
 // `PrefetchScheduler`.
 class PrefetchQueue {
  public:
-  struct Item {
-    Item(base::WeakPtr<PrefetchContainer> prefetch_container,
-         PrefetchSchedulerPriority priority);
-    ~Item();
-
-    // Movable but not copyable.
-    Item(const Item&&);
-    Item& operator=(const Item&&);
-    Item(const Item&) = delete;
-    Item& operator=(const Item&) = delete;
-
-    base::WeakPtr<PrefetchContainer> prefetch_container;
-    PrefetchSchedulerPriority priority;
-  };
-
   PrefetchQueue();
   ~PrefetchQueue();
 
@@ -77,28 +31,16 @@ class PrefetchQueue {
 
   size_t size() const { return queue_.size(); }
 
-  void Push(base::WeakPtr<PrefetchContainer> prefetch_container,
-            PrefetchSchedulerPriority priority);
+  void Push(base::WeakPtr<PrefetchContainer> prefetch_container);
 
-  // Pops `PrefetchContainer`
-  //
-  // Returns the most high priority and first-in one iff found satisfying:
-  //
-  // - `pred`
-  // - Priority is larger or equal to `threshold_priority`.
+  // Pops the first-in `PrefetchContainer` satisfying `pred`, if there is one.
   template <class Predicate>
-  std::optional<PrefetchQueue::Item> Pop(
-      Predicate pred,
-      PrefetchSchedulerPriority threshold_priority) {
+  std::optional<base::WeakPtr<PrefetchContainer>> Pop(Predicate pred) {
     for (auto it = queue_.cbegin(); it != queue_.cend(); ++it) {
-      if (it->priority < threshold_priority) {
-        break;
-      }
-
       if (pred(*it)) {
-        PrefetchQueue::Item ret = std::move(*it);
+        base::WeakPtr<PrefetchContainer> ret = *it;
         queue_.erase(it);
-        return std::move(ret);
+        return ret;
       }
     }
 
@@ -111,15 +53,13 @@ class PrefetchQueue {
   bool Remove(base::WeakPtr<const PrefetchContainer> prefetch_container);
 
  private:
-  std::vector<PrefetchQueue::Item> queue_;
+  std::vector<base::WeakPtr<PrefetchContainer>> queue_;
 };
 
 // Schedules prefetches with limited concurrency.
 //
 // - Limits concurrently running prefetches.
-// - Bursts and use a different limit if a `PrefetchContainer` has priority
-//   higher than `PrefetchSchedulerPriority::kBurstThreshold`.
-// - Manages waiting prefetches with a priority queue.
+// - Manages waiting prefetches with a queue.
 // - Prevents stuck (`queue_.size() > 0 && active_set_.size() == 0`).
 //
 // For more details, see
@@ -171,16 +111,12 @@ class CONTENT_EXPORT PrefetchScheduler {
   void Progress();
 
  private:
-  PrefetchSchedulerPriority CalculatePriority(
-      const PrefetchContainer& prefetch_container);
-
   void ProgressAsync();
   void ProgressOne(base::WeakPtr<PrefetchContainer> prefetch_container);
 
   // Safety: This class is owned by `PrefetchService` and has the same lifetime.
   const raw_ptr<PrefetchService> prefetch_service_;
 
-  // Max heap by priority
   PrefetchQueue queue_;
   // Active set of prefetches, i.e. prefetches that are in loading state
   // (roughly).

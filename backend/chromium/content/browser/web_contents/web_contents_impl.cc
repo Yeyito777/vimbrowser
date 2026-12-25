@@ -2223,11 +2223,6 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
   // form-factors such as phones in order to render appropriately (e.g.
   // viewport)
 
-#if BUILDFLAG(IS_MAC) && BUILDFLAG(USE_EXTERNAL_POPUP_MENU)
-  prefs.should_disable_external_popups =
-      external_popup_menus_forbid_counter_ != 0;
-#endif  // BUILDFLAG(IS_MAC) && BUILDFLAG(USE_EXTERNAL_POPUP_MENU)
-
   GetContentClient()->browser()->OverrideWebPreferences(
       this, *main_frame->GetSiteInstance(), &prefs);
   return prefs;
@@ -2713,20 +2708,6 @@ bool WebContentsImpl::PreHandleGestureEvent(
     const blink::WebGestureEvent& event) {
   OPTIONAL_TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("content.verbose"),
                         "WebContentsImpl::PreHandleGestureEvent");
-  if (ignore_zoom_gestures_) {
-    if (event.GetType() == blink::WebInputEvent::Type::kGestureDoubleTap) {
-      return true;
-    }
-
-    // Disable pinch zooming in app windows.
-    if (blink::WebInputEvent::IsPinchGestureEventType(event.GetType())) {
-      // Only suppress pinch events that cause a scale change. We still
-      // allow synthetic wheel events for touchpad pinch to go to the page.
-      return !(event.SourceDevice() == blink::WebGestureDevice::kTouchpad &&
-               event.NeedsWheelEvent());
-    }
-  }
-
   // TODO(crbug.com/475836809)
   // Remove this delegate method. It exposes Blink types to the embedder. Since
   // zoom blocking is now handled natively, we should audit remaining consumers.
@@ -2888,8 +2869,6 @@ void WebContentsImpl::FullscreenStateChanged(
   OPTIONAL_TRACE_EVENT2("content", "WebContentsImpl::FullscreenStateChanged",
                         "render_frame_host", rfh, "is_fullscreen",
                         is_fullscreen);
-
-  GetView()->FullscreenStateChanged(is_fullscreen);
 
   if (is_fullscreen) {
     if (options.is_null()) {
@@ -5000,10 +4979,6 @@ void WebContentsImpl::DidFinishNavigation(NavigationHandle* navigation_handle) {
 
 }
 
-void WebContentsImpl::DidCancelNavigationBeforeStart(
-    NavigationHandle* navigation_handle) {
-}
-
 void WebContentsImpl::DidFailLoadWithError(
     RenderFrameHostImpl* render_frame_host,
     const GURL& url,
@@ -5812,7 +5787,6 @@ void WebContentsImpl::NotifyViewSwapped(RenderViewHost* old_view,
   notify_disconnection_ = true;
   observers_.NotifyObservers(&WebContentsObserver::RenderViewHostChanged,
                              old_view, new_view);
-  view_->RenderViewHostChanged(old_view, new_view);
 }
 
 void WebContentsImpl::NotifyFrameSwapped(RenderFrameHostImpl* old_frame,
@@ -6308,7 +6282,6 @@ void WebContentsImpl::RenderViewReady(RenderViewHost* rvh) {
   {
     observers_.NotifyObservers(&WebContentsObserver::RenderViewReady);
   }
-  view_->RenderViewReady();
 }
 
 void WebContentsImpl::RenderViewTerminated(RenderViewHost* rvh,
@@ -7154,10 +7127,6 @@ bool WebContentsImpl::CreateRenderViewForRenderManager(
   return true;
 }
 
-bool WebContentsImpl::CompletedFirstVisuallyNonEmptyPaint() {
-  return GetPrimaryPage().did_first_visually_non_empty_paint();
-}
-
 void WebContentsImpl::OnDidDownloadImage(
     base::WeakPtr<RenderFrameHostImpl> rfh,
     ImageDownloadCallback callback,
@@ -7973,9 +7942,6 @@ gfx::mojom::DelegatedInkPointRenderer* WebContentsImpl::GetDelegatedInkRenderer(
     delegated_ink_point_renderer_.reset_on_disconnect();
   }
   return delegated_ink_point_renderer_.get();
-}
-
-void WebContentsImpl::OnInputIgnored(const blink::WebInputEvent& event) {
 }
 
 void WebContentsImpl::SetOwnerLocationForDebug(

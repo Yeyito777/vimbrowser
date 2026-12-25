@@ -24,5 +24,3 @@ per-file chrome_web_ui_controller_factory.cc=set noparent
 per-file chrome_web_ui_controller_factory.cc=file://ui/webui/PLATFORM_OWNERS
 per-file chrome_web_ui_configs*=set noparent
 per-file chrome_web_ui_configs*=file://ui/webui/PLATFORM_OWNERS
-per-file chrome_untrusted_web_ui_configs*=set noparent
-per-file chrome_untrusted_web_ui_configs*=file://ui/webui/PLATFORM_OWNERS

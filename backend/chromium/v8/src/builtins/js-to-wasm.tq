@@ -74,7 +74,6 @@ extern enum Promise extends int32 constexpr 'wasm::Promise' {
 extern enum StandardType extends uint32 constexpr 'wasm::StandardType' {
   kExtern,
   kNoExtern,
-  kString,
   kEq,
   kI31,
   kAny,
@@ -457,14 +456,6 @@ macro JSToWasmObject(
         ThrowTypeError(MessageTemplate::kWasmTrapJSTypeError);
       }
       return value;
-    }
-    if (standardType == StandardType::kString) {
-      if (TaggedIsSmi(value)) {
-        ThrowTypeError(MessageTemplate::kWasmTrapJSTypeError);
-      }
-      if (IsString(UnsafeCast<HeapObject>(value))) return value;
-      if (isNullable && value == Null) return kWasmNull;
-      ThrowTypeError(MessageTemplate::kWasmTrapJSTypeError);
     }
   }
   return runtime::WasmGenericJSToWasmObject(
@@ -886,7 +877,7 @@ macro WasmToJSObject(context: NativeContext, value: Object, retType: uint32):
     const kind = (retType & kValueTypeIndexBits) >>> kValueTypeIndexShift;
     if (kind == StandardType::kAny || kind == StandardType::kEq ||
         kind == StandardType::kI31 || kind == StandardType::kExtern ||
-        kind == StandardType::kString || kind == StandardType::kNoExtern) {
+        kind == StandardType::kNoExtern) {
       // We don't need to check for WasmNull because we've already done that.
       return UnsafeCast<JSAny>(value);
     }

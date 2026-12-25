@@ -266,7 +266,6 @@ void Navigator::DidNavigate(
   // See https://issues.chromium.org/40942531 for reasons we limit paint
   // holding.
   const bool allow_main_frame_paint_holding =
-      !navigation_request->was_initiated_by_animated_transition() &&
       (was_on_initial_empty_document ||
        old_frame_origin.IsSameOriginWith(params.origin) ||
        old_frame_host->HasStickyUserActivation());
@@ -287,8 +286,6 @@ void Navigator::DidNavigate(
       view_transition_commit_info(
           navigation_request->GetViewTransitionResources(),
           navigation_request->HasViewTransitionDelayLayerTreeViewDeletion());
-  const bool is_backward_navigation =
-      navigation_request->GetNavigationEntryOffset() < 0;
   frame_tree_node->render_manager()->DidNavigateFrame(
       render_frame_host,
       navigation_request->common_params().has_possibly_filtered_user_gesture,
@@ -296,7 +293,7 @@ void Navigator::DidNavigate(
       navigation_request->browsing_context_group_swap()
           .ShouldClearProxiesOnCommit(),
       navigation_request->commit_params().frame_policy, allow_paint_holding,
-      view_transition_commit_info, is_backward_navigation);
+      view_transition_commit_info);
 
   // The main frame, same site, and cross-site navigation checks for user
   // activation mirror the checks in DocumentLoader::CommitNavigation() (note:
@@ -505,22 +502,12 @@ void Navigator::Navigate(std::unique_ptr<NavigationRequest> request,
   // We don't want to dispatch a beforeunload handler if
   // is_history_navigation_in_new_child is true. This indicates a newly created
   // child frame which does not have a beforeunload handler.
-  //
-  // We also don't want to dispatch a beforeunload handler if the browser is
-  // forcibly navigating a frame to an error page, because the renderer should
-  // have no chance to respond before that occurs.
-  // TODO(crbug.com/406729265): LoadPostCommitErrorPage() does not initiate a
-  // navigation via Navigator::Navigate(). We should fix that, so that
-  // post-commit error page navigations don't bypass other important checks in
-  // this function.
   const bool should_dispatch_beforeunload =
       !NavigationTypeUtils::IsSameDocument(
           request->common_params().navigation_type) &&
       !request->common_params().is_history_navigation_in_new_child_frame &&
       frame_tree_node->current_frame_host()->ShouldDispatchBeforeUnload(
-          false /* check_subframes_only */) &&
-      request->browser_initiated_error_navigation_type() ==
-          NavigationRequest::BrowserInitiatedErrorNavigationType::kNone;
+          false /* check_subframes_only */);
 
   int nav_entry_id = request->nav_entry_id();
   bool is_pending_entry =

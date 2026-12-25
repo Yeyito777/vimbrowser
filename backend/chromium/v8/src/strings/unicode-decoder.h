@@ -93,17 +93,6 @@ class V8_EXPORT_PRIVATE Utf8Decoder final
 
 #if V8_ENABLE_WEBASSEMBLY
 // Like Utf8Decoder above, except that instead of replacing invalid sequences
-// with U+FFFD, we have a separate Encoding::kInvalid state, and we also accept
-// isolated surrogates.
-class Wtf8Decoder : public Utf8DecoderBase<Wtf8Decoder> {
- public:
-  explicit Wtf8Decoder(base::Vector<const uint8_t> data)
-      : Utf8DecoderBase(data) {}
-
-  bool is_invalid() const { return encoding_ == Encoding::kInvalid; }
-};
-
-// Like Utf8Decoder above, except that instead of replacing invalid sequences
 // with U+FFFD, we have a separate Encoding::kInvalid state.
 class StrictUtf8Decoder : public Utf8DecoderBase<StrictUtf8Decoder> {
  public:

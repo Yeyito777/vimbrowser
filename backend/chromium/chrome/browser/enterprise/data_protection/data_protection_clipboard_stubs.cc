@@ -3,8 +3,8 @@
 // found in the LICENSE file.
 
 // vimbrowser: built with enterprise_data_controls=false. Chrome still calls
-// these clipboard / find-bar policy hooks; with no data-controls policy they
-// allow everything, exactly like the real implementation does when no rule
+// this clipboard policy hook; with no data-controls policy it
+// allows everything, exactly like the real implementation does when no rule
 // applies.
 
 #include <optional>
@@ -24,11 +24,6 @@ void IsClipboardCopyAllowedByPolicy(
     const content::ClipboardPasteData& data,
     content::ContentBrowserClient::IsClipboardCopyAllowedCallback callback) {
   std::move(callback).Run(metadata.format_type, data, std::nullopt);
-}
-
-bool IsDragAllowedByPolicy(const content::ClipboardEndpoint& source,
-                           const content::DropData& drop_data) {
-  return true;
 }
 
 }  // namespace enterprise_data_protection

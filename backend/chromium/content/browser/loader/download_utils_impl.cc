@@ -52,10 +52,6 @@ bool MustDownload(BrowserContext* browser_context,
             .is_attachment()) {
       return true;
     }
-    if (GetContentClient()->browser()->ShouldForceDownloadResource(
-            browser_context, url, mime_type)) {
-      return true;
-    }
     if (mime_type == "multipart/related" || mime_type == "message/rfc822") {
       // Always allow rendering mhtml for content:// (on Android) and file:///.
       if (ShouldAlwaysRenderMhtmlAsHtml(url)) {

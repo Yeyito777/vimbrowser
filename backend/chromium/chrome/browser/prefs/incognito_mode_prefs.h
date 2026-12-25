@@ -42,26 +42,6 @@ class IncognitoModePrefs {
   // and *out_value is set to ENABLED.
   static bool IntToAvailability(int in_value,
                                 policy::IncognitoModeAvailability* out_value);
-
-  // Returns whether parental controls have been enabled on the platform. This
-  // method evaluates and caches if the platform controls have been enabled on
-  // the first call, which must be on the UI thread when IO and blocking are
-  // allowed. Subsequent calls may be from any thread.
-  [[nodiscard]] static bool ArePlatformParentalControlsEnabled();
-
- private:
-  // Specifies whether parental controls should be checked. See comment below.
-  enum GetAvailabilityMode {
-    CHECK_PARENTAL_CONTROLS,
-    DONT_CHECK_PARENTAL_CONTROLS,
-  };
-
-  // Internal version of GetAvailability() that specifies whether parental
-  // controls should be checked (which is expensive and not always necessary
-  // to do - such as when checking for FORCED state).
-  static policy::IncognitoModeAvailability GetAvailabilityInternal(
-      const PrefService* pref_service,
-      GetAvailabilityMode mode);
 };
 
 #endif  // CHROME_BROWSER_PREFS_INCOGNITO_MODE_PREFS_H_

@@ -252,18 +252,6 @@ std::pair<HeapType, uint32_t> read_heap_type(Decoder* decoder,
         }
         detected->add_exnref();
         return {HeapType::from_code(code), length};
-      case kStringRefCode:
-      case kStringViewWtf8Code:
-      case kStringViewWtf16Code:
-      case kStringViewIterCode:
-        if (!VALIDATE(enabled.has_stringref())) {
-          DecodeError<ValidationTag>(decoder, pc,
-                                     "invalid heap type '%s', enable with "
-                                     "--experimental-wasm-stringref",
-                                     HeapType::from_code(code).name().c_str());
-          return {kWasmBottom, 0};
-        }
-        return {HeapType::from_code(code), length};
       case kExactCode: {
         if (!VALIDATE(enabled.has_custom_descriptors())) {
           DecodeError<ValidationTag>(decoder, pc,
@@ -337,23 +325,6 @@ std::pair<ValueType, uint32_t> read_value_type(Decoder* decoder,
       }
       detected->add_exnref();
       return {code == kExnRefCode ? kWasmExnRef : kWasmNullExnRef, 1};
-    case kStringRefCode:
-    case kStringViewWtf8Code:
-    case kStringViewWtf16Code:
-    case kStringViewIterCode: {
-      if (!VALIDATE(enabled.has_stringref())) {
-        DecodeError<ValidationTag>(decoder, pc,
-                                   "invalid value type '%sref', enable with "
-                                   "--experimental-wasm-stringref",
-                                   HeapType::from_code(code).name().c_str());
-        return {kWasmBottom, 0};
-      }
-      // String views are not nullable, so interpret the shorthand accordingly.
-      ValueType type = code == kStringRefCode
-                           ? kWasmStringRef
-                           : ValueType::Ref(HeapType::from_code(code));
-      return {type, 1};
-    }
     case kI32Code:
       return {kWasmI32, 1};
     case kI64Code:
@@ -367,12 +338,6 @@ std::pair<ValueType, uint32_t> read_value_type(Decoder* decoder,
       Nullability nullability = code == kRefNullCode ? kNullable : kNonNullable;
       auto [heap_type, length] =
           read_heap_type<ValidationTag>(decoder, pc + 1, enabled, detected);
-      if (!VALIDATE(!heap_type.is_string_view() ||
-                    nullability == kNonNullable)) {
-        DecodeError<ValidationTag>(decoder, pc,
-                                   "nullable string views don't exist");
-        return {kWasmBottom, 0};
-      }
       ValueType type = heap_type.is_bottom()
                            ? kWasmBottom
                            : ValueType::RefMaybeNull(heap_type, nullability);
@@ -1021,18 +986,6 @@ struct HeapTypeImmediate {
   }
 };
 
-struct StringConstImmediate {
-  uint32_t index;
-  uint32_t length;
-
-  template <typename ValidationTag>
-  StringConstImmediate(Decoder* decoder, const uint8_t* pc,
-                       ValidationTag = {}) {
-    std::tie(index, length) =
-        decoder->read_u32v<ValidationTag>(pc, "stringref literal index");
-  }
-};
-
 template <bool validate>
 struct PcForErrors {
   static_assert(validate == false);
@@ -1205,8 +1158,7 @@ struct ControlBase : public PcForErrors<ValidationTag::validate> {
   F(ArrayNewSegment, const ArrayIndexImmediate& array_imm,                     \
     const IndexImmediate& data_segment, const Value& offset,                   \
     const Value& length, Value* result)                                        \
-  F(RefI31, const Value& input, Value* result)                                 \
-  F(StringConst, const StringConstImmediate& imm, Value* result)
+  F(RefI31, const Value& input, Value* result)
 
 #define INTERFACE_NON_CONSTANT_FUNCTIONS(F) /*       force 80 columns       */ \
   /* Control: */                                                               \
@@ -1341,59 +1293,7 @@ struct ControlBase : public PcForErrors<ValidationTag::validate> {
   F(BrOnCastAbstract, const Value& obj, HeapType type,                         \
     Value* result_on_branch, uint32_t depth, bool null_succeeds)               \
   F(BrOnCastFailAbstract, const Value& obj, HeapType type,                     \
-    Value* result_on_fallthrough, uint32_t depth, bool null_succeeds)          \
-  F(StringNewWtf8, const MemoryIndexImmediate& memory,                         \
-    const unibrow::Utf8Variant variant, const Value& offset,                   \
-    const Value& size, Value* result)                                          \
-  F(StringNewWtf8Array, const unibrow::Utf8Variant variant,                    \
-    const Value& array, const Value& start, const Value& end, Value* result)   \
-  F(StringNewWtf16, const MemoryIndexImmediate& memory, const Value& offset,   \
-    const Value& size, Value* result)                                          \
-  F(StringNewWtf16Array, const Value& array, const Value& start,               \
-    const Value& end, Value* result)                                           \
-  F(StringMeasureWtf8, const unibrow::Utf8Variant variant, const Value& str,   \
-    Value* result)                                                             \
-  F(StringMeasureWtf16, const Value& str, Value* result)                       \
-  F(StringEncodeWtf8, const MemoryIndexImmediate& memory,                      \
-    const unibrow::Utf8Variant variant, const Value& str,                      \
-    const Value& address, Value* result)                                       \
-  F(StringEncodeWtf8Array, const unibrow::Utf8Variant variant,                 \
-    const Value& str, const Value& array, const Value& start, Value* result)   \
-  F(StringEncodeWtf16, const MemoryIndexImmediate& memory, const Value& str,   \
-    const Value& address, Value* result)                                       \
-  F(StringEncodeWtf16Array, const Value& str, const Value& array,              \
-    const Value& start, Value* result)                                         \
-  F(StringConcat, const Value& head, const Value& tail, Value* result)         \
-  F(StringEq, const Value& a, const Value& b, Value* result)                   \
-  F(StringIsUSVSequence, const Value& str, Value* result)                      \
-  F(StringAsWtf8, const Value& str, Value* result)                             \
-  F(StringViewWtf8Advance, const Value& view, const Value& pos,                \
-    const Value& bytes, Value* result)                                         \
-  F(StringViewWtf8Encode, const MemoryIndexImmediate& memory,                  \
-    const unibrow::Utf8Variant variant, const Value& view, const Value& addr,  \
-    const Value& pos, const Value& bytes, Value* next_pos,                     \
-    Value* bytes_written)                                                      \
-  F(StringViewWtf8Slice, const Value& view, const Value& start,                \
-    const Value& end, Value* result)                                           \
-  F(StringAsWtf16, const Value& str, Value* result)                            \
-  F(StringViewWtf16GetCodeUnit, const Value& view, const Value& pos,           \
-    Value* result)                                                             \
-  F(StringViewWtf16Encode, const MemoryIndexImmediate& memory,                 \
-    const Value& view, const Value& addr, const Value& pos,                    \
-    const Value& codeunits, Value* result)                                     \
-  F(StringViewWtf16Slice, const Value& view, const Value& start,               \
-    const Value& end, Value* result)                                           \
-  F(StringAsIter, const Value& str, Value* result)                             \
-  F(StringViewIterNext, const Value& view, Value* result)                      \
-  F(StringViewIterAdvance, const Value& view, const Value& codepoints,         \
-    Value* result)                                                             \
-  F(StringViewIterRewind, const Value& view, const Value& codepoints,          \
-    Value* result)                                                             \
-  F(StringViewIterSlice, const Value& view, const Value& codepoints,           \
-    Value* result)                                                             \
-  F(StringCompare, const Value& lhs, const Value& rhs, Value* result)          \
-  F(StringFromCodePoint, const Value& code_point, Value* result)               \
-  F(StringHash, const Value& string, Value* result)
+    Value* result_on_fallthrough, uint32_t depth, bool null_succeeds)
 
 // This is a global constant invalid instruction trace, to be pointed at by
 // the current instruction trace pointer in the default case
@@ -1982,14 +1882,6 @@ class WasmDecoder : public Decoder {
     return true;
   }
 
-  bool Validate(const uint8_t* pc, StringConstImmediate& imm) {
-    if (!VALIDATE(imm.index < module_->stringref_literals.size())) {
-      DecodeError(pc, "Invalid string literal index: %u", imm.index);
-      return false;
-    }
-    return true;
-  }
-
   bool Validate(const uint8_t* pc, TableIndexImmediate& imm) {
     if (imm.index > 0 || imm.length > 1) {
       this->detected_->add_reftypes();
@@ -2515,59 +2407,6 @@ class WasmDecoder : public Decoder {
           case kExprAnyConvertExtern:
           case kExprExternConvertAny:
           case kExprArrayLen:
-            return length;
-          case kExprStringNewUtf8:
-          case kExprStringNewUtf8Try:
-          case kExprStringNewLossyUtf8:
-          case kExprStringNewWtf8:
-          case kExprStringEncodeUtf8:
-          case kExprStringEncodeLossyUtf8:
-          case kExprStringEncodeWtf8:
-          case kExprStringViewWtf8EncodeUtf8:
-          case kExprStringViewWtf8EncodeLossyUtf8:
-          case kExprStringViewWtf8EncodeWtf8:
-          case kExprStringNewWtf16:
-          case kExprStringEncodeWtf16:
-          case kExprStringViewWtf16Encode: {
-            MemoryIndexImmediate imm(decoder, pc + length, validate);
-            (ios.MemoryIndex(imm), ...);
-            return length + imm.length;
-          }
-          case kExprStringConst: {
-            StringConstImmediate imm(decoder, pc + length, validate);
-            (ios.StringConst(imm), ...);
-            return length + imm.length;
-          }
-          case kExprStringMeasureUtf8:
-          case kExprStringMeasureWtf8:
-          case kExprStringNewUtf8Array:
-          case kExprStringNewUtf8ArrayTry:
-          case kExprStringNewLossyUtf8Array:
-          case kExprStringNewWtf8Array:
-          case kExprStringEncodeUtf8Array:
-          case kExprStringEncodeLossyUtf8Array:
-          case kExprStringEncodeWtf8Array:
-          case kExprStringMeasureWtf16:
-          case kExprStringConcat:
-          case kExprStringEq:
-          case kExprStringIsUSVSequence:
-          case kExprStringAsWtf8:
-          case kExprStringViewWtf8Advance:
-          case kExprStringViewWtf8Slice:
-          case kExprStringAsWtf16:
-          case kExprStringViewWtf16Length:
-          case kExprStringViewWtf16GetCodeunit:
-          case kExprStringViewWtf16Slice:
-          case kExprStringAsIter:
-          case kExprStringViewIterNext:
-          case kExprStringViewIterAdvance:
-          case kExprStringViewIterRewind:
-          case kExprStringViewIterSlice:
-          case kExprStringNewWtf16Array:
-          case kExprStringEncodeWtf16Array:
-          case kExprStringCompare:
-          case kExprStringFromCodePoint:
-          case kExprStringHash:
             return length;
           default:
             // This path is only possible if we are validating.
@@ -3787,11 +3626,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
     HeapTypeImmediate imm(this->enabled_, this->detected_, this, this->pc_ + 1,
                           validate);
     if (!this->Validate(this->pc_ + 1, imm)) return 0;
-    if (!VALIDATE(!this->enabled_.has_stringref() ||
-                  !imm.type.is_string_view())) {
-      this->DecodeError(this->pc_ + 1, "cannot create null string view");
-      return 0;
-    }
     ValueType type = ValueType::RefNull(imm.type);
     Value* value = Push(type);
     CALL_INTERFACE_IF_OK_AND_REACHABLE(RefNull, type, value);
@@ -4138,13 +3972,15 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
     if (!VALIDATE(full_opcode != 0)) {
       DCHECK(this->failed());
       return 0;
-    } else if (full_opcode >= kExprStringNewUtf8) {
-      CHECK_PROTOTYPE_OPCODE(stringref);
-      return DecodeStringRefOpcode(full_opcode, opcode_length);
-    } else {
-      this->detected_->add_gc();
-      return DecodeGCOpcode(full_opcode, opcode_length);
     }
+    // {DecodeGCOpcode} assumes an opcode within [0xfb00, 0xfbff]. An index
+    // above 0xff makes a longer one.
+    if (!VALIDATE((full_opcode >> 8) == kGCPrefix)) {
+      this->DecodeError("invalid gc opcode: %x", full_opcode);
+      return 0;
+    }
+    this->detected_->add_gc();
+    return DecodeGCOpcode(full_opcode, opcode_length);
   }
 
   DECODE(SignExtension_i_i) {
@@ -4756,12 +4592,8 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
                      this->module_);
     // For "unrelated" types the check can still succeed for the null value on
     // instructions treating null as a successful check.
-    // TODO(12868): For string views, this implementation anticipates that
-    // https://github.com/WebAssembly/stringref/issues/40 will be resolved
-    // by making the views standalone types.
     return (types_unrelated &&
-            (!null_succeeds || !obj.type.is_nullable() ||
-             obj.type.is_string_view() || expected_type.is_string_view())) ||
+            (!null_succeeds || !obj.type.is_nullable())) ||
            ((!null_succeeds || !obj.type.is_nullable()) &&
             (expected_type.is_none_type()));
   }
@@ -4803,8 +4635,8 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
   }
 
   int DecodeGCOpcode(WasmOpcode opcode, uint32_t opcode_length) {
-    // Bigger GC opcodes are handled via {DecodeStringRefOpcode}, so we can
-    // assume here that opcodes are within [0xfb00, 0xfbff].
+    // The caller rejected longer opcodes, so we can assume here that opcodes
+    // are within [0xfb00, 0xfbff].
     // This assumption might help the big switch below.
     V8_ASSUME(opcode >> 8 == kGCPrefix);
     switch (opcode) {
@@ -5346,19 +5178,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
                             ValueType::Ref(target_type).name().c_str());
           return 0;
         }
-        if (!VALIDATE(!target_type.is_string_view())) {
-          // TODO(12868): This reflects the current state of discussion at
-          // https://github.com/WebAssembly/stringref/issues/40
-          // It is suboptimal because it allows classifying a stringview_wtf16
-          // as a stringref. This would be solved by making the views types
-          // that aren't subtypes of anyref, which is one of the possible
-          // resolutions of that discussion.
-          this->DecodeError(
-              this->pc_,
-              "Invalid type for %s: string views are not classifiable",
-              WasmOpcodes::OpcodeName(opcode));
-          return 0;
-        }
 
         bool null_succeeds = opcode == kExprRefCastNull;
         Value* value = Push(ValueType::RefMaybeNull(
@@ -5417,19 +5236,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
                             WasmOpcodes::OpcodeName(opcode),
                             SafeOpcodeNameAt(obj.pc()), obj.type.name().c_str(),
                             ValueType::Ref(target_type).name().c_str());
-          return 0;
-        }
-        if (!VALIDATE(!target_type.is_string_view())) {
-          // TODO(12868): This reflects the current state of discussion at
-          // https://github.com/WebAssembly/stringref/issues/40
-          // It is suboptimal because it allows classifying a stringview_wtf16
-          // as a stringref. This would be solved by making the views types
-          // that aren't subtypes of anyref, which is one of the possible
-          // resolutions of that discussion.
-          this->DecodeError(
-              this->pc_,
-              "Invalid type for %s: string views are not classifiable",
-              WasmOpcodes::OpcodeName(opcode));
           return 0;
         }
         bool null_succeeds = opcode == kExprRefTestNull;
@@ -5731,356 +5537,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
       Drop(obj);
       Push(result_on_fallthrough);
       return pc_offset;
-    }
-  }
-
-  int DecodeStringNewWtf8(unibrow::Utf8Variant variant,
-                          uint32_t opcode_length) {
-    NON_CONST_ONLY
-    bool null_on_invalid = variant == unibrow::Utf8Variant::kUtf8NoTrap;
-    MemoryIndexImmediate imm(this, this->pc_ + opcode_length, validate);
-    if (!this->Validate(this->pc_ + opcode_length, imm)) return 0;
-    ValueType addr_type = MemoryAddressType(imm.memory);
-    auto [offset, size] = Pop(addr_type, kWasmI32);
-    Value* result = Push(ValueType::RefMaybeNull(
-        kWasmStringRef, null_on_invalid ? kNullable : kNonNullable));
-    CALL_INTERFACE_IF_OK_AND_REACHABLE(StringNewWtf8, imm, variant, offset,
-                                       size, result);
-    return opcode_length + imm.length;
-  }
-
-  int DecodeStringMeasureWtf8(unibrow::Utf8Variant variant,
-                              uint32_t opcode_length) {
-    NON_CONST_ONLY
-    Value str = Pop(kWasmStringRef);
-    Value* result = Push(kWasmI32);
-    CALL_INTERFACE_IF_OK_AND_REACHABLE(StringMeasureWtf8, variant, str, result);
-    return opcode_length;
-  }
-
-  int DecodeStringEncodeWtf8(unibrow::Utf8Variant variant,
-                             uint32_t opcode_length) {
-    NON_CONST_ONLY
-    MemoryIndexImmediate imm(this, this->pc_ + opcode_length, validate);
-    if (!this->Validate(this->pc_ + opcode_length, imm)) return 0;
-    ValueType addr_type = MemoryAddressType(imm.memory);
-    auto [str, addr] = Pop(kWasmStringRef, addr_type);
-    Value* result = Push(kWasmI32);
-    CALL_INTERFACE_IF_OK_AND_REACHABLE(StringEncodeWtf8, imm, variant, str,
-                                       addr, result);
-    return opcode_length + imm.length;
-  }
-
-  int DecodeStringViewWtf8Encode(unibrow::Utf8Variant variant,
-                                 uint32_t opcode_length) {
-    NON_CONST_ONLY
-    MemoryIndexImmediate imm(this, this->pc_ + opcode_length, validate);
-    if (!this->Validate(this->pc_ + opcode_length, imm)) return 0;
-    ValueType addr_type = MemoryAddressType(imm.memory);
-    auto [view, addr, pos, bytes] =
-        Pop(kWasmStringViewWtf8, addr_type, kWasmI32, kWasmI32);
-    Value* next_pos = Push(kWasmI32);
-    Value* bytes_out = Push(kWasmI32);
-    CALL_INTERFACE_IF_OK_AND_REACHABLE(StringViewWtf8Encode, imm, variant, view,
-                                       addr, pos, bytes, next_pos, bytes_out);
-    return opcode_length + imm.length;
-  }
-
-  int DecodeStringNewWtf8Array(unibrow::Utf8Variant variant,
-                               uint32_t opcode_length) {
-    NON_CONST_ONLY
-    Value end = Pop(2, kWasmI32);
-    Value start = Pop(1, kWasmI32);
-    Value array = PopPackedArray(0, kWasmI8, WasmArrayAccess::kRead);
-    bool null_on_invalid = variant == unibrow::Utf8Variant::kUtf8NoTrap;
-    Value* result = Push(ValueType::RefMaybeNull(
-        kWasmStringRef, null_on_invalid ? kNullable : kNonNullable));
-    CALL_INTERFACE_IF_OK_AND_REACHABLE(StringNewWtf8Array, variant, array,
-                                       start, end, result);
-    return opcode_length;
-  }
-
-  int DecodeStringEncodeWtf8Array(unibrow::Utf8Variant variant,
-                                  uint32_t opcode_length) {
-    NON_CONST_ONLY
-    Value start = Pop(2, kWasmI32);
-    Value array = PopPackedArray(1, kWasmI8, WasmArrayAccess::kWrite);
-    Value str = Pop(0, kWasmStringRef);
-    Value* result = Push(kWasmI32);
-    CALL_INTERFACE_IF_OK_AND_REACHABLE(StringEncodeWtf8Array, variant, str,
-                                       array, start, result);
-    return opcode_length;
-  }
-
-  int DecodeStringRefOpcode(WasmOpcode opcode, uint32_t opcode_length) {
-    // Fast check for out-of-range opcodes (only allow 0xfbXX).
-    // This might help the big switch below.
-    if (!VALIDATE((opcode >> 8) == kGCPrefix)) {
-      this->DecodeError("invalid stringref opcode: %x", opcode);
-      return 0;
-    }
-
-    switch (opcode) {
-      case kExprStringNewUtf8:
-        return DecodeStringNewWtf8(unibrow::Utf8Variant::kUtf8, opcode_length);
-      case kExprStringNewUtf8Try:
-        return DecodeStringNewWtf8(unibrow::Utf8Variant::kUtf8NoTrap,
-                                   opcode_length);
-      case kExprStringNewLossyUtf8:
-        return DecodeStringNewWtf8(unibrow::Utf8Variant::kLossyUtf8,
-                                   opcode_length);
-      case kExprStringNewWtf8:
-        return DecodeStringNewWtf8(unibrow::Utf8Variant::kWtf8, opcode_length);
-      case kExprStringNewWtf16: {
-        NON_CONST_ONLY
-        MemoryIndexImmediate imm(this, this->pc_ + opcode_length, validate);
-        if (!this->Validate(this->pc_ + opcode_length, imm)) return 0;
-        ValueType addr_type = MemoryAddressType(imm.memory);
-        auto [offset, size] = Pop(addr_type, kWasmI32);
-        Value* result = Push(kWasmRefString);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringNewWtf16, imm, offset, size,
-                                           result);
-        return opcode_length + imm.length;
-      }
-      case kExprStringConst: {
-        StringConstImmediate imm(this, this->pc_ + opcode_length, validate);
-        if (!this->Validate(this->pc_ + opcode_length, imm)) return 0;
-        Value* result = Push(kWasmRefString);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringConst, imm, result);
-        return opcode_length + imm.length;
-      }
-      case kExprStringMeasureUtf8:
-        return DecodeStringMeasureWtf8(unibrow::Utf8Variant::kUtf8,
-                                       opcode_length);
-      case kExprStringMeasureWtf8:
-        return DecodeStringMeasureWtf8(unibrow::Utf8Variant::kWtf8,
-                                       opcode_length);
-      case kExprStringMeasureWtf16: {
-        NON_CONST_ONLY
-        Value str = Pop(kWasmStringRef);
-        Value* result = Push(kWasmI32);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringMeasureWtf16, str, result);
-        return opcode_length;
-      }
-      case kExprStringEncodeUtf8:
-        return DecodeStringEncodeWtf8(unibrow::Utf8Variant::kUtf8,
-                                      opcode_length);
-      case kExprStringEncodeLossyUtf8:
-        return DecodeStringEncodeWtf8(unibrow::Utf8Variant::kLossyUtf8,
-                                      opcode_length);
-      case kExprStringEncodeWtf8:
-        return DecodeStringEncodeWtf8(unibrow::Utf8Variant::kWtf8,
-                                      opcode_length);
-      case kExprStringEncodeWtf16: {
-        NON_CONST_ONLY
-        MemoryIndexImmediate imm(this, this->pc_ + opcode_length, validate);
-        if (!this->Validate(this->pc_ + opcode_length, imm)) return 0;
-        ValueType addr_type = MemoryAddressType(imm.memory);
-        auto [str, addr] = Pop(kWasmStringRef, addr_type);
-        Value* result = Push(kWasmI32);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringEncodeWtf16, imm, str, addr,
-                                           result);
-        return opcode_length + imm.length;
-      }
-      case kExprStringConcat: {
-        NON_CONST_ONLY
-        auto [head, tail] = Pop(kWasmStringRef, kWasmStringRef);
-        Value* result = Push(kWasmRefString);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringConcat, head, tail, result);
-        return opcode_length;
-      }
-      case kExprStringEq: {
-        NON_CONST_ONLY
-        auto [a, b] = Pop(kWasmStringRef, kWasmStringRef);
-        Value* result = Push(kWasmI32);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringEq, a, b, result);
-        return opcode_length;
-      }
-      case kExprStringIsUSVSequence: {
-        NON_CONST_ONLY
-        Value str = Pop(kWasmStringRef);
-        Value* result = Push(kWasmI32);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringIsUSVSequence, str, result);
-        return opcode_length;
-      }
-      case kExprStringAsWtf8: {
-        NON_CONST_ONLY
-        Value str = Pop(kWasmStringRef);
-        Value* result = Push(kWasmStringViewWtf8);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringAsWtf8, str, result);
-        return opcode_length;
-      }
-      case kExprStringViewWtf8Advance: {
-        NON_CONST_ONLY
-        auto [view, pos, bytes] = Pop(kWasmStringViewWtf8, kWasmI32, kWasmI32);
-        Value* result = Push(kWasmI32);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringViewWtf8Advance, view, pos,
-                                           bytes, result);
-        return opcode_length;
-      }
-      case kExprStringViewWtf8EncodeUtf8:
-        return DecodeStringViewWtf8Encode(unibrow::Utf8Variant::kUtf8,
-                                          opcode_length);
-      case kExprStringViewWtf8EncodeLossyUtf8:
-        return DecodeStringViewWtf8Encode(unibrow::Utf8Variant::kLossyUtf8,
-                                          opcode_length);
-      case kExprStringViewWtf8EncodeWtf8:
-        return DecodeStringViewWtf8Encode(unibrow::Utf8Variant::kWtf8,
-                                          opcode_length);
-      case kExprStringViewWtf8Slice: {
-        NON_CONST_ONLY
-        auto [view, start, end] = Pop(kWasmStringViewWtf8, kWasmI32, kWasmI32);
-        Value* result = Push(kWasmRefString);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringViewWtf8Slice, view, start,
-                                           end, result);
-        return opcode_length;
-      }
-      case kExprStringAsWtf16: {
-        NON_CONST_ONLY
-        Value str = Pop(kWasmStringRef);
-        Value* result = Push(kWasmStringViewWtf16);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringAsWtf16, str, result);
-        return opcode_length;
-      }
-      case kExprStringViewWtf16Length: {
-        NON_CONST_ONLY
-        Value view = Pop(kWasmStringViewWtf16);
-        Value* result = Push(kWasmI32);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringMeasureWtf16, view, result);
-        return opcode_length;
-      }
-      case kExprStringViewWtf16GetCodeunit: {
-        NON_CONST_ONLY
-        auto [view, pos] = Pop(kWasmStringViewWtf16, kWasmI32);
-        Value* result = Push(kWasmI32);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringViewWtf16GetCodeUnit, view,
-                                           pos, result);
-        return opcode_length;
-      }
-      case kExprStringViewWtf16Encode: {
-        NON_CONST_ONLY
-        MemoryIndexImmediate imm(this, this->pc_ + opcode_length, validate);
-        if (!this->Validate(this->pc_ + opcode_length, imm)) return 0;
-        ValueType addr_type = MemoryAddressType(imm.memory);
-        auto [view, addr, pos, codeunits] =
-            Pop(kWasmStringViewWtf16, addr_type, kWasmI32, kWasmI32);
-        Value* result = Push(kWasmI32);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringViewWtf16Encode, imm, view,
-                                           addr, pos, codeunits, result);
-        return opcode_length + imm.length;
-      }
-      case kExprStringViewWtf16Slice: {
-        NON_CONST_ONLY
-        auto [view, start, end] = Pop(kWasmStringViewWtf16, kWasmI32, kWasmI32);
-        Value* result = Push(kWasmRefString);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringViewWtf16Slice, view, start,
-                                           end, result);
-        return opcode_length;
-      }
-      case kExprStringAsIter: {
-        NON_CONST_ONLY
-        Value str = Pop(kWasmStringRef);
-        Value* result = Push(kWasmStringViewIter);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringAsIter, str, result);
-        return opcode_length;
-      }
-      case kExprStringViewIterNext: {
-        NON_CONST_ONLY
-        Value view = Pop(kWasmStringViewIter);
-        Value* result = Push(kWasmI32);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringViewIterNext, view, result);
-        return opcode_length;
-      }
-      case kExprStringViewIterAdvance: {
-        NON_CONST_ONLY
-        auto [view, codepoints] = Pop(kWasmStringViewIter, kWasmI32);
-        Value* result = Push(kWasmI32);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringViewIterAdvance, view,
-                                           codepoints, result);
-        return opcode_length;
-      }
-      case kExprStringViewIterRewind: {
-        NON_CONST_ONLY
-        auto [view, codepoints] = Pop(kWasmStringViewIter, kWasmI32);
-        Value* result = Push(kWasmI32);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringViewIterRewind, view,
-                                           codepoints, result);
-        return opcode_length;
-      }
-      case kExprStringViewIterSlice: {
-        NON_CONST_ONLY
-        auto [view, codepoints] = Pop(kWasmStringViewIter, kWasmI32);
-        Value* result = Push(kWasmRefString);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringViewIterSlice, view,
-                                           codepoints, result);
-        return opcode_length;
-      }
-      case kExprStringNewUtf8Array:
-        return DecodeStringNewWtf8Array(unibrow::Utf8Variant::kUtf8,
-                                        opcode_length);
-      case kExprStringNewUtf8ArrayTry:
-        return DecodeStringNewWtf8Array(unibrow::Utf8Variant::kUtf8NoTrap,
-                                        opcode_length);
-      case kExprStringNewLossyUtf8Array:
-        return DecodeStringNewWtf8Array(unibrow::Utf8Variant::kLossyUtf8,
-                                        opcode_length);
-      case kExprStringNewWtf8Array:
-        return DecodeStringNewWtf8Array(unibrow::Utf8Variant::kWtf8,
-                                        opcode_length);
-      case kExprStringNewWtf16Array: {
-        NON_CONST_ONLY
-        Value end = Pop(2, kWasmI32);
-        Value start = Pop(1, kWasmI32);
-        Value array = PopPackedArray(0, kWasmI16, WasmArrayAccess::kRead);
-        Value* result = Push(kWasmRefString);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringNewWtf16Array, array, start,
-                                           end, result);
-        return opcode_length;
-      }
-      case kExprStringEncodeUtf8Array:
-        return DecodeStringEncodeWtf8Array(unibrow::Utf8Variant::kUtf8,
-                                           opcode_length);
-      case kExprStringEncodeLossyUtf8Array:
-        return DecodeStringEncodeWtf8Array(unibrow::Utf8Variant::kLossyUtf8,
-                                           opcode_length);
-      case kExprStringEncodeWtf8Array:
-        return DecodeStringEncodeWtf8Array(unibrow::Utf8Variant::kWtf8,
-                                           opcode_length);
-      case kExprStringEncodeWtf16Array: {
-        NON_CONST_ONLY
-        Value start = Pop(2, kWasmI32);
-        Value array = PopPackedArray(1, kWasmI16, WasmArrayAccess::kWrite);
-        Value str = Pop(0, kWasmStringRef);
-        Value* result = Push(kWasmI32);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringEncodeWtf16Array, str, array,
-                                           start, result);
-        return opcode_length;
-      }
-      case kExprStringCompare: {
-        NON_CONST_ONLY
-        auto [lhs, rhs] = Pop(kWasmStringRef, kWasmStringRef);
-        Value* result = Push(kWasmI32);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringCompare, lhs, rhs, result);
-        return opcode_length;
-      }
-      case kExprStringFromCodePoint: {
-        NON_CONST_ONLY
-        Value code_point = Pop(kWasmI32);
-        Value* result = Push(kWasmRefString);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringFromCodePoint, code_point,
-                                           result);
-        return opcode_length;
-      }
-      case kExprStringHash: {
-        NON_CONST_ONLY
-        Value string = Pop(kWasmStringRef);
-        Value* result = Push(kWasmI32);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StringHash, string, result);
-        return opcode_length;
-      }
-      default:
-        this->DecodeError("invalid stringref opcode: %x", opcode);
-        return 0;
     }
   }
 

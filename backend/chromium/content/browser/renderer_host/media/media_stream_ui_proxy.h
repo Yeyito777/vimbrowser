@@ -17,7 +17,6 @@
 #include "content/public/browser/media_stream_request.h"
 #include "third_party/blink/public/common/mediastream/media_stream_request.h"
 #include "third_party/blink/public/mojom/mediastream/media_stream.mojom-shared.h"
-#include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/native_ui_types.h"
 
 namespace content {
@@ -89,9 +88,6 @@ class CONTENT_EXPORT MediaStreamUIProxy {
       const DesktopMediaID& old_media_id,
       const DesktopMediaID& new_media_id,
       bool captured_surface_control_active);
-
-  virtual void OnRegionCaptureRectChanged(
-      const std::optional<gfx::Rect>& region_capture_rect);
 
   // Determines whether the captured display surface represented by |media_id|
   // should be focused or not.

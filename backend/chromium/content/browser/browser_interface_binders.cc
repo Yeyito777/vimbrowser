@@ -34,6 +34,7 @@
 #include "content/browser/media/media_web_contents_observer.h"
 #include "content/browser/media/session/media_session_service_impl.h"
 #include "content/browser/network/reporting_service_proxy.h"
+#include "content/browser/notifications/blink_notification_service_impl.h"
 #include "content/browser/picture_in_picture/picture_in_picture_service_impl.h"
 #include "content/browser/preloading/anchor_element_interaction_host_impl.h"
 #include "content/browser/preloading/speculation_rules/speculation_host_impl.h"
@@ -54,7 +55,6 @@
 #include "content/browser/wake_lock/wake_lock_service_impl.h"
 #include "content/browser/web_contents/file_chooser_impl.h"
 #include "content/browser/web_contents/web_contents_impl.h"
-#include "content/browser/webid/flags.h"
 #include "content/browser/worker_host/dedicated_worker_host.h"
 #include "content/browser/worker_host/shared_worker_connector_impl.h"
 #include "content/browser/worker_host/shared_worker_host.h"
@@ -80,9 +80,9 @@
 #include "media/capture/mojom/video_capture.mojom.h"
 #include "media/mojo/mojom/interface_factory.mojom.h"
 #include "media/mojo/mojom/key_system_support.mojom.h"
-#include "media/mojo/mojom/video_decode_stats_recorder.mojom.h"
 #include "media/mojo/mojom/media_player.mojom.h"
 #include "media/mojo/mojom/video_decode_perf_history.mojom.h"
+#include "media/mojo/mojom/video_decode_stats_recorder.mojom.h"
 #include "media/mojo/mojom/webrtc_video_perf.mojom.h"
 #include "media/mojo/services/webrtc_video_perf_recorder.h"
 #include "mojo/public/cpp/bindings/binder_map.h"
@@ -206,60 +206,6 @@ void BindFileUtilitiesHost(
                                        content::ChildProcessId::FromUnsafeValue(
                                            host->worker_process_id()),
                                        std::move(receiver)));
-}
-
-// The following two functions bind the RenderFrameHost ID, the storage key, and
-// the notification service creator type to the notification service creation
-// function. The RenderFrameHost ID is used instead of the pointer because the
-// WorkerHost may outlive the RenderFrameHost and thus causing UAF issue when
-// the callback runs.
-template <typename WorkerHost>
-base::RepeatingCallback<
-    void(mojo::PendingReceiver<blink::mojom::NotificationService>)>
-BindNotificationService(
-    GlobalRenderFrameHostId rfh_id,
-    RenderProcessHost::NotificationServiceCreatorType creator_type,
-    WorkerHost* host) {
-  DCHECK_NE(creator_type,
-            RenderProcessHost::NotificationServiceCreatorType::kServiceWorker);
-  return base::BindRepeating(
-      [](WorkerHost* host, GlobalRenderFrameHostId rfh_id,
-         RenderProcessHost::NotificationServiceCreatorType creator_type,
-         mojo::PendingReceiver<blink::mojom::NotificationService> receiver) {
-        auto* process_host =
-            static_cast<RenderProcessHostImpl*>(host->GetProcessHost());
-        CHECK(process_host);
-        process_host->CreateNotificationService(
-            rfh_id, creator_type, host->GetStorageKey(), std::move(receiver));
-      },
-      base::Unretained(host), rfh_id, creator_type);
-}
-
-base::RepeatingCallback<
-    void(const ServiceWorkerVersionBaseInfo&,
-         mojo::PendingReceiver<blink::mojom::NotificationService>)>
-BindNotificationService(ServiceWorkerHost* host) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return base::BindRepeating(
-      [](ServiceWorkerHost* host, const ServiceWorkerVersionBaseInfo& info,
-         mojo::PendingReceiver<blink::mojom::NotificationService> receiver) {
-        DCHECK_CURRENTLY_ON(BrowserThread::UI);
-        auto* process_host = static_cast<RenderProcessHostImpl*>(
-            RenderProcessHost::FromID(host->worker_process_id()));
-
-        // It's possible that the callback is run between the destruction of the
-        // RenderProcessHost and the disconnection of the ServiceWorkerHost, so
-        // we should add the check here to avoid unexpected behaviour if the
-        // `process_host` is cast from a nullptr.
-        // See `ServiceWorkerHost::GetStoragePartition()`.
-        if (process_host) {
-          process_host->CreateNotificationService(
-              GlobalRenderFrameHostId(),
-              RenderProcessHost::NotificationServiceCreatorType::kServiceWorker,
-              info.storage_key, std::move(receiver));
-        }
-      },
-      base::Unretained(host));
 }
 
 template <typename WorkerHost, typename Interface>
@@ -600,8 +546,8 @@ void PopulateFrameBinders(bool allow_p2p,
       &BindMediaPlayerObserverClientHandler);
 
   map->Add<blink::mojom::NotificationService>(
-      &BindRenderFrameHostImpl<
-          &RenderFrameHostImpl::CreateNotificationService>);
+      base::IgnoreArgs<RenderFrameHost*>(
+          base::BindRepeating(&BlinkNotificationServiceImpl::Create)));
 
 #if BUILDFLAG(IS_P2P_ENABLED)
   // WebRTC p2p connections are disallowed in fenced frames. Creation of
@@ -888,10 +834,8 @@ void PopulateDedicatedWorkerBinders(DedicatedWorkerHost* host,
           &RenderProcessHostImpl::BindIndexedDB, host));
   map->Add<blink::mojom::QuotaManagerHost>(BindWorkerReceiverForStorageKey(
       &RenderProcessHostImpl::BindQuotaManagerHost, host));
-  map->Add<blink::mojom::NotificationService>(BindNotificationService(
-      host->GetAncestorRenderFrameHostId(),
-      RenderProcessHost::NotificationServiceCreatorType::kDedicatedWorker,
-      host));
+  map->Add<blink::mojom::NotificationService>(
+      base::BindRepeating(&BlinkNotificationServiceImpl::Create));
 }
 
 void PopulateBinderMapWithContext(
@@ -970,9 +914,8 @@ void PopulateSharedWorkerBinders(SharedWorkerHost* host, mojo::BinderMap* map) {
           &RenderProcessHostImpl::BindIndexedDB, host));
   map->Add<blink::mojom::QuotaManagerHost>(BindWorkerReceiverForStorageKey(
       &RenderProcessHostImpl::BindQuotaManagerHost, host));
-  map->Add<blink::mojom::NotificationService>(BindNotificationService(
-      GlobalRenderFrameHostId(),
-      RenderProcessHost::NotificationServiceCreatorType::kSharedWorker, host));
+  map->Add<blink::mojom::NotificationService>(
+      base::BindRepeating(&BlinkNotificationServiceImpl::Create));
 }
 
 void PopulateBinderMapWithContext(
@@ -1067,24 +1010,12 @@ void PopulateBinderMapWithContext(
   map->Add<blink::mojom::QuotaManagerHost>(
       BindServiceWorkerReceiverForStorageKey(
           &RenderProcessHostImpl::BindQuotaManagerHost, host));
-  map->Add<blink::mojom::NotificationService>(BindNotificationService(host));
+  map->Add<blink::mojom::NotificationService>(
+      base::IgnoreArgs<const ServiceWorkerVersionBaseInfo&>(
+          base::BindRepeating(&BlinkNotificationServiceImpl::Create)));
   map->Add<blink::mojom::FileBackedBlobFactory>(
       BindServiceWorkerReceiverForOrigin(
           &RenderProcessHostImpl::BindFileBackedBlobFactory, host));
-
-  // This is called when `host` is constructed. ServiceWorkerVersion, which
-  // constructs `host`, checks that context() is not null and also uses
-  // BrowserContext right after constructing `host`, so this is safe.
-  BrowserContext* browser_context =
-      host->version()->context()->wrapper()->browser_context();
-
-  const auto service_worker_version_info = host->version()->GetInfo();
-
-  // Give the embedder a chance to register binders.
-  GetContentClient()
-      ->browser()
-      ->RegisterBrowserInterfaceBindersForServiceWorker(
-          browser_context, service_worker_version_info, map);
 }
 
 void PopulateBinderMap(ServiceWorkerHost* host, mojo::BinderMap* map) {

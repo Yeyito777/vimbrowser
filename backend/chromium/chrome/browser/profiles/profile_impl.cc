@@ -73,7 +73,6 @@
 #include "chrome/browser/sessions/exit_type_service.h"
 #include "chrome/browser/ssl/https_first_mode_settings_tracker.h"
 #include "chrome/browser/ssl/stateful_ssl_host_state_delegate_factory.h"
-#include "chrome/browser/storage/storage_notification_service_factory.h"
 #include "chrome/browser/transition_manager/full_browser_transition_manager.h"
 #include "chrome/browser/ui/signin/dice_migration_service.h"
 #include "chrome/browser/ui/startup/session_startup.h"
@@ -140,11 +139,6 @@
 #include "services/preferences/public/mojom/tracked_preference_validation_delegate.mojom.h"
 #include "ui/accessibility/accessibility_features.h"
 #include "ui/base/l10n/l10n_util.h"
-
-#include "cef/libcef/browser/prefs/pref_names.h"
-
-
-
 
 using content::BrowserThread;
 using content::DownloadManagerDelegate;
@@ -375,8 +369,6 @@ void ProfileImpl::DoFinalInit(CreateMode create_mode) {
       return;
   }
 
-  NotifyProfileInitializationComplete();
-
   HttpsFirstModeServiceFactory::GetForProfile(this);
 }
 
@@ -426,11 +418,6 @@ ProfileImpl::~ProfileImpl() {
   // `ProfileImpl` are still valid while user data is being destroyed.
   // See crbug.com/402028628 for a motivating example.
   ClearAllUserData();
-}
-
-std::string ProfileImpl::GetProfileUserName() const {
-  // vimbrowser: a profile never has a signed-in Google account.
-  return std::string();
 }
 
 std::unique_ptr<content::ZoomLevelDelegate>
@@ -602,20 +589,6 @@ storage::SpecialStoragePolicy* ProfileImpl::GetSpecialStoragePolicy() {
   return NULL;
 }
 
-content::PlatformNotificationService*
-ProfileImpl::GetPlatformNotificationService() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return nullptr;
-}
-
-content::StorageNotificationService*
-ProfileImpl::GetStorageNotificationService() {
-  if (!GetPrefs()->GetBoolean(cef::prefs::kEnableStorageNotificationService)) {
-    return nullptr;
-  }
-  return StorageNotificationServiceFactory::GetForBrowserContext(this);
-}
-
 content::SSLHostStateDelegate* ProfileImpl::GetSSLHostStateDelegate() {
   return StatefulSSLHostStateDelegateFactory::GetForProfile(this);
 }
@@ -665,10 +638,6 @@ ProfileImpl::RetrieveInProgressDownloadManager() {
 content::FileSystemAccessPermissionContext*
 ProfileImpl::GetFileSystemAccessPermissionContext() {
   return FileSystemAccessPermissionContextFactory::GetForProfile(this);
-}
-
-bool ProfileImpl::IsSameOrParent(Profile* profile) {
-  return profile && profile->GetOriginalProfile() == this;
 }
 
 base::Time ProfileImpl::GetStartTime() const {

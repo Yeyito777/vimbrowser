@@ -95,15 +95,6 @@ class CONTENT_EXPORT WebContentsView {
   // trying to find a specific window.
   virtual void SetPageTitle(const std::u16string& title) = 0;
 
-  // Invoked when the WebContents is notified that the `blink::WebView` is
-  // ready.
-  virtual void RenderViewReady() = 0;
-
-  // Invoked when the WebContents is notified that the RenderViewHost has been
-  // changed.
-  virtual void RenderViewHostChanged(RenderViewHost* old_host,
-                                     RenderViewHost* new_host) = 0;
-
   // Called when the capturer-count of the WebContents changes.
   virtual void OnCapturerCountChanged() = 0;
 
@@ -116,7 +107,6 @@ class CONTENT_EXPORT WebContentsView {
   virtual bool CloseTabAfterEventTrackingIfNeeded() = 0;
 #endif
 
-  virtual void FullscreenStateChanged(bool is_fullscreen) = 0;
 };
 
 // Factory function to create `WebContentsView`s. Implemented in the platform

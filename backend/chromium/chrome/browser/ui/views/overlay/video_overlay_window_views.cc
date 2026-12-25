@@ -648,8 +648,7 @@ void VideoOverlayWindowViews::UpdateControlsVisibility(bool is_visible,
   }
 
   // If the overlay view is shown, then the other controls are always hidden.
-  const bool wanted_visibility =
-      force_controls_visible_.value_or(is_visible);
+  const bool wanted_visibility = is_visible;
 
   // The title and scrim can be hidden if the overlay window is trusted or meets
   // the user interaction criteria.
@@ -667,11 +666,9 @@ void VideoOverlayWindowViews::UpdateControlsVisibility(bool is_visible,
   //   * We are in the initial "show" period, or
   //   * The overlay window does not meet the user interaction criteria and is
   //   not trusted for media playback
-  const bool title_is_visible =
-      force_title_and_scrim_visible_.has_value()
-          ? force_title_and_scrim_visible_.value()
-          : wanted_visibility || initial_title_hide_timer_.IsRunning() ||
-                !can_hide_title_and_scrim;
+  const bool title_is_visible = wanted_visibility ||
+                                initial_title_hide_timer_.IsRunning() ||
+                                !can_hide_title_and_scrim;
 
   if (should_animate) {
     // Animate the title and top scrim.

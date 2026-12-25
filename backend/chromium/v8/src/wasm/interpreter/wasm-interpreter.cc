@@ -5661,8 +5661,6 @@ class Handlers : public HandlersBase {
           return wasm_runtime->RefIsStruct(ref, ref_type, null_succeeds);
         case GenericKind::kArray:
           return wasm_runtime->RefIsArray(ref, ref_type, null_succeeds);
-        case GenericKind::kString:
-          return wasm_runtime->RefIsString(ref, ref_type, null_succeeds);
         case GenericKind::kNone:
         case GenericKind::kNoExtern:
         case GenericKind::kNoFunc:
@@ -8761,12 +8759,7 @@ bool WasmBytecodeGenerator::TypeCheckAlwaysFails(ValueType obj_type,
   // (Comment copied from function-body-decoder-impl.h).
   // For "unrelated" types the check can still succeed for the null value on
   // instructions treating null as a successful check.
-  // TODO(12868): For string views, this implementation anticipates that
-  // https://github.com/WebAssembly/stringref/issues/40 will be resolved
-  // by making the views standalone types.
-  return (types_unrelated &&
-          (!null_succeeds || !obj_type.is_nullable() ||
-           obj_type.is_string_view() || expected_type.is_string_view())) ||
+  return (types_unrelated && (!null_succeeds || !obj_type.is_nullable())) ||
          (!null_succeeds && expected_type.is_none_type());
 }
 
@@ -9190,52 +9183,6 @@ bool WasmBytecodeGenerator::HasSideEffects(WasmOpcode opcode) {
     case kExprI32AsmjsSConvertF64:
     case kExprI32AsmjsUConvertF64:  // 0xe7 - 0xfa
     case kExprRefCastNop:
-
-    // StringRef
-    case kExprStringNewUtf8:
-    case kExprStringNewWtf16:
-    case kExprStringConst:
-    case kExprStringMeasureUtf8:
-    case kExprStringMeasureWtf8:
-    case kExprStringMeasureWtf16:
-    case kExprStringEncodeUtf8:
-    case kExprStringEncodeWtf16:
-    case kExprStringConcat:
-    case kExprStringEq:
-    case kExprStringIsUSVSequence:
-    case kExprStringNewLossyUtf8:
-    case kExprStringNewWtf8:
-    case kExprStringEncodeLossyUtf8:
-    case kExprStringEncodeWtf8:
-    case kExprStringNewUtf8Try:
-    case kExprStringAsWtf8:
-    case kExprStringViewWtf8Advance:
-    case kExprStringViewWtf8EncodeUtf8:
-    case kExprStringViewWtf8Slice:
-    case kExprStringViewWtf8EncodeLossyUtf8:
-    case kExprStringViewWtf8EncodeWtf8:  // 0xfb80 - 0xfb95
-    case kExprStringAsWtf16:
-    case kExprStringViewWtf16Length:
-    case kExprStringViewWtf16GetCodeunit:
-    case kExprStringViewWtf16Encode:
-    case kExprStringViewWtf16Slice:
-    case kExprStringAsIter:
-    case kExprStringViewIterNext:
-    case kExprStringViewIterAdvance:
-    case kExprStringViewIterRewind:
-    case kExprStringViewIterSlice:
-    case kExprStringCompare:
-    case kExprStringFromCodePoint:
-    case kExprStringHash:
-    case kExprStringNewUtf8Array:
-    case kExprStringNewWtf16Array:
-    case kExprStringEncodeUtf8Array:
-    case kExprStringEncodeWtf16Array:
-    case kExprStringNewLossyUtf8Array:
-    case kExprStringNewWtf8Array:
-    case kExprStringEncodeLossyUtf8Array:
-    case kExprStringEncodeWtf8Array:
-    case kExprStringNewUtf8ArrayTry:
 
     // FP16
     default:

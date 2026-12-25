@@ -1640,8 +1640,6 @@ NavigationRequest::~NavigationRequest() {
         }
       }
     }
-  } else {
-    GetDelegate()->DidCancelNavigationBeforeStart(this);
   }
 }
 
@@ -1834,17 +1832,6 @@ void NavigationRequest::BeginNavigationImpl() {
         network::URLLoaderCompletionStatus(net::ERR_INVALID_URL),
         true /* skip_throttles */, std::nullopt /* error_page_content*/,
         false /* collapse_frame */);
-    // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
-    // has destroyed the NavigationRequest.
-    return;
-  }
-
-  if (browser_initiated_error_navigation_type_ !=
-      BrowserInitiatedErrorNavigationType::kNone) {
-    OnRequestFailedInternal(network::URLLoaderCompletionStatus(net_error_),
-                            true /* skip_throttles  */,
-                            error_page_html_ /* error_page_content */,
-                            false /* collapse_frame */);
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
     return;
@@ -3948,7 +3935,6 @@ void NavigationRequest::SelectFrameHostForOnRequestFailedInternal(
           ConvertToCrossDocumentType(common_params_->navigation_type);
       break;
     case ErrorPageProcess::kNotErrorPage:
-    case ErrorPageProcess::kPostCommitErrorPage:
       NOTREACHED();
   }
 
@@ -4021,21 +4007,7 @@ NavigationRequest::ComputeErrorPageProcess() {
     return ErrorPageProcess::kNotErrorPage;
   }
 
-  if (state_ < NavigationRequest::CANCELING) {
-    CHECK(browser_initiated_error_navigation_type_ !=
-          BrowserInitiatedErrorNavigationType::kNone);
-
-    if (browser_initiated_error_navigation_type_ ==
-        BrowserInitiatedErrorNavigationType::kPostCommit) {
-      // Post-commit error page normally goes through the "non-error page"
-      // navigation path, so treat them specially here too.
-      return ErrorPageProcess::kPostCommitErrorPage;
-    }
-
-    // Otherwise, this is a normal browser-initiated error navigation, which
-    // should fall out of this block and use existing process selection
-    // behavior.
-  }
+  CHECK_GE(state_, NavigationRequest::CANCELING);
 
   // By policy we can isolate all error pages from both the current and
   // destination processes.
@@ -4232,7 +4204,7 @@ void NavigationRequest::OnStartChecksComplete(
           BuildClientSecurityStateForNavigationFetch(),
           devtools_accepted_stream_types, is_pdf_, GetInitiatorProcessId(),
           initiator_document_token_, allow_cookies_from_browser_,
-          navigation_id_, is_ad_tagged_, force_no_https_upgrade_),
+          navigation_id_, force_no_https_upgrade_),
       std::move(navigation_ui_data), service_worker_handle_.get(),
       std::move(prefetched_signed_exchange_cache_), this, loader_type,
       CreateCookieAccessObserver(),
@@ -8097,11 +8069,6 @@ bool NavigationRequest::MaybeCancelFailedNavigation() {
   // If the request was canceled by the user, do not show an error page.
   if (net::ERR_ABORTED == net_error_) {
     error_reason = ErrorNavigationTrigger::kFailedWithSilentErrorOnNetAborted;
-  }
-
-  // Some embedders suppress error pages to allow custom error handling.
-  if (silently_ignore_errors_) {
-    error_reason = ErrorNavigationTrigger::kFailedWithSilentErrorOnIgnore;
   }
 
   // <webview> guests suppress net::ERR_BLOCKED_BY_CLIENT.

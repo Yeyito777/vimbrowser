@@ -287,12 +287,6 @@ int GpuMain(MainFunctionParams parameters) {
       const_cast<base::CommandLine*>(&command_line), gpu_preferences);
   const bool dead_on_arrival = !init_success;
 
-  auto* client = GetContentClient()->gpu();
-  if (client) {
-    client->PostSandboxInitialized();
-  }
-
-
   // Startup tracing creates a tracing thread, which is incompatible on
   // platforms that require single-threaded sandbox initialization. In these
   // cases, startup tracing is either initialized right after sandbox

@@ -1925,13 +1925,6 @@ void ServiceWorkerRegistry::BindStorageControl(
         receiver) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
-  if (context_->wrapper()->storage_control_binder_for_test()) {
-    CHECK_IS_TEST();
-    context_->wrapper()->storage_control_binder_for_test().Run(  // IN-TEST
-        std::move(receiver));
-    return;
-  }
-
   // The database task runner is BLOCK_SHUTDOWN in order to support
   // ClearSessionOnlyOrigins() (called due to the "clear on browser exit"
   // content setting).

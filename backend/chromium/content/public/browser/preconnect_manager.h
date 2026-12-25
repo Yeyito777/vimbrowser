@@ -44,25 +44,6 @@ class CONTENT_EXPORT PreconnectManager {
     virtual bool IsPreconnectEnabled() = 0;
   };
 
-  // An observer for testing.
-  class Observer {
-   public:
-    virtual ~Observer() = default;
-
-    virtual void OnPreconnectUrl(const GURL& url,
-                                 int num_sockets,
-                                 bool allow_credentials) {}
-
-    virtual void OnPreresolveFinished(
-        const GURL& url,
-        const net::NetworkAnonymizationKey& network_anonymization_key,
-        bool success) {}
-    virtual void OnProxyLookupFinished(
-        const GURL& url,
-        const net::NetworkAnonymizationKey& network_anonymization_key,
-        bool success) {}
-  };
-
   virtual ~PreconnectManager() = default;
 
   // Starts preconnect and preresolve jobs associated with |url|.
@@ -97,8 +78,6 @@ class CONTENT_EXPORT PreconnectManager {
 
   virtual void SetNetworkContextForTesting(
       network::mojom::NetworkContext* network_context) = 0;
-
-  virtual void SetObserverForTesting(Observer* observer) = 0;
 
   static std::unique_ptr<PreconnectManager> Create(
       base::WeakPtr<PreconnectManager::Delegate> delegate,

@@ -59,7 +59,6 @@
 #include "chrome/browser/media/webrtc/webrtc_event_log_manager.h"
 #include "chrome/browser/metrics/chrome_feature_list_creator.h"
 #include "chrome/browser/net/system_network_context_manager.h"
-#include "chrome/browser/notifications/system_notification_helper.h"
 #include "chrome/browser/permissions/chrome_permissions_client.h"
 #include "chrome/browser/policy/chrome_browser_policy_connector.h"
 #include "chrome/browser/prefs/browser_prefs.h"
@@ -119,8 +118,6 @@
 #include "chrome/browser/chrome_browser_main_mac.h"
 #endif
 
-#include "ui/message_center/message_center.h"
-
 #include "chrome/browser/lifetime/application_lifetime_desktop.h"
 #include "components/keep_alive_registry/keep_alive_registry.h"
 
@@ -129,10 +126,6 @@
 #endif
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-#endif
-
-#if BUILDFLAG(ENABLE_CHROME_NOTIFICATIONS)
-#include "chrome/browser/notifications/notification_ui_manager.h"
 #endif
 
 
@@ -195,27 +188,12 @@ const ui::UnownedUserDataHost& BrowserProcessImpl::GetUnownedUserDataHost()
 
 void BrowserProcessImpl::Init() {
   features_ = GlobalFeatures::CreateGlobalFeatures();
-  features_->PreBrowserProcessInit();
-
-
 
   download_status_updater_ = std::make_unique<DownloadStatusUpdater>();
 
 #if BUILDFLAG(IS_MAC)
   ui::InitIdleMonitor();
 #endif
-
-#if BUILDFLAG(ENABLE_CHROME_NOTIFICATIONS)
-  message_center::MessageCenter::Initialize();
-  // Set the system notification source display name ("Google Chrome" or
-  // "Chromium").
-  if (message_center::MessageCenter::Get()) {
-    message_center::MessageCenter::Get()->SetSystemNotificationAppName(
-        l10n_util::GetStringUTF16(IDS_PRODUCT_NAME));
-  }
-#endif
-
-  system_notification_helper_ = std::make_unique<SystemNotificationHelper>();
 
   update_client::UpdateQueryParams::SetDelegate(
       ChromeUpdateQueryParamsDelegate::GetInstance());
@@ -283,15 +261,6 @@ void BrowserProcessImpl::StartTearDown() {
 
   network_time_tracker_.reset();
 
-  system_notification_helper_.reset();
-
-#if BUILDFLAG(ENABLE_CHROME_NOTIFICATIONS)
-  // Need to clear the desktop notification balloons before the IO thread and
-  // before the profiles, since if there are any still showing we will access
-  // those things during teardown.
-  notification_ui_manager_.reset();
-#endif  // BUILDFLAG(ENABLE_CHROME_NOTIFICATIONS)
-
   // Debugger must be cleaned up before ProfileManager.
   remote_debugging_server_.reset();
 
@@ -302,13 +271,6 @@ void BrowserProcessImpl::StartTearDown() {
                  "BrowserProcessImpl::StartTearDown:ProfileManager");
     profile_manager_.reset();
   }
-
-
-#if BUILDFLAG(ENABLE_CHROME_NOTIFICATIONS)
-  if (message_center::MessageCenter::Get()) {
-    message_center::MessageCenter::Shutdown();
-  }
-#endif  // BUILDFLAG(ENABLE_CHROME_NOTIFICATIONS)
 
   // The policy providers managed by |browser_policy_connector_| need to shut
   // down while the IO and FILE threads are still alive.
@@ -502,18 +464,6 @@ BrowserProcessPlatformPart* BrowserProcessImpl::platform_part() {
   return platform_part_.get();
 }
 
-NotificationUIManager* BrowserProcessImpl::notification_ui_manager() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-#if BUILDFLAG(ENABLE_CHROME_NOTIFICATIONS)
-  if (!created_notification_ui_manager_ && !shutting_down_) {
-    CreateNotificationUIManager();
-  }
-  return notification_ui_manager_.get();
-#else
-  return nullptr;
-#endif
-}
-
 policy::ChromeBrowserPolicyConnector*
 BrowserProcessImpl::browser_policy_connector() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -645,11 +595,6 @@ DownloadRequestLimiter* BrowserProcessImpl::download_request_limiter() {
   return download_request_limiter_.get();
 }
 
-StatusTray* BrowserProcessImpl::status_tray() {
-  // vimbrowser: no status-area (tray) icons.
-  return nullptr;
-}
-
 component_updater::ComponentUpdateService*
 BrowserProcessImpl::component_updater() {
   if (component_updater_) {
@@ -775,14 +720,6 @@ void BrowserProcessImpl::CreateIconManager() {
   DCHECK(!created_icon_manager_ && !icon_manager_);
   created_icon_manager_ = true;
   icon_manager_ = std::make_unique<IconManager>();
-}
-
-void BrowserProcessImpl::CreateNotificationUIManager() {
-#if BUILDFLAG(ENABLE_CHROME_NOTIFICATIONS)
-  DCHECK(!notification_ui_manager_);
-  notification_ui_manager_ = NotificationUIManager::Create();
-  created_notification_ui_manager_ = !!notification_ui_manager_;
-#endif
 }
 
 void BrowserProcessImpl::InitializeNetworkTimeTracker() {

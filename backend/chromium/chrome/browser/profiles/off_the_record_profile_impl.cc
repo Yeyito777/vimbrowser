@@ -196,11 +196,6 @@ void OffTheRecordProfileImpl::TrackZoomLevelsFromParent() {
                               base::Unretained(this)));
 }
 
-std::string OffTheRecordProfileImpl::GetProfileUserName() const {
-  // Incognito profile should not return the username.
-  return std::string();
-}
-
 base::FilePath OffTheRecordProfileImpl::GetPath() const {
   return profile_->GetPath();
 }
@@ -284,17 +279,6 @@ OffTheRecordProfileImpl::GetSpecialStoragePolicy() {
   return NULL;
 }
 
-content::PlatformNotificationService*
-OffTheRecordProfileImpl::GetPlatformNotificationService() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return nullptr;
-}
-
-content::StorageNotificationService*
-OffTheRecordProfileImpl::GetStorageNotificationService() {
-  return nullptr;
-}
-
 content::SSLHostStateDelegate*
 OffTheRecordProfileImpl::GetSSLHostStateDelegate() {
   return StatefulSSLHostStateDelegateFactory::GetForProfile(this);
@@ -343,10 +327,6 @@ OffTheRecordProfileImpl::CreateVideoDecodePerfHistory() {
 content::FileSystemAccessPermissionContext*
 OffTheRecordProfileImpl::GetFileSystemAccessPermissionContext() {
   return FileSystemAccessPermissionContextFactory::GetForProfile(this);
-}
-
-bool OffTheRecordProfileImpl::IsSameOrParent(Profile* profile) {
-  return (profile == this) || (profile == profile_);
 }
 
 base::Time OffTheRecordProfileImpl::GetStartTime() const {

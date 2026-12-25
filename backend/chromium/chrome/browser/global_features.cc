@@ -52,9 +52,6 @@ std::unique_ptr<GlobalFeatures> GlobalFeatures::CreateGlobalFeatures() {
 
 GlobalFeatures::~GlobalFeatures() = default;
 
-void GlobalFeatures::PreBrowserProcessInit() {
-}
-
 void GlobalFeatures::PostBrowserProcessInit() {
 
   PostBrowserProcessInitCore();

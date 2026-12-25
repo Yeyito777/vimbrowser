@@ -864,18 +864,6 @@ struct BuiltinCallDescriptor {
   };
 #endif
 
-  struct WasmStringAsWtf8 : public Descriptor<WasmStringAsWtf8> {
-    static constexpr auto kFunction = Builtin::kWasmStringAsWtf8;
-    using arguments_t = std::tuple<V<String>>;
-    using results_t = std::tuple<V<ByteArray>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties = Operator::kEliminatable;
-    static constexpr OpEffects kEffects =
-        base_effects.CanReadMemory().CanAllocateWithoutIdentity();
-  };
-
   struct WasmStringAsWtf16 : public Descriptor<WasmStringAsWtf16> {
     static constexpr auto kFunction = Builtin::kWasmStringAsWtf16;
     using arguments_t = std::tuple<V<String>>;
@@ -989,20 +977,6 @@ struct BuiltinCallDescriptor {
         base_effects.CanAllocateWithoutIdentity().CanThrowOrTrap();
   };
 
-  struct WasmStringNewWtf8Array : public Descriptor<WasmStringNewWtf8Array> {
-    static constexpr auto kFunction = Builtin::kWasmStringNewWtf8Array;
-    using arguments_t = std::tuple<V<Word32>, V<Word32>, V<WasmArray>, V<Smi>>;
-    using results_t = std::tuple<V<WasmStringRefNullable>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties =
-        Operator::kNoDeopt | Operator::kNoThrow;
-    static constexpr OpEffects kEffects = base_effects.CanReadHeapMemory()
-                                              .CanAllocateWithoutIdentity()
-                                              .CanThrowOrTrap();
-  };
-
   struct WasmStringNewWtf16Array : public Descriptor<WasmStringNewWtf16Array> {
     static constexpr auto kFunction = Builtin::kWasmStringNewWtf16Array;
     using arguments_t = std::tuple<V<WasmArray>, V<Word32>, V<Word32>>;
@@ -1017,18 +991,6 @@ struct BuiltinCallDescriptor {
                                               .CanThrowOrTrap();
   };
 
-  struct WasmStringViewWtf8Slice : public Descriptor<WasmStringViewWtf8Slice> {
-    static constexpr auto kFunction = Builtin::kWasmStringViewWtf8Slice;
-    using arguments_t = std::tuple<V<ByteArray>, V<Word32>, V<Word32>>;
-    using results_t = std::tuple<V<String>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties = Operator::kEliminatable;
-    static constexpr OpEffects kEffects =
-        base_effects.CanReadMemory().CanAllocateWithoutIdentity();
-  };
-
   struct WasmStringViewWtf16Slice
       : public Descriptor<WasmStringViewWtf16Slice> {
     static constexpr auto kFunction = Builtin::kWasmStringViewWtf16Slice;
@@ -1040,34 +1002,6 @@ struct BuiltinCallDescriptor {
     static constexpr Operator::Properties kProperties = Operator::kEliminatable;
     static constexpr OpEffects kEffects =
         base_effects.CanReadMemory().CanAllocateWithoutIdentity();
-  };
-
-  struct WasmStringEncodeWtf8Array
-      : public Descriptor<WasmStringEncodeWtf8Array> {
-    static constexpr auto kFunction = Builtin::kWasmStringEncodeWtf8Array;
-    using arguments_t = std::tuple<V<String>, V<WasmArray>, V<Word32>, V<Smi>>;
-    using results_t = std::tuple<V<Word32>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties =
-        Operator::kNoDeopt | Operator::kNoThrow;
-    static constexpr OpEffects kEffects = base_effects.CanReadMemory()
-                                              .CanWriteHeapMemory()
-                                              .CanAllocateWithoutIdentity()
-                                              .CanThrowOrTrap();
-  };
-
-  struct WasmStringToUtf8Array : public Descriptor<WasmStringToUtf8Array> {
-    static constexpr auto kFunction = Builtin::kWasmStringToUtf8Array;
-    using arguments_t = std::tuple<V<String>>;
-    using results_t = std::tuple<V<WasmArray>>;
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties =
-        Operator::kNoDeopt | Operator::kNoThrow;
-    static constexpr OpEffects kEffects =
-        base_effects.CanReadMemory().CanAllocate();
   };
 
   struct WasmStringEncodeWtf16Array
@@ -1108,19 +1042,6 @@ struct BuiltinCallDescriptor {
     static constexpr Operator::Properties kProperties = Operator::kNoDeopt;
     static constexpr OpEffects kEffects =
         base_effects.CanAllocateWithoutIdentity();
-  };
-
-  struct WasmStringToDouble : public Descriptor<WasmStringToDouble> {
-    static constexpr auto kFunction = Builtin::kWasmStringToDouble;
-    using arguments_t = std::tuple<V<String>>;
-    using results_t = std::tuple<V<Float64>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties = Operator::kEliminatable;
-    // Can flatten the string, causing allocation.
-    static constexpr OpEffects kEffects =
-        base_effects.CanReadMemory().CanAllocateWithoutIdentity();
   };
 
   struct WasmAllocateFixedArray : public Descriptor<WasmAllocateFixedArray> {
@@ -1281,189 +1202,6 @@ struct BuiltinCallDescriptor {
         base_effects.CanWriteHeapMemory().CanReadHeapMemory().CanThrowOrTrap();
   };
 
-  struct WasmStringNewWtf8 : public Descriptor<WasmStringNewWtf8> {
-    static constexpr auto kFunction = Builtin::kWasmStringNewWtf8;
-    using arguments_t = std::tuple<V<WordPtr>, V<Word32>, V<Word32>, V<Smi>>;
-    using results_t = std::tuple<V<WasmStringRefNullable>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties =
-        Operator::kNoDeopt | Operator::kNoThrow;
-    static constexpr OpEffects kEffects = base_effects.CanReadMemory()
-                                              .CanAllocateWithoutIdentity()
-                                              .CanLeaveCurrentFunction();
-  };
-
-  struct WasmStringNewWtf16 : public Descriptor<WasmStringNewWtf16> {
-    static constexpr auto kFunction = Builtin::kWasmStringNewWtf16;
-    using arguments_t = std::tuple<V<Word32>, V<WordPtr>, V<Word32>>;
-    using results_t = std::tuple<V<String>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties =
-        Operator::kNoDeopt | Operator::kNoThrow;
-    static constexpr OpEffects kEffects = base_effects.CanReadHeapMemory()
-                                              .CanAllocateWithoutIdentity()
-                                              .CanLeaveCurrentFunction();
-  };
-
-  struct WasmStringFromDataSegment
-      : public Descriptor<WasmStringFromDataSegment> {
-    static constexpr auto kFunction = Builtin::kWasmStringFromDataSegment;
-    using arguments_t =
-        std::tuple<V<Word32>, V<Word32>, V<Word32>, V<Smi>, V<Smi>, V<Smi>>;
-    using results_t = std::tuple<V<WasmStringRefNullable>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties = Operator::kNoDeopt;
-    // No "CanReadMemory" because data segments are immutable.
-    static constexpr OpEffects kEffects =
-        base_effects.CanAllocateWithoutIdentity().RequiredWhenUnused();
-  };
-
-  struct WasmStringConst : public Descriptor<WasmStringConst> {
-    static constexpr auto kFunction = Builtin::kWasmStringConst;
-    using arguments_t = std::tuple<V<Word32>>;
-    using results_t = std::tuple<V<String>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties =
-        Operator::kNoDeopt | Operator::kNoThrow;
-    static constexpr OpEffects kEffects =
-        base_effects.CanReadHeapMemory().CanAllocateWithoutIdentity();
-  };
-
-  struct WasmStringMeasureUtf8 : public Descriptor<WasmStringMeasureUtf8> {
-    static constexpr auto kFunction = Builtin::kWasmStringMeasureUtf8;
-    using arguments_t = std::tuple<V<String>>;
-    using results_t = std::tuple<V<Word32>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties = Operator::kEliminatable;
-    // Can flatten the string, causing allocation.
-    static constexpr OpEffects kEffects =
-        base_effects.CanReadMemory().CanAllocateWithoutIdentity();
-  };
-
-  struct WasmStringMeasureWtf8 : public Descriptor<WasmStringMeasureWtf8> {
-    static constexpr auto kFunction = Builtin::kWasmStringMeasureWtf8;
-    using arguments_t = std::tuple<V<String>>;
-    using results_t = std::tuple<V<Word32>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties = Operator::kEliminatable;
-    // Can flatten the string, causing allocation.
-    static constexpr OpEffects kEffects =
-        base_effects.CanReadMemory().CanAllocateWithoutIdentity();
-  };
-
-  struct WasmStringEncodeWtf8 : public Descriptor<WasmStringEncodeWtf8> {
-    static constexpr auto kFunction = Builtin::kWasmStringEncodeWtf8;
-    using arguments_t = std::tuple<V<WordPtr>, V<Word32>, V<Word32>, V<String>>;
-    using results_t = std::tuple<V<Word32>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties =
-        Operator::kNoDeopt | Operator::kNoThrow;
-    static constexpr OpEffects kEffects = base_effects.CanReadMemory()
-                                              .CanWriteMemory()
-                                              .CanAllocateWithoutIdentity()
-                                              .CanThrowOrTrap();
-  };
-
-  struct WasmStringEncodeWtf16 : public Descriptor<WasmStringEncodeWtf16> {
-    static constexpr auto kFunction = Builtin::kWasmStringEncodeWtf16;
-    using arguments_t = std::tuple<V<String>, V<WordPtr>, V<Word32>>;
-    using results_t = std::tuple<V<Word32>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties =
-        Operator::kNoDeopt | Operator::kNoThrow;
-    static constexpr OpEffects kEffects = base_effects.CanReadMemory()
-                                              .CanWriteMemory()
-                                              .CanAllocateWithoutIdentity()
-                                              .CanThrowOrTrap();
-  };
-
-  struct WasmStringEqual : public Descriptor<WasmStringEqual> {
-    static constexpr auto kFunction = Builtin::kWasmStringEqual;
-    using arguments_t = std::tuple<V<String>, V<String>>;
-    using results_t = std::tuple<V<Word32>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties = Operator::kEliminatable;
-    static constexpr OpEffects kEffects =
-        base_effects.CanReadMemory().CanAllocateWithoutIdentity();
-  };
-
-  struct WasmStringIsUSVSequence : public Descriptor<WasmStringIsUSVSequence> {
-    static constexpr auto kFunction = Builtin::kWasmStringIsUSVSequence;
-    using arguments_t = std::tuple<V<String>>;
-    using results_t = std::tuple<V<Word32>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties = Operator::kEliminatable;
-    // Can flatten the string, causing allocation.
-    static constexpr OpEffects kEffects =
-        base_effects.CanReadMemory().CanAllocateWithoutIdentity();
-  };
-
-  struct WasmStringViewWtf8Advance
-      : public Descriptor<WasmStringViewWtf8Advance> {
-    static constexpr auto kFunction = Builtin::kWasmStringViewWtf8Advance;
-    using arguments_t = std::tuple<V<ByteArray>, V<Word32>, V<Word32>>;
-    using results_t = std::tuple<V<Word32>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties = Operator::kEliminatable;
-    static constexpr OpEffects kEffects = base_effects.CanReadMemory();
-  };
-
-  struct WasmStringViewWtf8Encode
-      : public Descriptor<WasmStringViewWtf8Encode> {
-    static constexpr auto kFunction = Builtin::kWasmStringViewWtf8Encode;
-    using arguments_t = std::tuple<V<WordPtr>, V<Word32>, V<Word32>,
-                                   V<ByteArray>, V<Smi>, V<Smi>>;
-    using results_t = std::tuple<V<Word32>, V<Word32>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties =
-        Operator::kNoDeopt | Operator::kNoThrow;
-    static constexpr OpEffects kEffects = base_effects.CanReadMemory()
-                                              .CanWriteMemory()
-                                              .CanAllocateWithoutIdentity()
-                                              .CanThrowOrTrap();
-  };
-
-  struct WasmStringViewWtf16Encode
-      : public Descriptor<WasmStringViewWtf16Encode> {
-    static constexpr auto kFunction = Builtin::kWasmStringViewWtf16Encode;
-    using arguments_t =
-        std::tuple<V<WordPtr>, V<Word32>, V<Word32>, V<String>, V<Smi>>;
-    using results_t = std::tuple<V<Word32>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties =
-        Operator::kNoDeopt | Operator::kNoThrow;
-    static constexpr OpEffects kEffects = base_effects.CanReadMemory()
-                                              .CanWriteMemory()
-                                              .CanAllocateWithoutIdentity()
-                                              .CanThrowOrTrap();
-  };
-
   struct WasmStringViewWtf16GetCodeUnit
       : public Descriptor<WasmStringViewWtf16GetCodeUnit> {
     static constexpr auto kFunction = Builtin::kWasmStringViewWtf16GetCodeUnit;
@@ -1489,82 +1227,6 @@ struct BuiltinCallDescriptor {
     static constexpr OpEffects kEffects = base_effects.CanReadMemory()
                                               .CanAllocateWithoutIdentity()
                                               .CanThrowOrTrap();
-  };
-
-  struct WasmStringAsIter : public Descriptor<WasmStringAsIter> {
-    static constexpr auto kFunction = Builtin::kWasmStringAsIter;
-    using arguments_t = std::tuple<V<String>>;
-    using results_t = std::tuple<V<WasmStringViewIter>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties = Operator::kEliminatable;
-    static constexpr OpEffects kEffects = base_effects.CanAllocate();
-  };
-
-  struct WasmStringViewIterNext : public Descriptor<WasmStringViewIterNext> {
-    static constexpr auto kFunction = Builtin::kWasmStringViewIterNext;
-    using arguments_t = std::tuple<V<WasmStringViewIter>>;
-    using results_t = std::tuple<V<Word32>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties = Operator::kEliminatable;
-    static constexpr OpEffects kEffects =
-        base_effects.CanReadMemory().CanWriteHeapMemory().CanAllocate();
-  };
-
-  struct WasmStringViewIterAdvance
-      : public Descriptor<WasmStringViewIterAdvance> {
-    static constexpr auto kFunction = Builtin::kWasmStringViewIterAdvance;
-    using arguments_t = std::tuple<V<WasmStringViewIter>, V<Word32>>;
-    using results_t = std::tuple<V<Word32>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties = Operator::kEliminatable;
-    // Can flatten the string, causing allocation.
-    static constexpr OpEffects kEffects = base_effects.CanReadMemory()
-                                              .CanWriteHeapMemory()
-                                              .CanAllocateWithoutIdentity();
-  };
-
-  struct WasmStringViewIterRewind
-      : public Descriptor<WasmStringViewIterRewind> {
-    static constexpr auto kFunction = Builtin::kWasmStringViewIterRewind;
-    using arguments_t = std::tuple<V<WasmStringViewIter>, V<Word32>>;
-    using results_t = std::tuple<V<Word32>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties = Operator::kEliminatable;
-    // Can flatten the string, causing allocation.
-    static constexpr OpEffects kEffects = base_effects.CanReadMemory()
-                                              .CanWriteHeapMemory()
-                                              .CanAllocateWithoutIdentity();
-  };
-
-  struct WasmStringViewIterSlice : public Descriptor<WasmStringViewIterSlice> {
-    static constexpr auto kFunction = Builtin::kWasmStringViewIterSlice;
-    using arguments_t = std::tuple<V<WasmStringViewIter>, V<Word32>>;
-    using results_t = std::tuple<V<String>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties = Operator::kEliminatable;
-    static constexpr OpEffects kEffects =
-        base_effects.CanReadMemory().CanAllocateWithoutIdentity();
-  };
-
-  struct WasmStringHash : public Descriptor<WasmStringHash> {
-    static constexpr auto kFunction = Builtin::kWasmStringHash;
-    using arguments_t = std::tuple<V<String>>;
-    using results_t = std::tuple<V<Word32>>;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties = Operator::kEliminatable;
-    static constexpr OpEffects kEffects = base_effects.CanReadMemory();
   };
 
   struct ThrowDataViewDetachedError
@@ -1601,30 +1263,6 @@ struct BuiltinCallDescriptor {
     static constexpr Operator::Properties kProperties = Operator::kNoProperties;
     static constexpr OpEffects kEffects =
         base_effects.CanReadHeapMemory().CanThrowOrTrap();
-  };
-
-  struct ThrowIndexOfCalledOnNull
-      : public Descriptor<ThrowIndexOfCalledOnNull> {
-    static constexpr auto kFunction = Builtin::kThrowIndexOfCalledOnNull;
-    using arguments_t = std::tuple<>;
-    using results_t = Never;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties = Operator::kNoWrite;
-    static constexpr OpEffects kEffects = base_effects.CanThrowOrTrap();
-  };
-
-  struct ThrowToLowerCaseCalledOnNull
-      : public Descriptor<ThrowToLowerCaseCalledOnNull> {
-    static constexpr auto kFunction = Builtin::kThrowToLowerCaseCalledOnNull;
-    using arguments_t = std::tuple<>;
-    using results_t = Never;
-
-    static constexpr bool kNeedsFrameState = false;
-    static constexpr bool kNeedsContext = false;
-    static constexpr Operator::Properties kProperties = Operator::kNoWrite;
-    static constexpr OpEffects kEffects = base_effects.CanThrowOrTrap();
   };
 
   struct WasmFastApiCallTypeCheckAndUpdateIC

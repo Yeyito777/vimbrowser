@@ -229,11 +229,6 @@ class CONTENT_EXPORT NavigationThrottle {
 
  private:
   const raw_ref<NavigationThrottleRegistry> registry_;
-
-  // Used in tests.
-  base::RepeatingClosure resume_callback_;
-  base::RepeatingCallback<void(ThrottleCheckResult)>
-      cancel_deferred_navigation_callback_;
 };
 
 #if defined(UNIT_TEST)

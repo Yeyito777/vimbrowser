@@ -25,7 +25,6 @@ namespace v8::internal::wasm {
   V(WasmDebugBreak)                                                            \
   V(WasmInt32ToHeapNumber)                                                     \
   V(WasmFloat64ToString)                                                       \
-  V(WasmStringToDouble)                                                        \
   V(WasmIntToString)                                                           \
   V(WasmTaggedNonSmiToInt32)                                                   \
   V(WasmFloat32ToNumber)                                                       \
@@ -71,8 +70,6 @@ namespace v8::internal::wasm {
   V(ThrowDataViewTypeError)                                                    \
   V(ThrowDataViewDetachedError)                                                \
   V(ThrowDataViewOutOfBounds)                                                  \
-  V(ThrowIndexOfCalledOnNull)                                                  \
-  V(ThrowToLowerCaseCalledOnNull)                                              \
   IF_INTL(V, WasmStringToLowerCaseIntl)                                        \
   IF_TSAN(V, TSANRelaxedStore8IgnoreFP)                                        \
   IF_TSAN(V, TSANRelaxedStore8SaveFP)                                          \
@@ -111,41 +108,16 @@ namespace v8::internal::wasm {
   V(WasmConfigureAllPrototypesOpt)                                             \
   V(WasmOnStackReplace)                                                        \
   V(WasmReject)                                                                \
-  V(WasmStringNewWtf8)                                                         \
-  V(WasmStringNewWtf16)                                                        \
-  V(WasmStringConst)                                                           \
-  V(WasmStringMeasureUtf8)                                                     \
-  V(WasmStringMeasureWtf8)                                                     \
-  V(WasmStringEncodeWtf8)                                                      \
-  V(WasmStringEncodeWtf16)                                                     \
-  V(WasmStringConcat)                                                          \
-  V(WasmStringEqual)                                                           \
-  V(WasmStringIsUSVSequence)                                                   \
   V(WasmStringAsWtf16)                                                         \
   V(WasmStringViewWtf16GetCodeUnit)                                            \
   V(WasmStringCodePointAt)                                                     \
-  V(WasmStringViewWtf16Encode)                                                 \
   V(WasmStringViewWtf16Slice)                                                  \
-  V(WasmStringNewWtf8Array)                                                    \
   V(WasmStringNewWtf16Array)                                                   \
-  V(WasmStringEncodeWtf8Array)                                                 \
-  V(WasmStringToUtf8Array)                                                     \
   V(WasmStringEncodeWtf16Array)                                                \
-  V(WasmStringAsWtf8)                                                          \
-  V(WasmStringViewWtf8Advance)                                                 \
-  V(WasmStringViewWtf8Encode)                                                  \
-  V(WasmStringViewWtf8Slice)                                                   \
-  V(WasmStringAsIter)                                                          \
-  V(WasmStringViewIterNext)                                                    \
-  V(WasmStringViewIterAdvance)                                                 \
-  V(WasmStringViewIterRewind)                                                  \
-  V(WasmStringViewIterSlice)                                                   \
   V(WasmStringCompare)                                                         \
   V(WasmStringIndexOf)                                                         \
   V(WasmStringFromCodePoint)                                                   \
-  V(WasmStringHash)                                                            \
   V(WasmAnyConvertExtern)                                                      \
-  V(WasmStringFromDataSegment)                                                 \
   V(WasmStringAdd_CheckNone)                                                   \
   V(DebugPrintWord32)                                                          \
   V(DebugPrintWord64)                                                          \

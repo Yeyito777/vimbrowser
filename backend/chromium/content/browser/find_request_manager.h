@@ -110,10 +110,6 @@ class FindRequestManager {
                              const gfx::RectF& active_rect);
 #endif
 
-  using CreateFindInPageClientFunction = std::unique_ptr<FindInPageClient> (*)(
-      FindRequestManager* find_request_manager,
-      RenderFrameHostImpl* rfh);
-
  private:
   friend class FindRequestManagerFencedFrameTest;
 
@@ -356,9 +352,6 @@ class FindRequestManager {
   std::vector<std::unique_ptr<FrameObserver>> frame_observers_;
 
   base::CancelableOnceClosure delayed_find_task_;
-
-  CreateFindInPageClientFunction create_find_in_page_client_for_testing_ =
-      nullptr;
 
   base::WeakPtrFactory<FindRequestManager> weak_factory_{this};
 };

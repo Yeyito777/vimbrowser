@@ -55,9 +55,6 @@ declare_args() {
   # optimize_webui was moved to ui/base/ui_features.gni
 }
 
-# Vimbrowser does not ship Chrome's notification UI.
-enable_chrome_notifications = false
-
 # Use brlapi from brltty for braille display support.
 use_brlapi = is_chromeos
 

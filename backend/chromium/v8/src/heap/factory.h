@@ -300,16 +300,6 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
       AllocationType allocation = AllocationType::kYoung);
 
 #if V8_ENABLE_WEBASSEMBLY
-  V8_WARN_UNUSED_RESULT MaybeDirectHandle<String> NewStringFromUtf8(
-      DirectHandle<WasmArray> array, uint32_t begin, uint32_t end,
-      unibrow::Utf8Variant utf8_variant,
-      AllocationType allocation = AllocationType::kYoung);
-
-  V8_WARN_UNUSED_RESULT MaybeHandle<String> NewStringFromUtf8(
-      DirectHandle<ByteArray> array, uint32_t start, uint32_t end,
-      unibrow::Utf8Variant utf8_variant,
-      AllocationType allocation = AllocationType::kYoung);
-
   V8_WARN_UNUSED_RESULT MaybeDirectHandle<String> NewStringFromUtf16(
       DirectHandle<WasmArray> array, uint32_t start, uint32_t end,
       AllocationType allocation = AllocationType::kYoung);

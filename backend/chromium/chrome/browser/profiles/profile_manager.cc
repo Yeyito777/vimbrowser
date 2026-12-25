@@ -148,10 +148,6 @@ ProfileManager::ProfileManager(const base::FilePath& user_data_dir)
 
 ProfileManager::~ProfileManager() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  for (auto& observer : observers_) {
-    observer.OnProfileManagerDestroying();
-  }
-
   profiles_info_.clear();
   ProfileDestroyer::DestroyPendingProfilesForShutdown();
 }
@@ -560,8 +556,7 @@ void ProfileManager::DoFinalInit(ProfileInfo* profile_info,
 
 void ProfileManager::DoFinalInitForServices(Profile* profile,
                                             bool go_off_the_record) {
-  if (!do_final_services_init_ ||
-      AreKeyedServicesDisabledForProfileByDefault(profile)) {
+  if (AreKeyedServicesDisabledForProfileByDefault(profile)) {
     return;
   }
 

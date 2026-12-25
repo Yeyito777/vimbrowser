@@ -53,7 +53,6 @@ class CONTENT_EXPORT ContentClientParams final {
                       int render_process_id,
                       const url::Origin& request_initiator,
                       const net::IsolationInfo& isolation_info,
-                      bool* bypass_redirect_checks = nullptr,
                       std::optional<int64_t> navigation_id = std::nullopt,
                       scoped_refptr<base::SequencedTaskRunner>
                           navigation_response_task_runner = nullptr);
@@ -79,7 +78,6 @@ class CONTENT_EXPORT ContentClientParams final {
   int render_process_id_;
   raw_ref<const url::Origin> request_initiator_;
   raw_ref<const net::IsolationInfo> isolation_info_;
-  raw_ptr<bool> bypass_redirect_checks_;
   std::optional<int64_t> navigation_id_;
   scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner_;
 };

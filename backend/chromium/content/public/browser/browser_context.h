@@ -72,12 +72,10 @@ class FederatedIdentityAutoReauthnPermissionContextDelegate;
 class FileSystemAccessPermissionContext;
 class PermissionController;
 class PermissionControllerDelegate;
-class PlatformNotificationService;
 class ResourceContext;
 class SSLHostStateDelegate;
 class SharedCorsOriginAccessList;
 class SiteInstance;
-class StorageNotificationService;
 class StoragePartition;
 class StoragePartitionConfig;
 
@@ -265,17 +263,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   // Returns a special storage policy implementation, or nullptr.
   virtual storage::SpecialStoragePolicy* GetSpecialStoragePolicy() = 0;
 
-  // Returns the platform notification service, capable of displaying Web
-  // Notifications to the user. The embedder can return a nullptr if they don't
-  // support this functionality. Must be called on the UI thread.
-  virtual PlatformNotificationService* GetPlatformNotificationService() = 0;
-
-  // Returns a storage notification service associated with that context,
-  // nullptr otherwise. In the case that nullptr is returned, QuotaManager
-  // and the rest of the storage layer will have no connection to the Chrome
-  // layer for UI purposes.
-  virtual StorageNotificationService* GetStorageNotificationService() = 0;
-
   // Returns the SSL host state decisions for this context. The context may
   // return nullptr, implementing the default exception storage strategy.
   virtual SSLHostStateDelegate* GetSSLHostStateDelegate() = 0;
@@ -333,7 +320,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   // nullptr otherwise.
   virtual FederatedIdentityPermissionContextDelegate*
   GetFederatedIdentityPermissionContext() = 0;
-
 
  private:
   // Please don't add more fields to BrowserContext.

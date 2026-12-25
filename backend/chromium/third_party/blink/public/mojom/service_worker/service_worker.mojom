@@ -15,7 +15,6 @@ import "third_party/blink/public/mojom/devtools/console_message.mojom";
 import "third_party/blink/public/mojom/fetch/fetch_api_response.mojom";
 import "third_party/blink/public/mojom/loader/url_loader_factory_bundle.mojom";
 import "third_party/blink/public/mojom/messaging/transferable_message.mojom";
-import "third_party/blink/public/mojom/notifications/notification.mojom";
 import "third_party/blink/public/mojom/service_worker/dispatch_fetch_event_params.mojom";
 import "third_party/blink/public/mojom/service_worker/service_worker_ancestor_frame_type.mojom";
 import "third_party/blink/public/mojom/service_worker/service_worker_client.mojom";
@@ -186,8 +185,6 @@ interface ServiceWorker {
   // be notified to ReportingObservers registered with the global scope.
   InitializeGlobalScope(
       pending_associated_remote<ServiceWorkerHost> service_worker_host,
-      pending_associated_remote<blink.mojom.AssociatedInterfaceProvider> associated_interfaces_to_browser,
-      pending_associated_receiver<blink.mojom.AssociatedInterfaceProvider> associated_interfaces_from_browser,
       ServiceWorkerRegistrationObjectInfo registration_info,
       ServiceWorkerObjectInfo service_worker_info,
       FetchHandlerExistence fetch_handler_existence,
@@ -221,16 +218,6 @@ interface ServiceWorker {
       pending_remote<ServiceWorkerFetchResponseCallback> response_callback)
       => (ServiceWorkerEventStatus status);
 
-  DispatchNotificationClickEvent(
-      string notification_id,
-      NotificationData notification_data,
-      int32 action_index,
-      mojo_base.mojom.String16? reply)
-      => (ServiceWorkerEventStatus status);
-  DispatchNotificationCloseEvent(
-      string notification_id,
-      NotificationData notification_data)
-      => (ServiceWorkerEventStatus status);
   // Arguments are passed to the event handler as parameters of SyncEvent.
   // Ref: https://wicg.github.io/BackgroundSync/spec/#sync-event
   // |timeout| is the amount of time to allow this event to finish.

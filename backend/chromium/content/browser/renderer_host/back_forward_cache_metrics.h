@@ -119,18 +119,6 @@ class BackForwardCacheMetrics
   }
   bool had_form_data_associated() const { return had_form_data_associated_; }
 
-  class TestObserver {
-   public:
-    virtual ~TestObserver() = default;
-    // Report the tree result of NotRestoredReason to the observer.
-    virtual void NotifyNotRestoredReasons(
-        std::unique_ptr<BackForwardCacheCanStoreTreeResult> tree_result) = 0;
-  };
-
-  void SetObserverForTesting(TestObserver* observer) {
-    test_observer_ = observer;
-  }
-
   // Returns if |navigation| is cross-document main frame history navigation.
   static bool IsCrossDocumentMainFrameHistoryNavigation(
       NavigationRequest* navigation);
@@ -234,7 +222,6 @@ class BackForwardCacheMetrics
       related_active_contents_sync_access_info_ =
           RelatedActiveContentsSyncAccessInfo::kNoSyncAccess;
 
-  raw_ptr<TestObserver> test_observer_ = nullptr;
 };
 
 }  // namespace content

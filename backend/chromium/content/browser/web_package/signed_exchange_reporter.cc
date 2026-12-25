@@ -152,10 +152,6 @@ std::unique_ptr<SignedExchangeReporter> SignedExchangeReporter::MaybeCreate(
     const network::mojom::URLResponseHead& response,
     const net::NetworkAnonymizationKey& network_anonymization_key,
     FrameTreeNodeId frame_tree_node_id) {
-  if (!signed_exchange_utils::
-          IsSignedExchangeReportingForDistributorsEnabled()) {
-    return nullptr;
-  }
   return base::WrapUnique(new SignedExchangeReporter(
       outer_url, referrer, response, network_anonymization_key,
       frame_tree_node_id));

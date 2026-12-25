@@ -73,9 +73,6 @@ class LoginHandler : public content::LoginDelegate {
   // Closes the native dialog.
   virtual void CloseDialog() = 0;
 
-  // Notify observers that authentication is needed.
-  virtual void NotifyAuthNeeded();
-
   // Notify observers that authentication is supplied.
   virtual void NotifyAuthSupplied(std::u16string_view username,
                                   std::u16string_view password);

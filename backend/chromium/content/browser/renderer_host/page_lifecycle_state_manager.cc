@@ -173,13 +173,6 @@ void PageLifecycleStateManager::SetIsLeavingBackForwardCache(
   SendUpdatesToRendererIfNeeded(nullptr, std::move(done_cb));
 }
 
-bool PageLifecycleStateManager::RendererExpectedToSendChannelAssociatedIpcs()
-    const {
-  // eviction_enabled_ => IsInBackForwardCache()
-  DCHECK(!eviction_enabled_ || IsInBackForwardCache());
-  return !eviction_enabled_ || !last_acknowledged_state_->eviction_enabled;
-}
-
 void PageLifecycleStateManager::SendUpdatesToRendererIfNeeded(
     blink::mojom::PageRestoreParamsPtr page_restore_params,
     base::OnceClosure done_cb) {

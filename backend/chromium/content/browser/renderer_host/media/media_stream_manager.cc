@@ -2050,27 +2050,6 @@ void MediaStreamManager::SetUpRequest(const std::string& label) {
     }
   }
 
-  if (request->stream_controls().request_all_screens) {
-    std::unique_ptr<media::ScreenEnumerator> screen_enumerator =
-        GetContentClient()->browser()->CreateScreenEnumerator();
-    if (!screen_enumerator) {
-      HandleAccessRequestResponse(
-          label, media::AudioParameters(), blink::mojom::StreamDevicesSet(),
-          blink::mojom::MediaStreamRequestResult::NOT_SUPPORTED);
-      return;
-    }
-
-    // The screen enumerator lives on the IO thread.
-    // It is safe to bind base::Unretained(this) because MediaStreamManager is
-    // owned by BrowserMainLoop.
-    screen_enumerator->EnumerateScreens(
-        request->video_type(),
-        base::BindOnce(&MediaStreamManager::HandleAccessRequestResponse,
-                       base::Unretained(this), label,
-                       media::AudioParameters()));
-    return;
-  }
-
   ReadOutputParamsAndPostRequestToUI(label, request, MediaDeviceEnumeration());
 }
 
@@ -3372,41 +3351,6 @@ void MediaStreamManager::OnCaptureConfigurationChanged(
   }
 }
 
-void MediaStreamManager::OnRegionCaptureRectChanged(
-    const base::UnguessableToken& session_id,
-    const std::optional<gfx::Rect>& region_capture_rect) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-
-  for (const LabeledDeviceRequest& labeled_device_request : requests_) {
-    DeviceRequest* const device_request = labeled_device_request.second.get();
-    if (!device_request || !device_request->ui_proxy) {
-      continue;
-    }
-
-    for (const blink::mojom::StreamDevicesPtr& stream_devices_ptr :
-         labeled_device_request.second->stream_devices_set.stream_devices) {
-      const blink::mojom::StreamDevices& stream_devices = *stream_devices_ptr;
-
-      for (const std::optional<blink::MediaStreamDevice>* device_ptr : {
-               &stream_devices.audio_device,
-               &stream_devices.video_device,
-           }) {
-        if (!device_ptr->has_value()) {
-          continue;
-        }
-        const blink::MediaStreamDevice& device = device_ptr->value();
-        if (blink::IsVideoInputMediaType(device.type) &&
-            session_id == device.session_id()) {
-          // Note: |device_request->ui_proxy != nullptr| tested in external
-          // loop.
-          device_request->ui_proxy->OnRegionCaptureRectChanged(
-              region_capture_rect);
-        }
-      }
-    }
-  }
-}
-
 #if BUILDFLAG(ENABLE_SCREEN_CAPTURE)
 void MediaStreamManager::SetCapturedDisplaySurfaceFocus(
     const std::string& label,
@@ -3796,8 +3740,7 @@ bool MediaStreamManager::ShouldUseFakeUIProxy(
            request.video_type() == MediaStreamType::DEVICE_VIDEO_CAPTURE;
   }
 
-  return request.video_type() != MediaStreamType::GUM_DESKTOP_VIDEO_CAPTURE ||
-         use_fake_ui_for_gum_desktop_capture_;
+  return request.video_type() != MediaStreamType::GUM_DESKTOP_VIDEO_CAPTURE;
 }
 
 std::unique_ptr<MediaStreamUIProxy> MediaStreamManager::MakeFakeUIProxy(

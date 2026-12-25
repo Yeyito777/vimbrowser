@@ -43,7 +43,6 @@
 
 namespace blink {
 
-class AssociatedInterfaceRegistry;
 struct WebServiceWorkerError;
 class WebURLResponse;
 
@@ -80,22 +79,6 @@ class WebServiceWorkerContextProxy {
   virtual mojom::ServiceWorkerFetchHandlerType FetchHandlerType() = 0;
   virtual bool HasHidEventHandlers() = 0;
   virtual bool HasUsbEventHandlers() = 0;
-
-  // Passes an associated endpoint handle to the remote end to be bound to a
-  // Channel-associated interface named |name|.
-  virtual void GetRemoteAssociatedInterface(
-      const WebString& name,
-      mojo::ScopedInterfaceEndpointHandle handle) = 0;
-
-  template <typename Interface>
-  void GetRemoteAssociatedInterface(
-      mojo::PendingAssociatedReceiver<Interface> receiver) {
-    GetRemoteAssociatedInterface(WebString::FromASCII(Interface::Name_),
-                                 receiver.PassHandle());
-  }
-
-  virtual blink::AssociatedInterfaceRegistry&
-  GetAssociatedInterfaceRegistry() = 0;
 };
 
 }  // namespace blink

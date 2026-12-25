@@ -441,10 +441,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
 
   virtual void DidNavigate();
 
-  // Called when the RenderWidgetHostImpl establishes a connection to the
-  // renderer process Widget.
-  virtual void OnRendererWidgetCreated() {}
-
   virtual WebContentsAccessibility* GetWebContentsAccessibility();
 
   void set_is_evicted() { is_evicted_ = true; }
@@ -546,9 +542,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   display::ScreenInfos screen_infos_;
 
   float scale_override_for_capture_ = 1.0f;
-
-  // Indicates whether keyboard lock is active for this view.
-  bool keyboard_locked_ = false;
 
   // A reference to current TextInputManager instance this RWHV is registered
   // with. This is initially nullptr until the first time the view calls

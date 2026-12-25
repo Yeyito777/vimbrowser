@@ -423,17 +423,12 @@ that we changed with those in
 `v8/tools/builtins-pgo/changed-builtins.profile`. After a change to a builtin
 the build still works, but mksnapshot prints `Rejected profile data for` its
 name, builds it without a profile and keeps the default order of all builtins.
-To record the entries again, use a checkout of
-[JetStream](https://github.com/WebKit/JetStream) and the `profiling`
-configuration of `scripts/v8-conformance.py`:
+Record the entries again with a checkout of
+[JetStream](https://github.com/WebKit/JetStream) and a working directory `W`
+of `scripts/v8-conformance.py`:
 
 ```sh
-python3 scripts/v8-conformance.py --work W build --config profiling --side ours
-d8=W/ours/v8/out/profiling/d8
-(cd JetStream && "$d8" --turbo-profiling-output=/tmp/builtins.log cli.js)
-python3 backend/chromium/v8/tools/builtins-pgo/get_hints.py \
-  /tmp/builtins.log /tmp/ours.profile
-grep -E '^[a-z_]+,(NAME1|NAME2),' /tmp/ours.profile
+python3 scripts/record-builtins-profile.py --work W --jetstream JetStream
 ```
 
 The stripped Linux x64 release retains frame pointers and uses them for

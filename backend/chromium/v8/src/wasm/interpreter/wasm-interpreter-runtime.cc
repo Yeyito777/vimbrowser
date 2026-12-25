@@ -2745,12 +2745,6 @@ static bool StringCheck(const WasmRef obj) {
   InstanceType instance_type = heap_obj->map()->instance_type();
   return instance_type < FIRST_NONSTRING_TYPE;
 }
-bool WasmInterpreterRuntime::RefIsString(const WasmRef obj,
-                                         const ValueType obj_type,
-                                         bool null_succeeds) const {
-  return AbstractTypeCast<&StringCheck>(isolate_, obj, obj_type, null_succeeds);
-}
-
 void WasmInterpreterRuntime::SetTrap(MessageTemplate message_template,
                                      pc_t trap_pc) {
   trap_function_index_ =

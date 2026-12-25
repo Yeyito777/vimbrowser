@@ -40,8 +40,6 @@ class OffTheRecordProfileImpl : public Profile {
   ~OffTheRecordProfileImpl() override;
   void Init();
 
-  // Profile implementation.
-  std::string GetProfileUserName() const override;
   Profile* GetOffTheRecordProfile(const OTRProfileID& otr_profile_id,
                                   bool create_if_needed) override;
   std::vector<Profile*> GetAllOffTheRecordProfiles() override;
@@ -53,7 +51,6 @@ class OffTheRecordProfileImpl : public Profile {
   PrefService* GetPrefs() override;
   const PrefService* GetPrefs() const override;
   scoped_refptr<network::SharedURLLoaderFactory> GetURLLoaderFactory() override;
-  bool IsSameOrParent(Profile* profile) override;
   base::Time GetStartTime() const override;
   ProfileKey* GetProfileKey() const override;
   policy::ProfilePolicyConnector* GetProfilePolicyConnector() override;
@@ -77,9 +74,6 @@ class OffTheRecordProfileImpl : public Profile {
   scoped_refptr<base::SequencedTaskRunner> GetIOTaskRunner() override;
   content::DownloadManagerDelegate* GetDownloadManagerDelegate() override;
   storage::SpecialStoragePolicy* GetSpecialStoragePolicy() override;
-  content::PlatformNotificationService* GetPlatformNotificationService()
-      override;
-  content::StorageNotificationService* GetStorageNotificationService() override;
   content::SSLHostStateDelegate* GetSSLHostStateDelegate() override;
   content::PermissionControllerDelegate* GetPermissionControllerDelegate()
       override;

@@ -661,44 +661,6 @@ void RenderWidgetHostViewAura::UpdateBackgroundColor() {
 }
 
 
-void RenderWidgetHostViewAura::ComputeDisplayFeature() {
-  if (display_feature_bounds_.IsEmpty() ||
-      display_feature_overridden_for_emulation_) {
-    return;
-  }
-
-  display_feature_ = std::nullopt;
-  if (!window_->GetRootWindow()) {
-    return;
-  }
-
-  const display::Display display =
-      display::Screen::Get()->GetDisplayNearestWindow(window_);
-  // Set the display feature only if the browser window is maximized or
-  // fullscreen.
-  if (window_->GetRootWindow()->GetBoundsInScreen() != display.work_area() &&
-      window_->GetRootWindow()->GetBoundsInScreen() != display.bounds()) {
-    return;
-  }
-
-  float dip_scale = 1 / device_scale_factor_;
-  // Segments coming from the platform are in native resolution.
-  gfx::Rect transformed_display_feature =
-      gfx::ScaleToRoundedRect(display_feature_bounds_, dip_scale);
-  transformed_display_feature.Offset(-GetViewBounds().x(),
-                                     -GetViewBounds().y());
-  transformed_display_feature.Intersect(gfx::Rect(GetVisibleViewportSize()));
-  if (transformed_display_feature.x() == 0) {
-    display_feature_ = {DisplayFeature::Orientation::kHorizontal,
-                        transformed_display_feature.y(),
-                        transformed_display_feature.height()};
-  } else if (transformed_display_feature.y() == 0) {
-    display_feature_ = {DisplayFeature::Orientation::kVertical,
-                        transformed_display_feature.x(),
-                        transformed_display_feature.width()};
-  }
-}
-
 
 std::optional<DisplayFeature> RenderWidgetHostViewAura::GetDisplayFeature() {
   return display_feature_;
@@ -711,8 +673,6 @@ void RenderWidgetHostViewAura::DisableDisplayFeatureOverrideForEmulation() {
 
   display_feature_overridden_for_emulation_ = false;
   display_feature_ = std::nullopt;
-  // Restore the platform display feature if there is one.
-  ComputeDisplayFeature();
   SynchronizeVisualProperties(cc::DeadlinePolicy::UseDefaultDeadline(),
                               window_->GetLocalSurfaceId());
 }
@@ -2157,13 +2117,6 @@ void RenderWidgetHostViewAura::InternalSetBounds(const gfx::Rect& rect) {
   // a Window::SetBoundsInternal call.
   if (!in_bounds_changed_)
     window_->SetBounds(rect);
-
-  if (!display_feature_bounds_.IsEmpty()) {
-    // The view bounds have changed so if we have viewport segments from the
-    // platform we need to make sure display_feature_ is updated considering the
-    // new view bounds.
-    ComputeDisplayFeature();
-  }
 
   // Even if not showing yet, we need to synchronize on size. As the renderer
   // needs to begin layout. Waiting until we show to start layout leads to

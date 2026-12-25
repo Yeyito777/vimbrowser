@@ -217,7 +217,6 @@ class PLATFORM_EXPORT NetworkStateNotifier {
                          base::TimeDelta http_rtt,
                          base::TimeDelta transport_rtt,
                          int downlink_throughput_kbps);
-  void SetSaveDataEnabled(bool enabled);
 
   // When called, successive setWebConnectionType/setOnLine calls are stored,
   // and supplied overridden values are used instead until clearOverride() is

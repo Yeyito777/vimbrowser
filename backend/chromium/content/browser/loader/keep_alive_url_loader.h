@@ -178,31 +178,6 @@ class CONTENT_EXPORT KeepAliveURLLoader
 
   base::WeakPtr<KeepAliveURLLoader> GetWeakPtr();
 
-  // For testing only:
-  // TODO(crbug.com/40261761): Figure out alt to not rely on this in test.
-  class TestObserver : public base::RefCountedThreadSafe<TestObserver> {
-   public:
-    virtual void OnReceiveRedirectForwarded(KeepAliveURLLoader* loader) = 0;
-    virtual void OnReceiveRedirectProcessed(KeepAliveURLLoader* loader) = 0;
-    virtual void OnReceiveResponse(KeepAliveURLLoader* loader) = 0;
-    virtual void OnReceiveResponseForwarded(KeepAliveURLLoader* loader) = 0;
-    virtual void OnReceiveResponseProcessed(KeepAliveURLLoader* loader) = 0;
-    virtual void OnComplete(
-        KeepAliveURLLoader* loader,
-        const network::URLLoaderCompletionStatus& completion_status) = 0;
-    virtual void OnCompleteForwarded(
-        KeepAliveURLLoader* loader,
-        const network::URLLoaderCompletionStatus& completion_status) = 0;
-    virtual void OnCompleteProcessed(
-        KeepAliveURLLoader* loader,
-        const network::URLLoaderCompletionStatus& completion_status) = 0;
-
-   protected:
-    virtual ~TestObserver() = default;
-    friend class base::RefCountedThreadSafe<TestObserver>;
-  };
-  void SetObserverForTesting(scoped_refptr<TestObserver> observer);
-
  private:
   // Returns true if request loading has been started, i.e. `Start()` has been
   // called. Otherwise, returns false by default.
@@ -503,10 +478,6 @@ class CONTENT_EXPORT KeepAliveURLLoader
   // See also
   // https://docs.google.com/document/d/1RKPgoLBrrLZBPn01XtwHJiLlH9rA7nIRXQJIR7BUqJA/edit#heading=h.y1og20bzkuf7
   std::unique_ptr<blink::ThrottlingURLLoader> url_loader_;
-
-  // For testing only:
-  // Not owned.
-  scoped_refptr<TestObserver> observer_for_testing_ = nullptr;
 
   // Must be the last field.
   base::WeakPtrFactory<KeepAliveURLLoader> weak_ptr_factory_{this};

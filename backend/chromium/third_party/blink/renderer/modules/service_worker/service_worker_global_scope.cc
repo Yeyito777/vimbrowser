@@ -50,7 +50,6 @@
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_response.mojom-blink.h"
-#include "third_party/blink/public/mojom/notifications/notification.mojom-blink.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_fetch_response_callback.mojom-blink.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_stream_handle.mojom-blink.h"
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-blink.h"
@@ -63,7 +62,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/script_promise.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
 #include "third_party/blink/renderer/bindings/core/v8/worker_or_worklet_script_controller.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_notification_event_init.h"
 #include "third_party/blink/renderer/core/dom/events/event.h"
 #include "third_party/blink/renderer/core/execution_context/agent.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
@@ -91,8 +89,6 @@
 #include "third_party/blink/renderer/modules/cookie_store/cookie_change_event.h"
 #include "third_party/blink/renderer/modules/cookie_store/extendable_cookie_change_event.h"
 #include "third_party/blink/renderer/modules/event_target_modules.h"
-#include "third_party/blink/renderer/modules/notifications/notification.h"
-#include "third_party/blink/renderer/modules/notifications/notification_event.h"
 #include "third_party/blink/renderer/modules/service_worker/cross_origin_resource_policy_checker.h"
 #include "third_party/blink/renderer/modules/service_worker/extendable_event.h"
 #include "third_party/blink/renderer/modules/service_worker/extendable_message_event.h"
@@ -365,14 +361,6 @@ ServiceWorkerGlobalScope::GetInstalledScriptsManager() {
   return installed_scripts_manager_.get();
 }
 
-void ServiceWorkerGlobalScope::GetAssociatedInterface(
-    const String& name,
-    mojo::PendingAssociatedReceiver<mojom::blink::AssociatedInterface>
-        receiver) {
-  mojo::ScopedInterfaceEndpointHandle handle = receiver.PassHandle();
-  associated_inteface_registy_.TryBindInterface(name.Utf8(), &handle);
-}
-
 void ServiceWorkerGlobalScope::DidEvaluateScript() {
   DCHECK(!did_evaluate_script_);
   did_evaluate_script_ = true;
@@ -383,11 +371,6 @@ void ServiceWorkerGlobalScope::DidEvaluateScript() {
     UseCounter::Count(this, WebFeature::kMultipleFetchHandlersInServiceWorker);
   }
   event_queue_->Start();
-}
-
-AssociatedInterfaceRegistry&
-ServiceWorkerGlobalScope::GetAssociatedInterfaceRegistry() {
-  return associated_inteface_registy_;
 }
 
 void ServiceWorkerGlobalScope::DidReceiveResponseForClassicScript(
@@ -782,8 +765,6 @@ void ServiceWorkerGlobalScope::Trace(Visitor* visitor) const {
   visitor->Trace(pending_preload_fetch_events_);
   visitor->Trace(pending_streaming_upload_fetch_events_);
   visitor->Trace(controller_receivers_);
-  visitor->Trace(remote_associated_interfaces_);
-  visitor->Trace(associated_interfaces_receiver_);
   WorkerGlobalScope::Trace(visitor);
 }
 
@@ -1023,32 +1004,6 @@ void ServiceWorkerGlobalScope::DidHandleFetchEvent(
     // waitUntil().
     DCHECK(!fetch_response_callbacks_.Contains(event_id));
   }
-}
-
-void ServiceWorkerGlobalScope::DidHandleNotificationClickEvent(
-    int event_id,
-    mojom::ServiceWorkerEventStatus status) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DidHandleNotificationClickEvent",
-              perfetto::TerminatingFlow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope),
-              "status", MojoEnumToString(status));
-  RunEventCallback(&notification_click_event_callbacks_, event_queue_.get(),
-                   event_id, status);
-}
-
-void ServiceWorkerGlobalScope::DidHandleNotificationCloseEvent(
-    int event_id,
-    mojom::ServiceWorkerEventStatus status) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DidHandleNotificationCloseEvent",
-              perfetto::TerminatingFlow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope),
-              "status", MojoEnumToString(status));
-  RunEventCallback(&notification_close_event_callbacks_, event_queue_.get(),
-                   event_id, status);
 }
 
 void ServiceWorkerGlobalScope::DidHandleSyncEvent(
@@ -1396,10 +1351,6 @@ void ServiceWorkerGlobalScope::Clone(
 void ServiceWorkerGlobalScope::InitializeGlobalScope(
     mojo::PendingAssociatedRemote<mojom::blink::ServiceWorkerHost>
         service_worker_host,
-    mojo::PendingAssociatedRemote<mojom::blink::AssociatedInterfaceProvider>
-        associated_interfaces_from_browser,
-    mojo::PendingAssociatedReceiver<mojom::blink::AssociatedInterfaceProvider>
-        associated_interfaces_to_browser,
     mojom::blink::ServiceWorkerRegistrationObjectInfoPtr registration_info,
     mojom::blink::ServiceWorkerObjectInfoPtr service_worker_info,
     mojom::blink::FetchHandlerExistence fetch_hander_existence,
@@ -1412,13 +1363,6 @@ void ServiceWorkerGlobalScope::InitializeGlobalScope(
   DCHECK(!service_worker_host_.is_bound());
   service_worker_host_.Bind(std::move(service_worker_host),
                             GetTaskRunner(TaskType::kInternalDefault));
-
-  remote_associated_interfaces_.Bind(
-      std::move(associated_interfaces_from_browser),
-      GetTaskRunner(TaskType::kInternalDefault));
-  associated_interfaces_receiver_.Bind(
-      std::move(associated_interfaces_to_browser),
-      GetTaskRunner(TaskType::kInternalDefault));
 
   // Set ServiceWorkerGlobalScope#registration.
   DCHECK_NE(registration_info->registration_id,
@@ -1595,88 +1539,6 @@ void ServiceWorkerGlobalScope::DispatchFetchEventForMainResource(
       BindOnce(&ServiceWorkerGlobalScope::AbortCallbackForFetchEvent,
                WrapWeakPersistent(this)),
       std::nullopt);
-}
-
-void ServiceWorkerGlobalScope::DispatchNotificationClickEvent(
-    const String& notification_id,
-    mojom::blink::NotificationDataPtr notification_data,
-    int action_index,
-    const String& reply,
-    DispatchNotificationClickEventCallback callback) {
-  DCHECK(IsContextThread());
-
-  const int event_id = event_queue_->NextEventId();
-  notification_click_event_callbacks_.Set(event_id, std::move(callback));
-
-  event_queue_->EnqueueNormal(
-      event_id,
-      BindOnce(&ServiceWorkerGlobalScope::StartNotificationClickEvent,
-               WrapWeakPersistent(this), notification_id,
-               std::move(notification_data), action_index, reply),
-      CreateAbortCallback(&notification_click_event_callbacks_), std::nullopt);
-}
-
-void ServiceWorkerGlobalScope::StartNotificationClickEvent(
-    String notification_id,
-    mojom::blink::NotificationDataPtr notification_data,
-    int action_index,
-    String reply,
-    int event_id) {
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DispatchNotificationClickEvent",
-              perfetto::Flow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope));
-
-  auto* observer = MakeGarbageCollected<WaitUntilObserver>(
-      this, WaitUntilObserver::kNotificationClick, event_id);
-  NotificationEventInit* event_init = NotificationEventInit::Create();
-  if (notification_data->actions.has_value() && 0 <= action_index &&
-      action_index < static_cast<int>(notification_data->actions->size())) {
-    event_init->setAction((*notification_data->actions)[action_index]->action);
-  }
-  event_init->setNotification(Notification::Create(
-      this, notification_id, std::move(notification_data), true /* showing */));
-  event_init->setReply(reply);
-  Event* event = NotificationEvent::Create(event_type_names::kNotificationclick,
-                                           event_init, observer);
-  DispatchExtendableEvent(event, observer);
-}
-
-void ServiceWorkerGlobalScope::DispatchNotificationCloseEvent(
-    const String& notification_id,
-    mojom::blink::NotificationDataPtr notification_data,
-    DispatchNotificationCloseEventCallback callback) {
-  DCHECK(IsContextThread());
-  const int event_id = event_queue_->NextEventId();
-  notification_close_event_callbacks_.Set(event_id, std::move(callback));
-
-  event_queue_->EnqueueNormal(
-      event_id,
-      BindOnce(&ServiceWorkerGlobalScope::StartNotificationCloseEvent,
-               WrapWeakPersistent(this), notification_id,
-               std::move(notification_data)),
-      CreateAbortCallback(&notification_close_event_callbacks_), std::nullopt);
-}
-
-void ServiceWorkerGlobalScope::StartNotificationCloseEvent(
-    String notification_id,
-    mojom::blink::NotificationDataPtr notification_data,
-    int event_id) {
-  DCHECK(IsContextThread());
-  TRACE_EVENT("ServiceWorker",
-              "ServiceWorkerGlobalScope::DispatchNotificationCloseEvent",
-              perfetto::Flow::ProcessScoped(
-                  event_id, kServiceWorkerGlobalScopeTraceScope));
-  auto* observer = MakeGarbageCollected<WaitUntilObserver>(
-      this, WaitUntilObserver::kNotificationClose, event_id);
-  NotificationEventInit* event_init = NotificationEventInit::Create();
-  event_init->setAction(String());  // initialize as null.
-  event_init->setNotification(Notification::Create(this, notification_id,
-                                                   std::move(notification_data),
-                                                   false /* showing */));
-  Event* event = NotificationEvent::Create(event_type_names::kNotificationclose,
-                                           event_init, observer);
-  DispatchExtendableEvent(event, observer);
 }
 
 void ServiceWorkerGlobalScope::DispatchSyncEvent(
@@ -1954,14 +1816,6 @@ bool ServiceWorkerGlobalScope::HasHidEventHandlers() {
 
 bool ServiceWorkerGlobalScope::HasUsbEventHandlers() {
   return false;
-}
-
-void ServiceWorkerGlobalScope::GetRemoteAssociatedInterface(
-    const String& name,
-    mojo::ScopedInterfaceEndpointHandle handle) {
-  remote_associated_interfaces_->GetAssociatedInterface(
-      name, mojo::PendingAssociatedReceiver<mojom::blink::AssociatedInterface>(
-                std::move(handle)));
 }
 
 bool ServiceWorkerGlobalScope::SetAttributeEventListener(

@@ -66,9 +66,6 @@ class CONTENT_EXPORT WebContentsViewAura
   // Allow the WebContentsViewDelegate to be set explicitly.
   void SetDelegateForTesting(std::unique_ptr<WebContentsViewDelegate> delegate);
 
-  using RenderWidgetHostViewCreateFunction =
-      RenderWidgetHostViewAura* (*)(RenderWidgetHost*);
-
  private:
   // Just the metadata from DropTargetEvent that's safe and cheap to copy to
   // help locate drop events in the callback.
@@ -116,7 +113,6 @@ class CONTENT_EXPORT WebContentsViewAura
 
   friend class WebContentsViewAuraTest;
   FRIEND_TEST_ALL_PREFIXES(WebContentsViewAuraTest, EnableDisableOverscroll);
-  FRIEND_TEST_ALL_PREFIXES(WebContentsViewAuraTest, RenderViewHostChanged);
   FRIEND_TEST_ALL_PREFIXES(WebContentsViewAuraTest, DragDropFiles);
   FRIEND_TEST_ALL_PREFIXES(WebContentsViewAuraTest,
                            DragDropFilesOriginateFromRenderer);
@@ -173,10 +169,6 @@ class CONTENT_EXPORT WebContentsViewAura
   void PrepareDropData(DropData* drop_data,
                        const ui::OSExchangeData& data) const;
 
-  // Virtual for testing.
-  virtual bool IsDragAllowedByDataControlPolicy(const ClipboardEndpoint& source,
-                                                const DropData& drop_data);
-
   virtual void EndDrag(base::WeakPtr<RenderWidgetHostImpl> source_rwh_weak_ptr,
                        ui::mojom::DragOperation op);
 
@@ -219,11 +211,7 @@ class CONTENT_EXPORT WebContentsViewAura
   RenderWidgetHostViewBase* CreateViewForChildWidget(
       RenderWidgetHost* render_widget_host) override;
   void SetPageTitle(const std::u16string& title) override;
-  void RenderViewReady() override;
-  void RenderViewHostChanged(RenderViewHost* old_host,
-                             RenderViewHost* new_host) override;
   void OnCapturerCountChanged() override;
-  void FullscreenStateChanged(bool is_fullscreen) override;
 
   // Overridden from RenderViewHostDelegateView:
   void ShowContextMenu(RenderFrameHost& render_frame_host,

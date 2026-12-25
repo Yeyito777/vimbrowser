@@ -6,7 +6,6 @@
 
 #include "base/notreached.h"
 #include "base/trace_event/trace_event.h"
-#include "content/browser/webid/flags.h"
 #include "content/browser/webid/webid_utils.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/webid/federated_identity_api_permission_context_delegate.h"

@@ -58,9 +58,6 @@ class ProfileImpl : public Profile {
       const base::FilePath& partition_path) override;
   content::DownloadManagerDelegate* GetDownloadManagerDelegate() override;
   storage::SpecialStoragePolicy* GetSpecialStoragePolicy() override;
-  content::PlatformNotificationService* GetPlatformNotificationService()
-      override;
-  content::StorageNotificationService* GetStorageNotificationService() override;
   content::SSLHostStateDelegate* GetSSLHostStateDelegate() override;
   content::BrowsingDataRemoverDelegate* GetBrowsingDataRemoverDelegate()
       override;
@@ -82,9 +79,6 @@ class ProfileImpl : public Profile {
 
   // Profile implementation:
   scoped_refptr<base::SequencedTaskRunner> GetIOTaskRunner() override;
-  // Note that this implementation returns the Google-services username, if any,
-  // not the Chrome user's display name.
-  std::string GetProfileUserName() const override;
   base::Time GetCreationTime() const override;
   base::FilePath GetPath() const override;
   Profile* GetOffTheRecordProfile(const OTRProfileID& otr_profile_id,
@@ -102,7 +96,6 @@ class ProfileImpl : public Profile {
   const policy::ProfilePolicyConnector* GetProfilePolicyConnector()
       const override;
   scoped_refptr<network::SharedURLLoaderFactory> GetURLLoaderFactory() override;
-  bool IsSameOrParent(Profile* profile) override;
   base::Time GetStartTime() const override;
   ProfileKey* GetProfileKey() const override;
   base::FilePath last_selected_directory() override;

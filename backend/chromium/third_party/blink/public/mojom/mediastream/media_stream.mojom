@@ -185,7 +185,6 @@ struct StreamControls {
   WindowAudioPreference window_audio_preference;
   bool exclude_self_browser_surface;
   bool request_pan_tilt_zoom_permission;
-  bool request_all_screens;
   PreferredDisplaySurface preferred_display_surface;
   bool dynamic_surface_switching_requested;
   bool exclude_monitor_type_surfaces;

@@ -70,7 +70,6 @@ RenderWidgetHostViewBase::RenderWidgetHostViewBase(RenderWidgetHost* host)
       screen_infos_(display::ScreenInfos(display::ScreenInfo())) {}
 
 RenderWidgetHostViewBase::~RenderWidgetHostViewBase() {
-  CHECK(!keyboard_locked_);
   CHECK(!IsPointerLocked());
   // We call this here to guarantee that observers are notified before we go
   // away. However, some subclasses may wish to call this earlier in their
@@ -386,7 +385,7 @@ void RenderWidgetHostViewBase::UnlockKeyboard() {
 }
 
 bool RenderWidgetHostViewBase::IsKeyboardLocked() {
-  return keyboard_locked_;
+  return false;
 }
 
 base::flat_map<std::string, std::string>

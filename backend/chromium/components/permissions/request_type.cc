@@ -13,7 +13,6 @@
 #include "build/build_config.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
 #include "components/permissions/permission_request.h"
-#include "components/permissions/permissions_client.h"
 
 #include "components/permissions/vector_icons/vector_icons.h"
 #include "components/vector_icons/vector_icons.h"

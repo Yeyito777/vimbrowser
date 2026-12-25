@@ -518,9 +518,6 @@ void EmbeddedWorkerInstance::OnProcessAllocated(
   process_handle_ = std::move(handle);
 
   UpdateForegroundPriority();
-
-  for (auto& observer : listener_list_)
-    observer.OnProcessAllocated();
 }
 
 void EmbeddedWorkerInstance::OnRegisteredToDevToolsManager(
@@ -806,11 +803,9 @@ EmbeddedWorkerInstance::CreateFactoryBundle(
           NetworkServiceDevToolsObserver::MakeSelfOwned(devtools_worker_token),
           std::move(client_security_state),
           "EmbeddedWorkerInstance::CreateFactoryBundle",
-          /*require_cross_site_request_for_cookies=*/false,
-          /*is_for_service_worker=*/true);
+          /*require_cross_site_request_for_cookies=*/false);
 
   // See if the default factory needs to be tweaked by the embedder.
-  bool bypass_redirect_checks = false;
   url_loader_factory::CreateAndConnectToPendingReceiver(
       std::move(default_factory_receiver), factory_type,
       url_loader_factory::TerminalParams::ForNetworkContext(
@@ -820,12 +815,9 @@ EmbeddedWorkerInstance::CreateFactoryBundle(
           url_loader_factory::FactoryOverrideOption::kAllow),
       url_loader_factory::ContentClientParams(
           rph->GetBrowserContext(), nullptr /* frame_host */,
-          rph->GetDeprecatedID(), origin, isolation_info,
-          &bypass_redirect_checks),
+          rph->GetDeprecatedID(), origin, isolation_info),
       devtools_instrumentation::WillCreateURLLoaderFactoryParams::
           ForServiceWorker(*rph, routing_id));
-
-  factory_bundle->set_bypass_redirect_checks(bypass_redirect_checks);
 
   ContentBrowserClient::NonNetworkURLLoaderFactoryMap non_network_factories;
   non_network_factories[url::kDataScheme] = DataURLLoaderFactory::Create();

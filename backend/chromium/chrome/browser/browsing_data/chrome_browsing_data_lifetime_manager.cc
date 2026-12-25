@@ -308,9 +308,8 @@ void ChromeBrowsingDataLifetimeManager::StartScheduledBrowsingDataRemoval() {
     auto deletion_end_time =
         has_sim_switch
             ? base::Time::Now() - base::Minutes(3)
-            : end_time_for_testing_.value_or(
-                  base::Time::Now() -
-                  base::Hours(removal_settings.time_to_live_in_hours));
+            : base::Time::Now() -
+                  base::Hours(removal_settings.time_to_live_in_hours);
 
     auto filterable_remove_mask =
         removal_settings.remove_mask &

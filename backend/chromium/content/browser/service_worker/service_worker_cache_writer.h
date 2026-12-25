@@ -88,19 +88,16 @@ class CONTENT_EXPORT ServiceWorkerCacheWriter {
   // Create a cache writer that compares between a script in storage and data
   // from network (supplied with |MaybeWriteHeaders| and |MaybeWriteData|).
   // Nothing would be written to storage if it compares to be identical.
-  // When |pause_when_not_identical| is true and the cache writer detects a
-  // difference between bodies from the network and from the storage, the
-  // comparison stops immediately and the cache writer is paused and returns
-  // net::ERR_IO_PENDING, with nothing written to the storage. It can be
-  // resumed later. If |pause_when_not_identical| is false, and the data is
-  // different, it would be written to storage directly. |copy_reader| is used
-  // for copying identical data blocks during writing.
+  // When the cache writer detects a difference between bodies from the network
+  // and from the storage, the comparison stops immediately and the cache writer
+  // is paused and returns net::ERR_IO_PENDING, with nothing written to the
+  // storage. It can be resumed later. |copy_reader| is used for copying
+  // identical data blocks during writing.
   static std::unique_ptr<ServiceWorkerCacheWriter> CreateForComparison(
       mojo::Remote<storage::mojom::ServiceWorkerResourceReader> compare_reader,
       mojo::Remote<storage::mojom::ServiceWorkerResourceReader> copy_reader,
       mojo::Remote<storage::mojom::ServiceWorkerResourceWriter> writer,
       int64_t writer_resource_id,
-      bool pause_when_not_identical,
       ChecksumUpdateTiming checksum_update_timing);
 
   ~ServiceWorkerCacheWriter();
@@ -131,10 +128,9 @@ class CONTENT_EXPORT ServiceWorkerCacheWriter {
 
   // Resumes a cache writer which were paused when a block of data from the
   // network wasn't identical to the data in the storage. It is valid to call
-  // this method only when |pause_when_not_identical| is true in the constructor
-  // and |state_| is STATE_PAUSING. The callback is always invoked
-  // (synchronously if the operation completes immediately, asynchronously
-  // otherwise).
+  // this method only when |state_| is STATE_PAUSING. The callback is always
+  // invoked (synchronously if the operation completes immediately,
+  // asynchronously otherwise).
   void Resume(OnWriteCompleteCallback callback);
 
   // Start to copy a script in storage to a new position. |callback| is
@@ -197,7 +193,7 @@ class CONTENT_EXPORT ServiceWorkerCacheWriter {
     STATE_READ_DATA_FOR_COMPARE_DONE,
 
     // The cache writer is paused because the network data wasn't identical with
-    // the stored data, and |pause_when_not_identical| is true.
+    // the stored data.
     STATE_PAUSING,
 
     // Control flows linearly through these states, with each pass from
@@ -231,7 +227,6 @@ class CONTENT_EXPORT ServiceWorkerCacheWriter {
       mojo::Remote<storage::mojom::ServiceWorkerResourceReader> copy_reader,
       mojo::Remote<storage::mojom::ServiceWorkerResourceWriter> writer,
       int64_t writer_resource_id,
-      bool pause_when_not_identical,
       ChecksumUpdateTiming checksum_update_timing);
 
   // Drives this class's state machine. This function steps the state machine
@@ -343,11 +338,6 @@ class CONTENT_EXPORT ServiceWorkerCacheWriter {
   base::ByteSize bytes_written_;
 
   bool did_replace_ = false;
-
-  // When the cache writer finds any differences between bodies from the network
-  // and from the storage, and the |pause_when_not_identical_| is true, the
-  // cache writer pauses immediately.
-  const bool pause_when_not_identical_;
 
   raw_ptr<WriteObserver, DanglingUntriaged> write_observer_ = nullptr;
 

@@ -57,9 +57,6 @@ class LoginTabHelper : public content::WebContentsObserver,
   WillProcessMainFrameUnauthorizedResponse(
       content::NavigationHandle* navigation_handle);
 
-  void RegisterExtensionCancelledNavigation(
-      const content::GlobalRequestID& request_id);
-
  protected:
   explicit LoginTabHelper(content::WebContents* web_contents);
   virtual std::unique_ptr<LoginHandler> CreateLoginHandler(
@@ -104,12 +101,6 @@ class LoginTabHelper : public content::WebContentsObserver,
   // Both the *handle* ID and *entry* ID are needed because the entry ID does
   // not stay consistent across the refresh.
   int64_t navigation_handle_id_with_cancelled_prompt_ = 0;
-
-  // When an extension cancels an auth request for a navigation, these members
-  // remember the navigation so that the LoginTabHelper can avoid showing an
-  // auth prompt.
-  content::GlobalRequestID request_id_for_extension_cancelled_navigation_;
-  int64_t navigation_handle_id_for_extension_cancelled_navigation_ = 0;
 
   base::WeakPtrFactory<LoginTabHelper> weak_ptr_factory_{this};
 

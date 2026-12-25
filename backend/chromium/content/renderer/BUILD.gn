@@ -189,7 +189,6 @@ target(link_target_type, "renderer") {
     "//content/common",
     "//content/common:buildflags",
     "//content/common:main_frame_counter",
-    "//content/common/memory_coordinator/mojom",
     "//content/gpu:gpu_sources",
     "//content/public/child:child_sources",
     "//content/public/common:buildflags",

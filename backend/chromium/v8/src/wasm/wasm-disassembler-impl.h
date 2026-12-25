@@ -143,9 +143,6 @@ class OffsetsProvider : public ITracer {
 
   void DataOffset(uint32_t offset) override { data_offsets_.push_back(offset); }
 
-  void StringOffset(uint32_t offset) override {
-    string_offsets_.push_back(offset);
-  }
 
   void RecGroupOffset(uint32_t offset, uint32_t group_size) override {
     uint32_t start_index = static_cast<uint32_t>(type_offsets_.size());
@@ -186,7 +183,6 @@ class OffsetsProvider : public ITracer {
   GETTER(import)
   GETTER(element)
   GETTER(data)
-  GETTER(string)
 #undef GETTER
 
 #define IMPORT_ADJUSTED_GETTER(name)                                  \
@@ -220,7 +216,6 @@ class OffsetsProvider : public ITracer {
   std::vector<uint32_t> global_offsets_;
   std::vector<uint32_t> element_offsets_;
   std::vector<uint32_t> data_offsets_;
-  std::vector<uint32_t> string_offsets_;
   uint32_t memory_offset_{0};
   uint32_t start_offset_{0};
   std::vector<RecGroup> recgroups_;

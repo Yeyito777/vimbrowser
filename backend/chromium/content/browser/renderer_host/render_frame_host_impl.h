@@ -151,7 +151,6 @@
 #include "third_party/blink/public/mojom/loader/resource_load_info.mojom-forward.h"
 #include "third_party/blink/public/mojom/navigation/navigation_params.mojom.h"
 #include "third_party/blink/public/mojom/navigation/renderer_eviction_reason.mojom.h"
-#include "third_party/blink/public/mojom/notifications/notification_service.mojom-forward.h"
 #include "third_party/blink/public/mojom/origin_trials/origin_trial_state_host.mojom.h"
 #include "third_party/blink/public/mojom/page/draggable_region.mojom-forward.h"
 #include "third_party/blink/public/mojom/peerconnection/peer_connection_tracker.mojom-forward.h"
@@ -253,12 +252,6 @@ class ServiceWorkerClient;
 class SiteInfo;
 class WebUIImpl;
 struct ResourceTimingInfo;
-
-// To be called when a RenderFrameHostImpl receives an event.
-// Provides the host, the event fired, and which node id the event was for.
-typedef base::RepeatingCallback<
-    void(RenderFrameHostImpl*, ax::mojom::Event, int)>
-    AccessibilityCallbackForTesting;
 
 using CachedPermissionMap =
     std::optional<base::flat_map<blink::mojom::PermissionName,
@@ -490,7 +483,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
       int max_area,
       base::OnceCallback<void(const SkBitmap&, const gfx::Rect&)> callback)
       override;
-  bool CreateNetworkServiceDefaultFactory(
+  void CreateNetworkServiceDefaultFactory(
       mojo::PendingReceiver<network::mojom::URLLoaderFactory>
           default_factory_receiver) override;
   bool IsSandboxed(network::mojom::WebSandboxFlags flags) override;
@@ -1399,13 +1392,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // BEGIN IPC REVIEW BOUNDARY: to enforce security review for IPC, these
   // methods are defined in render_frame_host_impl_interface_bindings.cc.
 
-  // Similar to the public `CreateMessageFilterForAssociatedReceiver()` but
-  // allows a specific message handling policy to be specified.
-  std::unique_ptr<mojo::MessageFilter>
-  CreateMessageFilterForAssociatedReceiverInternal(
-      const char* interface_name,
-      BackForwardCacheImpl::MessageHandlingPolicyWhenCached policy);
-
   // Sets up the Mojo connection between this instance and its associated render
   // frame.
   void SetUpMojoConnection();
@@ -1559,10 +1545,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
     return back_forward_cache_disabled_reasons_;
   }
 
-  bool HasTestDisabledProactiveBrowsingInstanceSwap() const {
-    return has_test_disabled_proactive_browsing_instance_swap_;
-  }
-
   void AddServiceWorkerClient(
       const std::string& uuid,
       base::WeakPtr<ServiceWorkerClient> service_worker_client);
@@ -1582,22 +1564,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
                                   NavigationDiscardReason reason);
 
   blink::mojom::FrameVisibility visibility() const { return visibility_; }
-
-  // A CommitCallbackInterceptor is used to modify parameters for or cancel a
-  // DidCommitNavigation call in tests.
-  // WillProcessDidCommitNavigation will be run right after entering a
-  // navigation callback and if returning false, will return straight away.
-  class CommitCallbackInterceptor {
-   public:
-    CommitCallbackInterceptor() = default;
-    virtual ~CommitCallbackInterceptor() = default;
-
-    virtual bool WillProcessDidCommitNavigation(
-        NavigationRequest* navigation_request,
-        mojom::DidCommitProvisionalLoadParamsPtr* params,
-        mojom::DidCommitProvisionalLoadInterfaceParamsPtr*
-            interface_params) = 0;
-  };
 
   using UnloadACKCallbackForTesting = base::RepeatingCallback<bool()>;
 
@@ -1721,9 +1687,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   void CreateWebTransportConnector(
       mojo::PendingReceiver<blink::mojom::WebTransportConnector> receiver);
-
-  void CreateNotificationService(
-      mojo::PendingReceiver<blink::mojom::NotificationService> receiver);
 
   void CreateCodeCacheHost(
       mojo::PendingReceiver<blink::mojom::CodeCacheHost> receiver);
@@ -2953,7 +2916,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Like CreateNetworkServiceDefaultFactoryInternal but also sets up a
   // connection error handler to detect and recover from NetworkService
   // crashes.
-  bool CreateNetworkServiceDefaultFactoryAndObserve(
+  void CreateNetworkServiceDefaultFactoryAndObserve(
       network::mojom::URLLoaderFactoryParamsPtr params,
       mojo::PendingReceiver<network::mojom::URLLoaderFactory>
           default_factory_receiver);
@@ -2964,12 +2927,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // The callers typically base the `params` on either 1) the current state of
   // `this` RenderFrameHostImpl (e.g. the origin of the initial empty document,
   // or the last committed origin) or 2) a pending NavigationRequest.
-  //
-  // If this returns true, any redirect safety checks should be bypassed in
-  // downstream loaders.  (This indicates that a layer above //content has
-  // wrapped `default_factory_receiver` and may inject arbitrary redirects - for
-  // example see WebRequestAPI::MaybeProxyURLLoaderFactory.)
-  bool CreateNetworkServiceDefaultFactoryInternal(
+  void CreateNetworkServiceDefaultFactoryInternal(
       network::mojom::URLLoaderFactoryParamsPtr params,
       mojo::PendingReceiver<network::mojom::URLLoaderFactory>
           default_factory_receiver);
@@ -3283,13 +3241,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Called on a frame that is being navigated away from when its unload timeout
   // is reached.
   void OnNavigationUnloadTimeout();
-
-  // Runs interception set up in testing code, if any.
-  // Returns true if we should proceed to the Commit callback, false otherwise.
-  bool MaybeInterceptCommitCallback(
-      NavigationRequest* navigation_request,
-      mojom::DidCommitProvisionalLoadParamsPtr* params,
-      mojom::DidCommitProvisionalLoadInterfaceParamsPtr* interface_params);
 
   // Called after a new document commit. Every children of the previous document
   // are expected to be deleted or at least to be pending deletion waiting for
@@ -3886,9 +3837,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   // Samsung Galaxy Note-specific "smart clip" stylus text getter.
 
-  // Callback when an event is received, for testing.
-  AccessibilityCallbackForTesting accessibility_testing_callback_;
-
   // Remotes must be reset in TearDownMojoConnection().
   // Holder of Mojo connection with ImageDownloader service in Blink.
   mojo::Remote<blink::mojom::ImageDownloader> mojo_image_downloader_;
@@ -4132,12 +4080,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // TODO(crbug.com/40195481): Remove this once the bug is fixed.
   bool was_restored_from_back_forward_cache_for_debugging_ = false;
 
-  // Whether proactive BrowsingInstance swap is disabled for this frame or not.
-  // Note that even if this is false, proactive BrowsingInstance swap still
-  // might not happen on navigations on this frame due to other reasons.
-  // Should only be used for testing purposes.
-  bool has_test_disabled_proactive_browsing_instance_swap_ = false;
-
   blink::mojom::FrameVisibility visibility_ =
       blink::mojom::FrameVisibility::kRenderedInViewport;
 
@@ -4150,12 +4092,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Whether the currently committed document was reloaded in a particular
   // way.
   ReloadType reload_type_ = ReloadType::NONE;
-
-  // Used to intercept DidCommit* calls in tests.
-  raw_ptr<CommitCallbackInterceptor> commit_callback_interceptor_ = nullptr;
-
-  // Whether the last interception to DidCommit* causes us to ignore the commit.
-  bool did_ignore_last_commit_callback_ = false;
 
   // Used to hear about UnloadACK calls in tests.
   UnloadACKCallbackForTesting unload_ack_callback_;

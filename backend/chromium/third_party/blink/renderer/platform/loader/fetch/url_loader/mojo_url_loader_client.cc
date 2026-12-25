@@ -248,7 +248,6 @@ class MojoURLLoaderClient::BodyBuffer final
 MojoURLLoaderClient::MojoURLLoaderClient(
     ResourceRequestSender* resource_request_sender,
     scoped_refptr<base::SequencedTaskRunner> task_runner,
-    bool bypass_redirect_checks,
     const GURL& request_url,
     base::OnceCallback<void(mojom::blink::RendererEvictionReason)>
         evict_from_bfcache_callback,
@@ -262,7 +261,6 @@ MojoURLLoaderClient::MojoURLLoaderClient(
                       .InSeconds())))),
       resource_request_sender_(resource_request_sender),
       task_runner_(std::move(task_runner)),
-      bypass_redirect_checks_(bypass_redirect_checks),
       last_loaded_url_(request_url),
       evict_from_bfcache_callback_(std::move(evict_from_bfcache_callback)),
       did_buffer_load_while_in_bfcache_callback_(
@@ -401,10 +399,9 @@ void MojoURLLoaderClient::OnReceiveRedirect(
   // since the redirect target is never loaded or executed.
   bool is_manual_redirect = response_head->response_type ==
                             network::mojom::FetchResponseType::kOpaqueRedirect;
-  if (!bypass_redirect_checks_ && !is_manual_redirect &&
-      !Platform::Current()->IsRedirectSafe(GURL(last_loaded_url_),
-                                           redirect_info.new_url,
-                                           redirect_info.original_initiator)) {
+  if (!is_manual_redirect && !Platform::Current()->IsRedirectSafe(
+                                 GURL(last_loaded_url_), redirect_info.new_url,
+                                 redirect_info.original_initiator)) {
     OnComplete(network::URLLoaderCompletionStatus(net::ERR_UNSAFE_REDIRECT));
     return;
   }

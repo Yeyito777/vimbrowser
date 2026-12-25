@@ -18,9 +18,6 @@ class PrefetchType;
 // timeout error.
 base::TimeDelta PrefetchTimeoutDuration();
 
-// Whether a spare renderer should be started after prefetching.
-bool PrefetchStartsSpareRenderer();
-
 // The default amount of time `PrefetchService` will keep an owned
 // `PrefetchContainer` alive. If this value is zero or less, the service will
 // keep the prefetch forever. This can be overridden in the `PrefetchContainer`.

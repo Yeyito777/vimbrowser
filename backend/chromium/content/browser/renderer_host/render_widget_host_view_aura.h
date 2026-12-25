@@ -318,11 +318,8 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
                                const viz::LocalSurfaceId& id) override {}
 
   // RenderFrameMetadataProvider::Observer implementation.
-  void OnRenderFrameMetadataChangedBeforeActivation(
-      const cc::RenderFrameMetadata& metadata) override {}
   void OnRenderFrameMetadataChangedAfterActivation(
       base::TimeTicks activation_time) override;
-  void OnRenderFrameSubmission() override {}
   void OnLocalSurfaceIdChanged(
       const cc::RenderFrameMetadata& metadata) override {}
 
@@ -594,12 +591,6 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
 
   void SetTooltipText(const std::u16string& tooltip_text);
 
-
-  // Provided a list of viewport segments, calculate and set the
-  // DisplayFeature.
-  void ComputeDisplayFeature();
-
-
   raw_ptr<aura::Window> window_;
 
   std::unique_ptr<DelegatedFrameHostClient> delegated_frame_host_client_;
@@ -705,9 +696,6 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
   // details.
   std::optional<DisplayFeature> display_feature_;
   bool display_feature_overridden_for_emulation_ = false;
-  // Display feature bounds returned by the OS.
-  gfx::Rect display_feature_bounds_;
-
 
   std::optional<display::ScopedDisplayObserver> display_observer_;
 

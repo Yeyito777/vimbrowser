@@ -21,14 +21,6 @@
 
 namespace blink {
 
-namespace {
-
-// Timeout before a service worker that was given window interaction
-// permission loses them.
-constexpr base::TimeDelta kWindowInteractionTimeout = base::Seconds(10);
-
-}  // anonymous namespace
-
 // According from step 4 of ExtendableEvent::waitUntil() in spec:
 // https://w3c.github.io/ServiceWorker/#dom-extendableevent-waituntil
 // "Upon fulfillment or rejection of f, queue a microtask to run these
@@ -77,14 +69,6 @@ class WaitUntilObserver::ThenRejected final
 void WaitUntilObserver::WillDispatchEvent() {
   DCHECK(GetExecutionContext());
 
-  // When handling a notificationclick event, we want to allow one window to be focused or opened. These calls are
-  // allowed between the call to willDispatchEvent() and the last call to
-  // DecrementPendingPromiseCount(). If waitUntil() isn't called, that means
-  // between willDispatchEvent() and didDispatchEvent().
-  if (type_ == kNotificationClick) {
-    GetExecutionContext()->AllowWindowInteraction();
-  }
-
   DCHECK_EQ(EventDispatchState::kInitial, event_dispatch_state_);
   event_dispatch_state_ = EventDispatchState::kDispatching;
 }
@@ -116,16 +100,6 @@ bool WaitUntilObserver::WaitUntil(
     return false;
   }
 
-  // When handling a notificationclick event, we want to allow one window to
-  // be focused or opened. See comments in ::willDispatchEvent(). When
-  // waitUntil() is being used, opening or closing a window must happen in a
-  // timeframe specified by windowInteractionTimeout(), otherwise the calls
-  // will fail.
-  if (type_ == kNotificationClick) {
-    consume_window_interaction_timer_.StartOneShot(kWindowInteractionTimeout,
-                                                   FROM_HERE);
-  }
-
   // 3. `Add f to the extend lifetime promises.`
   // 4. `Increment the pending promises count by one.`
   IncrementPendingPromiseCount();
@@ -154,13 +128,7 @@ bool WaitUntilObserver::IsDispatchingEvent() const {
 WaitUntilObserver::WaitUntilObserver(ExecutionContext* context,
                                      EventType type,
                                      int event_id)
-    : ExecutionContextClient(context),
-      type_(type),
-      event_id_(event_id),
-      consume_window_interaction_timer_(
-          context->GetTaskRunner(TaskType::kUserInteraction),
-          this,
-          &WaitUntilObserver::ConsumeWindowInteraction) {}
+    : ExecutionContextClient(context), type_(type), event_id_(event_id) {}
 
 void WaitUntilObserver::OnPromiseFulfilled() {
   DecrementPendingPromiseCount();
@@ -234,29 +202,13 @@ void WaitUntilObserver::MaybeCompleteEvent() {
       service_worker_global_scope->DidHandleExtendableMessageEvent(event_id_,
                                                                    status);
       break;
-    case kNotificationClick:
-      service_worker_global_scope->DidHandleNotificationClickEvent(event_id_,
-                                                                   status);
-      consume_window_interaction_timer_.Stop();
-      ConsumeWindowInteraction(nullptr);
-      break;
-    case kNotificationClose:
-      service_worker_global_scope->DidHandleNotificationCloseEvent(event_id_,
-                                                                   status);
-      break;
     case kSync:
       service_worker_global_scope->DidHandleSyncEvent(event_id_, status);
       break;
   }
 }
 
-void WaitUntilObserver::ConsumeWindowInteraction(TimerBase*) {
-  if (ExecutionContext* context = GetExecutionContext())
-    context->ConsumeWindowInteraction();
-}
-
 void WaitUntilObserver::Trace(Visitor* visitor) const {
-  visitor->Trace(consume_window_interaction_timer_);
   ExecutionContextClient::Trace(visitor);
 }
 

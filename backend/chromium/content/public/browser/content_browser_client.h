@@ -131,7 +131,6 @@ class ImageSkia;
 namespace media {
 class AudioLogFactory;
 class AudioManager;
-class ScreenEnumerator;
 }  // namespace media
 
 namespace mojo {
@@ -253,13 +252,6 @@ class CONTENT_EXPORT ContentBrowserClient {
                               const ClipboardPasteData& data,
                               std::optional<std::u16string> replacement_data)>;
 
-  // Checks if the drag operation initiated by the renderer is allowed by
-  // enterprise policies. This mirrors `IsClipboardCopyAllowedByPolicy` but
-  // accepts the full `DropData` bundle, allowing the embedder to inspect all
-  // data types present in the drag. The default implementation allows the drag.
-  virtual bool IsDragAllowedByPolicy(const ClipboardEndpoint& source,
-                                     const struct DropData& drop_data);
-
   // Records the detailed reason for ShouldUseSpareRenderProcessHost returning
   // .
   //
@@ -281,12 +273,7 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Allows the embedder to set any number of custom BrowserMainParts
   // implementations for the browser startup code. See comments in
   // browser_main_parts.h.
-  // |is_integration_test| is true iff MainFunctionParams::ui_task was set and
-  // will thus intercept MainMessageLoopRun (i.e. in integration tests -- ref.
-  // BrowserMainParts::ShouldInterceptMainMessageLoopRun for additional control
-  // the embedder has over that).
-  virtual std::unique_ptr<BrowserMainParts> CreateBrowserMainParts(
-      bool is_integration_test);
+  virtual std::unique_ptr<BrowserMainParts> CreateBrowserMainParts();
 
   // Queues `task` until after the startup phase (for whatever definition of
   // "startup" the embedder has in mind). This may be called on any thread.
@@ -318,9 +305,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // embedder to return an (optional) delegate to customize it.
   virtual std::unique_ptr<WebContentsViewDelegate> GetWebContentsViewDelegate(
       WebContents* web_contents);
-
-  // Allow embedder control GPU process launch retry on failure behavior.
-  virtual bool AllowGpuLaunchRetryOnIOThread();
 
   // Notifies that a render process will be created. This is called before
   // the content layer adds its own BrowserMessageFilters, so that the
@@ -458,26 +442,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       BrowserContext* browser_context,
       const GURL& site_url);
 
-  // This method allows the //content embedder to override |factory_params| with
-  // |origin|-specific properties (e.g. with relaxed Cross-Origin Read Blocking
-  // enforcement as needed by some extensions, or with extension-specific CORS
-  // exclusions).
-  //
-  // This method may be called in the following cases:
-  // - The default factory to be used by a frame or worker.  In this case both
-  //   the |origin| and |request_initiator_origin_lock| are the origin of the
-  //   frame or worker (or the origin that is being committed in the frame).
-  // - An isolated-world-specific factory for origins covered via
-  //   RenderFrameHost::MarkIsolatedWorldAsRequiringSeparateURLLoaderFactory.
-  //   In this case |origin| is the origin of the isolated world and the
-  //   |request_initiator_origin_lock| is the origin committed in the frame.
-  virtual void OverrideURLLoaderFactoryParams(
-      BrowserContext* browser_context,
-      const url::Origin& origin,
-      bool is_for_isolated_world,
-      bool is_for_service_worker,
-      network::mojom::URLLoaderFactoryParams* factory_params);
-
   // Whether the network service should abort tracker requests made by `frame`
   // and its dedicated workers. Read whenever their URLLoaderFactories are
   // created.
@@ -546,13 +510,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Returns whether a new view for a new site instance can be added to a
   // given |process_host|.
   virtual bool MayReuseHost(RenderProcessHost* process_host);
-
-  // Returns a number of processes to ignore when deciding whether to reuse
-  // processes when over the process limit. This is useful for embedders that
-  // may want to partly delay when normal pages start reusing processes (e.g.,
-  // if another process type has a large number of processes). Defaults to 0.
-  // Must be less than or equal to the total number of RenderProcessHosts.
-  virtual size_t GetProcessCountToIgnoreForLimit();
 
   // Returns whether a new process should be created or an existing one should
   // be reused based on the URL we want to load. This should return false,
@@ -653,12 +610,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // See [IsolatedContext] IDL attribute for more details.
   virtual bool IsIsolatedContextAllowedForUrl(BrowserContext* browser_context,
                                               const GURL& lock_url);
-
-  // Returns whether the application running in the |render_frame_host| is
-  // allowed to automatically capture all screens by using the
-  // getAllScreensMedia API.
-  virtual bool IsMultiCaptureAllowed(
-      content::RenderFrameHost* render_frame_host);
 
   // Indicates whether a file path should be accessible via file URL given a
   // request from a browser context which lives within |profile_path|.
@@ -780,8 +731,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // https://w3c.github.io/ServiceWorker/#control-and-use-worker-client.
   virtual bool AllowSharedWorkerBlobURLFix(BrowserContext* context);
 
-  virtual bool IsDataSaverEnabled(BrowserContext* context);
-
   // Updates the given prefs for Service Worker and Shared Worker. The prefs
   // are to be sent to the renderer process when a worker is created. Note that
   // We don't use this method for Dedicated Workers as they inherit preferences
@@ -835,8 +784,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // string "e", "r", or "w" for EXCLUDE, EXCLUDE_READS, or EXCLUDE_WRITES.
   //
   // Example:
-  // "1812:e, 00001800-0000-1000-8000-00805f9b34fb:w, ignored:1, alsoignored."
-  virtual std::string GetWebBluetoothBlocklist();
 
   // Returns whether cookies should be allowed for requests to `url`, fetched
   // from contexts whose storage is keyed on `storage_key`.
@@ -1108,21 +1055,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual void RegisterBrowserInterfaceBindersForFrame(
       mojo::BinderMapWithContext<RenderFrameHost*>* map) {}
 
-  // Allows to register browser interfaces which are exposed to a service worker
-  // execution context.
-  virtual void RegisterBrowserInterfaceBindersForServiceWorker(
-      BrowserContext* browser_context,
-      const ServiceWorkerVersionBaseInfo& service_worker_version_info,
-      mojo::BinderMapWithContext<const ServiceWorkerVersionBaseInfo&>* map) {}
-
-  // Allows the embedder to register browser channel-associated interfaces that
-  // are exposed through the ServiceWorker. `service_worker_version_info`
-  // contains the information to uniquely identify the service worker instance.
-  // `associated_registry` contains interfaces provided by the browser.
-  virtual void RegisterAssociatedInterfaceBindersForServiceWorker(
-      const ServiceWorkerVersionBaseInfo& service_worker_version_info,
-      blink::AssociatedInterfaceRegistry& associated_registry) {}
-
   // Allows the embedder to register per-WebUI interface brokers that are used
   // for handling Mojo.bindInterface in WebUI JavaScript.
   //
@@ -1169,11 +1101,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // wants to see passed to the corresponding URLRequest on the IO thread.
   virtual std::unique_ptr<NavigationUIData> GetNavigationUIData(
       NavigationHandle* navigation_handle);
-
-  // The ScreenEnumerator object can be used to query all attached screens
-  // at once. This function should be called on the IO thread.
-  virtual std::unique_ptr<media::ScreenEnumerator> CreateScreenEnumerator()
-      const;
 
   // Populates |mappings| with all files that need to be mapped before launching
   // a child process.
@@ -1391,9 +1318,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // |header_client| may be bound within this call. This can be used in
   // URLLoaderFactoryParams when creating the factory.
   //
-  // |bypass_redirect_checks| will be set to true when the embedder will be
-  // handling redirect security checks.
-  //
   // |disable_secure_dns| will be set to true when the URLLoaderFactory will be
   // used exclusively within a window that requires secure DNS to be turned off,
   // such as a window created for captive portal resolution.
@@ -1431,7 +1355,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       network::URLLoaderFactoryBuilder& factory_builder,
       mojo::PendingRemote<network::mojom::TrustedURLLoaderHeaderClient>*
           header_client,
-      bool* bypass_redirect_checks,
       bool* disable_secure_dns,
       network::mojom::URLLoaderFactoryOverridePtr* factory_override,
       scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner);
@@ -1502,14 +1425,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // render MHTML page from http/https URLs.
   virtual bool AllowRenderingMhtmlOverHttp(
       NavigationUIData* navigation_ui_data);
-
-  // Called on IO or UI thread to determine whether or not to allow load and
-  // render MHTML page from http/https URLs.
-  virtual bool ShouldForceDownloadResource(
-      content::BrowserContext* browser_context,
-      const GURL& url,
-      const std::string& mime_type);
-
 
   // Get platform ClientCertStore. May return nullptr. Called on the UI thread.
   virtual std::unique_ptr<net::ClientCertStore> CreateClientCertStore(
@@ -1931,18 +1846,10 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual bool IsTransientActivationRequiredForShowFileOrDirectoryPicker(
       WebContents* web_contents);
 
-  // Checks if the file picker from the file system access web API should be
-  // blocked.
-  virtual bool IsFileSystemAccessApiFilePickerAllowed(
-      WebContents* web_contents);
-
   // Checks if `origin` should always receive a first-party StorageKey
   // in RenderFrameHostImpl. Currently in Chrome, this is true for all
   // extension origins.
   virtual bool ShouldUseFirstPartyStorageKey(const url::Origin& origin);
-
-  // Checks if the BeforeUnload Dialog event should be skipped.
-  virtual bool ShouldSkipBeforeUnloadDialog(content::RenderFrameHost* rfh);
 
   // Checks if the given BrowserContext allows to store the page loaded with
   // "Cache-control: no-store" header in BFCache.
@@ -1958,10 +1865,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // cross-site navigations that create a new BrowsingContextGroup.
   virtual bool IsClearWindowNameForNewBrowsingContextGroupAllowed(
       content::BrowserContext* browser_context);
-
-  // Set whether the browser is running in minimal mode (where most subsystems
-  // are left uninitialized).
-  virtual void SetIsMinimalMode(bool minimal) {}
 
   // Returns whether, when using SubCaptureTargets (cropTo, restrictTo),
   // the sub-capture target tokens should be associated with the *outermost*

@@ -90,26 +90,10 @@ struct RenderFrameMetadata {
   cc.mojom.TrackedElementBounds tracked_element_bounds;
 };
 
-// This interface is provided by the renderer. It impacts the frequency with
-// which a fully populated RenderFrameMetadata object (above) is delivered to
-// the RenderFrameMetadataObserverClient.
-interface RenderFrameMetadataObserver {
-  // When |enabled| is set to true, this will send RenderFrameMetadata to
-  // the RenderFrameMetadataObserverClient for all frames. Only used for
-  // tests.
-  ReportAllFrameSubmissionsForTesting(bool enabled);
-};
-
 // This interface is provided by the browser. It is notified of changes to
-// RenderFrameMetadata. It can be notified of all frame submissions, via
-// RenderFrameMetadataObserver::ReportAllFrameSubmissionsForTesting, or of
-// additional frames with root scroll offset changes via
-// RenderFrameMetadataObserver::UpdateRootScrollOffsetUpdateFrequency.
+// RenderFrameMetadata.
 interface RenderFrameMetadataObserverClient {
   // Notified when RenderFrameMetadata has changed.
   OnRenderFrameMetadataChanged(
       uint32 frame_token, RenderFrameMetadata metadata);
-
-  // Notified on all frame submissions.
-  OnFrameSubmissionForTesting(uint32 frame_token);
 };
