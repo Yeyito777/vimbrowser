@@ -66,6 +66,10 @@ CEF_EXPORT void vimbrowser_set_request_policy(int browser_id,
 // disabled or the WebContents is destroyed.
 CEF_EXPORT bool vimbrowser_set_tab_activity(int browser_id, bool active);
 
+// UI thread only. A page chose the address of the browser's next load, which
+// otherwise counts as one that the user gave.
+CEF_EXPORT void vimbrowser_next_load_is_from_page(int browser_id);
+
 // UI thread only. Applies to current and future renderers in this session.
 CEF_EXPORT void vimbrowser_set_shader_enabled(bool enabled);
 

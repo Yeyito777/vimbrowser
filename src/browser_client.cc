@@ -1203,7 +1203,7 @@ bool BrowserClient::OnBeforeBrowse(CefRefPtr<CefBrowser> browser,
     return false;
   }
 
-  CefBrowserHost::VimbrowserNextLoadIsFromPage(browser->GetIdentifier());
+  vimbrowser_next_load_is_from_page(browser->GetIdentifier());
   frame->LoadURL(stripped_url);
   return true;
 }

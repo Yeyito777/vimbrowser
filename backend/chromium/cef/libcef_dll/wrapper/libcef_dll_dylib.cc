@@ -120,6 +120,7 @@ decltype(&vimbrowser_run_document_command) vimbrowser_run_document_command;
 decltype(&vimbrowser_capture_tab) vimbrowser_capture_tab;
 decltype(&vimbrowser_set_request_policy) vimbrowser_set_request_policy;
 decltype(&vimbrowser_set_tab_activity) vimbrowser_set_tab_activity;
+decltype(&vimbrowser_next_load_is_from_page) vimbrowser_next_load_is_from_page;
 decltype(&vimbrowser_set_shader_enabled) vimbrowser_set_shader_enabled;
 decltype(&vimbrowser_frame_rate) vimbrowser_frame_rate;
 decltype(&vimbrowser_frame_is_out_of_process) vimbrowser_frame_is_out_of_process;
@@ -193,6 +194,7 @@ INIT_ENTRY(vimbrowser_run_document_command);
 INIT_ENTRY(vimbrowser_capture_tab);
 INIT_ENTRY(vimbrowser_set_request_policy);
 INIT_ENTRY(vimbrowser_set_tab_activity);
+INIT_ENTRY(vimbrowser_next_load_is_from_page);
 INIT_ENTRY(vimbrowser_set_shader_enabled);
 INIT_ENTRY(vimbrowser_frame_rate);
 INIT_ENTRY(vimbrowser_frame_is_out_of_process);
@@ -481,6 +483,10 @@ NO_SANITIZE("cfi-icall") bool vimbrowser_capture_tab(int browser_id, vimbrowser_
 
 NO_SANITIZE("cfi-icall") void vimbrowser_set_request_policy(int browser_id, bool block_trackers, bool capture) {
   g_libcef_pointers.vimbrowser_set_request_policy(browser_id, block_trackers, capture);
+}
+
+NO_SANITIZE("cfi-icall") void vimbrowser_next_load_is_from_page(int browser_id) {
+  g_libcef_pointers.vimbrowser_next_load_is_from_page(browser_id);
 }
 
 NO_SANITIZE("cfi-icall") bool vimbrowser_set_tab_activity(int browser_id, bool active) {

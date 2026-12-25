@@ -430,7 +430,7 @@ void BrowserWindow::OnClientBrowserCreated(BrowserClient *client) {
   if (auto i = IndexOfClient(client); i && client->browser()) {
     Tab& tab = tabs_[*i];
     if (std::exchange(tab.url_from_page, false)) {
-      CefBrowserHost::VimbrowserNextLoadIsFromPage(
+      vimbrowser_next_load_is_from_page(
           client->browser()->GetIdentifier());
     }
     tab.is_loading = client->browser()->IsLoading();

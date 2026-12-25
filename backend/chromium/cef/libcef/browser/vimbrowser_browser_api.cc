@@ -518,12 +518,6 @@ void CefBrowserHost::VimbrowserSendBrowserCommandKeyEvent(
   }
 }
 
-void CefBrowserHost::VimbrowserNextLoadIsFromPage(int browser_id) {
-  if (auto browser = CefBrowserHostBase::GetBrowserForBrowserId(browser_id)) {
-    browser->set_next_load_is_from_page();
-  }
-}
-
 bool CefBrowserHost::VimbrowserActivateElementBySelector(
     int browser_id,
     const CefString& selector,
@@ -647,6 +641,12 @@ extern "C" CEF_EXPORT void vimbrowser_set_request_policy(int browser_id,
                                                          bool capture) {
   if (auto browser = CefBrowserHostBase::GetBrowserForBrowserId(browser_id)) {
     browser->SetRequestPolicy({block_trackers, capture});
+  }
+}
+
+extern "C" CEF_EXPORT void vimbrowser_next_load_is_from_page(int browser_id) {
+  if (auto browser = CefBrowserHostBase::GetBrowserForBrowserId(browser_id)) {
+    browser->set_next_load_is_from_page();
   }
 }
 

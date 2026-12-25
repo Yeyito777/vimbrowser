@@ -765,7 +765,7 @@ bool BrowserWindow::OnNativeContextMenuCommand(
       return true;
     case kContextCommandOpenLinkCurrent:
       if (target_browser && target_browser->GetMainFrame() && !link_url.empty()) {
-        CefBrowserHost::VimbrowserNextLoadIsFromPage(
+        vimbrowser_next_load_is_from_page(
             target_browser->GetIdentifier());
         target_browser->GetMainFrame()->LoadURL(link_url);
       }
@@ -784,7 +784,7 @@ bool BrowserWindow::OnNativeContextMenuCommand(
     case kContextCommandOpenSourceCurrent:
       if (target_browser && target_browser->GetMainFrame() &&
           !menu.source_url.empty()) {
-        CefBrowserHost::VimbrowserNextLoadIsFromPage(
+        vimbrowser_next_load_is_from_page(
             target_browser->GetIdentifier());
         target_browser->GetMainFrame()->LoadURL(menu.source_url);
       }
