@@ -46,7 +46,6 @@
 #include "ui/gfx/x/xproto.h"
 #include "ui/gfx/x/xproto_internal.h"
 #include "ui/gfx/x/xproto_types.h"
-#include "ui/gfx/x/xtest.h"
 
 namespace x11 {
 
@@ -615,7 +614,6 @@ void Connection::InitializeExtensions() {
   auto xinput_future =
       xinput().XIQueryVersion(Input::major_version, Input::minor_version);
   xkb().UseExtension({Xkb::major_version, Xkb::minor_version});
-  xtest().GetVersion(Test::major_version, Test::minor_version);
 
   Flush();
 

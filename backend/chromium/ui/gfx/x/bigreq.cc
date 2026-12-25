@@ -2,26 +2,10 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// This file was automatically generated with:
-// ../../ui/gfx/x/gen_xproto.py \
-//    ../../third_party/xcbproto/src \
-//    gen/ui/gfx/x \
-//    bigreq \
-//    dri3 \
-//    glx \
-//    randr \
-//    render \
-//    screensaver \
-//    shape \
-//    shm \
-//    sync \
-//    xfixes \
-//    xinput \
-//    xkb \
-//    xproto \
-//    xtest
+// Written by Chromium's gen_xproto.py from the XML files of xcb-proto, then cut
+// down to the requests, events, errors and types this browser uses.
 
-#include "bigreq.h"
+#include "ui/gfx/x/bigreq.h"
 
 #include <unistd.h>
 #include <xcb/xcb.h>

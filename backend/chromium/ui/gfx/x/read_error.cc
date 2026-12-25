@@ -2,24 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// This file was automatically generated with:
-// ../../ui/gfx/x/gen_xproto.py \
-//    ../../third_party/xcbproto/src \
-//    gen/ui/gfx/x \
-//    bigreq \
-//    dri3 \
-//    glx \
-//    randr \
-//    render \
-//    screensaver \
-//    shape \
-//    shm \
-//    sync \
-//    xfixes \
-//    xinput \
-//    xkb \
-//    xproto \
-//    xtest
+// Written by Chromium's gen_xproto.py from the XML files of xcb-proto, then cut
+// down to the requests, events, errors and types this browser uses.
 
 #include "ui/gfx/x/connection.h"
 #include "ui/gfx/x/error.h"
@@ -38,7 +22,6 @@
 #include "ui/gfx/x/xinput.h"
 #include "ui/gfx/x/xkb.h"
 #include "ui/gfx/x/xproto.h"
-#include "ui/gfx/x/xtest.h"
 
 namespace x11 {
 
@@ -401,7 +384,6 @@ void Connection::InitErrorParsers() {
       add_parser(error_code, first_error, parse);
     }
   }
-
 }
 
 }  // namespace x11

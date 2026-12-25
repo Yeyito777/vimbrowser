@@ -2,27 +2,11 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// This file was automatically generated with:
-// ../../ui/gfx/x/gen_xproto.py \
-//    ../../third_party/xcbproto/src \
-//    gen/ui/gfx/x \
-//    bigreq \
-//    dri3 \
-//    glx \
-//    randr \
-//    render \
-//    screensaver \
-//    shape \
-//    shm \
-//    sync \
-//    xfixes \
-//    xinput \
-//    xkb \
-//    xproto \
-//    xtest
+// Written by Chromium's gen_xproto.py from the XML files of xcb-proto, then cut
+// down to the requests, events, errors and types this browser uses.
 
-#ifndef UI_GFX_X_GENERATED_PROTOS_EXTENSION_MANAGER_H_
-#define UI_GFX_X_GENERATED_PROTOS_EXTENSION_MANAGER_H_
+#ifndef UI_GFX_X_EXTENSION_MANAGER_H_
+#define UI_GFX_X_EXTENSION_MANAGER_H_
 
 #include <stdint.h>
 
@@ -47,7 +31,6 @@ class XFixes;
 class Input;
 class Xkb;
 class XProto;
-class Test;
 
 class COMPONENT_EXPORT(X11) ExtensionManager {
  public:
@@ -70,7 +53,6 @@ class COMPONENT_EXPORT(X11) ExtensionManager {
   XFixes& xfixes() { return *xfixes_; }
   Input& xinput() { return *xinput_; }
   Xkb& xkb() { return *xkb_; }
-  Test& xtest() { return *xtest_; }
 
  protected:
   void Init(Connection* conn);
@@ -97,7 +79,6 @@ class COMPONENT_EXPORT(X11) ExtensionManager {
   std::unique_ptr<XFixes> xfixes_;
   std::unique_ptr<Input> xinput_;
   std::unique_ptr<Xkb> xkb_;
-  std::unique_ptr<Test> xtest_;
 
   // Event opcodes indexed by response ID.
   uint8_t opcodes_[128] = {};
@@ -110,4 +91,4 @@ class COMPONENT_EXPORT(X11) ExtensionManager {
 
 }  // namespace x11
 
-#endif  // UI_GFX_X_GENERATED_PROTOS_EXTENSION_MANAGER_H_
+#endif  // UI_GFX_X_EXTENSION_MANAGER_H_

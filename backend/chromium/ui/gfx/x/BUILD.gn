@@ -8,23 +8,17 @@ import("//tools/generate_library_loader/generate_library_loader.gni")
 
 assert(ozone_platform_x11)
 
-declare_args() {
-  regenerate_x11_protos = false
-}
-
 config("x11_private_config") {
   visibility = [ ":*" ]
   defines = [ "IS_X11_IMPL" ]
 }
 
-config("build_xprotos_config") {
+config("protos_config") {
   cflags = [
     "-Wno-shadow",
 
-    # Generated proto files pull all fields from a struct into scope
-    # even if they aren't used.  Rather than adding logic in the
-    # generator to determine which fields are used and keeping only
-    # those, simply ignore unused variable warnings.
+    # The protocol files pull all fields from a struct into scope even if they
+    # aren't used.
     "-Wno-unused-variable",
   ]
 }
@@ -56,94 +50,42 @@ generate_library_loader("xlib_xcb_loader") {
   functions = [ "XGetXCBConnection" ]
 }
 
-protos = [
-  "bigreq",
-  "dri3",
-  "glx",
-  "randr",
-  "render",
-  "screensaver",
-  "shape",
-  "shm",
-  "sync",
-  "xfixes",
-  "xinput",
-  "xkb",
-  "xproto",
-  "xtest",
-
-  # Unused extensions:
-  # "composite",
-  # "damage",
-  # "dpms",
-  # "dri2",
-  # "ge",
-  # "present",
-  # "record",
-  # "res",
-  # "xc_misc",
-  # "xevie",
-  # "xf86dri",
-  # "xf86vidmode",
-  # "xinerama",
-  # "xprint",
-  # "xselinux",
-  # "xv",
-  # "xvmc",
-]
-proto_generated_files = [
-  "read_error.cc",
-  "extension_manager.h",
-  "extension_manager.cc",
-]
-foreach(proto, protos) {
-  proto_generated_files += [
-    "${proto}.h",
-    "${proto}.cc",
-  ]
-}
-
-if (regenerate_x11_protos) {
-  xcbproto_path = "//third_party/xcbproto/src"
-
-  action("gen_xprotos") {
-    visibility = [ ":build_xprotos" ]
-    script = "gen_xproto.py"
-
-    sources = []
-    foreach(proto, protos) {
-      sources += [ "$xcbproto_path/src/${proto}.xml" ]
-    }
-
-    outputs = []
-    foreach(proto_generated_file, proto_generated_files) {
-      outputs += [ "$target_gen_dir/$proto_generated_file" ]
-    }
-
-    args = rebase_path([
-                         xcbproto_path,
-                         target_gen_dir,
-                       ],
-                       root_build_dir) + protos
-  }
-} else {
-  copy("gen_xprotos") {
-    sources = []
-    foreach(proto_generated_file, proto_generated_files) {
-      sources += [ "generated_protos/$proto_generated_file" ]
-    }
-
-    outputs = [ "$target_gen_dir/{{source_file_part}}" ]
-  }
-}
-
-source_set("build_xprotos") {
+source_set("protos") {
   visibility = [ ":x" ]
-  public_deps = [ ":gen_xprotos" ]
   deps = [ "//base" ]
-  sources = get_target_outputs(":gen_xprotos")
+  sources = [
+    "bigreq.cc",
+    "bigreq.h",
+    "dri3.cc",
+    "dri3.h",
+    "extension_manager.cc",
+    "extension_manager.h",
+    "glx.cc",
+    "glx.h",
+    "randr.cc",
+    "randr.h",
+    "read_error.cc",
+    "render.cc",
+    "render.h",
+    "screensaver.cc",
+    "screensaver.h",
+    "shape.cc",
+    "shape.h",
+    "shm.cc",
+    "shm.h",
+    "sync.cc",
+    "sync.h",
+    "xfixes.cc",
+    "xfixes.h",
+    "xinput.cc",
+    "xinput.h",
+    "xkb.cc",
+    "xkb.h",
+    "xproto.cc",
+    "xproto.h",
+  ]
   configs += [
-    ":build_xprotos_config",
+    ":protos_config",
     ":x11_private_config",
   ]
 }
@@ -201,7 +143,7 @@ component("x") {
     "//ui/gfx/geometry",
   ]
   public_deps = [
-    ":build_xprotos",
+    ":protos",
     "//ui/gfx/x/keysyms",
   ]
   configs += [ ":x11_private_config" ]
