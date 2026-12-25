@@ -88,7 +88,6 @@ class PLATFORM_EXPORT ResourceError final {
   bool IsCacheMiss() const;
   bool WasBlockedByResponse() const;
   bool WasBlockedByORB() const;
-  bool ShouldCollapseInitiator() const { return should_collapse_inititator_; }
   bool IsCancelledFromHttpError() const {
     return is_cancelled_from_http_error_;
   }
@@ -117,7 +116,6 @@ class PLATFORM_EXPORT ResourceError final {
   bool is_access_check_ = false;
   bool has_copy_in_cache_ = false;
   std::optional<network::CorsErrorStatus> cors_error_status_;
-  bool should_collapse_inititator_ = false;
   bool is_cancelled_from_http_error_ = false;
 
   std::optional<network::mojom::BlockedByResponseReason>

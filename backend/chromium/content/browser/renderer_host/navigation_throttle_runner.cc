@@ -184,7 +184,6 @@ void NavigationThrottleRunner::ProcessInternal() {
       case NavigationThrottle::PROCEED:
         continue;
 
-      case NavigationThrottle::BLOCK_REQUEST_AND_COLLAPSE:
       case NavigationThrottle::BLOCK_REQUEST:
       case NavigationThrottle::BLOCK_RESPONSE:
       case NavigationThrottle::CANCEL:

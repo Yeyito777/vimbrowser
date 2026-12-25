@@ -464,10 +464,7 @@ void URLLoader::LoadSynchronously(
       error = WebURLError(error_code, sync_load_response.extended_error_code,
                           sync_load_response.resolve_error_info,
                           WebURLError::HasCopyInCache::kFalse,
-                          is_web_security_violation, final_url,
-                          sync_load_response.should_collapse_initiator
-                              ? WebURLError::ShouldCollapseInitiator::kTrue
-                              : WebURLError::ShouldCollapseInitiator::kFalse);
+                          is_web_security_violation, final_url);
     }
     return;
   }
