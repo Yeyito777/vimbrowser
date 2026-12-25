@@ -1,0 +1,12 @@
+# Tests whose result depends on something no change controls, such as the order
+# of a set hashed by address. It can be the same in every run of one build and
+# another in the next. tests/wpt_compare.py still lists such a change, but not as
+# a regression. Never a crash.
+#
+# Only with proof that the old build can fail in the same way.
+#
+# TEST GLOB | SUBTEST REGEX | REASON
+
+# At most three elements per page register, in the order of a HeapHashSet. With a
+# few elements created before, builds from before and stock Chrome fail as well.
+/html/semantics/permission-element/geolocation-element/display-values.tentative.html | ^Geolocation element display style validation$ | Registers in address order
