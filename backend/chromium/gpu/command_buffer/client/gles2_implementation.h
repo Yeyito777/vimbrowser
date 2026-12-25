@@ -531,7 +531,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
   bool SetCapabilityState(GLenum cap, bool enabled);
 
   IdHandlerInterface* GetIdHandler(SharedIdNamespaces id_namespace) const;
-  RangeIdHandlerInterface* GetRangeIdHandler(int id_namespace) const;
   // IdAllocators for objects that can't be shared among contexts.
   IdAllocator* GetIdAllocator(IdNamespaces id_namespace) const;
 

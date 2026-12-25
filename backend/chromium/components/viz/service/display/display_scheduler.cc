@@ -18,6 +18,7 @@
 #include "base/trace_event/trace_event.h"
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
 #include "components/viz/common/frame_sinks/begin_frame_source.h"
+#include "components/viz/service/display/display.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 
 namespace viz {
@@ -93,7 +94,7 @@ DisplayScheduler::~DisplayScheduler() {
   }
 }
 
-void DisplayScheduler::SetClient(DisplaySchedulerClient* client) {
+void DisplayScheduler::SetClient(Display* client) {
   client_ = client;
 }
 

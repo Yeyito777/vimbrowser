@@ -45,15 +45,15 @@ class TickClock;
 
 namespace viz {
 
+class CompositorFrameSinkSupport;
+class FrameSinkManagerImpl;
 class Surface;
 class SurfaceAllocationGroup;
-class SurfaceClient;
-class SurfaceManagerDelegate;
 class SurfaceRange;
 
 class VIZ_SERVICE_EXPORT SurfaceManager {
  public:
-  SurfaceManager(SurfaceManagerDelegate* delegate,
+  SurfaceManager(FrameSinkManagerImpl* delegate,
                  std::optional<uint32_t> activation_deadline_in_frames);
 
   SurfaceManager(const SurfaceManager&) = delete;
@@ -76,12 +76,12 @@ class VIZ_SERVICE_EXPORT SurfaceManager {
   // Returns the base::TickClock used to set surface synchronization deadlines.
   const base::TickClock* tick_clock() { return tick_clock_; }
 
-  // Creates a Surface for the given SurfaceClient. The surface will be
-  // destroyed when MarkSurfaceForDestruction is called, all of its destruction
-  // dependencies are satisfied, and it is not reachable from the root surface.
-  // A temporary reference will be added to the new Surface.
+  // Creates a Surface for the given CompositorFrameSinkSupport. The surface
+  // will be destroyed when MarkSurfaceForDestruction is called, all of its
+  // destruction dependencies are satisfied, and it is not reachable from the
+  // root surface. A temporary reference will be added to the new Surface.
   base::expected<Surface*, std::string> CreateSurface(
-      base::WeakPtr<SurfaceClient> surface_client,
+      base::WeakPtr<CompositorFrameSinkSupport> surface_client,
       const SurfaceInfo& surface_info);
 
   // Marks |surface_id| for destruction. The surface will get destroyed when
@@ -276,7 +276,7 @@ class VIZ_SERVICE_EXPORT SurfaceManager {
   bool ShouldAckNonInteractiveFrame(const CompositorFrameMetadata& ack) const;
 
   // Can be nullptr.
-  const raw_ptr<SurfaceManagerDelegate> delegate_;
+  const raw_ptr<FrameSinkManagerImpl> delegate_;
 
   std::optional<uint32_t> activation_deadline_in_frames_;
 
