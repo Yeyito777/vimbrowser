@@ -76,7 +76,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   FrameSchedulerImpl(PageSchedulerImpl* page_scheduler,
                      FrameScheduler::Delegate* delegate,
                      const LocalFrameToken& frame_token,
-                     bool is_in_embedded_frame_tree,
                      FrameScheduler::FrameType frame_type);
   FrameSchedulerImpl(const FrameSchedulerImpl&) = delete;
   FrameSchedulerImpl& operator=(const FrameSchedulerImpl&) = delete;
@@ -85,8 +84,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   // FrameScheduler implementation:
   void SetFrameVisible(bool frame_visible) override;
   bool IsFrameVisible() const override;
-  void SetVisibleAreaLarge(bool is_large) override;
-  void SetHadUserActivation(bool had_user_activation) override;
 
   bool IsPageVisible() const override;
 
@@ -96,13 +93,8 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   void SetCrossOriginToNearestMainFrame(bool cross_origin) override;
   bool IsCrossOriginToNearestMainFrame() const override;
 
-  void SetAgentClusterId(
-      const base::UnguessableToken& agent_cluster_id) override;
-
   void SetIsAdFrame(bool is_ad_frame) override;
   bool IsAdFrame() const override;
-
-  bool IsInEmbeddedFrameTree() const override;
 
   void TraceUrlChange(const String& url) override;
   void OnTaskCompleted(TaskQueue::TaskTiming*);
@@ -191,8 +183,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   void OnWebSchedulingTaskQueuePriorityChanged(MainThreadTaskQueue*);
   void OnWebSchedulingTaskQueueDestroyed(MainThreadTaskQueue*);
 
-  const base::UnguessableToken& GetAgentClusterId() const;
-
   void WriteIntoTrace(perfetto::TracedValue context) const;
   void WriteIntoTrace(perfetto::TracedProto<
                       perfetto::protos::pbzero::RendererMainThreadTaskExecution>
@@ -203,7 +193,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
                      PageSchedulerImpl* parent_page_scheduler,
                      FrameScheduler::Delegate* delegate,
                      const LocalFrameToken& frame_token,
-                     bool is_in_embedded_frame_tree,
                      FrameScheduler::FrameType frame_type);
 
   // This will construct a subframe that is not linked to any main thread or
@@ -221,20 +210,13 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   friend class ResourceLoadingTaskRunnerHandleImpl;
   friend class ::blink::MainThreadSchedulerTest;
 
-  AgentGroupSchedulerImpl& GetAgentGroupSchedulerImpl();
-
   // Invoked by the parent page scheduler when its visibility changes to
   // `page_visibility`. May schedule a policy update via `policy_updater`.
-  void OnPageVisibilityChange(PageVisibilityState page_visibility,
-                              PolicyUpdater& policy_updater);
+  void OnPageVisibilityChange(PageVisibilityState page_visibility);
 
   // Invoked by the parent page scheduler's destructor. May
   // schedule a policy update via `policy_updater`.
-  void OnPageSchedulerDeletion(PolicyUpdater& policy_updater);
-
-  // Invoked when the value of `AreFrameAndPageVisible()` changes. May
-  // schedule a policy update via `policy_updater`.
-  void OnFrameAndPageVisibleChanged(PolicyUpdater& policy_updater);
+  void OnPageSchedulerDeletion();
 
   void RemoveThrottleableQueueFromBudgetPools(MainThreadTaskQueue*);
   void ApplyPolicyToThrottleableQueue();
@@ -260,9 +242,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   // Reset the state which should not persist across navigations.
   void ResetForNavigation();
 
-  // Whether the frame is considered important.
-  bool IsImportant() const;
-
   // Whether the frame and parent page are visible (note: unlike
   // `IsFrameVisible()`, this always returns false when the parent page is
   // hidden, even if the frame "would be visible" if the parent page was
@@ -273,11 +252,8 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
       override;
 
   // Returns whether the given `TaskType` can be deferred for rendering in
-  // response to discrete input, which depends on the experimental
-  // DeferRendererTasksAfterInput policy and whether the type
-  // `is_deferrable_for_touchstart` (the CanBeDeferred QueueTrait).
-  bool ComputeCanBeDeferredForRendering(bool is_deferrable_for_touchstart,
-                                        TaskType) const;
+  // response to discrete input.
+  static bool CanBeDeferredForRendering(TaskType);
 
   // Create QueueTraits for the default (non-finch) task queues.
   static MainThreadTaskQueue::QueueTraits ThrottleableTaskQueueTraits();
@@ -296,12 +272,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
 
   const FrameScheduler::FrameType frame_type_;
 
-  // Whether this scheduler is created for a frame that is contained
-  // inside an embedded frame tree. See /docs/frame_trees.md.
-  const bool is_in_embedded_frame_tree_;
-
-  base::UnguessableToken agent_cluster_id_ = base::UnguessableToken::Null();
-
   bool is_ad_frame_ = false;
 
   TraceableVariableController tracing_controller_;
@@ -319,10 +289,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
       page_visibility_;
   TraceableState<bool, TRACE_DISABLED_BY_DEFAULT("renderer.scheduler")>
       frame_visible_;
-  TraceableState<bool, TRACE_DISABLED_BY_DEFAULT("renderer.scheduler")>
-      is_visible_area_large_;
-  TraceableState<bool, TRACE_DISABLED_BY_DEFAULT("renderer.scheduler")>
-      had_user_activation_;
   TraceableState<bool, TRACE_DISABLED_BY_DEFAULT("renderer.scheduler")>
       frame_paused_;
   TraceableState<FrameOriginType,

@@ -88,7 +88,6 @@ class PLATFORM_EXPORT WorkerSchedulerImpl : public WorkerScheduler {
   scoped_refptr<NonMainThreadTaskQueue> PausableTaskQueue();
 
  private:
-  void SetUpThrottling();
   void PauseImpl();
   void ResumeImpl();
 

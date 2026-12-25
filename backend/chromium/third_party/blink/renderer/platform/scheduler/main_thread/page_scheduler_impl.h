@@ -80,7 +80,6 @@ class PLATFORM_EXPORT PageSchedulerImpl : public PageScheduler {
   std::unique_ptr<FrameScheduler> CreateFrameScheduler(
       FrameScheduler::Delegate* delegate,
       const LocalFrameToken& frame_token,
-      bool is_in_embedded_frame_tree,
       FrameScheduler::FrameType) override;
   void AudioStateChanged(bool is_audio_playing) override;
   bool IsAudioPlaying() const override;
@@ -158,10 +157,7 @@ class PLATFORM_EXPORT PageSchedulerImpl : public PageScheduler {
 
   // Support not issuing a notification to frames when we disable freezing as
   // a part of foregrounding the page.
-  void SetPageFrozenImpl(bool frozen,
-                         PolicyUpdater& policy_updater,
-                         base::MemoryReductionTaskContext called_from =
-                             base::MemoryReductionTaskContext::kDelayExpired);
+  void SetPageFrozenImpl(bool frozen, PolicyUpdater& policy_updater);
 
   // Adds `task_queue` to `wake_up_budget_pool`.
   void AddQueueToWakeUpBudgetPool(MainThreadTaskQueue* task_queue,
@@ -211,15 +207,11 @@ class PLATFORM_EXPORT PageSchedulerImpl : public PageScheduler {
   // Returns true if WakeUpBudgetPools were initialized.
   bool HasWakeUpBudgetPools() const;
 
-  // Determines when this page's frozen state should change. If it should change
-  // now, perform the state transition. Otherwise, schedules another call to
-  // this method at the time when it should change.
+  // Unfreezes this page if it is not backgrounded.
   void UpdateFrozenState(PolicyUpdater& policy_updater);
-  void UpdateFrozenState(PolicyUpdater& policy_updater,
-                         base::MemoryReductionTaskContext called_from);
 
   // Returns all WakeUpBudgetPools owned by this PageSchedulerImpl.
-  static constexpr int kNumWakeUpBudgetPools = 4;
+  static constexpr int kNumWakeUpBudgetPools = 3;
   std::array<WakeUpBudgetPool*, kNumWakeUpBudgetPools> AllWakeUpBudgetPools();
 
   TraceableVariableController tracing_controller_;
@@ -244,12 +236,11 @@ class PLATFORM_EXPORT PageSchedulerImpl : public PageScheduler {
   //
   // For background pages:
   //                                    Same-origin frame    Cross-origin frame
-  //   Normal throttling only           2                    2
-  //   Normal and intensive throttling  3                    4
+  //   Normal throttling only           1                    1
+  //   Normal and intensive throttling  2                    3
   //
   // For foreground pages:
-  //   Visible small & non user activated cross-origin frame (unimportant)    1
-  //   Hidden cross-origin frame                                              2
+  //   Hidden cross-origin frame                                              1
   //
   // Task queues attched to these pools will be updated when:
   //    * Page background state changes
@@ -258,18 +249,14 @@ class PLATFORM_EXPORT PageSchedulerImpl : public PageScheduler {
   //    * Cross-origin frame size proportion of page's visible area changes
   //    * Cross-origin frame user activation state changes
   //
-  // 1: This pool allows |unimportant_timers_throttled_wake_up_interval_|
-  //    aligned wake ups for unimportant frames (visible small and no user
-  //    activated cross-origin frames) in foreground pages.
-  std::unique_ptr<WakeUpBudgetPool> unimportant_wake_up_budget_pool_;
-  // 2: This pool allows 1-second aligned wake ups for hidden cross-origin
+  // 1: This pool allows 1-second aligned wake ups for hidden cross-origin
   //    frames in foreground pages, or when the page is backgrounded.
   std::unique_ptr<WakeUpBudgetPool> hidden_wake_up_budget_pool_;
-  // 3: This pool allows 1-second aligned wake ups if the page is not
+  // 2: This pool allows 1-second aligned wake ups if the page is not
   //    intensively throttled of if there hasn't been a wake up in the last
   //    minute. Otherwise, it allows 1-minute aligned wake ups.
   std::unique_ptr<WakeUpBudgetPool> same_origin_intensive_wake_up_budget_pool_;
-  // 4: This pool allows 1-second aligned wake ups if the page is not
+  // 3: This pool allows 1-second aligned wake ups if the page is not
   //    intensively throttled. Otherwise, it allows 1-minute aligned wake ups.
   //
   //    Unlike |same_origin_intensive_wake_up_budget_pool_|, this pool does not
@@ -285,12 +272,6 @@ class PLATFORM_EXPORT PageSchedulerImpl : public PageScheduler {
   CancelableClosureHolder do_intensively_throttle_wake_ups_callback_;
   CancelableClosureHolder reset_had_recent_title_or_favicon_update_;
   CancelableClosureHolder on_audio_silent_closure_;
-  base::OneShotDelayedBackgroundTimer update_frozen_state_timer_;
-  const base::TimeDelta delay_for_background_tab_freezing_;
-
-  // Interval between throttled wake ups for unimportant frames (visible, small
-  // and non user activated cross origin frames) on a foreground page.
-  const base::TimeDelta unimportant_timers_throttled_wake_up_interval_;
 
   bool is_stored_in_back_forward_cache_ = false;
   TaskHandle set_ipc_posted_handler_task_;

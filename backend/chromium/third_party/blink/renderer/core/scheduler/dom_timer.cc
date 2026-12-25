@@ -327,11 +327,6 @@ DOMTimer::DOMTimer(ExecutionContext& context,
   }
   MoveToNewTaskRunner(context.GetTaskRunner(task_type));
 
-  // Clamping up to 1ms for historical reasons crbug.com/402694.
-  if (!single_shot && !blink::features::IsSetIntervalWithoutClampEnabled()) {
-    timeout = std::max(timeout, base::Milliseconds(1));
-  }
-
   if (single_shot) {
     StartOneShot(timeout, FROM_HERE, precise);
   } else {

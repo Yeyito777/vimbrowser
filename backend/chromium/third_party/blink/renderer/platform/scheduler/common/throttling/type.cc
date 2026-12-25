@@ -10,8 +10,6 @@ perfetto::StaticString ThrottlingTypeToString(ThrottlingType type) {
   switch (type) {
     case ThrottlingType::kNone:
       return "none";
-    case ThrottlingType::kForegroundUnimportant:
-      return "foreground-unimportant";
     case ThrottlingType::kBackground:
       return "background";
     case ThrottlingType::kBackgroundIntensive:

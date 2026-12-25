@@ -30,8 +30,6 @@ class FrameScheduler : public FrameOrWorkerScheduler {
    public:
     ~Delegate() override = default;
 
-    virtual const base::UnguessableToken& GetAgentClusterId() const = 0;
-
     virtual void OnTaskCompleted(base::TimeTicks start_time,
                                  base::TimeTicks end_time) = 0;
     virtual void MainFrameInteractive() {}
@@ -57,14 +55,6 @@ class FrameScheduler : public FrameOrWorkerScheduler {
   virtual void SetFrameVisible(bool) = 0;
   virtual bool IsFrameVisible() const = 0;
 
-  // The scheduler may throttle tasks associated with cross origin frames using
-  // small proportion of the page's visible area.
-  virtual void SetVisibleAreaLarge(bool) = 0;
-
-  // The scheduler may throttle tasks associated with cross origin frames
-  // without user activation.
-  virtual void SetHadUserActivation(bool) = 0;
-
   // Query the page visibility state for the page associated with this frame.
   // The scheduler may throttle tasks associated with pages that are not
   // visible.
@@ -87,16 +77,8 @@ class FrameScheduler : public FrameOrWorkerScheduler {
   // Returns whether this frame is cross-origin to the nearest main frame.
   virtual bool IsCrossOriginToNearestMainFrame() const = 0;
 
-  // Set the agent cluster id for this frame.
-  virtual void SetAgentClusterId(
-      const base::UnguessableToken& agent_cluster_id) = 0;
-
   virtual void SetIsAdFrame(bool is_ad_frame) = 0;
   virtual bool IsAdFrame() const = 0;
-
-  // Returns whether this frame scheduler is contained in an embedded frame
-  // tree.
-  virtual bool IsInEmbeddedFrameTree() const = 0;
 
   virtual void TraceUrlChange(const String&) = 0;
 

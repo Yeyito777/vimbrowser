@@ -57,22 +57,6 @@ perfetto::StaticString VisibilityStateToString(bool is_visible) {
   }
 }
 
-perfetto::StaticString IsVisibleAreaLargeStateToString(bool is_large) {
-  if (is_large) {
-    return "large";
-  } else {
-    return "small";
-  }
-}
-
-perfetto::StaticString UserActivationStateToString(bool had_user_activation) {
-  if (had_user_activation) {
-    return "had user activation";
-  } else {
-    return "no user activation";
-  }
-}
-
 perfetto::StaticString PausedStateToString(bool is_paused) {
   if (is_paused) {
     return "paused";
@@ -105,13 +89,11 @@ void UpdatePriority(MainThreadTaskQueue* task_queue) {
 FrameSchedulerImpl::FrameSchedulerImpl(PageSchedulerImpl* parent_page_scheduler,
                                        FrameScheduler::Delegate* delegate,
                                        const LocalFrameToken& frame_token,
-                                       bool is_in_embedded_frame_tree,
                                        FrameScheduler::FrameType frame_type)
     : FrameSchedulerImpl(parent_page_scheduler->GetMainThreadScheduler(),
                          parent_page_scheduler,
                          delegate,
                          frame_token,
-                         is_in_embedded_frame_tree,
                          frame_type) {}
 
 FrameSchedulerImpl::FrameSchedulerImpl(
@@ -119,10 +101,8 @@ FrameSchedulerImpl::FrameSchedulerImpl(
     PageSchedulerImpl* parent_page_scheduler,
     FrameScheduler::Delegate* delegate,
     const LocalFrameToken& frame_token,
-    bool is_in_embedded_frame_tree,
     FrameScheduler::FrameType frame_type)
     : frame_type_(frame_type),
-      is_in_embedded_frame_tree_(is_in_embedded_frame_tree),
       tracing_track_(
           GetLocalFrameTracingTrack(frame_token,
                                     frame_type == FrameType::kMainFrame)),
@@ -145,20 +125,6 @@ FrameSchedulerImpl::FrameSchedulerImpl(
                                             *tracing_track_),
           &tracing_controller_,
           VisibilityStateToString),
-      is_visible_area_large_(
-          true,
-          perfetto::NamedTrack::FromPointer("FrameScheduler.IsVisibleAreaLarge",
-                                            this,
-                                            *tracing_track_),
-          &tracing_controller_,
-          IsVisibleAreaLargeStateToString),
-      had_user_activation_(
-          false,
-          perfetto::NamedTrack::FromPointer("FrameScheduler.HadUserActivation",
-                                            this,
-                                            *tracing_track_),
-          &tracing_controller_,
-          UserActivationStateToString),
       frame_paused_(
           false,
           perfetto::NamedTrack::FromPointer("FrameScheduler.FramePaused",
@@ -232,7 +198,6 @@ FrameSchedulerImpl::FrameSchedulerImpl()
                          /*parent_page_scheduler=*/nullptr,
                          /*delegate=*/nullptr,
                          LocalFrameToken(),
-                         /*is_in_embedded_frame_tree=*/false,
                          FrameType::kSubframe) {}
 
 FrameSchedulerImpl::~FrameSchedulerImpl() {
@@ -254,40 +219,21 @@ FrameSchedulerImpl::~FrameSchedulerImpl() {
   if (parent_page_scheduler_) {
     parent_page_scheduler_->Unregister(this);
 
-    if (AreFrameAndPageVisible()) {
-      PolicyUpdater policy_updater;
-      GetAgentGroupSchedulerImpl().DecrementVisibleFramesForAgent(
-          agent_cluster_id_, policy_updater);
-    }
-
     if (opted_out_from_aggressive_throttling())
       parent_page_scheduler_->OnThrottlingStatusUpdated();
   }
 }
 
-AgentGroupSchedulerImpl& FrameSchedulerImpl::GetAgentGroupSchedulerImpl() {
-  CHECK(parent_page_scheduler_);
-  return parent_page_scheduler_->GetAgentGroupScheduler();
-}
-
 void FrameSchedulerImpl::OnPageVisibilityChange(
-    PageVisibilityState page_visibility,
-    PolicyUpdater& policy_updater) {
+    PageVisibilityState page_visibility) {
   CHECK_NE(page_visibility, page_visibility_.get());
 
-  const bool were_frame_and_page_visible = AreFrameAndPageVisible();
   page_visibility_ = page_visibility;
   CHECK_EQ(page_visibility_ == PageVisibilityState::kVisible,
            parent_page_scheduler_->IsPageVisible());
-  const bool are_frame_and_page_visible = AreFrameAndPageVisible();
-
-  if (were_frame_and_page_visible != are_frame_and_page_visible) {
-    OnFrameAndPageVisibleChanged(policy_updater);
-  }
 }
 
-void FrameSchedulerImpl::OnPageSchedulerDeletion(
-    PolicyUpdater& policy_updater) {
+void FrameSchedulerImpl::OnPageSchedulerDeletion() {
   for (const auto& task_queue_and_voter :
        frame_task_queue_controller_->GetAllTaskQueuesAndVoters()) {
     if (task_queue_and_voter.first->CanBeThrottled()) {
@@ -295,23 +241,7 @@ void FrameSchedulerImpl::OnPageSchedulerDeletion(
     }
   }
 
-  if (AreFrameAndPageVisible()) {
-    GetAgentGroupSchedulerImpl().DecrementVisibleFramesForAgent(
-        agent_cluster_id_, policy_updater);
-  }
-
   parent_page_scheduler_ = nullptr;
-}
-
-void FrameSchedulerImpl::OnFrameAndPageVisibleChanged(
-    PolicyUpdater& policy_updater) {
-  if (AreFrameAndPageVisible()) {
-    return GetAgentGroupSchedulerImpl().IncrementVisibleFramesForAgent(
-        agent_cluster_id_, policy_updater);
-  } else {
-    return GetAgentGroupSchedulerImpl().DecrementVisibleFramesForAgent(
-        agent_cluster_id_, policy_updater);
-  }
 }
 
 void FrameSchedulerImpl::RemoveThrottleableQueueFromBudgetPools(
@@ -345,47 +275,14 @@ void FrameSchedulerImpl::SetFrameVisible(bool frame_visible) {
     return;
   }
 
-  const bool were_frame_and_page_visible = AreFrameAndPageVisible();
   frame_visible_ = frame_visible;
-  const bool are_frame_and_page_visible = AreFrameAndPageVisible();
 
   PolicyUpdater policy_updater;
   policy_updater.UpdateFramePolicy(this);
-  if (were_frame_and_page_visible != are_frame_and_page_visible) {
-    OnFrameAndPageVisibleChanged(policy_updater);
-  }
 }
 
 bool FrameSchedulerImpl::IsFrameVisible() const {
   return frame_visible_;
-}
-
-void FrameSchedulerImpl::SetVisibleAreaLarge(bool is_large) {
-  DCHECK(parent_page_scheduler_);
-  if (is_visible_area_large_ == is_large) {
-    return;
-  }
-  is_visible_area_large_ = is_large;
-
-  if (!IsCrossOriginToNearestMainFrame()) {
-    return;
-  }
-
-  UpdatePolicy();
-}
-
-void FrameSchedulerImpl::SetHadUserActivation(bool had_user_activation) {
-  DCHECK(parent_page_scheduler_);
-  if (had_user_activation_ == had_user_activation) {
-    return;
-  }
-  had_user_activation_ = had_user_activation;
-
-  if (!IsCrossOriginToNearestMainFrame()) {
-    return;
-  }
-
-  UpdatePolicy();
 }
 
 void FrameSchedulerImpl::SetCrossOriginToNearestMainFrame(bool cross_origin) {
@@ -413,27 +310,8 @@ bool FrameSchedulerImpl::IsAdFrame() const {
   return is_ad_frame_;
 }
 
-bool FrameSchedulerImpl::IsInEmbeddedFrameTree() const {
-  return is_in_embedded_frame_tree_;
-}
-
 bool FrameSchedulerImpl::IsCrossOriginToNearestMainFrame() const {
   return frame_origin_type_ == FrameOriginType::kCrossOriginToMainFrame;
-}
-
-void FrameSchedulerImpl::SetAgentClusterId(
-    const base::UnguessableToken& agent_cluster_id) {
-  PolicyUpdater policy_updater;
-
-  if (AreFrameAndPageVisible()) {
-    GetAgentGroupSchedulerImpl().IncrementVisibleFramesForAgent(
-        agent_cluster_id, policy_updater);
-    GetAgentGroupSchedulerImpl().DecrementVisibleFramesForAgent(
-        agent_cluster_id_, policy_updater);
-  }
-
-  agent_cluster_id_ = agent_cluster_id;
-  policy_updater.UpdateFramePolicy(this);
 }
 
 void FrameSchedulerImpl::TraceUrlChange(const String& url) {
@@ -548,12 +426,7 @@ QueueTraits FrameSchedulerImpl::CreateQueueTraitsForTaskType(TaskType type) {
       return PausableTaskQueueTraits().SetPrioritisationType(
           QueueTraits::PrioritisationType::kInternalScriptContinuation);
     case TaskType::kDatabaseAccess:
-      if (base::FeatureList::IsEnabled(kHighPriorityDatabaseTaskType)) {
-        return PausableTaskQueueTraits().SetPrioritisationType(
-            QueueTraits::PrioritisationType::kExperimentalDatabase);
-      } else {
-        return PausableTaskQueueTraits();
-      }
+      return PausableTaskQueueTraits();
     case TaskType::kInternalNavigationAssociated:
       return FreezableTaskQueueTraits();
     case TaskType::kInternalNavigationCancellation:
@@ -610,7 +483,6 @@ QueueTraits FrameSchedulerImpl::CreateQueueTraitsForTaskType(TaskType type) {
     case TaskType::kWorkerThreadTaskQueueDefault:
     case TaskType::kWorkerThreadTaskQueueV8:
     case TaskType::kWorkerThreadTaskQueueCompositor:
-    case TaskType::kMainThreadTaskQueueNonWaking:
     // The web scheduling API task types are used by WebSchedulingTaskQueues.
     // The associated TaskRunner should be obtained by creating a
     // WebSchedulingTaskQueue with CreateWebSchedulingTaskQueue().
@@ -650,7 +522,7 @@ scoped_refptr<MainThreadTaskQueue> FrameSchedulerImpl::GetTaskQueue(
             : DeferrableTaskQueueTraits());
   }
   queue_traits = queue_traits.SetCanBeDeferredForRendering(
-      ComputeCanBeDeferredForRendering(queue_traits.can_be_deferred, type));
+      CanBeDeferredForRendering(type));
   return frame_task_queue_controller_->GetTaskQueue(queue_traits);
 }
 
@@ -672,15 +544,13 @@ blink::PageScheduler* FrameSchedulerImpl::GetPageScheduler() const {
 
 void FrameSchedulerImpl::DidStartProvisionalLoad() {
   main_thread_scheduler_->DidStartProvisionalLoad(
-      frame_type_ == FrameScheduler::FrameType::kMainFrame &&
-      !is_in_embedded_frame_tree_);
+      frame_type_ == FrameScheduler::FrameType::kMainFrame);
 }
 
 void FrameSchedulerImpl::DidCommitProvisionalLoad(
     bool is_web_history_inert_commit,
     NavigationType navigation_type) {
-  bool is_outermost_main_frame =
-      GetFrameType() == FrameType::kMainFrame && !is_in_embedded_frame_tree_;
+  bool is_outermost_main_frame = GetFrameType() == FrameType::kMainFrame;
   bool is_same_document = navigation_type == NavigationType::kSameDocument;
 
   if (!is_same_document) {
@@ -711,15 +581,6 @@ void FrameSchedulerImpl::ResetForNavigation() {
   back_forward_cache_disabling_feature_tracker_.Reset();
 }
 
-bool FrameSchedulerImpl::IsImportant() const {
-  // Hidden frame is never important.
-  if (!AreFrameAndPageVisible()) {
-    return false;
-  }
-
-  return is_visible_area_large_ || had_user_activation_;
-}
-
 bool FrameSchedulerImpl::AreFrameAndPageVisible() const {
   return frame_visible_ && page_visibility_ == PageVisibilityState::kVisible;
 }
@@ -740,15 +601,8 @@ void FrameSchedulerImpl::OnStartedUsingNonStickyFeature(
   }
 
   if (feature == SchedulingPolicy::Feature::kWebRTC) {
-    // If kWebRtcUseMediaThreadTypes is enabled, we rely on WebRTC setting
-    // appropriate thread priorities for its tasks.
-    if (!base::FeatureList::IsEnabled(
-            blink::features::kWebRtcUseMediaThreadTypes) &&
-        base::FeatureList::IsEnabled(
-            blink::features::kRendererMainIsDefaultThreadTypeForWebRTC)) {
-      if (thread_type_throttled_to_default_count_++ == 0) {
-        main_thread_scheduler_->IncreaseDefaultThreadTypeUsageCount();
-      }
+    if (thread_type_throttled_to_default_count_++ == 0) {
+      main_thread_scheduler_->IncreaseDefaultThreadTypeUsageCount();
     }
   }
 }
@@ -778,13 +632,8 @@ void FrameSchedulerImpl::OnStoppedUsingNonStickyFeature(
   }
 
   if (handle->GetFeature() == SchedulingPolicy::Feature::kWebRTC) {
-    if (!base::FeatureList::IsEnabled(
-            blink::features::kWebRtcUseMediaThreadTypes) &&
-        base::FeatureList::IsEnabled(
-            blink::features::kRendererMainIsDefaultThreadTypeForWebRTC)) {
-      if (--thread_type_throttled_to_default_count_ == 0) {
-        main_thread_scheduler_->DecreaseDefaultThreadTypeUsageCount();
-      }
+    if (--thread_type_throttled_to_default_count_ == 0) {
+      main_thread_scheduler_->DecreaseDefaultThreadTypeUsageCount();
     }
   }
 }
@@ -837,8 +686,6 @@ void FrameSchedulerImpl::WriteIntoTrace(perfetto::TracedValue context) const {
   dict.Add("frame_type", frame_type_ == FrameScheduler::FrameType::kMainFrame
                              ? "MainFrame"
                              : "Subframe");
-  dict.Add("is_visible_area_large", is_visible_area_large_);
-  dict.Add("had_user_activation", had_user_activation_);
   dict.Add("disable_background_timer_throttling",
            !RuntimeEnabledFeatures::TimerThrottlingForBackgroundTabsEnabled());
 
@@ -947,8 +794,7 @@ void FrameSchedulerImpl::UpdateQueuePolicy(
   // Override the frozen state for queues that should run while in BFCache. This
   // allows tasks like eviction-triggering messages to be processed, while still
   // freezing the queue for other reasons (e.g., to save resources).
-  if (base::FeatureList::IsEnabled(features::kBFCacheWithSharedWorker) &&
-      queue_frozen && queue->CanRunInBFCache() &&
+  if (queue_frozen && queue->CanRunInBFCache() &&
       parent_page_scheduler_->IsInBackForwardCache()) {
     queue_frozen = false;
   }
@@ -1003,8 +849,7 @@ void FrameSchedulerImpl::OnMainFrameInteractive() {
 void FrameSchedulerImpl::OnFirstMeaningfulPaint() {
   waiting_for_meaningful_paint_ = false;
 
-  if (GetFrameType() != FrameScheduler::FrameType::kMainFrame ||
-      is_in_embedded_frame_tree_) {
+  if (GetFrameType() != FrameScheduler::FrameType::kMainFrame) {
     return;
   }
 
@@ -1043,13 +888,7 @@ ThrottlingType FrameSchedulerImpl::ComputeThrottlingType() {
   const bool frame_can_be_throttled_background =
       !AreFrameAndPageVisible() && !parent_page_scheduler_->IsAudioPlaying() &&
       !(parent_page_scheduler_->IsPageVisible() &&
-        !IsCrossOriginToNearestMainFrame()) &&
-      !(base::FeatureList::IsEnabled(features::kNoThrottlingVisibleAgent) &&
-        GetAgentGroupSchedulerImpl().IsAgentVisible(agent_cluster_id_));
-
-  const bool frame_can_be_throttled_foreground =
-      IsCrossOriginToNearestMainFrame() && !IsImportant() &&
-      base::FeatureList::IsEnabled(features::kThrottleUnimportantFrameTimers);
+        !IsCrossOriginToNearestMainFrame());
 
   if (RuntimeEnabledFeatures::TimerThrottlingForBackgroundTabsEnabled()) {
     if (frame_can_be_throttled_background) {
@@ -1058,10 +897,6 @@ ThrottlingType FrameSchedulerImpl::ComputeThrottlingType() {
       }
       return ThrottlingType::kBackground;
     }
-  }
-
-  if (frame_can_be_throttled_foreground) {
-    return ThrottlingType::kForegroundUnimportant;
   }
 
   return ThrottlingType::kNone;
@@ -1144,16 +979,6 @@ TaskPriority FrameSchedulerImpl::ComputePriority(
   if (task_queue->GetPrioritisationType() ==
       MainThreadTaskQueue::QueueTraits::PrioritisationType::kInput) {
     return TaskPriority::kHighestPriority;
-  }
-
-  if (task_queue->GetPrioritisationType() ==
-      MainThreadTaskQueue::QueueTraits::PrioritisationType::
-          kExperimentalDatabase) {
-    // TODO(shaseley): This decision should probably be based on Agent
-    // visibility. Consider changing this before shipping anything.
-    return parent_page_scheduler_->IsPageVisible()
-               ? TaskPriority::kHighPriority
-               : TaskPriority::kNormalPriority;
   }
 
   if (task_queue->GetPrioritisationType() ==
@@ -1284,10 +1109,6 @@ std::unique_ptr<WebSchedulingTaskQueue>
 FrameSchedulerImpl::CreateWebSchedulingTaskQueue(
     WebSchedulingQueueType queue_type,
     WebSchedulingPriority priority) {
-  bool can_be_deferred_for_rendering = ComputeCanBeDeferredForRendering(
-      /*is_deferrable_for_touchstart=*/true,
-      TaskType::kWebSchedulingPostedTask);
-
   // The QueueTraits for scheduler.postTask() are similar to those of
   // setTimeout() (deferrable queue traits + throttling for delayed tasks), with
   // the following differences:
@@ -1297,8 +1118,7 @@ FrameSchedulerImpl::CreateWebSchedulingTaskQueue(
   //     WebSchedulingPriority, which is only set for these task queues)
   scoped_refptr<MainThreadTaskQueue> immediate_task_queue =
       frame_task_queue_controller_->NewWebSchedulingTaskQueue(
-          DeferrableTaskQueueTraits().SetCanBeDeferredForRendering(
-              can_be_deferred_for_rendering),
+          DeferrableTaskQueueTraits().SetCanBeDeferredForRendering(true),
           queue_type, priority);
   // Continuation task queues can only be used for immediate tasks since there
   // the yield API doesn't support delayed continuations.
@@ -1312,7 +1132,7 @@ FrameSchedulerImpl::CreateWebSchedulingTaskQueue(
               .SetCanBeThrottled(true)
               .SetCanBeIntensivelyThrottled(
                   IsIntensiveWakeUpThrottlingEnabled())
-              .SetCanBeDeferredForRendering(can_be_deferred_for_rendering),
+              .SetCanBeDeferredForRendering(true),
           queue_type, priority);
   return std::make_unique<MainThreadWebSchedulingTaskQueueImpl>(
       immediate_task_queue->AsWeakPtr(), delayed_task_queue->AsWeakPtr());
@@ -1322,7 +1142,6 @@ void FrameSchedulerImpl::OnWebSchedulingTaskQueuePriorityChanged(
     MainThreadTaskQueue* queue) {
   UpdateQueuePolicy(queue,
                     frame_task_queue_controller_->GetQueueEnabledVoter(queue));
-  main_thread_scheduler_->OnWebSchedulingTaskQueuePriorityChanged(queue);
 }
 
 void FrameSchedulerImpl::OnWebSchedulingTaskQueueDestroyed(
@@ -1339,67 +1158,39 @@ void FrameSchedulerImpl::OnWebSchedulingTaskQueueDestroyed(
   frame_task_queue_controller_->RemoveWebSchedulingTaskQueue(queue);
 }
 
-const base::UnguessableToken& FrameSchedulerImpl::GetAgentClusterId() const {
-  if (!delegate_)
-    return base::UnguessableToken::Null();
-  return delegate_->GetAgentClusterId();
-}
-
-bool FrameSchedulerImpl::ComputeCanBeDeferredForRendering(
-    bool is_deferrable_for_touchstart,
-    TaskType task_type) const {
-  if (!base::FeatureList::IsEnabled(features::kDeferRendererTasksAfterInput)) {
+// static
+bool FrameSchedulerImpl::CanBeDeferredForRendering(TaskType task_type) {
+  // Devtools API calls typically use the default task queue because they
+  // use channel-associated interfaces, but some bounce through the IO
+  // thread and are posted using `TaskType::kInternalInspector`, so we don't
+  // want to defer these tasks.
+  if (task_type == TaskType::kInternalInspector) {
     return false;
   }
-  std::optional<features::TaskDeferralPolicy> policy =
-      main_thread_scheduler_->scheduling_settings()
-          .discrete_input_task_deferral_policy;
-  CHECK(policy);
-  switch (*policy) {
-    case features::TaskDeferralPolicy::kMinimalTypes:
-      return task_type == TaskType::kDOMManipulation ||
-             task_type == TaskType::kIdleTask ||
-             task_type == TaskType::kWebSchedulingPostedTask;
-    case features::TaskDeferralPolicy::kNonUserBlockingDeferrableTypes:
-    case features::TaskDeferralPolicy::kAllDeferrableTypes:
-      // kPosteMessaged is used for scheduling, so unlike touchstart deferral,
-      // consider this a deferrable type.
-      return is_deferrable_for_touchstart ||
-             task_type == TaskType::kPostedMessage;
-    case features::TaskDeferralPolicy::kNonUserBlockingTypes:
-    case features::TaskDeferralPolicy::kAllTypes:
-      // Devtools API calls typically use the default task queue because they
-      // use channel-associated interfaces, but some bounce through the IO
-      // thread and are posted using `TaskType::kInternalInspector`, so we don't
-      // want to defer these tasks.
-      if (task_type == TaskType::kInternalInspector) {
-        return false;
-      }
-      // This task type is used to inform the browser that a renderer-initiated
-      // cancellation is no longer possible. These tasks should be short and
-      // don't need to be deferred, and deferring them can cause headless to
-      // hang.
-      // TODO(crbug.com/350540984): Consider excluding navigation from this
-      // policy.
-      if (task_type == TaskType::kInternalNavigationCancellation) {
-        return false;
-      }
-      // This type is used to synchronize sending postMessage messages to the
-      // browser, which need to the wait until the initiating task has
-      // completed. These tasks should be short and don't need to be deferred.
-      if (task_type == TaskType::kInternalPostMessageForwarding) {
-        return false;
-      }
-      // TODO(crbug.com/382342234): This type is used to defer sending autofill
-      // IPCs to the browser until the current input event completes, but this
-      // races with submission, which happens synchronously in other input
-      // events. Exclude this type until that issue is fixed so as not to
-      // exacerbate the problem.
-      if (task_type == TaskType::kInternalAutofill) {
-        return false;
-      }
-      return true;
+  // This task type is used to inform the browser that a renderer-initiated
+  // cancellation is no longer possible. These tasks should be short and
+  // don't need to be deferred, and deferring them can cause headless to
+  // hang.
+  // TODO(crbug.com/350540984): Consider excluding navigation from this
+  // policy.
+  if (task_type == TaskType::kInternalNavigationCancellation) {
+    return false;
   }
+  // This type is used to synchronize sending postMessage messages to the
+  // browser, which need to the wait until the initiating task has
+  // completed. These tasks should be short and don't need to be deferred.
+  if (task_type == TaskType::kInternalPostMessageForwarding) {
+    return false;
+  }
+  // TODO(crbug.com/382342234): This type is used to defer sending autofill
+  // IPCs to the browser until the current input event completes, but this
+  // races with submission, which happens synchronously in other input
+  // events. Exclude this type until that issue is fixed so as not to
+  // exacerbate the problem.
+  if (task_type == TaskType::kInternalAutofill) {
+    return false;
+  }
+  return true;
 }
 
 // static

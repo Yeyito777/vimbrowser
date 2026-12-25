@@ -13,8 +13,6 @@ namespace blink::scheduler {
 enum class ThrottlingType {
   // No throttling
   kNone,
-  // Wake ups aligned to 32ms
-  kForegroundUnimportant,
   // Wake ups aligned to 1 second
   kBackground,
   // Wake ups aligned to 1 second or 1 minute, depending on queue properties and
