@@ -362,7 +362,6 @@ void ThreadGroupImpl::WorkerDelegate::OnMainEntry(WorkerThread* worker) {
 #endif
   }
 
-
   std::string thread_name =
       StringPrintf("ThreadPool%sWorker", outer_->thread_group_label_.c_str());
   PlatformThread::SetName(thread_name);
@@ -824,10 +823,6 @@ void ThreadGroupImpl::JoinForTesting() {
   DCHECK(workers_ == workers_copy);
   // Release |workers_| to clear their TrackedRef against |this|.
   workers_.clear();
-}
-
-size_t ThreadGroupImpl::NumberOfIdleWorkersLockRequiredForTesting() const {
-  return idle_workers_set_.Size();
 }
 
 void ThreadGroupImpl::MaintainAtLeastOneIdleWorkerLockRequired(

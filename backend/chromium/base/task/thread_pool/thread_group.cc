@@ -15,7 +15,6 @@
 #include "base/task/thread_pool/task_tracker.h"
 #include "build/build_config.h"
 
-
 namespace base::internal {
 
 namespace {
@@ -149,11 +148,6 @@ void ThreadGroup::BindToCurrentThread() {
   current_thread_group = this;
 }
 
-void ThreadGroup::UnbindFromCurrentThread() {
-  DCHECK(IsBoundToCurrentThread());
-  current_thread_group = nullptr;
-}
-
 bool ThreadGroup::IsBoundToCurrentThread() const {
   return current_thread_group == this;
 }
@@ -225,9 +219,6 @@ void ThreadGroup::ReEnqueueTaskSourceLockRequired(
   ThreadGroup* destination_thread_group = delegate_->GetThreadGroup(
       transaction.thread_type(), task_source->thread_policy());
 
-  bool push_to_immediate_queue =
-      task_source.WillReEnqueue(TimeTicks::Now(), &transaction);
-
   if (destination_thread_group == this) {
     // Another worker that was running a task from this task source may have
     // reenqueued it already, in which case its heap_handle will be valid. It
@@ -237,15 +228,13 @@ void ThreadGroup::ReEnqueueTaskSourceLockRequired(
     } else {
       // If the TaskSource should be reenqueued in the current thread group,
       // reenqueue it inside the scope of the lock.
-      if (push_to_immediate_queue) {
-        auto sort_key = task_source->GetSortKey();
-        // When moving |task_source| into |priority_queue_|, it may be destroyed
-        // on another thread as soon as |lock_| is released, since we're no
-        // longer holding a reference to it. To prevent UAF, release
-        // |transaction| before moving |task_source|. Ref. crbug.com/1412008
-        transaction.Release();
-        priority_queue_.Push(std::move(task_source), sort_key);
-      }
+      auto sort_key = task_source->GetSortKey();
+      // When moving |task_source| into |priority_queue_|, it may be destroyed
+      // on another thread as soon as |lock_| is released, since we're no
+      // longer holding a reference to it. To prevent UAF, release
+      // |transaction| before moving |task_source|. Ref. crbug.com/1412008
+      transaction.Release();
+      priority_queue_.Push(std::move(task_source), sort_key);
     }
     // This is called unconditionally to ensure there are always workers to run
     // task sources in the queue. Some ThreadGroup implementations only invoke
@@ -362,62 +351,9 @@ bool ThreadGroup::ShouldYield(TaskSourceSortKey sort_key) {
   return max_allowed_sort_key.thread_type != ThreadType::kBackground;
 }
 
-
 // static
 bool ThreadGroup::CurrentThreadHasGroup() {
   return current_thread_group != nullptr;
-}
-
-size_t ThreadGroup::GetMaxTasksForTesting() const {
-  CheckedAutoLock auto_lock(lock_);
-  return max_tasks_;
-}
-
-size_t ThreadGroup::GetMaxBestEffortTasksForTesting() const {
-  CheckedAutoLock auto_lock(lock_);
-  return max_best_effort_tasks_;
-}
-
-void ThreadGroup::WaitForWorkersIdleLockRequiredForTesting(size_t n) {
-  // Make sure workers do not cleanup while watching the idle count.
-  AutoReset<bool> ban_cleanups(&worker_cleanup_disallowed_for_testing_, true);
-
-  while (NumberOfIdleWorkersLockRequiredForTesting() < n) {
-    idle_workers_set_cv_for_testing_.Wait();
-  }
-}
-
-void ThreadGroup::WaitForWorkersIdleForTesting(size_t n) {
-  CheckedAutoLock auto_lock(lock_);
-
-#if DCHECK_IS_ON()
-  DCHECK(!some_workers_cleaned_up_for_testing_)
-      << "Workers detached prior to waiting for a specific number of idle "
-         "workers. Doing the wait under such conditions is flaky. Consider "
-         "setting the suggested reclaim time to TimeDelta::Max() in Start().";
-#endif
-
-  WaitForWorkersIdleLockRequiredForTesting(n);
-}
-
-void ThreadGroup::WaitForAllWorkersIdleForTesting() {
-  CheckedAutoLock auto_lock(lock_);
-  WaitForWorkersIdleLockRequiredForTesting(workers_.size());
-}
-
-void ThreadGroup::WaitForWorkersCleanedUpForTesting(size_t n) {
-  CheckedAutoLock auto_lock(lock_);
-
-  if (!num_workers_cleaned_up_for_testing_cv_) {
-    lock_.CreateConditionVariableAndEmplace(
-        num_workers_cleaned_up_for_testing_cv_);
-  }
-
-  while (num_workers_cleaned_up_for_testing_ < n) {
-    num_workers_cleaned_up_for_testing_cv_->Wait();
-  }
-
-  num_workers_cleaned_up_for_testing_ = 0;
 }
 
 size_t ThreadGroup::GetMaxConcurrentNonBlockedTasksDeprecated() const {
@@ -428,16 +364,6 @@ size_t ThreadGroup::GetMaxConcurrentNonBlockedTasksDeprecated() const {
       << "thread group has started.";
 #endif
   return after_start().initial_max_tasks;
-}
-
-size_t ThreadGroup::NumberOfWorkersForTesting() const {
-  CheckedAutoLock auto_lock(lock_);
-  return workers_.size();
-}
-
-size_t ThreadGroup::NumberOfIdleWorkersForTesting() const {
-  CheckedAutoLock auto_lock(lock_);
-  return NumberOfIdleWorkersLockRequiredForTesting();
 }
 
 size_t ThreadGroup::GetDesiredNumAwakeWorkersLockRequired() const {

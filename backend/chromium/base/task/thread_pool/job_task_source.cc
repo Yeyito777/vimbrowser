@@ -278,10 +278,6 @@ bool JobTaskSource::IsActive() const {
          state.worker_count() != 0;
 }
 
-size_t JobTaskSource::GetWorkerCount() const {
-  return TS_UNCHECKED_READ(state_).Load().worker_count();
-}
-
 void JobTaskSource::NotifyConcurrencyIncrease() {
   // Avoid unnecessary locks when NotifyConcurrencyIncrease() is spuriously
   // called.
@@ -390,32 +386,9 @@ bool JobTaskSource::DidProcessTask(TaskSource::Transaction* /*transaction*/) {
   return reenqueue;
 }
 
-// This is a no-op and should always return true.
-bool JobTaskSource::WillReEnqueue(TimeTicks now,
-                                  TaskSource::Transaction* /*transaction*/) {
-  return true;
-}
-
-// This is a no-op.
-bool JobTaskSource::OnBecomeReady() {
-  return false;
-}
-
 TaskSourceSortKey JobTaskSource::GetSortKey() const {
   return TaskSourceSortKey(thread_type_racy(), ready_time_,
                            TS_UNCHECKED_READ(state_).Load().worker_count());
-}
-
-// This function isn't expected to be called since a job is never delayed.
-// However, the class still needs to provide an override.
-TimeTicks JobTaskSource::GetDelayedSortKey() const {
-  return TimeTicks();
-}
-
-// This function isn't expected to be called since a job is never delayed.
-// However, the class still needs to provide an override.
-bool JobTaskSource::HasReadyTasks(TimeTicks now) const {
-  NOTREACHED();
 }
 
 std::optional<Task> JobTaskSource::Clear(TaskSource::Transaction* transaction) {

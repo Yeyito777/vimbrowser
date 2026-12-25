@@ -32,7 +32,6 @@
 #include "base/thread_annotations.h"
 #include "build/build_config.h"
 
-
 namespace base {
 
 namespace internal {
@@ -88,16 +87,6 @@ class BASE_EXPORT ThreadPoolImpl : public ThreadPoolInstance,
   void UpdateJobPriority(scoped_refptr<TaskSource> task_source,
                          TaskPriority priority) override;
 
-  // Returns the TimeTicks of the next task scheduled on ThreadPool (Now() if
-  // immediate, nullopt if none). This is thread-safe, i.e., it's safe if tasks
-  // are being posted in parallel with this call but such a situation obviously
-  // results in a race as to whether this call will see the new tasks in time.
-  std::optional<TimeTicks> NextScheduledRunTimeForTesting() const;
-
-  // Forces ripe delayed tasks to be posted (e.g. when time is mocked and
-  // advances faster than the real-time delay on ServiceThread).
-  void ProcessRipeDelayedTasksForTesting();
-
   // Requests that all threads started by future ThreadPoolImpls in this process
   // have a synchronous start (if |enabled|; cancels this behavior otherwise).
   // Must be called while no ThreadPoolImpls are alive in this process. This is
@@ -129,7 +118,6 @@ class BASE_EXPORT ThreadPoolImpl : public ThreadPoolInstance,
   scoped_refptr<SingleThreadTaskRunner> CreateSingleThreadTaskRunner(
       const TaskTraits& traits,
       SingleThreadTaskRunnerThreadMode thread_mode);
-
 
   // Returns a task runner whose PostTask invocations result in scheduling tasks
   // using |traits|. The priority in |traits| can be updated at any time via
