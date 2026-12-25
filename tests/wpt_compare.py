@@ -1115,7 +1115,7 @@ def run_batch(binary, tests, ip, multiplier=1):
                     run_in_browser(browser, waiting, results, references, multiplier)
                 failures = 0
             except (AssertionError, BrowserExited, OSError, BrowserGone, CommandError,
-                    TimeoutError) as error:
+                    TimeoutError, subprocess.TimeoutExpired) as error:
                 failures += 1  # It never became usable.
                 if failures == 3:
                     for test in waiting:
