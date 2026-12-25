@@ -38,20 +38,6 @@ OSStatus ProcessIsSignedAndFulfillsRequirement(
         SignatureValidationType::DynamicAndStatic,
     std::string_view info_plist_xml = {});
 
-// Returns whether the process with PID `pid` has a valid code signature
-// that fulfills `requirement`.
-//
-// DEPRECATED: Do not use this function in new code. Use
-// `ProcessIsSignedAndFulfillsRequirement` instead. Process IDs do not uniquely
-// identify a process so it is impossible to make trust decisions based on them.
-BASE_EXPORT
-OSStatus ProcessIdIsSignedAndFulfillsRequirement_DoNotUse(
-    pid_t pid,
-    SecRequirementRef requirement,
-    SignatureValidationType validation_type =
-        SignatureValidationType::DynamicAndStatic,
-    std::string_view info_plist_xml = {});
-
 // Create a SecRequirementRef from a requirement string.
 //
 // Returns a null reference if the requirement string was invalid.

@@ -20,6 +20,4 @@ void HighResolutionTimerManager::OnSuspend() {}
 
 void HighResolutionTimerManager::OnResume() {}
 
-void HighResolutionTimerManager::UseHiResClock(bool use) {}
-
 }  // namespace base

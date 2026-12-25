@@ -241,34 +241,4 @@ std::u16string UTF8ToUTF16WithAdjustments(
   return result;
 }
 
-std::u16string UTF8ToUTF16AndAdjustOffsets(
-    std::string_view utf8,
-    std::vector<size_t>* offsets_for_adjustment) {
-  for (size_t& offset : *offsets_for_adjustment) {
-    if (offset > utf8.length()) {
-      offset = std::u16string::npos;
-    }
-  }
-  OffsetAdjuster::Adjustments adjustments;
-  std::u16string result = UTF8ToUTF16WithAdjustments(utf8, &adjustments);
-  OffsetAdjuster::AdjustOffsets(adjustments, offsets_for_adjustment);
-  return result;
-}
-
-std::string UTF16ToUTF8AndAdjustOffsets(
-    std::u16string_view utf16,
-    std::vector<size_t>* offsets_for_adjustment) {
-  for (size_t& offset : *offsets_for_adjustment) {
-    if (offset > utf16.length()) {
-      offset = std::u16string::npos;
-    }
-  }
-  std::string result;
-  PrepareForUTF8Output(utf16, &result);
-  OffsetAdjuster::Adjustments adjustments;
-  ConvertUnicode(utf16, &result, &adjustments);
-  OffsetAdjuster::AdjustOffsets(adjustments, offsets_for_adjustment);
-  return result;
-}
-
 }  // namespace base

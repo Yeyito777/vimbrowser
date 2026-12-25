@@ -68,15 +68,6 @@ class BASE_EXPORT ImportantFileWriterCleaner {
   // halt processing and return.
   void Stop();
 
-  // Brings the instance back to the uninitialized state. This should be used in
-  // tests that call Initialize so that the instance forgets about the test's
-  // main thread task runner.
-  void UninitializeForTesting();
-
-  // Returns the upper-bound time. Files with modification times older than this
-  // are assumed to have been orphaned by a previous instance of the process.
-  base::Time GetUpperBoundTimeForTest() const;
-
  private:
   friend class NoDestructor<ImportantFileWriterCleaner>;
 

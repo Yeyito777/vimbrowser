@@ -207,11 +207,4 @@ BigBuffer BigBufferView::ToBigBuffer(BigBufferView view) {
   return buffer;
 }
 
-// static
-BigBufferView BigBufferView::CreateInvalidForTest() {
-  BigBufferView view;
-  view.storage_type_ = BigBuffer::StorageType::kInvalidBuffer;
-  return view;
-}
-
 }  // namespace mojo_base

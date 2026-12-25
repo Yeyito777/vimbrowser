@@ -334,21 +334,12 @@ class BASE_EXPORT TaskTraits {
     return static_cast<TaskPriority>(priority_ & ~kIsExplicitFlag);
   }
 
-  constexpr bool priority_set_explicitly() const {
-    return priority_ & kIsExplicitFlag;
-  }
-
   constexpr ThreadType max_thread_type() const {
     return static_cast<ThreadType>(thread_type_ & ~kIsExplicitFlag);
   }
 
   constexpr bool inherit_thread_type() const {
     return thread_type_ & kIsExplicitFlag;
-  }
-
-  // Returns true if the shutdown behavior was set explicitly.
-  constexpr bool shutdown_behavior_set_explicitly() const {
-    return shutdown_behavior_ & kIsExplicitFlag;
   }
 
   // Returns the shutdown behavior of tasks with these traits.

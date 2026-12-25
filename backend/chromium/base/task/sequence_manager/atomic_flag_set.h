@@ -81,12 +81,6 @@ class BASE_EXPORT AtomicFlagSet {
   void RunActiveCallbacks() const;
 
  protected:
-  Group* GetAllocListForTesting() const { return alloc_list_head_.get(); }
-
-  Group* GetPartiallyFreeListForTesting() const {
-    return partially_free_list_head_;
-  }
-
   // Wraps a single std::atomic<size_t> which is shared by a number of
   // AtomicFlag's with one bit per flag.
   struct BASE_EXPORT Group {

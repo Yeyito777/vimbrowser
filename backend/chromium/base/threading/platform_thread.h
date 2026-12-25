@@ -313,15 +313,6 @@ class BASE_EXPORT PlatformThreadBase {
   // explicitly set default size then returns 0.
   static size_t GetDefaultThreadStackSize();
 
-  // Returns the ThreadType that corresponds to the current OS thread settings.
-  // Note that this returns a canonical ThreadType for the settings and may not
-  // match the exact ThreadType set if multiple ThreadTypes map to the same OS
-  // thread settings.
-  static ThreadType GetCurrentEffectiveThreadTypeForTest();
-
-  // Returns true if the current thread has any active thread type leases.
-  static bool CurrentThreadHasLeases();
-
  protected:
   static void SetNameCommon(const std::string& name);
 };
@@ -332,7 +323,6 @@ class BASE_EXPORT PlatformThreadApple : public PlatformThreadBase {
   // Stores the period value in TLS.
   static void SetCurrentThreadRealtimePeriodValue(TimeDelta realtime_period);
 
-  static TimeDelta GetCurrentThreadRealtimePeriodForTest();
 };
 #endif  // BUILDFLAG(IS_APPLE)
 
@@ -366,12 +356,8 @@ class BASE_EXPORT PlatformThreadLinux : public PlatformThreadBase {
   static void SetThreadCgroupsForThreadType(PlatformThreadId thread_id,
                                             ThreadType thread_type);
 
-  // Determine if thread_id is a background thread by looking up whether
-  // it is in the urgent or non-urgent cpuset
-  static bool IsThreadBackgroundedForTest(PlatformThreadId thread_id);
 };
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-
 
 // Alias to the correct platform-specific class based on preprocessor directives
 #if BUILDFLAG(IS_APPLE)
@@ -381,7 +367,6 @@ using PlatformThread = PlatformThreadLinux;
 #else
 using PlatformThread = PlatformThreadBase;
 #endif
-
 
 namespace internal {
 
@@ -437,7 +422,6 @@ class BASE_EXPORT ThreadTypeManager {
   void MaybeUpdate();
   void AcquireRaiseLease(ThreadType type);
   void DropRaiseLease(ThreadType type);
-  bool HasLeases() const;
 
  private:
   virtual void SetCurrentThreadTypeImpl(ThreadType thread_type,

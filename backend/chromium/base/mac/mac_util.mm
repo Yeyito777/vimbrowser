@@ -62,11 +62,6 @@ class LoginItemsFileList {
     return login_items_.get();
   }
 
-  LSSharedFileListRef GetLoginFileList() {
-    DCHECK(login_items_) << "Initialize() failed or not called.";
-    return login_items_.get();
-  }
-
   // Looks into Shared File Lists corresponding to Login Items for the item
   // representing the specified bundle.  If such an item is found, returns a
   // retained reference to it. Caller is responsible for releasing the
@@ -132,67 +127,6 @@ CGColorSpaceRef GetSRGBColorSpace() {
       CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
   DLOG_IF(ERROR, !g_color_space_sRGB) << "Couldn't get the sRGB color space";
   return g_color_space_sRGB;
-}
-
-void AddToLoginItems(const FilePath& app_bundle_file_path,
-                     bool hide_on_startup) {
-  LoginItemsFileList login_items;
-  if (!login_items.Initialize()) {
-    return;
-  }
-
-  NSURL* app_bundle_url = base::apple::FilePathToNSURL(app_bundle_file_path);
-  apple::ScopedCFTypeRef<LSSharedFileListItemRef> item =
-      login_items.GetLoginItemForApp(app_bundle_url);
-
-  if (item.get() && (IsHiddenLoginItem(item.get()) == hide_on_startup)) {
-    return;  // There already is a login item with required hide flag.
-  }
-
-  // Remove the old item, it has wrong hide flag, we'll create a new one.
-  if (item.get()) {
-#pragma clang diagnostic push  // https://crbug.com/1154377
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-    LSSharedFileListItemRemove(login_items.GetLoginFileList(), item.get());
-#pragma clang diagnostic pop
-  }
-
-#pragma clang diagnostic push  // https://crbug.com/1154377
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-  BOOL hide = hide_on_startup ? YES : NO;
-  NSDictionary* properties =
-      @{apple::CFToNSPtrCast(kLSSharedFileListLoginItemHidden) : @(hide)};
-
-  apple::ScopedCFTypeRef<LSSharedFileListItemRef> new_item(
-      LSSharedFileListInsertItemURL(
-          login_items.GetLoginFileList(), kLSSharedFileListItemLast,
-          /*inDisplayName=*/nullptr,
-          /*inIconRef=*/nullptr, apple::NSToCFPtrCast(app_bundle_url),
-          apple::NSToCFPtrCast(properties), /*inPropertiesToClear=*/nullptr));
-#pragma clang diagnostic pop
-
-  if (!new_item.get()) {
-    DLOG(ERROR) << "Couldn't insert current app into Login Items list.";
-  }
-}
-
-void RemoveFromLoginItems(const FilePath& app_bundle_file_path) {
-  LoginItemsFileList login_items;
-  if (!login_items.Initialize()) {
-    return;
-  }
-
-  NSURL* app_bundle_url = base::apple::FilePathToNSURL(app_bundle_file_path);
-  apple::ScopedCFTypeRef<LSSharedFileListItemRef> item =
-      login_items.GetLoginItemForApp(app_bundle_url);
-  if (!item.get()) {
-    return;
-  }
-
-#pragma clang diagnostic push  // https://crbug.com/1154377
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-  LSSharedFileListItemRemove(login_items.GetLoginFileList(), item.get());
-#pragma clang diagnostic pop
 }
 
 bool WasLaunchedAsLoginOrResumeItem() {
@@ -361,10 +295,6 @@ int ParseOSProductVersion(const std::string_view& version) {
 }
 
 }  // namespace
-
-int ParseOSProductVersionForTesting(const std::string_view& version) {
-  return ParseOSProductVersion(version);
-}
 
 int MacOSVersion() {
   static int macos_version = ParseOSProductVersion(

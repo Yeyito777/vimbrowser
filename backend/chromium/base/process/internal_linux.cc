@@ -82,35 +82,6 @@ std::optional<StringViewPairs> ReadProcFileToTrimmedStringPairs(
   return key_value_pairs;
 }
 
-size_t ReadProcStatusAndGetKbFieldAsSizeT(pid_t pid, std::string_view field) {
-  std::string buffer;
-  std::optional<StringViewPairs> pairs =
-      ReadProcFileToTrimmedStringPairs(pid, "status", &buffer);
-  if (!pairs) {
-    return 0;
-  }
-
-  for (const auto& [key, value_str] : *pairs) {
-    if (key != field) {
-      continue;
-    }
-
-    std::vector<std::string_view> split_value_str =
-        SplitStringPiece(value_str, " ", TRIM_WHITESPACE, SPLIT_WANT_ALL);
-    if (split_value_str.size() != 2 || split_value_str[1] != "kB") {
-      NOTREACHED();
-    }
-    size_t value;
-    if (!StringToSizeT(split_value_str[0], &value)) {
-      NOTREACHED();
-    }
-    return value;
-  }
-  // This can be reached if the process dies when proc is read -- in that case,
-  // the kernel can return missing fields.
-  return 0;
-}
-
 bool ReadProcStatusAndGetFieldAsUint64(pid_t pid,
                                        std::string_view field,
                                        uint64_t* result) {

@@ -225,11 +225,6 @@ class BASE_EXPORT Pickle {
   // conversion to `span`.
   span<const uint8_t> AsBytes() const { return span(*this); }
 
-  // Returns the data for this Pickle allowing its direct mutation. `this`
-  // must own the underlying buffer (i.e. must not have been constructed with
-  // `WithUnownedBuffer()`).
-  span<uint8_t> AsWritableBytes();
-
   // Handy method to access the underlying data in string_view form.
   std::string_view AsStringView() const { return as_string_view(AsBytes()); }
 
@@ -350,18 +345,9 @@ class BASE_EXPORT Pickle {
   // calculated by passed raw data.
   size_t header_size() const { return header_size_; }
 
-  size_t capacity_after_header() const { return capacity_after_header_; }
-
   // Resize the capacity, note that the input value should not include the size
   // of the header.
   void Resize(size_t new_capacity);
-
-  // Claims |num_bytes| bytes of payload. This is similar to Reserve() in that
-  // it may grow the capacity, but it also advances the write offset of the
-  // pickle by |num_bytes|. Claimed memory, including padding, is zeroed.
-  //
-  // Returns the address of the first byte claimed.
-  void* ClaimBytes(size_t num_bytes);
 
   // Parse pickle header and return total size of the pickle. Data range
   // doesn't need to contain entire pickle.

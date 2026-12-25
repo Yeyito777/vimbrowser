@@ -53,10 +53,6 @@ class IPC_MESSAGE_SUPPORT_EXPORT MessageAttachmentSet
   //   returns: an attachment, or nullptr on error
   scoped_refptr<MessageAttachment> GetAttachmentAt(unsigned index);
 
-  // Marks all the descriptors as consumed and closes those which are
-  // auto-close.
-  void CommitAllDescriptors();
-
 #if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   // This is the maximum number of descriptors per message. We need to know this
   // because the control message kernel interface has to be given a buffer which

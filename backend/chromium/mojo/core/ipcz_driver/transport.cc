@@ -35,11 +35,9 @@
 #include "third_party/abseil-cpp/absl/container/inlined_vector.h"
 #include "third_party/ipcz/include/ipcz/ipcz.h"
 
-
 namespace mojo::core::ipcz_driver {
 
 namespace {
-
 
 // Header serialized at the beginning of all mojo-ipcz driver objects.
 struct IPCZ_ALIGN(8) ObjectHeader {
@@ -71,18 +69,12 @@ struct IPCZ_ALIGN(8) TransportHeader {
   uint8_t reserved[1];
 };
 
-
 scoped_refptr<base::SingleThreadTaskRunner>& GetIOTaskRunnerStorage() {
   static base::NoDestructor<scoped_refptr<base::SingleThreadTaskRunner>> runner;
   return *runner;
 }
 
 }  // namespace
-
-// static
-size_t Transport::FirstHandleOffsetForTesting() {
-  return sizeof(ObjectHeader);
-}
 
 Transport::Transport(EndpointTypes endpoint_types,
                      PlatformChannelEndpoint endpoint,
@@ -172,7 +164,8 @@ bool Transport::Activate(IpczHandle transport,
     ipcz_transport_ = transport;
     activity_handler_ = activity_handler;
     self_reference_for_channel_ = base::WrapRefCounted(this);
-    channel_ = Channel::Create(this, std::move(inactive_endpoint_), io_task_runner_);
+    channel_ =
+        Channel::Create(this, std::move(inactive_endpoint_), io_task_runner_);
     if (leak_channel_on_shutdown_) {
       io_task_runner_->PostTask(
           FROM_HERE,

@@ -59,7 +59,6 @@ class COMPONENT_EXPORT(MOJO_CPP_PLATFORM) NamedPlatformChannel {
   // Helper to create a ServerName from a UTF8 string regardless of platform.
   static ServerName ServerNameFromUTF8(std::string_view name);
 
-
   // Passes the local server endpoint for the channel. On Windows, this is a
   // named pipe server; on POSIX it's a bound, listening domain socket. In each
   // case it should accept a single new connection.
@@ -73,10 +72,6 @@ class COMPONENT_EXPORT(MOJO_CPP_PLATFORM) NamedPlatformChannel {
   // Returns a name that can be used a remote process to connect to the server
   // endpoint.
   const ServerName& GetServerName() const { return server_name_; }
-
-  // Passes the server name on |*command_line| using the common
-  // |kNamedHandleSwitch| flag.
-  void PassServerNameOnCommandLine(base::CommandLine* command_line);
 
   // Recovers a functioning client endpoint handle by creating a new endpoint
   // and connecting it to |server_name| if possible.

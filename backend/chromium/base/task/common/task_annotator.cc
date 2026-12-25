@@ -94,11 +94,6 @@ void EnableSchedulerLoopQuarantineTaskControlledPurge() {
       true, std::memory_order_relaxed);
 }
 
-void DisableSchedulerLoopQuarantineTaskControlledPurgeForTesting() {
-  g_scheduler_loop_quarantine_task_controlled_purge_enabled.store(
-      false, std::memory_order_relaxed);
-}
-
 const PendingTask* TaskAnnotator::CurrentTaskForThread() {
   // Workaround false-positive MSAN use-of-uninitialized-value on
   // thread_local storage for loaded libraries:
@@ -243,17 +238,6 @@ uint64_t TaskAnnotator::GetTaskTraceID(const TaskMetadata& task) const {
   return (static_cast<uint64_t>(task.sequence_num) << 32) |
          ((static_cast<uint64_t>(reinterpret_cast<intptr_t>(this)) << 32) >>
           32);
-}
-
-// static
-void TaskAnnotator::RegisterObserverForTesting(ObserverForTesting* observer) {
-  DCHECK(!g_task_annotator_observer);
-  g_task_annotator_observer = observer;
-}
-
-// static
-void TaskAnnotator::ClearObserverForTesting() {
-  g_task_annotator_observer = nullptr;
 }
 
 // TRACE_EVENT argument helper, writing the task location data into

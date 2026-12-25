@@ -453,11 +453,6 @@ typedef struct MojoSystemThunks MojoSystemThunks32;
 extern "C" {
 #endif  // __cplusplus
 
-MOJO_SYSTEM_EXPORT const struct MojoSystemThunks2*
-MojoEmbedderGetSystemThunks2();
-
-MOJO_SYSTEM_EXPORT const MojoSystemThunks32* MojoEmbedderGetSystemThunks32();
-
 MOJO_SYSTEM_EXPORT void MojoEmbedderSetSystemThunks(
     const struct MojoSystemThunks2* system_thunks);
 

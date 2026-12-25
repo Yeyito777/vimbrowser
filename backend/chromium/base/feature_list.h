@@ -372,11 +372,6 @@ class BASE_EXPORT FeatureList {
     FeatureList::OverrideState GetOverrideStateByFeatureName(
         std::string_view feature_name);
 
-    // Look up the feature, and, if present, populate |params|.
-    // See GetFieldTrialParams in field_trial_params.h for more documentation.
-    bool GetParamsByFeatureName(std::string_view feature_name,
-                                std::map<std::string, std::string>* params);
-
    private:
     // Allow FeatureList to construct this class.
     friend class FeatureList;
@@ -499,17 +494,6 @@ class BASE_EXPORT FeatureList {
   // provided |name| has been used so far.
   bool HasAssociatedFieldTrialByFeatureName(std::string_view name) const;
 
-  // Get associated field trial for the given feature |name| only if override
-  // enables it.
-  FieldTrial* GetEnabledFieldTrialByFeatureName(std::string_view name) const;
-
-  // Construct an accessor allowing access to GetOverrideStateByFeatureName().
-  // This can only be called before the FeatureList is initialized, and is
-  // intended for very narrow use.
-  // If you're tempted to use it, do so only in consultation with feature_list
-  // OWNERS.
-  std::unique_ptr<Accessor> ConstructAccessor();
-
   // Returns whether the given `feature` is enabled.
   //
   // If no `FeatureList` instance is registered, this will:
@@ -600,17 +584,6 @@ class BASE_EXPORT FeatureList {
       std::unique_ptr<FeatureList> instance,
       base::flat_set<std::string> allowed_feature_names);
 
-  // Clears the previously-registered singleton instance for tests and returns
-  // the old instance.
-  // Note: Most tests should never call this directly. Instead consider using
-  // base::test::ScopedFeatureList.
-  static std::unique_ptr<FeatureList> ClearInstanceForTesting();
-
-  // Sets a given (initialized) |instance| to be the singleton feature list,
-  // for testing. Existing instance must be null. This is primarily intended
-  // to support base::test::ScopedFeatureList helper class.
-  static void RestoreInstanceForTesting(std::unique_ptr<FeatureList> instance);
-
   // After calling this, an attempt to access feature state when no FeatureList
   // is registered will DCHECK.
   //
@@ -621,27 +594,6 @@ class BASE_EXPORT FeatureList {
   // Note: This isn't the default behavior because accesses are tolerated in
   // processes that never register a FeatureList.
   static void FailOnFeatureAccessWithoutFeatureList();
-
-  // Returns the first feature that was accessed before a FeatureList was
-  // registered that allows accessing the feature.
-  static const Feature* GetEarlyAccessedFeatureForTesting();
-
-  // Resets the state of the early feature access tracker.
-  static void ResetEarlyFeatureAccessTrackerForTesting();
-
-  // Adds a feature to the early allowed feature access list for tests. Should
-  // only be called on a FeatureList that was set with SetEarlyAccessInstance().
-  void AddEarlyAllowedFeatureForTesting(std::string feature_name);
-
-  // Allows a visitor to record override state, parameters, and field trial
-  // associated with each feature. Optionally, provide a prefix which filters
-  // the visited features.
-  //
-  // NOTE: This is intended only for the special case of needing to get all
-  // overrides. This use case is specific to CrOS-Ash and V8. Most users should
-  // call IsEnabled() to query a feature's state.
-  static void VisitFeaturesAndParams(FeatureVisitor& visitor,
-                                     std::string_view filter_prefix = "");
 
  private:
   FRIEND_TEST_ALL_PREFIXES(FeatureListTest, CheckFeatureIdentity);

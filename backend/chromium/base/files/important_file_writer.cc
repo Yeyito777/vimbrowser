@@ -44,7 +44,6 @@ namespace {
 
 constexpr auto kDefaultCommitInterval = Seconds(10);
 
-
 void UmaHistogramTimesWithSuffix(std::string_view histogram_name,
                                  std::string_view histogram_suffix,
                                  base::TimeDelta sample) {
@@ -164,7 +163,6 @@ bool ImportantFileWriter::WriteFileAtomicallyImpl(
   base::debug::Alias(path_copy);
 #endif  // BUILDFLAG(IS_WIN) && DCHECK_IS_ON()
 
-
   // Write the data to a temp file then rename to avoid data loss if we crash
   // while writing the file. Ensure that the temp file is on the same volume
   // as target file, so it can be moved in one step, and that the temp file
@@ -268,11 +266,6 @@ void ImportantFileWriter::WriteNow(std::string data) {
   WriteNowWithBackgroundDataProducer(base::BindOnce(
       [](std::string data) { return std::make_optional(std::move(data)); },
       std::move(data)));
-}
-
-void ImportantFileWriter::SetReplaceFileCallbackForTesting(
-    ReplaceFileCallback callback) {
-  replace_file_callback_ = std::move(callback);
 }
 
 void ImportantFileWriter::WriteNowWithBackgroundDataProducer(
@@ -379,10 +372,6 @@ void ImportantFileWriter::RegisterOnNextWriteCallbacks(
 void ImportantFileWriter::ClearPendingWrite() {
   timer().Stop();
   serializer_.emplace<std::monostate>();
-}
-
-void ImportantFileWriter::SetTimerForTesting(OneShotTimer* timer_override) {
-  timer_override_ = timer_override;
 }
 
 }  // namespace base

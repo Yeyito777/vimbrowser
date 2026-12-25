@@ -62,10 +62,6 @@ std::optional<StringViewPairs> ReadProcFileToTrimmedStringPairs(
     std::string_view filename,
     std::string* buffer);
 
-// Read /proc/<pid>/status and return the value for |field|, or 0 on failure.
-// Only works for fields in the form of "Field: value kB".
-size_t ReadProcStatusAndGetKbFieldAsSizeT(pid_t pid, std::string_view field);
-
 // Read /proc/<pid>/status and look for |field|. On success, return true and
 // write the value for |field| into |result|.
 // Only works for fields in the form of "field    :     uint_value"
@@ -118,10 +114,6 @@ std::optional<int64_t> GetProcStatsFieldAsOptionalInt64(
 size_t GetProcStatsFieldAsSizeT(base::span<std::string_view> proc_stats,
                                 ProcStatsFields field_num);
 
-// Convenience wrappers around GetProcStatsFieldAsInt64(), ParseProcStats() and
-// ReadProcStats(). See GetProcStatsFieldAsInt64() for details.
-int64_t ReadStatsFilendGetFieldAsInt64(const FilePath& stat_file,
-                                       ProcStatsFields field_num);
 int64_t ReadProcStatsAndGetFieldAsInt64(pid_t pid, ProcStatsFields field_num);
 int64_t ReadProcSelfStatsAndGetFieldAsInt64(ProcStatsFields field_num);
 
@@ -136,37 +128,6 @@ TimeDelta GetUserCpuTimeSinceBoot();
 
 // Converts Linux clock ticks to a wall time delta.
 TimeDelta ClockTicksToTimeDelta(int64_t clock_ticks);
-
-// Executes the lambda for every task in the process's /proc/<pid>/task
-// directory. The thread id and file path of the task directory are provided as
-// arguments to the lambda.
-template <typename Lambda>
-void ForEachProcessTask(base::ProcessHandle process, Lambda&& lambda) {
-  // Iterate through the different threads tracked in /proc/<pid>/task.
-  FilePath fd_path = GetProcPidDir(process).Append("task");
-
-  DirReaderPosix dir_reader(fd_path.value().c_str());
-  if (!dir_reader.IsValid()) {
-    return;
-  }
-
-  for (; dir_reader.Next();) {
-    const char* tid_str = dir_reader.name();
-    if (UNSAFE_TODO(strcmp(tid_str, ".")) == 0 ||
-        UNSAFE_TODO(strcmp(tid_str, "..")) == 0) {
-      continue;
-    }
-
-    PlatformThreadId::UnderlyingType tid_value;
-    if (!StringToInt(tid_str, &tid_value)) {
-      continue;
-    }
-    PlatformThreadId tid(tid_value);
-
-    FilePath task_path = fd_path.Append(tid_str);
-    lambda(tid, task_path);
-  }
-}
 
 }  // namespace internal
 }  // namespace base

@@ -15,19 +15,6 @@ namespace base {
 
 // CountUnicodeCharacters ------------------------------------------------------
 
-std::optional<size_t> CountUnicodeCharacters(std::string_view text,
-                                             size_t limit) {
-  base_icu::UChar32 unused = 0;
-  size_t count = 0;
-  for (size_t index = 0; count < limit && index < text.size();
-       ++count, ++index) {
-    if (!ReadUnicodeCharacter(text, &index, &unused)) {
-      return std::nullopt;
-    }
-  }
-  return count;
-}
-
 // ReadUnicodeCharacter --------------------------------------------------------
 
 bool ReadUnicodeCharacter(std::string_view src,
@@ -155,27 +142,6 @@ size_t WriteUnicodeCharacter(base_icu::UChar32 code_point,
 }
 
 // Generalized Unicode converter -----------------------------------------------
-
-template <typename CHAR>
-void PrepareForUTF8Output(std::basic_string_view<CHAR> src,
-                          std::string* output) {
-  output->clear();
-  if (src.empty()) {
-    return;
-  }
-  if (src[0] < 0x80) {
-    // Assume that the entire input will be ASCII.
-    output->reserve(src.size());
-  } else {
-    // Assume that the entire input is non-ASCII and will have 3 bytes per char.
-    output->reserve(src.size() * 3);
-  }
-}
-
-// Instantiate versions we know callers will need.
-// wchar_t and char16_t are the same thing on Windows.
-template void PrepareForUTF8Output(std::wstring_view, std::string*);
-template void PrepareForUTF8Output(std::u16string_view, std::string*);
 
 template <typename STRING>
 void PrepareForUTF16Or32Output(std::string_view src, STRING* output) {

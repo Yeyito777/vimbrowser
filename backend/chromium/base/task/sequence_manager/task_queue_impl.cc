@@ -749,7 +749,6 @@ void TaskQueueImpl::SetQueuePriority(TaskQueue::QueuePriority priority) {
   sequence_manager_->main_thread_only().selector.SetQueuePriority(this,
                                                                   priority);
 
-
   if (priority > DefaultPriority()) {
     // |priority| is now lower than the default, so update accordingly.
     main_thread_only()
@@ -976,23 +975,6 @@ bool TaskQueueImpl::HasActiveFence() {
   return !!main_thread_only().current_fence;
 }
 
-bool TaskQueueImpl::CouldTaskRun(EnqueueOrder enqueue_order) const {
-  if (!IsQueueEnabled()) {
-    return false;
-  }
-
-  if (!main_thread_only().current_fence) {
-    return true;
-  }
-
-  // TODO(crbug.com/40791504): This should use TaskOrder. This is currently only
-  // used for tests and is fine as-is, but we should be using `TaskOrder` for
-  // task comparisons. Also this test should be renamed with a testing suffix as
-  // it is not used in production.
-  return enqueue_order <
-         main_thread_only().current_fence->task_order().enqueue_order();
-}
-
 bool TaskQueueImpl::WasBlockedOrLowPriority(EnqueueOrder enqueue_order) const {
   return enqueue_order <
          main_thread_only()
@@ -1183,11 +1165,6 @@ void TaskQueueImpl::ReclaimMemory(TimeTicks now) {
   UpdateWakeUp(&lazy_now);
 }
 
-void TaskQueueImpl::PushImmediateIncomingTaskForTest(Task task) {
-  base::internal::CheckedAutoLock lock(any_thread_lock_);
-  any_thread_.immediate_incoming_queue.push_back(std::move(task));
-}
-
 void TaskQueueImpl::RequeueDeferredNonNestableTask(
     DeferredNonNestableTask task) {
   DCHECK(task.task.nestable == Nestable::kNonNestable);
@@ -1262,24 +1239,6 @@ void TaskQueueImpl::SetNextWakeUp(LazyNow* lazy_now,
   main_thread_only().scheduled_wake_up = wake_up;
   main_thread_only().wake_up_queue->SetNextWakeUpForQueue(this, lazy_now,
                                                           wake_up);
-}
-
-bool TaskQueueImpl::HasTaskToRunImmediately() const {
-  // Any work queue tasks count as immediate work.
-  if (!main_thread_only().delayed_work_queue->Empty() ||
-      !main_thread_only().immediate_work_queue->Empty()) {
-    return true;
-  }
-
-  // Finally tasks on |immediate_incoming_queue| count as immediate work.
-  base::internal::CheckedAutoLock lock(any_thread_lock_);
-  return !any_thread_.immediate_incoming_queue.empty();
-}
-
-bool TaskQueueImpl::HasTaskToRunImmediatelyLocked() const {
-  return !main_thread_only().delayed_work_queue->Empty() ||
-         !main_thread_only().immediate_work_queue->Empty() ||
-         !any_thread_.immediate_incoming_queue.empty();
 }
 
 void TaskQueueImpl::SetOnTaskStartedHandler(

@@ -545,12 +545,6 @@ void TracedValue::SetPointer(const char* name, const void* value) {
   writer_->SetString(name, PointerToString(value));
 }
 
-void TracedValue::SetPointerWithCopiedName(std::string_view name,
-                                           const void* value) {
-  DCHECK_CURRENT_CONTAINER_IS(kStackTypeDict);
-  writer_->SetStringWithCopiedName(name, PointerToString(value));
-}
-
 void TracedValue::BeginDictionary(const char* name) {
   DCHECK_CURRENT_CONTAINER_IS(kStackTypeDict);
   DEBUG_PUSH_CONTAINER(kStackTypeDict);
@@ -877,44 +871,11 @@ TracedValue::ArrayScope::~ArrayScope() {
   value_->EndArray();
 }
 
-TracedValue::ArrayScope TracedValue::AppendArrayScoped() {
-  BeginArray();
-  return TracedValue::ArrayScope(this);
-}
-
-TracedValue::ArrayScope TracedValue::BeginArrayScoped(const char* name) {
-  BeginArray(name);
-  return TracedValue::ArrayScope(this);
-}
-
-TracedValue::ArrayScope TracedValue::BeginArrayScopedWithCopiedName(
-    std::string_view name) {
-  BeginArrayWithCopiedName(name);
-  return TracedValue::ArrayScope(this);
-}
-
 TracedValue::DictionaryScope::DictionaryScope(TracedValue* value)
     : value_(value) {}
 
 TracedValue::DictionaryScope::~DictionaryScope() {
   value_->EndDictionary();
-}
-
-TracedValue::DictionaryScope TracedValue::AppendDictionaryScoped() {
-  BeginDictionary();
-  return TracedValue::DictionaryScope(this);
-}
-
-TracedValue::DictionaryScope TracedValue::BeginDictionaryScoped(
-    const char* name) {
-  BeginDictionary(name);
-  return TracedValue::DictionaryScope(this);
-}
-
-TracedValue::DictionaryScope TracedValue::BeginDictionaryScopedWithCopiedName(
-    std::string_view name) {
-  BeginDictionaryWithCopiedName(name);
-  return TracedValue::DictionaryScope(this);
 }
 
 }  // namespace base::trace_event

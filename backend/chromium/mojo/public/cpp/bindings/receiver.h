@@ -152,14 +152,6 @@ class Receiver {
     return remote;
   }
 
-  // Like above, but the returned PendingRemote has the version annotated.
-  [[nodiscard]] PendingRemote<Interface> BindNewPipeAndPassRemoteWithVersion(
-      scoped_refptr<base::SequencedTaskRunner> task_runner = nullptr) {
-    auto remote = BindNewPipeAndPassRemote(task_runner);
-    remote.internal_state()->version = Interface::Version_;
-    return remote;
-  }
-
   // Binds this Receiver by consuming |pending_receiver|, which must be valid.
   // Must only be called on an unbound Receiver.
   //

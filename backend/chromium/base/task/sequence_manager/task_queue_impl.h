@@ -149,11 +149,6 @@ class BASE_EXPORT TaskQueueImpl : public TaskQueue {
 
   QueueName GetProtoName() const;
 
-  // Returns true if a (potentially hypothetical) task with the specified
-  // |enqueue_order| could run on the queue. Must be called from the main
-  // thread.
-  bool CouldTaskRun(EnqueueOrder enqueue_order) const;
-
   // Returns true if a task with |enqueue_order| obtained from this queue was
   // ever in the queue while it was disabled, blocked by a fence, or less
   // important than kNormalPriority.
@@ -170,15 +165,6 @@ class BASE_EXPORT TaskQueueImpl : public TaskQueue {
   void NotifyWillProcessTask(const Task& task,
                              bool was_blocked_or_low_priority);
   void NotifyDidProcessTask(const Task& task);
-
-  // Returns true iff this queue has work that can execute now, i.e. immediate
-  // tasks or delayed tasks that have been transferred to the work queue by
-  // MoveReadyDelayedTasksToWorkQueue(). Delayed tasks that are still in the
-  // incoming queue are not taken into account. Ignores the queue's enabled
-  // state and fences.
-  bool HasTaskToRunImmediately() const;
-  bool HasTaskToRunImmediatelyLocked() const
-      EXCLUSIVE_LOCKS_REQUIRED(any_thread_lock_);
 
   WorkQueue* delayed_work_queue() {
     return main_thread_only().delayed_work_queue.get();
@@ -229,8 +215,6 @@ class BASE_EXPORT TaskQueueImpl : public TaskQueue {
   // taken with this API because you could easily starve out other work.
   // TODO(kraynov): Simplify non-nestable task logic https://crbug.com/845437.
   void RequeueDeferredNonNestableTask(DeferredNonNestableTask task);
-
-  void PushImmediateIncomingTaskForTest(Task task);
 
   // Iterates over |delayed_incoming_queue| removing canceled tasks. In
   // addition MaybeShrinkQueue is called on all internal queues.
@@ -477,9 +461,6 @@ class BASE_EXPORT TaskQueueImpl : public TaskQueue {
   void PushOntoDelayedIncomingQueue(Task pending_task);
 
   void ScheduleDelayedWorkTask(Task pending_task);
-
-  void MoveReadyImmediateTasksToImmediateWorkQueueLocked()
-      EXCLUSIVE_LOCKS_REQUIRED(any_thread_lock_);
 
   // LazilyDeallocatedDeque use TimeTicks to figure out when to resize.  We
   // should use real time here always.

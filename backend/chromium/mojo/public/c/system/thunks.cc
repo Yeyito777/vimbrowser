@@ -749,14 +749,6 @@ MojoSystemThunks32 g_thunks_32 = {
     MojoReserveMessageCapacity,
 };
 
-const MojoSystemThunks2* MojoEmbedderGetSystemThunks2() {
-  return &g_thunks;
-}
-
-const MojoSystemThunks32* MojoEmbedderGetSystemThunks32() {
-  return &g_thunks_32;
-}
-
 void MojoEmbedderSetSystemThunks(const MojoSystemThunks2* thunks) {
   // Assume embedders will always use matching versions of the Mojo Core and
   // public APIs.

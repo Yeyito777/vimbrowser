@@ -106,11 +106,6 @@ void AtExitManager::DisableAllAtExitManagers() {
   g_disable_managers = true;
 }
 
-void AtExitManager::AllowShadowingForTesting() {
-  CHECK(g_top_manager);
-  g_top_manager->allow_shadowing_ = true;
-}
-
 AtExitManager::AtExitManager(bool shadow) : next_manager_(g_top_manager) {
   DCHECK(shadow || !g_top_manager);
   g_top_manager = this;

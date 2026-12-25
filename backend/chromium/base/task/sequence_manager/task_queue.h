@@ -206,14 +206,6 @@ class BASE_EXPORT TaskQueue {
       DCHECK(has_wall_time());
       return end_time_ - start_time_;
     }
-    base::ThreadTicks start_thread_time() const {
-      DCHECK(has_thread_time());
-      return start_thread_time_;
-    }
-    base::ThreadTicks end_thread_time() const {
-      DCHECK(has_thread_time());
-      return end_thread_time_;
-    }
     base::TimeDelta thread_duration() const {
       DCHECK(has_thread_time());
       return end_thread_time_ - start_thread_time_;
@@ -257,8 +249,6 @@ class BASE_EXPORT TaskQueue {
     // NOTE this must be called on the thread the associated TaskQueue was
     // created on.
     void SetVoteToEnable(bool enabled);
-
-    bool IsVotingToEnable() const { return enabled_; }
 
    private:
     friend class internal::TaskQueueImpl;

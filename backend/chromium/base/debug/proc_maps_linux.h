@@ -117,10 +117,6 @@ struct SmapsRollup {
 // Attempts to read /proc/self/smaps_rollup. Returns nullopt on error.
 BASE_EXPORT std::optional<SmapsRollup> ReadAndParseSmapsRollup();
 
-// |smaps_rollup| should be the result of reading /proc/*/smaps_rollup.
-BASE_EXPORT std::optional<SmapsRollup> ParseSmapsRollupForTesting(
-    const std::string& smaps_rollup);
-
 }  // namespace base::debug
 
 #endif  // BASE_DEBUG_PROC_MAPS_LINUX_H_

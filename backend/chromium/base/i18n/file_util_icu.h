@@ -55,10 +55,6 @@ BASE_I18N_EXPORT void ReplaceIllegalCharactersInPath(
 BASE_I18N_EXPORT bool LocaleAwareCompareFilenames(const FilePath& a,
                                                   const FilePath& b);
 
-// Calculates the canonical file-system representation of |file_name| base name.
-// Modifies |file_name| in place. No-op if not on ChromeOS.
-BASE_I18N_EXPORT void NormalizeFileNameEncoding(FilePath* file_name);
-
 }  // namespace i18n
 }  // namespace base
 

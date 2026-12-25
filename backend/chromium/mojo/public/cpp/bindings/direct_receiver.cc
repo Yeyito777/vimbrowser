@@ -49,7 +49,6 @@ TransportPair CreateTransportPair() {
   return transports;
 }
 
-
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
 //
@@ -165,11 +164,6 @@ scoped_refptr<ThreadLocalNode> ThreadLocalNode::Get() {
       base::PassKey<ThreadLocalNode>{});
 }
 
-// static
-bool ThreadLocalNode::CurrentThreadHasInstance() {
-  return g_thread_local_node != nullptr;
-}
-
 ScopedMessagePipeHandle ThreadLocalNode::AdoptPipe(
     ScopedMessagePipeHandle pipe) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
@@ -224,11 +218,6 @@ ScopedMessagePipeHandle ThreadLocalNode::AdoptPipe(
 
   LogAdoptPipeResult(MojoAdoptPipeResult::kSuccess);
   return ScopedMessagePipeHandle{MessagePipeHandle{portal_to_bind}};
-}
-
-void ThreadLocalNode::ReplacePortalForTesting(ScopedHandle dummy_portal) {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  global_portal_ = std::move(dummy_portal);
 }
 
 void ThreadLocalNode::WatchForIncomingTransfers() {
@@ -319,6 +308,5 @@ bool IsAsyncIOSupported() {
   return base::CurrentIOThread::IsSet() ||
          base::CurrentThread::Get()->IsAsyncIOSupported();
 }
-
 
 }  // namespace mojo

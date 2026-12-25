@@ -251,17 +251,6 @@ TaskQueueSelector::GetHighestPendingPriority(SelectTaskOption option) const {
   return std::nullopt;
 }
 
-void TaskQueueSelector::SetImmediateStarvationCountForTest(
-    int immediate_starvation_count) {
-  immediate_starvation_count_ = immediate_starvation_count;
-}
-
-bool TaskQueueSelector::HasTasksWithPriority(
-    TaskQueue::QueuePriority priority) const {
-  return !delayed_work_queue_sets_.IsSetEmpty(priority) ||
-         !immediate_work_queue_sets_.IsSetEmpty(priority);
-}
-
 TaskQueueSelector::ActivePriorityTracker::ActivePriorityTracker() = default;
 
 void TaskQueueSelector::ActivePriorityTracker::SetActive(

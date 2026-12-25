@@ -68,13 +68,6 @@ void AllocationContextTracker::SetCurrentThreadName(const char* name) {
   }
 }
 
-// static
-void AllocationContextTracker::SetCaptureMode(CaptureMode mode) {
-  // Release ordering ensures that when a thread observes |capture_mode_| to
-  // be true through an acquire load, the TLS slot has been initialized.
-  capture_mode_.store(mode, std::memory_order_release);
-}
-
 void AllocationContextTracker::PushCurrentTaskContext(const char* context) {
   DCHECK(context);
   if (task_contexts_.size() < kMaxTaskDepth) {

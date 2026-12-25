@@ -48,10 +48,6 @@ struct MOJO_CPP_SYSTEM_EXPORT HandleSignalsState final
     return !!(satisfied_signals & signals);
   }
 
-  bool satisfies_all(MojoHandleSignals signals) const {
-    return (satisfied_signals & signals) == signals;
-  }
-
   bool can_satisfy_any(MojoHandleSignals signals) const {
     return !!(satisfiable_signals & signals);
   }
@@ -76,32 +72,9 @@ struct MOJO_CPP_SYSTEM_EXPORT HandleSignalsState final
     return satisfies_any(MOJO_HANDLE_SIGNAL_PEER_REMOTE);
   }
 
-  // Indicates whether the handle has exceeded some quota limit.
-  bool quota_exceeded() const {
-    return satisfies_any(MOJO_HANDLE_SIGNAL_QUOTA_EXCEEDED);
-  }
-
   // The handle will never be |readable()| again.
   bool never_readable() const {
     return !can_satisfy_any(MOJO_HANDLE_SIGNAL_READABLE);
-  }
-
-  // The handle will never be |writable()| again.
-  bool never_writable() const {
-    return !can_satisfy_any(MOJO_HANDLE_SIGNAL_WRITABLE);
-  }
-
-  // The handle can never indicate |peer_closed()|. Never true for message pipe
-  // or data pipe handles (they can always signal peer closure), but always true
-  // for other types of handles (they have no peer.)
-  bool never_peer_closed() const {
-    return !can_satisfy_any(MOJO_HANDLE_SIGNAL_PEER_CLOSED);
-  }
-
-  // THe handle will never indicate |peer_remote()| again. True iff the peer is
-  // known to be closed.
-  bool never_peer_remote() const {
-    return !can_satisfy_any(MOJO_HANDLE_SIGNAL_PEER_REMOTE);
   }
 
   // (Copy and assignment allowed.)

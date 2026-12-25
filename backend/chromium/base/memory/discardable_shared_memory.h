@@ -167,7 +167,6 @@ class BASE_EXPORT DiscardableSharedMemory {
       trace_event::ProcessMemoryDump* pmd,
       bool is_owned) const;
 
-
  private:
   // Returns the full mapped memory region after the internal bookkeeping
   // header. This may be larger than the region exposed through `memory()` due
@@ -176,14 +175,6 @@ class BASE_EXPORT DiscardableSharedMemory {
   span<uint8_t> mapped_memory();
   span<const uint8_t> mapped_memory() const;
 
-  // LockPages/UnlockPages are platform-native discardable page management
-  // helper functions. Both expect |offset| to be specified relative to the
-  // base address at which |memory| is mapped, and that |offset| and |length|
-  // are page-aligned by the caller.
-  // Returns SUCCESS on platforms which do not support discardable pages.
-  static LockResult LockPages(const UnsafeSharedMemoryRegion& region,
-                              size_t offset,
-                              size_t length);
   // UnlockPages() is a no-op on platforms not supporting discardable pages.
   static void UnlockPages(const UnsafeSharedMemoryRegion& region,
                           size_t offset,

@@ -111,56 +111,6 @@ bool Version::IsValid() const {
   return (!components_.empty());
 }
 
-// static
-bool Version::IsValidWildcardString(std::string_view wildcard_string) {
-  std::string_view version_string = wildcard_string;
-  if (EndsWith(version_string, ".*", CompareCase::SENSITIVE)) {
-    version_string = version_string.substr(0, version_string.size() - 2);
-  }
-
-  Version version(version_string);
-  return version.IsValid();
-}
-
-int Version::CompareToWildcardString(std::string_view wildcard_string) const {
-  DCHECK(IsValid());
-  DCHECK(Version::IsValidWildcardString(wildcard_string));
-
-  // Default behavior if the string doesn't end with a wildcard.
-  if (!EndsWith(wildcard_string, ".*", CompareCase::SENSITIVE)) {
-    Version version(wildcard_string);
-    DCHECK(version.IsValid());
-    return CompareTo(version);
-  }
-
-  std::vector<uint32_t> parsed;
-  const bool success = ParseVersionNumbers(
-      wildcard_string.substr(0, wildcard_string.length() - 2), &parsed);
-  DCHECK(success);
-  const int comparison = CompareVersionComponents(components_, parsed);
-  // If the version is smaller than the wildcard version's |parsed| vector,
-  // then the wildcard has no effect (e.g. comparing 1.2.3 and 1.3.*) and the
-  // version is still smaller. Same logic for equality (e.g. comparing 1.2.2 to
-  // 1.2.2.* is 0 regardless of the wildcard). Under this logic,
-  // 1.2.0.0.0.0 compared to 1.2.* is 0.
-  if (comparison == -1 || comparison == 0) {
-    return comparison;
-  }
-
-  // Catch the case where the digits of |parsed| are found in |components_|,
-  // which means that the two are equal since |parsed| has a trailing "*".
-  // (e.g. 1.2.3 vs. 1.2.* will return 0). All other cases return 1 since
-  // components is greater (e.g. 3.2.3 vs 1.*).
-  DCHECK_GT(parsed.size(), 0UL);
-  const size_t min_num_comp = std::min(components_.size(), parsed.size());
-  for (size_t i = 0; i < min_num_comp; ++i) {
-    if (components_[i] != parsed[i]) {
-      return 1;
-    }
-  }
-  return 0;
-}
-
 int Version::CompareTo(const Version& other) const {
   DCHECK(IsValid());
   DCHECK(other.IsValid());

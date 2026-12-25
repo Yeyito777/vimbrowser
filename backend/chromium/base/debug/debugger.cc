@@ -45,12 +45,4 @@ void BreakDebugger() {
   BreakDebuggerAsyncSafe();
 }
 
-void SetSuppressDebugUI(bool suppress) {
-  is_debug_ui_suppressed = suppress;
-}
-
-bool IsDebugUISuppressed() {
-  return is_debug_ui_suppressed;
-}
-
 }  // namespace base::debug

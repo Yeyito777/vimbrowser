@@ -180,16 +180,6 @@ Connector::~Connector() {
   }
 }
 
-void Connector::SetOutgoingSerializationMode(OutgoingSerializationMode mode) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  outgoing_serialization_mode_ = mode;
-}
-
-void Connector::SetIncomingSerializationMode(IncomingSerializationMode mode) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  incoming_serialization_mode_ = mode;
-}
-
 void Connector::StartReceiving(
     scoped_refptr<base::SequencedTaskRunner> task_runner,
     bool allow_woken_up_by_others) {
@@ -392,19 +382,6 @@ void Connector::AllowWokenUpBySyncWatchOnSameThread() {
 
   EnsureSyncWatcherExists();
   sync_watcher_->AllowWokenUpBySyncWatchOnSameThread();
-}
-
-// static
-void Connector::OverrideDefaultSerializationBehaviorForTesting(
-    OutgoingSerializationMode outgoing_mode,
-    IncomingSerializationMode incoming_mode) {
-  g_default_outgoing_serialization_mode = outgoing_mode;
-  g_default_incoming_serialization_mode = incoming_mode;
-}
-
-bool Connector::SimulateReadMessage(ScopedMessageHandle message) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return DispatchMessage(std::move(message));
 }
 
 void Connector::OnWatcherHandleReady(const char* interface_name,

@@ -7,7 +7,6 @@ import("//build/config/features.gni")
 import("//ipc/features.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
 import("//testing/test.gni")
-import("//third_party/protobuf/proto_library.gni")
 import("//tools/ipc_fuzzer/ipc_fuzzer.gni")
 
 component("ipc") {
@@ -153,20 +152,4 @@ mojom("mojom_constants") {
 # traits implementations without necessarily linking to all of IPC.
 source_set("param_traits") {
   public = [ "param_traits.h" ]
-}
-
-# This is provided as a separate target so other targets can use IPC without
-# necessarily linking to protobuf.
-source_set("protobuf_support") {
-  public = [ "param_traits_protobuf_utils.h" ]
-  public_deps = [
-    ":ipc",
-    "//third_party/protobuf:protobuf_lite",
-  ]
-}
-
-if (use_blink) {
-  proto_library("test_proto") {
-    sources = [ "test_proto.proto" ]
-  }
 }

@@ -301,12 +301,6 @@ class BASE_EXPORT ByteSizeDelta : public internal::ByteSizeBase {
       // The inherited constructor ensures `bytes` is in range for int64_t.
       : ByteSizeBase(bytes) {}
 
-  // Converts ByteSizeDelta to and from an unsigned ByteSize. Converting from a
-  // delta CHECK's that it's in range (ie. non-negative). Converting to a delta
-  // always succeeds.
-  static constexpr ByteSizeDelta FromByteSize(ByteSize size) {
-    return size.AsByteSizeDelta();
-  }
   constexpr ByteSize AsByteSize() const {
     return ByteSize(checked_cast<uint64_t>(InBytes()));
   }

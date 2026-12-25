@@ -86,13 +86,6 @@ struct MapValuesArrayView {
   RAW_PTR_EXCLUSION const std::map<K, V>& map;
 };
 
-// Convenience function to create a MapValuesArrayView<> that infers the
-// template arguments from its argument type.
-template <typename K, typename V>
-MapValuesArrayView<K, V> MapValuesToArray(const std::map<K, V>& map) {
-  return MapValuesArrayView<K, V>(map);
-}
-
 // This ArrayTraits specialization is used only for serialization and converts
 // a map<K, V> into an array<V>, discarding the keys.
 template <typename K, typename V>

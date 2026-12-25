@@ -81,6 +81,7 @@ int posix_spawnattr_set_csm_np(const posix_spawnattr_t*, uint32_t)
 #include "base/memory/raw_ptr.h"
 #include "base/posix/eintr_wrapper.h"
 #include "base/process/environment_internal.h"
+#include "base/synchronization/lock.h"
 #include "base/threading/scoped_blocking_call.h"
 #include "base/threading/thread_restrictions.h"
 #include "base/trace_event/trace_event.h"
@@ -476,11 +477,6 @@ bool GetAppOutputWithExitCode(const std::vector<std::string>& argv,
   bool rv = GetAppOutputInternal(argv, &options);
   *exit_code = options.exit_code;
   return rv;
-}
-
-void RaiseProcessToHighPriority() {
-  // Historically this has not been implemented on POSIX and macOS. This could
-  // influence the Mach task policy in the future.
 }
 
 }  // namespace base

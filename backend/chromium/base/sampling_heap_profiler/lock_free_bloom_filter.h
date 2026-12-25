@@ -103,11 +103,6 @@ class LockFreeBloomFilter {
     bits_.store(bits, std::memory_order_relaxed);
   }
 
-  // Returns the bit array data of this Bloom filter as an integer.
-  LockFreeBloomFilterBits GetBitsForTesting() const {
-    return bits_.load(std::memory_order_relaxed);
-  }
-
   // Returns the number of bits that are set, for stats.
   size_t CountBits() const {
     return std::bitset<kMaxLockFreeBloomFilterBits>(

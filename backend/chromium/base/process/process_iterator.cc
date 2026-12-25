@@ -48,14 +48,4 @@ NamedProcessIterator::NamedProcessIterator(
 
 NamedProcessIterator::~NamedProcessIterator() = default;
 
-int GetProcessCount(const FilePath::StringType& executable_name,
-                    const ProcessFilter* filter) {
-  int count = 0;
-  NamedProcessIterator iter(executable_name, filter);
-  while (iter.NextProcessEntry()) {
-    ++count;
-  }
-  return count;
-}
-
 }  // namespace base

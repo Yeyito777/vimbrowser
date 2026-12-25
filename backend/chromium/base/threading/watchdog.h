@@ -62,7 +62,6 @@ class BASE_EXPORT Watchdog {
 
   // Start timing, and alarm when time expires (unless we're disarm()ed.)
   void Arm();  // Arm  starting now.
-  void ArmSomeTimeDeltaAgo(const TimeDelta& time_delta);
   void ArmAtStartTime(const TimeTicks start_time);
 
   // Reset time, and do not set off the alarm.
@@ -71,10 +70,6 @@ class BASE_EXPORT Watchdog {
   // Alarm is called if the time expires after an Arm() without someone calling
   // Disarm().
   void Alarm();
-
-  // Reset static data to initial state. Useful for tests, to ensure
-  // they are independent.
-  static void ResetStaticData();
 
   // The default behavior of Alarm() if a delegate is not provided.
   void DefaultAlarm();

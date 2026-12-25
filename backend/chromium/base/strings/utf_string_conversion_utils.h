@@ -45,12 +45,6 @@ inline bool IsValidCharacter(base_icu::UChar32 code_point) {
 
 // CountUnicodeCharacters ------------------------------------------------------
 
-// Returns the number of Unicode characters in `text`, up to the supplied
-// `limit`, if `text` contains valid UTF-8. Returns `nullopt` otherwise.
-BASE_EXPORT std::optional<size_t> CountUnicodeCharacters(
-    std::string_view text,
-    size_t limit = std::numeric_limits<size_t>::max());
-
 // ReadUnicodeCharacter --------------------------------------------------------
 
 // Reads a UTF-8 stream, placing the next code point into the given output
@@ -99,14 +93,6 @@ inline size_t WriteUnicodeCharacter(base_icu::UChar32 code_point,
 #endif  // defined(WCHAR_T_IS_32_BIT)
 
 // Generalized Unicode converter -----------------------------------------------
-
-// Guesses the length of the output in UTF-8 in bytes, clears that output
-// string, and reserves that amount of space.  We assume that the input
-// character types are unsigned, which will be true for UTF-16 and -32 on our
-// systems.
-template <typename CHAR>
-void PrepareForUTF8Output(std::basic_string_view<CHAR> src,
-                          std::string* output);
 
 // Prepares an output buffer (containing either UTF-16 or -32 data) given some
 // UTF-8 input that will be converted to it.  See PrepareForUTF8Output().

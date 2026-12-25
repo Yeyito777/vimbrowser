@@ -85,11 +85,6 @@ struct BASE_EXPORT TokenHash {
 class Pickle;
 class PickleIterator;
 
-// For serializing and deserializing Token values.
-BASE_EXPORT void WriteTokenToPickle(Pickle* pickle, const Token& token);
-BASE_EXPORT std::optional<Token> ReadTokenFromPickle(
-    PickleIterator* pickle_iterator);
-
 }  // namespace base
 
 #endif  // BASE_TOKEN_H_

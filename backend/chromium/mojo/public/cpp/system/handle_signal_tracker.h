@@ -47,12 +47,6 @@ class MOJO_CPP_SYSTEM_EXPORT HandleSignalTracker {
     return last_known_state_;
   }
 
-  // Sets an optional callback to be invoked any time the tracker is notified of
-  // a relevant state change.
-  void set_notification_callback(NotificationCallback callback) {
-    notification_callback_ = std::move(callback);
-  }
-
  private:
   class State;
 

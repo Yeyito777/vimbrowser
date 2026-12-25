@@ -100,16 +100,6 @@ class BASE_EXPORT TaskQueueSelector : public WorkQueueSets::Observer {
       std::vector<const Task*>* result) const;
 
  protected:
-  WorkQueueSets* delayed_work_queue_sets() { return &delayed_work_queue_sets_; }
-
-  WorkQueueSets* immediate_work_queue_sets() {
-    return &immediate_work_queue_sets_;
-  }
-
-  // This method will force select an immediate task if those are being
-  // starved by delayed tasks.
-  void SetImmediateStarvationCountForTest(int immediate_starvation_count);
-
   // Tracks which priorities are currently active, meaning there are pending
   // runnable tasks with that priority. Because there are only a handful of
   // priorities, and because we always run tasks in order from highest to lowest
@@ -230,9 +220,6 @@ class BASE_EXPORT TaskQueueSelector : public WorkQueueSets::Observer {
     }
     return ChooseDelayedOnlyWithPriority<SetOperation>(priority);
   }
-
-  // Returns true if there are pending tasks with priority |priority|.
-  bool HasTasksWithPriority(TaskQueue::QueuePriority priority) const;
 
   const scoped_refptr<const AssociatedThreadId> associated_thread_;
 

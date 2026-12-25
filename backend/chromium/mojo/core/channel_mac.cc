@@ -106,8 +106,8 @@ class ChannelMac : public Channel,
   }
 
   // This does not validate the underlying PlatformHandle type here. Instead,
-  // ipcz does this in ipcz::Message::DeserializeFromTransport(), which is called
-  // by the AcceptParcel message deserializer (OnAcceptParcel).
+  // ipcz does this in ipcz::Message::DeserializeFromTransport(), which is
+  // called by the AcceptParcel message deserializer (OnAcceptParcel).
   bool GetReadPlatformHandlesForIpcz(
       size_t num_handles,
       std::vector<PlatformHandle>& handles) override {
@@ -489,8 +489,7 @@ class ChannelMac : public Channel,
     const mach_msg_option_t rcv_options =
         MACH_RCV_MSG | MACH_RCV_TIMEOUT |
         MACH_RCV_TRAILER_TYPE(MACH_MSG_TRAILER_FORMAT_0) |
-        MACH_RCV_TRAILER_ELEMENTS(MACH_RCV_TRAILER_AUDIT) |
-        MACH_RCV_VOUCHER;
+        MACH_RCV_TRAILER_ELEMENTS(MACH_RCV_TRAILER_AUDIT) | MACH_RCV_VOUCHER;
     kern_return_t kr =
         mach_msg(header, rcv_options, 0, header->msgh_size, receive_port_.get(),
                  /*timeout=*/0, MACH_PORT_NULL);
@@ -592,8 +591,8 @@ class ChannelMac : public Channel,
     incoming_handles_.reserve(mojo_handle_count);
 
     // Accept the descriptors into |incoming_handles_|. They will be validated
-    // in GetReadPlatformHandlesForIpcz(). If the handle is accepted, the name in the
-    // descriptor is cleared, so that it is not double-unrefed if the
+    // in GetReadPlatformHandlesForIpcz(). If the handle is accepted, the name
+    // in the descriptor is cleared, so that it is not double-unrefed if the
     // |scoped_message| destroys the message on error.
     auto descriptors =
         buffer.MutableSpan<mach_msg_port_descriptor_t>(mojo_handle_count);
@@ -658,8 +657,8 @@ class ChannelMac : public Channel,
 
     size_t ignored;
     // The envelope wrapping the voucher is attached to the message.
-    DispatchResult result = TryDispatchMessage(payload, std::move(envelope),
-                                               &ignored);
+    DispatchResult result =
+        TryDispatchMessage(payload, std::move(envelope), &ignored);
     if (result != DispatchResult::kOK) {
       OnError(Error::kReceivedMalformedData);
       return;

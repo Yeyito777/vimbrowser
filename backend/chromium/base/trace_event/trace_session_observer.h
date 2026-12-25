@@ -21,12 +21,6 @@ namespace base::trace_event {
 // See perfetto::TrackEventSessionObserver for more details.
 using TraceSessionObserver = perfetto::TrackEventSessionObserver;
 
-// Returns true if any tracing instance is enabled, ignoring a given session
-// that's being stopped. This is useful to call in TraceSessionObserver::OnStop,
-// to test if any other instance will still be enabled.
-BASE_EXPORT bool IsEnabledOnStop(
-    const perfetto::DataSourceBase::StopArgs& args);
-
 // Same as above, for a specific tracing category.
 // IsCategoryEnabledOnStop(PERFETTO_GET_CATEGORY_INDEX("my_category"), args);
 BASE_EXPORT bool IsCategoryEnabledOnStop(

@@ -344,8 +344,8 @@ bool Channel::OnReadComplete(size_t bytes_read, size_t* next_read_size_hint) {
   *next_read_size_hint = kReadBufferSize;
   read_buffer_->Claim(bytes_read);
 
-  const size_t header_size = is_for_ipcz_ ? sizeof(Message::IpczHeader)
-                                          : sizeof(Message::Header);
+  const size_t header_size =
+      is_for_ipcz_ ? sizeof(Message::IpczHeader) : sizeof(Message::Header);
   while (read_buffer_->num_occupied_bytes() >= header_size) {
     // Ensure the occupied data is properly aligned. If it isn't, a SIGBUS could
     // happen on architectures that don't allow misaligned words access (i.e.
@@ -437,8 +437,7 @@ Channel::DispatchResult Channel::TryDispatchMessage(
 
   // A message from a Broker to its BrokerHost. We have at least enough data
   // available for the header.
-  const auto& header =
-      *reinterpret_cast<const Message::Header*>(buffer.data());
+  const auto& header = *reinterpret_cast<const Message::Header*>(buffer.data());
   if (header.num_bytes < sizeof(Message::Header)) {
     LOG(ERROR) << "Invalid message size: " << header.num_bytes;
     return DispatchResult::kError;

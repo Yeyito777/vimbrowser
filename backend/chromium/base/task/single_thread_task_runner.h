@@ -96,22 +96,6 @@ class BASE_EXPORT SingleThreadTaskRunner : public SequencedTaskRunner {
   // the main thread.
   [[nodiscard]] static bool HasMainThreadDefault();
 
-  // Returns a SingleThreadTaskRunner for the main thread. If possible, the
-  // task runner will schedule tasks with BEST_EFFORT TaskPriority. If no
-  // BEST_EFFORT task queue exists for the main threead, this returns the same
-  // value is GetMainThreadDefault().
-  //
-  // CHECKs if the main thread task runner hasn't yet been initialized.
-  [[nodiscard]] static scoped_refptr<SingleThreadTaskRunner>
-  GetMainThreadBestEffort();
-
-  // Returns true if the main thread has a BEST_EFFORT task queue.
-  //
-  // If this returns false and HasMainThreadDefault() returns true,
-  // GetMainThreadBestEffort() will return the same value as
-  // GetMainThreadDefault().
-  [[nodiscard]] static bool HasMainThreadBestEffort();
-
   class CurrentHandleOverrideForTesting;
 
   class BASE_EXPORT CurrentDefaultHandle {

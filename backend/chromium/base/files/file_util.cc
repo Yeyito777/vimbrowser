@@ -34,11 +34,9 @@
 #include "base/task/bind_post_task.h"
 #include "base/threading/scoped_blocking_call.h"
 
-
 namespace base {
 
 namespace {
-
 
 void RunAndReply(OnceCallback<bool()> action_callback,
                  OnceCallback<void(bool)> reply_callback) {
@@ -47,7 +45,6 @@ void RunAndReply(OnceCallback<bool()> action_callback,
     std::move(reply_callback).Run(result);
   }
 }
-
 
 bool ReadStreamToSpanWithMaxSize(
     FILE* stream,
@@ -125,7 +122,6 @@ bool ReadStreamToSpanWithMaxSize(
 
 }  // namespace
 
-
 OnceClosure GetDeleteFileCallback(const FilePath& path,
                                   OnceCallback<void(bool)> reply_callback) {
   return BindOnce(&RunAndReply, BindOnce(&DeleteFile, path),
@@ -144,7 +140,6 @@ OnceClosure GetDeletePathRecursivelyCallback(
                       : BindPostTask(SequencedTaskRunner::GetCurrentDefault(),
                                      std::move(reply_callback)));
 }
-
 
 int64_t ComputeDirectorySize(const FilePath& root_path) {
   int64_t running_size = 0;
@@ -238,51 +233,6 @@ bool ContentsEqual(const FilePath& filename1, const FilePath& filename2) {
   return true;
 }
 
-bool TextContentsEqual(const FilePath& filename1, const FilePath& filename2) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
-  std::ifstream file1(filename1.value(), std::ios::in);
-  std::ifstream file2(filename2.value(), std::ios::in);
-#endif  // BUILDFLAG(IS_WIN)
-
-  // Even if both files aren't openable (and thus, in some sense, "equal"),
-  // any unusable file yields a result of "false".
-  if (!file1.is_open() || !file2.is_open()) {
-    return false;
-  }
-
-  do {
-    std::string line1, line2;
-    getline(file1, line1);
-    getline(file2, line2);
-
-    // Check for mismatched EOF states, or any error state.
-    if ((file1.eof() != file2.eof()) || file1.bad() || file2.bad()) {
-      return false;
-    }
-
-    // Trim all '\r' and '\n' characters from the end of the line.
-    std::string::size_type end1 = line1.find_last_not_of("\r\n");
-    if (end1 == std::string::npos) {
-      line1.clear();
-    } else if (end1 + 1 < line1.length()) {
-      line1.erase(end1 + 1);
-    }
-
-    std::string::size_type end2 = line2.find_last_not_of("\r\n");
-    if (end2 == std::string::npos) {
-      line2.clear();
-    } else if (end2 + 1 < line2.length()) {
-      line2.erase(end2 + 1);
-    }
-
-    if (line1 != line2) {
-      return false;
-    }
-  } while (!file1.eof() || !file2.eof());
-
-  return true;
-}
-
 bool ReadStreamToString(FILE* stream, std::string* contents) {
   return ReadStreamToStringWithMaxSize(
       stream, std::numeric_limits<size_t>::max(), contents);
@@ -365,15 +315,6 @@ bool CreateTemporaryFile(FilePath* path) {
   return GetTempDir(&temp_dir) && CreateTemporaryFileInDir(temp_dir, path);
 }
 
-ScopedFILE CreateAndOpenTemporaryStream(FilePath* path) {
-  FilePath directory;
-  if (!GetTempDir(&directory)) {
-    return nullptr;
-  }
-
-  return CreateAndOpenTemporaryStreamInDir(directory, path);
-}
-
 bool CreateDirectory(const FilePath& full_path) {
   return CreateDirectoryAndGetError(full_path, nullptr);
 }
@@ -395,7 +336,6 @@ bool TouchFile(const FilePath& path,
                const Time& last_accessed,
                const Time& last_modified) {
   uint32_t flags = File::FLAG_OPEN | File::FLAG_WRITE_ATTRIBUTES;
-
 
   File file(path, flags);
   if (!file.IsValid()) {

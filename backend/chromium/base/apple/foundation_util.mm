@@ -82,15 +82,6 @@ bool AmIBundled() {
   return g_cached_am_i_bundled_value;
 }
 
-void SetOverrideAmIBundled(bool value) {
-#if BUILDFLAG(IS_IOS)
-  // It doesn't make sense not to be bundled on iOS.
-  CHECK(value);
-#endif
-  g_override_am_i_bundled = true;
-  g_override_am_i_bundled_value = value;
-}
-
 BASE_EXPORT void ClearAmIBundledCache() {
   g_cached_am_i_bundled_called = false;
 }
@@ -154,14 +145,6 @@ FilePath GetUserLibraryPath() {
     DLOG(WARNING) << "Could not get user library path";
   }
   return user_library_path;
-}
-
-FilePath GetUserDocumentPath() {
-  FilePath user_document_path;
-  if (!GetUserDirectory(NSDocumentDirectory, &user_document_path)) {
-    DLOG(WARNING) << "Could not get user document path";
-  }
-  return user_document_path;
 }
 
 // Takes a path to an (executable) binary and tries to provide the path to an
@@ -456,10 +439,6 @@ bool CFRangeToNSRange(CFRange range, NSRange* range_out) {
 
 span<const uint8_t> CFDataToSpan(CFDataRef data) {
   return NSDataToSpan(apple::CFToNSPtrCast(data));
-}
-
-span<uint8_t> CFMutableDataToSpan(CFMutableDataRef data) {
-  return NSMutableDataToSpan(apple::CFToNSPtrCast(data));
 }
 
 }  // namespace base::apple

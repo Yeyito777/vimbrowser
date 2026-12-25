@@ -124,9 +124,4 @@ scoped_refptr<MessageAttachment> MessageAttachmentSet::GetAttachmentAt(
   return attachments_[index];
 }
 
-void MessageAttachmentSet::CommitAllDescriptors() {
-  attachments_.clear();
-  consumed_descriptor_highwater_ = 0;
-}
-
 }  // namespace IPC

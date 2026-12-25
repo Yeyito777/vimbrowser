@@ -11,7 +11,6 @@
 #include "base/base_export.h"
 #include "build/build_config.h"
 
-
 namespace base {
 class FilePath;
 }
@@ -37,17 +36,10 @@ class BASE_EXPORT FileVersionInfo {
       const base::FilePath& file_path);
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE)
 
-  // Creates a FileVersionInfo for the current module. Returns nullptr in case
-  // of error.
-  static std::unique_ptr<FileVersionInfo>
-  CreateFileVersionInfoForCurrentModule();
-
   // Accessors to the different version properties.
   // Returns an empty string if the property is not found.
   virtual std::u16string company_name() = 0;
-  virtual std::u16string company_short_name() = 0;
   virtual std::u16string product_name() = 0;
-  virtual std::u16string product_short_name() = 0;
   virtual std::u16string internal_name() = 0;
   virtual std::u16string product_version() = 0;
   virtual std::u16string special_build() = 0;

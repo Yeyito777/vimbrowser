@@ -45,7 +45,6 @@ namespace base {
 class Environment;
 class Time;
 
-
 //-----------------------------------------------------------------------------
 // Functions that involve filesystem access or modification:
 
@@ -119,7 +118,6 @@ BASE_EXPORT OnceClosure
 GetDeletePathRecursivelyCallback(const FilePath& path,
                                  OnceCallback<void(bool)> reply_callback = {});
 
-
 // Moves the given path, whether it's a file or a directory.
 // If a simple rename is not possible, such as in the case where the paths are
 // on different volumes, this will attempt to copy and delete. Returns
@@ -178,12 +176,6 @@ BASE_EXPORT bool CopyDirectory(const FilePath& from_path,
                                const FilePath& to_path,
                                bool recursive);
 
-// Like CopyDirectory() except trying to overwrite an existing file will not
-// work and will return false.
-BASE_EXPORT bool CopyDirectoryExcl(const FilePath& from_path,
-                                   const FilePath& to_path,
-                                   bool recursive);
-
 // Returns true if the given path exists on the local filesystem,
 // false otherwise.
 BASE_EXPORT bool PathExists(const FilePath& path);
@@ -201,11 +193,6 @@ BASE_EXPORT bool DirectoryExists(const FilePath& path);
 // otherwise.  If either file can't be read, returns false.
 BASE_EXPORT bool ContentsEqual(const FilePath& filename1,
                                const FilePath& filename2);
-
-// Returns true if the contents of the two text files given are equal, false
-// otherwise.  This routine treats "\r\n" and "\n" as equivalent.
-BASE_EXPORT bool TextContentsEqual(const FilePath& filename1,
-                                   const FilePath& filename2);
 
 // Reads the file at |path| and returns a vector of bytes on success, and
 // nullopt on error. For security reasons, a |path| containing path traversal
@@ -264,7 +251,6 @@ BASE_EXPORT ScopedFD CreateAndOpenFdForTemporaryFileInDir(const FilePath& dir,
 
 #endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
-
 // ReadFileToStringNonBlocking is identical to ReadFileToString except it
 // guarantees that it will not block. This guarantee is provided on POSIX by
 // opening the file as O_NONBLOCK. This variant should only be used on files
@@ -322,11 +308,6 @@ BASE_EXPORT bool GetPosixFilePermissions(const FilePath& path, int* mode);
 // the permission of a file which the symlink points to.
 BASE_EXPORT bool SetPosixFilePermissions(const FilePath& path, int mode);
 
-// Returns true iff |executable| can be found in any directory specified by the
-// environment variable in |env|.
-BASE_EXPORT bool ExecutableExistsInPath(Environment* env,
-                                        const FilePath::StringType& executable);
-
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
 // Determine if files under a given |path| can be mapped and then mprotect'd
 // PROT_EXEC. This depends on the mount options used for |path|, which vary
@@ -335,7 +316,6 @@ BASE_EXPORT bool ExecutableExistsInPath(Environment* env,
 // but its kernel allows mprotect with PROT_EXEC anyway.
 BASE_EXPORT bool IsPathExecutable(const FilePath& path);
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
-
 
 // Returns true if the given directory is empty
 BASE_EXPORT bool IsDirectoryEmpty(const FilePath& dir_path);
@@ -383,18 +363,6 @@ BASE_EXPORT bool CreateTemporaryFileInDir(const FilePath& dir,
 // naming scheme that incorporates |identifier|. |hidden| is ignored on Windows.
 BASE_EXPORT FilePath
 FormatTemporaryFileName(FilePath::StringViewType identifier, bool hidden);
-
-// Create and open a temporary file stream for exclusive read, write, and delete
-// access. The full path is placed in `path`. Returns the opened file stream, or
-// null in case of error.
-// NOTE: Exclusivity is unique to Windows. On Windows, the returned file
-// supports File::DeleteOnClose. On other platforms, the caller is responsible
-// for deleting the file `path` points to, if appropriate.
-BASE_EXPORT ScopedFILE CreateAndOpenTemporaryStream(FilePath* path);
-
-// Similar to CreateAndOpenTemporaryStream(), but the file is created in `dir`.
-BASE_EXPORT ScopedFILE CreateAndOpenTemporaryStreamInDir(const FilePath& dir,
-                                                         FilePath* path);
 
 // Do NOT USE in new code. Use ScopedTempDir instead.
 // TODO(crbug.com/40446440) Remove existing usage and make this an
@@ -449,7 +417,6 @@ BASE_EXPORT OnceCallback<std::optional<int64_t>()> GetFileSizeCallback(
 // would exceed 'MAX_PATH' characters in length.
 BASE_EXPORT bool NormalizeFilePath(const FilePath& path, FilePath* real_path);
 
-
 // This function will return if the given file is a symlink or not.
 BASE_EXPORT bool IsLink(const FilePath& file_path);
 
@@ -472,9 +439,6 @@ BASE_EXPORT bool CloseFile(FILE* file);
 // Associates a standard FILE stream with an existing File. Note that this
 // functions take ownership of the existing File.
 BASE_EXPORT FILE* FileToFILE(File file, const char* mode);
-
-// Returns a new handle to the file underlying |file_stream|.
-BASE_EXPORT File FILEToFile(FILE* file_stream);
 
 // Truncates an open file to end at the location of the current file pointer.
 // This is a cross-platform analog to Windows' SetEndOfFile() function.
@@ -634,14 +598,6 @@ BASE_EXPORT bool VerifyPathControlledByUser(const base::FilePath& base,
                                             uid_t owner_uid,
                                             const std::set<gid_t>& group_gids);
 
-// Is |path| writable only by a user with administrator privileges?
-// This function uses Mac OS conventions.  The super user is assumed to have
-// uid 0, and the administrator group is assumed to be named "admin".
-// Testing that |path|, and every parent directory including the root of
-// the filesystem, are owned by the superuser, controlled by the group
-// "admin", are not writable by all users, and contain no symbolic links.
-// Will return false if |path| does not exist.
-BASE_EXPORT bool VerifyPathControlledByAdmin(const base::FilePath& path);
 #endif  // BUILDFLAG(IS_MAC)
 
 // Returns the maximum length of path component on the volume containing
@@ -657,7 +613,6 @@ BASE_EXPORT int GetMaximumPathComponentLength(const base::FilePath& path);
 BASE_EXPORT bool GetShmemTempDir(bool executable, FilePath* path);
 #endif
 
-
 // Internal --------------------------------------------------------------------
 
 namespace internal {
@@ -665,7 +620,6 @@ namespace internal {
 // Same as Move but allows paths with traversal components.
 // Use only with extreme care.
 BASE_EXPORT bool MoveUnsafe(const FilePath& from_path, const FilePath& to_path);
-
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
 // CopyFileContentsWithSendfile will use the sendfile(2) syscall to perform a
