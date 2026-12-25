@@ -125,17 +125,6 @@ class PLATFORM_EXPORT FetchContext : public GarbageCollected<FetchContext> {
   }
   // In derived classes, performs *only* a SubresourceFilter check for whether
   // the request can go through or should be blocked.
-  virtual std::optional<ResourceRequestBlockedReason>
-  CanRequestBasedOnSubresourceFilterOnly(
-      ResourceType,
-      const ResourceRequest&,
-      const KURL&,
-      const ResourceLoaderOptions&,
-      ReportingDisposition,
-      base::optional_ref<const ResourceRequest::RedirectInfo> redirect_info)
-      const {
-    return ResourceRequestBlockedReason::kOther;
-  }
   virtual std::optional<ResourceRequestBlockedReason> CheckCSPForRequest(
       mojom::blink::RequestContextType,
       network::mojom::RequestDestination request_destination,
@@ -188,8 +177,6 @@ class PLATFORM_EXPORT FetchContext : public GarbageCollected<FetchContext> {
       const std::optional<float> resource_width,
       ResourceRequest&,
       const ResourceLoaderOptions&);
-
-  virtual bool StartSpeculativeImageDecode(Resource* resource);
 
   // Called when the underlying context is detached. Note that some
   // FetchContexts continue working after detached (e.g., for fetch() operations

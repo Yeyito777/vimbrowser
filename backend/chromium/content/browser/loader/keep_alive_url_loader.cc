@@ -141,16 +141,8 @@ constexpr net::NetworkTrafficAnnotationTag kKeepAliveRetryAnnotationTag =
 // receiving disconnection notification from the renderer.
 //
 // Defaults to 30s, the same as pre-migration's timeout.
-constexpr base::TimeDelta kDefaultDisconnectedKeepAliveURLLoaderTimeout =
+constexpr base::TimeDelta kDisconnectedKeepAliveURLLoaderTimeout =
     base::Seconds(30);
-
-base::TimeDelta GetDisconnectedKeepAliveURLLoaderTimeout() {
-  return base::Seconds(GetFieldTrialParamByFeatureAsInt(
-      blink::features::kKeepAliveInBrowserMigration,
-      "disconnected_loader_timeout_seconds",
-      base::checked_cast<int32_t>(
-          kDefaultDisconnectedKeepAliveURLLoaderTimeout.InSeconds())));
-}
 
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
@@ -207,8 +199,7 @@ bool IsRedirectAllowedByCSP(
   // `KeepAliveURLLoader::forwarding_client_` is disconnected.
   return KeepAliveURLLoaderCSPContext()
       .IsAllowedByCsp(policies, directive, url, url_before_redirects,
-                      has_followed_redirect, empty_source_location, disposition,
-                      /*is_form_submission=*/false)
+                      has_followed_redirect, empty_source_location, disposition)
       .IsAllowed();
 }
 
@@ -720,7 +711,7 @@ void KeepAliveURLLoader::OnReceiveResponse(
   // to trigger, but also prevents this loader from staying alive indefinitely.
   if (IsFetchLater() && !disconnected_loader_timer_.IsRunning()) {
     disconnected_loader_timer_.Start(
-        FROM_HERE, GetDisconnectedKeepAliveURLLoaderTimeout(),
+        FROM_HERE, kDisconnectedKeepAliveURLLoaderTimeout,
         base::BindOnce(&KeepAliveURLLoader::OnDisconnectedLoaderTimerFired,
                        // `this` owns `disconnected_loader_timer_`.
                        base::Unretained(this)));
@@ -1281,7 +1272,7 @@ void KeepAliveURLLoader::OnURLLoaderDisconnected() {
   // Prevents this loader from staying alive indefinitely.
   if (!disconnected_loader_timer_.IsRunning()) {
     disconnected_loader_timer_.Start(
-        FROM_HERE, GetDisconnectedKeepAliveURLLoaderTimeout(),
+        FROM_HERE, kDisconnectedKeepAliveURLLoaderTimeout,
         base::BindOnce(&KeepAliveURLLoader::OnDisconnectedLoaderTimerFired,
                        // `this` owns `disconnected_loader_timer_`.
                        base::Unretained(this)));

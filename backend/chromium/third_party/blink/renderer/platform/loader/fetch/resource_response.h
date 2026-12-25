@@ -430,12 +430,6 @@ class PLATFORM_EXPORT ResourceResponse final {
     was_cookie_in_request_ = was_cookie_in_request;
   }
 
-  const Vector<String>& DnsAliases() const { return dns_aliases_; }
-
-  void SetDnsAliases(Vector<String> aliases) {
-    dns_aliases_ = std::move(aliases);
-  }
-
   network::mojom::CrossOriginEmbedderPolicyValue GetCrossOriginEmbedderPolicy()
       const;
 
@@ -669,11 +663,6 @@ class PLATFORM_EXPORT ResourceResponse final {
   // cross-origin prefetch responses. It is used to pass the token along to
   // preload header requests from these responses.
   std::optional<base::UnguessableToken> recursive_prefetch_token_;
-
-  // Any DNS aliases for the requested URL, as read from CNAME records.
-  // Includes all known aliases, e.g. from A, AAAA, or HTTPS, not just from the
-  // address used for the connection, in no particular order.
-  Vector<String> dns_aliases_;
 
   std::optional<net::AuthChallengeInfo> auth_challenge_info_;
 

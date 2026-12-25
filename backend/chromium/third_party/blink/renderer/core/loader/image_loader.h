@@ -148,7 +148,6 @@ class CORE_EXPORT ImageLoader : public GarbageCollected<ImageLoader>,
  protected:
   void ImageChanged(ImageResourceContent*, CanDeferInvalidation) override;
   void ImageNotifyFinished(ImageResourceContent*) override;
-  ResourcePriority ComputeResourcePriority() const override;
 
  private:
   class Task;

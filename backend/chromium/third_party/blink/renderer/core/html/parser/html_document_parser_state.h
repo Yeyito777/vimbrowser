@@ -11,20 +11,6 @@
 
 namespace blink {
 
-// Determines how preloads will be processed when available in the background.
-// It is important to process preloads quickly so the request can be started as
-// soon as possible. An experiment will be run to pick the best option which
-// will then be hard coded.
-enum class PreloadProcessingMode {
-  // Preloads will be processed once the posted task is run.
-  kNone,
-  // Preloads will be checked each iteration of the parser and dispatched
-  // immediately.
-  kImmediate,
-  // The parser will yield if there are pending preloads so the task can be run.
-  kYield,
-};
-
 // This class encapsulates the internal state needed for synchronous foreground
 // HTML parsing (e.g. if HTMLDocumentParser::PumpTokenizer yields, this class
 // tracks what should be done after the pump completes.)
@@ -124,14 +110,6 @@ class HTMLDocumentParserState
   bool InPumpSession() const { return pump_session_nesting_level_; }
   bool InNestedPumpSession() const { return pump_session_nesting_level_ > 1; }
 
-  bool ShouldYieldForPreloads() const {
-    return preload_processing_mode_ == PreloadProcessingMode::kYield;
-  }
-
-  bool ShouldProcessPreloads() const {
-    return preload_processing_mode_ == PreloadProcessingMode::kImmediate;
-  }
-
   void SetExitedHeader() { exited_header_ = true; }
   bool HaveExitedHeader() const { return exited_header_; }
 
@@ -155,7 +133,6 @@ class HTMLDocumentParserState
 
   DeferredParserState state_;
   ParserSynchronizationPolicy mode_;
-  const PreloadProcessingMode preload_processing_mode_;
   unsigned end_if_delayed_forbidden_ = 0;
   unsigned should_complete_ = 0;
   unsigned times_yielded_ = 0;

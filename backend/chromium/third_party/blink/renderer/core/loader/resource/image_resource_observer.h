@@ -86,21 +86,6 @@ class CORE_EXPORT ImageResourceObserver : public GarbageCollectedMixin {
   virtual ResourcePriority ComputeResourcePriority() const {
     return ResourcePriority();
   }
-  // Return the last computed ResourcePriority, if available.
-  virtual std::optional<ResourcePriority> CachedResourcePriority() const {
-    return std::nullopt;
-  }
-
-  virtual bool CanBeSpeculativelyDecoded() const { return true; }
-  virtual gfx::Size ComputeSpeculativeDecodeSize() const { return gfx::Size(); }
-  virtual gfx::Size CachedSpeculativeDecodeSize() const { return gfx::Size(); }
-  virtual InterpolationQuality ComputeSpeculativeDecodeQuality() const {
-    return kInterpolationNone;
-  }
-  virtual InterpolationQuality CachedSpeculativeDecodeQuality() const {
-    return kInterpolationNone;
-  }
-
   // Name for debugging, e.g. shown in memory-infra.
   virtual String DebugName() const = 0;
 

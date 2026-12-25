@@ -67,17 +67,6 @@ class ResourceError;
 class ResourceFetcher;
 class ResponseBodyLoader;
 
-// Struct for keeping variables used in testing CNAME alias info bundled
-// together.
-struct CnameAliasInfoForTesting {
-  bool has_aliases = false;
-  bool was_ad_tagged_based_on_alias = false;
-  bool was_blocked_based_on_alias = false;
-  int list_length = 0;
-  int invalid_count = 0;
-  int redundant_count = 0;
-};
-
 // A ResourceLoader is created for each Resource by the ResourceFetcher when it
 // needs to load the specified resource. A ResourceLoader creates a
 // URLLoader and loads the resource using it. Any per-load logic should be
@@ -174,7 +163,6 @@ class PLATFORM_EXPORT ResourceLoader final
  private:
   friend class SubresourceIntegrityTest;
   friend class ResourceLoaderIsolatedCodeCacheTest;
-  friend class ResourceLoaderSubresourceFilterCnameAliasTest;
 
   // ResourceLoadSchedulerClient.
   void Run() override;
@@ -231,18 +219,6 @@ class PLATFORM_EXPORT ResourceLoader final
   // Processes Data URL in ResourceLoader instead of using |loader_|.
   void HandleDataUrl();
 
-  // If enabled, performs SubresourceFilter checks for any DNS aliases found for
-  // the requested URL, which may result in ad-tagging the ResourceRequest.
-  // Returns true if the request should be blocked based on these checks.
-  bool ShouldBlockRequestBasedOnSubresourceFilterDnsAliasCheck(
-      const Vector<String>& dns_aliases,
-      const KURL& request_url,
-      const KURL& original_url,
-      ResourceType resource_type,
-      const ResourceRequestHead& initial_request,
-      const ResourceLoaderOptions& options,
-      const ResourceRequest::RedirectInfo redirect_info);
-
   // Increments the right UseCounter for the given PNA preflight result, if any.
   void CountPrivateNetworkAccessPreflightResult(
       network::mojom::PrivateNetworkAccessPreflightResult result);
@@ -298,7 +274,6 @@ class PLATFORM_EXPORT ResourceLoader final
   base::TimeTicks response_end_time_for_error_cases_;
 
   int64_t received_body_length_from_service_worker_ = 0;
-  CnameAliasInfoForTesting cname_alias_info_for_testing_;
   bool finished_ = false;
 
   // This is used to keep the body handle of 304 Not Modified response until

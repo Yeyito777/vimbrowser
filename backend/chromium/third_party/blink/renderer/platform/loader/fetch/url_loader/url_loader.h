@@ -37,7 +37,6 @@
 #include <optional>
 
 #include "base/memory/scoped_refptr.h"
-#include "third_party/blink/public/mojom/loader/keep_alive_handle.mojom-blink.h"
 #include "third_party/blink/public/platform/web_common.h"
 #include "third_party/blink/public/platform/web_url_request.h"
 #include "third_party/blink/renderer/platform/loader/fetch/loader_freeze_mode.h"
@@ -72,15 +71,12 @@ class WebURLResponse;
 
 class BLINK_PLATFORM_EXPORT URLLoader {
  public:
-  // When non-null |keep_alive_handle| is specified, this loader prolongs
-  // this render process's lifetime.
   URLLoader(
       const Vector<String>& cors_exempt_header_list,
       base::WaitableEvent* terminate_sync_load_event,
       scoped_refptr<base::SingleThreadTaskRunner> freezable_task_runner,
       scoped_refptr<base::SingleThreadTaskRunner> unfreezable_task_runner,
       scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
-      mojo::PendingRemote<mojom::blink::KeepAliveHandle> keep_alive_handle,
       BackForwardCacheLoaderHelper* back_forward_cache_loader_helper,
       Vector<std::unique_ptr<URLLoaderThrottle>> throttles);
   URLLoader(const URLLoader&) = delete;

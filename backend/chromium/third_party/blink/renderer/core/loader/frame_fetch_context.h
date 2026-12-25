@@ -107,8 +107,6 @@ class CORE_EXPORT FrameFetchContext final : public BaseFetchContext {
       ResourceRequest&,
       const ResourceLoaderOptions&) override;
 
-  bool StartSpeculativeImageDecode(Resource* resource) override;
-
   // Exposed for testing.
   void AddClientHintsIfNecessary(const std::optional<float> resource_width,
                                  ResourceRequest&);

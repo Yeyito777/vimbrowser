@@ -111,8 +111,6 @@ void EmptyLocalFrameClient::BeginNavigation(
     WebFrameLoadType,
     mojom::blink::ForceHistoryPush,
     bool,
-    // TODO(crbug.com/1315802): Refactor _unfencedTop handling.
-    bool,
     mojom::blink::TriggeringEventInfo,
     network::mojom::CSPDisposition,
     mojo::PendingRemote<mojom::blink::BlobURLToken>,
@@ -123,9 +121,7 @@ void EmptyLocalFrameClient::BeginNavigation(
     SourceLocation*,
     mojo::PendingRemote<mojom::blink::NavigationStateKeepAliveHandle>,
     bool is_container_initiated,
-    bool has_rel_opener,
-    mojo::PendingReceiver<
-        mojom::blink::NavigationResumeDeferredCommitListener>) {}
+    bool has_rel_opener) {}
 
 LocalFrame* EmptyLocalFrameClient::CreateFrame(const AtomicString&,
                                                HTMLFrameOwnerElement*) {

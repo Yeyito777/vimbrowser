@@ -122,22 +122,12 @@ LoaderFactoryForFrame::LoaderFactoryForFrame(DocumentLoader& document_loader,
     : document_loader_(document_loader),
       window_(window),
       prefetched_signed_exchange_manager_(
-          document_loader.GetPrefetchedSignedExchangeManager()),
-      keep_alive_handle_factory_(&window) {
-  if (!window.GetFrame()->Client()->IsLocalFrameClientImpl()) {
-    // An SVG image: nobody would hand out the factory.
-    return;
-  }
-  window.GetFrame()->GetLocalFrameHostRemote().GetKeepAliveHandleFactory(
-      keep_alive_handle_factory_.BindNewPipeAndPassReceiver(
-          window.GetTaskRunner(TaskType::kNetworking)));
-}
+          document_loader.GetPrefetchedSignedExchangeManager()) {}
 
 void LoaderFactoryForFrame::Trace(Visitor* visitor) const {
   visitor->Trace(document_loader_);
   visitor->Trace(window_);
   visitor->Trace(prefetched_signed_exchange_manager_);
-  visitor->Trace(keep_alive_handle_factory_);
   LoaderFactory::Trace(visitor);
 }
 
@@ -265,33 +255,11 @@ std::unique_ptr<URLLoader> LoaderFactoryForFrame::CreateURLLoader(
              /*terminate_sync_load_event=*/nullptr)
       ->CreateURLLoader(
           network_request, freezable_task_runner, unfreezable_task_runner,
-          MaybeIssueKeepAliveHandle(network_request),
           back_forward_cache_loader_helper, CreateThrottles(network_request));
 }
 
 CodeCacheHost* LoaderFactoryForFrame::GetCodeCacheHost() {
   return document_loader_->GetCodeCacheHost();
-}
-
-mojo::PendingRemote<mojom::blink::KeepAliveHandle>
-LoaderFactoryForFrame::MaybeIssueKeepAliveHandle(
-    const network::ResourceRequest& network_request) {
-  mojo::PendingRemote<mojom::blink::KeepAliveHandle> pending_remote;
-  if (network_request.keepalive &&
-      !base::FeatureList::IsEnabled(features::kKeepAliveInBrowserMigration) &&
-      keep_alive_handle_factory_.is_bound() &&
-      !network_request.is_fetch_later_api) {
-    keep_alive_handle_factory_->IssueKeepAliveHandle(
-        pending_remote.InitWithNewPipeAndPassReceiver());
-  }
-
-  if (!keep_alive_handle_factory_.is_bound()) {
-    // TODO(crbug.com/1188074): Remove this CHECK once the investigation is
-    // done.
-    CHECK(window_->IsContextDestroyed() ||
-          !window_->GetFrame()->Client()->IsLocalFrameClientImpl());
-  }
-  return pending_remote;
 }
 
 scoped_refptr<BackgroundCodeCacheHost>

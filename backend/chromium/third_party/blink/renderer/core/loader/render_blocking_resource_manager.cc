@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/core/loader/render_blocking_resource_manager.h"
 
-#include "base/feature_list.h"
 #include "base/metrics/histogram_functions.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/core/css/font_face.h"
@@ -122,10 +121,8 @@ void RenderBlockingResourceManager::EnsureStartFontPreloadMaxBlockingTimer() {
     return;
   }
   base::TimeDelta timeout =
-      base::FeatureList::IsEnabled(features::kRenderBlockingFonts)
-          ? document_->Loader()
-                ->RemainingTimeToRenderBlockingFontMaxBlockingTime()
-          : font_preload_timeout_;
+      document_->Loader()
+                ->RemainingTimeToRenderBlockingFontMaxBlockingTime();
   font_preload_max_blocking_timer_.StartOneShot(timeout, FROM_HERE);
 }
 
@@ -267,16 +264,14 @@ void RenderBlockingResourceManager::RemovePendingScript(
 }
 
 void RenderBlockingResourceManager::WillInsertDocumentBody() {
-  if (base::FeatureList::IsEnabled(features::kRenderBlockingFonts) &&
-      !HasNonFontRenderBlockingResources() && HasRenderBlockingFonts()) {
+  if (!HasNonFontRenderBlockingResources() && HasRenderBlockingFonts()) {
     EnsureStartFontPreloadMaxFCPDelayTimer();
   }
 }
 
 void RenderBlockingResourceManager::RenderBlockingResourceUnblocked() {
   document_->RenderBlockingResourceUnblocked();
-  if (base::FeatureList::IsEnabled(features::kRenderBlockingFonts) &&
-      !HasNonFontRenderBlockingResources() && HasRenderBlockingFonts() &&
+  if (!HasNonFontRenderBlockingResources() && HasRenderBlockingFonts() &&
       document_->body()) {
     EnsureStartFontPreloadMaxFCPDelayTimer();
   }
@@ -287,9 +282,8 @@ void RenderBlockingResourceManager::EnsureStartFontPreloadMaxFCPDelayTimer() {
       font_preload_max_fcp_delay_timer_.IsActive()) {
     return;
   }
-  base::TimeDelta max_fcp_delay =
-      base::Milliseconds(features::kMaxFCPDelayMsForRenderBlockingFonts.Get());
-  font_preload_max_fcp_delay_timer_.StartOneShot(max_fcp_delay, FROM_HERE);
+  font_preload_max_fcp_delay_timer_.StartOneShot(base::Milliseconds(100),
+                                                 FROM_HERE);
 }
 
 void RenderBlockingResourceManager::Trace(Visitor* visitor) const {

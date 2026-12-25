@@ -280,7 +280,6 @@ PrefetchedSignedExchangeManager::CreateDefaultURLLoader(
              /*terminate_sync_load_event=*/nullptr)
       ->CreateURLLoader(request, frame_->GetTaskRunner(TaskType::kNetworking),
                         frame_->GetTaskRunner(TaskType::kNetworkingUnfreezable),
-                        /*keep_alive_handle=*/mojo::NullRemote(),
                         /*back_forward_cache_loader_helper=*/nullptr,
                         std::move(throttles));
 }
@@ -300,7 +299,6 @@ PrefetchedSignedExchangeManager::CreatePrefetchedSignedExchangeURLLoader(
              /*terminate_sync_load_event=*/nullptr)
       ->CreateURLLoader(request, frame_->GetTaskRunner(TaskType::kNetworking),
                         frame_->GetTaskRunner(TaskType::kNetworkingUnfreezable),
-                        /*keep_alive_handle=*/mojo::NullRemote(),
                         /*back_forward_cache_loader_helper=*/nullptr,
                         std::move(throttles));
 }

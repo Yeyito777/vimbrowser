@@ -147,29 +147,11 @@ ScriptResource::ScriptResource(
       stream_text_decoder_(
           std::make_unique<TextResourceDecoder>(decoder_options)),
       magic_comment_mode_(magic_comment_mode) {
-  static bool script_streaming_enabled =
-      base::FeatureList::IsEnabled(features::kScriptStreaming);
-  static bool script_streaming_for_non_http_enabled =
-      base::FeatureList::IsEnabled(features::kScriptStreamingForNonHTTP);
-  // TODO(leszeks): This could be static to avoid the cost of feature flag
-  // lookup on every ScriptResource creation, but it has to be re-calculated for
-  // unit tests.
-  bool consume_code_cache_off_thread_enabled =
-      base::FeatureList::IsEnabled(features::kConsumeCodeCacheOffThread);
-
-  if (!script_streaming_enabled) {
-    DisableStreaming(
-        ScriptStreamer::NotStreamingReason::kDisabledByFeatureList);
-  } else if (streaming_allowed == kNoStreaming) {
+  if (streaming_allowed == kNoStreaming) {
     DisableStreaming(ScriptStreamer::NotStreamingReason::kStreamingDisabled);
-  } else if (!Url().ProtocolIsInHttpFamily() &&
-             !script_streaming_for_non_http_enabled) {
-    DisableStreaming(ScriptStreamer::NotStreamingReason::kNotHTTP);
   }
 
-  if (!consume_code_cache_off_thread_enabled) {
-    DisableOffThreadConsumeCache();
-  } else if (initial_request_script_type == mojom::blink::ScriptType::kModule) {
+  if (initial_request_script_type == mojom::blink::ScriptType::kModule) {
     // TODO(leszeks): Enable off-thread cache consumption for modules.
     DisableOffThreadConsumeCache();
   } else if (!isolate_if_main_thread_) {
@@ -403,11 +385,6 @@ void ScriptResource::ResponseBodyReceived(
 
   CHECK_EQ(streaming_state_, StreamingState::kWaitingForDataPipe);
 
-  // Checked in the constructor.
-  CHECK(Url().ProtocolIsInHttpFamily() ||
-        base::FeatureList::IsEnabled(features::kScriptStreamingForNonHTTP));
-  CHECK(base::FeatureList::IsEnabled(features::kScriptStreaming));
-
   ResponseBodyLoaderClient* response_body_loader_client;
   mojo::ScopedDataPipeConsumerHandle data_pipe =
       body_loader.DrainAsDataPipe(&response_body_loader_client);
@@ -609,9 +586,6 @@ void ScriptResource::CheckConsumeCacheState() const {
 
 std::unique_ptr<BackgroundResponseProcessorFactory>
 ScriptResource::MaybeCreateBackgroundResponseProcessorFactory() {
-  if (!features::kBackgroundScriptResponseProcessor.Get()) {
-    return nullptr;
-  }
   CHECK(!streamer_);
   background_streamer_ = nullptr;
   if (no_streamer_reason_ != ScriptStreamer::NotStreamingReason::kInvalid) {

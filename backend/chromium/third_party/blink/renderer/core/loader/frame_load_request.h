@@ -188,11 +188,6 @@ struct CORE_EXPORT FrameLoadRequest {
   }
   const LocalFrameToken* GetInitiatorFrameToken() const;
 
-  bool IsUnfencedTopNavigation() const { return is_unfenced_top_navigation_; }
-  void SetIsUnfencedTopNavigation(bool is_unfenced_top_navigation) {
-    is_unfenced_top_navigation_ = is_unfenced_top_navigation;
-  }
-
   const KURL& GetRequestorBaseURL() const { return requestor_base_url_; }
 
   void SetForceHistoryPush() {
@@ -200,17 +195,6 @@ struct CORE_EXPORT FrameLoadRequest {
   }
   mojom::blink::ForceHistoryPush ForceHistoryPush() const {
     return force_history_push_;
-  }
-
-  mojo::PendingReceiver<mojom::blink::NavigationResumeDeferredCommitListener>
-  TakeResumeDeferredCommitListener() {
-    return std::move(resume_deferred_commit_listener_);
-  }
-
-  void SetResumeDeferredCommitListener(
-      mojo::PendingReceiver<
-          mojom::blink::NavigationResumeDeferredCommitListener> listener) {
-    resume_deferred_commit_listener_ = std::move(listener);
   }
 
   // This function is meant to be used in HTML/SVG attributes where dangling
@@ -244,24 +228,12 @@ struct CORE_EXPORT FrameLoadRequest {
   SourceLocation* source_location_ = nullptr;
   KURL requestor_base_url_;
 
-  // This is only used for navigations originating in MPArch fenced frames
-  // targeting the outermost frame, which is not visible to the renderer
-  // process as a remote frame.
-  // TODO(crbug.com/1315802): Refactor _unfencedTop handling.
-  bool is_unfenced_top_navigation_ = false;
-
   mojom::blink::ForceHistoryPush force_history_push_ =
       mojom::blink::ForceHistoryPush::kNo;
 
   // Only container-initiated navigations (e.g. iframe change src) report a
   // resource timing entry to the parent.
   bool is_container_initiated_ = false;
-
-  // This listener is non-null when deferPageSwap() was called.
-  // It is triggered when the conditions passed to deferPageSwap() are met.
-  // See NavigationAPICommitDeferringCondition.
-  mojo::PendingReceiver<mojom::blink::NavigationResumeDeferredCommitListener>
-      resume_deferred_commit_listener_;
 
   // Resolves a Blob URL into a BlobURLToken if the URL is a blob URL, and
   // otherwise has no effect. It is called after the FrameType has been set.

@@ -42,14 +42,6 @@ class CORE_EXPORT BaseFetchContext : public FetchContext {
       const ResourceLoaderOptions&,
       ReportingDisposition,
       base::optional_ref<const ResourceRequest::RedirectInfo>) const override;
-  std::optional<ResourceRequestBlockedReason>
-  CanRequestBasedOnSubresourceFilterOnly(
-      ResourceType,
-      const ResourceRequest&,
-      const KURL&,
-      const ResourceLoaderOptions&,
-      ReportingDisposition,
-      base::optional_ref<const ResourceRequest::RedirectInfo>) const override;
   std::optional<ResourceRequestBlockedReason> CheckCSPForRequest(
       mojom::blink::RequestContextType,
       network::mojom::RequestDestination request_destination,

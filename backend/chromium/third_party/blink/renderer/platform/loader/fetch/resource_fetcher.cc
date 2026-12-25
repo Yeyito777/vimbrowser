@@ -115,8 +115,6 @@ constexpr uint32_t ResourceFetcher::kKeepaliveInflightBytesQuota;
 
 namespace {
 
-constexpr base::TimeDelta kKeepaliveLoadersTimeout = base::Seconds(30);
-
 // Timeout for link preloads to be used after window.onload
 static constexpr base::TimeDelta kUnusedPreloadTimeout = base::Seconds(3);
 
@@ -203,47 +201,25 @@ bool ShouldResourceBeKeptStrongReferenceByType(
   // candidates for being kept as strong references in the MemoryCache.
   const auto resource_type = resource->GetType();
 
-  // Some resource types are kept as strong references by default. Others can
-  // be enabled via kMemoryCacheStrongReferenceExtensions feature flags. The
-  // groupings below are based on the priorities from GetResourceTypePriority.
   switch (resource_type) {
-    // --- Default values ---
     case ResourceType::kScript:
     case ResourceType::kFont:
     case ResourceType::kCSSStyleSheet:
       return true;
     case ResourceType::kMock:  // Used by tests.
       return true;
-
-    // --- High Priority ---
     case ResourceType::kXSLStyleSheet:
-      return features::kMemoryCacheStrongRefXSLStyleSheet.Get();
     case ResourceType::kRaw:
-      return features::kMemoryCacheStrongRefRaw.Get();
-
-    // --- Medium Priority ---
     case ResourceType::kImage:
-      return features::kMemoryCacheStrongRefImage.Get();
     case ResourceType::kSVGDocument:
-      return features::kMemoryCacheStrongRefSVGDocument.Get();
     case ResourceType::kManifest:
-      return features::kMemoryCacheStrongRefManifest.Get();
-
-    // --- Low Priority ---
     case ResourceType::kAudio:
-      return features::kMemoryCacheStrongRefAudio.Get();
     case ResourceType::kVideo:
-      return features::kMemoryCacheStrongRefVideo.Get();
     case ResourceType::kTextTrack:
-      return features::kMemoryCacheStrongRefTextTrack.Get();
-
-    // --- Lowest Priority ---
     case ResourceType::kLinkPrefetch:
-      return features::kMemoryCacheStrongRefLinkPrefetch.Get();
     case ResourceType::kSpeculationRules:
-      return features::kMemoryCacheStrongRefSpeculationRules.Get();
     case ResourceType::kDictionary:
-      return features::kMemoryCacheStrongRefDictionary.Get();
+      return false;
   }
 }
 
@@ -1294,13 +1270,6 @@ Resource* ResourceFetcher::RequestResource(FetchParameters& params,
           resource->ShouldRevalidateStaleResponse()) {
         ScheduleStaleRevalidate(resource);
       }
-      if (resource->GetType() == ResourceType::kImage &&
-          resource->GetContentStatus() == ResourceStatus::kCached &&
-          base::FeatureList::IsEnabled(features::kSpeculativeImageDecodes) &&
-          resource->IsAboveSpeculativeDecodeSizeThreshold()) {
-        speculative_decode_candidate_images_.insert(resource);
-        StartSpeculativeImageDecodes();
-      }
       break;
   }
   DCHECK(resource);
@@ -1467,28 +1436,15 @@ void ResourceFetcher::InitializeRevalidation(
 namespace {
 
 bool UseRenderBlockingTaskPriority(
-    const mojom::blink::RequestContextType request_context,
-    const RenderBlockingBehavior render_blocking_behavior) {
+    const mojom::blink::RequestContextType request_context) {
   switch (request_context) {
+    // Always boost the priority of images (see: https://crbug.com/1416030).
     case mojom::blink::RequestContextType::IMAGE:
-      // Always boost the priority of images (see: https://crbug.com/1416030).
-      return true;
     case mojom::blink::RequestContextType::IMAGE_SET:
-      return base::FeatureList::IsEnabled(
-          features::kBoostImageSetLoadingTaskPriority);
     case mojom::blink::RequestContextType::FONT:
-      return base::FeatureList::IsEnabled(
-          features::kBoostFontLoadingTaskPriority);
     case mojom::blink::RequestContextType::VIDEO:
-      return base::FeatureList::IsEnabled(
-          features::kBoostVideoLoadingTaskPriority);
     case mojom::blink::RequestContextType::STYLE:
-      if (render_blocking_behavior == RenderBlockingBehavior::kBlocking) {
-        return base::FeatureList::IsEnabled(
-            features::kBoostRenderBlockingStyleLoadingTaskPriority);
-      }
-      return base::FeatureList::IsEnabled(
-          features::kBoostNonRenderBlockingStyleLoadingTaskPriority);
+      return true;
     default:
       return false;
   }
@@ -1510,23 +1466,7 @@ std::unique_ptr<URLLoader> ResourceFetcher::CreateURLLoader(
 
   scoped_refptr<base::SingleThreadTaskRunner> task_runner =
       unfreezable_task_runner_;
-  if (network_request.keepalive &&
-      !base::FeatureList::IsEnabled(
-          blink::features::kKeepAliveInBrowserMigration)) {
-    // Set the `task_runner` to the `AgentGroupScheduler`'s task-runner for
-    // keepalive fetches because we want it to keep running even after the
-    // frame is detached. It's pretty fragile to do that with the
-    // `unfreezable_task_runner_` that's saved in the ResourceFetcher, because
-    // that task runner is frame-associated.
-    if (auto* frame_or_worker_scheduler = GetFrameOrWorkerScheduler()) {
-      if (auto* frame_scheduler =
-              frame_or_worker_scheduler->ToFrameScheduler()) {
-        task_runner =
-            frame_scheduler->GetAgentGroupScheduler()->DefaultTaskRunner();
-      }
-    }
-  } else if (UseRenderBlockingTaskPriority(request_context,
-                                           render_blocking_behavior)) {
+  if (UseRenderBlockingTaskPriority(request_context)) {
     if (auto* frame_or_worker_scheduler = GetFrameOrWorkerScheduler()) {
       if (auto* frame_scheduler =
               frame_or_worker_scheduler->ToFrameScheduler()) {
@@ -1902,9 +1842,7 @@ ResourceFetcher::DetermineRevalidationPolicyInternal(
       type == ResourceType::kImage &&
       &existing_resource == cached_resource_in_fetcher;
   const bool can_reuse_no_store_image =
-      is_available_image_in_fetcher &&
-      base::FeatureList::IsEnabled(
-          features::kReuseNoStoreImageOnSameSrcReassignment);
+      is_available_image_in_fetcher;
 
   // Respect no-store except when the kill-switchable same-document image reuse
   // behavior is enabled.
@@ -2078,20 +2016,8 @@ void ResourceFetcher::ClearContext() {
   // first choice font failed to load).
   StopFetching();
 
-  if (!loaders_.empty() || !non_blocking_loaders_.empty()) {
-    CHECK(!base::FeatureList::IsEnabled(
-        blink::features::kKeepAliveInBrowserMigration));
-    // There are some keepalive requests.
-
-    // The use of WrapPersistent creates a reference cycle intentionally,
-    // to keep the ResourceFetcher and ResourceLoaders alive until the requests
-    // complete or the timer fires.
-    keepalive_loaders_task_handle_ = PostDelayedCancellableTask(
-        *freezable_task_runner_, FROM_HERE,
-        blink::BindOnce(&ResourceFetcher::StopFetchingIncludingKeepaliveLoaders,
-                        WrapPersistent(this)),
-        kKeepaliveLoadersTimeout);
-  }
+  CHECK(loaders_.empty());
+  CHECK(non_blocking_loaders_.empty());
 }
 
 int ResourceFetcher::BlockingRequestCount() const {
@@ -2271,13 +2197,6 @@ void ResourceFetcher::HandleLoaderFinish(Resource* resource,
 
   if (type == kDidFinishLoading) {
     resource->Finish(response_end, freezable_task_runner_.get());
-    if (resource->GetType() == ResourceType::kImage &&
-        resource->GetContentStatus() == ResourceStatus::kCached &&
-        base::FeatureList::IsEnabled(features::kSpeculativeImageDecodes) &&
-        resource->IsAboveSpeculativeDecodeSizeThreshold()) {
-      speculative_decode_candidate_images_.insert(resource);
-      StartSpeculativeImageDecodes();
-    }
 
     // Since this resource came from the network stack we only schedule a stale
     // while revalidate request if the network asked us to. If we called
@@ -2471,10 +2390,6 @@ void ResourceFetcher::RemoveResourceLoader(ResourceLoader* loader) {
   } else {
     NOTREACHED();
   }
-
-  if (loaders_.empty() && non_blocking_loaders_.empty()) {
-    keepalive_loaders_task_handle_.Cancel();
-  }
 }
 
 void ResourceFetcher::StopFetching() {
@@ -2490,22 +2405,10 @@ void ResourceFetcher::SetDefersLoading(LoaderFreezeMode mode) {
   }
 }
 
-void ResourceFetcher::UpdateImagePrioritiesAndSpeculativeDecodes() {
+void ResourceFetcher::UpdateImagePriorities() {
   TRACE_EVENT0("blink",
                "ResourceLoadPriorityOptimizer::"
-               "UpdateImagePrioritiesAndSpeculativeDecodes");
-
-  // Update ResourcePriority for all resources.
-  for (Resource* resource : speculative_decode_candidate_images_) {
-    resource->UpdateResourceInfoFromObservers();
-  }
-  speculative_decode_candidate_images_.erase_if(
-      [](const WeakMember<Resource>& resource) -> bool {
-        return resource->PriorityFromObservers()
-                   .first.value_or(ResourcePriority())
-                   .visibility == ResourcePriority::kNotVisible;
-      });
-  StartSpeculativeImageDecodes();
+               "UpdateImagePriorities");
 
   HeapVector<Member<Resource>> to_be_removed;
   for (Resource* resource : not_loaded_image_resources_) {
@@ -2519,53 +2422,14 @@ void ResourceFetcher::UpdateImagePrioritiesAndSpeculativeDecodes() {
     }
 
     resource->UpdateResourceInfoFromObservers();
-    auto priorities = resource->PriorityFromObservers();
     ResourcePriority resource_priority =
-        priorities.first.value_or(ResourcePriority());
+        resource->PriorityFromObservers().value_or(ResourcePriority());
     ResourceLoadPriority computed_load_priority = ComputeLoadPriority(
         ResourceType::kImage, resource->GetResourceRequest(),
         resource_priority.visibility, FetchParameters::DeferOption::kNoDefer,
         FetchParameters::SpeculativePreloadType::kNotSpeculative,
         RenderBlockingBehavior::kNonBlocking,
         mojom::blink::ScriptType::kClassic, false, std::nullopt, std::nullopt);
-
-    ResourcePriority resource_priority_excluding_image_loader =
-        priorities.second.value_or(ResourcePriority());
-    ResourceLoadPriority computed_load_priority_excluding_image_loader =
-        ComputeLoadPriority(
-            ResourceType::kImage, resource->GetResourceRequest(),
-            resource_priority_excluding_image_loader.visibility,
-            FetchParameters::DeferOption::kNoDefer,
-            FetchParameters::SpeculativePreloadType::kNotSpeculative,
-            RenderBlockingBehavior::kNonBlocking,
-            mojom::blink::ScriptType::kClassic, false, std::nullopt,
-            std::nullopt);
-
-    // When enabled, `priority` is used, which considers the resource priority
-    // via ImageLoader, i.e. ImageResourceContent
-    // -> ImageLoader (as ImageResourceObserver)
-    // -> LayoutImageResource
-    // -> LayoutObject.
-    //
-    // The same priority is considered in `priority_excluding_image_loader` via
-    // ImageResourceContent
-    // -> LayoutObject (as ImageResourceObserver),
-    // but the LayoutObject might be not registered yet as an
-    // ImageResourceObserver while loading.
-    // See https://crbug.com/1369823 for details.
-    static const bool fix_enabled =
-        base::FeatureList::IsEnabled(features::kImageLoadingPrioritizationFix);
-
-    if (computed_load_priority !=
-        computed_load_priority_excluding_image_loader) {
-      // Mark pages affected by this fix for performance evaluation.
-      use_counter_->CountUse(
-          WebFeature::kEligibleForImageLoadingPrioritizationFix);
-    }
-    if (!fix_enabled) {
-      resource_priority = resource_priority_excluding_image_loader;
-      computed_load_priority = computed_load_priority_excluding_image_loader;
-    }
 
     // Only boost the priority of an image, never lower it. This ensures that
     // there isn't priority churn if images move in and out of the viewport, or
@@ -2671,14 +2535,11 @@ void ResourceFetcher::EmulateLoadStartedForInspector(
     return;
   }
 
-  if (base::FeatureList::IsEnabled(
-          features::kEmulateLoadStartedForInspectorOncePerResource)) {
-    // Update the emulated load started for inspector resources map with the
-    // resource so that future emulations of the same resource won't happen.
-    String resource_url = MemoryCache::RemoveFragmentIdentifierIfNeeded(url);
-    emulated_load_started_for_inspector_resources_map_.Set(resource_url,
-                                                           resource);
-  }
+  // Update the emulated load started for inspector resources map with the
+  // resource so that future emulations of the same resource won't happen.
+  String resource_url = MemoryCache::RemoveFragmentIdentifierIfNeeded(url);
+  emulated_load_started_for_inspector_resources_map_.Set(resource_url,
+                                                         resource);
 
   ResourceRequest resource_request(url);
   resource_request.SetRequestContext(request_context);
@@ -2866,20 +2727,9 @@ void ResourceFetcher::CancelWebBundleSubresourceLoadersFor(
 }
 
 void ResourceFetcher::MaybeSaveResourceToStrongReference(Resource* resource) {
-  if (!base::FeatureList::IsEnabled(features::kMemoryCacheStrongReference)) {
-    return;
-  }
-
-  const size_t total_size_threshold = static_cast<size_t>(
-      features::kMemoryCacheStrongReferenceTotalSizeThresholdParam.Get());
-  const size_t resource_size_threshold = static_cast<size_t>(
-      features::kMemoryCacheStrongReferenceResourceSizeThresholdParam.Get());
   const size_t resource_size =
       static_cast<size_t>(resource->GetResponse().DecodedBodyLength());
-  const bool size_is_small_enough = resource_size <= resource_size_threshold &&
-                                    resource_size <= total_size_threshold;
-
-  if (!size_is_small_enough) {
+  if (resource_size > kStrongReferenceResourceSize) {
     return;
   }
 
@@ -2890,30 +2740,6 @@ void ResourceFetcher::MaybeSaveResourceToStrongReference(Resource* resource) {
   }
 
   MemoryCache::Get()->SaveStrongReference(resource);
-}
-
-void ResourceFetcher::StartSpeculativeImageDecodes() {
-  CHECK(base::FeatureList::IsEnabled(features::kSpeculativeImageDecodes) ||
-        speculative_decode_candidate_images_.empty());
-  HeapVector<Member<Resource>> candidate_vector(
-      speculative_decode_candidate_images_);
-  for (Resource* resource : candidate_vector) {
-    // We may not have computed a priority yet, either because we have never run
-    // layout on the img element, or because we ran layout but skipped the
-    // computation because the intrinsic size was not available and the layout
-    // size was below the size threshold (see
-    // HTMLImageElement::DidFinishLayout). In that case, postpone making a
-    // decision about this candidate until the next layout runs.
-    std::optional<ResourcePriority> priority =
-        resource->PriorityFromObservers().first;
-    if (!priority.has_value()) {
-      continue;
-    }
-    if (priority->visibility == ResourcePriority::kVisible) {
-      Context().StartSpeculativeImageDecode(resource);
-    }
-    speculative_decode_candidate_images_.erase(resource);
-  }
 }
 
 void ResourceFetcher::MarkEarlyHintConsumedIfNeeded(
@@ -2953,7 +2779,6 @@ void ResourceFetcher::Trace(Visitor* visitor) const {
   visitor->Trace(cached_resources_map_);
   visitor->Trace(emulated_load_started_for_inspector_resources_map_);
   visitor->Trace(not_loaded_image_resources_);
-  visitor->Trace(speculative_decode_candidate_images_);
   visitor->Trace(preloads_);
   visitor->Trace(matched_preloads_);
   visitor->Trace(resource_timing_info_map_);
