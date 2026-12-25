@@ -104,7 +104,7 @@ AccountsFetcher::AccountsFetcher(
 AccountsFetcher::~AccountsFetcher() = default;
 
 void AccountsFetcher::FetchEndpointsForIdps(
-    const std::vector<ConfigFetcher::FetchRequest>& idps,
+    const std::vector<GURL>& idps,
     const base::flat_map<GURL, IdentityProviderGetInfo>&
         token_request_get_infos,
     const url::Origin& embedding_origin,

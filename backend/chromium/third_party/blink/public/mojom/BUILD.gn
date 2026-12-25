@@ -178,7 +178,6 @@ mojom("mojom_platform") {
     "service_worker/service_worker_state.mojom",
     "service_worker/service_worker_stream_handle.mojom",
     "service_worker/service_worker_worker_client.mojom",
-    "service_worker/service_worker_worker_client_registry.mojom",
     "site_engagement/site_engagement.mojom",
     "smart_card/smart_card.mojom",
     "speculation_rules/speculation_rules.mojom",
