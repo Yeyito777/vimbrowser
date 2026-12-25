@@ -63,34 +63,7 @@ bool IsAcceptableFilename(std::string_view filename) {
 // possible. Reports the results to histograms using `histogram_suffix`.
 bool CreateDirectoryIfNotExists(const base::FilePath& path,
                                 std::string_view histogram_suffix) {
-  // The result of trying to create the directory.
-  //
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  //
-  // LINT.IfChange(CreateDirectoryResult)
-  enum class CreateDirectoryResult {
-    kAlreadyExisted = 0,
-    kCreated = 1,
-    kCreateFailed = 2,
-    kMaxValue = kCreateFailed,
-  };
-  // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:NoVarySearchDirectoryCreateResult)
-
-  const CreateDirectoryResult result = [&] {
-    if (base::DirectoryExists(path)) {
-      return CreateDirectoryResult::kAlreadyExisted;
-    }
-
-    base::File::Error error;
-    if (!base::CreateDirectoryAndGetError(path, &error)) {
-      return CreateDirectoryResult::kCreateFailed;
-    }
-
-    return CreateDirectoryResult::kCreated;
-  }();
-
-  return result != CreateDirectoryResult::kCreateFailed;
+  return base::DirectoryExists(path) || base::CreateDirectory(path);
 }
 
 // Deletes `path`. Returns true on success. Logs the error code to the histogram
@@ -112,46 +85,17 @@ bool DeleteLoggingErrors(
 void RenameOrDeleteIfExists(const base::FilePath& old_path,
                             const base::FilePath& new_path,
                             std::string_view histogram_suffix) {
-  // The result of the attempted rename or delete operation.
-  //
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  //
-  // LINT.IfChange(RenameResult)
-  enum class RenameResult {
-    kSourceDidNotExist = 0,
-    kSourceDeleted = 1,
-    kDeletionFailed = 2,
-    kRenamed = 3,
-    kRenameFailed = 4,
-    kMaxValue = kRenameFailed,
-  };
-  // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:NoVarySearchRenameOrDeleteResult)
-
-  const RenameResult result = [&] {
-    if (!base::PathExists(old_path)) {
-      return RenameResult::kSourceDidNotExist;
-    }
-
-    if (base::PathExists(new_path)) {
-      return DeleteLoggingErrors(
-                 old_path,
-                 {"HttpCache.NoVarySearch.InitDeleteError.", histogram_suffix})
-                 ? RenameResult::kSourceDeleted
-                 : RenameResult::kDeletionFailed;
-    }
-
-    base::File::Error error;
-    if (!base::ReplaceFile(old_path, new_path, &error)) {
-      // We don't attempt retries on Windows. If something has the file open we
-      // just give up. This rename functionality is purely best-effort and it's
-      // not critical if it fails, as the NoVarySearchCache will just be
-      // recreated.
-      return RenameResult::kRenameFailed;
-    }
-
-    return RenameResult::kRenamed;
-  }();
+  if (!base::PathExists(old_path)) {
+    return;
+  }
+  if (base::PathExists(new_path)) {
+    base::DeleteFile(old_path);
+    return;
+  }
+  // We don't attempt retries on Windows. If something has the file open we just
+  // give up. This rename functionality is purely best-effort and it's not
+  // critical if it fails, as the NoVarySearchCache will just be recreated.
+  base::ReplaceFile(old_path, new_path, nullptr);
 }
 
 void DeleteIfExists(const base::FilePath& path,

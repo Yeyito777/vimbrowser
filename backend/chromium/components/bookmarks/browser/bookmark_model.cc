@@ -1173,9 +1173,6 @@ void BookmarkModel::DoneLoading(std::unique_ptr<BookmarkLoadDetails> details) {
 
   RefreshPermanentFolderVisibility(/*notify_observers=*/false);
 
-  const base::TimeDelta load_duration =
-      base::TimeTicks::Now() - details->load_start();
-
   loaded_ = true;
 
   // Notify our direct observers.

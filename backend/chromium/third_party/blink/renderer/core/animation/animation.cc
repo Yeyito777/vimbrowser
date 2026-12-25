@@ -760,11 +760,6 @@ bool Animation::PreCommit(
               paint_artifact_compositor,
               base::OptionalToPtr(unsupported_properties_for_tracing));
 
-      // Record animation type metrics
-      auto* keyframe_effect = DynamicTo<KeyframeEffect>(content_.Get());
-      const bool is_svg_animation =
-          keyframe_effect && IsA<SVGElement>(keyframe_effect->EffectTarget());
-
       if (failure_reasons == CompositorAnimations::kNoFailure) {
         // We could still have a stale compositor keyframe model ID if
         // a previous cancel failed due to not having a layout object at the

@@ -8,7 +8,6 @@
 
 #include "base/functional/bind.h"
 #include "base/time/time.h"
-#include "base/trace_event/histogram_scope.h"
 #include "base/trace_event/trace_id_helper.h"
 #include "base/trace_event/typed_macros.h"
 #include "base/tracing/protos/chrome_track_event.pbzero.h"
@@ -23,19 +22,6 @@ namespace blink {
 namespace {
 
 using TabSwitchResult = ContentToVisibleTimeReporter::TabSwitchResult;
-
-const char* GetHistogramSuffix(
-    bool has_saved_frames,
-    const mojom::RecordContentToVisibleTimeRequest& start_state) {
-  if (has_saved_frames)
-    return "WithSavedFrames";
-
-  if (start_state.destination_is_loaded) {
-    return "NoSavedFrames_Loaded";
-  } else {
-    return "NoSavedFrames_NotLoaded";
-  }
-}
 
 bool IsLatencyTraceCategoryEnabled() {
   // Avoid unnecessary work to compute a track.
@@ -217,8 +203,6 @@ void ContentToVisibleTimeReporter::RecordHistogramsAndTraceEvents(
       tab_switch_start_state_->event_start_time, presentation_timestamp,
       tab_switch_result, has_saved_frames_,
       tab_switch_start_state_->destination_is_loaded, event_id);
-
-  base::trace_event::HistogramScope scoped_event(event_id);
 }
 
 void ContentToVisibleTimeReporter::OverwriteTabSwitchStartState(

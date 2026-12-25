@@ -9,7 +9,6 @@
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "services/device/geolocation/geolocation_provider_impl.h"
 #include "services/device/public/mojom/geolocation.mojom.h"
-#include "services/device/public/mojom/geolocation_client_id.mojom.h"
 #include "services/device/public/mojom/geolocation_context.mojom.h"
 #include "url/gurl.h"
 
@@ -24,7 +23,6 @@ class GeolocationImpl : public mojom::Geolocation {
   // |context| must outlive this object.
   GeolocationImpl(mojo::PendingReceiver<mojom::Geolocation> receiver,
                   const GURL& requesting_url,
-                  mojom::GeolocationClientId client_id,
                   GeolocationContext* context,
                   bool has_precise_permission);
 
@@ -62,8 +60,6 @@ class GeolocationImpl : public mojom::Geolocation {
 
   // The requesting URL.
   const GURL url_;
-
-  const mojom::GeolocationClientId client_id_;
 
   // Owns this object.
   raw_ptr<GeolocationContext> context_;

@@ -36,8 +36,7 @@ void UpdateUserFolderStatsRecursively(const BookmarkNode& node,
 }  // namespace
 
 BookmarkLoadDetails::BookmarkLoadDetails()
-    : titled_url_index_(std::make_unique<TitledUrlIndex>()),
-      load_start_(base::TimeTicks::Now()) {
+    : titled_url_index_(std::make_unique<TitledUrlIndex>()) {
   // WARNING: do NOT add `client` as a member. Much of this code runs on another
   // thread, and `client_` is not thread safe, and/or may be destroyed before
   // this.

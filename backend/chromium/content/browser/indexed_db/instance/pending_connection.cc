@@ -19,17 +19,6 @@ namespace {
 // other data.
 //
 // TODO(crbug.com/381086791): Remove after the bug is understood.
-std::atomic_int64_t g_num_pending_connections = 0;
-
-void IncrementNumPendingConnections() {
-  int64_t new_pending_connection_count =
-      g_num_pending_connections.fetch_add(1, std::memory_order_relaxed) + 1;
-}
-
-void DecrementNumPendingConnections() {
-  g_num_pending_connections.fetch_sub(1, std::memory_order_relaxed);
-}
-
 }  // namespace
 
 PendingConnection::PendingConnection(
@@ -44,11 +33,9 @@ PendingConnection::PendingConnection(
       transaction_id(transaction_id),
       version(version),
       pending_mojo_receiver(std::move(pending_mojo_receiver)) {
-  IncrementNumPendingConnections();
 }
 
 PendingConnection::~PendingConnection() {
-  DecrementNumPendingConnections();
 }
 
 }  // namespace content::indexed_db

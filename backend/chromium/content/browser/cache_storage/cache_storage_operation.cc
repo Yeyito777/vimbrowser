@@ -5,21 +5,18 @@
 #include "content/browser/cache_storage/cache_storage_operation.h"
 
 #include "base/task/sequenced_task_runner.h"
-#include "content/browser/cache_storage/cache_storage_histogram_utils.h"
 
 namespace content {
 
 CacheStorageOperation::CacheStorageOperation(
     base::OnceClosure closure,
     CacheStorageSchedulerId id,
-    CacheStorageSchedulerClient client_type,
     CacheStorageSchedulerMode mode,
     CacheStorageSchedulerOp op_type,
     CacheStorageSchedulerPriority priority,
     scoped_refptr<base::SequencedTaskRunner> task_runner)
     : closure_(std::move(closure)),
       id_(id),
-      client_type_(client_type),
       mode_(mode),
       op_type_(op_type),
       priority_(priority),
@@ -29,7 +26,6 @@ CacheStorageOperation::~CacheStorageOperation() {
 }
 
 void CacheStorageOperation::Run() {
-  start_ticks_ = base::TimeTicks::Now();
   std::move(closure_).Run();
 }
 

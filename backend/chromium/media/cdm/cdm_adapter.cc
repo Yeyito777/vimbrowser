@@ -48,12 +48,6 @@ namespace media {
 
 namespace {
 
-// Constants for UMA reporting of file size (in KB) via
-// UMA_HISTOGRAM_CUSTOM_COUNTS. Note that the histogram is log-scaled (rather
-// than linear).
-constexpr int kSizeKBMin = 1;
-constexpr int kSizeKBBuckets = 100;
-
 // Only support version 1 of Storage Id. However, the "latest" version can also
 // be requested.
 constexpr uint32_t kRequestLatestStorageIdVersion = 0;

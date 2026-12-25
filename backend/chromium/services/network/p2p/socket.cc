@@ -15,60 +15,7 @@
 
 namespace {
 
-// Used to back histogram value of "WebRTC.ICE.TcpSocketErrorCode" and
-// "WebRTC.ICE.UdpSocketErrorCode".
-enum class SocketErrorCode {
-  ERR_MSG_TOO_BIG,
-  ERR_ADDRESS_UNREACHABLE,
-  ERR_ADDRESS_INVALID,
-  ERR_INTERNET_DISCONNECTED,
-  ERR_TIMED_OUT,
-  ERR_INSUFFICIENT_RESOURCES,
-  ERR_OUT_OF_MEMORY,
-  ERR_OTHER  // For all the others
-};
-
 const uint32_t kStunMagicCookie = 0x2112A442;
-
-// Map the network error to SocketErrorCode for the UMA histogram.
-// static
-static SocketErrorCode MapNetErrorToSocketErrorCode(int net_err) {
-  switch (net_err) {
-    case net::OK:
-      NOTREACHED();
-    case net::ERR_MSG_TOO_BIG:
-      return SocketErrorCode::ERR_MSG_TOO_BIG;
-    case net::ERR_ADDRESS_UNREACHABLE:
-      return SocketErrorCode::ERR_ADDRESS_UNREACHABLE;
-    case net::ERR_ADDRESS_INVALID:
-      return SocketErrorCode::ERR_ADDRESS_INVALID;
-    case net::ERR_INTERNET_DISCONNECTED:
-      return SocketErrorCode::ERR_INTERNET_DISCONNECTED;
-    case net::ERR_TIMED_OUT:
-      return SocketErrorCode::ERR_TIMED_OUT;
-    case net::ERR_INSUFFICIENT_RESOURCES:
-      return SocketErrorCode::ERR_INSUFFICIENT_RESOURCES;
-    case net::ERR_OUT_OF_MEMORY:
-      return SocketErrorCode::ERR_OUT_OF_MEMORY;
-    default:
-      return SocketErrorCode::ERR_OTHER;
-  }
-}
-}  // namespace
-
-namespace network {
-
-P2PSocket::P2PSocket(Delegate* delegate,
-                     mojo::PendingRemote<mojom::P2PSocketClient> client,
-                     mojo::PendingReceiver<mojom::P2PSocket> socket,
-                     ProtocolType protocol_type)
-    : delegate_(delegate),
-      client_(std::move(client)),
-      receiver_(this, std::move(socket)),
-      protocol_type_(protocol_type) {
-  receiver_.set_disconnect_handler(
-      base::BindOnce(&P2PSocket::OnError, base::Unretained(this)));
-}
 
 P2PSocket::~P2PSocket() = default;
 

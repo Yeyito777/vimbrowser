@@ -283,8 +283,7 @@ void RTCVideoDecoderAdapter::Impl::Decode(
                buffer->AsHumanReadableString());
 
   auto enque_result = EnqueueBuffer(std::move(buffer));
-  if (const auto* fallback_reason =
-          std::get_if<RTCVideoDecoderFallbackReason>(&enque_result)) {
+  if (std::holds_alternative<RTCVideoDecoderFallbackReason>(enque_result)) {
     if (waiter) {
       *result = std::nullopt;
       waiter->Signal();
@@ -682,8 +681,7 @@ RTCVideoDecoderAdapter::DecodeInternal(const webrtc::EncodedImage& input_image,
       !CheckResolutionAndNumInstances(*buffer)) {
     return std::nullopt;
   }
-  if (auto fallback_reason =
-          NeedSoftwareFallback(config_.codec(), *buffer, decoder_type_)) {
+  if (NeedSoftwareFallback(config_.codec(), *buffer, decoder_type_)) {
     return std::nullopt;
   }
 

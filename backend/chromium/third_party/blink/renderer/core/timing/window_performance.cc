@@ -949,13 +949,6 @@ void WindowPerformance::TryFlushEventTimingQueue() {
       }
     }
 
-    // Report INP breakdown metrics into UMA per animation frame.
-    // Input delay breakdown.
-    if (had_interaction_in_animation_frame) {
-      base::TimeDelta total_accountable_processing_duration =
-          TotalNonOverlappingProcessingDuration(frame_entries);
-    }
-
     // Remove reported EventData objects.
     event_timing_entries_.EraseAt(0, frame_entries.size());
   }

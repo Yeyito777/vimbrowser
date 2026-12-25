@@ -1104,7 +1104,7 @@ void BackForwardCacheImpl::OnMemoryPressure(
   auto& navigation_controller =
       rfh->frame_tree_node()->navigator().controller();
   if (!navigation_controller.GetPendingEntry()) {
-    size_t count = Prune(cache_size, reason);
+    Prune(cache_size, reason);
   }
 }
 

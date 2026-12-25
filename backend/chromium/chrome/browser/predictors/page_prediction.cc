@@ -27,7 +27,6 @@ PagePrediction::PagePrediction(
   }
   commit_url_ = navigation.GetURL();
   initiator_origin_ = navigation.GetInitiatorOrigin();
-  const auto& hint = navigation.GetLCPPNavigationHint();
 }
 
 PagePrediction::~PagePrediction() = default;

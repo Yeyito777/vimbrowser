@@ -5,7 +5,6 @@
 module device.mojom;
 
 import "services/device/public/mojom/geolocation.mojom";
-import "services/device/public/mojom/geolocation_client_id.mojom";
 import "services/device/public/mojom/geoposition.mojom";
 import "url/mojom/url.mojom";
 import "url/mojom/origin.mojom";
@@ -40,7 +39,6 @@ interface GeolocationContext {
   // for permission check.
   BindGeolocation(pending_receiver<Geolocation> receiver,
                   url.mojom.Url requesting_url,
-                  GeolocationClientId client_id,
                   bool has_precise_permission);
 
   // Called when the permission level for an origin has changed.

@@ -1593,11 +1593,8 @@ bool TryParsingHTMLFragmentImpl(const base::span<const Char>& source,
                                 ContainerNode& root_node,
                                 Element& context_element,
                                 HTMLFragmentParsingBehaviorSet behavior) {
-  int number_of_bytes_parsed;
   HTMLFastPathParser<Char> parser{source, document, root_node};
-  const bool success = parser.Run(context_element, behavior);
-  number_of_bytes_parsed = parser.NumberOfBytesParsed();
-  return success;
+  return parser.Run(context_element, behavior);
 }
 
 }  // namespace

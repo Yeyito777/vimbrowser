@@ -7748,11 +7748,6 @@ void RenderFrameHostImpl::OpenURL(blink::mojom::OpenURLParamsPtr params) {
   TRACE_EVENT1("navigation", "RenderFrameHostImpl::OpenURL", "url",
                validated_url.possibly_invalid_spec());
 
-  if (params->initiator_frame_token) {
-    RenderFrameHostImpl* initiator_frame = RenderFrameHostImpl::FromFrameToken(
-        GetProcess()->GetDeprecatedID(), params->initiator_frame_token.value());
-  }
-
   RenderFrameHostOwner* owner = owner_;
   // Inactive documents are not allowed to initiate navigations.
   // Also, see a similar check in RenderFrameHostImpl::BeginNavigation at

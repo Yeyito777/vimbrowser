@@ -260,16 +260,6 @@ sql::InitStatus FaviconDatabase::Init(const base::FilePath& db_name) {
   return status;
 }
 
-void FaviconDatabase::ComputeDatabaseMetrics() {
-  // Calculate the size of the favicon database.
-  sql::Statement page_count(
-      db_.GetCachedStatement(SQL_FROM_HERE, "PRAGMA page_count"));
-  int64_t page_count_bytes = page_count.Step() ? page_count.ColumnInt64(0) : 0;
-  sql::Statement page_size(
-      db_.GetCachedStatement(SQL_FROM_HERE, "PRAGMA page_size"));
-  int64_t page_size_bytes = page_size.Step() ? page_size.ColumnInt64(0) : 0;
-}
-
 void FaviconDatabase::BeginTransaction() {
   db_.BeginTransactionDeprecated();
 }

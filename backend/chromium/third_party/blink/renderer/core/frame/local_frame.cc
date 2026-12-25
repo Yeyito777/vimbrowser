@@ -893,10 +893,6 @@ void LocalFrame::OnFirstContentfulPaint(
     GetPage()->GetChromeClient().OnFirstContentfulPaint(paint_time -
                                                         navigation_time);
   }
-  auto* widget = GetWidgetForLocalRoot();
-  if (widget) {
-    widget->OnFirstContentfulPaint(paint_time);
-  }
 }
 
 bool LocalFrame::CanAccessEvent(

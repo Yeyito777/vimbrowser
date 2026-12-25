@@ -151,7 +151,6 @@ void GeolocationServiceImpl::CreateGeolocationWithPermissionResult(
       permission_level == GeolocationPermissionLevel::kPrecise;
   geolocation_context->BindGeolocation(
       std::move(receiver), requesting_url,
-      device::mojom::GeolocationClientId::kGeolocationServiceImpl,
       has_precise_permission);
   subscription_id_ =
       PermissionControllerImpl::FromBrowserContext(

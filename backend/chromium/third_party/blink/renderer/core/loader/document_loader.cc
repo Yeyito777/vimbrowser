@@ -2499,7 +2499,6 @@ void DocumentLoader::InitializeWindow(Document* owner_document) {
         owner_document->domWindow()->GetAgent()->GetAgentClusterKey();
   }
 
-  bool inherited_has_storage_access = false;
   // In some rare cases, we'll re-use a LocalDOMWindow for a new Document. For
   // example, when a script calls window.open("..."), the browser gives
   // JavaScript a window synchronously but kicks off the load in the window
@@ -2519,15 +2518,6 @@ void DocumentLoader::InitializeWindow(Document* owner_document) {
     frame_->DomWindow()->SetStorageAccessApiStatus(
         storage_access_api_status_,
         LocalDOMWindow::StorageAccessApiNotifyEmbedder::kNone);
-    inherited_has_storage_access = [this]() -> bool {
-      switch (storage_access_api_status_) {
-        case net::StorageAccessApiStatus::kNone:
-          return false;
-        case net::StorageAccessApiStatus::kAccessViaAPI:
-          return true;
-      }
-      NOTREACHED();
-    }();
   } else {
     frame_->DomWindow()->ClearForReuse();
 

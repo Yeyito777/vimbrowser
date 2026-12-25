@@ -186,9 +186,7 @@ class MultiResourcePacker;
 class ResourceWaiter : public GarbageCollected<ResourceWaiter>,
                        public RawResourceClient {
  public:
-  explicit ResourceWaiter(MultiResourcePacker* packer,
-                          mojom::blink::RequestContextType context_type)
-      : packer_(packer), context_type_(context_type) {}
+  explicit ResourceWaiter(MultiResourcePacker* packer) : packer_(packer) {}
 
   void NotifyFinished(Resource* resource) override;
 
@@ -203,7 +201,6 @@ class ResourceWaiter : public GarbageCollected<ResourceWaiter>,
  private:
   Member<MultiResourcePacker> packer_;
   std::optional<SerializedResource> serialized_resource_;
-  mojom::blink::RequestContextType context_type_;
 };
 
 // Stores the list of serialized resources which constitute the frame. The
@@ -310,7 +307,7 @@ class MultiResourcePacker : public GarbageCollected<MultiResourcePacker> {
     request.SetCacheMode(fetch_cache_mode);
     request.SetRequestContext(context_type);
     FetchParameters fetch_params(std::move(request), loader_options);
-    auto* waiter = MakeGarbageCollected<ResourceWaiter>(this, context_type);
+    auto* waiter = MakeGarbageCollected<ResourceWaiter>(this);
     RawResource::Fetch(fetch_params, document.Fetcher(), waiter);
     resource_waiters_.push_back(waiter);
   }

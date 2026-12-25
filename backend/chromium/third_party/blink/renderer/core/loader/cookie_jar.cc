@@ -121,12 +121,9 @@ String CookieJar::Cookies() {
   if (cookie_url.IsEmpty())
     return String();
 
-  base::ElapsedTimer timer;
-
   // This can affect the result of the IPCNeeded() call below, so needs to be
   // done first.
-  const RequestCookieManagerPipeState pipe_state =
-      RequestRestrictedCookieManagerIfNeeded();
+  RequestRestrictedCookieManagerIfNeeded();
 
   String value = g_empty_string;
 
@@ -247,16 +244,8 @@ bool CookieJar::IPCNeeded(bool should_apply_devtools_overrides) {
   return false;
 }
 
-CookieJar::RequestCookieManagerPipeState
-CookieJar::RequestRestrictedCookieManagerIfNeeded() {
-  RequestCookieManagerPipeState pipe_state =
-      RequestCookieManagerPipeState::kConnectedOldPipe;
+void CookieJar::RequestRestrictedCookieManagerIfNeeded() {
   if (!backend_.is_bound() || !backend_.is_connected()) {
-    if (!backend_.is_bound()) {
-      pipe_state = RequestCookieManagerPipeState::kNoOldPipe;
-    } else {
-      pipe_state = RequestCookieManagerPipeState::kDisconnectedOldPipe;
-    }
     backend_.reset();
 
     // Either the backend was never bound or it became unbound. In case we're in
@@ -267,7 +256,6 @@ CookieJar::RequestRestrictedCookieManagerIfNeeded() {
         backend_.BindNewPipeAndPassReceiver(
             document_->GetTaskRunner(TaskType::kInternalDefault)));
   }
-  return pipe_state;
 }
 
 void CookieJar::UpdateCacheAfterGetRequest(const KURL& cookie_url,

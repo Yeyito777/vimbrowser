@@ -450,8 +450,6 @@ source_set("browser") {
     "cache_storage/cache_storage_dispatcher_host.cc",
     "cache_storage/cache_storage_dispatcher_host.h",
     "cache_storage/cache_storage_handle.h",
-    "cache_storage/cache_storage_histogram_utils.cc",
-    "cache_storage/cache_storage_histogram_utils.h",
     "cache_storage/cache_storage_index.cc",
     "cache_storage/cache_storage_index.h",
     "cache_storage/cache_storage_manager.cc",

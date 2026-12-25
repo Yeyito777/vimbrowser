@@ -21,7 +21,6 @@ class CacheStorageOperation {
  public:
   CacheStorageOperation(base::OnceClosure closure,
                         CacheStorageSchedulerId id,
-                        CacheStorageSchedulerClient client_type,
                         CacheStorageSchedulerMode mode,
                         CacheStorageSchedulerOp op_type,
                         CacheStorageSchedulerPriority priority,
@@ -47,11 +46,7 @@ class CacheStorageOperation {
   // The operation's closure to run.
   base::OnceClosure closure_;
 
-  // Ticks at time the operation's closure is run.
-  base::TimeTicks start_ticks_;
-
   const CacheStorageSchedulerId id_;
-  const CacheStorageSchedulerClient client_type_;
   const CacheStorageSchedulerMode mode_;
   const CacheStorageSchedulerOp op_type_;
   const CacheStorageSchedulerPriority priority_;

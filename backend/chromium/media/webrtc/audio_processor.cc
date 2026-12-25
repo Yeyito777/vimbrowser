@@ -40,8 +40,6 @@
 
 namespace media {
 namespace {
-constexpr int kBuffersPerSecond = 100;  // 10 ms per buffer.
-
 int GetCaptureBufferSize(bool need_webrtc_processing,
                          const AudioParameters device_format) {
   const int buffer_size_10_ms = device_format.sample_rate() / 100;

@@ -105,9 +105,6 @@ void NintendoDataFetcher::DeviceChanged(mojom::HidDeviceInfoPtr device_info) {
 
 bool NintendoDataFetcher::AddDevice(mojom::HidDeviceInfoPtr device_info) {
   DCHECK(hid_manager_);
-  GamepadId gamepad_id = GamepadIdList::Get().GetGamepadId(
-      device_info->product_name, device_info->vendor_id,
-      device_info->product_id);
   int source_id = next_source_id_++;
 
   std::unique_ptr<NintendoController> nintendo_controller =

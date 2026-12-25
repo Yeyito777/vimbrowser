@@ -1166,8 +1166,7 @@ QuicSessionPool::CreateSessionHelper(
       clock_, transport_security_state_, ssl_config_service_, std::move(key),
       require_confirmation, yield_after_packets_, yield_after_duration_,
       cert_verify_flags, config, std::move(crypto_config_handle),
-      network_connection_.connection_description(), dns_resolution_start_time,
-      dns_resolution_end_time, tick_clock_, task_runner_.get(),
+      dns_resolution_start_time, dns_resolution_end_time, tick_clock_, task_runner_.get(),
       std::move(socket_performance_watcher), metadata,
       session_creation_initiator, net_log);
   QuicChromiumClientSession* session = new_session.get();

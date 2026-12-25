@@ -170,20 +170,6 @@ class NavigationLoaderInterceptorBrowserContainer
   std::unique_ptr<URLLoaderRequestInterceptor> browser_interceptor_;
 };
 
-class NavigationTimingThrottle : public blink::URLLoaderThrottle {
- public:
-  NavigationTimingThrottle(bool is_outermost_main_frame, base::TimeTicks start)
-      : is_outermost_main_frame_(is_outermost_main_frame), start_(start) {}
-
-  void WillStartRequest(network::ResourceRequest* request,
-                        bool* defer) override {
-  }
-
- private:
-  bool is_outermost_main_frame_;
-  base::TimeTicks start_;
-};
-
 const net::NetworkTrafficAnnotationTag kNavigationUrlLoaderTrafficAnnotation =
     net::DefineNetworkTrafficAnnotation("navigation_url_loader", R"(
       semantics {
@@ -1678,8 +1664,6 @@ NavigationURLLoaderImpl::CreateURLLoaderThrottles() {
       *resource_request_, browser_context_, web_contents_getter_,
       navigation_ui_data_.get(), frame_tree_node_id_,
       request_info_->navigation_id);
-  throttles.push_back(std::make_unique<NavigationTimingThrottle>(
-      resource_request_->is_outermost_main_frame, loader_creation_time_));
   return throttles;
 }
 

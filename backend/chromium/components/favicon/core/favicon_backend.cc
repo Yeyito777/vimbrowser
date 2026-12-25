@@ -67,11 +67,6 @@ std::unique_ptr<FaviconBackend> FaviconBackend::Create(
     return nullptr;
   }
 
-  // Computing metrics is costly, only do it every so often.
-  if (base::RandIntInclusive(1, 100) == 50) {
-    db->ComputeDatabaseMetrics();
-  }
-
   // WrapUnique() as constructor is private.
   return base::WrapUnique(new FaviconBackend(std::move(db), delegate));
 }

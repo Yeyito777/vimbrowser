@@ -603,10 +603,6 @@ void ServiceWorkerSubresourceLoader::SettleFetchEventDispatch(
     return;
   }
   controller_connector_observation_.Reset();
-
-  if (status) {
-    blink::ServiceWorkerStatusCode value = status.value();
-  }
 }
 
 void ServiceWorkerSubresourceLoader::OnResponse(

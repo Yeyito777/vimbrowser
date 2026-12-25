@@ -30,11 +30,9 @@ namespace {
 
 QuicConnectionLogger::QuicConnectionLogger(
     quic::QuicSession* session,
-    const char* const connection_description,
     std::unique_ptr<SocketPerformanceWatcher> socket_performance_watcher,
     const NetLogWithSource& net_log)
     : session_(session),
-      connection_description_(connection_description),
       socket_performance_watcher_(std::move(socket_performance_watcher)),
       event_logger_(session, net_log) {}
 

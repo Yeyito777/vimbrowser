@@ -18,12 +18,10 @@
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/traced_value.h"
 #include "base/types/expected.h"
-#include "cache_storage_histogram_utils.h"
 #include "components/services/storage/public/cpp/buckets/bucket_locator.h"
 #include "content/browser/cache_storage/cache_storage.h"
 #include "content/browser/cache_storage/cache_storage_cache.h"
 #include "content/browser/cache_storage/cache_storage_context_impl.h"
-#include "content/browser/cache_storage/cache_storage_histogram_utils.h"
 #include "content/browser/cache_storage/cache_storage_manager.h"
 #include "content/browser/cache_storage/cache_storage_trace_utils.h"
 #include "mojo/public/cpp/bindings/message.h"
@@ -605,7 +603,7 @@ class CacheStorageDispatcherHost::CacheStorageImpl final
     // Return error if failed to retrieve bucket from QuotaManager.
     if (!bucket_.has_value()) {
       std::move(cb).Run(
-          MakeErrorStorage(ErrorStorageType::kDefaultBucketError));
+          blink::mojom::CacheStorageError::kErrorStorage);
       return;
     }
 
@@ -615,7 +613,7 @@ class CacheStorageDispatcherHost::CacheStorageImpl final
            content::CacheStorage* cache_storage) {
           if (!cache_storage) {
             std::move(cb).Run(
-                MakeErrorStorage(ErrorStorageType::kStorageHandleNull));
+                blink::mojom::CacheStorageError::kErrorStorage);
             return;
           }
 
@@ -652,7 +650,7 @@ class CacheStorageDispatcherHost::CacheStorageImpl final
     if (!bucket_.has_value()) {
       std::move(cb).Run(
           /*has_cache=*/false,
-          MakeErrorStorage(ErrorStorageType::kDefaultBucketError));
+          blink::mojom::CacheStorageError::kErrorStorage);
       return;
     }
 
@@ -663,7 +661,7 @@ class CacheStorageDispatcherHost::CacheStorageImpl final
           if (!cache_storage) {
             std::move(cb).Run(
                 /* has_cache = */ false,
-                MakeErrorStorage(ErrorStorageType::kStorageHandleNull));
+                blink::mojom::CacheStorageError::kErrorStorage);
             return;
           }
 
@@ -739,7 +737,7 @@ class CacheStorageDispatcherHost::CacheStorageImpl final
 
     // Return error if failed to retrieve bucket from QuotaManager.
     if (!bucket_.has_value()) {
-      std::move(cb).Run(MakeErrorStorage(ErrorStorageType::kDefaultBucketError),
+      std::move(cb).Run(blink::mojom::CacheStorageError::kErrorStorage,
                         nullptr);
       return;
     }
@@ -834,7 +832,7 @@ class CacheStorageDispatcherHost::CacheStorageImpl final
     if (!bucket_.has_value()) {
       std::move(cb).Run(
           CacheStorageCacheHandle(),
-          MakeErrorStorage(ErrorStorageType::kDefaultBucketError));
+          blink::mojom::CacheStorageError::kErrorStorage);
       return;
     }
 
@@ -845,7 +843,7 @@ class CacheStorageDispatcherHost::CacheStorageImpl final
           if (!cache_storage) {
             std::move(cb).Run(
                 CacheStorageCacheHandle(),
-                MakeErrorStorage(ErrorStorageType::kStorageHandleNull));
+                blink::mojom::CacheStorageError::kErrorStorage);
             return;
           }
           cache_storage->OpenCache(cache_name, trace_id, std::move(cb));

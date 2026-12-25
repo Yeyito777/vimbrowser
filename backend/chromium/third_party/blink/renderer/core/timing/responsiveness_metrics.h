@@ -98,30 +98,9 @@ class CORE_EXPORT ResponsivenessMetrics
 
   void CommitAllPendingPointerdowns();
 
-  // Metrics Reporting
-  void RecordUserInteractionHistograms(UserInteractionType interaction_type,
-                                       const PerformanceEventTiming& entry);
-
   void RecordUserInteractionTracing(LocalDOMWindow* window,
                                     UserInteractionType interaction_type,
                                     const PerformanceEventTiming& entry);
-
-  // This is used to store the set of unique histogram timings in a single
-  // animation frame.  The first event for each interaction id should always
-  // be the longest.  If they have the same end time, they perfectly overlap in
-  // time and don't need to be repeated.
-  // TODO(crbug.com/328902994): If it wasn't for "pending pointerdown"
-  // reporting, we would know that ALL event timings in a single animation frame
-  // always report together. In that case, we could change to pass a list of
-  // event timings to |ReportMetrics()| instead of one by one, and we wouldn't
-  // need to store this at all, instead just std::unique with a custom
-  // comparator.
-  struct ReportedInteractionKey {
-    uint64_t interaction_id;
-    base::TimeTicks end_time;
-
-    bool operator==(const ReportedInteractionKey& other) const = default;
-  };
 
   Member<WindowPerformance> window_performance_;
 
@@ -188,9 +167,6 @@ class CORE_EXPORT ResponsivenessMetrics
   PerformanceTimelineEntryIdGenerator interaction_id_generator_;
 
   uint32_t navigation_interaction_count_ = 0;
-
-  std::optional<uint64_t> last_recorded_frame_index_;
-  Vector<ReportedInteractionKey> reported_interactions_in_frame_;
 };
 
 }  // namespace blink

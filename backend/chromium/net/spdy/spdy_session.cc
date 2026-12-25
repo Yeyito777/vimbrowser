@@ -105,16 +105,6 @@ const uint32_t kDefaultInitialEnablePush = 1;
 const uint32_t kDefaultInitialInitialWindowSize = 65535;
 const uint32_t kDefaultInitialMaxFrameSize = 16384;
 
-// These values are persisted to logs. Entries should not be renumbered, and
-// numeric values should never be reused.
-enum class SpdyAcceptChEntries {
-  kNoEntries = 0,
-  kOnlyValidEntries = 1,
-  kOnlyInvalidEntries = 2,
-  kBothValidAndInvalidEntries = 3,
-  kMaxValue = kBothValidAndInvalidEntries,
-};
-
 bool IsSpdySettingAtDefaultInitialValue(spdy::SpdySettingsId setting_id,
                                         uint32_t value) {
   switch (setting_id) {
@@ -737,37 +727,18 @@ int SpdySession::ParseAlps() {
     HandleSetting(identifier, value);
   }
 
-  bool has_valid_entry = false;
-  bool has_invalid_entry = false;
   for (const auto& entry : alps_decoder.GetAcceptCh()) {
     const url::SchemeHostPort scheme_host_port(GURL(entry.origin));
     // |entry.origin| must be a valid SchemeHostPort.
     std::string serialized = scheme_host_port.Serialize();
     if (serialized.empty() || entry.origin != serialized) {
-      has_invalid_entry = true;
       continue;
     }
-    has_valid_entry = true;
     accept_ch_entries_received_via_alps_.emplace(std::move(scheme_host_port),
                                                  entry.value);
 
     net_log_.AddEvent(NetLogEventType::HTTP2_SESSION_RECV_ACCEPT_CH,
                       [&] { return NetLogSpdyRecvAcceptChParams(entry); });
-  }
-
-  SpdyAcceptChEntries value;
-  if (has_valid_entry) {
-    if (has_invalid_entry) {
-      value = SpdyAcceptChEntries::kBothValidAndInvalidEntries;
-    } else {
-      value = SpdyAcceptChEntries::kOnlyValidEntries;
-    }
-  } else {
-    if (has_invalid_entry) {
-      value = SpdyAcceptChEntries::kOnlyInvalidEntries;
-    } else {
-      value = SpdyAcceptChEntries::kNoEntries;
-    }
   }
 
   return OK;

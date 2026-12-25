@@ -849,7 +849,6 @@ void ParkableStringImpl::CompressInBackground(
   base::TimeDelta thread_elapsed = thread_timer.Elapsed();
 
   auto* task_runner = params->callback_task_runner.get();
-  size_t size = data.size();
   PostCrossThreadTask(
       *task_runner, FROM_HERE,
       CrossThreadBindOnce(

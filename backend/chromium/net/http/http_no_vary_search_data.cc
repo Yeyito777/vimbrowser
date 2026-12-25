@@ -163,11 +163,6 @@ HttpNoVarySearchData::ParseNoVarySearchDictionary(
   bool vary_by_default = true;
 
   // If the dictionary contains unknown keys, maybe fail parsing.
-  const bool has_unrecognized_keys =
-      !std::ranges::all_of(dict, [&](const auto& pair) {
-        return std::ranges::contains(kValidKeys, pair.first);
-      });
-
   // Populate `vary_on_key_order` based on the `key-order` key.
   if (auto keyorder_it = dict.find(kKeyOrder); keyorder_it != dict.end()) {
     const auto& key_order = keyorder_it->second;

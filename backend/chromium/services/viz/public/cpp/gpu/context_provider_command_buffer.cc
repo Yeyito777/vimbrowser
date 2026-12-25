@@ -521,8 +521,6 @@ void ContextProviderCommandBuffer::OnLostContext() {
 
   for (auto& observer : observers_)
     observer.OnContextLost();
-
-  gpu::CommandBuffer::State state = GetCommandBufferProxy()->GetLastState();
 }
 
 void ContextProviderCommandBuffer::AddObserver(ContextLostObserver* obs) {

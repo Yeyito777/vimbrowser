@@ -683,10 +683,6 @@ void HttpServerProperties::SetAlternativeServicesInternal(
     }
   }
 
-  const bool previously_no_alternative_services =
-      (GetIteratorWithAlternativeServiceInfo(
-           origin, network_anonymization_key) == server_info_map_.end());
-
   it->second.alternative_services = alternative_service_info_vector;
 
   // If this host ends with a canonical suffix, then set it as the

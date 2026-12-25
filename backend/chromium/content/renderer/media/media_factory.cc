@@ -150,17 +150,6 @@ void LogRoughness(
   media_log->SetProperty<media::MediaLogProperty::kVideoPlaybackFreezing>(
       measurement.freezing);
   media_log->SetProperty<media::MediaLogProperty::kFramerate>(fps);
-
-  const char* suffix = nullptr;
-  static std::tuple<double, const char*> fps_buckets[] = {
-      {24, "24fps"}, {25, "25fps"}, {30, "30fps"}, {50, "50fps"}, {60, "60fps"},
-  };
-  for (auto& bucket : fps_buckets) {
-    if (fps == std::get<0>(bucket)) {
-      suffix = std::get<1>(bucket);
-      break;
-    }
-  }
 }
 
 enum class MediaPlayerType {

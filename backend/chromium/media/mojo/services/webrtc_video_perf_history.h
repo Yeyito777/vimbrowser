@@ -99,21 +99,6 @@ class MEDIA_MOJO_EXPORT WebrtcVideoPerfHistory
       const WebrtcVideoStatsDB::VideoStatsEntry& stats_entry,
       int frames_per_second);
 
-  // Simulates what the smoothness response will be after the update to the DB
-  // at the rate given by `frames_per_second`.
-  static bool PredictSmoothAfterUpdate(
-      bool is_decode,
-      const WebrtcVideoStatsDB::VideoStats& new_stats,
-      const WebrtcVideoStatsDB::VideoStatsEntry& past_stats_entry,
-      int frames_per_second);
-
-  // Reports UMA metrics comparing the predicted smoothness before and after a
-  // save operation.
-  static void ReportUmaMetricsOnSave(
-      bool is_decode_stats,
-      const WebrtcVideoStatsDB::VideoStats& new_stats,
-      const WebrtcVideoStatsDB::VideoStatsEntry& past_stats_entry);
-
   // Track the status of database lazy initialization.
   enum InitStatus {
     UNINITIALIZED,

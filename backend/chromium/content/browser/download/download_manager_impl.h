@@ -209,7 +209,6 @@ class CONTENT_EXPORT DownloadManagerImpl
   void OpenDownload(download::DownloadItemImpl* download) override;
   void ShowDownloadInShell(download::DownloadItemImpl* download) override;
   void DownloadRemoved(download::DownloadItemImpl* download) override;
-  void DownloadInterrupted(download::DownloadItemImpl* download) override;
   bool IsOffTheRecord() const override;
   void ReportBytesWasted(download::DownloadItemImpl* download) override;
 

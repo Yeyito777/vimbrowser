@@ -670,7 +670,6 @@ QuicChromiumClientSession::QuicChromiumClientSession(
     int cert_verify_flags,
     const quic::QuicConfig& config,
     std::unique_ptr<QuicCryptoClientConfigHandle> crypto_config,
-    const char* const connection_description,
     base::TimeTicks dns_resolution_start_time,
     base::TimeTicks dns_resolution_end_time,
     const base::TickClock* tick_clock,
@@ -698,7 +697,6 @@ QuicChromiumClientSession::QuicChromiumClientSession(
                                       NetLogSourceType::QUIC_SESSION)),
       logger_(std::make_unique<QuicConnectionLogger>(
           this,
-          connection_description,
           std::move(socket_performance_watcher),
           net_log_)),
       http3_logger_(std::make_unique<QuicHttp3Logger>(net_log_)),
@@ -1300,9 +1298,6 @@ void QuicChromiumClientSession::OnConnectionClosed(
   logger_->OnConnectionClosed(frame, source);
   source_ = source;
 
-  const quic::QuicErrorCode error = frame.quic_error_code;
-  const std::string& error_details = frame.error_details;
-
   if (OneRttKeysAvailable()) {
     // KeyUpdates are used in TLS, but we no longer support pre-TLS QUIC.
     if (last_key_update_reason_ != quic::KeyUpdateReason::kInvalid) {
@@ -1568,8 +1563,6 @@ void QuicChromiumClientSession::OnProofVerifyDetailsAvailable(
   if (server_supports_mtc_tai_ && verify_mtcs_enabled) {
     auto client_mtc_tais =
         ssl_config_service_->GetSSLContextConfig().mtc_trust_anchor_ids;
-    int64_t mtc_update_time_seconds =
-        ssl_config_service_->GetSSLContextConfig().mtc_update_time_seconds;
   }
 }
 

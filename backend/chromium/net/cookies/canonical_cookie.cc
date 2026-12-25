@@ -723,9 +723,6 @@ void CanonicalCookie::PostIncludeForRequestURL(
   if (!base::ShouldRecordSubsampledMetric(kHistogramSampleProbability)) {
     return;
   }
-
-  using ContextRedirectTypeBug1221316 = CookieOptions::SameSiteCookieContext::
-      ContextMetadata::ContextRedirectTypeBug1221316;
 }
 
 void CanonicalCookie::PostIsSetPermittedInContext(
@@ -734,9 +731,6 @@ void CanonicalCookie::PostIsSetPermittedInContext(
   if (!base::ShouldRecordSubsampledMetric(kHistogramSampleProbability)) {
     return;
   }
-
-  using ContextRedirectTypeBug1221316 = CookieOptions::SameSiteCookieContext::
-      ContextMetadata::ContextRedirectTypeBug1221316;
 }
 
 base::TimeDelta CanonicalCookie::GetLaxAllowUnsafeThresholdAge() const {

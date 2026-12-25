@@ -143,8 +143,7 @@ class QuotaManagerImpl::UsageAndQuotaInfoGatherer : public QuotaTask {
       : QuotaTask(manager),
         storage_key_(storage_key),
         callback_(std::move(callback)),
-        is_unlimited_(manager->IsStorageUnlimited(storage_key_)),
-        is_incognito_(is_incognito) {
+        is_unlimited_(manager->IsStorageUnlimited(storage_key_)) {
     CHECK(manager, base::NotFatalUntil::M148);
     CHECK(callback_, base::NotFatalUntil::M148);
   }
@@ -309,7 +308,6 @@ class QuotaManagerImpl::UsageAndQuotaInfoGatherer : public QuotaTask {
   std::optional<BucketInfo> bucket_info_;
   QuotaManagerImpl::UsageAndQuotaWithBreakdownAndOverrideFlagCallback callback_;
   const bool is_unlimited_;
-  const bool is_incognito_;
 
   // Fields retrieved while running.
   int64_t available_space_ = 0;

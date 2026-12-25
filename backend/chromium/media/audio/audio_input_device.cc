@@ -70,7 +70,6 @@ class AudioInputDevice::AudioThreadCallback
   AudioThreadCallback(const AudioParameters& audio_parameters,
                       base::UnsafeSharedMemoryRegion shared_memory_region,
                       uint32_t total_segments,
-                      bool enable_uma,
                       CaptureCallback* capture_callback,
                       base::RepeatingClosure got_data_callback);
 
@@ -89,7 +88,6 @@ class AudioInputDevice::AudioThreadCallback
   bool WillConfirmReadsViaShmem() const override;
 
  private:
-  const bool enable_uma_;
   base::UnsafeSharedMemoryRegion shared_memory_region_;
   base::WritableSharedMemoryMapping shared_memory_mapping_;
   const base::TimeTicks start_time_;
@@ -111,7 +109,6 @@ AudioInputDevice::AudioInputDevice(std::unique_ptr<AudioInputIPC> ipc,
                                    Purpose purpose,
                                    DeadStreamDetection detect_dead_stream)
     : thread_type_(ThreadTypeFromPurpose(purpose)),
-      enable_uma_(purpose == AudioInputDevice::Purpose::kUserInput),
       callback_(nullptr),
       ipc_(std::move(ipc)),
       state_(IDLE),
@@ -275,7 +272,7 @@ void AudioInputDevice::OnStreamCreated(
 
   audio_callback_ = std::make_unique<AudioInputDevice::AudioThreadCallback>(
       audio_parameters_, std::move(shared_memory_region),
-      kRequestedSharedMemoryCount, enable_uma_, callback_,
+      kRequestedSharedMemoryCount, callback_,
       notify_alive_closure);
   audio_thread_ = std::make_unique<AudioDeviceThread>(
       audio_callback_.get(), std::move(socket_handle), "AudioInputDevice",
@@ -361,14 +358,12 @@ AudioInputDevice::AudioThreadCallback::AudioThreadCallback(
     const AudioParameters& audio_parameters,
     base::UnsafeSharedMemoryRegion shared_memory_region,
     uint32_t total_segments,
-    bool enable_uma,
     CaptureCallback* capture_callback,
     base::RepeatingClosure got_data_callback_)
     : AudioDeviceThread::Callback(
           audio_parameters,
           ComputeAudioInputBufferSize(audio_parameters, 1u),
           total_segments),
-      enable_uma_(enable_uma),
       shared_memory_region_(std::move(shared_memory_region)),
       start_time_(base::TimeTicks::Now()),
       current_segment_id_(0u),

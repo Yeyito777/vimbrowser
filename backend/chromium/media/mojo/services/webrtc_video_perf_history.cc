@@ -395,7 +395,6 @@ void WebrtcVideoPerfHistory::OnGotStatsForSave(
   }
 
   if (past_stats && !past_stats->empty()) {
-    ReportUmaMetricsOnSave(video_key.is_decode_stats, new_stats, *past_stats);
   }
 
   db_->AppendVideoStats(
@@ -489,46 +488,6 @@ bool WebrtcVideoPerfHistory::PredictSmooth(
         PredictSmoothFromStats(stats, frames_per_second, kSmoothnessThreshold);
   }
   return smooth_count / stats_entry.size() >= GetSmoothDecisionRatioThreshold();
-}
-
-// static
-bool WebrtcVideoPerfHistory::PredictSmoothAfterUpdate(
-    bool is_decode,
-    const WebrtcVideoStatsDB::VideoStats& new_stats,
-    const WebrtcVideoStatsDB::VideoStatsEntry& past_stats_entry,
-    int frames_per_second) {
-  const int kMaxEntriesPerConfig = WebrtcVideoStatsDB::GetMaxEntriesPerConfig();
-  float kSmoothnessThreshold = GetSmoothnessThreshold(is_decode);
-  // Start with the new stats.
-  float smooth_count = PredictSmoothFromStats(new_stats, frames_per_second,
-                                              kSmoothnessThreshold);
-  int total_count = 1;
-  // Continue with existing stats up to the max count.
-  for (auto const& stats : past_stats_entry) {
-    smooth_count +=
-        PredictSmoothFromStats(stats, frames_per_second, kSmoothnessThreshold);
-    ++total_count;
-    if (total_count >= kMaxEntriesPerConfig) {
-      break;
-    }
-  }
-
-  return smooth_count / total_count >= GetSmoothDecisionRatioThreshold();
-}
-
-// static
-void WebrtcVideoPerfHistory::ReportUmaMetricsOnSave(
-    bool is_decode_stats,
-    const WebrtcVideoStatsDB::VideoStats& new_stats,
-    const WebrtcVideoStatsDB::VideoStatsEntry& past_stats_entry) {
-  constexpr int kFramesPerSecondToTest[] = {30, 60};
-
-  for (auto& frames_per_second : kFramesPerSecondToTest) {
-    bool smooth_before_save =
-        PredictSmooth(is_decode_stats, past_stats_entry, frames_per_second);
-    bool smooth_after_save = PredictSmoothAfterUpdate(
-        is_decode_stats, new_stats, past_stats_entry, frames_per_second);
-  }
 }
 
 // static

@@ -17,12 +17,10 @@ namespace {
 
 GeolocationImpl::GeolocationImpl(mojo::PendingReceiver<Geolocation> receiver,
                                  const GURL& requesting_url,
-                                 mojom::GeolocationClientId client_id,
                                  GeolocationContext* context,
                                  bool has_precise_permission)
     : receiver_(this, std::move(receiver)),
       url_(requesting_url),
-      client_id_(client_id),
       context_(context),
       high_accuracy_hint_(false),
       has_precise_permission_(has_precise_permission) {

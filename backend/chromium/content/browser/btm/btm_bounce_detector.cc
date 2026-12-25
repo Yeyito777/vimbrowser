@@ -842,7 +842,7 @@ void BtmBounceDetector::DidFinishNavigation(
   //
   // TODO: crbug.com/407710083 - `CHECK` the result of `filter_.Filter` once
   // the race is fixed.
-  const bool were_all_accesses_matched = server_state->filter.Filter(
+  server_state->filter.Filter(
       navigation_handle->GetRedirectChain(), access_types);
 
   // The length of the redirect chain should be equal to the number of server

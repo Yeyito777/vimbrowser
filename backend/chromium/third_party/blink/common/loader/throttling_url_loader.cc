@@ -566,14 +566,6 @@ void ThrottlingURLLoader::StopDeferringForThrottle(
   if (iter == deferring_throttles_.end())
     return;
 
-  if (deferred_stage_ != DEFERRED_NONE) {
-    const char* name = nullptr;
-    if (deferred_stage_ == DEFERRED_START) {
-      name = throttle->NameForLoggingWillStartRequest();
-    } else if (deferred_stage_ == DEFERRED_RESPONSE) {
-      name = throttle->NameForLoggingWillProcessResponse();
-    }
-  }
   deferring_throttles_.erase(iter);
   if (deferring_throttles_.empty() && !loader_completed_)
     Resume();
@@ -612,7 +604,6 @@ void ThrottlingURLLoader::OnReceiveResponse(
     URLLoaderThrottle::RestartWithURLReset has_pending_restart(false);
     for (auto& entry : throttles_) {
       auto* throttle = entry.throttle.get();
-      base::Time start = base::Time::Now();
       auto weak_ptr = weak_factory_.GetWeakPtr();
       throttle->BeforeWillProcessResponse(response_url_, *response_head,
                                           &has_pending_restart);
@@ -636,7 +627,6 @@ void ThrottlingURLLoader::OnReceiveResponse(
     for (auto& entry : throttles_) {
       auto* throttle = entry.throttle.get();
       bool throttle_deferred = false;
-      base::Time start = base::Time::Now();
       auto weak_ptr = weak_factory_.GetWeakPtr();
       throttle->WillProcessResponse(response_url_, response_head.get(),
                                     &throttle_deferred);

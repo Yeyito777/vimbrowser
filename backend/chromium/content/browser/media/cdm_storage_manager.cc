@@ -20,10 +20,6 @@ namespace {
 const char kGetSizeForFileError[] = "GetSizeForFileError.";
 const char kGetSizeForStorageKeyError[] = "GetSizeForStorageKeyError.";
 const char kGetSizeForTimeFrameError[] = "GetSizeForTimeFrameError.";
-const char kDatabaseOpenError[] = "DatabaseOpenError.";
-
-constexpr uint64_t kBytesPerKB = 1024;
-constexpr int kSizeKBBuckets = 1000;
 
 // Creates a task runner suitable for running SQLite database operations.
 scoped_refptr<base::SequencedTaskRunner> CreateDatabaseTaskRunner() {

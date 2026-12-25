@@ -682,11 +682,6 @@ void MappableSharedImageVideoFramePool::PoolImpl::CreateHardwareFrame(
     return;
   }
 
-  bool is_software_backed_video_frame = !video_frame->HasSharedImage();
-#if BUILDFLAG(IS_LINUX)
-  is_software_backed_video_frame &= !video_frame->HasDmaBufs();
-#endif
-
   bool passthrough = false;
 #if BUILDFLAG(IS_APPLE)
   if (!IOSurfaceCanSetColorSpace(video_frame->ColorSpace())) {

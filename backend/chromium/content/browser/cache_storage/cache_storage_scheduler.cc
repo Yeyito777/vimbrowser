@@ -14,7 +14,6 @@
 #include "base/metrics/field_trial_params.h"
 #include "base/task/sequenced_task_runner.h"
 #include "build/build_config.h"
-#include "content/browser/cache_storage/cache_storage_histogram_utils.h"
 #include "content/browser/cache_storage/cache_storage_operation.h"
 
 namespace content {
@@ -48,9 +47,8 @@ bool OpPointerLessThan(const std::unique_ptr<CacheStorageOperation>& left,
 }  // namespace
 
 CacheStorageScheduler::CacheStorageScheduler(
-    CacheStorageSchedulerClient client_type,
     scoped_refptr<base::SequencedTaskRunner> task_runner)
-    : task_runner_(std::move(task_runner)), client_type_(client_type) {
+    : task_runner_(std::move(task_runner)) {
   std::make_heap(pending_operations_.begin(), pending_operations_.end(),
                  &OpPointerLessThan);
 }
@@ -73,7 +71,7 @@ void CacheStorageScheduler::ScheduleOperation(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   pending_operations_.push_back(std::make_unique<CacheStorageOperation>(
-      std::move(closure), id, client_type_, mode, op_type, priority,
+      std::move(closure), id, mode, op_type, priority,
       task_runner_));
   std::push_heap(pending_operations_.begin(), pending_operations_.end(),
                  &OpPointerLessThan);

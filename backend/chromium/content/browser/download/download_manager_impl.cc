@@ -845,11 +845,6 @@ void DownloadManagerImpl::DownloadRemoved(
   downloads_.erase(download->GetId());
 }
 
-void DownloadManagerImpl::DownloadInterrupted(
-    download::DownloadItemImpl* download) {
-  WebContents* web_contents = DownloadItemUtils::GetWebContents(download);
-}
-
 bool DownloadManagerImpl::IsOffTheRecord() const {
   return browser_context_->IsOffTheRecord();
 }
@@ -1206,7 +1201,6 @@ void DownloadManagerImpl::InterceptNavigationOnChecksComplete(
       tab_url = entry->GetURL();
       tab_referrer_url = entry->GetReferrer().url;
     }
-    RenderFrameHost* opener = web_contents->GetOpener();
   }
 
   bool is_transient = false;

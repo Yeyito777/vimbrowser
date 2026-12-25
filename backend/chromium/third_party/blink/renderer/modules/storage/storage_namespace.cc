@@ -73,16 +73,6 @@ scoped_refptr<CachedStorageArea> StorageNamespace::GetCachedArea(
     LocalDOMWindow* local_dom_window,
     mojo::PendingRemote<mojom::blink::StorageArea> storage_area,
     StorageContext context) {
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  enum class CacheMetrics {
-    kMiss = 0,    // Area not in cache.
-    kHit = 1,     // Area with refcount = 0 loaded from cache.
-    kUnused = 2,  // Cache was not used. Area had refcount > 0.
-    kMaxValue = kUnused,
-  };
-
-  CacheMetrics metric = CacheMetrics::kMiss;
   scoped_refptr<CachedStorageArea> result;
   BlinkStorageKey storage_key = local_dom_window->GetStorageKey();
   // The Storage Access API needs to use the first-party version of the storage
@@ -94,8 +84,6 @@ scoped_refptr<CachedStorageArea> StorageNamespace::GetCachedArea(
   }
   auto cache_it = cached_areas_.find(&storage_key);
   if (cache_it != cached_areas_.end()) {
-    metric = cache_it->value->HasOneRef() ? CacheMetrics::kHit
-                                          : CacheMetrics::kUnused;
     result = cache_it->value;
   }
 

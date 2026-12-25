@@ -44,10 +44,6 @@ bool GetValue(const base::Value& value, int& result) {
   return base::OptionalUnwrapTo(value.GetIfInt(), result);
 }
 
-bool GetValue(const base::Value& value, double& result) {
-  return base::OptionalUnwrapTo(value.GetIfDouble(), result);
-}
-
 bool GetValue(const base::Value& value, bool& result) {
   return base::OptionalUnwrapTo(value.GetIfBool(), result);
 }

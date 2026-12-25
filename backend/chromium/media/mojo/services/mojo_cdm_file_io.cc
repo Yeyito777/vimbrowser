@@ -23,12 +23,6 @@ using ClientStatus = cdm::FileIOClient::Status;
 using FileStatus = media::mojom::CdmFile::Status;
 using StorageStatus = media::mojom::CdmStorage::Status;
 
-// Constants for UMA reporting of file size (in KB) via
-// UMA_HISTOGRAM_CUSTOM_COUNTS. Note that the histogram is log-scaled (rather
-// than linear).
-constexpr int kSizeKBMin = 1;
-constexpr int kSizeKBBuckets = 100;
-
 const char* ConvertStorageStatus(StorageStatus status) {
   switch (status) {
     case StorageStatus::kSuccess:

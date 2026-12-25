@@ -1507,9 +1507,6 @@ void InputHandlerProxy::DeliverInputForBeginFrame(
     DispatchQueuedInputEvents(true /* frame_aligned */);
   }
 
-  if (compositor_event_queue_->size() == 1) {
-    const WebInputEvent* event = compositor_event_queue_->FirstOriginalEvent();
-  }
   ProcessQueuedEventsUpToSampleTime(args, base::TimeTicks::Max());
 
   compositor_event_queue_->DidFinishDispatch();

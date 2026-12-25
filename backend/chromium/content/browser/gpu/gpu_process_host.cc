@@ -464,7 +464,6 @@ GpuProcessHost::~GpuProcessHost() {
     ChildProcessTerminationInfo info =
         process_->GetTerminationInfo(/*known_dead=*/false);
     std::string message;
-    int exit_code = std::clamp(info.exit_code, 0, 100);
 
     message = "The GPU process ";
 

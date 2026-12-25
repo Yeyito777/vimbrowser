@@ -266,7 +266,6 @@ ImportantSitesUtil::GetImportantRegisterableDomains(Profile* profile,
   for (auto& [domain, domain_info] : items) {
     if (final_list.size() >= max_results)
       return final_list;
-    int32_t reason_bitfield = domain_info.reason_bitfield;
     final_list.push_back(std::move(domain_info));
   }
 

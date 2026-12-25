@@ -211,11 +211,6 @@ void Connection::DisallowInactiveClient(
       id_, reason,
       client_keep_active_remotes_[reason_index].BindNewPipeAndPassReceiver(),
       std::move(callback));
-
-  size_t remotes_count = 0u;
-  for (const auto& remote : client_keep_active_remotes_) {
-    remotes_count += remote.is_bound() ? 1u : 0u;
-  }
 }
 
 void Connection::RemoveTransaction(int64_t id) {

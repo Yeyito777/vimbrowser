@@ -1407,12 +1407,6 @@ bool NavigationControllerImpl::RendererDidNavigate(
             params.document_sequence_number);
   }
 
-  // Notify the last active entry that we have navigated away.
-  if (is_main_frame_navigation && !is_same_document_navigation) {
-    if (auto* metrics = GetLastCommittedEntry()->back_forward_cache_metrics()) {
-    }
-  }
-
   // Use CommonNavigationParam's `should_replace_current_entry` to determine
   // whether the current NavigationEntry should be replaced.
   // (See below for a case where we might override that.)

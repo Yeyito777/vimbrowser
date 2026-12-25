@@ -55,23 +55,6 @@ void ResolveHostClientImpl::OnComplete(
     const net::ResolveErrorInfo& resolve_error_info,
     const net::AddressList& resolved_addresses,
     const net::HostResolverEndpointResults& alternative_endpoints) {
-  auto* task = base::TaskAnnotator::CurrentTaskForThread();
-  if (!task) {
-    // The `task` can be null in base::ScopedMockTimeMessageLoopTaskRunner scope
-    // in test.
-    CHECK_IS_TEST();
-  }
-  // As this method is executed as a callback from a Mojo call, it should be
-  // executed via RunTask() and thus have a non-delayed PendingTask associated
-  // with it.
-  DCHECK(!task || task->delayed_run_time.is_null());
-
-  // The task will have a null |queue_time| if run synchronously (this happens
-  // in unit tests, for example).
-  base::TimeTicks queue_time = (task && !task->queue_time.is_null())
-                                   ? task->queue_time
-                                   : base::TimeTicks::Now();
-
   std::move(callback_).Run(result == net::OK);
 }
 

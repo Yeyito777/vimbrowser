@@ -18,16 +18,13 @@ namespace net {
 
 namespace {
 
-size_t AddVectorHeaderIfNonEmpty(std::string_view name,
-                                 const std::vector<std::string>& value,
-                                 HttpRequestHeaders* headers) {
+void AddVectorHeaderIfNonEmpty(std::string_view name,
+                               const std::vector<std::string>& value,
+                               HttpRequestHeaders* headers) {
   if (value.empty()) {
-    return 0u;
+    return;
   }
-  std::string joined = base::JoinString(value, ", ");
-  const size_t size = joined.size();
-  headers->SetHeader(name, std::move(joined));
-  return size;
+  headers->SetHeader(name, base::JoinString(value, ", "));
 }
 
 }  // namespace
@@ -47,8 +44,8 @@ void WebSocketHandshakeStreamBase::AddVectorHeaders(
     HttpRequestHeaders* headers) {
   AddVectorHeaderIfNonEmpty(websockets::kSecWebSocketExtensions, extensions,
                             headers);
-  const size_t protocol_header_size = AddVectorHeaderIfNonEmpty(
-      websockets::kSecWebSocketProtocol, protocols, headers);
+  AddVectorHeaderIfNonEmpty(websockets::kSecWebSocketProtocol, protocols,
+                            headers);
 }
 
 // static

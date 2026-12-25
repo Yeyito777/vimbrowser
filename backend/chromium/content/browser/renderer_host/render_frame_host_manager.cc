@@ -485,19 +485,6 @@ bool NavigationRequestUsesWebUI(NavigationRequest* request,
           request->state() < NavigationRequest::CANCELING);
 }
 
-enum class ProcessReuseOnCOOPType {
-  kDifferentSiteInstance = 0,
-  kSameSiteNavigationInSingleWebContents = 1,
-  kNone = 2,
-  kMaxValue = kNone,
-};
-
-constexpr std::array<const char*,
-                     static_cast<size_t>(ProcessReuseOnCOOPType::kMaxValue) + 1>
-    kProcessReuseOnCOOPTypeStrings = {"DifferentSiteInstance",
-                                      "SameSiteNavigationInSingleWebContents",
-                                      "None"};
-
 }  // namespace
 
 RenderFrameHostManager::IsSameSiteGetter::IsSameSiteGetter()

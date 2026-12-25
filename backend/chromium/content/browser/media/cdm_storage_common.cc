@@ -8,11 +8,6 @@
 
 namespace content {
 
-namespace {
-
-constexpr char kIncognito[] = "Incognito";
-}  // namespace
-
 CdmFileId::CdmFileId(const std::string& name,
                      const media::CdmType& cdm_type,
                      const blink::StorageKey& storage_key)

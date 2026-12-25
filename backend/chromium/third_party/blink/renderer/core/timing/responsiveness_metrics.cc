@@ -12,7 +12,6 @@
 #include "base/notreached.h"
 #include "base/rand_util.h"
 #include "base/time/time.h"
-#include "base/trace_event/histogram_scope.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/trace_id_helper.h"
 #include "third_party/blink/public/common/responsiveness_metrics/user_interaction_latency.h"
@@ -558,33 +557,6 @@ void ResponsivenessMetrics::ReportToMetrics(PerformanceEventTiming* entry) {
           : UserInteractionType::kKeyboard;
 
   RecordUserInteractionTracing(window, interaction_type, *entry);
-
-  // For Histogram convenience, we only report "unique" interaction durations.
-  // I.e. when keydown and keypress, or pointerup and click, report in the
-  // same animation frame, we don't duplicate reports.  The first event for each
-  // interaction id should always be the longest.  If they have the same end
-  // time, they perfectly overlap in time and don't need to be repeated.
-  uint64_t frame_index = entry->GetEventTimingReportingInfo()->frame_index;
-  if (!last_recorded_frame_index_.has_value() ||
-      frame_index != *last_recorded_frame_index_) {
-    last_recorded_frame_index_ = frame_index;
-    reported_interactions_in_frame_.clear();
-  }
-
-  ReportedInteractionKey key{entry->GetInteractionIdInfo()->id,
-                             entry->GetEndTime()};
-
-  if (!reported_interactions_in_frame_.Contains(key)) {
-    reported_interactions_in_frame_.emplace_back(key);
-    RecordUserInteractionHistograms(interaction_type, *entry);
-  }
-}
-
-void ResponsivenessMetrics::RecordUserInteractionHistograms(
-    UserInteractionType interaction_type,
-    const PerformanceEventTiming& entry) {
-  uint64_t event_id = base::trace_event::GetNextGlobalTraceId();
-  base::trace_event::HistogramScope scoped_event(event_id);
 }
 
 void ResponsivenessMetrics::RecordUserInteractionTracing(
@@ -619,8 +591,6 @@ void ResponsivenessMetrics::FlushAllEvents() {
   pointerid_to_interactionid_.clear();
   last_keydown_interaction_id_ = std::nullopt;
   last_navigate_interaction_id_ = PerformanceTimelineEntryIdInfo::kNone;
-  reported_interactions_in_frame_.clear();
-  last_recorded_frame_index_ = std::nullopt;
 }
 
 uint32_t ResponsivenessMetrics::GetInteractionCount() const {

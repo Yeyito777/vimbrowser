@@ -723,32 +723,6 @@ void ServiceWorkerRegistration::OnActivateEventFinished(
 void ServiceWorkerRegistration::OnDeleteFinished(
     DeleteInitiator initiator,
     blink::ServiceWorkerStatusCode status) {
-  const char* initiator_string = nullptr;
-  switch (initiator) {
-    case DeleteInitiator::kUnregister:
-      initiator_string = ".ByUnregister";
-      break;
-    case DeleteInitiator::kDeleteForStorageKey:
-      initiator_string = ".ByDeleteForStorageKey";
-      break;
-    case DeleteInitiator::kForceDelete:
-      initiator_string = ".ByForceDelete";
-      break;
-    case DeleteInitiator::kRegistrationFailure:
-      initiator_string = ".ByRegistrationFailure";
-      break;
-    case DeleteInitiator::kContentPublicApi:
-      initiator_string = ".ByContentPublicApi";
-      break;
-    case DeleteInitiator::kWebUI:
-      initiator_string = ".ByWebUI";
-      break;
-    case DeleteInitiator::kTest:
-      initiator_string = ".ByTest";
-      CHECK_IS_TEST();
-      break;
-  }
-
   for (auto& listener : listeners_)
     listener.OnRegistrationDeleted(this);
 }

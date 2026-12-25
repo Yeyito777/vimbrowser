@@ -56,9 +56,6 @@ namespace network {
 
 namespace {
 
-static constexpr int kHoursInOneWeek = 24 * 7;
-static constexpr int kHoursInOneYear = 24 * 365;
-
 // How often to call CookieObserveer.OnCookiesAccessed. This value was picked
 // because it reduces calls by up to 90% on slow Android devices while not
 // adding a user-perceptible delay.

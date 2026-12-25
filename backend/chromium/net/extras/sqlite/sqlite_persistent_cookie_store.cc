@@ -53,9 +53,6 @@ using base::Time;
 
 namespace {
 
-static constexpr int kHoursInOneWeek = 24 * 7;
-static constexpr int kHoursInOneYear = 24 * 365;
-
 base::DictValue CookieKeyedLoadNetLogParams(
     const std::string& key,
     net::NetLogCaptureMode capture_mode) {
@@ -1261,7 +1258,7 @@ void SQLitePersistentCookieStore::Backend::DoCommit() {
       }
     }
   }
-  bool commit_ok = transaction.Commit();
+  transaction.Commit();
 }
 
 size_t SQLitePersistentCookieStore::Backend::GetQueueLengthForTesting() {

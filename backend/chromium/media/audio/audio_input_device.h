@@ -72,8 +72,6 @@ class MEDIA_EXPORT AudioInputDevice : public AudioCapturerSource,
   AudioInputDevice() = delete;
 
   // NOTE: Clients must call Initialize() before using.
-  // |enable_uma| controls logging of UMA stats. It is used to ensure that
-  // stats are not logged for mirroring service streams.
   // |detect_dead_stream| controls the dead stream detection.
   AudioInputDevice(std::unique_ptr<AudioInputIPC> ipc,
                    Purpose purpose,
@@ -130,8 +128,6 @@ class MEDIA_EXPORT AudioInputDevice : public AudioCapturerSource,
   AudioParameters audio_parameters_;
 
   const base::ThreadType thread_type_;
-
-  const bool enable_uma_;
 
   raw_ptr<CaptureCallback> callback_;
 
