@@ -15,7 +15,6 @@ enum class ResourceRequestBlockedReason {
   kOrigin,
   kInspector,
   kIntegrity,
-  kSubresourceFilter,
   kContentType,
   kCoepFrameResourceNeedsCoepHeader,
   kCoopSandboxedIFrameCannotNavigateToCoopPage,

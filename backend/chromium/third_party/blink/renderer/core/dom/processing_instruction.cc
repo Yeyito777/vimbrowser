@@ -447,8 +447,6 @@ void ProcessingInstruction::NotifyFinished(Resource* resource) {
         Referrer(style_resource->GetResponse().ResponseUrl(),
                  style_resource->GetReferrerPolicy()),
         style_resource->Encoding());
-    if (style_resource->GetResourceRequest().IsAdResource())
-      parser_context->SetIsAdRelated();
 
     auto* new_sheet = MakeGarbageCollected<StyleSheetContents>(
         parser_context, style_resource->Url());

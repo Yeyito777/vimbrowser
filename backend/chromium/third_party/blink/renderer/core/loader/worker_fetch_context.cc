@@ -11,7 +11,6 @@
 #include "third_party/blink/public/platform/web_worker_fetch_context.h"
 #include "third_party/blink/renderer/core/frame/deprecation/deprecation.h"
 #include "third_party/blink/renderer/core/loader/mixed_content_checker.h"
-#include "third_party/blink/renderer/core/loader/subresource_filter.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/core/timing/worker_global_scope_performance.h"
 #include "third_party/blink/renderer/core/workers/worker_clients.h"
@@ -38,7 +37,6 @@ WorkerFetchContext::WorkerFetchContext(
     const DetachableResourceFetcherProperties& properties,
     WorkerOrWorkletGlobalScope& global_scope,
     scoped_refptr<WebWorkerFetchContext> web_context,
-    SubresourceFilter* subresource_filter,
     ContentSecurityPolicy& content_security_policy,
     WorkerResourceTimingNotifier& resource_timing_notifier)
     : BaseFetchContext(
@@ -46,7 +44,6 @@ WorkerFetchContext::WorkerFetchContext(
           MakeGarbageCollected<DetachableConsoleLogger>(&global_scope)),
       global_scope_(global_scope),
       web_context_(std::move(web_context)),
-      subresource_filter_(subresource_filter),
       content_security_policy_(&content_security_policy),
       content_security_notifier_(&global_scope),
       resource_timing_notifier_(&resource_timing_notifier),
@@ -72,10 +69,6 @@ scoped_refptr<const SecurityOrigin> WorkerFetchContext::GetTopFrameOrigin()
   }
 
   return *top_frame_origin;
-}
-
-SubresourceFilter* WorkerFetchContext::GetSubresourceFilter() const {
-  return subresource_filter_.Get();
 }
 
 bool WorkerFetchContext::AllowScript() const {
@@ -307,7 +300,6 @@ ExecutionContext* WorkerFetchContext::GetExecutionContext() const {
 
 void WorkerFetchContext::Trace(Visitor* visitor) const {
   visitor->Trace(global_scope_);
-  visitor->Trace(subresource_filter_);
   visitor->Trace(content_security_policy_);
   visitor->Trace(content_security_notifier_);
   BaseFetchContext::Trace(visitor);

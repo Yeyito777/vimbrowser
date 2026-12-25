@@ -91,12 +91,6 @@ class BLINK_EXPORT WebRemoteFrame : public WebFrame {
     return GetFrameToken().GetAs<RemoteFrameToken>();
   }
 
-  // Ad Tagging ---------------------------------------------------------
-
-  // True if the frame is thought (heuristically) to be created for
-  // advertising purposes.
-  bool IsAdFrame() const override = 0;
-
  protected:
   explicit WebRemoteFrame(mojom::TreeScopeType scope,
                           const RemoteFrameToken& frame_token)

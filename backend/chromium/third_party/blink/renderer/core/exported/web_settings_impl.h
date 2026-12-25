@@ -85,7 +85,6 @@ class CORE_EXPORT WebSettingsImpl final : public WebSettings {
   void SetNetworkQuietTimeout(double timeout) override;
   void SetForceMainWorldInitialization(bool) override;
   void SetHideDownloadUI(bool) override;
-  void SetHighlightAds(bool) override;
   void SetHyperlinkAuditingEnabled(bool) override;
   void SetJavaScriptCanAccessClipboard(bool) override;
   void SetJavaScriptEnabled(bool) override;

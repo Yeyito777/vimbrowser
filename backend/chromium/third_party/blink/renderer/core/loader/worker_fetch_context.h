@@ -22,7 +22,6 @@
 namespace blink {
 
 class CoreProbeSink;
-class SubresourceFilter;
 class WebWorkerFetchContext;
 class WorkerResourceTimingNotifier;
 class WorkerSettings;
@@ -40,14 +39,12 @@ class WorkerFetchContext final : public BaseFetchContext {
   WorkerFetchContext(const DetachableResourceFetcherProperties&,
                      WorkerOrWorkletGlobalScope&,
                      scoped_refptr<WebWorkerFetchContext>,
-                     SubresourceFilter*,
                      ContentSecurityPolicy&,
                      WorkerResourceTimingNotifier&);
   ~WorkerFetchContext() override;
 
   // BaseFetchContext implementation:
   net::SiteForCookies GetSiteForCookies() const override;
-  SubresourceFilter* GetSubresourceFilter() const override;
   bool AllowScript() const override;
   bool ShouldBlockRequestByInspector(const KURL&) const override;
   void DispatchDidBlockRequest(const ResourceRequest&,
@@ -118,7 +115,6 @@ class WorkerFetchContext final : public BaseFetchContext {
   const Member<WorkerOrWorkletGlobalScope> global_scope_;
 
   const scoped_refptr<WebWorkerFetchContext> web_context_;
-  Member<SubresourceFilter> subresource_filter_;
 
   // In case of insideSettings fetch (=subresource fetch), this is
   // WorkerGlobalScope::GetContentSecurityPolicy().

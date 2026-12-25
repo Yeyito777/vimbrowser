@@ -44,9 +44,7 @@ CSSParserContext::CSSParserContext(const CSSParserContext* other,
                        other->secure_context_mode_,
                        other->world_,
                        use_counter_document,
-                       other->resource_fetch_restriction_) {
-  is_ad_related_ = other->is_ad_related_;
-}
+                       other->resource_fetch_restriction_) {}
 
 CSSParserContext::CSSParserContext(const CSSParserContext* other,
                                    const KURL& base_url,
@@ -63,9 +61,7 @@ CSSParserContext::CSSParserContext(const CSSParserContext* other,
                        other->secure_context_mode_,
                        other->world_,
                        use_counter_document,
-                       other->resource_fetch_restriction_) {
-  is_ad_related_ = other->is_ad_related_;
-}
+                       other->resource_fetch_restriction_) {}
 
 CSSParserContext::CSSParserContext(CSSParserMode mode,
                                    SecureContextMode secure_context_mode,
@@ -160,7 +156,6 @@ CSSParserContext::CSSParserContext(
 bool CSSParserContext::operator==(const CSSParserContext& other) const {
   return base_url_ == other.base_url_ && origin_clean_ == other.origin_clean_ &&
          charset_ == other.charset_ && mode_ == other.mode_ &&
-         is_ad_related_ == other.is_ad_related_ &&
          is_html_document_ == other.is_html_document_ &&
          secure_context_mode_ == other.secure_context_mode_ &&
          resource_fetch_restriction_ == other.resource_fetch_restriction_;

@@ -28,7 +28,6 @@ class ShadowRoot;
 class NamedNodeMap;
 class DOMTokenList;
 class DatasetDOMStringMap;
-class DisplayAdElementMonitor;
 class ElementAnimations;
 class Attr;
 typedef HeapVector<Member<Attr>> AttrNodeList;
@@ -401,11 +400,6 @@ class CORE_EXPORT ElementRareDataVector final
             ElementRareDataVector*>
   EnsureAnimationTriggerData();
 
-  DisplayAdElementMonitor* GetDisplayAdElementMonitor() const;
-  std::pair<std::reference_wrapper<DisplayAdElementMonitor>,
-            ElementRareDataVector*>
-  EnsureDisplayAdElementMonitor(Element*);
-
   void SetDidAttachInternals() { flags_.did_attach_internals = true; }
   bool DidAttachInternals() const { return flags_.did_attach_internals; }
   bool HasUndoStack() const { return flags_.has_undo_stack; }
@@ -594,7 +588,6 @@ class CORE_EXPORT ElementRareDataVector final
     kCustomElementRegistry = 36,
     kAnimationTriggerData = 37,
     kFocusgroupLastFocused = 38,
-    kDisplayAdElementMonitor = 39,
     kAltContentData = 41,
     kTrackedElementRect = 43,
     kNodeLists = 44,

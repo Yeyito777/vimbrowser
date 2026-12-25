@@ -90,8 +90,6 @@ class DummyFrameScheduler : public FrameScheduler {
   void SetShouldReportPostedTasksWhenDisabled(bool) override {}
   void SetCrossOriginToNearestMainFrame(bool) override {}
   bool IsCrossOriginToNearestMainFrame() const override { return false; }
-  void SetIsAdFrame(bool is_ad_frame) override {}
-  bool IsAdFrame() const override { return false; }
   void TraceUrlChange(const String&) override {}
   FrameType GetFrameType() const override { return FrameType::kMainFrame; }
   WebScopedVirtualTimePauser CreateWebScopedVirtualTimePauser(

@@ -915,7 +915,6 @@ std::unique_ptr<NavigationRequest> NavigationRequest::Create(
     bool is_form_submission,
     std::unique_ptr<NavigationUIData> navigation_ui_data,
     bool started_with_transient_activation,
-    bool started_by_ad,
     bool is_pdf,
     bool is_container_initiated,
     bool has_rel_opener,
@@ -939,7 +938,7 @@ std::unique_ptr<NavigationRequest> NavigationRequest::Create(
       base::TimeTicks() /* renderer_before_unload_end */,
       base::TimeTicks() /* before_unload_dialog_opened */,
       base::TimeTicks() /* before_unload_dialog_closed */,
-      started_with_transient_activation, started_by_ad, is_container_initiated,
+      started_with_transient_activation, is_container_initiated,
       storage_access_api_status, has_rel_opener);
 
   // Shift-Reload forces bypassing caches and service workers.
@@ -7119,10 +7118,6 @@ bool NavigationRequest::HasUserGesture() {
 
 bool NavigationRequest::StartedWithTransientActivation() {
   return begin_params_->started_with_transient_activation;
-}
-
-bool NavigationRequest::StartedByAd() {
-  return begin_params_->started_by_ad;
 }
 
 ui::PageTransition NavigationRequest::GetPageTransition() {

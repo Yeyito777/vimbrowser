@@ -308,11 +308,6 @@ class NavigationController {
     // Download policy to be applied if this navigation turns into a download.
     blink::NavigationDownloadPolicy download_policy;
 
-    // Whether this navigation was started by an ad (i.e., an ad script was in
-    // the JavaScript stack at the time of the navigation, or the frame is an ad
-    // frame, as determined by Ad Tagging).
-    bool started_by_ad = false;
-
     // Indicates that this navigation is for PDF content in a renderer.
     bool is_pdf = false;
 

@@ -1369,7 +1369,6 @@ bool NavigationControllerImpl::RendererDidNavigate(
     bool is_same_document_navigation,
     bool was_on_initial_empty_document,
     bool previous_document_had_history_intervention_activation,
-    bool caused_by_ad,
     NavigationRequest* navigation_request) {
   DCHECK(navigation_request);
 
@@ -1530,18 +1529,18 @@ bool NavigationControllerImpl::RendererDidNavigate(
     case NAVIGATION_TYPE_MAIN_FRAME_NEW_ENTRY:
       RendererDidNavigateToNewEntry(
           rfh, params, details->is_same_document, details->did_replace_entry,
-          previous_document_had_history_intervention_activation, caused_by_ad,
+          previous_document_had_history_intervention_activation,
           navigation_request, details, &deferred_notifier);
       break;
     case NAVIGATION_TYPE_MAIN_FRAME_EXISTING_ENTRY:
       RendererDidNavigateToExistingEntry(
-          rfh, params, details->is_same_document, was_restored, caused_by_ad,
+          rfh, params, details->is_same_document, was_restored,
           navigation_request, keep_pending_entry, details, &deferred_notifier);
       break;
     case NAVIGATION_TYPE_NEW_SUBFRAME:
       RendererDidNavigateNewSubframe(
           rfh, params, details->is_same_document, details->did_replace_entry,
-          previous_document_had_history_intervention_activation, caused_by_ad,
+          previous_document_had_history_intervention_activation,
           navigation_request, details, &deferred_notifier);
       break;
     case NAVIGATION_TYPE_AUTO_SUBFRAME:
@@ -1926,7 +1925,6 @@ void NavigationControllerImpl::RendererDidNavigateToNewEntry(
     bool is_same_document,
     bool replace_entry,
     bool previous_document_had_history_intervention_activation,
-    bool caused_by_ad,
     NavigationRequest* request,
     LoadCommittedDetails* commit_details,
     ScopedDeferredNavigationStateChangeNotifier* deferred_notifier) {
@@ -2068,10 +2066,6 @@ void NavigationControllerImpl::RendererDidNavigateToNewEntry(
       replace_entry, previous_document_had_history_intervention_activation,
       request->IsRendererInitiated(), rfh);
 
-  SetAdCreatorAndTargetEntryStatusIfNeeded(
-      *new_entry, is_same_document, caused_by_ad, /*is_append=*/!replace_entry,
-      /*is_replace=*/replace_entry, /*is_main_frame=*/true);
-
   // If this is a history navigation and the old entry has an existing
   // back/forward cache metrics object, keep using the old one so that the
   // reasons logged from the last time the page navigated gets preserved.
@@ -2103,7 +2097,6 @@ void NavigationControllerImpl::RendererDidNavigateToExistingEntry(
     const mojom::DidCommitProvisionalLoadParams& params,
     bool is_same_document,
     bool was_restored,
-    bool caused_by_ad,
     NavigationRequest* request,
     bool keep_pending_entry,
     LoadCommittedDetails* commit_details,
@@ -2211,15 +2204,6 @@ void NavigationControllerImpl::RendererDidNavigateToExistingEntry(
                                NavigationEntryImpl::UpdatePolicy::kUpdate,
                                false /* is_new_entry */, commit_details);
 
-  // We determine if this is a replace operation (e.g., history.replaceState)
-  // by checking if we are reusing the current entry. This distinguishes it from
-  // back/forward navigation.
-  bool is_replace = (entry == GetLastCommittedEntry());
-
-  SetAdCreatorAndTargetEntryStatusIfNeeded(
-      *entry, is_same_document, caused_by_ad, /*is_append=*/false, is_replace,
-      /*is_main_frame=*/true);
-
   // The redirected to page should not inherit the favicon from the previous
   // page.
   if (ui::PageTransitionIsRedirect(params.transition) && !is_same_document) {
@@ -2262,7 +2246,6 @@ void NavigationControllerImpl::RendererDidNavigateNewSubframe(
     bool is_same_document,
     bool replace_entry,
     bool previous_document_had_history_intervention_activation,
-    bool caused_by_ad,
     NavigationRequest* request,
     LoadCommittedDetails* commit_details,
     ScopedDeferredNavigationStateChangeNotifier* deferred_notifier) {
@@ -2330,10 +2313,6 @@ void NavigationControllerImpl::RendererDidNavigateNewSubframe(
   SetShouldSkipOnBackForwardUIIfNeeded(
       replace_entry, previous_document_had_history_intervention_activation,
       request->IsRendererInitiated(), rfh);
-
-  SetAdCreatorAndTargetEntryStatusIfNeeded(
-      *new_entry, is_same_document, caused_by_ad, /*is_append=*/!replace_entry,
-      /*is_replace=*/replace_entry, /*is_main_frame=*/false);
 
   // TODO(creis): Update this to add the frame_entry if we can't find the one
   // to replace, which can happen due to a unique name change. See
@@ -2708,7 +2687,6 @@ void NavigationControllerImpl::NavigateFromFrameProxy(
     scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory,
     bool is_form_submission,
     bool has_user_gesture,
-    bool started_by_ad,
     base::TimeTicks actual_navigation_start_time,
     base::TimeTicks navigation_start_time,
     bool is_container_initiated,
@@ -2830,7 +2808,6 @@ void NavigationControllerImpl::NavigateFromFrameProxy(
   /* params.reload_type: skip */
   params.download_policy = std::move(download_policy);
   params.is_form_submission = is_form_submission;
-  params.started_by_ad = started_by_ad;
   params.has_rel_opener = has_rel_opener;
 
   std::unique_ptr<NavigationRequest> request =
@@ -4012,8 +3989,8 @@ NavigationControllerImpl::CreateNavigationRequestFromLoadParams(
       params.initiator_frame_token, params.initiator_process_id,
       extra_headers_crlf, frame_entry, entry, params.is_form_submission,
       params.navigation_ui_data ? params.navigation_ui_data->Clone() : nullptr,
-      started_with_transient_activation, params.started_by_ad, params.is_pdf,
-      is_container_initiated, params.has_rel_opener, storage_access_api_status);
+      started_with_transient_activation, params.is_pdf, is_container_initiated,
+      params.has_rel_opener, storage_access_api_status);
 
   navigation_request->set_from_download_cross_origin_redirect(
       params.from_download_cross_origin_redirect);
@@ -4132,8 +4109,7 @@ NavigationControllerImpl::CreateNavigationRequestFromEntry(
       is_browser_initiated, false /* was_opener_suppressed */,
       initiator_frame_token, initiator_process_id, entry->extra_headers(),
       frame_entry, entry, is_form_submission, nullptr /* navigation_ui_data */,
-      false /* started_with_transient_activation */, false /* started_by_ad */,
-      false /* is_pdf */);
+      false /* started_with_transient_activation */, false /* is_pdf */);
 
   request->set_remove_extra_headers_on_cross_origin_redirect(
       entry->remove_extra_headers_on_cross_origin_redirect());
@@ -4338,43 +4314,6 @@ void NavigationControllerImpl::SetSkippableForSameDocumentEntries(
         document_sequence_number) {
       entry->set_should_skip_on_back_forward_ui(skippable);
     }
-  }
-}
-
-void NavigationControllerImpl::SetAdCreatorAndTargetEntryStatusIfNeeded(
-    NavigationEntryImpl& new_entry,
-    bool is_same_document,
-    bool caused_by_ad,
-    bool is_append,
-    bool is_replace,
-    bool is_main_frame) {
-  if (last_committed_entry_index_ == -1) {
-    return;
-  }
-
-  NavigationEntryImpl* last_entry = GetLastCommittedEntry();
-  DCHECK(last_entry);
-
-  // Only tag if the navigation appends or replaces an entry (e.g., not
-  // back/forward navigations or other cases).
-  if (!is_append && !is_replace) {
-    return;
-  }
-
-  // Skip tagging for main frame, cross-docment navigation.
-  if (is_main_frame && !is_same_document) {
-    return;
-  }
-
-  // Tag the new entry to indicate if it was created by an ad.
-  new_entry.set_is_entry_created_by_ad(caused_by_ad);
-
-  // For navigations that append a new entry due to an ad, mark the initiating
-  // NavigationEntry as an `ad_entry_creator`. This state is never reset for a
-  // given NavigationEntry, to prevent pages from hiding that an ad entry was
-  // created.
-  if (is_append && caused_by_ad) {
-    last_entry->set_is_ad_entry_creator(true);
   }
 }
 

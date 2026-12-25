@@ -217,13 +217,6 @@ class CORE_EXPORT LocalFrameClientImpl final : public LocalFrameClient {
   void OnMainFrameViewportRectangleChanged(
       const gfx::Rect& main_frame_viewport_rect) override;
 
-  void OnMainFrameAdRectangleChanged(DOMNodeId element_id,
-                                     const gfx::Rect& ad_rect) override;
-
-  void OnOverlayPopupAdDetected() override;
-
-  void OnLargeStickyAdDetected() override;
-
   bool IsPluginHandledExternally(HTMLPlugInElement&,
                                  const KURL&,
                                  const String&) override;

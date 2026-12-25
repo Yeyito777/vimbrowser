@@ -57,7 +57,6 @@ namespace blink {
   V(UACSSResource)                 \
   V(RTCPeerConnection)             \
   V(ResourceFetcher)               \
-  V(AdSubframe)                    \
   V(DetachedScriptState)           \
   V(ArrayBufferContents)
 

@@ -1279,10 +1279,6 @@ void Resource::SetClockForTesting(const base::Clock* clock) {
   g_clock_for_testing = clock;
 }
 
-void Resource::SetIsAdResource(AdProvenance ad_provenance) {
-  resource_request_.SetIsAdResource(std::move(ad_provenance));
-}
-
 void Resource::UpdateMemoryCacheLastAccessedTime() {
   memory_cache_last_accessed_ = base::TimeTicks::Now();
 }

@@ -115,15 +115,6 @@ class CORE_EXPORT FrameFetchContext final : public BaseFetchContext {
 
   void Trace(Visitor*) const override;
 
-  bool IsFrameContext() const override { return true; }
-
-  std::optional<AdProvenance> CalculateIfAdSubresource(
-      const ResourceRequestHead& resource_request,
-      base::optional_ref<const KURL> alias_url,
-      ResourceType type,
-      const FetchInitiatorInfo& initiator_info,
-      bool scan_stack_for_ads) override;
-
   std::unique_ptr<ResourceLoadInfoNotifierWrapper>
   CreateResourceLoadInfoNotifierWrapper() override;
 
@@ -147,7 +138,6 @@ class CORE_EXPORT FrameFetchContext final : public BaseFetchContext {
 
   // BaseFetchContext overrides:
   net::SiteForCookies GetSiteForCookies() const override;
-  SubresourceFilter* GetSubresourceFilter() const override;
   bool AllowScript() const override;
   bool ShouldBlockRequestByInspector(const KURL&) const override;
   void DispatchDidBlockRequest(const ResourceRequest&,

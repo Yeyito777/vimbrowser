@@ -38,10 +38,8 @@
 #include "base/numerics/safe_conversions.h"
 #include "build/build_config.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
-#include "third_party/blink/public/common/frame/frame_ad_evidence.h"
 #include "third_party/blink/public/common/origin_trials/trial_token.h"
 #include "third_party/blink/public/common/web_preferences/web_preferences.h"
-#include "third_party/blink/public/mojom/ad_tagging/ad_evidence.mojom-blink.h"
 #include "third_party/blink/public/mojom/loader/same_document_navigation_type.mojom-blink.h"
 #include "third_party/blink/renderer/bindings/core/v8/local_window_proxy.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_controller.h"
@@ -50,7 +48,6 @@
 #include "third_party/blink/renderer/core/dom/document_timing.h"
 #include "third_party/blink/renderer/core/dom/dom_node_ids.h"
 #include "third_party/blink/renderer/core/execution_context/agent.h"
-#include "third_party/blink/renderer/core/frame/ad_tracker.h"
 #include "third_party/blink/renderer/core/frame/frame.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
@@ -566,7 +563,6 @@ protocol::Response InspectorPageAgent::disable() {
       resource_content_loader_client_id_);
   requested_compilation_cache_.clear();
   compilation_cache_.clear();
-  frame_ad_script_ancestry_.clear();
   stopScreencast();
 
   return protocol::Response::Success();
@@ -804,36 +800,7 @@ void InspectorPageAgent::getResourceContent(
 protocol::Response InspectorPageAgent::getAdScriptAncestry(
     const String& frame_id,
     std::unique_ptr<protocol::Page::AdScriptAncestry>* out_ad_script_ancestry) {
-  auto it = frame_ad_script_ancestry_.find(frame_id);
-  if (it != frame_ad_script_ancestry_.end()) {
-    const AdTracker::AdScriptAncestry& ad_script_ancestry = it->value;
-    CHECK(!ad_script_ancestry.ancestry_chain.empty());
-
-    std::vector<std::unique_ptr<protocol::Page::AdScriptId>> ancestry_chain;
-    for (const auto& ad_script_identifier : ad_script_ancestry.ancestry_chain) {
-      ancestry_chain.push_back(
-          protocol::Page::AdScriptId::create()
-              .setScriptId(String::Number(ad_script_identifier.id.value()))
-              .setDebuggerId(ToCoreString(
-                  ad_script_identifier.context_id.toString()->string()))
-              .build());
-    }
-
-    std::unique_ptr<protocol::Page::AdScriptAncestry> ancestry =
-        protocol::Page::AdScriptAncestry::create()
-            .setAncestryChain(
-                std::make_unique<protocol::Array<protocol::Page::AdScriptId>>(
-                    std::move(ancestry_chain)))
-            .build();
-
-    if (ad_script_ancestry.root_script_filterlist_rule.IsValid()) {
-      ancestry->setRootScriptFilterlistRule(
-          String(ad_script_ancestry.root_script_filterlist_rule.ToString()));
-    }
-
-    *out_ad_script_ancestry = std::move(ancestry);
-  }
-
+  // No script is known to be an ad.
   return protocol::Response::Success();
 }
 
@@ -1154,17 +1121,9 @@ void InspectorPageAgent::DidOpenDocument(LocalFrame* frame,
                  base::TimeTicks::Now().since_origin().InSecondsF());
 }
 
-void InspectorPageAgent::FrameAttachedToParent(
-    LocalFrame* frame,
-    const AdTracker::AdScriptAncestry& ad_script_ancestry) {
-  // TODO(crbug.com/1217041): If an ad script on the stack caused this frame to
-  // be tagged as an ad, send the script's ID to the frontend.
+void InspectorPageAgent::FrameAttachedToParent(LocalFrame* frame) {
   Frame* parent_frame = frame->Tree().Parent();
   SourceLocation* location = SourceLocation::CaptureWithFullStackTrace();
-  if (!ad_script_ancestry.ancestry_chain.empty()) {
-    frame_ad_script_ancestry_.Set(IdentifiersFactory::FrameId(frame),
-                                  ad_script_ancestry);
-  }
   GetFrontend()->frameAttached(
       IdentifiersFactory::FrameId(frame),
       IdentifiersFactory::FrameId(parent_frame),
@@ -1177,10 +1136,6 @@ void InspectorPageAgent::FrameAttachedToParent(
 
 void InspectorPageAgent::FrameDetachedFromParent(LocalFrame* frame,
                                                  FrameDetachType type) {
-  // If the frame is swapped, we still maintain the ad script id for it.
-  if (type == FrameDetachType::kRemove) {
-    frame_ad_script_ancestry_.erase(IdentifiersFactory::FrameId(frame));
-  }
   // Skip reporting local swaps as nothing changes for the client and the
   // frame remains in current frame tree.
   if (type == FrameDetachType::kSwapForLocal) {
@@ -1467,45 +1422,6 @@ CreateOriginTrials(LocalDOMWindow* window) {
   return trials;
 }
 
-protocol::Page::AdFrameType BuildAdFrameType(LocalFrame* frame) {
-  if (frame->IsAdRoot()) {
-    return protocol::Page::AdFrameTypeEnum::Root;
-  }
-  if (frame->IsAdFrame()) {
-    return protocol::Page::AdFrameTypeEnum::Child;
-  }
-  return protocol::Page::AdFrameTypeEnum::None;
-}
-
-std::unique_ptr<protocol::Page::AdFrameStatus> BuildAdFrameStatus(
-    LocalFrame* frame) {
-  if (!frame->AdEvidence() || !frame->AdEvidence()->is_complete()) {
-    return protocol::Page::AdFrameStatus::create()
-        .setAdFrameType(protocol::Page::AdFrameTypeEnum::None)
-        .build();
-  }
-  const FrameAdEvidence& evidence = *frame->AdEvidence();
-  auto explanations =
-      std::make_unique<protocol::Array<protocol::Page::AdFrameExplanation>>();
-  if (evidence.parent_is_ad()) {
-    explanations->push_back(protocol::Page::AdFrameExplanationEnum::ParentIsAd);
-  }
-  if (evidence.created_by_ad_script() ==
-      mojom::blink::FrameCreationStackEvidence::kCreatedByAdScript) {
-    explanations->push_back(
-        protocol::Page::AdFrameExplanationEnum::CreatedByAdScript);
-  }
-  if (evidence.most_restrictive_filter_list_result() ==
-      mojom::blink::FilterListResult::kMatchedBlockingRule) {
-    explanations->push_back(
-        protocol::Page::AdFrameExplanationEnum::MatchedBlockingRule);
-  }
-  return protocol::Page::AdFrameStatus::create()
-      .setAdFrameType(BuildAdFrameType(frame))
-      .setExplanations(std::move(explanations))
-      .build();
-}
-
 }  // namespace
 
 std::unique_ptr<protocol::Page::Frame> InspectorPageAgent::BuildObjectForFrame(
@@ -1554,7 +1470,10 @@ std::unique_ptr<protocol::Page::Frame> InspectorPageAgent::BuildObjectForFrame(
   if (loader && !loader->UnreachableURL().IsEmpty()) {
     frame_object->setUnreachableUrl(loader->UnreachableURL().GetString());
   }
-  frame_object->setAdFrameStatus(BuildAdFrameStatus(frame));
+  frame_object->setAdFrameStatus(
+      protocol::Page::AdFrameStatus::create()
+          .setAdFrameType(protocol::Page::AdFrameTypeEnum::None)
+          .build());
   return frame_object;
 }
 

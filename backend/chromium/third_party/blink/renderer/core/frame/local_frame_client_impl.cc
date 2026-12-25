@@ -602,8 +602,6 @@ void LocalFrameClientImpl::BeginNavigation(
     navigation_info->initiator_frame_has_download_sandbox_flag =
         origin_window->IsSandboxed(
             network::mojom::blink::WebSandboxFlags::kDownloads);
-    navigation_info->initiator_frame_is_ad = origin_frame->IsAdFrame();
-    navigation_info->is_ad_script_in_stack = origin_frame->IsAdScriptInStack();
   }
 
   navigation_info->has_rel_opener = has_rel_opener;
@@ -958,23 +956,6 @@ void LocalFrameClientImpl::OnMainFrameViewportRectangleChanged(
   DCHECK(web_frame_->Client());
   web_frame_->Client()->OnMainFrameViewportRectangleChanged(
       main_frame_viewport_rect);
-}
-
-void LocalFrameClientImpl::OnMainFrameAdRectangleChanged(
-    DOMNodeId element_id,
-    const gfx::Rect& ad_rect) {
-  DCHECK(web_frame_->Client());
-  web_frame_->Client()->OnMainFrameAdRectangleChanged(element_id, ad_rect);
-}
-
-void LocalFrameClientImpl::OnOverlayPopupAdDetected() {
-  DCHECK(web_frame_->Client());
-  web_frame_->Client()->OnOverlayPopupAdDetected();
-}
-
-void LocalFrameClientImpl::OnLargeStickyAdDetected() {
-  DCHECK(web_frame_->Client());
-  web_frame_->Client()->OnLargeStickyAdDetected();
 }
 
 bool LocalFrameClientImpl::IsPluginHandledExternally(

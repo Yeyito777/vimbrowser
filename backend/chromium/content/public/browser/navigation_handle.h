@@ -241,9 +241,6 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   //    initiator state.
   virtual bool StartedWithTransientActivation() = 0;
 
-  // Whether the (renderer initiated) navigation was started by an ad.
-  virtual bool StartedByAd() = 0;
-
   // Returns the page transition type.
   virtual ui::PageTransition GetPageTransition() = 0;
 

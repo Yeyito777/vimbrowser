@@ -21,10 +21,6 @@ blink::mojom::NavigationDownloadTypesPtr CreateDownloadTypes(
       types.test(static_cast<size_t>(DownloadType::kInterstitial));
   data->opener_cross_origin =
       types.test(static_cast<size_t>(DownloadType::kOpenerCrossOrigin));
-  data->ad_frame_no_gesture =
-      types.test(static_cast<size_t>(DownloadType::kAdFrameNoGesture));
-  data->ad_frame =
-      types.test(static_cast<size_t>(DownloadType::kAdFrame));
   data->sandbox =
       types.test(static_cast<size_t>(DownloadType::kSandbox));
   data->no_gesture =
@@ -53,18 +49,6 @@ bool StructTraits<DownloadTypesDataView, DownloadTypes>::opener_cross_origin(
 }
 
 // static
-bool StructTraits<DownloadTypesDataView, DownloadTypes>::ad_frame_no_gesture(
-    const DownloadTypes& types) {
-  return types.test(static_cast<size_t>(DownloadType::kAdFrameNoGesture));
-}
-
-// static
-bool StructTraits<DownloadTypesDataView, DownloadTypes>::ad_frame(
-    const DownloadTypes& types) {
-  return types.test(static_cast<size_t>(DownloadType::kAdFrame));
-}
-
-// static
 bool StructTraits<DownloadTypesDataView, DownloadTypes>::sandbox(
     const DownloadTypes& types) {
   return types.test(static_cast<size_t>(DownloadType::kSandbox));
@@ -86,10 +70,6 @@ bool StructTraits<DownloadTypesDataView, DownloadTypes>::Read(
     out->set(static_cast<size_t>(DownloadType::kInterstitial));
   if (in.opener_cross_origin())
     out->set(static_cast<size_t>(DownloadType::kOpenerCrossOrigin));
-  if (in.ad_frame_no_gesture())
-    out->set(static_cast<size_t>(DownloadType::kAdFrameNoGesture));
-  if (in.ad_frame())
-    out->set(static_cast<size_t>(DownloadType::kAdFrame));
   if (in.sandbox())
     out->set(static_cast<size_t>(DownloadType::kSandbox));
   if (in.no_gesture())

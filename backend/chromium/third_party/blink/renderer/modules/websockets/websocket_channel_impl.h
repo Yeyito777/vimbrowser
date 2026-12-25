@@ -355,7 +355,6 @@ class MODULES_EXPORT WebSocketChannelImpl final
   void DidFailLoadingBlob(FileErrorCode);
 
   void TearDownFailedConnection();
-  bool ShouldDisallowConnection(const KURL&);
 
   BaseFetchContext* GetBaseFetchContext() const;
 

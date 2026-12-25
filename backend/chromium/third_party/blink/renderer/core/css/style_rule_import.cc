@@ -103,17 +103,12 @@ void StyleRuleImport::NotifyFinished(Resource* resource) {
     }
   }
 
-  // If either parent or resource is marked as ad, the new CSS will be tagged
-  // as an ad.
   CSSParserContext* context = MakeGarbageCollected<CSSParserContext>(
       parent_context, cached_style_sheet->GetResponse().ResponseUrl(),
       cached_style_sheet->GetResponse().IsCorsSameOrigin(),
       Referrer(cached_style_sheet->GetResponse().ResponseUrl(),
                cached_style_sheet->GetReferrerPolicy()),
       cached_style_sheet->Encoding(), document);
-  if (cached_style_sheet->GetResourceRequest().IsAdResource()) {
-    context->SetIsAdRelated();
-  }
 
   style_sheet_ = MakeGarbageCollected<StyleSheetContents>(
       context, cached_style_sheet->Url(), this);
@@ -177,9 +172,6 @@ void StyleRuleImport::RequestStyleSheet() {
   ResourceRequest resource_request(abs_url);
   resource_request.SetReferrerString(referrer.referrer);
   resource_request.SetReferrerPolicy(referrer.referrer_policy);
-  if (parser_context->IsAdRelated()) {
-    resource_request.SetIsAdResource();
-  }
   FetchParameters params(std::move(resource_request), options);
   params.SetCharset(parent_style_sheet_->Charset());
   params.SetFromOriginDirtyStyleSheet(origin_clean_ != OriginClean::kTrue);

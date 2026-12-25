@@ -318,10 +318,6 @@ void WebSettingsImpl::SetHideDownloadUI(bool hide) {
   settings_->SetHideDownloadUI(hide);
 }
 
-void WebSettingsImpl::SetHighlightAds(bool enabled) {
-  settings_->SetHighlightAds(enabled);
-}
-
 void WebSettingsImpl::SetHyperlinkAuditingEnabled(bool enabled) {
   settings_->SetHyperlinkAuditingEnabled(enabled);
 }
