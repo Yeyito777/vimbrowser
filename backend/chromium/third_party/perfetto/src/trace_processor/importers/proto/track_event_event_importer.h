@@ -55,7 +55,6 @@
 #include "src/trace_processor/importers/common/virtual_memory_mapping.h"
 #include "src/trace_processor/importers/proto/args_parser.h"
 #include "src/trace_processor/importers/proto/packet_analyzer.h"
-#include "src/trace_processor/importers/proto/stack_profile_sequence_state.h"
 #include "src/trace_processor/importers/proto/track_event_parser.h"
 #include "src/trace_processor/importers/proto/track_event_tracker.h"
 #include "src/trace_processor/storage/stats.h"
@@ -69,7 +68,6 @@
 
 #include "protos/perfetto/trace/interned_data/interned_data.pbzero.h"
 #include "protos/perfetto/trace/track_event/chrome_active_processes.pbzero.h"
-#include "protos/perfetto/trace/track_event/chrome_compositor_scheduler_state.pbzero.h"
 #include "protos/perfetto/trace/track_event/chrome_histogram_sample.pbzero.h"
 #include "protos/perfetto/trace/track_event/debug_annotation.pbzero.h"
 #include "protos/perfetto/trace/track_event/log_message.pbzero.h"
@@ -1250,15 +1248,6 @@ class TrackEventEventImporter {
                        Variadic::String(storage_->InternString(
                            base::StringView(event_.correlation_id_str()))));
     }
-    if (event_.has_correlation_id_str_iid()) {
-      auto* decoder = sequence_state_->LookupInternedMessage<
-          protos::pbzero::InternedData::kCorrelationIdStrFieldNumber,
-          protos::pbzero::InternedString>(event_.correlation_id_str_iid());
-      inserter->AddArg(parser_->correlation_id_key_id_,
-                       Variadic::String(storage_->InternString(base::StringView(
-                           reinterpret_cast<const char*>(decoder->str().data),
-                           decoder->str().size))));
-    }
     if (legacy_trace_source_id_) {
       inserter->AddArg(parser_->legacy_trace_source_id_key_id_,
                        Variadic::Integer(*legacy_trace_source_id_));
@@ -1448,31 +1437,6 @@ class TrackEventEventImporter {
   }
 
   base::Status ParseCallstack() {
-    // Handle interned callstack via callstack_iid
-    if (event_.has_callstack_iid()) {
-      auto* callstack_decoder = sequence_state_->LookupInternedMessage<
-          protos::pbzero::InternedData::kCallstacksFieldNumber,
-          protos::pbzero::Callstack>(event_.callstack_iid());
-      if (!callstack_decoder) {
-        return base::ErrStatus("TrackEvent with invalid callstack_iid");
-      }
-      // Get or create the callsite from the interned callstack
-      auto* stack_profile_state =
-          sequence_state_->GetCustomState<StackProfileSequenceState>();
-      if (!stack_profile_state) {
-        return base::ErrStatus(
-            "TrackEvent with callstack but no StackProfileSequenceState");
-      }
-      // Pass upid as optional - will work with or without process association
-      auto callsite_id = stack_profile_state->FindOrInsertCallstack(
-          upid_, event_.callstack_iid());
-      if (!callsite_id) {
-        return base::ErrStatus("Failed to intern callstack");
-      }
-      callsite_id_ = callsite_id;
-      return base::OkStatus();
-    }
-
     // Handle inline callstack
     // Inline callstacks are simple: just function names and source locations
     if (event_.has_callstack()) {

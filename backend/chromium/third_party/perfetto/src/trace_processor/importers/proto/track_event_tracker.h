@@ -303,14 +303,6 @@ class TrackEventTracker {
 
   void OnFirstPacketOnSequence(uint32_t packet_sequence_id);
 
-  std::optional<int64_t> range_of_interest_start_us() const {
-    return range_of_interest_start_us_;
-  }
-
-  void set_range_of_interest_us(int64_t range_of_interest_start_us) {
-    range_of_interest_start_us_ = range_of_interest_start_us;
-  }
-
  private:
   struct State {
     DescriptorTrackReservation reservation;
@@ -405,7 +397,6 @@ class TrackEventTracker {
   const StringId track_uuid_key_id_;
   const StringId parent_uuid_key_id_;
 
-  std::optional<int64_t> range_of_interest_start_us_;
   TraceProcessorContext* const context_;
 };
 

@@ -16,7 +16,6 @@
 
 #include "src/trace_processor/importers/proto/proto_trace_parser_impl.h"
 
-#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -25,7 +24,6 @@
 
 #include "perfetto/base/logging.h"
 #include "perfetto/ext/base/fixed_string_writer.h"
-#include "perfetto/ext/base/metatrace_events.h"
 #include "perfetto/ext/base/string_utils.h"
 #include "perfetto/ext/base/string_view.h"
 #include "perfetto/trace_processor/trace_blob_view.h"
@@ -52,7 +50,6 @@
 
 #include "protos/perfetto/config/trace_config.pbzero.h"
 #include "protos/perfetto/trace/chrome/chrome_trace_event.pbzero.h"
-#include "protos/perfetto/trace/perfetto/perfetto_metatrace.pbzero.h"
 #include "protos/perfetto/trace/trace_packet.pbzero.h"
 
 namespace perfetto::trace_processor {
@@ -62,16 +59,13 @@ ProtoTraceParserImpl::ProtoTraceParserImpl(
     ProtoImporterModuleContext* module_context)
     : context_(context),
       module_context_(module_context),
-      metatrace_id_(context->storage->InternString("metatrace")),
       data_name_id_(context->storage->InternString("data")),
       raw_chrome_metadata_event_id_(
           context->storage->InternString("chrome_event.metadata")),
       raw_chrome_legacy_system_trace_event_id_(
           context->storage->InternString("chrome_event.legacy_system_trace")),
       raw_chrome_legacy_user_trace_event_id_(
-          context->storage->InternString("chrome_event.legacy_user_trace")),
-      missing_metatrace_interned_string_id_(
-          context->storage->InternString("MISSING STRING")) {}
+          context->storage->InternString("chrome_event.legacy_user_trace")) {}
 
 ProtoTraceParserImpl::~ProtoTraceParserImpl() = default;
 
@@ -90,10 +84,6 @@ void ProtoTraceParserImpl::ParseTracePacket(int64_t ts, TracePacketData data) {
 
   if (packet.has_chrome_events()) {
     ParseChromeEvents(ts, packet.chrome_events());
-  }
-
-  if (packet.has_perfetto_metatrace()) {
-    ParseMetatraceEvent(ts, packet.perfetto_metatrace());
   }
 
   if (packet.has_trace_config()) {
@@ -222,149 +212,6 @@ void ProtoTraceParserImpl::ParseChromeEvents(int64_t ts, ConstBytes blob) {
       args.AddArgsTo(id).AddArg(data_name_id_, value);
     }
   }
-}
-
-void ProtoTraceParserImpl::ParseMetatraceEvent(int64_t ts, ConstBytes blob) {
-  protos::pbzero::PerfettoMetatrace::Decoder event(blob);
-  auto utid = context_->process_tracker->GetOrCreateThread(event.thread_id());
-
-  StringId cat_id = metatrace_id_;
-  for (auto it = event.interned_strings(); it; ++it) {
-    protos::pbzero::PerfettoMetatrace::InternedString::Decoder interned_string(
-        it->data(), it->size());
-    metatrace_interned_strings_.Insert(
-        interned_string.iid(),
-        context_->storage->InternString(interned_string.value()));
-  }
-
-  // This function inserts the args from the proto into the args table.
-  // Args inserted with the same key multiple times are treated as an array:
-  // this function correctly creates the key and flat key for each arg array.
-  auto args_fn = [this, &event](ArgsTracker::BoundInserter* inserter) {
-    using Arg = std::pair<StringId, StringId>;
-
-    // First, get a list of all the args so we can group them by key.
-    std::vector<Arg> interned;
-    for (auto it = event.args(); it; ++it) {
-      protos::pbzero::PerfettoMetatrace::Arg::Decoder arg_proto(*it);
-      StringId key;
-      if (arg_proto.has_key_iid()) {
-        key = GetMetatraceInternedString(arg_proto.key_iid());
-      } else {
-        key = context_->storage->InternString(arg_proto.key());
-      }
-      StringId value;
-      if (arg_proto.has_value_iid()) {
-        value = GetMetatraceInternedString(arg_proto.value_iid());
-      } else {
-        value = context_->storage->InternString(arg_proto.value());
-      }
-      interned.emplace_back(key, value);
-    }
-
-    // We stable sort instead of sorting here to avoid changing the order of the
-    // args in arrays.
-    std::stable_sort(interned.begin(), interned.end(),
-                     [](const Arg& a, const Arg& b) {
-                       return a.first.raw_id() < b.first.raw_id();
-                     });
-
-    // Compute the correct key for each arg, possibly adding an index to
-    // the end of the key if needed.
-    char buffer[2048];
-    uint32_t current_idx = 0;
-    for (auto it = interned.begin(); it != interned.end(); ++it) {
-      auto next = it + 1;
-      StringId key = it->first;
-      StringId next_key = next == interned.end() ? kNullStringId : next->first;
-
-      if (key != next_key && current_idx == 0) {
-        inserter->AddArg(key, Variadic::String(it->second));
-      } else {
-        constexpr size_t kMaxIndexSize = 20;
-        NullTermStringView key_str = context_->storage->GetString(key);
-        if (key_str.size() >= sizeof(buffer) - kMaxIndexSize) {
-          PERFETTO_DLOG("Ignoring arg with unreasonbly large size");
-          continue;
-        }
-
-        base::StackString<2048> array_key("%s[%u]", key_str.c_str(),
-                                          current_idx);
-        StringId new_key =
-            context_->storage->InternString(array_key.string_view());
-        inserter->AddArg(key, new_key, Variadic::String(it->second));
-
-        current_idx = key == next_key ? current_idx + 1 : 0;
-      }
-    }
-  };
-
-  if (event.has_event_id() || event.has_event_name() ||
-      event.has_event_name_iid()) {
-    StringId name_id;
-    if (event.has_event_id()) {
-      auto eid = event.event_id();
-      if (eid < metatrace::EVENTS_MAX) {
-        name_id = context_->storage->InternString(metatrace::kEventNames[eid]);
-      } else {
-        base::StackString<64> fallback("Event %u", eid);
-        name_id = context_->storage->InternString(fallback.string_view());
-      }
-    } else if (event.has_event_name_iid()) {
-      name_id = GetMetatraceInternedString(event.event_name_iid());
-    } else {
-      name_id = context_->storage->InternString(event.event_name());
-    }
-    TrackId track_id = context_->track_tracker->InternThreadTrack(utid);
-    context_->slice_tracker->Scoped(
-        ts, track_id, cat_id, name_id,
-        static_cast<int64_t>(event.event_duration_ns()), args_fn);
-  } else if (event.has_counter_id() || event.has_counter_name()) {
-    static constexpr auto kBlueprint = tracks::CounterBlueprint(
-        "metatrace_counter", tracks::UnknownUnitBlueprint(),
-        tracks::DimensionBlueprints(
-            tracks::kThreadDimensionBlueprint,
-            tracks::StringDimensionBlueprint("counter_name")),
-        tracks::DynamicNameBlueprint());
-    TrackId track;
-    if (event.has_counter_id()) {
-      auto cid = event.counter_id();
-      StringId name_id;
-      if (cid < metatrace::COUNTERS_MAX) {
-        name_id =
-            context_->storage->InternString(metatrace::kCounterNames[cid]);
-      } else {
-        base::StackString<64> fallback("Counter %u", cid);
-        name_id = context_->storage->InternString(fallback.string_view());
-      }
-      track = context_->track_tracker->InternTrack(
-          kBlueprint,
-          tracks::Dimensions(utid, context_->storage->GetString(name_id)),
-          tracks::DynamicName(name_id));
-    } else {
-      track = context_->track_tracker->InternTrack(
-          kBlueprint, tracks::Dimensions(utid, event.counter_name()),
-          tracks::DynamicName(
-              context_->storage->InternString(event.counter_name())));
-    }
-    auto opt_id =
-        context_->event_tracker->PushCounter(ts, event.counter_value(), track);
-    if (opt_id) {
-      ArgsTracker args_tracker(context_);
-      auto inserter = args_tracker.AddArgsTo(*opt_id);
-      args_fn(&inserter);
-    }
-  }
-
-  if (event.has_overruns())
-    context_->storage->IncrementStats(stats::metatrace_overruns);
-}
-
-StringId ProtoTraceParserImpl::GetMetatraceInternedString(uint64_t iid) {
-  StringId* maybe_id = metatrace_interned_strings_.Find(iid);
-  if (!maybe_id)
-    return missing_metatrace_interned_string_id_;
-  return *maybe_id;
 }
 
 }  // namespace perfetto::trace_processor

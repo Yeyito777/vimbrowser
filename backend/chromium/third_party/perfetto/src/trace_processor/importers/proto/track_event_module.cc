@@ -41,7 +41,6 @@ TrackEventModule::TrackEventModule(ProtoImporterModuleContext* module_context,
       track_event_tracker_(new TrackEventTracker(context)),
       tokenizer_(module_context, context, track_event_tracker_.get()),
       parser_(context, track_event_tracker_.get()) {
-  RegisterForField(TracePacket::kTrackEventRangeOfInterestFieldNumber);
   RegisterForField(TracePacket::kTrackEventFieldNumber);
   RegisterForField(TracePacket::kTrackDescriptorFieldNumber);
   RegisterForField(TracePacket::kThreadDescriptorFieldNumber);
@@ -63,9 +62,6 @@ ModuleResult TrackEventModule::TokenizePacket(
     RefPtr<PacketSequenceStateGeneration> state,
     uint32_t field_id) {
   switch (field_id) {
-    case TracePacket::kTrackEventRangeOfInterestFieldNumber:
-      return tokenizer_.TokenizeRangeOfInterestPacket(std::move(state), decoder,
-                                                      packet, packet_timestamp);
     case TracePacket::kTrackDescriptorFieldNumber:
       return tokenizer_.TokenizeTrackDescriptorPacket(std::move(state), decoder,
                                                       packet, packet_timestamp);
