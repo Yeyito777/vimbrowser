@@ -1306,7 +1306,6 @@ void PropertyTreeManager::PopulateCcEffectNode(
   effect_node.needs_effect_for_2d_scale_transform =
       effect.NeedsEffectFor2DScaleTransform();
   if (effect.MayHaveBackdropEffect()) {
-    effect_node.may_have_backdrop_effect = true;
     // We never have backdrop effect and filter on the same effect node.
     DCHECK(!effect.Filter());
     if (auto* backdrop_filter = effect.BackdropFilter()) {

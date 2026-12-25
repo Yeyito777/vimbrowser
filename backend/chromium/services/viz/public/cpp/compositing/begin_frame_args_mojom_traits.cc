@@ -62,7 +62,6 @@ bool StructTraits<viz::mojom::BeginFrameArgsDataView, viz::BeginFrameArgs>::
       !data.ReadInterval(&out->interval) || !data.ReadFrameId(&out->frame_id) ||
       !data.ReadType(&out->type) ||
       !data.ReadDispatchTime(&out->dispatch_time) ||
-      !data.ReadClientArrivalTime(&out->client_arrival_time) ||
       !data.ReadUnthrottledInterval(&unthrottled_interval)) {
     return false;
   }

@@ -13,7 +13,6 @@ bool StructTraits<gpu::mojom::CapabilitiesDataView, gpu::Capabilities>::Read(
   out->max_texture_size = data.max_texture_size();
   out->egl_image_external = data.egl_image_external();
   out->texture_format_bgra8888 = data.texture_format_bgra8888();
-  out->texture_format_etc1_npot = data.texture_format_etc1_npot();
   out->disable_mac_swangle_rgbx = data.disable_mac_swangle_rgbx();
   out->sync_query = data.sync_query();
   out->texture_rg = data.texture_rg();
@@ -28,11 +27,6 @@ bool StructTraits<gpu::mojom::CapabilitiesDataView, gpu::Capabilities>::Read(
   out->mesa_framebuffer_flip_y = data.mesa_framebuffer_flip_y();
   out->context_supports_distance_field_text =
       data.context_supports_distance_field_text();
-  if (!data.ReadDrmFormatsAndModifiers(&out->drm_formats_and_modifiers)) {
-    return false;
-  }
-  out->drm_device_id = data.drm_device_id();
-
   return true;
 }
 

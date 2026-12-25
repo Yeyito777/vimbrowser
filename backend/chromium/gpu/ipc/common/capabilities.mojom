@@ -12,7 +12,6 @@ struct Capabilities {
   // TODO(crbug.com/477164718): Add mojo support for this bool.
   // bool egl_image_external_essl3;
   bool texture_format_bgra8888;
-  bool texture_format_etc1_npot;
   bool disable_mac_swangle_rgbx;
   bool sync_query;
   bool texture_rg;
@@ -26,8 +25,6 @@ struct Capabilities {
   bool supports_yuv_readback;
   bool mesa_framebuffer_flip_y;
   bool context_supports_distance_field_text;
-  map<uint32, array<uint64>> drm_formats_and_modifiers;
-  uint64 drm_device_id;
 };
 
 struct ShaderPrecision {

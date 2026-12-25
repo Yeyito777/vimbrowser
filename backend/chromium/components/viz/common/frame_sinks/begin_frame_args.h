@@ -80,7 +80,6 @@ struct VIZ_COMMON_EXPORT BeginFrameArgs {
   };
   static const char* TypeToString(BeginFrameArgsType type);
 
-  static constexpr uint64_t kStartingSourceId = 0;
   // |source_id| for BeginFrameArgs not created by a BeginFrameSource. Used to
   // avoid sequence number conflicts of BeginFrameArgs manually fed to an
   // observer with those fed to the observer by the its BeginFrameSource.
@@ -181,8 +180,6 @@ struct VIZ_COMMON_EXPORT BeginFrameArgs {
 
   // The time when viz dispatched this to a client.
   base::TimeTicks dispatch_time;
-  // For clients to denote when they received this being dispatched.
-  base::TimeTicks client_arrival_time;
 
   BeginFrameArgsType type = INVALID;
   bool on_critical_path = true;

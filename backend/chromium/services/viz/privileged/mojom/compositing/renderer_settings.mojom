@@ -12,7 +12,6 @@ struct RendererSettings {
   bool allow_antialiasing;
   bool partial_swap_enabled;
   int32 slow_down_compositing_scale_factor;
-  bool auto_resize_output_surface;
 
   [EnableIf=is_mac]
   int64 display_id = kInvalidDisplayId;
