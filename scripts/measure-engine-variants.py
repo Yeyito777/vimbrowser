@@ -33,6 +33,7 @@ import signal
 import statistics
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -192,9 +193,17 @@ def cpu_seconds(browser):
 
 @contextlib.contextmanager
 def opened(binary, url, *switches, **options):
-    if MAC:  # The hidden window's pages would only run on the slow cores.
-        switches += ("--disable-renderer-backgrounding",)
-    with launch(binary, url=url, switches=switches, **options) as browser:
+    with contextlib.ExitStack() as cleanup:
+        if MAC and "fixture" not in options:
+            # The hidden window's pages would only run on the slow cores.
+            profile = cleanup.enter_context(tempfile.TemporaryDirectory(
+                prefix="vb-engine-", dir="/tmp", ignore_cleanup_errors=True))
+            data = Path(profile) / "cef"
+            data.mkdir()
+            (data / "Local State").write_text(json.dumps({"performance_tuning": {
+                "force_foreground_priority_for_all_tabs": True}}))
+            options["fixture"] = profile
+        browser = cleanup.enter_context(launch(binary, url=url, switches=switches, **options))
         yield browser, browser.json("tabs")["active_tabid"]
 
 
