@@ -101,11 +101,10 @@ class MEDIA_EXPORT Pipeline {
                      Client* client,
                      PipelineStatusCallback seek_cb) = 0;
 
-  // Track switching works similarly for both audio and video. Callbacks are
-  // used to notify when it is time to proceed to the next step, since many of
-  // the operations are asynchronous.
+  // Switching the video track is asynchronous: callbacks are used to notify
+  // when it is time to proceed to the next step.
   // ──────────────────── Track Switch Control Flow ───────────────────────
-  //  pipeline | demuxer | demuxer_stream | renderer | video/audio_renderer
+  //  pipeline | demuxer | demuxer_stream | renderer | video_renderer
   //           |         |                |          |
   //           |         |                |          |
   //           |         |                |          |
@@ -128,12 +127,6 @@ class MEDIA_EXPORT Pipeline {
   //     <--------------------------------------     |
   //           |         |                |          |
   //           |         |                |          |
-  // |enabled_track_id| is either empty, which means no audio track is
-  // enabled, or contains the selected audio track id.
-  virtual void OnEnabledAudioTracksChanged(
-      std::optional<MediaTrack::Id> enabled_track_id,
-      base::OnceClosure change_completed_cb) = 0;
-
   // |selected_track_id| is either empty, which means no video track is
   // selected, or contains the selected video track id.
   virtual void OnSelectedVideoTrackChanged(

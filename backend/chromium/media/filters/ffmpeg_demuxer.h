@@ -232,10 +232,9 @@ class MEDIA_EXPORT FFmpegDemuxer : public Demuxer {
   // Allow FFmpegDemxuerStream to notify us about an error.
   void NotifyDemuxerError(PipelineStatus error);
 
-  void OnTracksChanged(DemuxerStream::Type track_type,
-                       std::optional<MediaTrack::Id> track_id,
-                       base::TimeDelta curr_time,
-                       TrackChangeCB change_completed_cb) override;
+  void OnSelectedVideoTrackChanged(std::optional<MediaTrack::Id> track_id,
+                                   base::TimeDelta curr_time,
+                                   TrackChangeCB change_completed_cb) override;
   void SetPlaybackRate(double rate) override {}
 
   // The lowest demuxed timestamp.

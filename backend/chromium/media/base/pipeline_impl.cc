@@ -98,9 +98,9 @@ class PipelineImpl::RendererWrapper final : public DemuxerHost,
   void SetCdm(CdmContext* cdm_context, CdmAttachedCB cdm_attached_cb);
 
   // Handles asynchronous track changing for the demuxer and renderer.
-  void OnTracksChanged(DemuxerStream::Type track_type,
-                       std::optional<MediaTrack::Id> enabled_track_id,
-                       base::OnceClosure change_completed_cb);
+  void OnSelectedVideoTrackChanged(
+      std::optional<MediaTrack::Id> selected_track_id,
+      base::OnceClosure change_completed_cb);
 
   void OnExternalVideoFrameRequest();
 
@@ -221,9 +221,8 @@ class PipelineImpl::RendererWrapper final : public DemuxerHost,
 
   base::TimeDelta GetCurrentTimestamp();
 
-  void OnDemuxerCompletedTrackChange(DemuxerStream::Type stream_type,
-                                     base::OnceClosure change_completed_cb,
-                                     DemuxerStream* streams);
+  void OnDemuxerCompletedTrackChange(base::OnceClosure change_completed_cb,
+                                     DemuxerStream* stream);
 
   // DemuxerHost implementation.
   void OnBufferedTimeRangesChanged(const Ranges<base::TimeDelta>& ranges) final;
@@ -750,19 +749,6 @@ base::TimeDelta PipelineImpl::RendererWrapper::GetCurrentTimestamp() {
              : demuxer_->GetStartTime();
 }
 
-void PipelineImpl::OnEnabledAudioTracksChanged(
-    std::optional<MediaTrack::Id> enabled_track_id,
-    base::OnceClosure change_completed_cb) {
-  DCHECK(thread_checker_.CalledOnValidThread());
-  media_task_runner_->PostTask(
-      FROM_HERE,
-      base::BindOnce(
-          &RendererWrapper::OnTracksChanged,
-          base::Unretained(renderer_wrapper_.get()), DemuxerStream::AUDIO,
-          std::move(enabled_track_id),
-          base::BindPostTaskToCurrentDefault(std::move(change_completed_cb))));
-}
-
 void PipelineImpl::OnSelectedVideoTrackChanged(
     std::optional<MediaTrack::Id> selected_track_id,
     base::OnceClosure change_completed_cb) {
@@ -770,15 +756,14 @@ void PipelineImpl::OnSelectedVideoTrackChanged(
   media_task_runner_->PostTask(
       FROM_HERE,
       base::BindOnce(
-          &RendererWrapper::OnTracksChanged,
-          base::Unretained(renderer_wrapper_.get()), DemuxerStream::VIDEO,
+          &RendererWrapper::OnSelectedVideoTrackChanged,
+          base::Unretained(renderer_wrapper_.get()),
           std::move(selected_track_id),
           base::BindPostTaskToCurrentDefault(std::move(change_completed_cb))));
 }
 
-void PipelineImpl::RendererWrapper::OnTracksChanged(
-    DemuxerStream::Type track_type,
-    std::optional<MediaTrack::Id> enabled_track_id,
+void PipelineImpl::RendererWrapper::OnSelectedVideoTrackChanged(
+    std::optional<MediaTrack::Id> selected_track_id,
     base::OnceClosure change_completed_cb) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(shared_state_.media_sequence_checker);
 
@@ -800,15 +785,14 @@ void PipelineImpl::RendererWrapper::OnTracksChanged(
     return;
   }
 
-  demuxer_->OnTracksChanged(
-      track_type, std::move(enabled_track_id), GetCurrentTimestamp(),
+  demuxer_->OnSelectedVideoTrackChanged(
+      std::move(selected_track_id), GetCurrentTimestamp(),
       base::BindOnce(&RendererWrapper::OnDemuxerCompletedTrackChange,
-                     weak_factory_.GetWeakPtr(), track_type,
+                     weak_factory_.GetWeakPtr(),
                      std::move(change_completed_cb)));
 }
 
 void PipelineImpl::RendererWrapper::OnDemuxerCompletedTrackChange(
-    DemuxerStream::Type stream_type,
     base::OnceClosure change_completed_cb,
     DemuxerStream* stream) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(shared_state_.media_sequence_checker);
@@ -818,8 +802,8 @@ void PipelineImpl::RendererWrapper::OnDemuxerCompletedTrackChange(
     return;
   }
 
-  shared_state_.media().renderer->OnTracksChanged(
-      stream_type, stream, std::move(change_completed_cb));
+  shared_state_.media().renderer->OnSelectedVideoTrackChanged(
+      stream, std::move(change_completed_cb));
 }
 
 void PipelineImpl::OnExternalVideoFrameRequest() {

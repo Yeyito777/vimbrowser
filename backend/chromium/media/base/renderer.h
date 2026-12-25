@@ -80,12 +80,11 @@ class MEDIA_EXPORT Renderer {
   // This method must be safe to call from any thread.
   virtual base::TimeDelta GetMediaTime() = 0;
 
-  // If `enabled_track` is not nullptr, then it is played by the renderer
-  // subclass associated with `track_type`. If it is nullptr, then tracks are
-  // flushed and disabled for the provided type.
-  virtual void OnTracksChanged(DemuxerStream::Type track_type,
-                               DemuxerStream* enabled_track,
-                               base::OnceClosure change_completed_cb);
+  // If `selected_track` is not nullptr, then it is played by the video
+  // renderer. If it is nullptr, then video is flushed and disabled.
+  virtual void OnSelectedVideoTrackChanged(
+      DemuxerStream* selected_track,
+      base::OnceClosure change_completed_cb);
 
   // Signal to the renderer that there has been a client request to access a
   // VideoFrame. This signal may be used by the renderer to ensure it is

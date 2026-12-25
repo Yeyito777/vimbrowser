@@ -92,7 +92,6 @@ RendererImpl::RendererImpl(
       task_runner_(task_runner),
       audio_renderer_(std::move(audio_renderer)),
       video_renderer_(std::move(video_renderer)),
-      current_audio_stream_(nullptr),
       current_video_stream_(nullptr),
       time_source_(nullptr),
       time_ticking_(false),
@@ -106,7 +105,6 @@ RendererImpl::RendererImpl(
       cdm_context_(nullptr),
       underflow_disabled_for_testing_(false),
       clockless_video_playback_enabled_for_testing_(false),
-      pending_audio_track_change_(false),
       pending_video_track_change_(false) {
   weak_this_ = weak_factory_.GetWeakPtr();
   DVLOG(1) << __func__;
@@ -215,7 +213,7 @@ void RendererImpl::Flush(base::OnceClosure flush_cb) {
   DVLOG(1) << __func__;
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
   DCHECK(!flush_cb_);
-  DCHECK(!(pending_audio_track_change_ || pending_video_track_change_));
+  DCHECK(!pending_video_track_change_);
   TRACE_EVENT_BEGIN("media", "RendererImpl::Flush",
                     perfetto::Track::FromPointer(this));
 
@@ -295,14 +293,6 @@ void RendererImpl::SetVolume(float volume) {
 base::TimeDelta RendererImpl::GetMediaTime() {
   // No BelongsToCurrentThread() checking because this can be called from other
   // threads.
-  {
-    base::AutoLock lock(restarting_audio_lock_);
-    if (pending_audio_track_change_) {
-      DCHECK_NE(kNoTimestamp, restarting_audio_time_);
-      return restarting_audio_time_;
-    }
-  }
-
   return time_source_->CurrentMediaTime();
 }
 
@@ -398,8 +388,6 @@ void RendererImpl::InitializeAudioRenderer() {
                                   weak_this_, PIPELINE_OK));
     return;
   }
-
-  current_audio_stream_ = audio_stream;
 
   audio_renderer_client_ = std::make_unique<RendererClientInternal>(
       DemuxerStream::AUDIO, this, media_resource_);
@@ -585,37 +573,6 @@ void RendererImpl::OnVideoRendererFlushDone() {
   FinishFlush();
 }
 
-void RendererImpl::ReinitializeAudioRenderer(
-    DemuxerStream* stream,
-    base::TimeDelta time,
-    base::OnceClosure reinitialize_completed_cb) {
-  DVLOG(2) << __func__ << " stream=" << stream << " time=" << time.InSecondsF();
-  DCHECK(task_runner_->RunsTasksInCurrentSequence());
-  DCHECK_NE(stream, current_audio_stream_);
-
-  current_audio_stream_ = stream;
-  audio_renderer_->Initialize(
-      stream, cdm_context_, audio_renderer_client_.get(),
-      base::BindOnce(&RendererImpl::OnAudioRendererReinitialized, weak_this_,
-                     stream, time, std::move(reinitialize_completed_cb)));
-}
-
-void RendererImpl::OnAudioRendererReinitialized(
-    DemuxerStream* stream,
-    base::TimeDelta time,
-    base::OnceClosure reinitialize_completed_cb,
-    PipelineStatus status) {
-  DVLOG(2) << __func__ << ": status=" << status;
-  DCHECK_EQ(stream, current_audio_stream_);
-
-  if (status != PIPELINE_OK) {
-    std::move(reinitialize_completed_cb).Run();
-    OnError(status);
-    return;
-  }
-  RestartAudioRenderer(stream, time, std::move(reinitialize_completed_cb));
-}
-
 void RendererImpl::ReinitializeVideoRenderer(
     DemuxerStream* stream,
     base::TimeDelta time,
@@ -648,34 +605,6 @@ void RendererImpl::OnVideoRendererReinitialized(
     return;
   }
   RestartVideoRenderer(stream, time, std::move(reinitialize_completed_cb));
-}
-
-void RendererImpl::RestartAudioRenderer(
-    DemuxerStream* stream,
-    base::TimeDelta time,
-    base::OnceClosure restart_completed_cb) {
-  DVLOG(2) << __func__ << " stream=" << stream << " time=" << time.InSecondsF();
-  DCHECK(task_runner_->RunsTasksInCurrentSequence());
-  DCHECK(audio_renderer_);
-  DCHECK_EQ(stream, current_audio_stream_);
-  DCHECK(state_ == STATE_PLAYING || state_ == STATE_FLUSHED ||
-         state_ == STATE_FLUSHING);
-
-  if (state_ == STATE_FLUSHED) {
-    // If we are in the FLUSHED state, then we are done. The audio renderer will
-    // be restarted by a subsequent RendererImpl::StartPlayingFrom call.
-    std::move(restart_completed_cb).Run();
-    return;
-  }
-
-  time_source_->SetMediaTime(time);
-  {
-    base::AutoLock lock(restarting_audio_lock_);
-    audio_playing_ = true;
-    pending_audio_track_change_ = false;
-  }
-  audio_renderer_->StartPlaying();
-  std::move(restart_completed_cb).Run();
 }
 
 void RendererImpl::RestartVideoRenderer(
@@ -727,12 +656,9 @@ void RendererImpl::OnBufferingStateChange(DemuxerStream::Type type,
   bool was_waiting_for_enough_data = WaitingForEnoughData();
 
   if (new_buffering_state == BUFFERING_HAVE_NOTHING) {
-    if ((pending_audio_track_change_ && type == DemuxerStream::AUDIO) ||
-        (pending_video_track_change_ && type == DemuxerStream::VIDEO)) {
+    if (pending_video_track_change_ && type == DemuxerStream::VIDEO) {
       // Don't pass up a nothing event if it was triggered by a track change.
       // This would cause the renderer to effectively lie about underflow state.
-      // Even though this might cause an immediate video underflow due to
-      // changing an audio track, all playing is paused when audio is disabled.
       *buffering_state = new_buffering_state;
       return;
     }
@@ -792,7 +718,7 @@ void RendererImpl::OnBufferingStateChange(DemuxerStream::Type type,
     // Prevent condition where audio or video is sputtering and flipping back
     // and forth between NOTHING and ENOUGH mixing with a track change, causing
     // a StartPlayback to be called while the audio renderer is being flushed.
-    if (!pending_audio_track_change_ && !pending_video_track_change_) {
+    if (!pending_video_track_change_) {
       StartPlayback();
       client_->OnBufferingStateChange(BUFFERING_HAVE_ENOUGH, reason);
       return;
@@ -818,10 +744,8 @@ void RendererImpl::PausePlayback() {
 
   switch (state_) {
     case STATE_PLAYING:
-      DCHECK(PlaybackHasEnded() || WaitingForEnoughData() ||
-             pending_audio_track_change_)
-          << "Playback should only pause due to ending or underflowing or"
-             " when restarting audio stream";
+      DCHECK(PlaybackHasEnded() || WaitingForEnoughData())
+          << "Playback should only pause due to ending or underflowing";
 
       break;
 
@@ -972,85 +896,42 @@ void RendererImpl::OnVideoFrameRateChange(std::optional<int> fps) {
   client_->OnVideoFrameRateChange(fps);
 }
 
-void RendererImpl::CleanUpTrackChange(base::OnceClosure on_finished,
-                                      bool* ended,
-                                      bool* playing) {
-  *playing = false;
+void RendererImpl::CleanUpTrackChange(base::OnceClosure on_finished) {
+  video_playing_ = false;
   // If either stream is alive (i.e. hasn't reached ended state), ended can be
   // set to false. If both streams are dead, keep ended=true.
   if ((audio_renderer_ && !audio_ended_) || (video_renderer_ && !video_ended_))
-    *ended = false;
+    video_ended_ = false;
   std::move(on_finished).Run();
 }
 
-void RendererImpl::OnTracksChanged(DemuxerStream::Type track_type,
-                                   DemuxerStream* stream,
-                                   base::OnceClosure change_completed_cb) {
+void RendererImpl::OnSelectedVideoTrackChanged(
+    DemuxerStream* stream,
+    base::OnceClosure change_completed_cb) {
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
-  TRACE_EVENT1("media", "RendererImpl::OnTracksChanged", "track_type",
-               track_type);
+  TRACE_EVENT0("media", "RendererImpl::OnSelectedVideoTrackChanged");
+  if (!stream && !video_playing_) {
+    std::move(change_completed_cb).Run();
+    return;
+  }
+
   // 'fixing' the stream -> restarting if its the same stream,
   //                        reinitializing if it is different.
   base::OnceClosure fix_stream_cb;
-  switch (track_type) {
-    case DemuxerStream::AUDIO: {
-      if (!stream && !audio_playing_) {
-        std::move(change_completed_cb).Run();
-        return;
-      }
-
-      if (stream && stream != current_audio_stream_) {
-        fix_stream_cb = base::BindOnce(&RendererImpl::ReinitializeAudioRenderer,
-                                       weak_this_, stream, GetMediaTime(),
-                                       std::move(change_completed_cb));
-      } else {
-        fix_stream_cb =
-            base::BindOnce(&RendererImpl::RestartAudioRenderer, weak_this_,
-                           current_audio_stream_, GetMediaTime(),
-                           std::move(change_completed_cb));
-      }
-
-      {
-        base::AutoLock lock(restarting_audio_lock_);
-        pending_audio_track_change_ = true;
-        restarting_audio_time_ = time_source_->CurrentMediaTime();
-      }
-
-      if (audio_playing_) {
-        PausePlayback();
-      }
-
-      audio_renderer_->Flush(base::BindOnce(
-          &RendererImpl::CleanUpTrackChange, weak_this_,
-          std::move(fix_stream_cb), &audio_ended_, &audio_playing_));
-      return;
-    }
-    case DemuxerStream::VIDEO: {
-      if (!stream && !video_playing_) {
-        std::move(change_completed_cb).Run();
-        return;
-      }
-
-      if (stream && stream != current_video_stream_) {
-        fix_stream_cb = base::BindOnce(&RendererImpl::ReinitializeVideoRenderer,
-                                       weak_this_, stream, GetMediaTime(),
-                                       std::move(change_completed_cb));
-      } else {
-        fix_stream_cb =
-            base::BindOnce(&RendererImpl::RestartVideoRenderer, weak_this_,
-                           current_video_stream_, GetMediaTime(),
-                           std::move(change_completed_cb));
-      }
-
-      pending_video_track_change_ = true;
-      video_renderer_->Flush(base::BindOnce(
-          &RendererImpl::CleanUpTrackChange, weak_this_,
-          std::move(fix_stream_cb), &video_ended_, &video_playing_));
-      return;
-    }
-    default:
-      NOTREACHED();
+  if (stream && stream != current_video_stream_) {
+    fix_stream_cb = base::BindOnce(&RendererImpl::ReinitializeVideoRenderer,
+                                   weak_this_, stream, GetMediaTime(),
+                                   std::move(change_completed_cb));
+  } else {
+    fix_stream_cb =
+        base::BindOnce(&RendererImpl::RestartVideoRenderer, weak_this_,
+                       current_video_stream_, GetMediaTime(),
+                       std::move(change_completed_cb));
   }
+
+  pending_video_track_change_ = true;
+  video_renderer_->Flush(base::BindOnce(&RendererImpl::CleanUpTrackChange,
+                                        weak_this_, std::move(fix_stream_cb)));
 }
 
 }  // namespace media

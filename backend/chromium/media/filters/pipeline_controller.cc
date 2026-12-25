@@ -264,8 +264,7 @@ void PipelineController::Dispatch() {
   }
 
   // If we have pending operations, and a seek is ongoing, abort it.
-  if ((pending_seek_ || pending_suspend_ || pending_audio_track_change_ ||
-       pending_video_track_change_) &&
+  if ((pending_seek_ || pending_suspend_ || pending_video_track_change_) &&
       waiting_for_seek_) {
     // If there is no pending seek, return the current seek to pending status.
     if (!pending_seek_) {
@@ -281,31 +280,19 @@ void PipelineController::Dispatch() {
   }
 
   // We can only switch tracks if we are not in a transitioning state already.
-  if ((pending_audio_track_change_ || pending_video_track_change_) &&
+  if (pending_video_track_change_ &&
       (state_ == State::PLAYING || state_ == State::SUSPENDED)) {
     previous_track_change_state_ = state_;
     state_ = State::SWITCHING_TRACKS;
 
     // Attempt to do a track change _before_ attempting a seek operation,
-    // otherwise the seek will apply to the old tracks instead of the new
-    // one(s). Also attempt audio before video.
-    if (pending_audio_track_change_) {
-      pending_audio_track_change_ = false;
-      pipeline_->OnEnabledAudioTracksChanged(
-          std::move(pending_audio_track_change_id_),
-          base::BindOnce(&PipelineController::OnTrackChangeComplete,
-                         weak_factory_.GetWeakPtr()));
-      return;
-    }
-
-    if (pending_video_track_change_) {
-      pending_video_track_change_ = false;
-      pipeline_->OnSelectedVideoTrackChanged(
-          std::move(pending_video_track_change_id_),
-          base::BindOnce(&PipelineController::OnTrackChangeComplete,
-                         weak_factory_.GetWeakPtr()));
-      return;
-    }
+    // otherwise the seek will apply to the old track instead of the new one.
+    pending_video_track_change_ = false;
+    pipeline_->OnSelectedVideoTrackChanged(
+        std::move(pending_video_track_change_id_),
+        base::BindOnce(&PipelineController::OnTrackChangeComplete,
+                       weak_factory_.GetWeakPtr()));
+    return;
   }
 
   // Ordinary seeking.
@@ -356,7 +343,6 @@ void PipelineController::Stop() {
   pending_seek_ = false;
   pending_suspend_ = false;
   pending_resume_ = false;
-  pending_audio_track_change_ = false;
   pending_video_track_change_ = false;
   state_ = State::STOPPED;
 
@@ -416,16 +402,6 @@ PipelineStatistics PipelineController::GetStatistics() const {
 void PipelineController::SetCdm(CdmContext* cdm_context,
                                 CdmAttachedCB cdm_attached_cb) {
   pipeline_->SetCdm(cdm_context, std::move(cdm_attached_cb));
-}
-
-void PipelineController::OnEnabledAudioTracksChanged(
-    std::optional<MediaTrack::Id> enabled_track_id) {
-  DCHECK(thread_checker_.CalledOnValidThread());
-
-  pending_audio_track_change_ = true;
-  pending_audio_track_change_id_ = std::move(enabled_track_id);
-
-  Dispatch();
 }
 
 void PipelineController::OnSelectedVideoTrackChanged(

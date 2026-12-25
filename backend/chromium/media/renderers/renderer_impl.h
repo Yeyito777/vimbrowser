@@ -64,9 +64,8 @@ class MEDIA_EXPORT RendererImpl final : public Renderer {
   void SetPlaybackRate(double playback_rate) final;
   void SetVolume(float volume) final;
   base::TimeDelta GetMediaTime() final;
-  void OnTracksChanged(DemuxerStream::Type track_type,
-                       DemuxerStream* enabled_track,
-                       base::OnceClosure change_completed_cb) final;
+  void OnSelectedVideoTrackChanged(DemuxerStream* selected_track,
+                                   base::OnceClosure change_completed_cb) final;
 
   // Helper functions for testing purposes. Must be called before Initialize().
   void DisableUnderflowForTesting();
@@ -109,18 +108,11 @@ class MEDIA_EXPORT RendererImpl final : public Renderer {
   void FlushVideoRenderer();
   void OnVideoRendererFlushDone();
 
-  // Reinitialize audio/video renderer during a demuxer stream switching. The
+  // Reinitialize the video renderer during a demuxer stream switching. The
   // renderer must be flushed first, and when the re-init is completed the
   // corresponding callback will be invoked to restart playback.
   // The |stream| parameter specifies the new demuxer stream, and the |time|
   // parameter specifies the time on media timeline where the switch occurred.
-  void ReinitializeAudioRenderer(DemuxerStream* stream,
-                                 base::TimeDelta time,
-                                 base::OnceClosure reinitialize_completed_cb);
-  void OnAudioRendererReinitialized(DemuxerStream* stream,
-                                    base::TimeDelta time,
-                                    base::OnceClosure reinitialize_completed_cb,
-                                    PipelineStatus status);
   void ReinitializeVideoRenderer(DemuxerStream* stream,
                                  base::TimeDelta time,
                                  base::OnceClosure restart_completed_cb);
@@ -129,24 +121,19 @@ class MEDIA_EXPORT RendererImpl final : public Renderer {
                                     base::OnceClosure restart_completed_cb,
                                     PipelineStatus status);
 
-  // Restart audio/video renderer playback after a demuxer stream switch or
+  // Restart video renderer playback after a demuxer stream switch or
   // after a demuxer stream has been disabled and re-enabled. The |stream|
   // parameter specifies which stream needs to be restarted. The |time|
   // parameter specifies the position on the media timeline where the playback
   // needs to be restarted. It is necessary for demuxers with independent
   // streams (e.g. MSE / ChunkDemuxer) to synchronize data reading between those
   // streams.
-  void RestartAudioRenderer(DemuxerStream* stream,
-                            base::TimeDelta time,
-                            base::OnceClosure restart_completed_cb);
   void RestartVideoRenderer(DemuxerStream* stream,
                             base::TimeDelta time,
                             base::OnceClosure restart_completed_cb);
 
   // Fix state booleans after the stream switching is finished.
-  void CleanUpTrackChange(base::OnceClosure on_finished,
-                          bool* ended,
-                          bool* playing);
+  void CleanUpTrackChange(base::OnceClosure on_finished);
 
   // Callback executed by filters to update statistics.
   void OnStatisticsUpdate(const PipelineStatistics& stats);
@@ -163,16 +150,6 @@ class MEDIA_EXPORT RendererImpl final : public Renderer {
   void OnBufferingStateChange(DemuxerStream::Type type,
                               BufferingState new_buffering_state,
                               BufferingStateChangeReason reason);
-
-  // Handles the buffering notifications that we might get while an audio or a
-  // video stream is being restarted. In those cases we don't want to report
-  // underflows immediately and instead give decoders a chance to catch up with
-  // currently playing stream. Returns true if the buffering nofication has been
-  // handled and no further processing is necessary, returns false to indicate
-  // that we should fall back to the regular OnBufferingStateChange logic.
-  bool HandleRestartedStreamBufferingChanges(
-      DemuxerStream::Type type,
-      BufferingState new_buffering_state);
 
   bool WaitingForEnoughData() const;
   void PausePlayback();
@@ -193,8 +170,6 @@ class MEDIA_EXPORT RendererImpl final : public Renderer {
   void OnVideoOpacityChange(bool opaque);
   void OnVideoFrameRateChange(std::optional<int> fps);
 
-  void OnStreamRestartCompleted();
-
   State state_;
 
   // Task runner used to execute pipeline tasks.
@@ -212,7 +187,6 @@ class MEDIA_EXPORT RendererImpl final : public Renderer {
   std::unique_ptr<AudioRenderer> audio_renderer_;
   std::unique_ptr<VideoRenderer> video_renderer_;
 
-  raw_ptr<DemuxerStream> current_audio_stream_;
   raw_ptr<DemuxerStream> current_video_stream_;
 
   // Renderer-provided time source used to control playback.
@@ -249,14 +223,6 @@ class MEDIA_EXPORT RendererImpl final : public Renderer {
   // runs out of data but the audio renderer still has enough.
   static constexpr base::TimeDelta kVideoUnderflowThreshold =
       base::Milliseconds(3000);
-
-  // Lock used to protect access to the |restarting_audio_| flag and
-  // |restarting_audio_time_|.
-  // TODO(servolk): Get rid of the lock and replace restarting_audio_ with
-  // std::atomic<bool> when atomics are unbanned in Chromium.
-  base::Lock restarting_audio_lock_;
-  bool pending_audio_track_change_ = false;
-  base::TimeDelta restarting_audio_time_ = kNoTimestamp;
 
   bool pending_video_track_change_ = false;
 
