@@ -16,6 +16,7 @@ struct MenuItem {
   uint32 action = 0;
   mojo_base.mojom.TextDirection text_direction =
       mojo_base.mojom.TextDirection.LEFT_TO_RIGHT;
+  bool has_text_direction_override = false;
   bool enabled = false;
   bool checked = false;
 };
