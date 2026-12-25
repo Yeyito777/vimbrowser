@@ -32,7 +32,6 @@ class COMPONENT_EXPORT(INPUT) ChildFrameInputHelper {
 
   void NotifyHitTestRegionUpdated(const viz::AggregatedHitTestRegion& region);
 
-  bool ScreenRectIsUnstableFor(const blink::WebInputEvent& event);
   bool ScreenRectIsUnstableForIOv2For(const blink::WebInputEvent& event);
 
   gfx::PointF TransformPointToRootCoordSpaceF(const gfx::PointF& point);
@@ -97,9 +96,7 @@ class COMPONENT_EXPORT(INPUT) ChildFrameInputHelper {
   bool IsScrollSequenceBubbling() { return is_scroll_sequence_bubbling_; }
 
  private:
-  gfx::RectF last_stable_screen_rect_;
   gfx::RectF last_stable_screen_rect_for_iov2_;
-  base::TimeTicks screen_rect_stable_since_;
   base::TimeTicks screen_rect_stable_since_for_iov2_;
 
   // True if there is currently a scroll sequence being bubbled to our parent.

@@ -180,7 +180,6 @@ class COMPONENT_EXPORT(INPUT) InputRouterImpl
       const blink::WebGestureEvent& gesture_event,
       const ui::LatencyInfo& latency_info) override;
   bool IsWheelScrollInProgress() override;
-  bool IsAutoscrollInProgress() override;
 
   // TouchpadPinchEventQueueClient
   void SendMouseWheelEventForPinchImmediately(

@@ -237,10 +237,6 @@ bool RenderInputRouter::IsWheelScrollInProgress() {
       blink::WebGestureDevice::kTouchpad)];
 }
 
-bool RenderInputRouter::IsAutoscrollInProgress() {
-  return render_input_router_client_->IsAutoscrollInProgress();
-}
-
 void RenderInputRouter::SetMouseCapture(bool capture) {
   render_input_router_client_->SetMouseCapture(capture);
 }

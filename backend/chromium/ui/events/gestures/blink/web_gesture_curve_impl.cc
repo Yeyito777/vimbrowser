@@ -11,7 +11,6 @@
 #include "base/metrics/histogram_macros.h"
 #include "build/build_config.h"
 #include "ui/base/ui_base_features.h"
-#include "ui/events/gestures/fixed_velocity_curve.h"
 #include "ui/events/gestures/fling_curve.h"
 #include "ui/events/gestures/physics_based_fling_curve.h"
 #include "ui/events/mobile_scroller.h"
@@ -28,11 +27,6 @@ std::unique_ptr<GestureCurve> CreateDefaultPlatformCurve(
     const gfx::Vector2dF& pixels_per_inch,
     const float boost_multiplier,
     const gfx::Size& bounding_size) {
-  if (device_source == blink::WebGestureDevice::kSyntheticAutoscroll) {
-    return std::make_unique<FixedVelocityCurve>(initial_velocity,
-                                                base::TimeTicks());
-  }
-
 #ifdef USE_MOBILE_FLING_CURVE
   use_mobile_fling_curve = true;
 #endif

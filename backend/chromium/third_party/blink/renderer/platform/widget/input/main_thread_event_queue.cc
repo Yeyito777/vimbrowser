@@ -9,7 +9,6 @@
 #include <utility>
 
 #include "base/containers/circular_deque.h"
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/task/single_thread_task_runner.h"
@@ -21,7 +20,6 @@
 #include "third_party/blink/public/common/input/web_gesture_event.h"
 #include "third_party/blink/public/common/input/web_input_event_attribution.h"
 #include "third_party/blink/public/common/input/web_mouse_wheel_event.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 
@@ -340,8 +338,7 @@ MainThreadEventQueue::MainThreadEventQueue(
   raf_fallback_timer_ = std::make_unique<base::OneShotTimer>();
   raf_fallback_timer_->SetTaskRunner(main_task_runner_);
 
-  event_predictor_ = std::make_unique<InputEventPrediction>(
-      base::FeatureList::IsEnabled(blink::features::kResamplingInputEvents));
+  event_predictor_ = std::make_unique<InputEventPrediction>();
 
 #if DCHECK_IS_ON()
   compositor_task_runner_ = compositor_task_runner;
@@ -614,7 +611,7 @@ void MainThreadEventQueue::DispatchEvents() {
       task = shared_state_.events_.Pop();
     }
 
-    HandleEventResampling(task, base::TimeTicks::Now());
+    AddPredictedEvents(task);
     // Dispatching the event is outside of critical section.
     task->Dispatch(this);
   }
@@ -728,7 +725,7 @@ void MainThreadEventQueue::DispatchRafAlignedInput(base::TimeTicks frame_time) {
       }
       task = shared_state_.events_.Pop();
     }
-    HandleEventResampling(task, frame_time);
+    AddPredictedEvents(task);
     // Dispatching the event is outside of critical section.
     task->Dispatch(this);
   }
@@ -807,14 +804,7 @@ void MainThreadEventQueue::QueueEvent(
   if (needs_post_task)
     PostTaskToMainThread();
   if (needs_main_frame) {
-    // This main frame request is coming from input, make it urgent.
-    //
-    // We only ever want to consider urgent frames for clients which could have
-    // main frames throttled, hence we check the eligibility.
-    bool urgent =
-        ::features::IsEligibleForThrottleMainFrameTo60Hz() &&
-        base::FeatureList::IsEnabled(blink::features::kUrgentMainFrameForInput);
-    SetNeedsMainFrame(urgent);
+    SetNeedsMainFrame(/*urgent=*/false);
   }
 
   if (unblocked_callback_info) {
@@ -860,13 +850,11 @@ bool MainThreadEventQueue::IsRafAlignedEvent(
   }
 }
 
-void MainThreadEventQueue::HandleEventResampling(
-    const std::unique_ptr<MainThreadEventQueueTask>& item,
-    base::TimeTicks frame_time) {
+void MainThreadEventQueue::AddPredictedEvents(
+    const std::unique_ptr<MainThreadEventQueueTask>& item) {
   if (item->IsWebInputEvent() && allow_raf_aligned_input_ && event_predictor_) {
     QueuedWebInputEvent* event = static_cast<QueuedWebInputEvent*>(item.get());
-    event_predictor_->HandleEvents(*event->mutable_coalesced_event(),
-                                   frame_time);
+    event_predictor_->HandleEvents(*event->mutable_coalesced_event());
   }
 }
 
@@ -1056,22 +1044,7 @@ MainThreadEventQueue::GetCompositorThreadOnly() {
 
 bool MainThreadEventQueue::ShouldThrottleAsyncTouchMoves() {
   shared_state_lock_.AssertAcquired();
-  if (base::FeatureList::IsEnabled(
-          blink::features::kUnthrottleAsyncTouchMoves)) {
-    auto param = blink::features::kAsyncTouchMoveThrottlingPolicyParam.Get();
-    if (param ==
-        blink::features::AsyncTouchMoveThrottlingPolicy::kUnthrottledAlways) {
-      return false;
-    }
-    if (param == blink::features::AsyncTouchMoveThrottlingPolicy::
-                     kUnthrottledWhenGsuUnconsumed &&
-        shared_state_.last_gsu_acked_as_consumed_.has_value()) {
-      return *shared_state_.last_gsu_acked_as_consumed_;
-    }
-    return true;
-  }
 
-  // kUnthrottleAsyncTouchMoves is disabled.
   if (shared_state_.any_gsu_acked_as_consumed_.has_value()) {
     return *shared_state_.any_gsu_acked_as_consumed_;
   }

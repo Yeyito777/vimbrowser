@@ -102,10 +102,7 @@ class COMPONENT_EXPORT(INPUT) RenderWidgetHostViewInput {
   virtual void NotifyHitTestRegionUpdated(
       const viz::AggregatedHitTestRegion& region) {}
 
-  // Indicates whether the widget has resized or moved within its embedding
-  // page during a feature-parameter-determined time interval.
-  virtual bool ScreenRectIsUnstableFor(const blink::WebInputEvent& event);
-
+  // Whether the widget has recently resized or moved within its embedding page.
   // See kTargetFrameMovedRecentlyForIOv2 in web_input_event.h.
   virtual bool ScreenRectIsUnstableForIOv2For(
       const blink::WebInputEvent& event);
@@ -221,8 +218,6 @@ class COMPONENT_EXPORT(INPUT) RenderWidgetHostViewInput {
   // multiplier constant, this method returns that constant (in DIPs). If mouse
   // wheels can specify an arbitrary delta this returns 0.
   virtual int GetMouseWheelMinimumGranularity() const;
-
-  virtual void OnAutoscrollStart() = 0;
 
   // Add and remove observers for lifetime event notifications. The order in
   // which notifications are sent to observers is undefined. Clients must be

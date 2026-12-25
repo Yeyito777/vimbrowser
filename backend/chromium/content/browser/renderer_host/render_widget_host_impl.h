@@ -456,11 +456,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   void LostFocus();
   void LostCapture();
 
-  // Used by the RenderFrameHost to help with verifying changes in focus. Tells
-  // whether LostFocus() was called after any frame on this page was focused.
-  bool HasLostFocus() const { return has_lost_focus_; }
-  void ResetLostFocus() { has_lost_focus_ = false; }
-
   // Indicates whether the RenderWidgetHost thinks it is focused.
   // This is different from RenderWidgetHostView::HasFocus() in the sense that
   // it reflects what the renderer process knows: it saves the state that is
@@ -763,7 +758,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
       const std::optional<std::vector<gfx::Rect>>& character_bounds) override;
   void OnImeCancelComposition() override;
   void OnUnconfirmedTapConvertedToTap() override;
-  bool IsAutoscrollInProgress() override;
   void SetMouseCapture(bool capture) override;
   void SetAutoscrollSelectionActiveInMainFrame(
       bool autoscroll_selection) override;
@@ -1031,9 +1025,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
       blink::mojom::TouchEventConsumersPtr consumers) override;
   void IntrinsicSizingInfoChanged(
       blink::mojom::IntrinsicSizingInfoPtr sizing_info) override;
-  void AutoscrollStart(const gfx::PointF& position) override;
-  void AutoscrollFling(const gfx::Vector2dF& velocity) override;
-  void AutoscrollEnd() override;
 
   // When the RenderWidget is destroyed and recreated, this resets states in the
   // browser to match the clean start for the renderer side.
@@ -1215,13 +1206,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // The other side is held be the renderer.
   mojo::Receiver<blink::mojom::PointerLockContext> pointer_lock_context_{this};
 
-  // Tracks if LostFocus() has been called on this RenderWidgetHost since the
-  // previous change in focus. This tracks behaviors like a user clicking out of
-  // the page and into a UI element when verifying if a change in focus is
-  // allowed. The value will be reset after a RFHI gets focus. The RFHI will
-  // then keep track of this value to handle passing focus to other frames.
-  bool has_lost_focus_ = false;
-
   // True when waiting for visual_properties_ack.
   bool visual_properties_ack_pending_ = false;
 
@@ -1320,10 +1304,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // to ESC being pressed by the user, this will be false.
   bool is_last_unlocked_by_target_ = false;
 
-  // True when the cursor has entered the autoscroll mode. A GSB is not
-  // necessarily sent yet.
-  bool autoscroll_in_progress_ = false;
-
   // TODO(crbug.com/40263900): The gesture controller can cause synchronous
   // destruction of the page (sending a click to the tab close button). Since
   // that'll destroy the RenderWidgetHostImpl, having it own the controller is
@@ -1390,9 +1370,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // Used to avoid unnecessary IPC calls when ForwardDelegatedInkPoint receives
   // the same point twice.
   std::optional<gfx::DelegatedInkPoint> last_delegated_ink_point_sent_;
-
-  bool sent_autoscroll_scroll_begin_ = false;
-  gfx::PointF autoscroll_start_position_;
 
   input::InputRouterImpl::RequestMouseLockCallback request_pointer_lock_callback_;
 

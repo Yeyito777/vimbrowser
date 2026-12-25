@@ -6,8 +6,6 @@
 
 #include <algorithm>
 
-#include "ui/base/ui_base_features.h"
-
 namespace ui {
 
 namespace {
@@ -40,10 +38,6 @@ LinearResampling::LinearResampling() = default;
 
 LinearResampling::~LinearResampling() = default;
 
-const char* LinearResampling::GetName() const {
-  return features::kPredictorNameLinearResampling;
-}
-
 void LinearResampling::Reset() {
   events_queue_.clear();
 }
@@ -72,8 +66,7 @@ bool LinearResampling::HasPrediction() const {
 }
 
 std::unique_ptr<InputPredictor::InputData> LinearResampling::GeneratePrediction(
-    base::TimeTicks frame_time,
-    base::TimeDelta frame_interval) {
+    base::TimeTicks frame_time) {
   if (!HasPrediction())
     return nullptr;
 
@@ -87,24 +80,6 @@ std::unique_ptr<InputPredictor::InputData> LinearResampling::GeneratePrediction(
 
   return std::make_unique<InputData>(
       lerp(events_queue_[0], events_queue_[1], sample_time), sample_time);
-}
-
-base::TimeDelta LinearResampling::TimeInterval() const {
-  if (events_queue_.size() == kNumEventsForResampling) {
-    return events_dt_;
-  }
-  return kTimeInterval;
-}
-
-base::TimeDelta LinearResampling::ResampleLatency(
-    base::TimeDelta frame_interval) const {
-  return kResampleLatency;
-}
-
-bool LinearResampling::AppliesResampleLatencyInternally() const {
-  // This internally calculates and applies the resample latency during its own
-  // GeneratePrediction() call.
-  return true;
 }
 
 }  // namespace ui

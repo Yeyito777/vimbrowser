@@ -24,9 +24,7 @@ void ChildFrameInputHelper::NotifyHitTestRegionUpdated(
   std::optional<gfx::RectF> screen_rect =
       region.transform.InverseMapRect(gfx::RectF(region.rect));
   if (!screen_rect) {
-    last_stable_screen_rect_ = gfx::RectF();
     last_stable_screen_rect_for_iov2_ = gfx::RectF();
-    screen_rect_stable_since_ = base::TimeTicks::Now();
     screen_rect_stable_since_for_iov2_ = base::TimeTicks::Now();
     return;
   }
@@ -34,54 +32,14 @@ void ChildFrameInputHelper::NotifyHitTestRegionUpdated(
   // Convert to DIP
   screen_rect->Scale(1. / view_->GetDeviceScaleFactor());
 
-  // Movement as a proportion of frame size
-  double horizontal_movement =
-      screen_rect->width()
-          ? std::abs(last_stable_screen_rect_.x() - screen_rect->x()) /
-                screen_rect->width()
-          : 0.0;
-  double vertical_movement =
-      screen_rect->height()
-          ? std::abs(last_stable_screen_rect_.y() - screen_rect->y()) /
-                screen_rect->height()
-          : 0.0;
-  if ((ToRoundedSize(screen_rect->size()) !=
-       ToRoundedSize(last_stable_screen_rect_.size())) ||
-      horizontal_movement >
-          blink::FrameVisualProperties::MaxChildFrameScreenRectMovement() ||
-      vertical_movement >
-          blink::FrameVisualProperties::MaxChildFrameScreenRectMovement()) {
-    last_stable_screen_rect_ = *screen_rect;
-    screen_rect_stable_since_ = base::TimeTicks::Now();
-  }
-  // The legacy logic is based on manhattan distance.
   if ((ToRoundedSize(screen_rect->size()) !=
        ToRoundedSize(last_stable_screen_rect_for_iov2_.size())) ||
       (std::abs(last_stable_screen_rect_for_iov2_.x() - screen_rect->x()) +
            std::abs(last_stable_screen_rect_for_iov2_.y() - screen_rect->y()) >
-       blink::FrameVisualProperties::
-           MaxChildFrameScreenRectMovementForIOv2())) {
+       blink::FrameVisualProperties::kMaxChildFrameScreenRectMovementForIOv2)) {
     last_stable_screen_rect_for_iov2_ = *screen_rect;
     screen_rect_stable_since_for_iov2_ = base::TimeTicks::Now();
   }
-}
-
-bool ChildFrameInputHelper::ScreenRectIsUnstableFor(
-    const blink::WebInputEvent& event) {
-  // Some tests generate events with artificial timestamps; ignore these.
-  if (event.TimeStamp() < screen_rect_stable_since_) {
-    return false;
-  }
-  if (event.TimeStamp() -
-          base::Milliseconds(
-              blink::FrameVisualProperties::MinScreenRectStableTimeMs()) <
-      screen_rect_stable_since_) {
-    return true;
-  }
-  if (auto* parent = view_->GetParentViewInput()) {
-    return parent->ScreenRectIsUnstableFor(event);
-  }
-  return false;
 }
 
 bool ChildFrameInputHelper::ScreenRectIsUnstableForIOv2For(
@@ -91,8 +49,7 @@ bool ChildFrameInputHelper::ScreenRectIsUnstableForIOv2For(
     return false;
   }
   if (event.TimeStamp() -
-          base::Milliseconds(blink::FrameVisualProperties::
-                                 MinScreenRectStableTimeMsForIOv2()) <
+          base::Milliseconds(blink::FrameVisualProperties::kMinScreenRectStableTimeMsForIOv2) <
       screen_rect_stable_since_for_iov2_) {
     return true;
   }

@@ -27,32 +27,21 @@ class COMPONENT_EXPORT(UI_BASE_PREDICTION) LinearResampling
   LinearResampling(const LinearResampling&) = delete;
   LinearResampling& operator=(const LinearResampling&) = delete;
 
-  ~LinearResampling() override;
-
-  const char* GetName() const override;
+  ~LinearResampling();
 
   // Reset the predictor to initial state.
-  void Reset() override;
+  void Reset();
 
   // Store current input in queue.
-  void Update(const InputData& new_input) override;
+  void Update(const InputData& new_input);
 
   // Return if there is enough data in the queue to generate prediction.
-  bool HasPrediction() const override;
+  bool HasPrediction() const;
 
   // Generate the prediction based on stored points and given frame_time.
   // Return false if no prediction available.
   std::unique_ptr<InputData> GeneratePrediction(
-      base::TimeTicks frame_time,
-      base::TimeDelta frame_interval) override;
-
-  // Return the average time delta in the event queue.
-  base::TimeDelta TimeInterval() const override;
-
-  base::TimeDelta ResampleLatency(
-      base::TimeDelta frame_interval) const override;
-
-  bool AppliesResampleLatencyInternally() const override;
+      base::TimeTicks frame_time);
 
  private:
   static constexpr size_t kNumEventsForResampling = 2;

@@ -9,7 +9,6 @@
 
 #include "base/numerics/angle_conversions.h"
 #include "base/time/time.h"
-#include "ui/base/ui_base_features.h"
 
 namespace {
 
@@ -23,7 +22,6 @@ constexpr float kVelocityInfluence = 1.0f;
 namespace ui {
 
 constexpr base::TimeDelta InputPredictor::kMaxTimeDelta;
-constexpr base::TimeDelta InputPredictor::kMaxResampleTime;
 constexpr base::TimeDelta InputPredictor::kMaxPredictionTime;
 constexpr base::TimeDelta InputPredictor::kTimeInterval;
 constexpr base::TimeDelta InputPredictor::kMinTimeInterval;
@@ -31,10 +29,6 @@ constexpr base::TimeDelta KalmanPredictor::kMaxTimeInQueue;
 
 KalmanPredictor::KalmanPredictor() = default;
 KalmanPredictor::~KalmanPredictor() = default;
-
-const char* KalmanPredictor::GetName() const {
-  return features::kPredictorNameKalman;
-}
 
 void KalmanPredictor::Reset() {
   x_predictor_.Reset();
@@ -70,8 +64,7 @@ bool KalmanPredictor::HasPrediction() const {
 }
 
 std::unique_ptr<InputPredictor::InputData> KalmanPredictor::GeneratePrediction(
-    base::TimeTicks predict_time,
-    base::TimeDelta frame_interval) {
+    base::TimeTicks predict_time) {
   if (!HasPrediction())
     return nullptr;
 
