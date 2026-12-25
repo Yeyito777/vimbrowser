@@ -32,13 +32,6 @@ namespace skia {
 // Matrix converters.
 SK_API CGAffineTransform SkMatrixToCGAffineTransform(const SkMatrix& matrix);
 
-// Rectangle converters.
-SK_API SkRect CGRectToSkRect(const CGRect& rect);
-
-// Converts a Skia rect to a CoreGraphics CGRect.
-CGRect SkIRectToCGRect(const SkIRect& rect);
-CGRect SkRectToCGRect(const SkRect& rect);
-
 #ifdef __OBJC__
 
 // Converts NSColor to an SKColor.
@@ -67,17 +60,10 @@ SK_API base::apple::ScopedCFTypeRef<CGColorRef> CGColorCreateFromSkColor(
 // Converts NSColor to ARGB. Returns raw rgb values and does no colorspace
 // conversion. Only valid for colors in calibrated and device color spaces.
 SK_API SkColor NSDeviceColorToSkColor(NSColor* color);
-
-// Converts ARGB in the specified color space to NSColor.
-// Prefer sRGB over calibrated colors.
-SK_API NSColor* SkColorToCalibratedNSColor(SkColor color);
 SK_API NSColor* SkColorToDeviceNSColor(SkColor color);
 SK_API NSColor* SkColorToSRGBNSColor(SkColor color);
 
 #endif  // __OBJC__
-
-// Converts a CGImage to a SkBitmap.
-SK_API SkBitmap CGImageToSkBitmap(CGImageRef image);
 
 #ifdef __OBJC__
 

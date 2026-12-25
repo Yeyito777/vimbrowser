@@ -79,10 +79,6 @@ bool CC_EXPORT LayerShouldBeSkippedForDrawPropertiesComputation(
     LayerImpl* layer,
     const PropertyTrees* property_trees);
 
-bool CC_EXPORT
-IsLayerBackFaceVisibleForTesting(const LayerImpl* layer,
-                                 const PropertyTrees* property_trees);
-
 // Returns true if the scales are interchangeable when rasterizing the same
 // drawings without visual misalignment.
 bool CC_EXPORT RasterScalesApproximatelyEqual(gfx::Vector2dF scale1,

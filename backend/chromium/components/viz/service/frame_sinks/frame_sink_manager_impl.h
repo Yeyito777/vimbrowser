@@ -104,11 +104,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
       mojo::PendingRemote<mojom::FrameSinkManagerClient> client,
       SharedImageInterfaceProvider* shared_image_interface_provider);
 
-  void SetSharedImageInterfaceProviderForTest(
-      SharedImageInterfaceProvider* provider) {
-    shared_image_interface_provider_ = provider;
-  }
-
   // mojom::FrameSinkManager implementation:
   void RegisterFrameSinkId(const FrameSinkId& frame_sink_id,
                            bool report_activation) override;
@@ -219,10 +214,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
       const SurfaceId& surface_id,
       uint64_t frame_index,
       std::optional<HitTestRegionList> hit_test_region_list);
-
-  void OnFrameTokenChangedDirect(const FrameSinkId& frame_sink_id,
-                                 uint32_t frame_token,
-                                 base::TimeTicks activation_time);
 
   // Called when |frame_token| is changed on a submitted CompositorFrame.
   void OnFrameTokenChanged(const FrameSinkId& frame_sink_id,

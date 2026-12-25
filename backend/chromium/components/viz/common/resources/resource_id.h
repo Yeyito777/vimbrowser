@@ -46,10 +46,6 @@ class VIZ_COMMON_EXPORT ResourceIdGenerator {
     return result;
   }
 
-  // For testing code. This returns the next value without incrementing it. Note
-  // that because this is for testing, it does not consider the reserved range.
-  ResourceId PeekNextValueForTesting() const { return ResourceId(next_id_); }
-
  private:
   uint32_t start_id_ = 1u;
   uint32_t next_id_ = 1u;

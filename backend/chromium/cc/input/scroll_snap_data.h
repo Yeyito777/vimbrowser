@@ -392,7 +392,6 @@ class CC_EXPORT SnapContainerData {
   void set_proximity_range(const gfx::PointF& range) {
     proximity_range_ = range;
   }
-  gfx::PointF proximity_range() const { return proximity_range_; }
 
   void set_targeted_area_id(const std::optional<ElementId>& id) {
     targeted_area_id_ = id;

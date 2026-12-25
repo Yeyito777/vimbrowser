@@ -87,12 +87,6 @@ SharedMemoryVideoFramePool::CloneHandleForDelivery(const VideoFrame& frame) {
       it->second.Duplicate());
 }
 
-size_t SharedMemoryVideoFramePool::GetNumberOfReservedFrames() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  return utilized_buffers_.size();
-}
-
 scoped_refptr<VideoFrame> SharedMemoryVideoFramePool::WrapBuffer(
     PooledBuffer pooled_buffer,
     VideoPixelFormat format,

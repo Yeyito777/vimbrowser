@@ -476,8 +476,6 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
                                : gfx::Size();
   }
 
-  virtual bool IsScrollbarLayerForTesting() const;
-
   // For layer list mode only.
   // Set or get an area of this layer within which a scroll hit-test can not be
   // done from the compositor thread. Within this area, if the user attempts to

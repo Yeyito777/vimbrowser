@@ -69,19 +69,6 @@ GetDawnModifierMap(wgpu::Adapter adapter) {
 
 }  // namespace
 
-void PopulateDawnDrmFormatsAndModifiers(
-    wgpu::Adapter adapter,
-    base::flat_map<uint32_t, std::vector<uint64_t>>& fourcc_modifier_map) {
-  auto buffer_format_map = GetDawnModifierMap(adapter);
-  for (auto& entry : buffer_format_map) {
-    int fourcc_format = ui::GetFourCCFormatFromSharedImageFormat(entry.first);
-    if (fourcc_format == DRM_FORMAT_INVALID) {
-      continue;
-    }
-    fourcc_modifier_map.emplace(fourcc_format, entry.second);
-  }
-}
-
 DrmModifiersFilterDawn::DrmModifiersFilterDawn(wgpu::Adapter adapter) {
   modifier_map_ = GetDawnModifierMap(adapter);
 }

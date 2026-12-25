@@ -48,8 +48,6 @@ class CC_EXPORT ScrollbarLayerBase : public Layer {
       const ThreadUnsafeCommitState& unsafe_state) override;
 
  private:
-  bool IsScrollbarLayerForTesting() const final;
-
   const ScrollbarOrientation orientation_;
   const bool is_left_side_vertical_scrollbar_;
   ProtectedSequenceReadable<ElementId> scroll_element_id_;

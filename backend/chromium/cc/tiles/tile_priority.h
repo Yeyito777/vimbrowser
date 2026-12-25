@@ -79,10 +79,6 @@ enum TileMemoryLimitPolicy {
 };
 std::string TileMemoryLimitPolicyToString(TileMemoryLimitPolicy policy);
 
-// Returns true if `policy1` is more restrictive than `policy2`.
-bool IsTileMemoryLimitPolicyMoreRestictive(TileMemoryLimitPolicy policy1,
-                                           TileMemoryLimitPolicy policy2);
-
 enum TreePriority {
   SAME_PRIORITY_FOR_BOTH_TREES,
   SMOOTHNESS_TAKES_PRIORITY,

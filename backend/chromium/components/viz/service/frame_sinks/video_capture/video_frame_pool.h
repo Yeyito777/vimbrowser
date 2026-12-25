@@ -45,14 +45,6 @@ class VIZ_SERVICE_EXPORT VideoFramePool {
   virtual media::mojom::VideoBufferHandlePtr CloneHandleForDelivery(
       const media::VideoFrame& frame) = 0;
 
-  // Returns the current pool utilization, based on the number of VideoFrames
-  // being held by the client.
-  float GetUtilization() const;
-
-  // Returns the number of frames that are currently reserved (and thus still
-  // owned by the caller of |ReserveVideoFrame()|).
-  virtual size_t GetNumberOfReservedFrames() const = 0;
-
   size_t capacity() const { return capacity_; }
 
  protected:

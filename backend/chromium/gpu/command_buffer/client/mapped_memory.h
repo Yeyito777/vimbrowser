@@ -137,8 +137,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT MappedMemoryManager {
 
   ~MappedMemoryManager();
 
-  uint32_t chunk_size_multiple() const { return chunk_size_multiple_; }
-
   void set_chunk_size_multiple(uint32_t multiple) {
     DCHECK(std::has_single_bit(multiple));
     DCHECK_GE(multiple, FencedAllocator::kAllocAlignment);

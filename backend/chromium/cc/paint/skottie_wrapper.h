@@ -71,13 +71,6 @@ class CC_PAINT_EXPORT SkottieWrapper
   // value in the animation (see SkottieProperty.h). Some properties' values
   // can be updated via its corresponding argument in Draw().
   virtual SkottieTextPropertyValueMap GetCurrentTextPropertyValues() const = 0;
-  virtual SkottieTransformPropertyValueMap GetCurrentTransformPropertyValues()
-      const = 0;
-  virtual SkottieColorMap GetCurrentColorPropertyValues() const = 0;
-
-  // Returns all markers present in the animation. The returned list is
-  // immutable and does not change during SkottieWrapper's lifetime.
-  virtual const std::vector<SkottieMarker>& GetAllMarkers() const = 0;
 
   // FrameDataCallback is implemented by the caller and invoked
   // synchronously during calls to Seek() and Draw(). The callback is used by

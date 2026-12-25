@@ -93,8 +93,4 @@ bool SharedImageBackingFactory::CanCreateSharedImage(
                      gr_context_type, pixel_data);
 }
 
-void SharedImageBackingFactory::InvalidateWeakPtrsForTesting() {
-  weak_ptr_factory_.InvalidateWeakPtrs();
-}
-
 }  // namespace gpu

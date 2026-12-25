@@ -220,40 +220,4 @@ RecursiveFilter::RecursiveFilter(float sigma, Order order)
   computeCoefficients(q_, b_);
 }
 
-unsigned char SingleChannelRecursiveGaussianX(const unsigned char* source_data,
-                                              int source_byte_row_stride,
-                                              int input_channel_index,
-                                              int input_channel_count,
-                                              const RecursiveFilter& filter,
-                                              const SkISize& image_size,
-                                              unsigned char* output,
-                                              int output_byte_row_stride,
-                                              int output_channel_index,
-                                              int output_channel_count,
-                                              bool absolute_values) {
-  return SingleChannelRecursiveFilter(
-      UNSAFE_TODO(source_data + input_channel_index), input_channel_count,
-      source_byte_row_stride, image_size.width(), image_size.height(),
-      UNSAFE_TODO(output + output_channel_index), output_channel_count,
-      output_byte_row_stride, filter.b(), filter.order(), absolute_values);
-}
-
-unsigned char  SingleChannelRecursiveGaussianY(const unsigned char* source_data,
-                                               int source_byte_row_stride,
-                                               int input_channel_index,
-                                               int input_channel_count,
-                                               const RecursiveFilter& filter,
-                                               const SkISize& image_size,
-                                               unsigned char* output,
-                                               int output_byte_row_stride,
-                                               int output_channel_index,
-                                               int output_channel_count,
-                                               bool absolute_values) {
-  return SingleChannelRecursiveFilter(
-      UNSAFE_TODO(source_data + input_channel_index), source_byte_row_stride,
-      input_channel_count, image_size.height(), image_size.width(),
-      UNSAFE_TODO(output + output_channel_index), output_byte_row_stride,
-      output_channel_count, filter.b(), filter.order(), absolute_values);
-}
-
 }  // namespace skia

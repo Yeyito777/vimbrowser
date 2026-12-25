@@ -288,7 +288,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT CommandBufferHelper {
   CommandBuffer* command_buffer() const { return command_buffer_; }
 
   scoped_refptr<Buffer> get_ring_buffer() const { return ring_buffer_; }
-  int32_t get_ring_buffer_id() const { return ring_buffer_id_; }
 
   uint32_t flush_generation() const { return flush_generation_; }
 
@@ -304,8 +303,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT CommandBufferHelper {
 
   bool OnMemoryDump(const base::trace_event::MemoryDumpArgs& args,
                     base::trace_event::ProcessMemoryDump* pmd);
-
-  int32_t GetPutOffsetForTest() const { return put_; }
 
  private:
   void CalcImmediateEntries(int waiting_count);

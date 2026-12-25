@@ -65,12 +65,6 @@ MappableSharedImageVideoFramePool::CloneHandleForDelivery(
       std::move(handle));
 }
 
-size_t MappableSharedImageVideoFramePool::GetNumberOfReservedFrames() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  return num_reserved_frames_;
-}
-
 void MappableSharedImageVideoFramePool::RecreateVideoFramePool() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 

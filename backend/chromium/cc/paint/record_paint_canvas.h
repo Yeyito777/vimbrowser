@@ -196,8 +196,6 @@ class CC_PAINT_EXPORT RecordPaintCanvas : public PaintCanvas {
                                 bool antialias,
                                 UsePaintCache use_paint_cache);
 
-  bool IsDrawLinesAsPathsEnabled() const { return maybe_draw_lines_as_paths_; }
-
  private:
   template <typename T, typename... Args>
   void push(Args&&... args);

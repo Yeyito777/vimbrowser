@@ -114,8 +114,6 @@ class GPU_GLES2_EXPORT GLES2Decoder : public CommonDecoder,
 
   Outputter* outputter() const override;
 
-  int GetRasterDecoderId() const override;
-
   // Initializes the graphics context. Can create an offscreen
   // decoder with a frame buffer that can be referenced from the parent.
   // Takes ownership of GLContext.

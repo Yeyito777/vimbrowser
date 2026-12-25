@@ -144,9 +144,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT Scheduler {
   // If the sequence should yield so that a higher priority sequence may run.
   bool ShouldYield(SequenceId sequence_id) LOCKS_EXCLUDED(lock());
 
-  base::SingleThreadTaskRunner* GetTaskRunnerForTesting(SequenceId sequence_id)
-      LOCKS_EXCLUDED(lock());
-
   TaskGraph* task_graph() { return &task_graph_; }
 
  private:

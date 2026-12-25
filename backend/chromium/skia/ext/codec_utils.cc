@@ -4,7 +4,6 @@
 
 #include "skia/ext/codec_utils.h"
 
-#include "base/base64.h"
 #include "skia/ext/skia_utils_base.h"
 #include "third_party/skia/include/codec/SkCodec.h"
 #include "third_party/skia/include/codec/SkPngRustDecoder.h"
@@ -40,15 +39,6 @@ sk_sp<SkData> FastEncodePngAsSkData(GrDirectContext* context,
                                     const SkImage* src) {
   return EncodePngAsSkData(context, src,
                            SkPngRustEncoder::CompressionLevel::kLow);
-}
-
-std::string EncodePngAsDataUri(const SkPixmap& src) {
-  std::string result;
-  if (sk_sp<SkData> data = EncodePngAsSkData(src); data) {
-    result += "data:image/png;base64,";
-    result += base::Base64Encode(skia::as_byte_span(*data));
-  }
-  return result;
 }
 
 void EnsurePNGDecoderRegistered() {

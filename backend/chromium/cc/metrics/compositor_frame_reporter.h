@@ -258,8 +258,6 @@ class CC_EXPORT CompositorFrameReporter {
   base::TimeTicks main_frame_abort_time() const {
     return *main_frame_abort_time_;
   }
-
-  bool has_frame_skip_reason() const { return frame_skip_reason_.has_value(); }
   FrameSkippedReason frame_skip_reason() const { return *frame_skip_reason_; }
 
   void set_tick_clock(const base::TickClock* tick_clock) {
