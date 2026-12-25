@@ -164,8 +164,6 @@ class EVENTS_EXPORT EventRewriter {
   // Discards an event, so that it will not be passed to the sink.
   [[nodiscard]] static EventDispatchDetails DiscardEvent(
       const Continuation continuation);
-
-  void SetEventTarget(Event& event, EventTarget* target);
 };
 
 }  // namespace ui

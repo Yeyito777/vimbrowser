@@ -89,17 +89,6 @@ class VIZ_COMMON_EXPORT TextureDrawQuad : public DrawQuad {
     return tex_coord_rect_;
   }
 
-  // Sets the texture coordinates in the range [0, 1].
-  void SetNormalizedTexCoordsForTesting(const gfx::RectF& normalized_rect,
-                                        const gfx::Size& resource_size) {
-    // TODO(crbug.com/451876192): This parameter is unused because the internal
-    // storage is currently normalized. It is included to establish the API
-    // for the future CL where we will need to scale the input `normalized_rect`
-    // by `resource_size` to store it as unnormalized coordinates.
-    tex_coord_rect_ = normalized_rect;
-    is_normalized_coords = true;
-  }
-
   SkColor4f background_color = SkColors::kTransparent;
   cc::PaintFlags::DynamicRangeLimitMixture dynamic_range_limit;
   bool nearest_neighbor : 1;

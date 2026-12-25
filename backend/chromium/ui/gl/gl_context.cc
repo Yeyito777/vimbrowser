@@ -460,15 +460,6 @@ bool GLContext::CanShareTexturesWithContext(GLContext* other_context) {
          gl_display_ == other_context->gl_display_;
 }
 
-bool GLContext::MakeCurrentDefault() {
-  if (!default_surface()) {
-    LOG(ERROR) << "Failed to make current offscreen since the context was not "
-                  "initialized with an offscreen surface.";
-    return false;
-  }
-  return MakeCurrent(default_surface());
-}
-
 base::WeakPtr<GLContext> GLContext::AsWeakPtr() {
   return weak_ptr_factory_.GetWeakPtr();
 }

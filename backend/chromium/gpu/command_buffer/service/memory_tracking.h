@@ -39,7 +39,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT MemoryTracker
   virtual uint64_t ClientTracingId() const;
 
   // Returns an ID that uniquely identifies the context group.
-  virtual uint64_t ContextGroupTracingId() const;
 
  protected:
   friend class base::RefCountedThreadSafe<MemoryTracker>;

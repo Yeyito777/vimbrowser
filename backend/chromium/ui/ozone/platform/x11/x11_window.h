@@ -259,9 +259,6 @@ class X11Window : public PlatformWindow,
 
   WindowTiledEdges GetTiledState() const;
 
-  // Called when |xwindow_|'s _NET_FRAME_EXTENTS property is updated.
-  void OnFrameExtentsUpdated();
-
   void OnConfigureEvent(const x11::ConfigureNotifyEvent& event);
 
   void OnWindowMapped();

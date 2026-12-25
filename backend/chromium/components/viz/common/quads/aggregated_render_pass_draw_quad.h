@@ -41,8 +41,7 @@ class VIZ_COMMON_EXPORT AggregatedRenderPassDrawQuad
 
   void SetFilters(cc::FilterOperations filters,
                   cc::FilterOperations backdrop_filters,
-                  std::optional<SkPath> backdrop_filter_bounds,
-                  const gfx::Vector2dF& filters_scale);
+                  std::optional<SkPath> backdrop_filter_bounds);
 
   void SetAll(const AggregatedRenderPassDrawQuad& other);
 

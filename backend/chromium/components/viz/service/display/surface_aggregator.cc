@@ -837,8 +837,7 @@ void SurfaceAggregator::EmitSurfaceContent(
                    /*force_anti_aliasing_off=*/false);
       quad->SetFilters(resolved_root_pass.render_pass().filters,
                        resolved_root_pass.render_pass().backdrop_filters,
-                       resolved_root_pass.render_pass().backdrop_filter_bounds,
-                       /*filters_scale=*/gfx::Vector2dF(1.0f, 1.0f));
+                       resolved_root_pass.render_pass().backdrop_filter_bounds);
     }
   }
 

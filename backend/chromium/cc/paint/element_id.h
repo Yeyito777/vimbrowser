@@ -93,8 +93,6 @@ struct CC_PAINT_EXPORT ElementId {
   InternalValue id_;
 };
 
-ElementId CC_PAINT_EXPORT LayerIdToElementIdForTesting(int layer_id);
-
 ElementId CC_PAINT_EXPORT RemapElementIdToCcNamespace(ElementId element_id);
 
 struct CC_PAINT_EXPORT ElementIdHash {

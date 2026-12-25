@@ -91,15 +91,4 @@ GpuFence::FenceStatus GpuFence::GetStatusChangeTime(int fd,
         // BUILDFLAG(IS_CHROMEOS)
 }
 
-base::TimeTicks GpuFence::GetMaxTimestamp() const {
-#if BUILDFLAG(IS_LINUX)
-  base::TimeTicks timestamp;
-  FenceStatus status = GetStatusChangeTime(fence_handle_.Peek(), &timestamp);
-  DCHECK_EQ(status, FenceStatus::kSignaled);
-  return timestamp;
-#else
-  NOTREACHED();
-#endif
-}
-
 }  // namespace gfx

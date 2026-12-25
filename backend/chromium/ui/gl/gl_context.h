@@ -113,7 +113,6 @@ class GL_EXPORT GLContext : public base::RefCounted<GLContext> {
   // Makes the GL context and a surface current on the current thread.
   bool MakeCurrent(GLSurface* surface);
   // Same as above, but uses the stored offscreen surface (named as default).
-  bool MakeCurrentDefault();
 
   // Returns a weak ptr. This ptr is invalidate in the `OnContextDestroyed`
   // call.

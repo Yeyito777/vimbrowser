@@ -176,11 +176,4 @@ void CopyOutputRequest::SendResult(std::unique_ptr<CopyOutputResult> result) {
   result_task_runner_ = nullptr;
 }
 
-// static
-std::unique_ptr<CopyOutputRequest> CopyOutputRequest::CreateStubForTesting() {
-  return std::make_unique<CopyOutputRequest>(
-      ResultFormat::RGBA, ResultDestination::kSystemMemory,
-      base::BindOnce([](std::unique_ptr<CopyOutputResult>) {}));
-}
-
 }  // namespace viz

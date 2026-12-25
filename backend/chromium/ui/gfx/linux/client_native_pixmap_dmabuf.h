@@ -22,10 +22,6 @@ namespace gfx {
 
 class ClientNativePixmapDmaBuf : public gfx::ClientNativePixmap {
  public:
-  static COMPONENT_EXPORT(GFX) bool IsConfigurationSupported(
-      viz::SharedImageFormat format,
-      gfx::BufferUsage usage);
-
   // Note: |handle| is expected to have been validated as in
   // ClientNativePixmapFactoryDmabuf::ImportFromHandle().
   // TODO(andrescj): consider not exposing this class outside of

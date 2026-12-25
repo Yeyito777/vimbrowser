@@ -60,7 +60,6 @@ SK_API base::apple::ScopedCFTypeRef<CGColorRef> CGColorCreateFromSkColor(
 // Converts NSColor to ARGB. Returns raw rgb values and does no colorspace
 // conversion. Only valid for colors in calibrated and device color spaces.
 SK_API SkColor NSDeviceColorToSkColor(NSColor* color);
-SK_API NSColor* SkColorToDeviceNSColor(SkColor color);
 SK_API NSColor* SkColorToSRGBNSColor(SkColor color);
 
 #endif  // __OBJC__

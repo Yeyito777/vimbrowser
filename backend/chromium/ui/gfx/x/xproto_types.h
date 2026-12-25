@@ -53,32 +53,6 @@ class COMPONENT_EXPORT(X11) UnsizedRefCountedMemory
   virtual const void* data() const LIFETIME_BOUND = 0;
 };
 
-// Convert from a sized memory buffer to an unsized one, in order to use the
-// buffer in void* APIs that pass the size separately.
-class COMPONENT_EXPORT(X11) ThrowAwaySizeRefCountedMemory final
-    : public UnsizedRefCountedMemory {
- public:
-  static scoped_refptr<ThrowAwaySizeRefCountedMemory> From(
-      std::vector<uint8_t> data) {
-    return new ThrowAwaySizeRefCountedMemory(std::move(data));
-  }
-
-  ThrowAwaySizeRefCountedMemory(const ThrowAwaySizeRefCountedMemory&) = delete;
-  ThrowAwaySizeRefCountedMemory& operator=(
-      const ThrowAwaySizeRefCountedMemory&) = delete;
-
- private:
-  explicit ThrowAwaySizeRefCountedMemory(std::vector<uint8_t> data);
-
-  // UnsizedRefCountedMemory:
-  void* data() LIFETIME_BOUND override;
-  const void* data() const LIFETIME_BOUND override;
-
-  ~ThrowAwaySizeRefCountedMemory() override;
-
-  std::vector<uint8_t> data_;
-};
-
 // Convert from an unsized memory buffer to a sized one, by specifying the size.
 class COMPONENT_EXPORT(X11) SizedRefCountedMemory final
     : public base::RefCountedMemory {
@@ -165,11 +139,6 @@ class COMPONENT_EXPORT(X11) WriteBuffer {
 
   ~WriteBuffer();
 
-  // Safety: The `buffer` must point to at least `size` many bytes.
-  UNSAFE_BUFFER_USAGE void AppendBuffer(
-      scoped_refptr<UnsizedRefCountedMemory> buffer,
-      size_t size);
-
   void AppendSizedBuffer(scoped_refptr<base::RefCountedMemory> buffer);
 
   base::span<base::span<uint8_t>> GetBuffers();
@@ -194,7 +163,8 @@ class COMPONENT_EXPORT(X11) WriteBuffer {
  private:
   void AppendCurrentBuffer();
 
-  std::vector<scoped_refptr<UnsizedRefCountedMemory>> owned_buffers_;
+  // The memory `sized_buffers_` points into.
+  std::vector<std::vector<uint8_t>> owned_buffers_;
   // TODO(367764863) Rewrite to base::raw_span
   RAW_PTR_EXCLUSION std::vector<base::span<uint8_t>> sized_buffers_;
   std::vector<uint8_t> current_buffer_;
