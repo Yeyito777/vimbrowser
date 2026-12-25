@@ -71,7 +71,6 @@
 #include <os/log.h>
 #endif  // BUILDFLAG(IS_APPLE)
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <errno.h>
 #include <paths.h>
 #include <stdio.h>
@@ -84,7 +83,6 @@
 
 #define MAX_PATH PATH_MAX
 typedef FILE* FileHandle;
-#endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
 
 
@@ -229,23 +227,16 @@ uint64_t TickCount() {
 }
 
 void DeleteFilePath(const PathString& log_name) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   unlink(log_name.c_str());
-#else
-#error Unsupported platform
-#endif
 }
 
 PathString GetDefaultLogFile() {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   // On other platforms we just use the current directory.
   return PathString("debug.log");
-#endif
 }
 
 // We don't need locks on Windows for atomically appending to files. The OS
 // provides this functionality.
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
 // Provides a lock to synchronize appending to the log file across
 // threads. This can be required to support NFS file systems even on OSes that
@@ -262,8 +253,6 @@ base::Lock& GetLoggingLock() {
   static base::NoDestructor<base::Lock> lock;
   return *lock;
 }
-
-#endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
 // Called by logging functions to ensure that |g_log_file| is initialized
 // and can be used for writing. Returns false if the file could not be
@@ -283,24 +272,16 @@ bool InitializeLogFileHandle() {
     return true;
   }
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   g_log_file = fopen(g_log_file_name->c_str(), "a");
   if (g_log_file == nullptr) {
     return false;
   }
-#else
-#error Unsupported platform
-#endif
 
   return true;
 }
 
 void CloseFile(FileHandle log) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   fclose(log);
-#else
-#error Unsupported platform
-#endif
 }
 
 void CloseLogFileUnlocked() {
@@ -411,21 +392,11 @@ bool BaseInitLoggingImpl(const LoggingSettings& settings) {
     return true;
   }
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   base::AutoLock guard(GetLoggingLock());
-#endif
 
   // Calling InitLogging twice or after some log call has already opened the
   // default log file will re-initialize to the new options.
   CloseLogFileUnlocked();
-
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
-  if (settings.log_file) {
-    CHECK(settings.log_file_path.empty());
-    g_log_file = settings.log_file;
-    return true;
-  }
-#endif  // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
 
   CHECK(!settings.log_file_path.empty())
       << "LOG_TO_FILE set but no log_file_path!";
@@ -581,7 +552,7 @@ void LogMessage::Flush() {
   base::ScopedClearLastError scoped_clear_last_error;
 
   size_t stack_start = stream_.str().length();
-#if DCHECK_IS_ON() && !defined(__UCLIBC__) && !BUILDFLAG(IS_AIX)
+#if DCHECK_IS_ON() && !defined(__UCLIBC__)
   // Include a stack trace on a fatal, unless a debugger is attached.
   if (severity_ == LOGGING_FATAL && !base::debug::BeingDebugged()) {
     base::debug::StackTrace stack_trace;
@@ -725,22 +696,16 @@ void LogMessage::Flush() {
   }
 
   if ((g_logging_destination & LOG_TO_FILE) != 0) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
     // If the client app did not call InitLogging() and the lock has not
     // been created it will be done now on calling GetLoggingLock(). We do this
     // on demand, but if two threads try to do this at the same time, there will
     // be a race condition to create the lock. This is why InitLogging should be
     // called from the main thread at the beginning of execution.
     base::AutoLock guard(GetLoggingLock());
-#endif
     if (InitializeLogFileHandle()) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
       std::ignore = UNSAFE_TODO(
           fwrite(str_newline.data(), str_newline.size(), 1, g_log_file));
       fflush(g_log_file);
-#else
-#error Unsupported platform
-#endif
     }
   }
 }
@@ -783,7 +748,6 @@ void LogMessage::Init(const char* file, int line) {
       stream_ << base::PlatformThread::CurrentId() << ':';
     }
     if (g_log_timestamp) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
       timeval tv;
       gettimeofday(&tv, nullptr);
       time_t t = tv.tv_sec;
@@ -795,9 +759,6 @@ void LogMessage::Init(const char* file, int line) {
               << tm_time->tm_hour << std::setw(2) << tm_time->tm_min
               << std::setw(2) << tm_time->tm_sec << '.' << std::setw(6)
               << tv.tv_usec << ':';
-#else
-#error Unsupported platform
-#endif
     }
     if (g_log_tickcount) {
       stream_ << TickCount() << ':';
@@ -860,19 +821,14 @@ LogMessageFatal::~LogMessageFatal() {
 
 
 SystemErrorCode GetLastSystemErrorCode() {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   return errno;
-#endif
 }
 
 BASE_EXPORT std::string SystemErrorCodeToString(SystemErrorCode error_code) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   return base::safe_strerror(error_code) +
          base::StringPrintf(" (%d)", error_code);
-#endif  // BUILDFLAG(IS_WIN)
 }
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 ErrnoLogMessage::ErrnoLogMessage(const char* file,
                                  int line,
                                  LogSeverity severity,
@@ -900,12 +856,8 @@ ErrnoLogMessageFatal::~ErrnoLogMessageFatal() {
   base::ImmediateCrash();
 }
 
-#endif  // BUILDFLAG(IS_WIN)
-
 void CloseLogFile() {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   base::AutoLock guard(GetLoggingLock());
-#endif
   CloseLogFileUnlocked();
 }
 

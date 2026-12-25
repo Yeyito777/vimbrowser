@@ -507,7 +507,7 @@ BluetoothDevice::GetPrimaryServicesByUUID(const BluetoothUUID& service_uuid) {
   return services;
 }
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
 void BluetoothDevice::SetBatteryInfo(const BatteryInfo& info) {
   if (info.percentage) {
     DCHECK_GE(info.percentage.value(), 0);

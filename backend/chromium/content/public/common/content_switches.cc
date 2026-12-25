@@ -543,9 +543,6 @@ const char kUseFakeUIForFedCM[] = "use-fake-ui-for-fedcm";
 const char kUseFakeUIForMediaStream[]     = "use-fake-ui-for-media-stream";
 
 
-#if BUILDFLAG(IS_ANDROID) && BUILDFLAG(INCLUDE_BOTH_V8_SNAPSHOTS)
-#endif
-
 // Use the MockCertVerifier. This only works in test code.
 const char kUseMockCertVerifierForTesting[] =
     "use-mock-cert-verifier-for-testing";

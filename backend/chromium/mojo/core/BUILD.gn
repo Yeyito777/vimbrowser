@@ -84,7 +84,7 @@ source_set("impl_for_embedder") {
     "//third_party/ipcz/src:ipcz_chromium",
   ]
 
-  if (is_posix && !mojo_use_apple_channel) {
+  if (!mojo_use_apple_channel) {
     sources += [
       "broker.h",
       "broker_host.cc",

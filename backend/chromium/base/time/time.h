@@ -85,10 +85,8 @@
 #undef TYPE_BOOL
 #endif
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <sys/time.h>
 #include <unistd.h>
-#endif
 
 namespace base {
 
@@ -113,9 +111,7 @@ class BASE_EXPORT TimeDelta {
  public:
   constexpr TimeDelta() = default;
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   static TimeDelta FromTimeSpec(const timespec& ts);
-#endif
 #if BUILDFLAG(IS_APPLE)
   static TimeDelta FromMachTime(uint64_t mach_time);
 #endif  // BUILDFLAG(IS_APPLE)
@@ -173,13 +169,11 @@ class BASE_EXPORT TimeDelta {
   constexpr bool is_min() const { return *this == Min(); }
   constexpr bool is_inf() const { return is_min() || is_max(); }
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   // According to https://en.cppreference.com/w/c/chrono/timespec, negative
   // timespecs are invalid, so this function clamps negative TimeDeltas to 0.
   // In addition, this function clamps the upper bound of TimeDelta values to
   // what a `time_t` can hold.
   struct timespec ToTimeSpec() const;
-#endif
 
   // Returns the frequency in Hertz (cycles per second) that has a period of
   // *this.
@@ -418,9 +412,6 @@ class TimeBase {
   constexpr TimeDelta since_origin() const;
 
   // Compute the difference between two times.
-#if !defined(__aarch64__) && BUILDFLAG(IS_ANDROID)
-  NOINLINE  // https://crbug.com/1369775
-#endif
       constexpr TimeDelta
       operator-(const TimeBase<TimeClass>& other) const;
 
@@ -478,10 +469,7 @@ class BASE_EXPORT Time : public time_internal::TimeBase<Time> {
 //
 // WARNING: These are not the same limits for the inverse functionality,
 // UTCExplode() and LocalExplode(). See method comments for further details.
-#if BUILDFLAG(IS_IOS) && !__LP64__
-  static constexpr int kExplodedMinYear = std::numeric_limits<int>::min();
-  static constexpr int kExplodedMaxYear = std::numeric_limits<int>::max();
-#elif BUILDFLAG(IS_APPLE)
+#if BUILDFLAG(IS_APPLE)
   static constexpr int kExplodedMinYear = 1902;
   static constexpr int kExplodedMaxYear = std::numeric_limits<int>::max();
 #else
@@ -582,13 +570,11 @@ class BASE_EXPORT Time : public time_internal::TimeBase<Time> {
   static constexpr Time FromSecondsSinceUnixEpoch(double dt);
   constexpr double InSecondsFSinceUnixEpoch() const;
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   // Converts the timespec structure to time. MacOS X 10.8.3 (and tentatively,
   // earlier versions) will have the |ts|'s tv_nsec component zeroed out,
   // having a 1 second resolution, which agrees with
   // https://developer.apple.com/legacy/library/#technotes/tn/tn1150.html#HFSPlusDates.
   static constexpr Time FromTimeSpec(const timespec& ts);
-#endif
 
   // Converts to/from a number of milliseconds since the Unix epoch.
   // TODO(crbug.com/40286584): Add ...PreservingNull() versions; see comments in
@@ -619,10 +605,8 @@ class BASE_EXPORT Time : public time_internal::TimeBase<Time> {
   constexpr double InMillisecondsFSinceUnixEpoch() const;
   constexpr double InMillisecondsFSinceUnixEpochIgnoringNull() const;
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   static Time FromTimeVal(struct timeval t);
   struct timeval ToTimeVal() const;
-#endif
 
 #if BUILDFLAG(IS_APPLE)
   static Time FromCFAbsoluteTime(CFAbsoluteTime t);
@@ -990,13 +974,11 @@ constexpr double Time::InSecondsFSinceUnixEpoch() const {
                    : std::numeric_limits<double>::infinity();
 }
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 // static
 constexpr Time Time::FromTimeSpec(const timespec& ts) {
   return FromSecondsSinceUnixEpoch(ts.tv_sec + static_cast<double>(ts.tv_nsec) /
                                                    kNanosecondsPerSecond);
 }
-#endif
 
 // static
 constexpr Time Time::FromMillisecondsSinceUnixEpoch(int64_t dt) {
@@ -1101,15 +1083,6 @@ class BASE_EXPORT TimeTicks : public time_internal::TimeBase<TimeTicks> {
 
 #endif  // BUILDFLAG(IS_APPLE)
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
-  // Converts to TimeTicks the value obtained from SystemClock.uptimeMillis().
-  // Note: this conversion may be non-monotonic in relation to previously
-  // obtained TimeTicks::Now() values because of the truncation (to
-  // milliseconds) performed by uptimeMillis().
-  static TimeTicks FromUptimeMillis(int64_t uptime_millis_value);
-
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
-
   // Get an estimate of the TimeTick value at the time of the UnixEpoch. Because
   // Time and TimeTicks respond differently to user-set time and NTP
   // adjustments, this number is only an estimate. Nevertheless, this can be
@@ -1211,8 +1184,8 @@ class BASE_EXPORT ThreadTicks : public time_internal::TimeBase<ThreadTicks> {
 
   // Returns true if ThreadTicks::Now() is supported on this system.
   [[nodiscard]] static bool IsSupported() {
-#if (defined(_POSIX_THREAD_CPUTIME) && (_POSIX_THREAD_CPUTIME >= 0)) || \
-    BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_FUCHSIA)
+#if (defined(_POSIX_THREAD_CPUTIME) && _POSIX_THREAD_CPUTIME >= 0) || \
+    BUILDFLAG(IS_APPLE)
     return true;
 #else
     return false;

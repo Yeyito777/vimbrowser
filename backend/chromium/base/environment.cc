@@ -14,11 +14,8 @@
 #include "base/memory/ptr_util.h"
 #include "base/strings/cstring_view.h"
 #include "base/strings/string_util.h"
-#include "build/build_config.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <stdlib.h>
-#endif
 
 namespace base {
 
@@ -59,27 +56,21 @@ class EnvironmentImpl : public Environment {
 
  private:
   std::optional<std::string> GetVarImpl(cstring_view variable_name) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
     const char* env_value = getenv(variable_name.c_str());
     if (!env_value) {
       return std::nullopt;
     }
     return std::string(env_value);
-#endif
   }
 
   bool SetVarImpl(cstring_view variable_name, const std::string& new_value) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
     // On success, zero is returned.
     return !setenv(variable_name.c_str(), new_value.c_str(), 1);
-#endif
   }
 
   bool UnSetVarImpl(cstring_view variable_name) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
     // On success, zero is returned.
     return !unsetenv(variable_name.c_str());
-#endif
   }
 };
 

@@ -10,7 +10,6 @@
 #include "base/system/sys_info.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/memory_dump_manager.h"
-#include "build/build_config.h"
 #include "content/public/common/content_switches.h"
 #include "skia/ext/event_tracer_impl.h"
 #include "skia/ext/font_utils.h"
@@ -43,7 +42,6 @@ void InitializeSkia() {
   SkGraphics::SetFontCacheLimit(kMB);
   skia::InitializeFontRendering();
 
-#if !BUILDFLAG(IS_ANDROID)
   size_t font_cache_limit;
   if (cmd.HasSwitch(switches::kSkiaFontCacheLimitMb)) {
     if (base::StringToSizeT(
@@ -61,7 +59,6 @@ void InitializeSkia() {
       SkGraphics::SetResourceCacheTotalByteLimit(resource_cache_limit * kMB);
     }
   }
-#endif
 
   InitSkiaEventTracer();
   base::trace_event::MemoryDumpManager::GetInstance()->RegisterDumpProvider(

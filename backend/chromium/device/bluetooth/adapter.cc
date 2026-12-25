@@ -28,7 +28,7 @@
 #include "mojo/public/cpp/bindings/remote.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
 #include "device/bluetooth/bluez/metrics_recorder.h"
 #endif
 
@@ -96,7 +96,7 @@ void Adapter::GetInfo(GetInfoCallback callback) {
   mojom::AdapterInfoPtr adapter_info = mojom::AdapterInfo::New();
   adapter_info->address = adapter_->GetAddress();
   adapter_info->name = adapter_->GetName();
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
   adapter_info->system_name = adapter_->GetSystemName();
 #endif
   adapter_info->initialized = adapter_->IsInitialized();
@@ -230,7 +230,7 @@ void Adapter::ConnectToServiceInsecurely(
 
   // This device has neither been discovered, nor has it been paired/connected
   // to previously. Use the ConnectDevice() API, if available, to connect to it.
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
   adapter_->ConnectDevice(
       address, /*address_type=*/std::nullopt,
       base::BindOnce(&Adapter::OnDeviceFetchedForInsecureServiceConnection,
@@ -555,7 +555,7 @@ void Adapter::OnConnectToServiceError(int request_id,
   DLOG(ERROR) << "Failed to connect to service: '" << message << "'";
   ExecuteConnectToServiceCallback(request_id, /*result=*/nullptr);
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
   std::optional<ConnectToServiceInsecurelyResult> result =
       ExtractResultFromErrorString(message);
 #endif

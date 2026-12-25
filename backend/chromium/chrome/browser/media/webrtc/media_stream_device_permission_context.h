@@ -10,12 +10,6 @@
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/permissions/content_setting_permission_context_base.h"
 
-#if BUILDFLAG(IS_ANDROID)
-namespace permissions {
-struct PermissionPromptDecision;
-}  // namespace permissions
-#endif
-
 // Common class which handles the mic and camera permissions.
 class MediaStreamDevicePermissionContext
     : public permissions::ContentSettingPermissionContextBase {
@@ -31,13 +25,6 @@ class MediaStreamDevicePermissionContext
   ~MediaStreamDevicePermissionContext() override;
 
   // PermissionContextBase:
-#if BUILDFLAG(IS_ANDROID)
-  void NotifyPermissionSet(
-      const permissions::PermissionRequestData& request_data,
-      permissions::BrowserPermissionCallback callback,
-      bool persist,
-      const permissions::PermissionPromptDecision& decision) override;
-#endif
   void ResetPermission(const GURL& requesting_origin,
                        const GURL& embedding_origin) override;
 
@@ -51,19 +38,6 @@ class MediaStreamDevicePermissionContext
       const GURL& embedding_origin) const override;
 
  private:
-#if BUILDFLAG(IS_ANDROID)
-  // ContentSettingPermissionContextBase:
-  void UpdateTabContext(const permissions::PermissionRequestData& request_data,
-                        bool allowed) override;
-
-  void OnAndroidPermissionDecided(
-      const permissions::PermissionRequestID& id,
-      const GURL& requesting_origin,
-      const GURL& embedding_origin,
-      const permissions::PermissionPromptDecision& website_permission_decision,
-      permissions::BrowserPermissionCallback callback,
-      bool permission_granted);
-#endif
 
   ContentSettingsType content_settings_type_;
 

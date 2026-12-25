@@ -43,10 +43,10 @@ class BASE_EXPORT PowerMonitorDeviceSource : public PowerMonitorSource {
   friend class PowerMonitorDeviceSourceTest;
 
 
-#if (BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_IOS_TVOS)) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
   void PlatformInit();
   void PlatformDestroy();
-#endif  // BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_WIN)
+#endif  // BUILDFLAG(IS_APPLE)
 
 #if BUILDFLAG(IS_MAC)
   // Callback from IORegisterForSystemPower(). |refcon| is the |this| pointer.

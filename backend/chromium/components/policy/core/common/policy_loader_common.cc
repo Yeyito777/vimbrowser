@@ -14,7 +14,6 @@
 namespace policy {
 
 namespace {
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_FUCHSIA)
 // Duplicate the extension constants in order to avoid extension dependency.
 // However, those values below must be synced with files in extension folders.
 // In long term, we can refactor the code and create an interface for sensitive
@@ -35,9 +34,7 @@ const char kUpdateUrl[] = "update_url";
 
 // String to be prepended to each blocked entry.
 const char kBlockedExtensionPrefix[] = "[BLOCKED]";
-#endif
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_FUCHSIA)
 // Marks the sensitive ExtensionInstallForceList policy entries, returns true if
 // there is any sensitive entries in the policy.
 bool FilterSensitiveExtensionsInstallForcelist(PolicyMap::Entry* map_entry) {
@@ -128,16 +125,13 @@ bool FilterSensitiveExtensionSettings(PolicyMap::Entry* map_entry) {
   }
   return !filtered_extensions.empty();
 }
-#endif
 }  // namespace
 
 void FilterSensitivePolicies(PolicyMap* policy) {
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_FUCHSIA)
   FilterSensitiveExtensionsInstallForcelist(
           policy->GetMutable(key::kExtensionInstallForcelist));
   FilterSensitiveExtensionSettings(
           policy->GetMutable(key::kExtensionSettings));
-#endif
   for (const char* sensitive_policy : GetSensitivePolicies()) {
     if (policy->Get(sensitive_policy)) {
       policy->GetMutable(sensitive_policy)->SetBlocked();

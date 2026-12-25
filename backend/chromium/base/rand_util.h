@@ -223,9 +223,7 @@ decltype(auto) RandomChoice(Range&& r) {
   return r[base::RandGenerator(r.size())];
 }
 
-#if BUILDFLAG(IS_POSIX)
 BASE_EXPORT int GetUrandomFD();
-#endif
 
 class MetricsSubSampler;
 

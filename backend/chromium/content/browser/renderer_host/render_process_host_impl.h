@@ -89,7 +89,7 @@
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 #include "content/browser/child_thread_type_switcher_linux.h"
 #endif
 
@@ -751,7 +751,7 @@ class CONTENT_EXPORT RenderProcessHostImpl
     std::unique_ptr<service_manager::BinderRegistry> binders_;
     mojo::Receiver<mojom::ChildProcessHost> receiver_{this};
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
     ChildThreadTypeSwitcher child_thread_type_switcher_;
 #endif
   };

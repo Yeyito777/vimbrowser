@@ -9,7 +9,6 @@
 #include <set>
 
 #include "base/compiler_specific.h"
-#include "build/build_config.h"
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/policy/policy_constants.h"
 #include "components/strings/grit/components_strings.h"
@@ -18,11 +17,9 @@ namespace policy {
 
 namespace {
 
-#if !BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_FUCHSIA)
 constexpr const char* kDictionaryPoliciesToMerge[] = {
     key::kExtensionSettings,
 };
-#endif  // !BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_FUCHSIA)
 
 }  // namespace
 
@@ -179,14 +176,10 @@ void PolicyListMerger::DoMerge(PolicyMap::Entry* policy) const {
 
 PolicyDictionaryMerger::PolicyDictionaryMerger(
     base::flat_set<std::string> policies_to_merge)
-#if BUILDFLAG(IS_IOS) || BUILDFLAG(IS_FUCHSIA)
-    : policies_to_merge_(std::move(policies_to_merge)){}
-#else
     : policies_to_merge_(std::move(policies_to_merge)),
       allowed_policies_(std::begin(kDictionaryPoliciesToMerge),
                         std::end(kDictionaryPoliciesToMerge)) {
 }
-#endif
 
 PolicyDictionaryMerger::~PolicyDictionaryMerger() = default;
 

@@ -70,7 +70,7 @@ Provider base_provider_mac = {PathProviderMac, &base_provider,
                               true};
 #endif
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_ANDROID)
+#if !BUILDFLAG(IS_APPLE)
 Provider posix_provider = {PathProviderPosix, &base_provider,
 #ifndef NDEBUG
                            PATH_POSIX_START, PATH_POSIX_END,

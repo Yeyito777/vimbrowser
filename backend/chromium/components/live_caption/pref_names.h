@@ -9,9 +9,7 @@
 
 #include "build/build_config.h"
 
-#if !BUILDFLAG(IS_ANDROID)
 #include "components/soda/constants.h"
-#endif
 
 class PrefService;
 

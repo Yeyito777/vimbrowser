@@ -1047,9 +1047,7 @@ component("net") {
     "url_request/websocket_handshake_userdata_key.h",
   ]
 
-  if (is_posix) {
-    sources += [ "base/net_errors_posix.cc" ]
-  }
+  sources += [ "base/net_errors_posix.cc" ]
 
   defines = []
   if (disable_brotli_filter) {
@@ -1129,15 +1127,6 @@ component("net") {
       "reporting/reporting_target_type.h",
       "reporting/reporting_uploader.cc",
       "reporting/reporting_uploader.h",
-    ]
-  }
-
-  if (is_chromeos && use_nss_certs) {
-    sources += [
-      "cert/nss_cert_database_chromeos.cc",
-      "cert/nss_cert_database_chromeos.h",
-      "cert/nss_profile_filter_chromeos.cc",
-      "cert/nss_profile_filter_chromeos.h",
     ]
   }
 
@@ -1224,26 +1213,24 @@ component("net") {
     ]
   }
 
-  if (is_posix) {
-    sources += [
-      "base/file_stream_context_posix.cc",
-      "base/network_interfaces_posix.cc",
-      "base/network_interfaces_posix.h",
-      "base/sockaddr_util_posix.cc",
-      "base/sockaddr_util_posix.h",
-      "disk_cache/cache_util_posix.cc",
-      "disk_cache/simple/simple_util_posix.cc",
-      "http/url_security_manager_posix.cc",
-      "socket/socket_posix.cc",
-      "socket/socket_posix.h",
-      "socket/tcp_socket_posix.cc",
-      "socket/tcp_socket_posix.h",
-      "socket/udp_socket_posix.cc",
-      "socket/udp_socket_posix.h",
-    ]
-    sources += [ "disk_cache/blockfile/file_posix.cc" ]
-    sources += [ "disk_cache/blockfile/mapped_file_posix.cc" ]
-  }
+  sources += [
+    "base/file_stream_context_posix.cc",
+    "base/network_interfaces_posix.cc",
+    "base/network_interfaces_posix.h",
+    "base/sockaddr_util_posix.cc",
+    "base/sockaddr_util_posix.h",
+    "disk_cache/cache_util_posix.cc",
+    "disk_cache/simple/simple_util_posix.cc",
+    "http/url_security_manager_posix.cc",
+    "socket/socket_posix.cc",
+    "socket/socket_posix.h",
+    "socket/tcp_socket_posix.cc",
+    "socket/tcp_socket_posix.h",
+    "socket/udp_socket_posix.cc",
+    "socket/udp_socket_posix.h",
+  ]
+  sources += [ "disk_cache/blockfile/file_posix.cc" ]
+  sources += [ "disk_cache/blockfile/mapped_file_posix.cc" ]
 
   if (is_linux) {
     sources += [
@@ -1276,7 +1263,7 @@ component("net") {
   }
 
   # Use getifaddrs() on POSIX platforms, except Linux.
-  if (is_posix && !is_linux) {
+  if (is_mac) {
     sources += [
       "base/network_interfaces_getifaddrs.cc",
       "base/network_interfaces_getifaddrs.h",

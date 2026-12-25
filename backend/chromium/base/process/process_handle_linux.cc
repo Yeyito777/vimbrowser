@@ -7,22 +7,13 @@
 #include "base/files/file_util.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/process/internal_linux.h"
-#include "build/build_config.h"
-#if BUILDFLAG(IS_AIX)
-#include "base/process/internal_aix.h"
-#endif
 
 namespace base {
 
 ProcessId GetParentProcessId(ProcessHandle process) {
   ProcessId pid =
-#if BUILDFLAG(IS_AIX)
-      internalAIX::ReadProcStatsAndGetFieldAsInt64(process,
-                                                   internalAIX::VM_PPID);
-#else
       checked_cast<ProcessId>(internal::ReadProcStatsAndGetFieldAsInt64(
           process, internal::VM_PPID));
-#endif
   // TODO(zijiehe): Returns 0 if |process| does not have a parent process.
   if (pid) {
     return pid;

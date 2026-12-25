@@ -1342,7 +1342,7 @@ size_t FilePathWatcher::GetQuotaLimitImpl() {
   return GetQuotaLimitFromSystemLimit(GetMaxNumberOfInotifyWatches());
 }
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 // Put inside "BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)" because Android
 // includes file_path_watcher_linux.cc.
 
@@ -1350,6 +1350,6 @@ size_t FilePathWatcher::GetQuotaLimitImpl() {
 bool FilePathWatcher::HasWatchesForTest() {
   return GetInotifyReader().HasWatches();
 }
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#endif  // BUILDFLAG(IS_LINUX)
 
 }  // namespace content

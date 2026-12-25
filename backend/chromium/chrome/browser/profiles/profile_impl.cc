@@ -38,7 +38,6 @@
 #include "base/threading/scoped_blocking_call.h"
 #include "base/trace_event/trace_event.h"
 #include "base/version.h"
-#include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
 #include "chrome/browser/background_sync/background_sync_controller_factory.h"
 #include "chrome/browser/browser_features.h"
@@ -152,11 +151,9 @@ profile_metrics::BrowserProfileType ProfileTypeForPath(
   if (path == ProfileManager::GetGuestProfilePath()) {
     return profile_metrics::BrowserProfileType::kGuest;
   }
-#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
   if (path == ProfileManager::GetSystemProfilePath()) {
     return profile_metrics::BrowserProfileType::kSystem;
   }
-#endif
   return profile_metrics::BrowserProfileType::kRegular;
 }
 
@@ -340,17 +337,6 @@ void ProfileImpl::DoFinalInit(CreateMode create_mode) {
 
   content::URLDataSource::Add(this,
                               std::make_unique<PrefsInternalsSource>(this));
-
-#if BUILDFLAG(IS_WIN) && BUILDFLAG(USE_BROWSER_SPELLCHECKER)
-  if (IsNewProfile()) {
-    // The installed Windows language packs aren't determined until
-    // the spellcheck service is initialized. Make sure the primary
-    // preferred language is enabled for spellchecking until the user
-    // opts out later. If there is no dictionary support for the language
-    // then it will later be automatically disabled.
-    SpellcheckService::EnableFirstUserLanguageForSpellcheck(prefs_.get());
-  }
-#endif
 
   if (delegate_) {
     TRACE_EVENT0("browser",

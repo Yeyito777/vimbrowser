@@ -21,7 +21,6 @@
 #include "base/system/sys_info.h"
 #include "base/task/thread_pool.h"
 #include "base/trace_event/memory_dump_manager.h"
-#include "build/build_config.h"
 #include "components/services/storage/dom_storage/async_dom_storage_database.h"
 #include "components/services/storage/dom_storage/db_status.h"
 #include "components/services/storage/dom_storage/dom_storage_constants.h"
@@ -40,13 +39,8 @@ const int kCommitErrorThreshold = 8;
 
 // Limits on the cache size and number of areas in memory, over which the areas
 // are purged.
-#if BUILDFLAG(IS_ANDROID)
-const unsigned kMaxLocalStorageAreaCount = 10;
-const size_t kMaxLocalStorageCacheSize = 2 * 1024 * 1024;
-#else
 const unsigned kMaxLocalStorageAreaCount = 50;
 const size_t kMaxLocalStorageCacheSize = 20 * 1024 * 1024;
-#endif
 
 void IgnoreStatus(base::OnceClosure callback, DbStatus status) {
   std::move(callback).Run();
@@ -67,14 +61,10 @@ StorageAreaImpl::Options createOptions() {
   options.default_commit_delay = kCommitDefaultDelaySecs;
   options.max_bytes_per_hour = kMaxBytesPerHour;
   options.max_commits_per_hour = kMaxCommitsPerHour;
-#if BUILDFLAG(IS_ANDROID)
-    options.cache_mode = StorageAreaImpl::CacheMode::KEYS_ONLY_WHEN_POSSIBLE;
-#else
     options.cache_mode = StorageAreaImpl::CacheMode::KEYS_AND_VALUES;
     if (base::SysInfo::IsLowEndDevice()) {
       options.cache_mode = StorageAreaImpl::CacheMode::KEYS_ONLY_WHEN_POSSIBLE;
     }
-#endif
     return options;
 }
 }  // namespace

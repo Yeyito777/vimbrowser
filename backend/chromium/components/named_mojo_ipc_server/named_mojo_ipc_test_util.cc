@@ -11,14 +11,12 @@
 #include "base/logging.h"
 #include "base/rand_util.h"
 #include "base/strings/stringprintf.h"
-#include "build/build_config.h"
 
 namespace named_mojo_ipc_server {
 namespace test {
 
 mojo::NamedPlatformChannel::ServerName GenerateRandomServerName() {
   std::string temp_path;
-#if BUILDFLAG(IS_POSIX)
   // Posix server names should start with the temp directory path. Otherwise the
   // socket file will be created under the current working directory.
   base::FilePath temp_file_path;
@@ -27,7 +25,6 @@ mojo::NamedPlatformChannel::ServerName GenerateRandomServerName() {
   } else {
     LOG(ERROR) << "Failed to retrieve temporary directory.";
   }
-#endif
   return mojo::NamedPlatformChannel::ServerNameFromUTF8(
       base::StringPrintf("%sremoting_mojo_test_server.%" PRIu64,
                          temp_path.c_str(), base::RandUint64()));

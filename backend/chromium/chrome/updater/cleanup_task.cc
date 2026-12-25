@@ -20,7 +20,6 @@
 #include "base/task/thread_pool.h"
 #include "base/time/time.h"
 #include "base/version.h"
-#include "build/build_config.h"
 #include "chrome/updater/app/app_uninstall.h"
 #include "chrome/updater/configurator.h"
 #include "chrome/updater/persisted_data.h"
@@ -29,22 +28,12 @@
 #include "components/update_client/crx_cache.h"
 #include "components/update_client/utils.h"
 
-#if BUILDFLAG(IS_WIN)
-#include "chrome/updater/util/win_util.h"
-#endif
-
 namespace updater {
 namespace {
 
 constexpr int kMilestoneDeletionThreshold = 8;
 
 void CleanupGoogleUpdate(UpdaterScope scope) {
-#if BUILDFLAG(IS_WIN)
-  // Delete anything other than `GoogleUpdate.exe` under `\Google\Update`.
-  bool deleted = DeleteExcept(GetGoogleUpdateExePath(scope));
-  VLOG_IF(1, !deleted) << "Failed to delete obsolete files near "
-                       << GetGoogleUpdateExePath(scope);
-#endif  // BUILDFLAG(IS_WIN)
 }
 
 void CleanupOldUpdaterVersions(UpdaterScope scope) {

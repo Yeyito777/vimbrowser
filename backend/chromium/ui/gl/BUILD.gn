@@ -155,7 +155,7 @@ component("gl") {
         "//third_party/angle:libGLESv2",
       ]
     }
-    if (angle_shared_libvulkan && !is_chromeos) {
+    if (angle_shared_libvulkan) {
       data_deps += [ "//third_party/vulkan-loader/src:libvulkan" ]
     }
   }
@@ -179,7 +179,7 @@ component("gl") {
         "//third_party/angle:libGLESv2",
       ]
     }
-    if (angle_shared_libvulkan && !is_chromeos) {
+    if (angle_shared_libvulkan) {
       data_deps += [ "//third_party/vulkan-loader/src:libvulkan" ]
     }
   }
@@ -227,7 +227,7 @@ component("gl") {
     defines += [ "GL_SILENCE_DEPRECATION" ]
   }
 
-  if (is_chromeos || is_linux) {
+  if (is_linux) {
     # Windows doesn't support base::FileDescriptor.
     # libsync isn't supported or needed on MacOSX.
     # Fuchsia is excluded due to a libsync dependency and because it's
@@ -241,7 +241,7 @@ component("gl") {
     deps += [ "//third_party/libsync" ]
   }
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     deps += [ "//third_party/angle:angle_gpu_info_util" ]
   }
 }

@@ -1220,7 +1220,7 @@ static_library("browser") {
     "policy/browser_signin_policy_handler.h",
   ]
 
-  if (is_mac || is_win) {
+  if (is_mac) {
     sources += [
       "enterprise/platform_auth/platform_auth_navigation_throttle.cc",
       "enterprise/platform_auth/platform_auth_navigation_throttle.h",
@@ -1319,7 +1319,7 @@ static_library("browser") {
     ]
   }
 
-  if (is_mac || is_win || is_chromeos) {
+  if (is_mac) {
   }
 
   # vimbrowser: no enterprise data controls; the clipboard / find-bar policy
@@ -1329,39 +1329,33 @@ static_library("browser") {
     "enterprise/data_protection/data_protection_clipboard_utils.h",
   ]
 
-  if (is_linux || is_win || is_mac || is_chromeos) {
-    sources += [
-      # These policies are only supported on desktop
-      "performance_manager/user_tuning/memory_saver_policy_handler.cc",
-      "policy/battery_saver_policy_handler.cc",
-      "policy/battery_saver_policy_handler.h",
-      "policy/developer_tools_availability_list_policy_handler.cc",
-      "policy/developer_tools_availability_list_policy_handler.h",
-    ]
-    deps += [
-      "//components/device_signals/core/browser",
-      "//components/power_metrics",
-      "//components/webapps/isolated_web_apps:scheme",
-      "//services/data_decoder/public/cpp",
-    ]
-  }
+  sources += [
+    # These policies are only supported on desktop
+    "performance_manager/user_tuning/memory_saver_policy_handler.cc",
+    "policy/battery_saver_policy_handler.cc",
+    "policy/battery_saver_policy_handler.h",
+    "policy/developer_tools_availability_list_policy_handler.cc",
+    "policy/developer_tools_availability_list_policy_handler.h",
+  ]
+  deps += [
+    "//components/device_signals/core/browser",
+    "//components/power_metrics",
+    "//components/webapps/isolated_web_apps:scheme",
+    "//services/data_decoder/public/cpp",
+  ]
 
-  if (is_linux || is_win || is_mac) {
-    deps += [ "//components/enterprise/idle" ]
-  }
+  deps += [ "//components/enterprise/idle" ]
 
-  if (is_linux || is_win || is_mac) {
-    sources += [
-      "enterprise/signin/enterprise_signin_prefs.cc",
-      "enterprise/signin/enterprise_signin_prefs.h",
-      "enterprise/signin/managed_profile_required_navigation_throttle.h",
-    ]
-    deps += [
-      "//components/themes:policy",
-    ]
-  }
+  sources += [
+    "enterprise/signin/enterprise_signin_prefs.cc",
+    "enterprise/signin/enterprise_signin_prefs.h",
+    "enterprise/signin/managed_profile_required_navigation_throttle.h",
+  ]
+  deps += [
+    "//components/themes:policy",
+  ]
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [
       "chrome_browser_main_linux.cc",
       "chrome_browser_main_linux.h",
@@ -1397,18 +1391,16 @@ static_library("browser") {
     }
   }
 
-  if (is_posix) {
-    sources += [
-      "download/trusted_sources_manager_posix.cc",
-      "shutdown_signal_handlers_posix.cc",
-      "shutdown_signal_handlers_posix.h",
-    ]
-    if (!is_mac) {
-      deps += [ "//components/os_crypt/async/browser:posix_key_provider" ]
-    }
+  sources += [
+    "download/trusted_sources_manager_posix.cc",
+    "shutdown_signal_handlers_posix.cc",
+    "shutdown_signal_handlers_posix.h",
+  ]
+  if (!is_mac) {
+    deps += [ "//components/os_crypt/async/browser:posix_key_provider" ]
   }
 
-  if (is_win || is_linux || is_chromeos) {
+  if (is_linux) {
   }
 
   if (enable_downgrade_processing) {
@@ -1424,14 +1416,7 @@ static_library("browser") {
     ]
   }
 
-  if (is_chromeos || is_win) {
-    sources += [
-      "media/protected_media_identifier_permission_context.cc",
-      "media/protected_media_identifier_permission_context.h",
-    ]
-  }
-
-  if (is_posix && !is_mac) {
+  if (!is_mac) {
     deps += [ "//components/version_info:generate_version_info" ]
   }
 
@@ -1511,7 +1496,7 @@ static_library("browser") {
     }
   }
 
-  if (enable_library_cdms || is_win) {
+  if (enable_library_cdms) {
     sources += [
       "media/cdm_document_service_impl.cc",
       "media/cdm_document_service_impl.h",
@@ -1716,11 +1701,9 @@ static_library("browser_generated_files") {
     "//chrome/browser/ui/webui/downloads:mojo_bindings",
   ]
 
-  if (is_win || is_mac || is_linux) {
-    public_deps += []
-  }
+  public_deps += []
 
-  if (is_win || is_linux || is_chromeos) {
+  if (is_linux) {
     public_deps += [ "//chrome/browser/privacy:traffic_annotation_proto" ]
   }
 
@@ -1792,7 +1775,5 @@ grit("resources") {
 
   deps = []
 
-  if (is_win || is_mac || is_linux || is_chromeos) {
-    deps += [ "//services/resource_coordinator/public/mojom:mojom_js" ]
-  }
+  deps += [ "//services/resource_coordinator/public/mojom:mojom_js" ]
 }

@@ -647,7 +647,7 @@ component("views") {
       "//ui/wm",
       "//ui/wm/public",
     ]
-    if (enable_desktop_aura || is_chromeos) {
+    if (enable_desktop_aura) {
       public += [
         "touchui/touch_selection_menu_runner_views.h",
         "touchui/touch_selection_menu_views.h",
@@ -694,7 +694,7 @@ component("views") {
           "//ui/base:ozone_buildflags",
         ]
       }
-      if (is_linux || is_fuchsia) {
+      if (is_linux) {
         public += [
           "widget/desktop_aura/desktop_window_tree_host_platform.h",
           "widget/desktop_aura/window_move_client_platform.h",

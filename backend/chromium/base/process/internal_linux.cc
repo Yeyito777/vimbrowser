@@ -22,12 +22,8 @@
 #include "base/strings/string_util.h"
 #include "base/threading/thread_restrictions.h"
 #include "base/time/time.h"
-#include "build/build_config.h"
 
 // Not defined on AIX by default.
-#if BUILDFLAG(IS_AIX)
-#define NAME_MAX 255
-#endif
 
 namespace base::internal {
 

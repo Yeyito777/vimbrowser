@@ -52,7 +52,7 @@ namespace {
 // Consider downloads 'dangerous' if they go to the home directory on Linux and
 // to the desktop on any platform.
 bool DownloadPathIsDangerous(const base::FilePath& download_path) {
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   base::FilePath home_dir = base::GetHomeDir();
   if (download_path == home_dir) {
     return true;
@@ -108,11 +108,8 @@ DownloadPrefs::DownloadPrefs(Profile* profile) : profile_(profile) {
   pref_change_registrar_.Init(prefs);
 
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_MAC)
   should_open_pdf_in_system_reader_ =
       prefs->GetBoolean(prefs::kOpenPdfDownloadInSystemReader);
-#endif
   // Update the download directory if the pref is from user pref store.
   if (prefs->FindPreference(prefs::kDownloadDefaultDirectory)
           ->IsUserControlled()) {
@@ -211,10 +208,7 @@ void DownloadPrefs::RegisterProfilePrefs(
                                  default_download_path);
   registry->RegisterFilePathPref(prefs::kSaveFileDefaultDirectory,
                                  default_download_path);
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_MAC)
   registry->RegisterBooleanPref(prefs::kOpenPdfDownloadInSystemReader, false);
-#endif
 }
 
 base::FilePath DownloadPrefs::GetDefaultDownloadDirectoryForProfile() const {
@@ -314,21 +308,13 @@ bool DownloadPrefs::IsAutoOpenByPolicy(const GURL& url,
          !auto_open_allowed_by_urls_->IsURLBlocked(fixed_url);
 }
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_MAC)
-
 bool DownloadPrefs::ShouldOpenPdfInSystemReader() const {
   return should_open_pdf_in_system_reader_;
 }
-#endif
 
 
 bool DownloadPrefs::CanPlatformEnableAutoOpenForPdf() const {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC)
   return ShouldOpenPdfInSystemReader();
-#else
-  return false;
-#endif
 }
 
 base::FilePath DownloadPrefs::SanitizeDownloadTargetPath(

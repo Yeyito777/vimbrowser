@@ -11,8 +11,6 @@
 
 namespace device {
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
 // Enables the Passkey Unlock Manager.
 COMPONENT_EXPORT(FIDO_PUBLIC)
 BASE_DECLARE_FEATURE(kPasskeyUnlockManager);
@@ -29,7 +27,6 @@ enum class PasskeyUnlockErrorUiExperimentArm {
 COMPONENT_EXPORT(FIDO_PUBLIC)
 extern const base::FeatureParam<PasskeyUnlockErrorUiExperimentArm>
     kPasskeyUnlockErrorUiExperimentArm;
-#endif
 
 
 // Support the caBLE extension in assertion requests from any origin.

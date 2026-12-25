@@ -52,7 +52,6 @@
 #include "base/trace_event/memory_dump_manager.h"
 #include "base/trace_event/trace_event.h"
 #include "base/types/pass_key.h"
-#include "build/build_config.h"
 #include "sql/database_memory_dump_provider.h"
 #include "sql/initialization.h"
 #include "sql/internal_api_token.h"
@@ -176,9 +175,7 @@ bool ValidAttachmentPoint(std::string_view attachment_point) {
 }
 
 std::string AsUTF8ForSQL(const base::FilePath& path) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   return path.value();
-#endif
 }
 
 }  // namespace
@@ -609,11 +606,7 @@ base::FilePath Database::DbPath() const {
     return base::FilePath();
   }
   const std::string_view db_path(path);
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   return base::FilePath(db_path);
-#else
-  NOTREACHED();
-#endif
 }
 
 sqlite3_file* Database::GetSqliteVfsFile() {

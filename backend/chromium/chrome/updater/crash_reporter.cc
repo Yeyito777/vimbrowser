@@ -60,16 +60,7 @@ std::vector<std::string> MakeCrashHandlerArgs(UpdaterScope updater_scope) {
 
   // The first element in the command line arguments is the program name,
   // which must be skipped.
-#if BUILDFLAG(IS_WIN)
-  std::vector<std::string> args;
-  std::ranges::transform(++command_line.argv().begin(),
-                         command_line.argv().end(), std::back_inserter(args),
-                         [](const auto& arg) { return base::WideToUTF8(arg); });
-
-  return args;
-#else
   return {++command_line.argv().begin(), command_line.argv().end()};
-#endif
 }
 
 }  // namespace

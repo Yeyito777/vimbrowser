@@ -67,7 +67,7 @@ void ChromeBrowserMainExtraPartsViews::ToolkitInitialized() {
 }
 
 void ChromeBrowserMainExtraPartsViews::PreCreateThreads() {
-#if defined(USE_AURA) && !BUILDFLAG(IS_CHROMEOS)
+#if defined(USE_AURA)
   // The Screen instance may already be set in tests.
   if (!display::Screen::Get()) {
     screen_ = views::CreateDesktopScreen();

@@ -5,13 +5,10 @@
 #include "mojo/public/cpp/base/read_only_file_mojom_traits.h"
 
 #include "base/files/file.h"
-#include "build/build_config.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
 
 namespace mojo {
@@ -23,10 +20,8 @@ namespace {
 // On platforms where we cannot test the handle, always returns true.
 bool IsReadOnlyFile(base::File& file) {
   bool is_readonly = true;
-#if BUILDFLAG(IS_FUCHSIA) || (BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_AIX))
   is_readonly =
       (fcntl(file.GetPlatformFile(), F_GETFL) & O_ACCMODE) == O_RDONLY;
-#endif
   return is_readonly;
 }
 

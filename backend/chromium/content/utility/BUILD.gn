@@ -65,7 +65,7 @@ source_set("utility") {
 
   # When library CDMs are supported, we support running the CDM in the utility
   # process using mojo MediaService. On Windows, we use MediaFoundationService.
-  if (enable_library_cdms || is_win) {
+  if (enable_library_cdms) {
     deps += [
       "//media",
       "//media/mojo:buildflags",
@@ -73,7 +73,7 @@ source_set("utility") {
     ]
   }
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     deps += [
       "//content/utility/speech:speech_recognition_sandbox_hook",
       "//media/mojo/services",

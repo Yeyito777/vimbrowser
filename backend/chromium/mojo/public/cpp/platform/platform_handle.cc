@@ -39,12 +39,10 @@ base::apple::ScopedMachSendRight CloneMachPort(
 }
 #endif
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 base::ScopedFD CloneFD(const base::ScopedFD& fd) {
   DCHECK(fd.is_valid());
   return base::ScopedFD(dup(fd.get()));
 }
-#endif
 
 }  // namespace
 
@@ -61,11 +59,9 @@ PlatformHandle::PlatformHandle(base::apple::ScopedMachReceiveRight mach_port)
     : type_(Type::kMachReceive), mach_receive_(std::move(mach_port)) {}
 #endif
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 PlatformHandle::PlatformHandle(base::ScopedFD fd)
     : type_(Type::kFd), fd_(std::move(fd)) {
 }
-#endif
 
 PlatformHandle::~PlatformHandle() = default;
 
@@ -78,9 +74,7 @@ PlatformHandle& PlatformHandle::operator=(PlatformHandle&& other) {
   mach_receive_ = std::move(other.mach_receive_);
 #endif
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   fd_ = std::move(other.fd_);
-#endif
 
   return *this;
 }
@@ -110,11 +104,9 @@ void PlatformHandle::ToMojoPlatformHandle(PlatformHandle handle,
     }
 #endif
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
     DCHECK(handle.is_fd());
     out_handle->type = MOJO_PLATFORM_HANDLE_TYPE_FILE_DESCRIPTOR;
     out_handle->value = static_cast<uint64_t>(handle.TakeFD().release());
-#endif
   } while (false);
 
   // One of the above cases must take ownership of |handle|.
@@ -139,12 +131,10 @@ PlatformHandle PlatformHandle::FromMojoPlatformHandle(
   }
 #endif
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   if (handle->type != MOJO_PLATFORM_HANDLE_TYPE_FILE_DESCRIPTOR) {
     return PlatformHandle();
   }
   return PlatformHandle(base::ScopedFD(static_cast<int>(handle->value)));
-#endif
 }
 
 void PlatformHandle::reset() {
@@ -155,9 +145,7 @@ void PlatformHandle::reset() {
   mach_receive_.reset();
 #endif
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   fd_.reset();
-#endif
 }
 
 void PlatformHandle::release() {
@@ -168,9 +156,7 @@ void PlatformHandle::release() {
   std::ignore = mach_receive_.release();
 #endif
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   std::ignore = fd_.release();
-#endif
 }
 
 PlatformHandle PlatformHandle::Clone() const {

@@ -52,17 +52,11 @@ struct ChildProcessLauncherFileData;
 struct ChildProcessTerminationInfo;
 struct RenderProcessPriority;
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 class PosixFileDescriptorInfo;
-#endif
 
 namespace internal {
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 using FileMappedForLaunch = PosixFileDescriptorInfo;
-#else
-using FileMappedForLaunch = base::HandlesToInheritVector;
-#endif
 
 
 // ChildProcessLauncherHelper is used by ChildProcessLauncher to start a
@@ -242,9 +236,6 @@ class ChildProcessLauncherHelper
   std::unique_ptr<sandbox::SeatbeltExecClient> seatbelt_exec_client_;
   std::string serialized_policy_;
 #endif  // BUILDFLAG(IS_MAC)
-
-#if BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS)
-#endif
 
   // Startup tracing config shared memory region. Ownership of the memory region
   // object is shared with the process host which runs, and is destroyed,

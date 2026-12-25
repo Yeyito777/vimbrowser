@@ -188,7 +188,7 @@ source_set("audio") {
     weak_frameworks = [ "ScreenCaptureKit.framework" ]  # macOS 13.0
   }
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [ "linux/audio_manager_linux.cc" ]
   }
 

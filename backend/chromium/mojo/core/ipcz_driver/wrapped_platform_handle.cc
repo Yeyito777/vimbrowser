@@ -35,7 +35,7 @@ enum class WrapperType : uint32_t {
   // Transport unmodified.
   kTransmissible,
 
-#if BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_APPLE)
+#if BUILDFLAG(IS_APPLE)
   // The wrapped PlatformHandle is a file descriptor on Fuchsia or macOS/iOS,
   // where the Transport can only transmit Fuchsia handles or Mach port rights,
   // respectively.
@@ -49,7 +49,7 @@ enum class WrapperType : uint32_t {
 
   // For ValidateEnum().
   kMinValue = kTransmissible,
-#if BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_APPLE)
+#if BUILDFLAG(IS_APPLE)
   kMaxValue = kIndirectFileDescriptor,
 #else
   kMaxValue = kTransmissible,
@@ -124,7 +124,7 @@ bool WrappedPlatformHandle::Serialize(Transport& transmitter,
   PlatformHandle handle = std::move(handle_);
   WrapperType type = WrapperType::kTransmissible;
 
-#if BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_APPLE)
+#if BUILDFLAG(IS_APPLE)
   if (handle.is_fd()) {
     type = WrapperType::kIndirectFileDescriptor;
     handle = MakeFDTransmissible(handle.TakeFD());
@@ -162,7 +162,7 @@ scoped_refptr<WrappedPlatformHandle> WrappedPlatformHandle::Deserialize(
     case WrapperType::kTransmissible:
       break;
 
-#if BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_APPLE)
+#if BUILDFLAG(IS_APPLE)
     case WrapperType::kIndirectFileDescriptor:
       handle = PlatformHandle(RecoverFDFromTransmissible(std::move(handle)));
       break;

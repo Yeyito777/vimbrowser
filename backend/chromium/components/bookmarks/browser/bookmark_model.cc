@@ -223,14 +223,12 @@ bool BookmarkModel::DetermineIfNodeShouldBeVisible(
     return false;
   }
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   if (IsLocalOnlyNode(node) && account_folders_exist &&
       !local_bookmarks_exist) {
     // Prune this local empty permanent node, since the user has account
     // permanent folders.
     return false;
   }
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
 
   return true;
 }

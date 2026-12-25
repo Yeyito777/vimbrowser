@@ -25,10 +25,6 @@
 #include "ui/base/ime/mojom/virtual_keyboard_types.mojom.h"
 #include "url/gurl.h"
 
-#if BUILDFLAG(IS_ANDROID)
-#include "content/browser/android/page_proxy.h"
-#endif
-
 namespace cc {
 }  // namespace cc
 
@@ -58,9 +54,6 @@ class CONTENT_EXPORT PageImpl : public Page {
   base::WeakPtr<Page> GetWeakPtr() override;
   bool IsPageScaleFactorOne() override;
   const std::string& GetContentsMimeType() const override;
-#if BUILDFLAG(IS_ANDROID)
-  base::android::ScopedJavaLocalRef<jobject> GetJavaPage() override;
-#endif
 
   virtual void UpdateManifestUrl(const GURL& manifest_url);
 
@@ -236,12 +229,6 @@ class CONTENT_EXPORT PageImpl : public Page {
   // or when activating a prerendered page, with the same params as the original
   // navigation.
   mojom::DidCommitProvisionalLoadParamsPtr last_commit_params_;
-
-#if BUILDFLAG(IS_ANDROID)
-  // For each C++ Page, there is a Java counterpart. It is the JNI bridge in
-  // between the two.
-  std::unique_ptr<PageProxy> page_proxy_;
-#endif
 
   base::WeakPtrFactory<PageImpl> weak_factory_{this};
 };

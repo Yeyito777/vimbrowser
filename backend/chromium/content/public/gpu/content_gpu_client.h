@@ -44,13 +44,6 @@ class CONTENT_EXPORT ContentGpuClient {
       const gpu::GpuDriverBugWorkarounds& gpu_workarounds,
       mojo::BinderMap* binders) {}
 
-#if BUILDFLAG(IS_ANDROID)
-  // Allows client to supply these object instances instead of having content
-  // internally create one.
-  virtual gpu::SyncPointManager* GetSyncPointManager();
-  virtual gpu::SharedImageManager* GetSharedImageManager();
-  virtual gpu::Scheduler* GetScheduler();
-#endif
 };
 
 }  // namespace content

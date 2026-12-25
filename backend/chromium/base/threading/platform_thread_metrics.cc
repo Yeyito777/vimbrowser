@@ -31,7 +31,7 @@ namespace {
 
 // Apple and Windows have platform-specific create methods.
 
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
 
 // static
 std::unique_ptr<PlatformThreadMetrics>
@@ -39,8 +39,7 @@ PlatformThreadMetrics::CreateForCurrentThread() {
   return CreateFromHandle(PlatformThread::CurrentHandle());
 }
 
-#elif BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_LINUX)
+#elif BUILDFLAG(IS_LINUX)
 
 // static
 std::unique_ptr<PlatformThreadMetrics>
@@ -57,8 +56,7 @@ std::unique_ptr<PlatformThreadMetrics> PlatformThreadMetrics::CreateFromId(
   return WrapUnique(new PlatformThreadMetrics(tid));
 }
 
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) ||
-        // BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_LINUX)
+#endif  // BUILDFLAG(IS_APPLE)
 
 PlatformThreadMetrics::~PlatformThreadMetrics() = default;
 

@@ -14,7 +14,6 @@
 #include "base/strings/string_number_conversions.h"
 #include "base/time/time.h"
 #include "base/values.h"
-#include "build/build_config.h"
 #include "chrome/common/chrome_constants.h"
 #include "chrome/common/pref_names.h"
 #include "components/prefs/json_pref_store.h"
@@ -239,8 +238,4 @@ void ChromeZoomLevelPrefs::InitHostZoomMap(
 // extra callback to the HostZoomMapImpl for setting the default zoom Pref when
 // Java sends an update through the JNI. The HostZoomMapImpl cannot directly
 // depend on this file, which will save the Pref to the storage partition.
-#if BUILDFLAG(IS_ANDROID)
-  host_zoom_map_->SetDefaultZoomLevelPrefCallback(base::BindRepeating(
-      &ChromeZoomLevelPrefs::SetDefaultZoomLevelPref, base::Unretained(this)));
-#endif
 }

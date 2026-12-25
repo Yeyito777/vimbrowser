@@ -64,55 +64,23 @@ enum Sandbox {
   // Like kUtility but allows loading of speech recognition libraries.
   kSpeechRecognition,
 
-  // Equivalent to no sandbox on all non-Fuchsia platforms.
-  // Minimally privileged sandbox on Fuchsia.
-  [EnableIf=is_fuchsia] kVideoCapture,
-
-  // Allows access to file contents and Windows APIs for parsing icons from PE
-  // files.
-  [EnableIf=is_win] kIconReader,
-
-  // Allows LPAC capabilities for the Windws Media Foundation CDM, including
-  // internet and private network access, COM, Identity & others. Allows access
-  // to files in the `mediaFoundationCdmFiles` Chromium lpac.
-  [EnableIf=is_win] kMediaFoundationCdm,
-
-  // Launches elevated. Used by the RemovableStorageWriter.
-  [EnableIf=is_win] kNoSandboxAndElevatedPrivileges,
-
-  // Like kUtility, but patches GDI during child startup in pdf_child_init.
-  [EnableIf=is_win] kPdfConversion,
-
   // Interfaces with operating system print drivers.
-  [EnableIf=is_chromeos|is_linux|is_mac|is_win] kPrintBackend,
+  [EnableIf=is_linux|is_mac] kPrintBackend,
 
   // Like kUtility but allows loading of screen AI library.
-  [EnableIf=is_chromeos|is_linux|is_mac|is_win] kScreenAI,
-
-  // |kXrCompositing| hosts XR Device Service on Windows.
-  [EnableIf=is_win] kXrCompositing,
+  [EnableIf=is_linux|is_mac] kScreenAI,
 
   // Allows access to OS system proxy resolver APIs (WinHTTP on Windows,
   // SystemConfiguration/CFNetwork on macOS).
-  [EnableIf=is_win|is_mac] kProxyResolver,
-
-  // Hosts Input Method Editors.
-  [EnableIf=is_chromeos] kIme,
-
-  // Text-to-speech.
-  [EnableIf=is_chromeos] kTts,
+  [EnableIf=is_mac] kProxyResolver,
 
   // Like kUtility but allows access to IOSurface on macOS.
   [EnableIf=is_mac] kMirroring,
 
   // Used to prime zygotes before they specialize. The process will receive a
   // new sandbox later in its lifetime.
-  [EnableIf=is_chromeos|is_linux] kZygoteIntermediateSandbox,
-
-  // Hosts the shared Nearby library for both Nearby Connections and
-  // Nearby Presence.
-  [EnableIf=is_chromeos] kNearby,
+  [EnableIf=is_linux] kZygoteIntermediateSandbox,
 
   // Like kUtility but allows loading of the shape detection internal library.
-  [EnableIf=is_chromeos|is_linux] kShapeDetection,
+  [EnableIf=is_linux] kShapeDetection,
 };

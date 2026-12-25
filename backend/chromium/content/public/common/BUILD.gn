@@ -60,7 +60,7 @@ source_set("content_descriptor_keys") {
 
 # This target allows other targets to depend on sandbox_support_linux.h which is
 # a header-only dependency, without bringing in all of content.
-if (is_linux || is_chromeos) {
+if (is_linux) {
   source_set("sandbox_support_linux") {
     public = [
       "//content/common/content_export.h",
@@ -275,7 +275,7 @@ source_set("common_sources") {
     deps += [ "//ui/aura" ]
   }
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [
       "zygote/sandbox_support_linux.h",
       "zygote/send_zygote_child_ping_linux.h",

@@ -78,7 +78,7 @@ version_info::Channel GetChannelByName(const std::string& channel);
 
 #endif  // BUILDFLAG(IS_MAC)
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
+#if !BUILDFLAG(IS_MAC)
 // Returns a channel-specific suffix to use when constructing the path of the
 // default user data directory, allowing multiple channels to run side-by-side.
 // In the stable channel and in unbranded builds, this returns the empty string.

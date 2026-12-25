@@ -190,14 +190,6 @@ class HostZoomMap {
 
   // On Android only, set a callback for when the Java-side UI sets a default
   // zoom level so the HostZoomMapImpl does not depend on Prefs or //chrome/.
-#if BUILDFLAG(IS_ANDROID)
-  using DefaultZoomChangedCallback =
-      base::RepeatingCallback<void(double new_level)>;
-
-  virtual void SetDefaultZoomLevelPrefCallback(
-      DefaultZoomChangedCallback callback) = 0;
-
-#endif
 
   // Allows lookup and setting of ZoomLevel for the content currently displayed
   // in the indicated FrameTreeNode. `ftn_id` must refer to a RenderFrameHost

@@ -85,7 +85,7 @@ enum class ProtocolHandlerSecurityLevel;
 namespace content {
 
 class AudioStreamBrokerFactory;
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_APPLE)
+#if BUILDFLAG(IS_APPLE)
 #endif
 class FileSelectListener;
 class JavaScriptDialogManager;

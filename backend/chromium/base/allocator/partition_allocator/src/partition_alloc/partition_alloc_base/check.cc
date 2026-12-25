@@ -73,9 +73,7 @@ CheckError::~CheckError() {
   if (!has_errno) {
     log_message_.~LogMessage();
   } else {
-#if PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
     errno_log_message_.~ErrnoLogMessage();
-#endif  // PA_BUILDFLAG(IS_WIN)
   }
 }
 

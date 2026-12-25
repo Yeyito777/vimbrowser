@@ -38,15 +38,6 @@ class LanguagePrefs {
 
   ~LanguagePrefs();
 
-#if BUILDFLAG(IS_ANDROID)
-  // Get the ULP languages from a preference. This is an unfiltered list of
-  // languages and may contain country specific language locales. If you do not
-  // need specific locals always compare base languages from the list.
-  std::vector<std::string> GetULPLanguages();
-  // Clear the previous ULP language pref and set to the new list of languages.
-  void SetULPLanguages(std::vector<std::string> ulp_languages);
-#endif
-
  private:
   // Updates the language list containing combination of policy-forced and
   // user-selected languages.

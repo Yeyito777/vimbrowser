@@ -19,7 +19,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/threading/platform_thread.h"
 #include "base/time/time.h"
-#include "build/build_config.h"
 #include "content/browser/scheduler/browser_task_executor.h"
 #include "content/public/browser/content_browser_client.h"
 
@@ -115,7 +114,6 @@ BrowserThreadImpl::BrowserThreadImpl(
   globals.task_runners[identifier_] = std::move(task_runner);
 
   if (identifier_ == BrowserThread::ID::UI) {
-#if BUILDFLAG(IS_POSIX)
     // Allow usage of the FileDescriptorWatcher API on the UI thread, using the
     // IO thread to watch the file descriptors.
     //
@@ -125,7 +123,6 @@ BrowserThreadImpl::BrowserThreadImpl(
       file_descriptor_watcher_.emplace(GetIOThreadTaskRunner({}));
     }
     base::FileDescriptorWatcher::AssertAllowed();
-#endif
   }
 }
 

@@ -26,10 +26,8 @@ component("platform") {
     "//mojo/public/c/system:headers",
   ]
 
-  if (is_win || is_mac || (is_posix && !is_ios)) {
-    public += [ "platform_channel_server.h" ]
-    sources += [ "platform_channel_server.cc" ]
-  }
+  public += [ "platform_channel_server.h" ]
+  sources += [ "platform_channel_server.cc" ]
 
   if (is_mac) {
     sources += [
@@ -38,7 +36,7 @@ component("platform") {
     ]
   }
 
-  if (is_posix && !is_mac) {
+  if (!is_mac) {
     public += [ "socket_utils_posix.h" ]
     sources += [
       "named_platform_channel_posix.cc",

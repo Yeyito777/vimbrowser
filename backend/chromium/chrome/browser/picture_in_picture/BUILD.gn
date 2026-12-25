@@ -20,9 +20,7 @@ source_set("picture_in_picture") {
     "//url",
   ]
 
-  if (is_mac || is_win || is_linux || is_chromeos) {
-    public_deps += [ "//components/webapps/isolated_web_apps:scheme" ]
-  }
+  public_deps += [ "//components/webapps/isolated_web_apps:scheme" ]
 
   sources += [
     "picture_in_picture_input_protector.h",

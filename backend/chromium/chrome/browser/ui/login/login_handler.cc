@@ -15,7 +15,6 @@
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/synchronization/lock.h"
-#include "build/build_config.h"
 #include "chrome/browser/tab_contents/tab_util.h"
 #include "components/strings/grit/components_strings.h"
 #include "components/url_formatter/elide_url.h"
@@ -227,12 +226,6 @@ void LoginHandler::GetDialogStrings(const GURL& request_url,
     authority_url = auth_info.challenger.GetURL();
   } else {
     *authority = url_formatter::FormatUrlForSecurityDisplay(request_url);
-#if BUILDFLAG(IS_ANDROID)
-    // Android concatenates with a space rather than displaying on two separate
-    // lines, so it needs some surrounding text.
-    *authority =
-        l10n_util::GetStringFUTF16(IDS_LOGIN_DIALOG_AUTHORITY, *authority);
-#endif
     authority_url = request_url;
   }
 

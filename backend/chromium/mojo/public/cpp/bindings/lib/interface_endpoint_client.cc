@@ -30,7 +30,6 @@
 #include "base/timer/timer.h"
 #include "base/trace_event/interned_args_helper.h"
 #include "base/trace_event/typed_macros.h"
-#include "build/build_config.h"
 #include "mojo/public/cpp/bindings/associated_group.h"
 #include "mojo/public/cpp/bindings/associated_group_controller.h"
 #include "mojo/public/cpp/bindings/connection_group.h"
@@ -1003,12 +1002,6 @@ bool InterfaceEndpointClient::HandleValidatedMessage(Message* message) {
       perfetto::StaticString{interface_info_.method_name(*message)},
       [&](perfetto::EventContext& ctx) {
         auto* info = ctx.event()->set_chrome_mojo_event_info();
-#if BUILDFLAG(IS_ANDROID) && defined(ARCH_CPU_ARM64)
-        // ARM64 Android - set the interface tag unconditionally.
-        // TODO(kraskevich): Remove this special case once we're
-        // fully confident in crrev.com/c/3763052.
-        info->set_mojo_interface_tag(interface_info_.name);
-#else
         // Generate mojo interface tag only for local traces.
         //
         // This saves trace buffer space for field traces. The
@@ -1020,7 +1013,6 @@ bool InterfaceEndpointClient::HandleValidatedMessage(Message* message) {
         if (!ctx.ShouldFilterDebugAnnotations()) {
           info->set_mojo_interface_tag(interface_info_.name);
         }
-#endif  // BUILDFLAG(IS_ANDROID) && defined(ARCH_CPU_ARM64)
         const auto method_info = interface_info_.method_info(*message);
         if (method_info) {
           info->set_ipc_hash((*method_info)());

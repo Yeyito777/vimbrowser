@@ -91,7 +91,7 @@
 
 #include "components/headless/clipboard/headless_clipboard.h"
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(ENABLE_PROCESS_SINGLETON)
+#if BUILDFLAG(ENABLE_PROCESS_SINGLETON)
 #include "base/check_op.h"
 #endif
 
@@ -99,11 +99,9 @@
 #include "chrome/browser/ui/views/chrome_browser_main_extra_parts_views_linux.h"
 #endif
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 #include "chrome/browser/headless/headless_mode_util.h"
 #include "components/headless/select_file_dialog/headless_select_file_dialog.h"
 #include "ui/gfx/switches.h"
-#endif
 
 #if BUILDFLAG(IS_MAC)
 #include <Security/Security.h>
@@ -506,11 +504,9 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
   // In headless mode provide alternate SelectFileDialog factory overriding
   // any platform specific SelectFileDialog implementation that may have been
   // set.
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
   if (headless::IsHeadlessMode()) {
     headless::HeadlessSelectFileDialogFactory::SetUp();
   }
-#endif
 
 #if BUILDFLAG(CHROME_FOR_TESTING)
   if (!g_browser_process->local_state()->GetBoolean(

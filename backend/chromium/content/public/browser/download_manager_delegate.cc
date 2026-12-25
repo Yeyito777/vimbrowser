@@ -114,15 +114,4 @@ download::DownloadItem* DownloadManagerDelegate::GetDownloadByGuid(
   return nullptr;
 }
 
-#if BUILDFLAG(IS_ANDROID)
-bool DownloadManagerDelegate::IsFromExternalApp(download::DownloadItem* item) {
-  return false;
-}
-
-bool DownloadManagerDelegate::ShouldOpenPdfInline() {
-  return false;
-}
-
-#endif  // BUILDFLAG(IS_ANDROID)
-
 }  // namespace content

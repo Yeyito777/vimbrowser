@@ -70,7 +70,7 @@ std::string Serialize(HandleType shmem_handle,
                       [[maybe_unused]] bool is_read_only,
                       SharedMemorySwitch* shared_memory_switch,
                       [[maybe_unused]] LaunchOptions* launch_options) {
-#if !BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_APPLE)
+#if BUILDFLAG(IS_APPLE)
   CHECK(launch_options != nullptr);
 #endif
 
@@ -230,7 +230,7 @@ SharedMemorySwitch::SharedMemorySwitch(
 #if BUILDFLAG(IS_APPLE)
   rendezvous_key = rendezvous_key_in;
 #endif
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE)
+#if !BUILDFLAG(IS_APPLE)
   descriptor_key = descriptor_key_in;
 #endif
 }

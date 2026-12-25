@@ -16,7 +16,6 @@
 #include "base/process/memory.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/types/fixed_array.h"
-#include "build/build_config.h"
 #include "content/common/zygote/zygote_commands_linux.h"
 #include "content/common/zygote/zygote_communication_linux.h"
 #include "content/common/zygote/zygote_handle_impl_linux.h"
@@ -223,7 +222,6 @@ pid_t ZygoteHostImpl::LaunchZygote(
   return pid;
 }
 
-#if !BUILDFLAG(IS_OPENBSD)
 void ZygoteHostImpl::AdjustRendererOOMScore(base::ProcessHandle pid,
                                             int score) {
   // 1) You can't change the oom_score_adj of a non-dumpable process
@@ -289,7 +287,6 @@ void ZygoteHostImpl::AdjustRendererOOMScore(base::ProcessHandle pid,
   if (sandbox_helper_process.IsValid())
     base::EnsureProcessGetsReaped(std::move(sandbox_helper_process));
 }
-#endif
 
 
 }  // namespace content

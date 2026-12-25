@@ -360,14 +360,6 @@ std::vector<std::string> GetDriverBugWorkaroundsImpl(GpuFeatureInfoType type) {
 int NumberOfRendererRasterThreads() {
   int num_processors = base::SysInfo::NumberOfProcessors();
 
-#if BUILDFLAG(IS_ANDROID) || \
-    (BUILDFLAG(IS_CHROMEOS) && defined(ARCH_CPU_ARM_FAMILY))
-  // Android and ChromeOS ARM devices may report 6 to 8 CPUs for big.LITTLE
-  // configurations. Limit the number of raster threads based on maximum of
-  // 4 big cores.
-  num_processors = std::min(num_processors, 4);
-#endif
-
   int num_raster_threads = num_processors / 2;
 
 

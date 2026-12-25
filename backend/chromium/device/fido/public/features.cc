@@ -5,7 +5,6 @@
 #include "device/fido/public/features.h"
 
 #include "base/feature_list.h"
-#include "build/build_config.h"
 
 namespace {
 
@@ -39,8 +38,6 @@ namespace device {
 // default-enabled for long enough, based on the removal milestone in their
 // comment.
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
 // Enabled in M146. Remove in or after M149.
 BASE_FEATURE(kPasskeyUnlockManager, base::FEATURE_ENABLED_BY_DEFAULT);
 
@@ -60,7 +57,6 @@ constexpr base::FeatureParam<PasskeyUnlockErrorUiExperimentArm>
         &kPasskeyUnlockErrorUi, "passkey_unlock_ui_experiment_arm",
         PasskeyUnlockErrorUiExperimentArm::kVerify,
         &kPasskeyUnlockErrorUiExperimentArms};
-#endif
 
 
 // Permanent flag

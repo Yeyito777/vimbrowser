@@ -22,12 +22,6 @@ namespace policy {
 
 class ConfigurationPolicyProvider;
 
-#if BUILDFLAG(IS_ANDROID)
-namespace android {
-class PolicyServiceAndroid;
-}
-#endif
-
 // Browser and profile policy services expose the effective platform policies
 // and notify consumers when a domain changes.
 class POLICY_EXPORT PolicyService {
@@ -93,10 +87,6 @@ class POLICY_EXPORT PolicyService {
   virtual void RefreshPolicies(base::OnceClosure callback,
                                PolicyFetchReason reason) = 0;
 
-#if BUILDFLAG(IS_ANDROID)
-  // Get the PolicyService JNI bridge instance.
-  virtual android::PolicyServiceAndroid* GetPolicyServiceAndroid() = 0;
-#endif
 };
 
 // A registrar that only observes changes to particular policies within the

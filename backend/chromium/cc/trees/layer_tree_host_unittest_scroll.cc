@@ -572,13 +572,8 @@ class LayerTreeHostScrollTestScrollSnapping : public LayerTreeHostScrollTest {
 MULTI_THREAD_TEST_F(LayerTreeHostScrollTestScrollSnapping);
 
 // TODO(crbug.com/440535492): Flaky on Win dbg.
-#if BUILDFLAG(IS_WIN) && !defined(NDEBUG)
-#define MAYBE_LayerTreeHostScrollTestCaseWithChild \
-  DISABLED_LayerTreeHostScrollTestCaseWithChild
-#else
 #define MAYBE_LayerTreeHostScrollTestCaseWithChild \
   LayerTreeHostScrollTestCaseWithChild
-#endif
 class MAYBE_LayerTreeHostScrollTestCaseWithChild
     : public LayerTreeHostScrollTest {
  public:
@@ -805,7 +800,7 @@ TEST_F(MAYBE_LayerTreeHostScrollTestCaseWithChild,
 // TODO(crbug.com/41490731): Test is flaky on (at least) Mac and Linux asan.
 // TODO(crbug.com/345499781): Test is flaky on Linux.
 // TODO(crbug.com/364628836): Test is flaky on Android.
-#if defined(ADDRESS_SANITIZER) || defined(IS_LINUX) || BUILDFLAG(IS_ANDROID)
+#if defined(ADDRESS_SANITIZER) || defined(IS_LINUX)
 #define MAYBE_DeviceScaleFactor15_ScrollChild \
   DISABLED_DeviceScaleFactor15_ScrollChild
 #else
@@ -834,14 +829,8 @@ TEST_F(MAYBE_LayerTreeHostScrollTestCaseWithChild,
 }
 
 // TODO(crbug.com/41494364): Test is flaky on asan on multiple platforms.
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_MAC) || \
-    defined(ADDRESS_SANITIZER)
 #define MAYBE_DeviceScaleFactor1_ScrollRootScrollLayer \
   DISABLED_DeviceScaleFactor1_ScrollRootScrollLayer
-#else
-#define MAYBE_DeviceScaleFactor1_ScrollRootScrollLayer \
-  DeviceScaleFactor1_ScrollRootScrollLayer
-#endif
 TEST_F(MAYBE_LayerTreeHostScrollTestCaseWithChild,
        MAYBE_DeviceScaleFactor1_ScrollRootScrollLayer) {
   device_scale_factor_ = 1.f;
@@ -1154,7 +1143,7 @@ MULTI_THREAD_TEST_F(LayerTreeHostScrollTestImplOnlyScroll);
 // TODO(crbug.com/40451005): Mac currently doesn't support smooth scrolling
 // wheel events.
 // TODO(crbug.com/440535492): Flaky on Win dbg.
-#if BUILDFLAG(IS_MAC) || (BUILDFLAG(IS_WIN) && !defined(NDEBUG))
+#if BUILDFLAG(IS_MAC)
 #define MAYBE_SmoothScrollAnimationEndNotification \
   DISABLED_SmoothScrollAnimationEndNotification
 #else
@@ -1304,14 +1293,8 @@ void DoGestureScroll(LayerTreeHostImpl* host_impl,
 // TODO(crbug.com/40762489): Flaky on Fuchsia, ChromeOS, and Linux.
 // TODO(crbug.com/41495136): Flaky on Windows
 // TODO(crbug.com/342502558): Flaky on Mac
-#if BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 #define MAYBE_LayerTreeHostScrollTestImplOnlyScrollSnap \
   DISABLED_LayerTreeHostScrollTestImplOnlyScrollSnap
-#else
-#define MAYBE_LayerTreeHostScrollTestImplOnlyScrollSnap \
-  LayerTreeHostScrollTestImplOnlyScrollSnap
-#endif
 class MAYBE_LayerTreeHostScrollTestImplOnlyScrollSnap
     : public LayerTreeHostScrollTest {
  public:
@@ -1578,9 +1561,7 @@ class LayerTreeHostScrollTestImplOnlyMultipleScrollSnap
 };
 
 // TODO(crbug.com/40787490): Test is flaky on Chrome OS (both Ash and Lacros).
-#if !BUILDFLAG(IS_CHROMEOS)
 MULTI_THREAD_TEST_F(LayerTreeHostScrollTestImplOnlyMultipleScrollSnap);
-#endif
 
 class LayerTreeHostScrollTestScrollZeroMaxScrollOffset
     : public LayerTreeHostScrollTest {
@@ -1825,15 +1806,8 @@ class LayerTreeHostScrollTestImplScrollUnderMainThreadScrollingParent
 
 // This test is flaky in the single threaded configuration, only on the
 // chromeos-amd64-generic-rel bot. https://crbug.com/1093078.
-#if BUILDFLAG(IS_CHROMEOS)
-// SINGLE_THREAD_TEST_F(
-//    LayerTreeHostScrollTestImplScrollUnderMainThreadScrollingParent);
-MULTI_THREAD_TEST_F(
-    LayerTreeHostScrollTestImplScrollUnderMainThreadScrollingParent);
-#else
 SINGLE_AND_MULTI_THREAD_TEST_F(
     LayerTreeHostScrollTestImplScrollUnderMainThreadScrollingParent);
-#endif
 
 class ThreadCheckingInputHandlerClient : public InputHandlerClient {
  public:
@@ -2519,9 +2493,7 @@ class LayerTreeHostScrollTestElasticOverscroll
 };
 
 // TODO(crbug.com/433308634): Crashes on fuchsia-x64-cast-receiver-rel
-#if !BUILDFLAG(IS_FUCHSIA)
 MULTI_THREAD_TEST_F(LayerTreeHostScrollTestElasticOverscroll);
-#endif
 
 // This test makes sure that the snap animation runs after the overscroll
 // animation has finished.

@@ -67,9 +67,7 @@ source_set("internal") {
 
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 
-  if (is_posix || is_fuchsia) {
-    sources += [ "base_file_posix.cc" ]
-  }
+  sources += [ "base_file_posix.cc" ]
 }
 
 # tests need to access both public and internal sources. So in the component

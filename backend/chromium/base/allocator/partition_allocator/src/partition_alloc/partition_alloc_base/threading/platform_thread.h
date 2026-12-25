@@ -37,9 +37,7 @@ typedef pid_t PlatformThreadId;
 // Used to operate on threads.
 class PlatformThreadHandle {
  public:
-#if PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
   typedef pthread_t Handle;
-#endif
 
   constexpr PlatformThreadHandle() : handle_(0) {}
 

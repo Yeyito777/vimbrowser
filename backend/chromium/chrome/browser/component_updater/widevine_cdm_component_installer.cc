@@ -41,7 +41,7 @@
 #include "third_party/widevine/cdm/buildflags.h"
 #include "third_party/widevine/cdm/widevine_cdm_common.h"
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 #include "base/path_service.h"
 #include "chrome/common/chrome_paths.h"
 #include "chrome/common/media/component_widevine_cdm_hint_file_linux.h"
@@ -64,7 +64,7 @@ const uint8_t kWidevineSha2Hash[] = {
 static_assert(std::size(kWidevineSha2Hash) == crypto::kSHA256Length);
 
 
-#if !BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_MAC)
 // On Linux and ChromeOS the Widevine CDM is loaded at startup before the
 // zygote is locked down. As a result there is no need to register the CDM
 // with Chrome as it can't be used until Chrome is restarted.
@@ -89,9 +89,9 @@ void RegisterWidevineCdmWithChrome(const base::Version& cdm_version,
                             cdm_path);
   content::CdmRegistry::GetInstance()->RegisterCdm(cdm_info);
 }
-#endif  // !BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CHROMEOS)
+#endif  // BUILDFLAG(IS_MAC)
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 // On Linux and ChromeOS the Widevine CDM is loaded at startup before the
 // zygote is locked down. To locate the Widevine CDM at startup, a hint file
 // is used. Update the hint file with the new Widevine CDM path.
@@ -116,7 +116,7 @@ bool UpdateHintFile(const base::FilePath& cdm_base_path) {
   return UpdateWidevineCdmHintFile(cdm_base_path, bundled_version);
 }
 
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#endif  // BUILDFLAG(IS_LINUX)
 
 // Determine the full path to the Widevine CDM binary.
 base::FilePath GetCdmPathFromInstallDir(const base::FilePath& install_dir) {

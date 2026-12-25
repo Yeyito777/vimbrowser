@@ -27,19 +27,11 @@ component("devices") {
     "touchscreen_device.h",
   ]
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [
       "device_util_linux.cc",
       "device_util_linux.h",
     ]
-  }
-
-  if (is_ios && use_blink && target_platform == "iphoneos") {
-    sources += [
-      "input_device_observer_ios.h",
-      "input_device_observer_ios.mm",
-    ]
-    frameworks = [ "GameController.framework" ]
   }
 
   defines = [ "EVENTS_DEVICES_IMPLEMENTATION" ]

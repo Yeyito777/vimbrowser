@@ -11,11 +11,9 @@
 #include "content/common/content_export.h"
 #include "content/public/browser/browser_thread.h"
 
-#if BUILDFLAG(IS_POSIX)
 #include <optional>
 
 #include "base/files/file_descriptor_watcher_posix.h"
-#endif
 
 namespace content {
 
@@ -70,10 +68,8 @@ class CONTENT_EXPORT BrowserThreadImpl : public BrowserThread {
   // identifier at a given time.
   ID identifier_;
 
-#if BUILDFLAG(IS_POSIX)
   // Allows usage of the FileDescriptorWatcher API on the UI thread.
   std::optional<base::FileDescriptorWatcher> file_descriptor_watcher_;
-#endif
 };
 
 }  // namespace content

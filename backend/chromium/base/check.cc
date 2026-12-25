@@ -14,7 +14,6 @@
 #include "base/debug/dump_without_crashing.h"
 #include "base/logging.h"
 #include "base/thread_annotations.h"
-#include "build/build_config.h"
 
 namespace logging {
 
@@ -197,7 +196,6 @@ class CheckLogMessage : public LogMessage {
   const base::NotFatalUntil fatal_milestone_;
 };
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 class DCheckErrnoLogMessage : public ErrnoLogMessage {
  public:
   DCheckErrnoLogMessage(const base::Location& location, SystemErrorCode err)
@@ -215,7 +213,6 @@ class DCheckErrnoLogMessage : public ErrnoLogMessage {
  private:
   const base::Location location_;
 };
-#endif  // BUILDFLAG(IS_WIN)
 
 }  // namespace
 
@@ -287,9 +284,7 @@ LogMessage* CheckError::DumpWillBeCheckOp(char* log_message_str,
 CheckError CheckError::DPCheck(const char* condition,
                                const base::Location& location) {
   SystemErrorCode err_code = logging::GetLastSystemErrorCode();
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   auto* const log_message = new DCheckErrnoLogMessage(location, err_code);
-#endif
   log_message->stream() << "DCHECK failed: " << condition
                         << kCheckFailureMessageSeparator;
   return CheckError(log_message);
@@ -368,10 +363,8 @@ LogMessage* CheckNoreturnError::CheckOp(char* log_message_str,
 CheckNoreturnError CheckNoreturnError::PCheck(const char* condition,
                                               const base::Location& location) {
   SystemErrorCode err_code = logging::GetLastSystemErrorCode();
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   auto* const log_message = new ErrnoLogMessage(
       location.file_name(), location.line_number(), LOGGING_FATAL, err_code);
-#endif
   // TODO(pbos): Make this output CHECK instead of Check.
   log_message->stream() << "Check failed: " << condition
                         << kCheckFailureMessageSeparator;

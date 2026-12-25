@@ -178,9 +178,6 @@ class CONTENT_EXPORT FileSystemAccessFileHandleImpl
   // handle.
   int max_swap_files_ = 100;
 
-#if BUILDFLAG(IS_ANDROID)
-#endif
-
 #if BUILDFLAG(IS_MAC)
   std::optional<base::File::Error> swap_file_clone_result_for_testing_ =
       std::nullopt;

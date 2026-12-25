@@ -321,12 +321,8 @@ bool WebGraphicsContext3DVideoFramePool::ConvertVideoFrame(
 // static
 bool WebGraphicsContext3DVideoFramePool::
     IsGpuMemoryBufferReadbackFromTextureEnabled() {
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
   return !base::CommandLine::ForCurrentProcess()->HasSwitch(
       switches::kGpuMemoryBufferReadbackFromTextureForceDisabledForDebugging);
-#else
-  return false;
-#endif
 }
 
 }  // namespace blink

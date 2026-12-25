@@ -7,14 +7,9 @@
 #include "base/files/file_enumerator.h"
 #include "base/files/file_util.h"
 #include "base/logging.h"
-#include "build/build_config.h"
 #include "chrome/browser/downgrade/user_data_downgrade.h"
 
-#if BUILDFLAG(IS_WIN)
-#include <windows.h>
-#elif BUILDFLAG(IS_POSIX)
 #include "base/files/file.h"
-#endif
 
 namespace downgrade {
 
@@ -29,13 +24,6 @@ base::FilePath GetTempDirNameForDelete(const base::FilePath& dir,
 
 bool MoveWithoutFallback(const base::FilePath& source,
                          const base::FilePath& target) {
-#if BUILDFLAG(IS_WIN)
-  // TODO(grt): check whether or not this is sufficiently atomic when |source|
-  // is on a network share.
-  auto result = ::MoveFileEx(source.value().c_str(), target.value().c_str(), 0);
-  PLOG_IF(ERROR, !result) << source << " -> " << target;
-  return result;
-#elif BUILDFLAG(IS_POSIX)
   // Windows compatibility: if |target| exists, |source| and |target|
   // must be the same type, either both files, or both directories.
   base::stat_wrapper_t target_info;
@@ -51,7 +39,6 @@ bool MoveWithoutFallback(const base::FilePath& source,
   auto result = rename(source.value().c_str(), target.value().c_str());
   PLOG_IF(ERROR, result) << source << " -> " << target;
   return !result;
-#endif
 }
 
 bool MoveContents(const base::FilePath& source,

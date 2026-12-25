@@ -7,7 +7,6 @@
 #include <memory>
 #include <utility>
 
-#include "build/build_config.h"
 #include "chrome/browser/ui/webid/account_selection_view.h"
 #include "components/favicon/content/content_favicon_driver.h"
 #include "components/favicon/core/favicon_driver.h"
@@ -17,9 +16,7 @@
 
 // We add nognchecks on these includes so that Android bots do not fail
 // dependency checks.
-#if !BUILDFLAG(IS_ANDROID)
 #include "chrome/browser/ui/views/webid/fedcm_account_selection_view_desktop.h"  // nogncheck
-#endif
 
 IdentityDialogController::IdentityDialogController(
     content::WebContents* rp_web_contents)
@@ -270,25 +267,11 @@ content::WebContents* IdentityDialogController::ShowModalDialog(
 }
 
 void IdentityDialogController::CloseModalDialog() {
-#if BUILDFLAG(IS_ANDROID)
-  // On Android, this method is invoked on the modal dialog controller,
-  // which means we may need to initialize the |account_view|.
-  if (!account_view_) {
-    account_view_ = AccountSelectionView::Create(this);
-  }
-#endif  // BUILDFLAG(IS_ANDROID)
   CHECK(account_view_);
   account_view_->CloseModalDialog();
 }
 
 content::WebContents* IdentityDialogController::GetRpWebContents() {
-#if BUILDFLAG(IS_ANDROID)
-  // On Android, this method is invoked on the modal dialog controller,
-  // which means we may need to initialize the |account_view|.
-  if (!account_view_) {
-    account_view_ = AccountSelectionView::Create(this);
-  }
-#endif  // BUILDFLAG(IS_ANDROID)
   CHECK(account_view_);
   return account_view_->GetRpWebContents();
 }
@@ -297,9 +280,6 @@ bool IdentityDialogController::TrySetAccountView() {
   if (account_view_) {
     return true;
   }
-#if BUILDFLAG(IS_ANDROID)
-  account_view_ = AccountSelectionView::Create(this);
-#else
   // FedCM is supported in general web content, but not in browser UI.
   if (rp_web_contents_->GetWebUI() ||
       rp_web_contents_->GetLastCommittedURL().SchemeIs(
@@ -307,7 +287,6 @@ bool IdentityDialogController::TrySetAccountView() {
     return false;
   }
   account_view_ = std::make_unique<webid::FedCmAccountSelectionView>(this);
-#endif
   return true;
 }
 

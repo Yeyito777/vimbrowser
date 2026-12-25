@@ -22,29 +22,7 @@
 #endif
 
 
-#if BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS)
-#include "gpu/ipc/common/ios/be_layer_hierarchy_transport.h"
-#endif
-
 namespace content {
-#if BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS)
-class InProcessGpuThread::BELayerHierarchyTransportImpl
-    : public gpu::BELayerHierarchyTransport {
- public:
-  BELayerHierarchyTransportImpl() {
-    gpu::BELayerHierarchyTransport::SetInstance(this);
-  }
-  ~BELayerHierarchyTransportImpl() override {
-    gpu::BELayerHierarchyTransport::SetInstance(nullptr);
-  }
-
-  void ForwardBELayerHierarchyToBrowser(
-      gpu::SurfaceHandle surface_handle,
-      xpc_object_t ipc_representation) override {
-    // Nothing to do.
-  }
-};
-#endif
 
 InProcessGpuThread::InProcessGpuThread(
     const InProcessChildThreadParams& params,
@@ -60,11 +38,6 @@ InProcessGpuThread::~InProcessGpuThread() {
 
 void InProcessGpuThread::Init() {
   base::ThreadType io_thread_type = base::ThreadType::kDefault;
-
-#if BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS)
-  be_layer_transport_ =
-      std::make_unique<InProcessGpuThread::BELayerHierarchyTransportImpl>();
-#endif
 
   gpu_process_ = std::make_unique<ChildProcess>(io_thread_type);
 

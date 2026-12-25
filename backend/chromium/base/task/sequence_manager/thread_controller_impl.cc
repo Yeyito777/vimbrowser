@@ -15,7 +15,6 @@
 #include "base/task/sequence_manager/sequence_manager_impl.h"
 #include "base/task/sequence_manager/sequenced_task_source.h"
 #include "base/trace_event/trace_event.h"
-#include "build/build_config.h"
 
 namespace base::sequence_manager::internal {
 
@@ -357,12 +356,5 @@ bool ThreadControllerImpl::ShouldQuitRunLoopWhenIdle() {
 MessagePump* ThreadControllerImpl::GetBoundMessagePump() const {
   return nullptr;
 }
-
-#if BUILDFLAG(IS_IOS) || BUILDFLAG(IS_ANDROID)
-void ThreadControllerImpl::AttachToMessagePump() {
-  NOTREACHED();
-}
-#endif  // BUILDFLAG(IS_IOS) || BUILDFLAG(IS_ANDROID)
-
 
 }  // namespace base::sequence_manager::internal

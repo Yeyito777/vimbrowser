@@ -44,9 +44,6 @@ mojom("mojom") {
 
   # TODO(crbug.com/1293520): Revisit this after the cast renderer has been
   # deprecated and removed.
-  if (is_castos || is_cast_android) {
-    sources += [ "cast_application_media_info_manager.mojom" ]
-  }
 
   public_deps = [
     ":audio_data",
@@ -371,7 +368,7 @@ mojom("media_types") {
   # different platforms. This sets a variable for the dependencies since
   # |cpp_typemaps| is statically declared.
   video_frame_mojom_traits_public_deps = [ "//ui/gfx/geometry/mojom" ]
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     video_frame_mojom_traits_public_deps += [ "//media/gpu:buffer_validation" ]
   }
 

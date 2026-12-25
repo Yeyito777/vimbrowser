@@ -16,7 +16,6 @@
 #include "base/functional/bind.h"
 #include "base/no_destructor.h"
 #include "base/strings/string_split.h"
-#include "build/build_config.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/content_browser_client.h"
@@ -39,26 +38,10 @@ bool IsDisableSiteIsolationFlagPresent() {
   return site_isolation_disabled;
 }
 
-#if BUILDFLAG(IS_ANDROID)
-bool IsDisableSiteIsolationForPolicyFlagPresent() {
-  static const bool site_isolation_disabled_by_policy =
-      base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kDisableSiteIsolationForPolicy);
-  return site_isolation_disabled_by_policy;
-}
-#endif
-
 bool IsSiteIsolationDisabled(SiteIsolationMode site_isolation_mode) {
   if (IsDisableSiteIsolationFlagPresent()) {
     return true;
   }
-
-#if BUILDFLAG(IS_ANDROID)
-  // Desktop platforms no longer support disabling Site Isolation by policy.
-  if (IsDisableSiteIsolationForPolicyFlagPresent()) {
-    return true;
-  }
-#endif
 
   // Check with the embedder.  In particular, chrome/ uses this to disable site
   // isolation when below a memory threshold.

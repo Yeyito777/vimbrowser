@@ -37,16 +37,6 @@ group("resources") {
   public_deps += [ "certificate_viewer:resources" ]
 }
 
-if (is_chromeos && enable_js_type_check) {
-  group("closure_compile") {
-    deps = [
-      "chromeos:closure_compile",
-      "chromeos/contact_center_insights:closure_compile",
-      "gaia_auth_host:closure_compile",
-    ]
-  }
-}
-
 if (is_chrome_branded) {
   grit("preinstalled_web_apps_resources") {
     source = "preinstalled_web_apps/resources.grd"
@@ -72,7 +62,7 @@ group("dev_ui_resources") {
     "//content/browser/webrtc/resources",
   ]
 
-  if (is_linux || is_chromeos || is_win) {
+  if (is_linux) {
     public_deps += [ "//chrome/browser/resources/sandbox_internals:resources" ]
   }
 
@@ -94,7 +84,7 @@ repack("dev_ui_paks") {
     "$root_gen_dir/content/service_worker_resources.pak",
   ]
 
-  if (is_linux || is_chromeos || is_win) {
+  if (is_linux) {
     sources += [ "$root_gen_dir/chrome/sandbox_internals_resources.pak" ]
   }
 

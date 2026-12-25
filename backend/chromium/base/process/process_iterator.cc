@@ -4,15 +4,11 @@
 
 #include "base/process/process_iterator.h"
 
-#include "build/build_config.h"
-
 namespace base {
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 ProcessEntry::ProcessEntry() : pid_(0), ppid_(0), gid_(0) {}
 ProcessEntry::ProcessEntry(const ProcessEntry& other) = default;
 ProcessEntry::~ProcessEntry() = default;
-#endif
 
 const ProcessEntry* ProcessIterator::NextProcessEntry() {
   bool result = false;

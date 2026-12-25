@@ -20,10 +20,10 @@ struct ClientInfo {
   pending_remote<TracedProcess> process;
 };
 
-[EnableIf=is_chromeos|is_linux]
+[EnableIf=is_linux]
 const sandbox.mojom.Sandbox kTracingSandbox = sandbox.mojom.Sandbox.kUtility;
 
-[EnableIfNot=is_chromeos|is_linux]
+[EnableIfNot=is_linux]
 const sandbox.mojom.Sandbox kTracingSandbox = sandbox.mojom.Sandbox.kService;
 
 // The main interface to the Tracing service. This is only consumed by

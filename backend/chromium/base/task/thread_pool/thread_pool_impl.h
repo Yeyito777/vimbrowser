@@ -192,11 +192,6 @@ class BASE_EXPORT ThreadPoolImpl : public ThreadPoolInstance,
   AtomicFlag join_for_testing_returned_;
 #endif
 
-#if BUILDFLAG(IS_WIN) && defined(COM_INIT_CHECK_HOOK_ENABLED)
-  // Provides COM initialization verification for supported builds.
-  base::win::ComInitCheckHook com_init_check_hook_;
-#endif
-
   base::Lock sequences_for_resources_lock_;
   base::flat_map<base::FilePath, scoped_refptr<PooledSequencedTaskRunner>>
       sequences_for_resources_ GUARDED_BY(sequences_for_resources_lock_);

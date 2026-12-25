@@ -84,9 +84,6 @@ class BASE_EXPORT OneShotDelayedBackgroundTimer final {
         scoped_refptr<SequencedTaskRunner> task_runner) = 0;
   };
 
-#if BUILDFLAG(IS_ANDROID)
-  friend class android::PreFreezeBackgroundMemoryTrimmer;
-#endif
   class TimerImpl;
   class TaskImpl;
 

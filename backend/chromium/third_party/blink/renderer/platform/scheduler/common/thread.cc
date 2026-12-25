@@ -20,9 +20,7 @@
 #include "third_party/blink/renderer/platform/wtf/std_lib_extras.h"
 #include "third_party/blink/renderer/platform/wtf/threading.h"
 
-#if BUILDFLAG(IS_POSIX)
 #include <unistd.h>
-#endif
 
 namespace blink {
 
@@ -138,11 +136,7 @@ void Thread::RemoveTaskObserver(TaskObserver* task_observer) {
   Scheduler()->RemoveTaskObserver(task_observer);
 }
 
-#if BUILDFLAG(IS_POSIX)
 static_assert(sizeof(blink::PlatformThreadId) >= sizeof(pid_t),
               "size of platform thread id is too small");
-#else
-#error Unexpected platform
-#endif
 
 }  // namespace blink

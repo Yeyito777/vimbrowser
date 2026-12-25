@@ -78,15 +78,8 @@
 #include "ui/accessibility/accessibility_features.h"
 
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
-    BUILDFLAG(IS_WIN)
 #include "chrome/browser/enterprise/idle/idle_service_factory.h"
-#endif
 
-
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
-    BUILDFLAG(IS_WIN)
-#endif
 
 #include "device/fido/public/features.h"
 
@@ -126,19 +119,11 @@ void RegisterVimbrowserProfileServices() {
   ChromePolicyBlocklistServiceFactory::GetInstance();
   ClientHintsFactory::GetInstance();
   ClipboardRestrictionServiceFactory::GetInstance();
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
-    BUILDFLAG(IS_WIN)
-#endif
   CookieSettingsFactory::GetInstance();
   policy::DeveloperToolsPolicyCheckerFactory::GetInstance();
   DownloadCoreServiceFactory::GetInstance();
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
   ExitTypeServiceFactory::GetInstance();
-#endif
-#if BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_CHROMEOS_DEVICE)
-  // A ChromeOS build for a dev linux machine.
-  // Makes manual testing possible.
-  FakeSmartCardDeviceServiceFactory::GetInstance();
 #endif
   FaviconServiceFactory::GetInstance();
   FederatedIdentityApiPermissionContextFactory::GetInstance();

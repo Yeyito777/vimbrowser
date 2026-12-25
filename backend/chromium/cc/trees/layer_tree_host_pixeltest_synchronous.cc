@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "build/build_config.h"
 #include "cc/layers/content_layer_client.h"
 #include "cc/layers/picture_layer.h"
 #include "cc/layers/solid_color_layer.h"
@@ -11,8 +10,6 @@
 #include "cc/test/pixel_comparator.h"
 #include "cc/trees/layer_tree_impl.h"
 #include "components/viz/test/test_types.h"
-
-#if !BUILDFLAG(IS_ANDROID)
 
 namespace cc {
 namespace {
@@ -73,5 +70,3 @@ TEST_P(LayerTreeHostSynchronousPixelTest, OneContentLayerGpuRasterization) {
 
 }  // namespace
 }  // namespace cc
-
-#endif  // BUILDFLAG(IS_ANDROID)

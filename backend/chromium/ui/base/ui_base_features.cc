@@ -5,7 +5,6 @@
 #include "ui/base/ui_base_features.h"
 
 #include "base/feature_list.h"
-#include "build/build_config.h"
 
 
 
@@ -26,11 +25,7 @@ BASE_FEATURE(kTouchDragAndDrop, base::FEATURE_DISABLED_BY_DEFAULT);
 // and Linux. This feature will be released for other platforms in later
 // milestones.
 BASE_FEATURE(kEyeDropper,
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
              base::FEATURE_ENABLED_BY_DEFAULT
-#else
-             base::FEATURE_DISABLED_BY_DEFAULT
-#endif
 );
 
 bool IsEyeDropperEnabled() {

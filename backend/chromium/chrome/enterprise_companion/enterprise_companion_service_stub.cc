@@ -10,7 +10,6 @@
 #include "base/functional/callback.h"
 #include "base/logging.h"
 #include "base/sequence_checker.h"
-#include "build/build_config.h"
 #include "chrome/enterprise_companion/enterprise_companion_service.h"
 #include "chrome/enterprise_companion/enterprise_companion_status.h"
 #include "chrome/enterprise_companion/global_constants.h"
@@ -108,10 +107,6 @@ named_mojo_ipc_server::EndpointOptions CreateServerEndpointOptions(
   named_mojo_ipc_server::EndpointOptions options{
       server_name,
       named_mojo_ipc_server::EndpointOptions::kUseIsolatedConnection};
-#if BUILDFLAG(IS_WIN)
-  options.security_descriptor =
-      GetGlobalConstants()->NamedPipeSecurityDescriptor();
-#endif
   return options;
 }
 

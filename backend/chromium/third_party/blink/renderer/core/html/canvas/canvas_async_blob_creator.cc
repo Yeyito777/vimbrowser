@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/core/html/canvas/canvas_async_blob_creator.h"
 
 #include "base/location.h"
-#include "build/build_config.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
@@ -44,11 +43,7 @@ constexpr base::TimeDelta kEncodeRowSlackBeforeDeadline =
     base::Microseconds(100);
 
 /* The value is based on user statistics on Nov 2017. */
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC)
 const double kIdleTaskStartTimeoutDelayMs = 1000.0;
-#else
-const double kIdleTaskStartTimeoutDelayMs = 4000.0;  // For ChromeOS, Mobile
-#endif
 
 /* The value is based on user statistics on May 2018. */
 // We should be more lenient on completion timeout delay to ensure that the

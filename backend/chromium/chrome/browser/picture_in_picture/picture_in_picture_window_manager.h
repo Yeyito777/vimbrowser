@@ -16,10 +16,8 @@
 #include "ui/gfx/geometry/rect.h"
 #include "url/gurl.h"
 
-#if !BUILDFLAG(IS_ANDROID)
 #include "base/types/pass_key.h"
 #include "ui/views/bubble/bubble_border.h"
-#endif  // !BUILDFLAG(IS_ANDROID)
 
 namespace content {
 enum class PictureInPictureResult;
@@ -31,7 +29,6 @@ namespace display {
 class Display;
 }  // namespace display
 
-#if !BUILDFLAG(IS_ANDROID)
 class PictureInPictureOcclusionTracker;
 class PictureInPictureWindow;
 class ScopedTuckPictureInPicture;
@@ -39,7 +36,6 @@ class ScopedTuckPictureInPicture;
 namespace views {
 class View;
 }  // namespace views
-#endif
 
 struct NavigateParams;
 
@@ -156,7 +152,6 @@ class PictureInPictureWindowManager {
   static gfx::Size GetMaximumWindowSize(const display::Display& display);
 
 
-#if !BUILDFLAG(IS_ANDROID)
   // Returns the PictureInPictureOcclusionTracker, which can inform observers
   // when a widget has been occluded by a video or document picture-in-picture
   // window.
@@ -187,7 +182,6 @@ class PictureInPictureWindowManager {
   // Returns true if picture-in-picture windows are currently force-tucked (e.g.
   // due to a ScopedTuckPictureInPicture object existing).
   bool IsPictureInPictureForceTucked() const;
-#endif
 
 #if BUILDFLAG(IS_MAC)
   // Called when any browser window has entered fullscreen. This gives the
@@ -216,12 +210,9 @@ class PictureInPictureWindowManager {
   // Called when the document PiP parent web contents is being destroyed.
   void DocumentWebContentsDestroyed();
 
-#if !BUILDFLAG(IS_ANDROID)
   // Creates the `occlusion_tracker_` if it does not already exist and should
   // exist.
   void CreateOcclusionTrackerIfNecessary();
-
-#endif  // !BUILDFLAG(IS_ANDROID)
 
   PictureInPictureWindowManager();
   ~PictureInPictureWindowManager();
@@ -229,7 +220,6 @@ class PictureInPictureWindowManager {
   std::unique_ptr<VideoWebContentsObserver> video_web_contents_observer_;
 
   std::unique_ptr<DocumentWebContentsObserver> document_web_contents_observer_;
-#if !BUILDFLAG(IS_ANDROID)
   std::unique_ptr<PictureInPictureOcclusionTracker> occlusion_tracker_;
 
   // True if we're currently calculating document pip's initial size. Used to
@@ -245,8 +235,6 @@ class PictureInPictureWindowManager {
 
   // Pointer to the currently shown picture-in-picture window, if any.
   raw_ptr<PictureInPictureWindow> picture_in_picture_window_ = nullptr;
-
-#endif  //! BUILDFLAG(IS_ANDROID)
 
   // The display of the opener window, cached during
   // `CalculateInitialPictureInPictureWindowBounds`.

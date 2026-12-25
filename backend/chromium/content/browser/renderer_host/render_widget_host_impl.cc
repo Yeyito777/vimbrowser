@@ -3166,7 +3166,7 @@ void RenderWidgetHostImpl::GotResponseToForceRedraw(int snapshot_id) {
   if (pending_browser_snapshots_.empty()) {
     return;
   }
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_MAC)
   // On Mac, when using CoreAnimation, or Win32 when using GDI, there is a
   // delay between when content is drawn to the screen, and when the
   // snapshot will actually pick up that content. Insert a manual delay of

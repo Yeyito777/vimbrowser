@@ -23,7 +23,6 @@
 #include "base/threading/scoped_thread_priority.h"
 #include "base/trace_event/trace_event.h"
 #include "base/tracing_buildflags.h"
-#include "build/build_config.h"
 #include "gin/converter.h"
 #include "gin/per_isolate_data.h"
 #include "gin/thread_isolation.h"
@@ -223,9 +222,6 @@ ThreadIsolatedAllocator* V8Platform::GetThreadIsolatedAllocator() {
 void V8Platform::OnCriticalMemoryPressure() {
 // We only have a reservation on 32-bit Windows systems.
 // TODO(bbudge) Make the #if's in BlinkInitializer match.
-#if BUILDFLAG(IS_WIN) && defined(ARCH_CPU_32_BITS)
-  partition_alloc::ReleaseReservation();
-#endif
 }
 #endif  // PA_BUILDFLAG(USE_PARTITION_ALLOC)
 

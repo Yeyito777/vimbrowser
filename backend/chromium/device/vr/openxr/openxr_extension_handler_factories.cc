@@ -8,20 +8,12 @@
 #include <vector>
 
 #include "base/no_destructor.h"
-#include "build/build_config.h"
 #include "device/vr/openxr/fb/openxr_hand_tracker_fb.h"
 #include "device/vr/openxr/msft/openxr_scene_understanding_manager_msft.h"
 #include "device/vr/openxr/msft/openxr_unbounded_space_provider_msft.h"
 #include "device/vr/openxr/openxr_hand_tracker.h"
 #include "device/vr/openxr/openxr_spatial_framework_manager.h"
 #include "device/vr/openxr/openxr_stage_bounds_provider_basic.h"
-
-#if BUILDFLAG(IS_ANDROID)
-#include "device/vr/openxr/android/openxr_depth_sensor_android.h"
-#include "device/vr/openxr/android/openxr_light_estimator_android.h"
-#include "device/vr/openxr/android/openxr_scene_understanding_manager_android.h"
-#include "device/vr/openxr/android/openxr_unbounded_space_provider_android.h"
-#endif
 
 namespace device {
 const std::vector<OpenXrExtensionHandlerFactory*>&
@@ -32,15 +24,6 @@ GetExtensionHandlerFactories() {
 
   // List platform-specific extensions first as they should generally be
   // preferred on the platforms that they are supported for.
-#if BUILDFLAG(IS_ANDROID)
-          new OpenXrUnboundedSpaceProviderAndroidFactory(),
-
-          new OpenXrSceneUnderstandingManagerAndroidFactory(),
-
-          new OpenXrLightEstimatorAndroidFactory(),
-
-          new OpenXrDepthSensorAndroidFactory(),
-#endif
 
           // List the hand trackers that can supply hand interaction data (e.g.
           // parsed pinches) first, as otherwise they won't be created. Their

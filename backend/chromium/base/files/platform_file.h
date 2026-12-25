@@ -15,14 +15,10 @@
 
 namespace base {
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
-
 using PlatformFile = int;
 using ScopedPlatformFile = ::base::ScopedFD;
 
 constexpr PlatformFile kInvalidPlatformFile = -1;
-
-#endif
 
 }  // namespace base
 

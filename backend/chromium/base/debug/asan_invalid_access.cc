@@ -23,33 +23,6 @@ namespace base::debug {
 
 namespace {
 
-#if BUILDFLAG(IS_WIN) && defined(ADDRESS_SANITIZER)
-// Corrupt a memory block and make sure that the corruption gets detected either
-// when we free it or when another crash happens (if |induce_crash| is set to
-// true).
-NOINLINE void CorruptMemoryBlock(bool induce_crash) {
-  // NOTE(sebmarchand): We intentionally corrupt a memory block here in order to
-  //     trigger an Address Sanitizer (ASAN) error report.
-  static const size_t kArraySize = 5;
-  auto array = base::HeapArray<LONG>::Uninit(kArraySize);
-
-  // Explicitly call out to a kernel32 function to perform the memory access.
-  // This way the underflow won't be detected but the corruption will (as the
-  // allocator will still be hooked).
-  auto InterlockedIncrementFn =
-      reinterpret_cast<LONG (*)(LONG volatile* addend)>(
-          GetProcAddress(GetModuleHandle(L"kernel32"), "InterlockedIncrement"));
-  CHECK(InterlockedIncrementFn);
-
-  LONG volatile dummy = InterlockedIncrementFn(array.data() - 1);
-  base::debug::Alias(const_cast<LONG*>(&dummy));
-
-  if (induce_crash) {
-    base::ImmediateCrash();
-  }
-}
-#endif  // BUILDFLAG(IS_WIN) && defined(ADDRESS_SANITIZER)
-
 }  // namespace
 
 #if defined(ADDRESS_SANITIZER) || BUILDFLAG(IS_HWASAN)

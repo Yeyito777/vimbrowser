@@ -13,11 +13,9 @@ source_set("tab_contents") {
   ]
 
 
-  if (is_win || is_mac || is_linux || is_chromeos) {
-    sources += [
-      "chrome_web_contents_view_handle_drop.h",
-    ]
-  }
+  sources += [
+    "chrome_web_contents_view_handle_drop.h",
+  ]
 
   public_deps = [
     "//base",
@@ -33,11 +31,9 @@ source_set("impl") {
   sources = [ "page_content_restrictions.cc" ]
 
 
-  if (is_win || is_mac || is_linux || is_chromeos) {
-    sources += [
-      "chrome_web_contents_view_handle_drop.cc",
-    ]
-  }
+  sources += [
+    "chrome_web_contents_view_handle_drop.cc",
+  ]
 
   deps = [
     ":tab_contents",

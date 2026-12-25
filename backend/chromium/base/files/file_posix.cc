@@ -34,10 +34,6 @@ static_assert(sizeof(base::stat_wrapper_t::st_size) >= 8);
 #include "build/build_config.h"
 
 
-#if BUILDFLAG(IS_AIX)
-#include "base/notimplemented.h"
-#endif
-
 namespace base {
 
 // Make sure our Whence mappings match the system headers.
@@ -65,13 +61,12 @@ bool IsReadWriteRangeValid(int64_t offset, int size) {
 
 // AIX doesn't provide the following system calls, so either simulate them or
 // wrap them in order to minimize the number of #ifdef's in this file.
-#if !BUILDFLAG(IS_AIX)
 bool IsOpenAppend(PlatformFile file) {
   return (fcntl(file, F_GETFL) & O_APPEND) != 0;
 }
 
 int CallFtruncate(PlatformFile file, int64_t length) {
-#if BUILDFLAG(IS_BSD) || BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_FUCHSIA)
+#if BUILDFLAG(IS_APPLE)
   return HANDLE_EINTR(ftruncate(file, length));
 #else
   return HANDLE_EINTR(ftruncate64(file, length));
@@ -124,33 +119,6 @@ File::Error CallFcntlFlock(PlatformFile file,
   return File::FILE_OK;
 }
 
-#else   // !BUILDFLAG(IS_AIX)
-
-bool IsOpenAppend(PlatformFile file) {
-  // AIX doesn't implement fcntl. Since AIX's write conforms to the POSIX
-  // standard and always appends if the file is opened with O_APPEND, just
-  // return false here.
-  return false;
-}
-
-int CallFtruncate(PlatformFile file, int64_t length) {
-  NOTIMPLEMENTED();  // AIX doesn't implement ftruncate.
-  return 0;
-}
-
-int CallFutimes(PlatformFile file, const struct timeval times[2]) {
-  NOTIMPLEMENTED();  // AIX doesn't implement futimes.
-  return 0;
-}
-
-File::Error CallFcntlFlock(PlatformFile file,
-                           std::optional<File::LockMode> mode) {
-  NOTIMPLEMENTED();  // AIX doesn't implement flock struct.
-  return File::FILE_ERROR_INVALID_OPERATION;
-}
-#endif  // BUILDFLAG(IS_AIX)
-
-
 }  // namespace
 
 void File::Info::FromStat(const stat_wrapper_t& stat_info) {
@@ -165,7 +133,7 @@ void File::Info::FromStat(const stat_wrapper_t& stat_info) {
   // creation time. However, other than on Mac & iOS where the actual file
   // creation time is included as st_birthtime, the rest of POSIX platforms have
   // no portable way to get the creation time.
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_FUCHSIA)
+#if BUILDFLAG(IS_LINUX)
   time_t last_modified_sec = stat_info.st_mtim.tv_sec;
   int64_t last_modified_nsec = stat_info.st_mtim.tv_nsec;
   time_t last_accessed_sec = stat_info.st_atim.tv_sec;
@@ -179,13 +147,6 @@ void File::Info::FromStat(const stat_wrapper_t& stat_info) {
   int64_t last_accessed_nsec = stat_info.st_atimespec.tv_nsec;
   time_t creation_time_sec = stat_info.st_birthtimespec.tv_sec;
   int64_t creation_time_nsec = stat_info.st_birthtimespec.tv_nsec;
-#elif BUILDFLAG(IS_BSD)
-  time_t last_modified_sec = stat_info.st_mtimespec.tv_sec;
-  int64_t last_modified_nsec = stat_info.st_mtimespec.tv_nsec;
-  time_t last_accessed_sec = stat_info.st_atimespec.tv_sec;
-  int64_t last_accessed_nsec = stat_info.st_atimespec.tv_nsec;
-  time_t creation_time_sec = stat_info.st_ctimespec.tv_sec;
-  int64_t creation_time_nsec = stat_info.st_ctimespec.tv_nsec;
 #else
   time_t last_modified_sec = stat_info.st_mtime;
   int64_t last_modified_nsec = 0;
@@ -586,7 +547,7 @@ bool File::Flush() {
   DCHECK(IsValid());
   SCOPED_FILE_TRACE("Flush");
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
   return !HANDLE_EINTR(fdatasync(file_.get()));
 #elif BUILDFLAG(IS_APPLE)
   // On macOS and iOS, fsync() is guaranteed to send the file's data to the

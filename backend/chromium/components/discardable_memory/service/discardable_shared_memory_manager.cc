@@ -31,7 +31,7 @@
 #include "components/discardable_memory/common/discardable_shared_memory_heap.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
 #endif
@@ -159,20 +159,13 @@ class DiscardableMemoryImpl : public base::DiscardableMemory {
 uint64_t GetDefaultMemoryLimit() {
   const uint64_t kMegabyte = 1024ull * 1024;
 
-#if BUILDFLAG(IS_CASTOS) || BUILDFLAG(IS_CAST_ANDROID)
-  // Bypass IsLowEndDevice() check and fix max_default_memory_limit to 64MB on
-  // Chromecast devices. Set value here as IsLowEndDevice() is used on some, but
-  // not all Chromecast devices.
-  uint64_t max_default_memory_limit = 64 * kMegabyte;
-#else
   uint64_t max_default_memory_limit = 512 * kMegabyte;
 
   // Use 1/8th of discardable memory on low-end devices.
   if (base::SysInfo::IsLowEndDevice())
     max_default_memory_limit /= 8;
-#endif
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   base::FilePath shmem_dir;
   if (base::GetShmemTempDir(false, &shmem_dir)) {
     int64_t shmem_dir_amount_of_free_space =

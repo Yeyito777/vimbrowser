@@ -136,9 +136,7 @@ config("blink_core_pch") {
   # Add precompiled header (pch) support when enabled, possible and
   # making sense.
   if (enable_precompiled_headers) {
-    if (is_mac || is_linux) {
-      precompiled_source = "//third_party/blink/renderer/core/precompile_core.h"
-    }
+    precompiled_source = "//third_party/blink/renderer/core/precompile_core.h"
   }
 }
 
@@ -1176,10 +1174,6 @@ target(core_generated_target_type, "core_generated") {
 
   cflags = []
   defines = []
-
-  if (is_win && is_component_build) {
-    defines += [ "USING_V8_SHARED" ]
-  }
 
   if (is_debug || dcheck_always_on) {
   }

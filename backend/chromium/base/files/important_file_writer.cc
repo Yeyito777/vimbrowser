@@ -35,7 +35,6 @@
 #include "base/threading/scoped_thread_priority.h"
 #include "base/threading/thread.h"
 #include "base/time/time.h"
-#include "build/build_config.h"
 
 namespace base {
 
@@ -125,15 +124,6 @@ bool ImportantFileWriter::WriteFileAtomicallyImpl(
   if (!from_instance) {
     ImportantFileWriterCleaner::AddDirectory(path.DirName());
   }
-
-#if BUILDFLAG(IS_WIN) && DCHECK_IS_ON()
-  // In https://crbug.com/920174, we have cases where CreateTemporaryFileInDir
-  // hits a DCHECK because creation fails with no indication why. Pull the path
-  // onto the stack so that we can see if it is malformed in some odd way.
-  wchar_t path_copy[MAX_PATH];
-  base::wcslcpy(path_copy, path.value().c_str(), std::size(path_copy));
-  base::debug::Alias(path_copy);
-#endif  // BUILDFLAG(IS_WIN) && DCHECK_IS_ON()
 
   // Write the data to a temp file then rename to avoid data loss if we crash
   // while writing the file. Ensure that the temp file is on the same volume

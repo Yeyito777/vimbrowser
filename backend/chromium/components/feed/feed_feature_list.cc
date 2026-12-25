@@ -9,11 +9,7 @@
 
 #include "base/feature_list.h"
 #include "base/time/time.h"
-#include "build/build_config.h"
 #include "components/country_codes/country_codes.h"
-
-#if BUILDFLAG(IS_ANDROID)
-#endif  // BUILDFLAG(IS_ANDROID)
 
 namespace feed {
 

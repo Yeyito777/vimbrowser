@@ -17,7 +17,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/notreached.h"
 #include "base/strings/utf_string_conversions.h"
-#include "build/build_config.h"
 #include "content/browser/accessibility/render_accessibility_host.h"
 #include "content/browser/web_contents/web_contents_impl.h"
 #include "content/common/features.h"
@@ -165,14 +164,6 @@ BrowserAccessibilityStateImpl* BrowserAccessibilityStateImpl::GetInstance() {
 }
 
 // On Android, Mac, Windows and Linux there are platform-specific subclasses.
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_WIN) && !BUILDFLAG(IS_MAC) && \
-    !BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CHROMEOS)
-// static
-std::unique_ptr<BrowserAccessibilityStateImpl>
-BrowserAccessibilityStateImpl::Create() {
-  return base::WrapUnique(new BrowserAccessibilityStateImpl());
-}
-#endif
 
 BrowserAccessibilityStateImpl::BrowserAccessibilityStateImpl()
     : platform_ax_mode_(CreateScopedModeForProcess(ui::AXMode())) {

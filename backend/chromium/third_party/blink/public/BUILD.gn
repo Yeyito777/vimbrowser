@@ -274,7 +274,7 @@ source_set("blink_headers") {
     ]
   }
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [ "platform/linux/web_sandbox_support.h" ]
   }
 

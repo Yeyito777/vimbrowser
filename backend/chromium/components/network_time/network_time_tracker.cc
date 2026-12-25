@@ -25,7 +25,6 @@
 #include "base/strings/utf_string_conversions.h"
 #include "base/time/tick_clock.h"
 #include "base/time/time.h"
-#include "build/build_config.h"
 #include "components/client_update_protocol/ecdsa.h"
 #include "components/network_time/network_time_pref_names.h"
 #include "components/network_time/time_tracker/time_tracker.h"
@@ -58,11 +57,7 @@ namespace network_time {
 
 // Network time queries are enabled on Android and all desktop platforms except
 // Chrome OS, which uses tlsdated to set the system time.
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_IOS)
-BASE_FEATURE(kNetworkTimeServiceQuerying, base::FEATURE_DISABLED_BY_DEFAULT);
-#else
 BASE_FEATURE(kNetworkTimeServiceQuerying, base::FEATURE_ENABLED_BY_DEFAULT);
-#endif
 
 namespace {
 

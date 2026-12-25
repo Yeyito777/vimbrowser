@@ -12,7 +12,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/notreached.h"
-#include "build/build_config.h"
 #include "components/content_settings/core/browser/content_settings_utils.h"
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
@@ -123,12 +122,6 @@ bool PermissionUtil::GetPermissionType(ContentSettingsType type,
     case ContentSettingsType::BACKGROUND_SYNC:
       *out = PermissionType::BACKGROUND_SYNC;
       break;
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN) || \
-    BUILDFLAG(IS_FUCHSIA)
-    case ContentSettingsType::PROTECTED_MEDIA_IDENTIFIER:
-      *out = PermissionType::PROTECTED_MEDIA_IDENTIFIER;
-      break;
-#endif
     case ContentSettingsType::SENSORS:
       *out = PermissionType::SENSORS;
       break;
@@ -276,12 +269,7 @@ ContentSettingsType PermissionUtil::PermissionTypeToContentSettingsTypeSafe(
     case PermissionType::GEOLOCATION_APPROXIMATE:
       return ContentSettingsType::GEOLOCATION;
     case PermissionType::PROTECTED_MEDIA_IDENTIFIER:
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN) || \
-    BUILDFLAG(IS_FUCHSIA)
-      return ContentSettingsType::PROTECTED_MEDIA_IDENTIFIER;
-#else
       break;
-#endif
     case PermissionType::PERSISTENT_STORAGE:
       return ContentSettingsType::PERSISTENT_STORAGE;
     case PermissionType::AUDIO_CAPTURE:

@@ -88,7 +88,7 @@ AslrMask(uintptr_t bits) {
 #endif
     }
 
-  #elif PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
+#else
 
     #if PA_BUILDFLAG(PA_ARCH_CPU_X86_64)
 
@@ -103,17 +103,6 @@ AslrMask(uintptr_t bits) {
         return AslrAddress(0);
       }
 
-    #elif PA_BUILDFLAG(IS_ANDROID) && (PA_BUILDFLAG(PA_ARCH_CPU_ARM64) || PA_BUILDFLAG(PA_ARCH_CPU_RISCV64))
-      // Restrict the address range on Android to avoid a large performance
-      // regression in single-process WebViews. See https://crbug.com/837640.
-      PA_ALWAYS_INLINE PAGE_ALLOCATOR_CONSTANTS_DECLARE_CONSTEXPR uintptr_t
-      ASLRMask() {
-        return AslrMask(30);
-      }
-      PA_ALWAYS_INLINE PAGE_ALLOCATOR_CONSTANTS_DECLARE_CONSTEXPR uintptr_t
-      ASLROffset() {
-        return AslrAddress(0x20000000ULL);
-      }
     #elif PA_BUILDFLAG(PA_ARCH_CPU_ARM64)
       #if PA_BUILDFLAG(IS_LINUX)
 
@@ -145,19 +134,7 @@ AslrMask(uintptr_t bits) {
 
     #elif PA_BUILDFLAG(PA_ARCH_CPU_PPC64)
 
-      #if PA_BUILDFLAG(IS_AIX)
-
-        // AIX has 64 bits of virtual addressing, but we limit the address range
-        // to (a) minimize segment lookaside buffer (SLB) misses; and (b) use
-        // extra address space to isolate the mmap regions.
-        PA_ALWAYS_INLINE constexpr uintptr_t ASLRMask() {
-          return AslrMask(30);
-        }
-        PA_ALWAYS_INLINE constexpr uintptr_t ASLROffset() {
-          return AslrAddress(0x400000000000ULL);
-        }
-
-      #elif PA_BUILDFLAG(PA_ARCH_CPU_BIG_ENDIAN)
+#if PA_BUILDFLAG(PA_ARCH_CPU_BIG_ENDIAN)
 
         // Big-endian Linux PPC has 44 bits of virtual addressing. Use 42.
         PA_ALWAYS_INLINE constexpr uintptr_t ASLRMask() {
@@ -189,7 +166,7 @@ AslrMask(uintptr_t bits) {
 
         #endif
 
-      #endif  // !PA_BUILDFLAG(IS_AIX) && !PA_BUILDFLAG(PA_ARCH_CPU_BIG_ENDIAN)
+#endif  // PA_BUILDFLAG(PA_ARCH_CPU_BIG_ENDIAN)
 
     #elif PA_BUILDFLAG(PA_ARCH_CPU_S390X)
 
@@ -223,32 +200,6 @@ AslrMask(uintptr_t bits) {
         return AslrMask(30);
       }
 
-      #if PA_BUILDFLAG(IS_SOLARIS)
-
-        // For our Solaris/illumos mmap hint, we pick a random address in the
-        // bottom half of the top half of the address space (that is, the third
-        // quarter). Because we do not MAP_FIXED, this will be treated only as a
-        // hint -- the system will not fail to mmap because something else
-        // happens to already be mapped at our random address. We deliberately
-        // set the hint high enough to get well above the system's break (that
-        // is, the heap); Solaris and illumos will try the hint and if that
-        // fails allocate as if there were no hint at all. The high hint
-        // prevents the break from getting hemmed in at low values, ceding half
-        // of the address space to the system heap.
-        PA_ALWAYS_INLINE constexpr uintptr_t ASLROffset() {
-          return AslrAddress(0x80000000ULL);
-        }
-
-      #elif PA_BUILDFLAG(IS_AIX)
-
-        // The range 0x30000000 - 0xD0000000 is available on AIX; choose the
-        // upper range.
-        PA_ALWAYS_INLINE constexpr uintptr_t ASLROffset() {
-          return AslrAddress(0x90000000ULL);
-        }
-
-      #else  // !PA_BUILDFLAG(IS_SOLARIS) && !PA_BUILDFLAG(IS_AIX)
-
         // The range 0x20000000 - 0x60000000 is relatively unpopulated across a
         // variety of ASLR modes (PAE kernel, NX compat mode, etc) and on macOS
         // 10.6 and 10.7.
@@ -257,12 +208,9 @@ AslrMask(uintptr_t bits) {
           return AslrAddress(0x20000000ULL);
         }
 
-      #endif  // !PA_BUILDFLAG(IS_SOLARIS) && !PA_BUILDFLAG(IS_AIX)
+#endif  // PA_BUILDFLAG(PA_ARCH_CPU_X86_64)
 
-    #endif  // !PA_BUILDFLAG(PA_ARCH_CPU_X86_64) && !PA_BUILDFLAG(PA_ARCH_CPU_PPC64) &&
-            // !PA_BUILDFLAG(PA_ARCH_CPU_S390X) && !PA_BUILDFLAG(PA_ARCH_CPU_S390)
-
-  #endif  // PA_BUILDFLAG(IS_POSIX)
+#endif  // defined(MEMORY_TOOL_REPLACES_ALLOCATOR)
 
 #elif PA_BUILDFLAG(PA_ARCH_CPU_32_BITS)
 

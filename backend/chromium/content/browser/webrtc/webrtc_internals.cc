@@ -13,7 +13,6 @@
 #include "base/functional/bind.h"
 #include "base/observer_list.h"
 #include "base/strings/string_number_conversions.h"
-#include "build/build_config.h"
 #include "content/browser/web_contents/web_contents_view.h"
 #include "content/browser/webrtc/webrtc_internals_ui_observer.h"
 #include "content/public/browser/audio_service.h"
@@ -510,11 +509,7 @@ void WebRTCInternals::UpdateObserver(WebRTCInternalsUIObserver* observer) {
 void WebRTCInternals::EnableAudioDebugRecordings(
     content::WebContents* web_contents) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-#if BUILDFLAG(IS_ANDROID)
-  EnableAudioDebugRecordingsOnAllRenderProcessHosts();
-#else
   MaybeShowSelectFileDialog(web_contents, SelectionType::kAudioDebugRecordings);
-#endif
 }
 
 void WebRTCInternals::DisableAudioDebugRecordings() {
@@ -546,14 +541,7 @@ void WebRTCInternals::EnableLocalEventLogRecordings(
   DCHECK(web_contents);
   DCHECK(CanToggleEventLogRecordings());
 
-#if BUILDFLAG(IS_ANDROID)
-  WebRtcEventLogger* const logger = WebRtcEventLogger::Get();
-  if (logger) {
-    logger->EnableLocalLogging(event_log_recordings_file_path_);
-  }
-#else
   MaybeShowSelectFileDialog(web_contents, SelectionType::kRtcEventLogs);
-#endif
 }
 
 void WebRTCInternals::DisableLocalEventLogRecordings() {
@@ -570,15 +558,8 @@ void WebRTCInternals::DisableLocalEventLogRecordings() {
 void WebRTCInternals::EnableDataChannelRecordings(
     content::WebContents* web_contents) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-#if BUILDFLAG(IS_ANDROID)
-  WebRtcEventLogger* const logger = WebRtcEventLogger::Get();
-  if (logger) {
-    logger->EnableDataChannelLogging(data_channel_recordings_file_path_);
-  }
-#else
   MaybeShowSelectFileDialog(web_contents,
                             SelectionType::kDataChannelRecordings);
-#endif
 }
 
 void WebRTCInternals::DisableDataChannelRecordings() {

@@ -21,16 +21,6 @@
 #include <cerrno>
 #endif  // PA_CONFIG(HAS_LINUX_KERNEL)
 
-#if !PA_CONFIG(HAS_LINUX_KERNEL) && !PA_BUILDFLAG(IS_WIN) && \
-    !PA_BUILDFLAG(IS_APPLE) && !PA_BUILDFLAG(IS_POSIX) &&    \
-    !PA_BUILDFLAG(IS_FUCHSIA)
-#include "partition_alloc/partition_alloc_base/threading/platform_thread.h"
-
-#include <sched.h>
-#define PA_YIELD_THREAD sched_yield()
-
-#endif
-
 namespace partition_alloc::internal {
 // static
 std::atomic<int> SpinningMutex::s_spin_count{SpinningMutex::kSpinCount};

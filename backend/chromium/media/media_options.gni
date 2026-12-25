@@ -48,7 +48,7 @@ declare_args() {
   # Enable usage of OpenH264 within the media library. Used for software based
   # encoding of H264 content.
   media_use_openh264 = true
-  if (is_ios || !proprietary_codecs) {
+  if (!proprietary_codecs) {
     media_use_openh264 = false
   }
 
@@ -191,9 +191,7 @@ declare_args() {
   #
   # TODO(crbug.com/1336055): Remove legacy target_cpu hack used for targeting
   # desktop Chromecast builds.
-  if (is_posix && !is_apple &&
-      (!is_castos || (target_cpu == "x86" || target_cpu == "x64") ||
-       is_cast_audio_only)) {
+  if (!is_apple) {
     use_alsa = true
 
     # Pulse is not supported on Chromecast platforms.
@@ -204,7 +202,7 @@ declare_args() {
     # TODO(crbug.com/40636948): We shouldn't have to do this, but it's unclear why
     # our test bots are hanging and all of the ones that don't hang just fall
     # back to ALSA after a connection error anyways.
-    if (!use_cras && !is_castos && !is_asan && !is_tsan) {
+    if (!use_cras && !is_asan && !is_tsan) {
       use_pulseaudio = true
     }
   }
@@ -261,7 +259,7 @@ assert(!is_chrome_for_testing_branded || !enable_cdm_host_verification,
 _default_mojo_media_services = []
 _default_mojo_media_host = ""
 
-if (is_apple || is_win) {
+if (is_apple) {
   _default_mojo_media_services = [
     "audio_decoder",
     "audio_encoder",
@@ -333,6 +331,6 @@ if (media_use_ffmpeg) {
   media_subcomponent_deps += [ "//media/ffmpeg" ]
 }
 
-if (enable_library_cdms || is_win) {
+if (enable_library_cdms) {
   media_subcomponent_deps += [ "//media/cdm:cdm_type_conversion" ]
 }

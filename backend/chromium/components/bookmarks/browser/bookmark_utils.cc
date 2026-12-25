@@ -21,7 +21,6 @@
 #include "base/strings/utf_string_conversions.h"
 #include "base/time/time.h"
 #include "base/uuid.h"
-#include "build/build_config.h"
 #include "components/bookmarks/browser/bookmark_client.h"
 #include "components/bookmarks/browser/bookmark_model.h"
 #include "components/bookmarks/browser/bookmark_node.h"
@@ -196,13 +195,8 @@ std::vector<const BookmarkNode*> GetMostRecentlyModifiedUserFolders(
           model->account_other_node()};
 
   const BookmarkNode* default_node =
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-      model->account_mobile_node() ? model->account_mobile_node()
-                                   : model->mobile_node();
-#else   // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS).
       model->account_other_node() ? model->account_other_node()
                                   : model->other_node();
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
 
   auto more_recently_modified = [account_permanent_nodes_possibly_null,
                                  default_node](const BookmarkNode* n1,
@@ -225,7 +219,6 @@ std::vector<const BookmarkNode*> GetMostRecentlyModifiedUserFolders(
   return nodes;
 }
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
 BookmarkNodesSplitByAccountAndLocal::BookmarkNodesSplitByAccountAndLocal() =
     default;
 BookmarkNodesSplitByAccountAndLocal::BookmarkNodesSplitByAccountAndLocal(
@@ -342,7 +335,6 @@ BookmarkNodesSplitByAccountAndLocal GetPermanentNodesForDisplay(
 
   return permanent_nodes;
 }
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
 
 bool HasLocalOrSyncableBookmarks(const BookmarkModel* model) {
   return std::ranges::any_of(

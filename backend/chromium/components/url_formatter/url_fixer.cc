@@ -26,9 +26,7 @@
 #include "url/url_file.h"
 #include "url/url_util.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include "base/path_service.h"
-#endif
 
 namespace url_formatter {
 
@@ -130,7 +128,6 @@ bool ValidPathForFile(const std::string& text, base::FilePath* full_path) {
   return true;
 }
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 // Given a path that starts with ~, return a path that starts with an
 // expanded-out /user/foobar directory.
 std::string FixupHomedir(const std::string& text) {
@@ -169,7 +166,6 @@ std::string FixupHomedir(const std::string& text) {
 #endif
   return kHome + text.substr(1);
 }
-#endif
 
 // Tries to create a file: URL from |text| if it looks like a filename, even if
 // it doesn't resolve as a valid path or to an existing file.  Returns a
@@ -180,13 +176,11 @@ std::string FixupPath(const std::string& text) {
   DCHECK(!text.empty());
 
   std::string filename;
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   base::FilePath input_path(text);
   PrepareStringForFileOps(input_path, &filename);
   if (filename.length() > 0 && filename[0] == '~') {
     filename = FixupHomedir(filename);
   }
-#endif
 
   // Here, we know the input looks like a file.
   GURL file_url =
@@ -441,12 +435,10 @@ std::string SegmentURLInternal(std::string* text, url::Parsed* parts) {
   }
 
   std::string scheme;
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   if (base::FilePath::IsSeparator(trimmed.data()[0]) ||
       trimmed.data()[0] == '~') {
     scheme = url::kFileScheme;
   }
-#endif
 
   // Otherwise, we need to look at things carefully.
   if (scheme.empty() && !GetValidScheme(*text, &parts->scheme, &scheme)) {
@@ -702,9 +694,7 @@ GURL FixupRelativeFile(const base::FilePath& base_dir,
   }
 
 // Fall back on regular fixup for this input.
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   std::string text_utf8 = text.value();
-#endif
   return FixupURL(text_utf8, std::string());
 }
 

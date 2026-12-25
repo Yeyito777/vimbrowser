@@ -20,7 +20,6 @@
 #include "base/system/sys_info.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/trace_event/memory_dump_manager.h"
-#include "build/build_config.h"
 #include "components/services/storage/dom_storage/async_dom_storage_database.h"
 #include "components/services/storage/dom_storage/dom_storage_database.h"
 #include "components/services/storage/dom_storage/session_storage_area_impl.h"
@@ -37,13 +36,8 @@ const int kSessionStorageCommitErrorThreshold = 8;
 
 // Limits on the cache size and number of areas in memory, over which the areas
 // are purged.
-#if BUILDFLAG(IS_ANDROID)
-const unsigned kMaxSessionStorageAreaCount = 10;
-const size_t kMaxSessionStorageCacheSize = 2 * 1024 * 1024;
-#else
 const unsigned kMaxSessionStorageAreaCount = 50;
 const size_t kMaxSessionStorageCacheSize = 20 * 1024 * 1024;
-#endif
 
 enum class SessionStorageCachePurgeReason {
   kNotNeeded,

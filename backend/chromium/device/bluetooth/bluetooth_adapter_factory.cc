@@ -83,7 +83,7 @@ void BluetoothAdapterFactory::GetClassicAdapter(AdapterCallback callback) {
   GetAdapter(std::move(callback));
 }
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 // static
 void BluetoothAdapterFactory::Shutdown() {
   if (Get()->adapter_)

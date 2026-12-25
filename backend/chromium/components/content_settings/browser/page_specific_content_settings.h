@@ -229,11 +229,6 @@ class PageSpecificContentSettings
                                   net::SchemefulSite requesting_site,
                                   ContentSetting content_setting);
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
-  void OnProtectedMediaIdentifierPermissionSet(const GURL& requesting_frame,
-                                               bool allowed);
-#endif
-
   // This method is called to update the status about the microphone and
   // camera stream access.
   void OnMediaStreamPermissionSet(

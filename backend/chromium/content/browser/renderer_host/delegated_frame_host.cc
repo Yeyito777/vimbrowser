@@ -15,7 +15,6 @@
 #include "base/functional/callback_helpers.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/trace_event.h"
-#include "build/build_config.h"
 #include "cc/base/switches.h"
 #include "components/viz/common/features.h"
 #include "components/viz/common/frame_sinks/copy_output_request.h"
@@ -287,7 +286,6 @@ void DelegatedFrameHost::EmbedSurface(
 
   if (!primary_surface_id ||
       primary_surface_id->local_surface_id() != local_surface_id_) {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC)
     // On Windows, Linux, and macOS, we would like to produce new content as
     // soon as possible or the OS will create an additional black gutter.
     // Until we can block resize on surface synchronization on these
@@ -302,7 +300,6 @@ void DelegatedFrameHost::EmbedSurface(
         current_frame_size_in_dip_ != surface_dip_size_) {
       deadline_policy = client_->GetResizeDeadlinePolicy();
     }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC)
     current_frame_size_in_dip_ = surface_dip_size_;
     client_->DelegatedFrameHostGetLayer()->SetShowSurface(
         new_primary_surface_id, current_frame_size_in_dip_, GetGutterColor(),

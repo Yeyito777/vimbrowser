@@ -626,10 +626,6 @@ BASE_EXPORT std::u16string ReplaceStringPlaceholders(
 
 }  // namespace base
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include "base/strings/string_util_posix.h"
-#else
-#error Define string operations appropriately for your platform
-#endif
 
 #endif  // BASE_STRINGS_STRING_UTIL_H_

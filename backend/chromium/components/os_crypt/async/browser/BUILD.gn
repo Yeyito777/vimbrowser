@@ -47,7 +47,7 @@ if (is_apple) {
   }
 }
 
-if ((is_posix || is_fuchsia) && !is_apple) {
+if (!is_apple) {
   source_set("posix_key_provider") {
     sources = [
       "posix_key_provider.cc",

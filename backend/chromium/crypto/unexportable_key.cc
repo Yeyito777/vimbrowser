@@ -6,7 +6,7 @@
 
 #include "base/check.h"
 #include "base/functional/bind.h"
-#if BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_IOS_TVOS)
+#if BUILDFLAG(IS_APPLE)
 #include "crypto/apple/unexportable_key_apple.h"
 #endif
 
@@ -31,7 +31,7 @@ std::unique_ptr<UnexportableKeyProvider> GetUnexportableKeyProvider(
     return g_mock_provider();
   }
 
-#if BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_IOS_TVOS)
+#if BUILDFLAG(IS_APPLE)
   return apple::GetUnexportableKeyProviderApple(std::move(config));
 #else
   return nullptr;

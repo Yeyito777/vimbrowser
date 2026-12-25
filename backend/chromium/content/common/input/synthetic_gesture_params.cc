@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "build/build_config.h"
 #include "content/common/input/synthetic_gesture_params.h"
 
 namespace content {
@@ -23,11 +22,6 @@ bool SyntheticGestureParams::IsGestureSourceTypeSupported(
   // These values should change very rarely. We thus hard-code them here rather
   // than having to query the brower's SyntheticGestureTarget.
 #if defined(USE_AURA)
-  return gesture_source_type == mojom::GestureSourceType::kTouchInput ||
-         gesture_source_type == mojom::GestureSourceType::kMouseInput;
-#elif BUILDFLAG(IS_ANDROID)
-  // Android supports mouse wheel events, but mouse drag is not yet
-  // supported. See crbug.com/468806.
   return gesture_source_type == mojom::GestureSourceType::kTouchInput ||
          gesture_source_type == mojom::GestureSourceType::kMouseInput;
 #else

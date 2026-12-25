@@ -583,9 +583,7 @@ FilePath FilePath::InsertBeforeExtensionASCII(std::string_view suffix) const {
 
 FilePath FilePath::InsertBeforeExtensionUTF8(std::string_view suffix) const {
   DCHECK(IsStringUTF8(suffix));
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   return InsertBeforeExtension(suffix);
-#endif
 }
 
 FilePath FilePath::AddExtension(StringViewType extension) const {
@@ -615,9 +613,7 @@ FilePath FilePath::AddExtensionASCII(std::string_view extension) const {
 
 FilePath FilePath::AddExtensionUTF8(std::string_view extension) const {
   DCHECK(IsStringUTF8(extension));
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   return AddExtension(extension);
-#endif
 }
 
 FilePath FilePath::ReplaceExtension(StringViewType extension) const {
@@ -723,9 +719,7 @@ FilePath FilePath::AppendASCII(std::string_view component) const {
 
 FilePath FilePath::AppendUTF8(std::string_view component) const {
   DCHECK(base::IsStringUTF8(component));
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   return Append(component);
-#endif
 }
 
 bool FilePath::IsAbsolute() const {
@@ -791,8 +785,6 @@ bool FilePath::ReferencesParent() const {
       });
 }
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
-
 // See file_path.h for a discussion of the encoding of paths on POSIX
 // platforms.  These encoding conversion functions are not quite correct.
 
@@ -847,24 +839,14 @@ FilePath FilePath::FromUTF16Unsafe(std::u16string_view utf16) {
 #endif
 }
 
-#endif  // BUILDFLAG(IS_WIN)
-
 void FilePath::WriteToPickle(Pickle* pickle) const {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   pickle->WriteString(path_);
-#else
-#error Unsupported platform
-#endif
 }
 
 bool FilePath::ReadFromPickle(PickleIterator* iter) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   if (!iter->ReadString(&path_)) {
     return false;
   }
-#else
-#error Unsupported platform
-#endif
 
   if (path_.find(kStringTerminator) != StringType::npos) {
     return false;
@@ -1439,7 +1421,7 @@ int FilePath::CompareIgnoreCase(StringViewType string1,
   return HFSFastUnicodeCompare(hfs1, hfs2);
 }
 
-#elif BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
+#else
 
 // Generic Posix system comparisons.
 int FilePath::CompareIgnoreCase(StringViewType string1,

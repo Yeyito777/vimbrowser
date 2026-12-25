@@ -13,7 +13,6 @@
 #include <string>
 
 #include "base/strings/string_util.h"
-#include "build/build_config.h"
 
 
 // module filesystem has various constants which must line up with enum values
@@ -94,9 +93,7 @@ base::File::Error ValidatePath(const std::string& raw_path,
   if (!base::IsStringUTF8(raw_path))
     return base::File::Error::FILE_ERROR_INVALID_OPERATION;
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   base::FilePath::StringType path = raw_path;
-#endif
 
   // TODO(erg): This isn't really what we want. FilePath::AppendRelativePath()
   // is closer. We need to deal with entirely hostile apps trying to bust this

@@ -164,7 +164,7 @@ component("gfx") {
     deps += [ "//ui/linux:linux_ui" ]
   }
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [
       "font_fallback_linux.cc",
       "font_fallback_linux.h",
@@ -254,14 +254,7 @@ component("gfx") {
     public_deps += [ "//cc/paint" ]
     deps += [ "//third_party/harfbuzz-ng" ]
 
-    if (is_fuchsia || is_ios) {
-      sources += [
-        "font_fallback_skia.cc",
-        "font_render_params_skia.cc",
-      ]
-    }
-
-    if (is_fuchsia || is_win || is_apple) {
+    if (is_apple) {
       sources += [
         "font_fallback_skia_impl.cc",
         "font_fallback_skia_impl.h",
@@ -464,7 +457,7 @@ source_set("memory_buffer_sources") {
     "//ui/gfx/geometry",
   ]
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [
       "linux/client_native_pixmap_dmabuf.cc",
       "linux/client_native_pixmap_dmabuf.h",
@@ -478,7 +471,7 @@ source_set("memory_buffer_sources") {
     deps += [ "//build/config/linux/libdrm" ]
   }
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     deps += [ "//third_party/libsync" ]
   }
 
@@ -496,7 +489,7 @@ source_set("memory_buffer_sources") {
     ]
   }
 
-  if (is_linux || is_chromeos || use_ozone) {
+  if (is_linux || use_ozone) {
     sources += [
       "native_pixmap_handle.cc",
       "native_pixmap_handle.h",

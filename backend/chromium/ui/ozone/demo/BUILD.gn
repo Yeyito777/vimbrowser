@@ -34,9 +34,6 @@ source_set("ozone_demo_lib") {
     "//ui/platform_window",
   ]
 
-  if (is_chromeos) {
-    deps += [ "//ui/gfx/linux:gbm" ]
-  }
 }
 
 executable("ozone_demo") {
@@ -88,7 +85,4 @@ executable("skia_demo") {
     "//ui/ozone",
   ]
 
-  if (is_chromeos) {
-    deps += [ "//ui/gfx/linux:gbm" ]
-  }
 }

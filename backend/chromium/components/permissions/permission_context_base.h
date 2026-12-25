@@ -263,9 +263,6 @@ class PermissionContextBase : public content_settings::Observer {
   // and removing themselves as observers to the HostContentSettingsMap.
   bool content_setting_observer_registered_by_subclass_ = false;
 
-#if BUILDFLAG(IS_ANDROID)
-#endif  // BUILDFLAG(IS_ANDROID)
-
  private:
   friend class PermissionContextBaseTests;
 

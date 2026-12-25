@@ -20,13 +20,10 @@
 #include "partition_alloc/build_config.h"
 #include "partition_alloc/buildflags.h"
 
-#if PA_BUILDFLAG(IS_POSIX)
 #include <cerrno>
 #include <utility>
-#endif
 
 namespace partition_alloc {
-#if PA_BUILDFLAG(IS_POSIX)
 
 template <typename Fn>
 inline auto WrapEINTR(Fn fn) {
@@ -46,15 +43,6 @@ inline auto WrapEINTR(Fn fn) {
     return out;
   };
 }
-
-#else  // !PA_BUILDFLAG(IS_POSIX)
-
-template <typename Fn>
-inline auto WrapEINTR(Fn fn) {
-  return fn;
-}
-
-#endif  // !PA_BUILDFLAG(IS_POSIX)
 
 }  // namespace partition_alloc
 

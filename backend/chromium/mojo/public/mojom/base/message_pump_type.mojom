@@ -10,10 +10,6 @@ enum MessagePumpType {
   kUi,
   kCustom,
   kIo,
-  [EnableIf=is_android]
-  kJava,
   [EnableIf=is_mac]
-  kNsRunloop,
-  [EnableIf=is_ios]
   kNsRunloop,
 };

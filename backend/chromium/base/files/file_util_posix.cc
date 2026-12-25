@@ -60,7 +60,7 @@
 #include "base/apple/foundation_util.h"
 #endif
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 #include <sys/sendfile.h>
 #endif
 
@@ -68,9 +68,6 @@
 
 // We need to do this on AIX due to some inconsistencies in how AIX
 // handles XOPEN_SOURCE and ALL_SOURCE.
-#if BUILDFLAG(IS_AIX)
-extern "C" char* mkdtemp(char* path);
-#endif
 
 namespace base {
 namespace {
@@ -379,36 +376,6 @@ std::string AppendModeCharacter(std::string_view mode, char mode_char) {
 }
 #endif
 
-#if !BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_APPLE) &&  !(0 && __ANDROID_API__ >= 21)
-bool PreReadFileSlow(const FilePath& file_path, int64_t max_bytes) {
-  DCHECK_GE(max_bytes, 0);
-
-  File file(file_path, File::FLAG_OPEN | File::FLAG_READ);
-  if (!file.IsValid()) {
-    return false;
-  }
-
-  constexpr size_t kBufferSize = 1024 * 1024;
-  auto buffer = base::HeapArray<uint8_t>::Uninit(kBufferSize);
-
-  while (max_bytes > 0) {
-    const size_t read_size = base::checked_cast<size_t>(
-        std::min<uint64_t>(static_cast<uint64_t>(max_bytes), buffer.size()));
-    std::optional<size_t> read_bytes =
-        file.ReadAtCurrentPos(buffer.first(read_size));
-    if (!read_bytes.has_value()) {
-      return false;
-    }
-    if (read_bytes.value() == 0) {
-      break;
-    }
-    max_bytes -= read_bytes.value();
-  }
-
-  return true;
-}
-#endif
-
 }  // namespace
 
 FilePath MakeAbsoluteFilePath(const FilePath& input) {
@@ -499,7 +466,7 @@ bool CreatePipe(ScopedFD* read_fd, ScopedFD* write_fd, bool non_blocking) {
 }
 
 bool CreateLocalNonBlockingPipe(span<int, 2u> fds) {
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   return pipe2(fds.data(), O_CLOEXEC | O_NONBLOCK) == 0;
 #else
   std::array<int, 2> raw_fds;
@@ -1033,7 +1000,7 @@ bool AllocateFileRegion(File* file, int64_t offset, size_t size) {
   // space. It can fail because the filesystem doesn't support it. In that case,
   // use the manual method below.
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   if (HANDLE_EINTR(fallocate(file->GetPlatformFile(), 0, offset,
                              static_cast<off_t>(size))) != -1) {
     return true;
@@ -1174,7 +1141,7 @@ int GetMaximumPathComponentLength(const FilePath& path) {
 
 // This is implemented in file_util_android.cc for that platform.
 bool GetShmemTempDir(bool executable, FilePath* path) {
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
+#if BUILDFLAG(IS_LINUX)
   bool disable_dev_shm = false;
   disable_dev_shm = CommandLine::ForCurrentProcess()->HasSwitch(
       switches::kDisableDevShmUsage);
@@ -1188,7 +1155,7 @@ bool GetShmemTempDir(bool executable, FilePath* path) {
     *path = FilePath("/dev/shm");
     return true;
   }
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
+#endif  // BUILDFLAG(IS_LINUX)
   return GetTempDir(path);
 }
 
@@ -1219,7 +1186,7 @@ bool PreReadFile(const FilePath& file_path,
   // posix_fadvise() is only available in the Android NDK in API 21+. Older
   // versions may have the required kernel support, but don't have enough usage
   // to justify backporting.
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) ||  (0 && __ANDROID_API__ >= 21)
+#if BUILDFLAG(IS_LINUX) || (0 && __ANDROID_API__ >= 21)
   File file(file_path, File::FLAG_OPEN | File::FLAG_READ);
   if (!file.IsValid()) {
     return false;
@@ -1251,8 +1218,7 @@ bool PreReadFile(const FilePath& file_path,
   return fcntl(fd, F_RDADVISE, &read_advise_data) != -1;
 #else
   return PreReadFileSlow(file_path, max_bytes);
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) ||
-        // (BUILDFLAG(IS_ANDROID) &&
+#endif  // BUILDFLAG(IS_LINUX) || (0 && __ANDROID_API__ >= 21)
         // __ANDROID_API__ >= 21)
 }
 
@@ -1287,7 +1253,7 @@ bool MoveUnsafe(const FilePath& from_path, const FilePath& to_path) {
   return true;
 }
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 bool CopyFileContentsWithSendfile(File& infile,
                                   File& outfile,
                                   bool& retry_slow) {
@@ -1341,12 +1307,11 @@ bool CopyFileContentsWithSendfile(File& infile,
 
   return res >= 0;
 }
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) ||
-        // BUILDFLAG(IS_ANDROID)
+#endif  // BUILDFLAG(IS_LINUX)
 
 }  // namespace internal
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
+#if BUILDFLAG(IS_LINUX)
 BASE_EXPORT bool IsPathExecutable(const FilePath& path) {
   bool result = false;
   FilePath tmp_file_path;
@@ -1369,6 +1334,6 @@ BASE_EXPORT bool IsPathExecutable(const FilePath& path) {
   }
   return result;
 }
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
+#endif  // BUILDFLAG(IS_LINUX)
 
 }  // namespace base

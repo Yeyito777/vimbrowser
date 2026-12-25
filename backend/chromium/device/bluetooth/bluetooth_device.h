@@ -269,7 +269,7 @@ class DEVICE_BLUETOOTH_EXPORT BluetoothDevice {
   // and metrics logging,
   virtual uint32_t GetBluetoothClass() const = 0;
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
+#if BUILDFLAG(IS_LINUX)
   // Returns the transport type of the device. Some devices only support one
   // of BR/EDR or LE, and some support both.
   virtual BluetoothTransport GetType() const = 0;
@@ -662,7 +662,7 @@ class DEVICE_BLUETOOTH_EXPORT BluetoothDevice {
       const BluetoothUUID& service_uuid);
 
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
   // Set the battery information for the battery type |info.type|. Overrides
   // previously set value (if any).
   void SetBatteryInfo(const BatteryInfo& info);
@@ -827,7 +827,7 @@ class DEVICE_BLUETOOTH_EXPORT BluetoothDevice {
   // a device type for display when |name_| is empty.
   std::u16string GetAddressWithLocalizedDeviceTypeName() const;
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
   // Battery information for the known battery types for this device.
   base::flat_map<BatteryType, BatteryInfo> battery_info_map_;
 #endif

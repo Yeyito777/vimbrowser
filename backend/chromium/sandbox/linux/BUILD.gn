@@ -104,7 +104,7 @@ component("seccomp_bpf") {
   ]
 }
 
-if (is_linux || is_chromeos) {
+if (is_linux) {
   # The setuid sandbox for Linux.
   executable("chrome_sandbox") {
     sources = [

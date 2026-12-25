@@ -104,13 +104,7 @@ std::string GetProductModifier() {
 }
 
 std::string_view GetVersionInformationalSuffix() {
-#if BUILDFLAG(IS_CHROMEOS) && CHROMIUM_COMMIT_POSITION_IS_MAIN
-  // Adds the revision number as a suffix to the version number if the chrome
-  // is built from the main branch.
-  return "-r" CHROMIUM_COMMIT_POSITION_NUMBER;
-#else
   return "";
-#endif
 }
 
 }  // namespace

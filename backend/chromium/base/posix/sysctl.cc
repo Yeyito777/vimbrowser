@@ -13,7 +13,6 @@
 #include "base/check_op.h"
 #include "base/functional/function_ref.h"
 #include "base/numerics/safe_conversions.h"
-#include "build/build_config.h"
 
 namespace {
 
@@ -48,12 +47,10 @@ std::optional<std::string> StringSysctl(const std::initializer_list<int>& mib) {
   });
 }
 
-#if !BUILDFLAG(IS_OPENBSD)
 std::optional<std::string> StringSysctlByName(const char* name) {
   return StringSysctlImpl([name](char* out, size_t* out_len) {
     return sysctlbyname(name, out, out_len, nullptr, 0);
   });
 }
-#endif
 
 }  // namespace base

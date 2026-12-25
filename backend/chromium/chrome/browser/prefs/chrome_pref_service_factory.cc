@@ -165,7 +165,7 @@ SettingsEnforcementGroup GetSettingsEnforcementGroup() {
   // Use the strongest enforcement setting on Windows and MacOS. Remember to
   // update the OFFICIAL_BUILD section of extension_startup_browsertest.cc and
   // pref_hash_browsertest.cc when updating the default value below.
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
   return GROUP_ENFORCE_DEFAULT;
 #else
   return GROUP_NO_ENFORCEMENT;
@@ -277,7 +277,6 @@ std::unique_ptr<PrefService> CreateProfilePrefs(
               io_task_runner, /*reset_on_load_observer=*/{},
               std::move(validation_delegate), os_crypt_async);
 
-#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
   // Get raw pointers to the filters before moving user_pref_store.
   PrefFilter* default_filter = nullptr;
   PrefFilter* selected_filter = nullptr;
@@ -294,7 +293,6 @@ std::unique_ptr<PrefService> CreateProfilePrefs(
       default_filter = user_pref_store->GetFilter();
     }
   }
-#endif  // !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
 
   // Existing desktop profiles keep account-scoped values in Preferences.
   // Share only the immutable merge rules. Both layers, tracked filters
@@ -313,14 +311,12 @@ std::unique_ptr<PrefService> CreateProfilePrefs(
   auto pref_service = factory.Create(std::move(pref_registry));
 
   // The PrefService is created, set the weakptr for the filters.
-#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
   if (default_filter) {
     default_filter->SetPrefService(pref_service.get());
   }
   if (selected_filter) {
     selected_filter->SetPrefService(pref_service.get());
   }
-#endif  // !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
 
   return pref_service;
 }

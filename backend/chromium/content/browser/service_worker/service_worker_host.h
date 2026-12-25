@@ -37,9 +37,6 @@
 #include "third_party/blink/public/mojom/webtransport/web_transport_connector.mojom.h"
 #include "url/origin.h"
 
-#if !BUILDFLAG(IS_ANDROID)
-#endif
-
 namespace content {
 
 class ServiceWorkerContainerHostForServiceWorker;

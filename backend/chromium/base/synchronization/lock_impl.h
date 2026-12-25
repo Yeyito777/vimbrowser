@@ -17,11 +17,9 @@
 #include "base/thread_annotations.h"
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <errno.h>
 #include <pthread.h>
 #include <string.h>
-#endif
 
 namespace base {
 class Lock;
@@ -49,9 +47,7 @@ class BASE_EXPORT LockImpl {
   friend class base::win::internal::AutoNativeLock;
   friend class base::win::internal::ScopedHandleVerifier;
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   using NativeHandle = pthread_mutex_t;
-#endif
 
   LockImpl();
   ~LockImpl();
@@ -72,10 +68,8 @@ class BASE_EXPORT LockImpl {
   // unnecessary.
   NativeHandle* native_handle() { return &native_handle_; }
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   // Whether this lock will attempt to use priority inheritance.
   static bool PriorityInheritanceAvailable();
-#endif
 
   void LockInternal();
   NativeHandle native_handle_;
@@ -94,8 +88,6 @@ void LockImpl::Lock() {
 
   LockInternal();
 }
-
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
 #if DCHECK_IS_ON()
 BASE_EXPORT void dcheck_trylock_result(int rv);
@@ -116,7 +108,6 @@ void LockImpl::Unlock() {
   dcheck_unlock_result(rv);
 #endif
 }
-#endif
 
 // This is an implementation used for AutoLock templated on the lock type.
 template <class LockType>

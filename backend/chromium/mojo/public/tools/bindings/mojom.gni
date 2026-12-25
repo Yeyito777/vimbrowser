@@ -711,9 +711,7 @@ template("mojom") {
     if (defined(invoker.enabled_features)) {
       enabled_features += invoker.enabled_features
     }
-    if (is_posix) {
-      enabled_features += [ "is_posix" ]
-    }
+    enabled_features += [ "is_posix" ]
 
     if (is_linux) {
       enabled_features += [ "is_linux" ]

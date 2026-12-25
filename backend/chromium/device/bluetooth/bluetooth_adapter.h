@@ -148,7 +148,7 @@ class DEVICE_BLUETOOTH_EXPORT BluetoothAdapter
         const BluetoothDevice::ManufacturerDataMap& manufacturer_data_map) {}
 
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
     // Called when the paired property of the device |device| known to the
     // adapter |adapter| changed.
     virtual void DevicePairedChanged(BluetoothAdapter* adapter,
@@ -187,7 +187,7 @@ class DEVICE_BLUETOOTH_EXPORT BluetoothAdapter
                                               bool new_blocked_status) {}
 #endif
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
     // Called when the device battery info with |type| has been updated.
     virtual void DeviceBatteryChanged(BluetoothAdapter* adapter,
                                       BluetoothDevice* device,
@@ -391,7 +391,7 @@ class DEVICE_BLUETOOTH_EXPORT BluetoothAdapter
   // Returns a weak pointer to an existing adapter for testing purposes only.
   base::WeakPtr<BluetoothAdapter> GetWeakPtrForTesting();
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   // Shutdown the adapter: tear down and clean up all objects owned by
   // BluetoothAdapter. After this call, the BluetoothAdapter will behave as if
   // no Bluetooth controller exists in the local system. |IsPresent| will return
@@ -485,7 +485,7 @@ class DEVICE_BLUETOOTH_EXPORT BluetoothAdapter
                                base::OnceClosure callback,
                                ErrorCallback error_callback) = 0;
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   // Gets the current discoverable time for the adapter radio.
   virtual base::TimeDelta GetDiscoverableTimeout() const = 0;
 #endif
@@ -617,7 +617,7 @@ class DEVICE_BLUETOOTH_EXPORT BluetoothAdapter
   // Indicates whether LE extended advertising is supported.
   virtual bool IsExtendedAdvertisementsAvailable() const;
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   // Sets the interval between two consecutive advertisements. Valid ranges
   // for the interval are from 20ms to 10.24 seconds, with min <= max.
   // Note: This is a best effort. The actual interval may vary non-trivially
@@ -670,14 +670,14 @@ class DEVICE_BLUETOOTH_EXPORT BluetoothAdapter
   void NotifyDeviceChanged(BluetoothDevice* device);
   void NotifyAdapterDiscoveryChangeCompletedForTesting();
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
   void NotifyDevicePairedChanged(BluetoothDevice* device,
                                  bool new_paired_status);
   void NotifyDeviceConnectedStateChanged(BluetoothDevice* device,
                                          bool is_connected);
 #endif
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
   void NotifyDeviceBatteryChanged(BluetoothDevice* device,
                                   BluetoothDevice::BatteryType type);
 #endif

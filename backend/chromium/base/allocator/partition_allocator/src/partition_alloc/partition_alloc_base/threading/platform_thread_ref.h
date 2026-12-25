@@ -15,9 +15,7 @@
 #include "partition_alloc/build_config.h"
 #include "partition_alloc/partition_alloc_base/component_export.h"
 
-#if PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
 #include <pthread.h>
-#endif
 
 namespace partition_alloc::internal::base {
 
@@ -31,9 +29,7 @@ namespace partition_alloc::internal::base {
 // to distinguish a new thread from an old, dead thread.
 class PlatformThreadRef {
  public:
-#if PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
   using RefType = pthread_t;
-#endif
 
   constexpr PlatformThreadRef() = default;
   explicit constexpr PlatformThreadRef(RefType id) : id_(id) {}

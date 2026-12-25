@@ -16,9 +16,7 @@
 #include "base/memory/scoped_refptr.h"
 #include "base/process/process.h"
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
 #include "base/files/scoped_temp_dir.h"
-#endif
 
 
 namespace base {
@@ -116,7 +114,6 @@ class ProcessSingleton {
 
 
  protected:
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
   // Exposed for testing.  We use a timeout on Linux, and in tests we want
   // this timeout to be short.
   NotifyResult NotifyOtherProcessWithTimeout(
@@ -128,12 +125,10 @@ class ProcessSingleton {
       const base::CommandLine& command_line,
       int retry_attempts,
       const base::TimeDelta& timeout);
-#endif
 
  private:
   NotificationCallback notification_callback_;  // Handler for notifications.
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
   // Return true if the given pid is one of our child processes.
   // Assumes that the current pid is the root of all pids of the current
   // instance.
@@ -177,7 +172,6 @@ class ProcessSingleton {
   // because it posts messages between threads.
   class LinuxWatcher;
   scoped_refptr<LinuxWatcher> watcher_;
-#endif
 
 #if BUILDFLAG(IS_MAC)
   // macOS 10.13 tries to open a new Chrome instance if a user tries to

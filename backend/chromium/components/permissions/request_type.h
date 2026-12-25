@@ -20,13 +20,9 @@ namespace permissions {
 // defined on the platforms where they are used and should be kept alphabetized.
 enum class RequestType {
   kArSession,
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   kCameraPanTiltZoom,
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   kCameraStream,
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   kCapturedSurfaceControl,
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   kClipboard,
   kTopLevelStorageAccess,
   kDiskQuota,
@@ -35,35 +31,21 @@ enum class RequestType {
   kHandTracking,
   kIdentityProvider,
   kIdleDetection,
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   kLocalFonts,
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   kLocalNetwork,
   kLocalNetworkAccess,
   kLoopbackNetwork,
   kMicStream,
   kMidiSysex,
   kMultipleDownloads,
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  kNfcDevice,
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
   kNotifications,
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   kKeyboardLock,
   kPointerLock,
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
-  kProtectedMediaIdentifier,
-#endif
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   kRegisterProtocolHandler,
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   kSensors,
   kStorageAccess,
   kVrSession,
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   kWebAppInstallation,
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   kWindowManagement,
   kMaxValue = kWindowManagement
 };
@@ -79,9 +61,6 @@ std::optional<ContentSettingsType> RequestTypeToContentSettingsType(
 
 // Returns whether confirmation chips can be displayed
 bool IsConfirmationChipSupported(RequestType for_request_type);
-
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
 
 }  // namespace permissions
 

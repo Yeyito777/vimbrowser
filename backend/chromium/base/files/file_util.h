@@ -29,12 +29,10 @@
 #include "base/types/pass_key.h"
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <sys/stat.h>
 #include <unistd.h>
 
 #include "base/posix/eintr_wrapper.h"
-#endif
 
 namespace content::internal {
 class ChildProcessLauncherHelper;
@@ -234,8 +232,6 @@ BASE_EXPORT bool ReadStreamToStringWithMaxSize(FILE* stream,
                                                size_t max_size,
                                                std::string* contents);
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
-
 // Reads exactly as many bytes as `buffer` can hold from file descriptor `fd`
 // into `buffer`. This function is protected against EINTR and partial reads.
 // Returns true iff `buffer` was successfully filled with bytes read from `fd`.
@@ -248,8 +244,6 @@ BASE_EXPORT bool ReadFromFD(int fd, span<char> buffer);
 // appropriate.
 BASE_EXPORT ScopedFD CreateAndOpenFdForTemporaryFileInDir(const FilePath& dir,
                                                           FilePath* path);
-
-#endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
 // ReadFileToStringNonBlocking is identical to ReadFileToString except it
 // guarantees that it will not block. This guarantee is provided on POSIX by
@@ -308,14 +302,14 @@ BASE_EXPORT bool GetPosixFilePermissions(const FilePath& path, int* mode);
 // the permission of a file which the symlink points to.
 BASE_EXPORT bool SetPosixFilePermissions(const FilePath& path, int mode);
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
+#if BUILDFLAG(IS_LINUX)
 // Determine if files under a given |path| can be mapped and then mprotect'd
 // PROT_EXEC. This depends on the mount options used for |path|, which vary
 // among different Linux distributions and possibly local configuration. It also
 // depends on details of kernel--ChromeOS uses the noexec option for /dev/shm
 // but its kernel allows mprotect with PROT_EXEC anyway.
 BASE_EXPORT bool IsPathExecutable(const FilePath& path);
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
+#endif  // BUILDFLAG(IS_LINUX)
 
 // Returns true if the given directory is empty
 BASE_EXPORT bool IsDirectoryEmpty(const FilePath& dir_path);
@@ -468,7 +462,6 @@ BASE_EXPORT bool WriteFile(const FilePath& filename, span<const uint8_t> data);
 // have to do manual conversions from a char span to a uint8_t span.
 BASE_EXPORT bool WriteFile(const FilePath& filename, std::string_view data);
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 // Appends |data| to |fd|. Does not close |fd| when done.  Returns true iff all
 // of |data| were written to |fd|.
 BASE_EXPORT bool WriteFileDescriptor(int fd, span<const uint8_t> data);
@@ -484,7 +477,6 @@ BASE_EXPORT bool WriteFileDescriptor(int fd, std::string_view data);
 // After a successful call, subsequent writes into the specified range are
 // guaranteed not to fail because of lack of disk space.
 BASE_EXPORT bool AllocateFileRegion(File* file, int64_t offset, size_t size);
-#endif
 
 // Appends |data| to |filename|.  Returns true iff |data| were written to
 // |filename|.
@@ -553,8 +545,6 @@ BASE_EXPORT bool PreReadFile(
     bool sequential,
     int64_t max_bytes = std::numeric_limits<int64_t>::max());
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
-
 // Creates a pipe. Returns true on success, otherwise false.
 // On success, |read_fd| will be set to the fd of the read side, and
 // |write_fd| will be set to the one of write side. If |non_blocking|
@@ -579,7 +569,6 @@ BASE_EXPORT bool SetCloseOnExec(int fd);
 // Returns true if it was able to remove the close-on-exec flag, otherwise
 // false.
 BASE_EXPORT bool RemoveCloseOnExec(int fd);
-#endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
 #if BUILDFLAG(IS_MAC)
 // Test that |path| can only be changed by a given user and members of
@@ -604,14 +593,12 @@ BASE_EXPORT bool VerifyPathControlledByUser(const base::FilePath& base,
 // the directory |path|, in the number of FilePath::CharType, or -1 on failure.
 BASE_EXPORT int GetMaximumPathComponentLength(const base::FilePath& path);
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 // Get a temporary directory for shared memory files. The directory may depend
 // on whether the destination is intended for executable files, which in turn
 // depends on how /dev/shmem was mounted. As a result, you must supply whether
 // you intend to create executable shmem segments so this function can find
 // an appropriate location.
 BASE_EXPORT bool GetShmemTempDir(bool executable, FilePath* path);
-#endif
 
 // Internal --------------------------------------------------------------------
 
@@ -621,7 +608,7 @@ namespace internal {
 // Use only with extreme care.
 BASE_EXPORT bool MoveUnsafe(const FilePath& from_path, const FilePath& to_path);
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
+#if BUILDFLAG(IS_LINUX)
 // CopyFileContentsWithSendfile will use the sendfile(2) syscall to perform a
 // file copy without moving the data between kernel and userspace. This is much
 // more efficient than sequences of read(2)/write(2) calls. The |retry_slow|
@@ -633,8 +620,7 @@ BASE_EXPORT bool MoveUnsafe(const FilePath& from_path, const FilePath& to_path);
 BASE_EXPORT bool CopyFileContentsWithSendfile(File& infile,
                                               File& outfile,
                                               bool& retry_slow);
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) ||
-        // BUILDFLAG(IS_ANDROID)
+#endif  // BUILDFLAG(IS_LINUX)
 
 }  // namespace internal
 }  // namespace base

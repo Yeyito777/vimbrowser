@@ -10,9 +10,7 @@
 #include "base/base_export.h"
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <pthread.h>
-#endif
 
 namespace base {
 
@@ -37,14 +35,12 @@ class ThreadLocalStorageTestInternal;
 // * ThreadLocalStorage::StaticSlot/Slot for more direct control of the slot.
 class BASE_EXPORT PlatformThreadLocalStorage {
  public:
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   typedef pthread_key_t TLSKey;
   // The following is a "reserved key" which is used in our generic Chromium
   // ThreadLocalStorage implementation.  We expect that an OS will not return
   // such a key, but if it is returned (i.e., the OS tries to allocate it) we
   // will just request another key.
   enum { TLS_KEY_OUT_OF_INDEXES = 0x7FFFFFFF };
-#endif
 
   // The following methods need to be supported on each OS platform, so that
   // the Chromium ThreadLocalStore functionality can be constructed.
@@ -60,9 +56,7 @@ class BASE_EXPORT PlatformThreadLocalStorage {
   static void FreeTLS(TLSKey key);
   static void SetTLSValue(TLSKey key, void* value);
   static void* GetTLSValue(TLSKey key) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
     return pthread_getspecific(key);
-#endif
   }
 
   // Each platform (OS implementation) is required to call this method on each
@@ -73,12 +67,10 @@ class BASE_EXPORT PlatformThreadLocalStorage {
   // Destructors may end up being called multiple times on a terminating
   // thread, as other destructors may re-set slots that were previously
   // destroyed.
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   // |Value| is the data stored in TLS slot, The implementation can't use
   // GetTLSValue() to retrieve the value of slot as it has already been reset
   // in Posix.
   static void OnThreadExit(void* value);
-#endif
 };
 
 }  // namespace internal

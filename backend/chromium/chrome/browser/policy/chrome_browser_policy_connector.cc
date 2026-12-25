@@ -79,7 +79,7 @@ ChromeBrowserPolicyConnector::GetBundleId() {
   return base::SysUTF8ToCFStringRef(policy_id);
 }
 
-#elif BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
+#else
 
 // static
 bool ChromeBrowserPolicyConnector::GetDirPolicyFilesPath(base::FilePath* path) {
@@ -97,7 +97,7 @@ bool ChromeBrowserPolicyConnector::GetDirPolicyFilesPath(base::FilePath* path) {
   return true;
 }
 
-#endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
+#endif  // BUILDFLAG(IS_MAC)
 
 std::unique_ptr<ConfigurationPolicyProvider>
 ChromeBrowserPolicyConnector::CreatePlatformProvider() {
@@ -116,7 +116,7 @@ ChromeBrowserPolicyConnector::CreatePlatformProvider() {
       PolicyLoaderMac::GetManagedPolicyPath(bundle_id),
       std::make_unique<MacPreferences>(), bundle_id);
   return std::make_unique<AsyncPolicyProvider>(std::move(loader));
-#elif BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
+#else
   base::FilePath config_dir_path;
   if (GetDirPolicyFilesPath(&config_dir_path)) {
     auto loader = std::make_unique<ConfigDirPolicyLoader>(
@@ -127,8 +127,6 @@ ChromeBrowserPolicyConnector::CreatePlatformProvider() {
   } else {
     return nullptr;
   }
-#else
-  return nullptr;
 #endif
 }
 

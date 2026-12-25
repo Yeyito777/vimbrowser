@@ -6,19 +6,4 @@
 
 namespace content {
 
-#if BUILDFLAG(IS_ANDROID)
-gpu::SyncPointManager* ContentGpuClient::GetSyncPointManager() {
-  return nullptr;
-}
-
-gpu::SharedImageManager* ContentGpuClient::GetSharedImageManager() {
-  return nullptr;
-}
-
-gpu::Scheduler* ContentGpuClient::GetScheduler() {
-  return nullptr;
-}
-
-#endif
-
 }  // namespace content

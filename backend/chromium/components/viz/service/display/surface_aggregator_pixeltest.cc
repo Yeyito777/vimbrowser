@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 
 #include "base/time/time.h"
-#include "build/build_config.h"
 #include "cc/test/pixel_comparator.h"
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
 #include "components/viz/common/quads/compositor_frame.h"
@@ -21,8 +20,6 @@
 #include "components/viz/service/surfaces/surface_manager.h"
 #include "components/viz/test/compositor_frame_helpers.h"
 #include "testing/gtest/include/gtest/gtest.h"
-
-#if !BUILDFLAG(IS_ANDROID)
 
 namespace viz {
 namespace {
@@ -403,5 +400,3 @@ TEST_P(SurfaceAggregatorPixelTest, DrawAndEraseDelegatedInkTrail) {
 
 }  // namespace
 }  // namespace viz
-
-#endif  // !BUILDFLAG(IS_ANDROID)

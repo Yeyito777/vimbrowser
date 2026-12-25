@@ -9,13 +9,12 @@ import "components/services/storage/public/mojom/session_storage_control.mojom";
 import "mojo/public/mojom/base/file_path.mojom";
 import "sandbox/policy/mojom/sandbox.mojom";
 
-[EnableIfNot=is_android]
 import "components/services/storage/public/mojom/filesystem/directory.mojom";
 
-[EnableIf=is_chromeos|is_linux]
+[EnableIf=is_linux]
 const sandbox.mojom.Sandbox kStorageSandbox = sandbox.mojom.Sandbox.kUtility;
 
-[EnableIfNot=is_chromeos|is_linux]
+[EnableIfNot=is_linux]
 const sandbox.mojom.Sandbox kStorageSandbox = sandbox.mojom.Sandbox.kService;
 
 // The main interface into the Storage Service. The browser maintains a single
@@ -37,7 +36,6 @@ interface StorageService {
   //
   // Once called, the service will use begin using |directory| for all
   // privileged filesystem operations.
-  [EnableIfNot=is_android]
   SetDataDirectory(
       mojo_base.mojom.FilePath path, pending_remote<Directory> directory);
 

@@ -20,7 +20,6 @@
 #include "base/logging.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/sequence_checker.h"
-#include "build/build_config.h"
 #include "components/policy/proto/device_management_backend.pb.h"
 
 namespace device_management_storage {
@@ -64,17 +63,12 @@ bool DeletePolicies(const base::FilePath& cache_root,
 }
 
 bool MakePathGlobalAccessible(const base::FilePath& path) {
-#if BUILDFLAG(IS_POSIX)
   return base::SetPosixFilePermissions(
       path, base::FILE_PERMISSION_USER_MASK |
                 base::FILE_PERMISSION_READ_BY_GROUP |
                 base::FILE_PERMISSION_EXECUTE_BY_GROUP |
                 base::FILE_PERMISSION_READ_BY_OTHERS |
                 base::FILE_PERMISSION_EXECUTE_BY_OTHERS);
-#else
-  // Use system default permission for that path.
-  return true;
-#endif  // BUILDFLAG(IS_POSIX)
 }
 
 class DMStorageImpl final : public DMStorage {

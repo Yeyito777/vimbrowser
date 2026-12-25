@@ -9,12 +9,8 @@
 
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_POSIX)  // the current allocation mechanism (mmap) and TLS
                          // support (pthread) are both defined by POSIX
 #define USE_LOCAL_TLS_EMULATION() true
-#else
-#define USE_LOCAL_TLS_EMULATION() false
-#endif
 
 #if USE_LOCAL_TLS_EMULATION()
 #include <pthread.h>
@@ -78,8 +74,6 @@ struct BASE_EXPORT MMapAllocator {
   constexpr static size_t AllocationChunkSize =
       partition_alloc::PartitionPageSize();
 #elif BUILDFLAG(IS_APPLE)
-  constexpr static size_t AllocationChunkSize = 16384;
-#elif BUILDFLAG(IS_ANDROID) && defined(ARCH_CPU_64_BITS)
   constexpr static size_t AllocationChunkSize = 16384;
 #elif BUILDFLAG(IS_LINUX) && defined(ARCH_CPU_ARM64)
   constexpr static size_t AllocationChunkSize = 16384;

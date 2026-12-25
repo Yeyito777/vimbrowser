@@ -4,13 +4,6 @@
 
 #include "chrome/browser/sharesheet/share_action/share_action.h"
 
-#include "build/build_config.h"
-
-#if BUILDFLAG(IS_CHROMEOS)
-#include "components/drive/drive_api_util.h"
-#include "components/services/app_service/public/cpp/intent_util.h"
-#endif
-
 namespace sharesheet {
 
 bool ShareAction::HasActionView() {
@@ -19,18 +12,7 @@ bool ShareAction::HasActionView() {
 
 bool ShareAction::ShouldShowAction(const apps::IntentPtr& intent,
                                    bool contains_hosted_document) {
-#if BUILDFLAG(IS_CHROMEOS)
-  for (const auto& file : intent->files) {
-    if (file->mime_type &&
-        drive::util::IsEncryptedMimeType(file->mime_type.value())) {
-      return false;
-    }
-  }
-  return !contains_hosted_document && intent && !intent->OnlyShareToDrive() &&
-         intent->IsIntentValid();
-#else
   return !contains_hosted_document;
-#endif
 }
 
 bool ShareAction::OnAcceleratorPressed(const ui::Accelerator& accelerator) {

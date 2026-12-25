@@ -35,7 +35,7 @@
 #include "base/mac/mac_util.h"
 #endif
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
+#if !BUILDFLAG(IS_MAC)
 #include <sys/utsname.h>
 #endif
 
@@ -394,7 +394,7 @@ std::string GetCpuArchitecture() {
 // Return the CPU bitness in Windows/Mac/POSIX/Fuchsia and the empty string
 // on Android.
 std::string GetCpuBitness() {
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_FUCHSIA)
+#if BUILDFLAG(IS_APPLE)
   return "64";
 #else
   return BuildCpuInfo().contains("64") ? "64" : "32";

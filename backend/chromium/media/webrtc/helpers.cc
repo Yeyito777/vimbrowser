@@ -34,7 +34,6 @@ void ConfigAutomaticGainControl(const AudioProcessingSettings& settings,
     return;
   }
 
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
   // Use AGC2 digital and input volume controller.
   apm_config.gain_controller2.input_volume_controller.enabled = true;
   // Enable AGC2 digital.
@@ -46,9 +45,6 @@ void ConfigAutomaticGainControl(const AudioProcessingSettings& settings,
   apm_config.gain_controller1.analog_gain_controller.enable_digital_adaptive =
       false;
   return;
-#else
-#error Undefined AGC configuration. Add a case above for the current platform.
-#endif
 }
 }  // namespace
 

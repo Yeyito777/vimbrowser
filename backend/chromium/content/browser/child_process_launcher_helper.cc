@@ -45,14 +45,14 @@ namespace {
 void TransferSharedMemorySwitchDescriptor(
     base::shared_memory::SharedMemorySwitch& shared_memory_switch,
     FileMappedForLaunch* files_to_register) {
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE)
+#if !BUILDFLAG(IS_APPLE)
   CHECK(files_to_register);
   if (shared_memory_switch.out_descriptor_to_share.is_valid()) {
     files_to_register->Transfer(
         shared_memory_switch.descriptor_key,
         std::move(shared_memory_switch.out_descriptor_to_share));
   }
-#endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE)
+#endif  // !BUILDFLAG(IS_APPLE)
 }
 
 // Launch children with the browser's resolved feature overrides, including

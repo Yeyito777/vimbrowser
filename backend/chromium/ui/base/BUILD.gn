@@ -273,7 +273,7 @@ component("base") {
       "themed_vector_icon.h",
     ]
 
-    if (is_linux || is_chromeos) {
+    if (is_linux) {
       sources += [
         "linux/linux_desktop.cc",
         "linux/linux_desktop.h",
@@ -289,12 +289,8 @@ component("base") {
       ]
     }
 
-    if (is_ios && target_platform == "iphoneos") {
-      sources += [ "pointer/pointer_device_ios.cc" ]
-    } else if (is_linux || is_chromeos) {
+    if (is_linux) {
       sources += [ "pointer/pointer_device_linux.cc" ]
-    } else if (is_fuchsia && is_web_engine) {
-      sources += [ "pointer/pointer_device_web_engine.cc" ]
     } else {
       # Empty implementation for all other cases.
       sources += [ "pointer/pointer_device_default.cc" ]
@@ -384,11 +380,11 @@ component("base") {
     deps += [ "//ui/events" ]
   }
 
-  if (use_aura && (is_linux || is_chromeos)) {
+  if (use_aura && is_linux) {
     sources += [ "resource/resource_bundle_auralinux.cc" ]
   }
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     deps += [ "//third_party/fontconfig" ]
   }
 
@@ -396,14 +392,14 @@ component("base") {
     public_deps += [ "//ui/base/glib" ]
   }
 
-  if (is_chromeos || (use_aura && is_linux) || is_fuchsia) {
+  if (use_aura && is_linux) {
     sources += [
       "dragdrop/os_exchange_data_provider_non_backed.cc",
       "dragdrop/os_exchange_data_provider_non_backed.h",
     ]
   }
 
-  if (is_mac || is_win) {
+  if (is_mac) {
     deps += [ "//ui/base/clipboard" ]
   }
 
@@ -515,7 +511,7 @@ if (is_mac) {
   }
 }
 
-if (is_linux || is_chromeos) {
+if (is_linux) {
   # This source set defines linux wm role names and must not have any external
   # dependencies and be kept as minimal as possible.
   source_set("wm_role_names") {

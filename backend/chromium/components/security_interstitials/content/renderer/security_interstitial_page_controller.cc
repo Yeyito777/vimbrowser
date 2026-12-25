@@ -147,12 +147,10 @@ void SecurityInterstitialPageController::ReportPhishingErrorInNewTab() {
                   CMD_REPORT_PHISHING_ERROR_IN_NEW_TAB);
 }
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
 void SecurityInterstitialPageController::ShowCertificateViewer() {
   SendCommand(security_interstitials::SecurityInterstitialCommand::
                   CMD_SHOW_CERTIFICATE_VIEWER);
 }
-#endif
 
 void SecurityInterstitialPageController::SendCommand(
     security_interstitials::SecurityInterstitialCommand command) {
@@ -222,9 +220,7 @@ void SecurityInterstitialPageController::SendCommand(
       interface->ReportPhishingErrorInNewTab();
       break;
     case security_interstitials::CMD_SHOW_CERTIFICATE_VIEWER:
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
       interface->ShowCertificateViewer();
-#endif
       break;
     case security_interstitials::CMD_TEXT_FOUND:
     case security_interstitials::CMD_TEXT_NOT_FOUND:
@@ -280,10 +276,8 @@ SecurityInterstitialPageController::GetObjectTemplateBuilder(
           .SetMethod(
               "reportPhishingErrorInNewTab",
               &SecurityInterstitialPageController::ReportPhishingErrorInNewTab)
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
           .SetMethod("showCertificateViewer",
                      &SecurityInterstitialPageController::ShowCertificateViewer)
-#endif
       ;
 }
 

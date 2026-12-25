@@ -87,12 +87,6 @@ struct StructTraits<viz::mojom::TransferableResourceDataView,
   }
 
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_WIN)
-  static bool wants_promotion_hint(const viz::TransferableResource& resource) {
-    return resource.wants_promotion_hint;
-  }
-#endif
-
   static const gfx::HDRMetadata& hdr_metadata(
       const viz::TransferableResource& resource) {
     return resource.hdr_metadata;

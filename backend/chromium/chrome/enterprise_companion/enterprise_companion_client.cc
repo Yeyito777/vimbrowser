@@ -38,8 +38,6 @@ constexpr char kServerName[] = MAC_BUNDLE_IDENTIFIER_STRING ".service";
 #elif BUILDFLAG(IS_LINUX)
 constexpr char kServerName[] =
     "/run/" COMPANY_SHORTNAME_STRING "/" PRODUCT_FULLNAME_STRING "/service.sk";
-#elif BUILDFLAG(IS_WIN)
-constexpr wchar_t kServerName[] = PRODUCT_FULLNAME_STRING L"Service";
 #endif
 
 bool LaunchEnterpriseCompanionApp(bool enable_usagestats,

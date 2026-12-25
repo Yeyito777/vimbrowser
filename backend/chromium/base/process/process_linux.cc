@@ -88,7 +88,7 @@ bool Process::SetPriority(Priority priority) {
 }
 
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 bool Process::IsSeccompSandboxed() {
   uint64_t seccomp_value = 0;
   if (!internal::ReadProcStatusAndGetFieldAsUint64(process_, "Seccomp",
@@ -97,7 +97,7 @@ bool Process::IsSeccompSandboxed() {
   }
   return seccomp_value > 0;
 }
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#endif  // BUILDFLAG(IS_LINUX)
 
 
 }  // namespace base

@@ -9,7 +9,6 @@
 #include <vector>
 
 #include "base/memory/ptr_util.h"
-#include "build/build_config.h"
 #include "chrome/browser/download/download_prefs.h"
 #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
@@ -177,10 +176,3 @@ void DownloadStatusUpdater::UpdateProfileKeepAlive(
     profile_keep_alives_.erase(profile);
   }
 }
-
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
-void DownloadStatusUpdater::UpdateAppIconDownloadProgress(
-    download::DownloadItem* download) {
-  // TODO(avi): Implement for Android?
-}
-#endif

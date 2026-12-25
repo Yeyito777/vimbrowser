@@ -28,12 +28,7 @@
 
 namespace {
 
-#if PA_BUILDFLAG(IS_AIX)
-// AIX has no 64-bit support for O_CLOEXEC.
-static constexpr int kOpenFlags = O_RDONLY;
-#else
 static constexpr int kOpenFlags = O_RDONLY | O_CLOEXEC;
-#endif
 
 // On Android the 'open' function has two versions:
 // int open(const char *pathname, int flags);
@@ -79,7 +74,7 @@ namespace partition_alloc::internal::base {
 // (https://chromium-review.googlesource.com/c/chromium/src/+/1545096) and land
 // it or some form of it.
 void RandBytes(void* output, size_t output_length) {
-#if PA_BUILDFLAG(IS_LINUX) || PA_BUILDFLAG(IS_CHROMEOS)
+#if PA_BUILDFLAG(IS_LINUX)
   // Use `syscall(__NR_getrandom...` to avoid a dependency on
   // `third_party/linux_syscall_support.h`.
   //

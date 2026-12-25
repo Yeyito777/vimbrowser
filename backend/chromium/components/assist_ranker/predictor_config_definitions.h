@@ -11,11 +11,6 @@
 
 namespace assist_ranker {
 
-#if BUILDFLAG(IS_ANDROID)
-BASE_DECLARE_FEATURE(kContextualSearchRankerQuery);
-const PredictorConfig GetContextualSearchPredictorConfig();
-#endif  // BUILDFLAG(IS_ANDROID)
-
 }  // namespace assist_ranker
 
 #endif  // COMPONENTS_ASSIST_RANKER_PREDICTOR_CONFIG_DEFINITIONS_H_

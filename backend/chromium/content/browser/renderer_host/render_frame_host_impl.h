@@ -175,9 +175,6 @@
 #include "ui/gfx/geometry/rect.h"
 #include "url/gurl.h"
 
-#if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS))
-#endif
-
 namespace blink {
 class AssociatedInterfaceRegistry;
 class DocumentPolicy;

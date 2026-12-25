@@ -6,7 +6,6 @@
 
 #include <utility>
 
-#include "build/build_config.h"
 #include "gpu/ipc/common/exported_shared_image_mojom_traits.h"
 #include "gpu/ipc/common/mailbox_mojom_traits.h"
 #include "gpu/ipc/common/sync_token_mojom_traits.h"
@@ -189,10 +188,6 @@ bool StructTraits<viz::mojom::TransferableResourceDataView,
   out->set_metadata_override(metadata_override);
   out->needs_detiling = data.needs_detiling();
 
-
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_WIN)
-  out->wants_promotion_hint = data.wants_promotion_hint();
-#endif
 
   return true;
 }

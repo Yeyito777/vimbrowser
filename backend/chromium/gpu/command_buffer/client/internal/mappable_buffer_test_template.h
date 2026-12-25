@@ -31,7 +31,7 @@
 #include "ui/gfx/mojom/buffer_types.mojom.h"
 #include "ui/gl/gl_display.h"
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_OZONE)
+#if BUILDFLAG(IS_OZONE)
 #include "ui/gl/init/gl_factory.h"
 #include "ui/gl/test/gl_surface_test_support.h"
 #include "ui/ozone/public/ozone_platform.h"
@@ -98,7 +98,7 @@ class MappableBufferTest : public testing::Test {
     }
   }
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_OZONE)
+#if BUILDFLAG(IS_OZONE)
   // Overridden from testing::Test:
   void SetUp() override {
     // https://crrev.com/c/5348599

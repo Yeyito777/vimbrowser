@@ -37,9 +37,6 @@
 #include "third_party/blink/public/mojom/worker/subresource_loader_updater.mojom.h"
 #include "url/gurl.h"
 
-#if !BUILDFLAG(IS_ANDROID)
-#endif
-
 namespace content {
 
 class CrossOriginEmbedderPolicyReporter;

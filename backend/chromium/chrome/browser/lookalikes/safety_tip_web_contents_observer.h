@@ -20,11 +20,7 @@
 #include "url/gurl.h"
 #include "url/origin.h"
 
-#if BUILDFLAG(IS_ANDROID)
-#include "chrome/browser/lookalikes/safety_tip_message_delegate_android.h"
-#else
 #include "ui/views/widget/widget.h"
-#endif
 
 class Profile;
 

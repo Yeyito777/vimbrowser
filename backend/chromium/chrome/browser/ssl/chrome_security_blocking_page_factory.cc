@@ -24,7 +24,7 @@
 #include "components/security_interstitials/core/controller_client.h"
 #include "content/public/browser/web_contents.h"
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
 #include "base/enterprise_util.h"
 #endif
 
@@ -196,11 +196,11 @@ bool ChromeSecurityBlockingPageFactory::IsEnterpriseManaged(Profile* profile) {
     return false;
   }
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
   if (base::IsManagedOrEnterpriseDevice()) {
     return true;
   }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#endif  // BUILDFLAG(IS_MAC)
 
 
   if (profile && profile->GetProfilePolicyConnector() &&

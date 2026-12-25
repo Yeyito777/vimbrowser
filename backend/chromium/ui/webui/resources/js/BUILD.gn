@@ -26,11 +26,6 @@ build_webui("build") {
     "util.ts",
   ]
 
-  if (is_chromeos || is_ios) {
-    # Used by ChromeOS UIs and ios inspect and omaha UIs
-    ts_files += [ "util_deprecated.js" ]
-  }
-
   ts_out_dir = "$root_gen_dir/ui/webui/resources/tsc/js"
   ts_composite = true
   ts_tsconfig_base = "tsconfig_base.json"

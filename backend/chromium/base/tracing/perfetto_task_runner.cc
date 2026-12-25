@@ -16,7 +16,6 @@
 #include "base/task/thread_pool.h"
 #include "base/task/thread_pool/thread_pool_instance.h"
 #include "base/tracing/tracing_tls.h"
-#include "build/build_config.h"
 
 namespace base::tracing {
 
@@ -30,9 +29,7 @@ PerfettoTaskRunner::PerfettoTaskRunner(
 
 PerfettoTaskRunner::~PerfettoTaskRunner() {
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   fd_controllers_.clear();
-#endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 }
 
 void PerfettoTaskRunner::PostTask(std::function<void()> task) {
@@ -76,7 +73,6 @@ bool PerfettoTaskRunner::RunsTasksOnCurrentThread() const {
 void PerfettoTaskRunner::AddFileDescriptorWatch(
     perfetto::base::PlatformHandle fd,
     std::function<void()> callback) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
   DCHECK(!fd_controllers_.contains(fd));
   // Set up the |fd| in the map to signal intent to add a watch. We need to
@@ -101,22 +97,15 @@ void PerfettoTaskRunner::AddFileDescriptorWatch(
       },
       base::Unretained(this), fd, std::move(callback)));
   task_runner_->PostTask(FROM_HERE, fd_controllers_[fd].callback.callback());
-#else   // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
-  NOTREACHED();
-#endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 }
 
 void PerfettoTaskRunner::RemoveFileDescriptorWatch(
     perfetto::base::PlatformHandle fd) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
   DCHECK(fd_controllers_.contains(fd));
   // This also cancels the base::FileDescriptorWatcher::WatchReadable() task if
   // it's pending.
   fd_controllers_.erase(fd);
-#else   // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
-  NOTREACHED();
-#endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 }
 
 void PerfettoTaskRunner::ResetTaskRunner(
@@ -129,13 +118,11 @@ void PerfettoTaskRunner::ResetTaskRunner(
   deferred_delayed_tasks_.clear();
 }
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 PerfettoTaskRunner::FDControllerAndCallback::FDControllerAndCallback() =
     default;
 
 PerfettoTaskRunner::FDControllerAndCallback::~FDControllerAndCallback() =
     default;
-#endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
 PerfettoTaskRunner::DeferredTask::DeferredTask(std::function<void()> task,
                                                uint32_t delay)

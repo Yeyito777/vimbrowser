@@ -28,13 +28,13 @@ class FilePath;
 class BASE_EXPORT FileVersionInfo {
  public:
   virtual ~FileVersionInfo() = default;
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE)
+#if BUILDFLAG(IS_APPLE)
   // Creates a FileVersionInfo for the specified path. Returns nullptr if
   // something goes wrong (typically the file does not exit or cannot be
   // opened).
   static std::unique_ptr<FileVersionInfo> CreateFileVersionInfo(
       const base::FilePath& file_path);
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE)
+#endif  // BUILDFLAG(IS_APPLE)
 
   // Accessors to the different version properties.
   // Returns an empty string if the property is not found.

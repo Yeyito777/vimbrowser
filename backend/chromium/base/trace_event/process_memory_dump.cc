@@ -85,7 +85,7 @@ std::optional<size_t> ProcessMemoryDump::CountResidentBytes(
 
 #if BUILDFLAG(IS_APPLE)
   auto vec = base::HeapArray<char>::WithSize(max_vec_size);
-#elif BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
+#else
   auto vec = base::HeapArray<unsigned char>::WithSize(max_vec_size);
 #endif
 
@@ -107,12 +107,7 @@ std::optional<size_t> ProcessMemoryDump::CountResidentBytes(
     // HANDLE_EINTR tries for 100 times. So following the same pattern.
     do {
       result =
-#if BUILDFLAG(IS_AIX)
-          mincore(reinterpret_cast<char*>(chunk_start), chunk_size,
-                  reinterpret_cast<char*>(vec.data()));
-#else
           mincore(reinterpret_cast<void*>(chunk_start), chunk_size, vec.data());
-#endif
     } while (result == -1 && errno == EAGAIN && error_counter++ < 100);
     failure = !!result;
 

@@ -212,16 +212,6 @@ struct VideoDecoderConfig {
 [Native]
 struct SubsampleEntry;
 
-// Important events happened to the CDM. See media/cdm/cdm_document_service.h
-// for descriptions.
-[EnableIf=is_win]
-enum CdmEvent {
-  kSignificantPlayback,
-  kPlaybackError,
-  kCdmError,
-  kHardwareContextReset,
-};
-
 // See media::CdmSessionClosedReason for descriptions.
 enum CdmSessionClosedReason {
   kInternalError,
@@ -438,7 +428,7 @@ union VideoFrameData {
   SharedMemoryVideoFrameData shared_memory_data;
   SharedImageVideoFrameData shared_image_data;
   OpaqueVideoFrameData opaque_data;
-  [EnableIf=is_chromeos|is_linux]
+  [EnableIf=is_linux]
   DmabufVideoFrameData dmabuf_data;
 };
 
@@ -468,7 +458,7 @@ struct SharedImageVideoFrameData {
 struct OpaqueVideoFrameData {
 };
 
-[EnableIf=is_chromeos|is_linux]
+[EnableIf=is_linux]
 struct ColorPlaneLayout {
   // Stride, offsets, and sizes for each ColorPlaneLayout. Offsets are relative
   // to the start of the DMA buffer.
@@ -477,7 +467,7 @@ struct ColorPlaneLayout {
   uint64 size;
 };
 
-[EnableIf=is_chromeos|is_linux]
+[EnableIf=is_linux]
 struct DmabufVideoFrameData {
   // The following members are needed to transmit the VideoFrameLayout.
   array<ColorPlaneLayout> planes;

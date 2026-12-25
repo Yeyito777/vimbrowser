@@ -77,7 +77,7 @@ target(link_target_type, "renderer_sources") {
     "//content/renderer",
   ]
 
-  if (enable_library_cdms || is_win) {
+  if (enable_library_cdms) {
     sources += [
       "key_system_support.cc",
       "key_system_support.h",

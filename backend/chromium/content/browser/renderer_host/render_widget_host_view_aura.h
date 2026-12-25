@@ -244,7 +244,7 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
   void SetTextEditCommandForNextKeyEvent(ui::TextEditCommand command) override;
   bool ShouldDoLearning() override;
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   bool SetCompositionFromExistingText(
       const gfx::Range& range,
       const std::vector<ui::ImeTextSpan>& ui_ime_text_spans) override;
@@ -257,15 +257,6 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
   void GetActiveTextInputControlLayoutBounds(
       std::optional<gfx::Rect>* control_bounds,
       std::optional<gfx::Rect>* selection_bounds) override;
-
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
-  // Returns the editing context of the active web content.
-  // This is currently used by TSF and ChromeOS to fetch the URL of the active
-  // web content.
-  // https://docs.microsoft.com/en-us/windows/win32/tsf/predefined-properties
-  ui::TextInputClient::EditingContext GetTextEditingContext() override;
-#endif
 
 
   // Overridden from display::DisplayObserver:

@@ -85,18 +85,9 @@ MahiMenuController::MahiMenuController(
     ReadWriteCardsUiController& read_write_cards_ui_controller)
     : application_locale_storage_(CHECK_DEREF(application_locale_storage)),
       read_write_cards_ui_controller_(read_write_cards_ui_controller) {
-#if BUILDFLAG(IS_CHROMEOS)
-  // MahiMediaAppEventsProxy is initialized only in ash chrome.
-  CHECK(chromeos::MahiMediaAppEventsProxy::Get());
-  chromeos::MahiMediaAppEventsProxy::Get()->AddObserver(this);
-#endif
 }
 
 MahiMenuController::~MahiMenuController() {
-#if BUILDFLAG(IS_CHROMEOS)
-  CHECK(chromeos::MahiMediaAppEventsProxy::Get());
-  chromeos::MahiMediaAppEventsProxy::Get()->RemoveObserver(this);
-#endif
 }
 
 void MahiMenuController::OnContextMenuShown(Profile* profile) {}
@@ -104,12 +95,6 @@ void MahiMenuController::OnContextMenuShown(Profile* profile) {}
 void MahiMenuController::OnTextAvailable(const gfx::Rect& anchor_bounds,
                                          const std::string& selected_text,
                                          const std::string& surrounding_text) {
-#if BUILDFLAG(IS_CHROMEOS)
-  if (!MahiManager::Get() || !MahiManager::Get()->IsEnabled()) {
-    return;
-  }
-#endif
-
   // Only shows mahi menu for distillable pages or when the switch
   // `kUseFakeMahiManager` is enabled.
   if (!chromeos::MahiWebContentsManager::Get()->IsFocusedPageDistillable() &&

@@ -4,13 +4,9 @@
 
 #include "chrome/browser/component_updater/component_updater_prefs.h"
 
-#include "build/build_config.h"
 #include "chrome/browser/component_updater/chrome_component_updater_configurator.h"
 #include "chrome/common/buildflags.h"
 #include "components/component_updater/component_updater_service.h"
-
-#if !BUILDFLAG(IS_ANDROID)
-#endif
 
 namespace component_updater {
 

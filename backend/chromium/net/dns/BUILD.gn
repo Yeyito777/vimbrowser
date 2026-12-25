@@ -122,7 +122,7 @@ source_set("dns") {
       "dns_config_service_linux.cc",
       "dns_config_service_linux.h",
     ]
-  } else if (is_posix) {
+  } else {
     sources += [
       "dns_config_service_posix.cc",
       "dns_config_service_posix.h",
@@ -132,12 +132,10 @@ source_set("dns") {
   if (enable_built_in_dns) {
     sources += [ "dns_client.cc" ]
 
-    if (is_posix) {
-      sources += [
-        "address_sorter_posix.cc",
-        "address_sorter_posix.h",
-      ]
-    }
+    sources += [
+      "address_sorter_posix.cc",
+      "address_sorter_posix.h",
+    ]
   }
 
   if (enable_mdns) {

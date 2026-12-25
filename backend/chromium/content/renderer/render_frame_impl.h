@@ -117,10 +117,6 @@
 #include "url/origin.h"
 #include "v8/include/v8-forward.h"
 
-#if BUILDFLAG(IS_ANDROID)
-#include "content/common/gin_java_bridge.mojom.h"
-#endif
-
 namespace blink {
 namespace scheduler {
 class WebAgentGroupScheduler;

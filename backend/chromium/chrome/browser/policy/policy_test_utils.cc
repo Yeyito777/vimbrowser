@@ -19,7 +19,6 @@
 #include "base/test/bind.h"
 #include "base/threading/thread_restrictions.h"
 #include "base/values.h"
-#include "build/build_config.h"
 #include "chrome/browser/lifetime/termination_notification.h"
 #include "chrome/common/chrome_paths.h"
 #include "components/policy/core/browser/browser_policy_connector.h"
@@ -67,9 +66,6 @@ void PolicyTest::SetUpOnMainThread() {
 
 void PolicyTest::UpdateProviderPolicy(const PolicyMap& policy) {
   PolicyMap policy_with_defaults = policy.Clone();
-#if BUILDFLAG(IS_CHROMEOS)
-  SetEnterpriseUsersDefaults(&policy_with_defaults);
-#endif
   provider_.UpdateChromePolicy(policy_with_defaults);
 }
 

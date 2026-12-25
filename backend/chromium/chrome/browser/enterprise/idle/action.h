@@ -17,9 +17,7 @@
 #include "components/enterprise/idle/action_type.h"
 #include "content/public/browser/browsing_data_remover.h"
 
-#if !BUILDFLAG(IS_ANDROID)
 #include "chrome/browser/ui/idle_dialog.h"
-#endif  // !BUILDFLAG(IS_ANDROID)
 
 class Profile;
 

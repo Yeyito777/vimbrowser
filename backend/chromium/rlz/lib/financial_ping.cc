@@ -29,7 +29,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool.h"
 #include "base/threading/thread_restrictions.h"
-#include "build/build_config.h"
 #include "net/http/http_response_headers.h"
 #include "rlz/lib/assert.h"
 #include "rlz/lib/lib_values.h"
@@ -43,9 +42,7 @@
 #include "services/network/public/cpp/simple_url_loader.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
 
-#if !BUILDFLAG(IS_WIN)
 #include "base/time/time.h"
-#endif
 
 #include "base/functional/bind.h"
 #include "base/run_loop.h"

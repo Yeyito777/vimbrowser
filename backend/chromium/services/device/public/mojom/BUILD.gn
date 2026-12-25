@@ -31,10 +31,6 @@ mojom("mojom") {
     "//url/mojom:url_mojom_origin",
   ]
 
-  if (is_ios && target_platform == "iphoneos") {
-    enabled_features = [ "is_ios_iphoneos" ]
-  }
-
   if (use_blink) {
     # The blink variant of the Device Service mojom are depended on by the
     # blink platform target. All blink variant mojoms use WTF types, which are

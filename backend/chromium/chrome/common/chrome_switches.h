@@ -105,7 +105,7 @@ extern const char kWinJumplistAction[];
 
 
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_CHROMEOS)
+#if !BUILDFLAG(IS_MAC)
 extern const char kHelp[];
 extern const char kHelpShort[];
 #endif
@@ -115,10 +115,7 @@ extern const char kRelauncherProcess[];
 #endif  // BUILDFLAG(IS_MAC)
 
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_MAC) || \
-    BUILDFLAG(IS_WIN)
 extern const char kGuest[];
-#endif
 
 extern const char kGlicGuestURL[];
 extern const char kGlicFreURL[];
@@ -127,15 +124,7 @@ extern const char kGlicGuestUrlPresetAutopush[];
 extern const char kGlicGuestUrlPresetPreprod[];
 extern const char kGlicGuestUrlPresetProd[];
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-#endif
-
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
-#endif
-
-#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
 extern const char kUseSystemDefaultPrinter[];
-#endif
 
 #if BUILDFLAG(ENABLE_DOWNGRADE_PROCESSING)
 #endif

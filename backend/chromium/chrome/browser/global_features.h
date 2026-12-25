@@ -72,13 +72,6 @@ class GlobalFeatures {
     return application_locale_storage_.get();
   }
 
-#if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  installer_downloader::InstallerDownloaderController*
-  installer_downloader_controller() {
-    return installer_downloader_controller_.get();
-  }
-#endif
-
  protected:
   GlobalFeatures();
 
@@ -95,11 +88,6 @@ class GlobalFeatures {
   std::unique_ptr<system_permission_settings::PlatformHandle>
       system_permissions_platform_handle_;
   std::unique_ptr<ApplicationLocaleStorage> application_locale_storage_;
-
-#if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  std::unique_ptr<installer_downloader::InstallerDownloaderController>
-      installer_downloader_controller_;
-#endif
 
   std::unique_ptr<local_network_access::IPAddressSpaceOverridesPrefsObserver>
       ip_address_space_overrides_prefs_observer_;

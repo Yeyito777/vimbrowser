@@ -4,9 +4,3 @@
 
 import("//build/config/ios/bundle_data_from_filelist.gni")
 
-if (is_ios) {
-  bundle_data_from_filelist("test_bundle_data") {
-    testonly = true
-    filelist_name = "test_bundle_data.filelist"
-  }
-}

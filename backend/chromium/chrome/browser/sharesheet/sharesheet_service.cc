@@ -12,7 +12,6 @@
 #include "base/no_destructor.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
-#include "build/build_config.h"
 #include "chrome/browser/apps/app_service/app_service_proxy.h"
 #include "chrome/browser/apps/app_service/app_service_proxy_factory.h"
 #include "chrome/browser/apps/app_service/launch_utils.h"
@@ -101,41 +100,6 @@ SharesheetController* SharesheetService::GetSharesheetController(
     return nullptr;
   return delegator->GetSharesheetController();
 }
-
-#if BUILDFLAG(IS_CHROMEOS)
-void SharesheetService::ShowNearbyShareBubbleForArc(
-    gfx::NativeWindow native_window,
-    apps::IntentPtr intent,
-    LaunchSource source,
-    DeliveredCallback delivered_callback,
-    CloseCallback close_callback,
-    ActionCleanupCallback cleanup_callback) {
-  DCHECK(intent);
-  DCHECK(intent->IsShareIntent());
-
-  ShareAction* share_action =
-      share_action_cache_->GetActionFromType(ShareActionType::kNearbyShare);
-  if (!share_action || !share_action->ShouldShowAction(
-                           intent, false /*contains_google_document=*/)) {
-    std::move(delivered_callback).Run(SharesheetResult::kCancel);
-    return;
-  }
-  share_action->SetActionCleanupCallbackForArc(std::move(cleanup_callback));
-
-  if (!native_window) {
-    std::move(delivered_callback).Run(SharesheetResult::kErrorWindowClosed);
-    return;
-  }
-  auto* sharesheet_service_delegator = GetOrCreateDelegator(native_window);
-  sharesheet_service_delegator->ShowNearbyShareBubbleForArc(
-      std::move(intent), std::move(delivered_callback),
-      std::move(close_callback));
-}
-
-void SharesheetService::AddShareActionForTest(ShareActionType type) {
-  share_action_cache_->AddShareActionForTest(type);  // IN-TEST
-}
-#endif  // BUILDFLAG(IS_CHROMEOS)
 
 // Cleanup delegator when bubble closes.
 void SharesheetService::OnBubbleClosed(

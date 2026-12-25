@@ -301,8 +301,7 @@ template("build_webui") {
           }
         } else if (has_polymer) {
           template = "polymer"
-          if (defined(invoker.icons_html_files) &&
-              (!is_chromeos || !is_ash_webui)) {
+          if (defined(invoker.icons_html_files)) {
             # Need to use detect for non-Ash Polymer UIs using icons files,
             # because only cr-iconset is supported for non-Ash WebUIs.
             template = "detect"
@@ -424,9 +423,6 @@ template("build_webui") {
 
         # Detect whether the target corresponds to an Ash-only WebUI and use
         # tsconfig_base_polymer_cros.json instead in such cases.
-        if (is_chromeos && is_ash_webui) {
-          tsconfig_base = "//tools/typescript/tsconfig_base_polymer_cros.json"
-        }
       } else if (has_lit) {
         tsconfig_base = "//tools/typescript/tsconfig_base_lit.json"
       }

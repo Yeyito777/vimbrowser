@@ -723,10 +723,8 @@ inline constexpr bool AnalyzerAssumeTrue(bool arg) {
 //
 // Also disable for Win ARM64 due to as-yet-uninvestigated crashes.
 // TODO(crbug.com/42204008): Investigate, fix, and re-enable.
-#if __has_cpp_attribute(clang::preserve_most) &&             \
-    (defined(ARCH_CPU_ARM64) || defined(ARCH_CPU_X86_64)) && \
-    !defined(COMPONENT_BUILD) &&                             \
-    !(BUILDFLAG(IS_WIN) && defined(ARCH_CPU_ARM64))
+#if __has_cpp_attribute(clang::preserve_most) && (defined(ARCH_CPU_ARM64) || \
+    defined(ARCH_CPU_X86_64)) && !defined(COMPONENT_BUILD)
 #define PRESERVE_MOST [[clang::preserve_most]]
 #else
 #define PRESERVE_MOST

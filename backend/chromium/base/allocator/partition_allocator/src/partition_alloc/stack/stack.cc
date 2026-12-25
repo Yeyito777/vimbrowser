@@ -26,7 +26,7 @@ void* GetStackTop() {
   return pthread_get_stackaddr_np(pthread_self());
 }
 
-#elif PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
+#else
 
 void* GetStackTop() {
   pthread_attr_t attr;
@@ -51,9 +51,7 @@ void* GetStackTop() {
 #endif  // PA_BUILDFLAG(PA_LIBC_GLIBC)
 }
 
-#else  // PA_BUILDFLAG(IS_WIN)
-#error "Unsupported GetStackTop"
-#endif  // PA_BUILDFLAG(IS_WIN)
+#endif  // PA_BUILDFLAG(IS_APPLE)
 
 using IterateStackCallback = void (*)(const Stack*, StackVisitor*, uintptr_t*);
 extern "C" void PAPushAllRegistersAndIterateStack(const Stack*,

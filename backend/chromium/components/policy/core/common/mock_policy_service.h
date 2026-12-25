@@ -36,9 +36,6 @@ class MockPolicyService : public PolicyService {
   MOCK_CONST_METHOD1(IsFirstPolicyLoadComplete, bool(PolicyDomain domain));
   MOCK_METHOD2(RefreshPolicies, void(base::OnceClosure, PolicyFetchReason));
 
-#if BUILDFLAG(IS_ANDROID)
-  MOCK_METHOD0(GetPolicyServiceAndroid, android::PolicyServiceAndroid*());
-#endif
 };
 
 }  // namespace policy

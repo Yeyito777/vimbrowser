@@ -31,7 +31,6 @@ void FakeDesktopMediaPicker::Show(
     DoneCallback done_callback) {
   picker_params_ = params;
 
-#if !BUILDFLAG(IS_ANDROID)
   // Android does not use DesktopMediaList. See
   // DesktopMediaPickerFactoryImpl::CreateMediaList.
   bool show_screens = false;
@@ -60,7 +59,6 @@ void FakeDesktopMediaPicker::Show(
   EXPECT_EQ(expectation_->expect_windows, show_windows);
   EXPECT_EQ(expectation_->expect_tabs, show_tabs);
   EXPECT_EQ(expectation_->expect_current_tab, show_current_tab);
-#endif  // !BUILDFLAG(IS_ANDROID)
 
   EXPECT_EQ(expectation_->expect_audio, params.request_audio);
   EXPECT_EQ(params.modality, ui::mojom::ModalType::kChild);

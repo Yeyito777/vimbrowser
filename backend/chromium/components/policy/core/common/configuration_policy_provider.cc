@@ -7,7 +7,6 @@
 #include "base/functional/callback.h"
 #include "base/lazy_instance.h"
 #include "base/observer_list.h"
-#include "build/build_config.h"
 #include "components/policy/core/common/policy_map.h"
 
 namespace policy {
@@ -52,12 +51,5 @@ void ConfigurationPolicyProvider::AddObserver(Observer* observer) {
 void ConfigurationPolicyProvider::RemoveObserver(Observer* observer) {
   observer_list_.RemoveObserver(observer);
 }
-
-#if BUILDFLAG(IS_ANDROID)
-void ConfigurationPolicyProvider::ShutdownForTesting() {
-  observer_list_.Clear();
-  Shutdown();
-}
-#endif  // BUILDFLAG(IS_ANDROID)
 
 }  // namespace policy

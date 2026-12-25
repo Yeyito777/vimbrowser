@@ -31,10 +31,6 @@
 #include "components/prefs/pref_notifier_impl.h"
 #include "components/prefs/pref_registry.h"
 
-#if BUILDFLAG(IS_ANDROID)
-#include "components/prefs/android/pref_service_android.h"
-#endif
-
 PrefService::PersistentPrefStoreLoadingObserver::
     PersistentPrefStoreLoadingObserver(PrefService* pref_service)
     : pref_service_(pref_service) {
@@ -291,15 +287,6 @@ void PrefService::AddPrefObserverAllPrefs(PrefObserver* obs) {
 void PrefService::RemovePrefObserverAllPrefs(PrefObserver* obs) {
   pref_notifier_->RemovePrefObserverAllPrefs(obs);
 }
-
-#if BUILDFLAG(IS_ANDROID)
-base::android::ScopedJavaLocalRef<jobject> PrefService::GetJavaObject() {
-  if (!pref_service_android_) {
-    pref_service_android_ = std::make_unique<PrefServiceAndroid>(this);
-  }
-  return pref_service_android_->GetJavaObject();
-}
-#endif
 
 void PrefService::Set(std::string_view path, const base::Value& value) {
   SetUserPrefValue(path, value.Clone());

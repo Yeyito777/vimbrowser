@@ -33,12 +33,6 @@
 #include "services/audio/service.h"
 #include "services/audio/service_factory.h"
 
-#if BUILDFLAG(ENABLE_PASSTHROUGH_AUDIO_CODECS) && BUILDFLAG(IS_WIN)
-#define PASS_EDID_ON_COMMAND_LINE 1
-#include "ui/display/util/edid_parser.h"
-#include "ui/display/win/audio_edid_scan.h"
-#endif  // BUILDFLAG(ENABLE_PASSTHROUGH_AUDIO_CODECS) && BUILDFLAG(IS_WIN)
-
 namespace content {
 
 namespace {

@@ -121,10 +121,8 @@ class BASE_EXPORT File {
   struct BASE_EXPORT Info {
     Info();
     ~Info();
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
     // Fills this struct with values from |stat_info|.
     void FromStat(const stat_wrapper_t& stat_info);
-#endif
 
     // The size of the file in bytes.  Undefined when is_directory is true.
     int64_t size = 0;
@@ -284,8 +282,6 @@ class BASE_EXPORT File {
   // Returns some basic information for the given file.
   bool GetInfo(Info* info) const;
 
-#if !BUILDFLAG( \
-    IS_FUCHSIA)  // Fuchsia's POSIX API does not support file locking.
   enum class LockMode {
     kShared,
     kExclusive,
@@ -316,8 +312,6 @@ class BASE_EXPORT File {
   // Unlock a file previously locked.
   Error Unlock();
 
-#endif  // !BUILDFLAG(IS_FUCHSIA)
-
   // Returns a new object referencing this file for use within the current
   // process. Handling of FLAG_DELETE_ON_CLOSE varies by OS. On POSIX, the File
   // object that was created or initialized with this flag will have unlinked
@@ -336,10 +330,8 @@ class BASE_EXPORT File {
   static void InitializeFeatures();
 #endif  // BUILDFLAG(IS_APPLE)
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   // Precondition: saved_errno is not 0.
   static Error OSErrorToFileError(int saved_errno);
-#endif
 
   // Gets the last global error (errno or GetLastError()) and converts it to the
   // closest base::File::Error equivalent via OSErrorToFileError(). It should
@@ -350,7 +342,6 @@ class BASE_EXPORT File {
   // Converts an error value to a human-readable form. Used for logging.
   static std::string ErrorToString(Error error);
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   // Wrapper for stat().
   static int Stat(const FilePath& path, stat_wrapper_t* sb);
   // Wrapper for fstat().
@@ -359,7 +350,6 @@ class BASE_EXPORT File {
   static int Lstat(const FilePath& path, stat_wrapper_t* sb);
   // Wrapper for mkdir().
   static int Mkdir(const FilePath& path, mode_t mode);
-#endif
 
   // This function can be used to augment `flags` with the correct flags
   // required to create a File that can be safely passed to an untrusted

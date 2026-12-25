@@ -44,13 +44,8 @@
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
+#if BUILDFLAG(IS_LINUX)
 #include <sys/prctl.h>
-#endif
-
-#if BUILDFLAG(IS_FREEBSD)
-#include <sys/event.h>
-#include <sys/ucontext.h>
 #endif
 
 #if BUILDFLAG(IS_MAC)
@@ -95,8 +90,8 @@ sigset_t SetSignalMask(const sigset_t& new_sigmask) {
   return old_sigmask;
 }
 
-#if (!BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_AIX) && !BUILDFLAG(IS_CHROMEOS)) || \
-    (!defined(__i386__) && !defined(__x86_64__) && !defined(__arm__))
+#if BUILDFLAG(IS_MAC) || (!defined(__i386__) && !defined(__x86_64__) && \
+    !defined(__arm__))
 void ResetChildSignalHandlersToDefaults() {
   // The previous signal handlers are likely to be meaningless in the child's
   // context so we reset them to the defaults for now. http://crbug.com/44953
@@ -182,7 +177,7 @@ void ResetChildSignalHandlersToDefaults() {
 #endif  // !defined(NDEBUG)
   }
 }
-#endif  // !BUILDFLAG(IS_LINUX) ||
+#endif
         // (!defined(__i386__) && !defined(__x86_64__) && !defined(__arm__))
 }  // anonymous namespace
 
@@ -198,14 +193,8 @@ struct ScopedDIRClose {
 // Automatically closes |DIR*|s.
 typedef std::unique_ptr<DIR, ScopedDIRClose> ScopedDIR;
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
+#if BUILDFLAG(IS_LINUX)
 static const char kFDDir[] = "/proc/self/fd";
-#elif BUILDFLAG(IS_SOLARIS)
-static const char kFDDir[] = "/dev/fd";
-#elif BUILDFLAG(IS_FREEBSD)
-static const char kFDDir[] = "/dev/fd";
-#elif BUILDFLAG(IS_OPENBSD)
-static const char kFDDir[] = "/dev/fd";
 #endif
 
 void CloseSuperfluousFds(const base::InjectiveMultimap& saved_mapping) {
@@ -319,7 +308,7 @@ Process LaunchProcess(const std::vector<std::string>& argv,
   }
 
   pid_t pid;
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
+#if BUILDFLAG(IS_LINUX)
   if (options.clone_flags) {
     // Signal handling in this function assumes the creation of a new
     // process, so we check that a thread is not being created by mistake
@@ -364,7 +353,7 @@ Process LaunchProcess(const std::vector<std::string>& argv,
     // might do things like block waiting for threads that don't even exist
     // in the child.
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
     // See comments on the ResetFDOwnership() declaration in
     // base/files/scoped_file.h regarding why this is called early here.
     subtle::ResetFDOwnership();
@@ -456,7 +445,7 @@ Process LaunchProcess(const std::vector<std::string>& argv,
 
     CloseSuperfluousFds(fd_shuffle2);
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
+#if BUILDFLAG(IS_LINUX)
 #ifndef PR_SET_NO_NEW_PRIVS
 #define PR_SET_NO_NEW_PRIVS 38
 #endif
@@ -563,7 +552,7 @@ static bool GetAppOutputInternal(const std::vector<std::string>& argv,
       // DANGER: no calls to malloc or locks are allowed from now on:
       // http://crbug.com/36678
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
       // See comments on the ResetFDOwnership() declaration in
       // base/files/scoped_file.h regarding why this is called early here.
       subtle::ResetFDOwnership();
@@ -690,7 +679,7 @@ bool GetAppOutputWithExitCode(const std::vector<std::string>& argv,
   return GetAppOutputInternal(argv, nullptr, false, output, true, exit_code);
 }
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
+#if BUILDFLAG(IS_LINUX)
 namespace {
 
 // This function runs on the stack specified on the clone call. It uses longjmp
@@ -759,15 +748,15 @@ pid_t ForkWithFlags(int flags, pid_t* ptid, pid_t* ctid) {
     return CloneAndLongjmpInChild(flags, ptid, ctid, &env);
   }
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   // Since we use clone() directly, it does not call any pthread_aftork()
   // callbacks, we explicitly invalidate tid cache here (normally this call is
   // done as pthread_aftork() callback).  See crbug.com/902514.
   base::internal::InvalidateTidCache();
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#endif  // BUILDFLAG(IS_LINUX)
 
   return 0;
 }
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
+#endif  // BUILDFLAG(IS_LINUX)
 
 }  // namespace base

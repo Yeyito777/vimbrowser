@@ -15,9 +15,7 @@
 #include "base/apple/scoped_mach_port.h"
 #endif
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include "base/files/scoped_file.h"
-#endif
 
 namespace mojo {
 
@@ -39,15 +37,11 @@ class COMPONENT_EXPORT(MOJO_CPP_PLATFORM) PlatformHandle {
  public:
   enum class Type {
     kNone,
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_FUCHSIA)
-    kHandle,
-#elif BUILDFLAG(IS_APPLE)
+#if BUILDFLAG(IS_APPLE)
     kMachSend,
     kMachReceive,
 #endif
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
     kFd,
-#endif
   };
 
   PlatformHandle();
@@ -58,9 +52,7 @@ class COMPONENT_EXPORT(MOJO_CPP_PLATFORM) PlatformHandle {
   explicit PlatformHandle(base::apple::ScopedMachReceiveRight mach_port);
 #endif
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   explicit PlatformHandle(base::ScopedFD fd);
-#endif
 
   PlatformHandle(const PlatformHandle&) = delete;
   PlatformHandle& operator=(const PlatformHandle&) = delete;
@@ -133,7 +125,6 @@ class COMPONENT_EXPORT(MOJO_CPP_PLATFORM) PlatformHandle {
   bool is_valid() const { return is_valid_fd(); }
 #endif
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   bool is_valid_fd() const { return fd_.is_valid(); }
   bool is_fd() const { return type_ == Type::kFd; }
   const base::ScopedFD& GetFD() const { return fd_; }
@@ -149,21 +140,12 @@ class COMPONENT_EXPORT(MOJO_CPP_PLATFORM) PlatformHandle {
     }
     return fd_.release();
   }
-#endif
 
   bool is_valid_platform_file() const {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
     return is_valid_fd();
-#else
-#error "Unsupported platform"
-#endif
   }
   base::ScopedPlatformFile TakePlatformFile() {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
     return TakeFD();
-#else
-#error "Unsupported platform"
-#endif
   }
 
  private:
@@ -174,9 +156,7 @@ class COMPONENT_EXPORT(MOJO_CPP_PLATFORM) PlatformHandle {
   base::apple::ScopedMachReceiveRight mach_receive_;
 #endif
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   base::ScopedFD fd_;
-#endif
 };
 
 }  // namespace mojo
