@@ -50,12 +50,6 @@ CroStatus::Or<scoped_refptr<FrameResource>> DefaultCreateFrame(
   // possibility that it can be promoted to overlay, mark it so.
   frame->metadata().allow_overlay = true;
 
-#if defined(ARCH_CPU_ARM_FAMILY)
-  if (base::FeatureList::IsEnabled(media::kEnableProtectedVulkanDetiling)) {
-    frame->metadata().needs_detiling = needs_detiling;
-  }
-#endif
-
   return frame;
 }
 

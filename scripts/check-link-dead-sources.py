@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Syntax-check the sources that the Linux x64 release build leaves out.
+"""Syntax-check the sources that the Linux release build leaves out.
 
 `build/config/vimbrowser_link_dead_sources.gni` drops about 3,000 sources that
 nothing in the release links. macOS and ASan builds still compile them, so a
@@ -68,7 +68,7 @@ def link_dead_jobs(out: Path) -> tuple[int, dict[str, list[str]]]:
     Sources are relative to backend/chromium, generated ones as gen/...
     """
     listed = {p.replace("out/*/gen/", "gen/")
-              for p in re.findall(r'^  "//([^"]+)"', FILTER.read_text(), re.M)}
+              for p in re.findall(r'^ +"//([^"]+)"', FILTER.read_text(), re.M)}
     jobs: dict[str, list[str]] = {}
     for entry in generate_commands(out):
         path = os.path.relpath(os.path.join(entry["directory"], entry["file"]), CHROMIUM)

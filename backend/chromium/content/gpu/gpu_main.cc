@@ -365,6 +365,14 @@ bool MayUseVulkan() {
          angle != gl::ANGLEImplementation::kOpenGLES;
 }
 
+// A GPU outside the PCI bus, such as Apple's, has vendor 0 like no GPU at all.
+bool IsSoftwareRenderer(const gpu::GPUInfo& gpu_info) {
+  const std::string& name = gpu_info.gl_renderer;
+  return gpu_info.active_gpu().vendor_id == 0 &&
+         (name.empty() || name == "Disabled" || name.contains("llvmpipe") ||
+          name.contains("softpipe") || name.contains("SwiftShader"));
+}
+
 bool StartSandboxLinux(gpu::GpuWatchdogThread* watchdog_thread,
                        const gpu::GPUInfo* gpu_info,
                        const gpu::GpuPreferences& gpu_prefs) {
@@ -405,14 +413,13 @@ bool StartSandboxLinux(gpu::GpuWatchdogThread* watchdog_thread,
         sandbox_options.use_nvidia_specific_policies = true;
     }
   }
-  // Mesa's radeonsi has worker threads by now, and software rendering (vendor
-  // 0) sometimes, so the filter goes on all threads at once. Other GPUs keep the
-  // rule of one thread: what their drivers need behind the filter has not been
-  // tried.
+  // Mesa's radeonsi has worker threads by now, and software rendering sometimes,
+  // so the filter goes on all threads at once. Other GPUs keep the rule of one
+  // thread: what their drivers need behind the filter has not been tried.
   sandbox_options.allow_threads_during_sandbox_init =
       gpu_info &&
       (angle::IsAMD(gpu_info->active_gpu().vendor_id) ||
-       gpu_info->active_gpu().vendor_id == 0) &&
+       IsSoftwareRenderer(*gpu_info)) &&
       !sandbox_options.use_intel_specific_policies &&
       !sandbox_options.use_nvidia_specific_policies &&
       sandbox::policy::SandboxSeccompBPF::SupportsSandboxWithTsync();

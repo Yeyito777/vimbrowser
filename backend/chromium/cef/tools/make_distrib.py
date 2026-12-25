@@ -1135,10 +1135,10 @@ elif platform == 'linux':
       {'path': libcef_so},
       {'path': 'libEGL.so'},
       {'path': 'libGLESv2.so'},
-      {'path': 'libvk_swiftshader.so'},
+      {'path': 'libvk_swiftshader.so', 'conditional': options.arm64build},
       {'path': 'libvulkan.so.1'},
       {'path': 'v8_context_snapshot.bin'},
-      {'path': 'vk_swiftshader_icd.json'},
+      {'path': 'vk_swiftshader_icd.json', 'conditional': options.arm64build},
   ]
   # yapf: enable
   if options.ozone:

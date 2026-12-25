@@ -471,7 +471,8 @@ TESTONLY_AND_VISIBILITY = [
 declare_args() {
   # Favor smaller code for Linux browser UI and support libraries. Keep the
   # normal optimization level for graphics, input and the rendering engine.
-  vimbrowser_compact_ui = is_linux && target_cpu == "x64"
+  vimbrowser_compact_ui =
+      is_linux && (target_cpu == "x64" || target_cpu == "arm64")
 }
 
 # Sets default dependencies for static_library and source_set targets.

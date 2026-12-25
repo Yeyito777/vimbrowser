@@ -9,7 +9,10 @@ the packaging/install scripts can produce a runnable browser.
 ## Build and package
 
 Point `A26_CEF_ROOT` at a source-built Linux ARM64 distribution containing the
-vimbrowser CEF API, then build and package normally:
+vimbrowser CEF API and SwiftShader, which the desktop build leaves out
+(`VIMBROWSER_TARGET_CPU=arm64
+GN_DEFINES="enable_swiftshader=true angle_enable_swiftshader=true"`), then build
+and package normally:
 
 ```sh
 A26_CEF_ROOT=/path/to/cef_binary_*_linuxarm64_minimal scripts/a26/build.sh

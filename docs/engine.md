@@ -80,7 +80,7 @@ truncation, issuer replacement and lookups after the input buffer is gone.
 
 ## The sandbox
 
-Linux x64 runs the engine in Chromium's sandbox by default. macOS does with
+Linux runs the engine in Chromium's sandbox by default. macOS does with
 `VIMBROWSER_SANDBOX=1`. With `0` every process has the user's full rights. The
 browser does not start if a switch such as `--no-sandbox` contradicts the
 sandbox; set `0` to use one. Chromium's fallback to a network process without a
@@ -108,11 +108,11 @@ The GPU process confines itself after it has loaded its driver. Mesa's drivers
 have started threads by then. Chromium leaves a GPU process with threads without
 a filter and only logs `InitializeSandbox() called with multiple threads`. Here
 the filter goes on all threads with AMD GPUs and with software rendering
-(`StartSandboxLinux` in `content/gpu/gpu_main.cc`). With other vendors' GPUs it
-is as in Chromium, because nobody has tried their drivers behind the filter.
-Mesa then can't use its shader cache in `~/.cache`, which all programs share.
-`--gpu-sandbox-start-early` confines it first, but then it cannot load the
-driver and the browser draws in software.
+(`StartSandboxLinux` in `content/gpu/gpu_main.cc`). With other vendors' GPUs,
+Apple's on Linux among them, it is as in Chromium, because nobody has tried
+their drivers behind the filter. Mesa then can't use its shader cache in
+`~/.cache`, which all programs share. `--gpu-sandbox-start-early` confines it
+first, but then it cannot load the driver and the browser draws in software.
 
 `--enable-features=NetworkServiceSandbox,AudioServiceSandbox` also puts a filter
 and a broker around the network and audio services. Chrome has both off on
@@ -120,8 +120,8 @@ Linux.
 
 `tests/engine_sandbox_test.py` reads the state of each process from `/proc` and
 makes system calls inside a live renderer, GPU process and storage service.
-The A26 phone runs as root and without a zygote, so the Linux arm64 build stays
-unsandboxed.
+The A26 phone runs as root and without a zygote, so its launch script turns the
+sandbox off.
 
 ### macOS
 
@@ -412,6 +412,13 @@ checks the CPU before the engine loads and stops with a message on an older
 one. With the profile it makes `libcef` 1 MB smaller and Speedometer no
 faster, so it is not part of a release.
 
+`VIMBROWSER_TARGET_CPU=arm64` cross-compiles for a Linux arm64 desktop, on an
+x64 host. Set it for `make build-chromium-cef` and `make source-distrib`, and
+build the shell on the arm64 machine with the resulting `CEF_ROOT`. The engine
+reads the page size at run time, so it works with 4, 16 and 64 KiB pages. It
+has no SwiftShader: without a GPU driver it draws on the CPU, without WebGL.
+Google has no Widevine for Linux arm64.
+
 `scripts/measure-engine-builds.py` builds such settings side by side and
 `scripts/measure-engine-variants.py` times them.
 
@@ -477,7 +484,9 @@ The Linux source filter is derived from a full **unfiltered** build. Regenerate
 it after changing dependencies. A source file can supply a symbol to a build
 tool or to a separately shipped library even when the main framework never
 uses it, and so can the engine's check programs. The scanner checks all of
-those links, including archives and static constructors. The resulting list applies only to this Linux target.
+those links, including archives and static constructors. The file has a shared
+list and one for each CPU, and the script updates those of the CPU that `$out`
+was built for. The arm64 list comes from a build without the check programs.
 
 ```sh
 out=Release_Sweep_x64
