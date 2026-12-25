@@ -17,11 +17,8 @@
 #include "third_party/blink/renderer/platform/weborigin/kurl.h"
 #include "third_party/blink/renderer/platform/wtf/cross_thread_copier.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
-#include "v8/include/v8-callbacks.h"
 
 namespace blink {
-
-typedef v8::ModuleImportPhase ModuleImportPhase;
 
 // Spec module types. Return value of
 // "https://html.spec.whatwg.org/#module-type-from-module-request".
@@ -30,10 +27,9 @@ enum class ModuleType { kInvalid, kJavaScriptOrWasm, kJSON, kCSS };
 // Non-standard internal module types. The spec defines javascript-or-wasm
 // as the module type for module requests without an explicit type and uses
 // the MIME type to disambiguate between JavaScript and Wasm modules.
-// We don't pass the MIME type to `ModuleScript`, instead, we resolve the
-// kJavascriptOrWasm type to kJavaScript or kWasm before calling the
-// ModuleScriptCreationParams constructor.
-enum class ResolvedModuleType { kJSON, kCSS, kJavaScript, kWasm };
+// Only JavaScript modules can be loaded here, so kJavaScriptOrWasm becomes
+// kJavaScript before the ModuleScriptCreationParams constructor is called.
+enum class ResolvedModuleType { kJSON, kCSS, kJavaScript };
 
 class CORE_EXPORT ModuleScriptCreationParams {
   DISALLOW_NEW();
@@ -44,25 +40,23 @@ class CORE_EXPORT ModuleScriptCreationParams {
       const KURL& base_url,
       ScriptSourceLocationType source_location_type,
       const ResolvedModuleType module_type,
-      std::variant<ParkableString, base::HeapArray<uint8_t>>&& source,
+      const ParkableString& source,
       CachedMetadataHandler* cache_handler,
       network::mojom::ReferrerPolicy response_referrer_policy,
       const String& source_map_url,
       ScriptStreamer* script_streamer = nullptr,
       ScriptStreamer::NotStreamingReason not_streaming_reason =
-          ScriptStreamer::NotStreamingReason::kStreamingDisabled,
-      ModuleImportPhase import_phase = ModuleImportPhase::kEvaluation)
+          ScriptStreamer::NotStreamingReason::kStreamingDisabled)
       : source_url_(source_url),
         base_url_(base_url),
         source_location_type_(source_location_type),
         module_type_(module_type),
-        source_(std::move(source)),
+        source_(source),
         cache_handler_(cache_handler),
         response_referrer_policy_(response_referrer_policy),
         source_map_url_(source_map_url),
         script_streamer_(script_streamer),
-        not_streaming_reason_(not_streaming_reason),
-        import_phase_(import_phase) {
+        not_streaming_reason_(not_streaming_reason) {
     DCHECK(source_location_type == ScriptSourceLocationType::kExternalFile ||
            source_location_type == ScriptSourceLocationType::kInline);
     // https://html.spec.whatwg.org/multipage/webappapis.html#concept-script-base-url
@@ -90,28 +84,19 @@ class CORE_EXPORT ModuleScriptCreationParams {
     // streaming and caching on worklet top-level scripts, where the
     // ModuleScriptCreationParams is passed across threads.
     return ModuleScriptCreationParams(
-        SourceURL(), BaseURL(), source_location_type_, module_type_,
-        CopySource(), /*cache_handler=*/nullptr, response_referrer_policy_,
-        source_map_url_, /*script_streamer=*/nullptr,
-        ScriptStreamer::NotStreamingReason::kStreamingDisabled, import_phase_);
+        SourceURL(), BaseURL(), source_location_type_, module_type_, source_,
+        /*cache_handler=*/nullptr, response_referrer_policy_, source_map_url_,
+        /*script_streamer=*/nullptr,
+        ScriptStreamer::NotStreamingReason::kStreamingDisabled);
   }
 
   ResolvedModuleType GetModuleType() const { return module_type_; }
-  ModuleImportPhase GetModuleImportPhase() const { return import_phase_; }
 
   const KURL& SourceURL() const { return source_url_; }
   const KURL& BaseURL() const { return base_url_; }
   const String& SourceMapURL() const { return source_map_url_; }
 
-  const ParkableString& GetSourceText() const {
-    CHECK_NE(module_type_, ResolvedModuleType::kWasm);
-    return std::get<ParkableString>(source_);
-  }
-
-  const base::HeapArray<uint8_t>& GetWasmSource() const {
-    CHECK_EQ(module_type_, ResolvedModuleType::kWasm);
-    return std::get<base::HeapArray<uint8_t>>(source_);
-  }
+  const ParkableString& GetSourceText() const { return source_; }
 
   ScriptSourceLocationType SourceLocationType() const {
     return source_location_type_;
@@ -122,7 +107,7 @@ class CORE_EXPORT ModuleScriptCreationParams {
         source_url_, base_url_, source_location_type_, module_type_,
         ParkableString(), /*cache_handler=*/nullptr, response_referrer_policy_,
         source_map_url_, /*script_streamer=*/nullptr,
-        ScriptStreamer::NotStreamingReason::kStreamingDisabled, import_phase_);
+        ScriptStreamer::NotStreamingReason::kStreamingDisabled);
   }
 
   CachedMetadataHandler* CacheHandler() const { return cache_handler_; }
@@ -143,19 +128,12 @@ class CORE_EXPORT ModuleScriptCreationParams {
   }
 
  private:
-  std::variant<ParkableString, base::HeapArray<uint8_t>> CopySource() const;
-
   const KURL source_url_;
   const KURL base_url_;
   const ScriptSourceLocationType source_location_type_;
   const ResolvedModuleType module_type_;
 
-  // For Wasm modules the wire bytes are passed directly to the compiler.
-  // Otherwise, decoded text is stored as ParkableString.
-  // Cannot be const to support the move constructor.
-  // TODO(https://crbug.com/42204365): Wrap this and the module type in a
-  // new class.
-  std::variant<ParkableString, base::HeapArray<uint8_t>> source_;
+  const ParkableString source_;
 
   // |cache_handler_| is cleared when crossing thread boundaries.
   Persistent<CachedMetadataHandler> cache_handler_;
@@ -172,8 +150,6 @@ class CORE_EXPORT ModuleScriptCreationParams {
   // |script_streamer_| is cleared when crossing thread boundaries.
   Persistent<ScriptStreamer> script_streamer_;
   const ScriptStreamer::NotStreamingReason not_streaming_reason_;
-
-  const ModuleImportPhase import_phase_;
 };
 
 }  // namespace blink

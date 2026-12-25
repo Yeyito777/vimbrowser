@@ -67,8 +67,7 @@ void PendingLinkPreload::AddResource(Resource* resource) {
 }
 
 // https://html.spec.whatwg.org/C/#link-type-modulepreload
-void PendingLinkPreload::NotifyModuleLoadFinished(ModuleScript* module,
-                                                  v8::ModuleImportPhase) {
+void PendingLinkPreload::NotifyModuleLoadFinished(ModuleScript* module) {
   if (loader_)
     loader_->NotifyModuleLoadFinished(module);
   document_->RemovePendingLinkHeaderPreloadIfNeeded(*this);

@@ -40,8 +40,7 @@ void WorkerModuleScriptFetcher::Fetch(
     ModuleType expected_module_type,
     ResourceFetcher* fetch_client_settings_object_fetcher,
     ModuleGraphLevel level,
-    ModuleScriptFetcher::Client* client,
-    ModuleImportPhase import_phase) {
+    ModuleScriptFetcher::Client* client) {
   DCHECK_EQ(fetch_params.GetScriptType(), mojom::blink::ScriptType::kModule);
   DCHECK(global_scope_->IsContextThread());
   DCHECK(!fetch_client_settings_object_fetcher_);
@@ -49,7 +48,6 @@ void WorkerModuleScriptFetcher::Fetch(
   client_ = client;
   level_ = level;
   expected_module_type_ = expected_module_type;
-  import_phase_ = import_phase;
 
   // Use WorkerMainScriptLoader to load the main script when
   // dedicated workers and shared workers.
@@ -115,18 +113,15 @@ void WorkerModuleScriptFetcher::NotifyFinished(Resource* resource) {
     }
   }
 
-  NotifyClient(
-      resource->Url(), resolved_module_type.value(),
-      script_resource->GetSourceTextOrWasmSource(resolved_module_type.value()),
-      resource->GetResponse(), script_resource->CacheHandler());
+  NotifyClient(resource->Url(), resolved_module_type.value(),
+               script_resource->GetSourceText(), resource->GetResponse(),
+               script_resource->CacheHandler());
 }
 
-// TODO(https://crbug.com/42204365): Wrap `source` and  `module_type` in a
-// new class.
 void WorkerModuleScriptFetcher::NotifyClient(
     const KURL& request_url,
     ResolvedModuleType module_type,
-    std::variant<ParkableString, base::HeapArray<uint8_t>>&& source,
+    const ParkableString& source,
     const ResourceResponse& response,
     CachedMetadataHandler* cache_handler) {
   HeapVector<Member<ConsoleMessage>> error_messages;
@@ -201,10 +196,10 @@ void WorkerModuleScriptFetcher::NotifyClient(
   // https://html.spec.whatwg.org/multipage/webappapis.html#concept-script-base-url
   client_->NotifyFetchFinishedSuccess(ModuleScriptCreationParams(
       /*source_url=*/response_url, /*base_url=*/response_url,
-      ScriptSourceLocationType::kExternalFile, module_type, std::move(source),
+      ScriptSourceLocationType::kExternalFile, module_type, source,
       cache_handler, response_referrer_policy,
       response.HttpHeaderField(http_names::kSourceMap), nullptr,
-      ScriptStreamer::NotStreamingReason::kStreamingDisabled, import_phase_));
+      ScriptStreamer::NotStreamingReason::kStreamingDisabled));
 }
 
 void WorkerModuleScriptFetcher::DidReceiveDataWorkerMainScript(

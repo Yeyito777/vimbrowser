@@ -47,10 +47,7 @@ extern class SourceTextModule extends Module {
   flags: SmiTagged<SourceTextModuleFlags>;
 }
 
-type ModuleImportPhase extends uint32 constexpr 'ModuleImportPhase';
 bitfield struct ModuleRequestFlags extends uint31 {
-  // Phase of the module request.
-  phase: ModuleImportPhase: 2 bit;
   // Source text position of the module request.
   position: uint32: 29 bit;
 }

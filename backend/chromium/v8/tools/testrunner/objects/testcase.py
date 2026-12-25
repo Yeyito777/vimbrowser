@@ -63,21 +63,6 @@ MODULE_FROM_RESOURCES_PATTERN = re.compile(
 MODULE_IMPORT_RESOURCES_PATTERN = re.compile(
     r"import\s*\(?['\"]([^'\"\n]+)['\"]",
     re.MULTILINE)
-# Pattern to detect files to push on Android for statements like:
-# import source x from "path/to/file.js"
-# import.source("module.mjs").catch()...
-# Require the matched path in one line. Note this might include some
-# false matches, which is safe, since files are tested for existence.
-MODULE_IMPORT_SOURCE_RESOURCES_PATTERN = re.compile(
-    r"import\s*\.?\s*source\s*\(?['\"]([^'\"\n]+)['\"]",
-    re.MULTILINE)
-# Pattern to detect files to push on Android for statements like:
-# import defer x from "path/to/file.js"
-# import.defer("module.mjs").catch()...
-# Require the matched path in one line. Note this might include some
-# false matches, which is safe, since files are tested for existence.
-MODULE_IMPORT_DEFER_RESOURCES_PATTERN = re.compile(
-    r"import\s*\.?\s*defer\s*\(?['\"]([^'\"\n]+)['\"]", re.MULTILINE)
 # Pattern to detect and strip test262 frontmatter from tests to prevent false
 # positives for MODULE_RESOURCES_PATTERN above.
 TEST262_FRONTMATTER_PATTERN = re.compile(r"/\*---.*?---\*/", re.DOTALL)
@@ -610,10 +595,6 @@ class TestCase(object):
     for match in MODULE_FROM_RESOURCES_PATTERN.finditer(source):
       add_import_path(match.group(1))
     for match in MODULE_IMPORT_RESOURCES_PATTERN.finditer(source):
-      add_import_path(match.group(1))
-    for match in MODULE_IMPORT_SOURCE_RESOURCES_PATTERN.finditer(source):
-      add_import_path(match.group(1))
-    for match in MODULE_IMPORT_DEFER_RESOURCES_PATTERN.finditer(source):
       add_import_path(match.group(1))
     return result
 

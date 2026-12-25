@@ -24,7 +24,6 @@ namespace internal {
 
 TQ_OBJECT_CONSTRUCTORS_IMPL(Module)
 TQ_OBJECT_CONSTRUCTORS_IMPL(JSModuleNamespace)
-TQ_OBJECT_CONSTRUCTORS_IMPL(JSDeferredModuleNamespace)
 
 Tagged<Object> ScriptOrModule::resource_name() const {
   return resource_name_.load();
@@ -50,19 +49,6 @@ ACCESSORS(SourceTextModule, async_parent_modules, Tagged<ArrayList>,
           kAsyncParentModulesOffset)
 
 BIT_FIELD_ACCESSORS(ModuleRequest, flags, position, ModuleRequest::PositionBits)
-
-inline void ModuleRequest::set_phase(ModuleImportPhase phase) {
-  DCHECK(PhaseBits::is_valid(phase));
-  int hints = flags();
-  hints = PhaseBits::update(hints, phase);
-  set_flags(hints);
-}
-
-inline ModuleImportPhase ModuleRequest::phase() const {
-  int value = flags() & PhaseBits::kMask;
-  DCHECK(value == 0 || value == 1 || value == 2);
-  return static_cast<ModuleImportPhase>(value);
-}
 
 struct Module::Hash {
   V8_INLINE size_t operator()(Tagged<Module> module) const {

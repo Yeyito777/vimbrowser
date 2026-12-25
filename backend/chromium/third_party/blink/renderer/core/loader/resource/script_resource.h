@@ -47,11 +47,10 @@ class FetchParameters;
 class KURL;
 class ResourceFetcher;
 
-enum class ResolvedModuleType;
 
 
 // ScriptResource is a resource representing a JavaScript classic
-// script or a (JS, CSS, JSON or Wasm) module script. Based on discussions
+// script or a (JS, CSS or JSON) module script. Based on discussions
 // (crbug.com/1178198) ScriptResources are shared between classic and
 // module scripts.
 //
@@ -59,7 +58,6 @@ enum class ResolvedModuleType;
 // script to the JavaScript parser/compiler, using a ScriptStreamer. In this
 // case, clients of the ScriptResource will not receive the finished
 // notification until the streaming completes.
-// TODO(https://crbug.com/42204365): Support Wasm streaming.
 //
 // See also:
 // https://docs.google.com/document/d/143GOPl_XVgLPFfO-31b_MdBcnjklLEX2OIg_6eN6fQ4
@@ -111,21 +109,8 @@ class CORE_EXPORT ScriptResource final : public TextResource {
 
   // Returns the decoded source text as a ParkableString.
   //
-  // Clears the resource buffer unless the resource has a Wasm MIME type.
-  // Shouldn't be used for loading Wasm modules.
+  // Clears the resource buffer.
   const ParkableString& GetSourceText();
-
-  // For module purposes.
-  // Returns the wire bytes for Wasm modules, or otherwise, the decoded text.
-  // See `ModuleScriptCreationParams::source_`.
-  //
-  // `module_type` should be the return value from
-  // `ModuleScriptFetcher::WasModuleLoadSuccessful(this,...)`.
-  // Particularly, if `module_type` is `kWasm`, then the Content Type of `this`
-  // should be a WASM MIME type (See the corresponding `CHECK()` in
-  // `GetWasmSource()`).
-  std::variant<ParkableString, base::HeapArray<uint8_t>>
-  GetSourceTextOrWasmSource(ResolvedModuleType module_type);
 
   // Get the resource's current text. This can return partial data, so should
   // not be used outside of the inspector.
@@ -267,10 +252,6 @@ class CORE_EXPORT ScriptResource final : public TextResource {
     mojom::blink::ScriptType initial_request_script_type_;
   };
 
-  // For Wasm sources. Returns a flattened representation of the Data without
-  // clearing the buffer. The returned buffer is not stored within this class.
-  base::HeapArray<uint8_t> GetWasmSource();
-
   bool CanUseCacheValidator() const override;
 
   void DisableStreaming(ScriptStreamer::NotStreamingReason no_streamer_reason);
@@ -290,7 +271,7 @@ class CORE_EXPORT ScriptResource final : public TextResource {
   void OnDataPipeReadable(MojoResult result,
                           const mojo::HandleSignalsState& state);
 
-  // Stores the source text. Should be used only for non-Wasm resources.
+  // Stores the source text.
   ParkableString source_text_;
 
   // This isolate will be null if this ScriptResource is not created on the main

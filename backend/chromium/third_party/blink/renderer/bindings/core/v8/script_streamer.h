@@ -30,9 +30,6 @@ namespace mojo {
 class SimpleWatcher;
 }
 
-namespace v8 {
-}  // namespace v8
-
 namespace blink {
 
 namespace v8_compile_hints {

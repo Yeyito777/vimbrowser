@@ -145,11 +145,6 @@ class V8_EXPORT ModuleRequest : public Data {
   Local<String> GetSpecifier() const;
 
   /**
-   * Returns the module import phase for this ModuleRequest.
-   */
-  ModuleImportPhase GetPhase() const;
-
-  /**
    * Returns the source code offset of this module request.
    * Use Module::SourceOffsetToLocation to convert this to line/column numbers.
    */
@@ -238,14 +233,8 @@ class V8_EXPORT Module : public Data {
   using ResolveModuleCallback = MaybeLocal<Module> (*)(
       Local<Context> context, Local<String> specifier,
       Local<FixedArray> import_attributes, Local<Module> referrer);
-  using ResolveSourceCallback = MaybeLocal<Object> (*)(
-      Local<Context> context, Local<String> specifier,
-      Local<FixedArray> import_attributes, Local<Module> referrer);
 
   using ResolveModuleByIndexCallback = MaybeLocal<Module> (*)(
-      Local<Context> context, size_t module_request_index,
-      Local<Module> referrer);
-  using ResolveSourceByIndexCallback = MaybeLocal<Object> (*)(
       Local<Context> context, size_t module_request_index,
       Local<Module> referrer);
 
@@ -257,18 +246,15 @@ class V8_EXPORT Module : public Data {
    * exception is propagated.)
    */
   V8_WARN_UNUSED_RESULT Maybe<bool> InstantiateModule(
-      Local<Context> context, ResolveModuleCallback module_callback,
-      ResolveSourceCallback source_callback = nullptr);
+      Local<Context> context, ResolveModuleCallback module_callback);
 
   /**
-   * Similar to the variant that takes ResolveModuleCallback and
-   * ResolveSourceCallback, but uses the index into the array that is returned
-   * by GetModuleRequests() instead of the specifier and import attributes to
-   * identify the requests.
+   * Similar to the variant that takes ResolveModuleCallback, but uses the index
+   * into the array that is returned by GetModuleRequests() instead of the
+   * specifier and import attributes to identify the requests.
    */
   V8_WARN_UNUSED_RESULT Maybe<bool> InstantiateModule(
-      Local<Context> context, ResolveModuleByIndexCallback module_callback,
-      ResolveSourceByIndexCallback source_callback = nullptr);
+      Local<Context> context, ResolveModuleByIndexCallback module_callback);
 
   /**
    * Evaluates the module and its dependencies.
@@ -283,25 +269,11 @@ class V8_EXPORT Module : public Data {
   V8_WARN_UNUSED_RESULT MaybeLocal<Value> Evaluate(Local<Context> context);
 
   /**
-   * Evaluates async dependencies of a module and defer its evaluation
-   *
-   * It implements 13.3.10.4.1 ContinueDynamicImport, Step 6.e.
-   * (https://tc39.es/proposal-defer-import-eval/#sec-ContinueDynamicImport).
-   * This will gather all async dependencies of this module and trigger their
-   * evaluation. It returns a Promise that is similar to a Promise.all for all
-   * modules that are going to be evaluated. This module and its sync
-   * dependencies are not going to be evaluated.
-   */
-  V8_WARN_UNUSED_RESULT MaybeLocal<Value> EvaluateForImportDefer(
-      Local<Context> context);
-
-  /**
    * Returns the namespace object of this module.
    *
    * The module's status must be at least kInstantiated.
    */
-  Local<Value> GetModuleNamespace(
-      v8::ModuleImportPhase phase = v8::ModuleImportPhase::kEvaluation);
+  Local<Value> GetModuleNamespace();
 
   /**
    * Returns the corresponding context-unbound module script.

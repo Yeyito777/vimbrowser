@@ -26,13 +26,6 @@ namespace blink {
 
 class BoxedV8Module;
 
-static constexpr char kWasmImportInEvaluationPhaseError[] =
-    " cannot be imported. Wasm module imports are only supported in the "
-    "source phase.";
-static constexpr char kNonWasmImportInSourcePhaseError[] =
-    " cannot be imported. Only Wasm module imports are supported in the "
-    "source phase.";
-
 // ModuleScript is a model object for the "module script" spec concept.
 // https://html.spec.whatwg.org/C/#module-script
 class CORE_EXPORT ModuleScript : public Script {
@@ -62,8 +55,6 @@ class CORE_EXPORT ModuleScript : public Script {
   virtual void ProduceCache() {}
   virtual v8::Local<v8::Module> V8Module() const;
   virtual BoxedV8Module* BoxModuleRecord() const;
-  virtual v8::Local<v8::WasmModuleObject> WasmModule() const { NOTREACHED(); }
-  virtual bool IsWasmModuleRecord() const { return false; }
   virtual Vector<ModuleRequest> GetModuleRecordRequests() const;
   virtual ScriptValue Instantiate() const;
 
@@ -88,7 +79,6 @@ class CORE_EXPORT ModuleScript : public Script {
   Member<Modulator> settings_object_;
 
   // https://html.spec.whatwg.org/C/#concept-script-record
-  // Must be either `v8::Module` or `v8::WasmModuleObject`.
   TraceWrapperV8Reference<v8::Data> record_;
 
  private:

@@ -37,7 +37,6 @@ class SourceTextModuleDescriptor : public ZoneObject {
   // import {x as y} from "foo.js";
   void AddImport(const AstRawString* import_name,
                  const AstRawString* local_name, const AstRawString* specifier,
-                 const ModuleImportPhase import_phase,
                  const ImportAttributes* import_attributes,
                  const Scanner::Location loc,
                  const Scanner::Location specifier_loc, Zone* zone);
@@ -45,7 +44,6 @@ class SourceTextModuleDescriptor : public ZoneObject {
   // import * as x from "foo.js";
   void AddStarImport(const AstRawString* local_name,
                      const AstRawString* specifier,
-                     const ModuleImportPhase import_phase,
                      const ImportAttributes* import_attributes,
                      const Scanner::Location loc,
                      const Scanner::Location specifier_loc, Zone* zone);
@@ -125,11 +123,9 @@ class SourceTextModuleDescriptor : public ZoneObject {
   class AstModuleRequest : public ZoneObject {
    public:
     AstModuleRequest(const AstRawString* specifier,
-                     const ModuleImportPhase phase,
                      const ImportAttributes* import_attributes, int position,
                      int index)
         : specifier_(specifier),
-          phase_(phase),
           import_attributes_(import_attributes),
           position_(position),
           index_(index) {}
@@ -142,14 +138,12 @@ class SourceTextModuleDescriptor : public ZoneObject {
     const ImportAttributes* import_attributes() const {
       return import_attributes_;
     }
-    ModuleImportPhase phase() const { return phase_; }
 
     int position() const { return position_; }
     int index() const { return index_; }
 
    private:
     const AstRawString* specifier_;
-    const ModuleImportPhase phase_;
     const ImportAttributes* import_attributes_;
 
     // The JS source code position of the request, used for reporting errors.
@@ -272,15 +266,14 @@ class SourceTextModuleDescriptor : public ZoneObject {
   void AssignCellIndices();
 
   int AddModuleRequest(const AstRawString* specifier,
-                       const ModuleImportPhase import_phase,
                        const ImportAttributes* import_attributes,
                        Scanner::Location specifier_loc, Zone* zone) {
     DCHECK_NOT_NULL(specifier);
     int module_requests_count = static_cast<int>(module_requests_.size());
     auto it = module_requests_
                   .insert(zone->New<AstModuleRequest>(
-                      specifier, import_phase, import_attributes,
-                      specifier_loc.beg_pos, module_requests_count))
+                      specifier, import_attributes, specifier_loc.beg_pos,
+                      module_requests_count))
                   .first;
     return (*it)->index();
   }

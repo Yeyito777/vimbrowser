@@ -1324,15 +1324,8 @@ MaybeHandle<Object> Object::GetProperty(LookupIterator* it,
       case LookupIterator::ACCESS_CHECK:
         if (it->HasAccess()) continue;
         return JSObject::GetPropertyWithFailedAccessCheck(it);
-      case LookupIterator::MODULE_NAMESPACE: {
-        if (JSDeferredModuleNamespace::TriggersEvaluation(it)) {
-          Isolate* isolate = it->isolate();
-          JSDeferredModuleNamespace::EvaluateModuleSync(
-              isolate, it->GetHolder<JSDeferredModuleNamespace>());
-          RETURN_EXCEPTION_IF_EXCEPTION(isolate);
-        }
+      case LookupIterator::MODULE_NAMESPACE:
         continue;
-      }
       case LookupIterator::ACCESSOR:
         return GetPropertyWithAccessor(it);
       case LookupIterator::TYPED_ARRAY_INDEX_NOT_FOUND:

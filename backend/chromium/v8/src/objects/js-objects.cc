@@ -123,15 +123,8 @@ Maybe<bool> JSReceiver::HasProperty(LookupIterator* it) {
       case LookupIterator::TYPED_ARRAY_INDEX_NOT_FOUND:
         // TypedArray out-of-bounds access.
         return Just(false);
-      case LookupIterator::MODULE_NAMESPACE: {
-        if (JSDeferredModuleNamespace::TriggersEvaluation(it)) {
-          DirectHandle<JSDeferredModuleNamespace> holder =
-              it->GetHolder<JSDeferredModuleNamespace>();
-          JSDeferredModuleNamespace::EvaluateModuleSync(it->isolate(), holder);
-          RETURN_EXCEPTION_IF_EXCEPTION(it->isolate());
-        }
+      case LookupIterator::MODULE_NAMESPACE:
         continue;
-      }
       case LookupIterator::ACCESSOR:
       case LookupIterator::DATA:
         return Just(true);
@@ -208,15 +201,8 @@ Handle<Object> JSReceiver::GetDataProperty(LookupIterator* it,
         return it->GetDataValue(allocation_policy);
       case LookupIterator::NOT_FOUND:
         return it->isolate()->factory()->undefined_value();
-      case LookupIterator::MODULE_NAMESPACE: {
-        DirectHandle<JSModuleNamespace> ns = it->GetHolder<JSModuleNamespace>();
-        if (IsJSDeferredModuleNamespace(*ns) &&
-            JSDeferredModuleNamespace::TriggersEvaluation(it)) {
-          it->NotFound();
-          return it->isolate()->factory()->undefined_value();
-        }
+      case LookupIterator::MODULE_NAMESPACE:
         continue;
-      }
     }
     UNREACHABLE();
   }
@@ -766,15 +752,8 @@ Maybe<PropertyAttributes> JSReceiver::GetPropertyAttributes(
         return JSObject::GetPropertyAttributesWithFailedAccessCheck(it);
       case LookupIterator::TYPED_ARRAY_INDEX_NOT_FOUND:
         return Just(ABSENT);
-      case LookupIterator::MODULE_NAMESPACE: {
-        if (JSDeferredModuleNamespace::TriggersEvaluation(it)) {
-          DirectHandle<JSDeferredModuleNamespace> holder =
-              it->GetHolder<JSDeferredModuleNamespace>();
-          JSDeferredModuleNamespace::EvaluateModuleSync(it->isolate(), holder);
-          RETURN_EXCEPTION_IF_EXCEPTION(it->isolate());
-        }
+      case LookupIterator::MODULE_NAMESPACE:
         continue;
-      }
       case LookupIterator::ACCESSOR:
         if (IsJSModuleNamespace(*it->GetHolder<Object>())) {
           return JSModuleNamespace::GetPropertyAttributes(it);
@@ -1023,15 +1002,8 @@ Maybe<bool> JSReceiver::DeleteProperty(LookupIterator* it,
       }
       case LookupIterator::TYPED_ARRAY_INDEX_NOT_FOUND:
         return Just(true);
-      case LookupIterator::MODULE_NAMESPACE: {
-        if (JSDeferredModuleNamespace::TriggersEvaluation(it)) {
-          DirectHandle<JSDeferredModuleNamespace> holder =
-              it->GetHolder<JSDeferredModuleNamespace>();
-          JSDeferredModuleNamespace::EvaluateModuleSync(it->isolate(), holder);
-          RETURN_EXCEPTION_IF_EXCEPTION(it->isolate());
-        }
+      case LookupIterator::MODULE_NAMESPACE:
         continue;
-      }
       case LookupIterator::DATA:
       case LookupIterator::ACCESSOR: {
         DirectHandle<JSObject> holder = it->GetHolder<JSObject>();
@@ -2616,8 +2588,6 @@ int JSObject::GetHeaderSize(InstanceType type,
       return JSIteratorConcatHelper::kHeaderSize;
     case JS_MODULE_NAMESPACE_TYPE:
       return JSModuleNamespace::kHeaderSize;
-    case JS_DEFERRED_MODULE_NAMESPACE_TYPE:
-      return JSDeferredModuleNamespace::kHeaderSize;
 #ifdef V8_TEMPORAL_SUPPORT
     case JS_TEMPORAL_DURATION_TYPE:
       return JSTemporalDuration::kHeaderSize;

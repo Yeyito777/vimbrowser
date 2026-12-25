@@ -163,8 +163,7 @@ void Module::Reset(Isolate* isolate, DirectHandle<Module> module) {
   // The namespace object cannot exist, because it would have been created
   // by RunInitializationCode, which is called only after this module's SCC
   // succeeds instantiation.
-  DCHECK(!IsJSModuleNamespace(module->module_namespace()) &&
-         !IsJSModuleNamespace(module->deferred_module_namespace()));
+  DCHECK(!IsJSModuleNamespace(module->module_namespace()));
   const uint32_t export_count =
       IsSourceTextModule(*module)
           ? Cast<SourceTextModule>(*module)
@@ -322,35 +321,23 @@ MaybeDirectHandle<Object> Module::Evaluate(Isolate* isolate,
 }
 
 Handle<Cell> Module::GetModuleNamespaceCell(Isolate* isolate,
-                                            Handle<Module> module,
-                                            ModuleImportPhase phase) {
+                                            Handle<Module> module) {
   ReadOnlyRoots roots(isolate);
 
-  DCHECK(phase == ModuleImportPhase::kEvaluation ||
-         phase == ModuleImportPhase::kDefer);
-
-  Tagged<Object> maybe_cell = phase == ModuleImportPhase::kEvaluation
-                                  ? module->module_namespace()
-                                  : module->deferred_module_namespace();
+  Tagged<Object> maybe_cell = module->module_namespace();
   if (!IsUndefined(maybe_cell, roots)) {
     return handle(Cast<Cell>(maybe_cell), isolate);
   }
   Handle<Cell> cell = isolate->factory()->NewCell();
-  if (phase == ModuleImportPhase::kEvaluation) {
-    module->set_module_namespace(*cell);
-  } else {
-    module->set_deferred_module_namespace(*cell);
-  }
+  module->set_module_namespace(*cell);
   return cell;
 }
 
 DirectHandle<JSModuleNamespace> Module::GetModuleNamespace(
-    Isolate* isolate, Handle<Module> module, ModuleImportPhase phase) {
+    Isolate* isolate, Handle<Module> module) {
   ReadOnlyRoots roots(isolate);
 
-  DCHECK(phase == ModuleImportPhase::kEvaluation ||
-         phase == ModuleImportPhase::kDefer);
-  DirectHandle<Cell> ns_cell = GetModuleNamespaceCell(isolate, module, phase);
+  DirectHandle<Cell> ns_cell = GetModuleNamespaceCell(isolate, module);
 
   if (auto cur = ns_cell->value(); !IsUndefined(cur, roots)) {
     return direct_handle(Cast<JSModuleNamespace>(cur), isolate);
@@ -384,9 +371,7 @@ DirectHandle<JSModuleNamespace> Module::GetModuleNamespace(
 
   // Create the namespace object (initially empty).
   DirectHandle<JSModuleNamespace> ns =
-      phase == ModuleImportPhase::kEvaluation
-          ? isolate->factory()->NewJSModuleNamespace()
-          : isolate->factory()->NewJSDeferredModuleNamespace();
+      isolate->factory()->NewJSModuleNamespace();
   ns->set_module(*module);
   ns_cell->set_value(*ns);
 
@@ -475,65 +460,7 @@ Maybe<PropertyAttributes> JSModuleNamespace::GetPropertyAttributes(
     return Nothing<PropertyAttributes>();
   }
 
-  if (IsJSDeferredModuleNamespace(*object)) [[unlikely]] {
-    return Just(DONT_DELETE);
-  } else {
-    return Just(it->property_attributes());
-  }
-}
-
-// https://tc39.es/proposal-defer-import-eval/#sec-EvaluateModuleSync
-void JSDeferredModuleNamespace::EvaluateModuleSync(
-    Isolate* isolate, DirectHandle<JSDeferredModuleNamespace> holder) {
-  Handle<Module> module = handle(holder->module(), isolate);
-
-  // https://tc39.es/proposal-defer-import-eval/#sec-GetModuleExportsList
-  Zone zone(isolate->allocator(), ZONE_NAME);
-  UnorderedModuleSet seenModules(&zone);
-  if (!SourceTextModule::ReadyForSyncExecution(isolate, module, &seenModules)) {
-    isolate->Throw(*isolate->factory()->NewTypeError(
-        MessageTemplate::kNotReadyForSyncExec));
-    return;
-  }
-
-  MaybeDirectHandle<Object> maybe_result = Module::Evaluate(isolate, module);
-  DirectHandle<Object> result;
-  if (!maybe_result.ToHandle(&result)) {
-    return;
-  }
-
-  // If there's a result, it needs to be a promise with either Reject or
-  // Fulfilled status.
-  DCHECK(IsJSPromise(*result));
-  DirectHandle<JSPromise> promise = Cast<JSPromise>(result);
-  // 5. If promise.[[PromiseState]] is rejected, then
-  if (promise->status() == Promise::kRejected) {
-    // a. If promise.[[PromiseIsHandled]] is false, perform
-    // HostPromiseRejectionTracker(promise, "handle").
-    if (!promise->has_handler()) {
-      isolate->ReportPromiseReject(promise, DirectHandle<Object>(),
-                                   v8::kPromiseHandlerAddedAfterReject);
-    }
-    promise->set_has_handler(true);
-    isolate->Throw(promise->result());
-    return;
-  }
-  DCHECK_EQ(promise->status(), Promise::kFulfilled);
-}
-
-bool JSDeferredModuleNamespace::TriggersEvaluation(LookupIterator* it) {
-  DirectHandle<JSModuleNamespace> ns = it->GetHolder<JSModuleNamespace>();
-  if (IsJSDeferredModuleNamespace(*ns)) {
-    Isolate* isolate = it->isolate();
-    DirectHandle<Name> name = it->GetName();
-    // https://tc39.es/proposal-defer-import-eval/#sec-IsSymbolLikeNamespaceKey
-    if (*name == ReadOnlyRoots(isolate).then_string() || IsSymbol(*name)) {
-      return false;
-    }
-    return ns->module()->status() != Module::kEvaluated;
-  }
-
-  return false;
+  return Just(it->property_attributes());
 }
 
 // ES
