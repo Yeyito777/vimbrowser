@@ -368,7 +368,7 @@ class CefBrowserHostBase final : public CefBrowserHost,
   // Methods called from CefFrameHostImpl.
   void LoadMainFrameURL(content::OpenURLParams params);
   void OnSetFocus(cef_focus_source_t source);
-  // See CefBrowserHost::VimbrowserNextLoadIsFromPage().
+  // See vimbrowser_next_load_is_from_page().
   void set_next_load_is_from_page() { next_load_is_from_page_ = true; }
   void ViewText(const std::string& text);
 

@@ -237,13 +237,6 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
                                                    const CefKeyEvent& event);
 
   ///
-  /// Says that a page chose the address given to the browser's next load, which
-  /// otherwise counts as one the user entered. Must be called on the UI thread.
-  ///
-  /*--cef(capi_name=vimbrowser_next_load_is_from_page)--*/
-  static void VimbrowserNextLoadIsFromPage(int browser_id);
-
-  ///
   /// Activates the unique element matching |selector| in the browser's primary
   /// main frame. Returns false if activation could not be started. On success,
   /// writes the activation nonce to |activation_nonce_high| and
