@@ -41,10 +41,6 @@ class VIZ_SERVICE_EXPORT SurfaceReference {
   SurfaceId child_id_;
 };
 
-struct SurfaceReferenceHash {
-  size_t operator()(const SurfaceReference& ref) const { return ref.hash(); }
-};
-
 VIZ_SERVICE_EXPORT std::ostream& operator<<(
     std::ostream& out,
     const SurfaceReference& surface_reference);

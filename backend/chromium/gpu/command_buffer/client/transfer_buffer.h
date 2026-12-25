@@ -201,25 +201,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT ScopedTransferBufferPtr {
   raw_ptr<TransferBuffer, DanglingUntriaged> transfer_buffer_;
 };
 
-template <typename T>
-class ScopedTransferBufferArray : public ScopedTransferBufferPtr {
- public:
-  ScopedTransferBufferArray(unsigned int num_elements,
-                            CommandBufferHelper* helper,
-                            TransferBuffer* transfer_buffer)
-      : ScopedTransferBufferPtr(num_elements * sizeof(T),
-                                helper,
-                                transfer_buffer) {}
-
-  T* elements() {
-    return static_cast<T*>(address());
-  }
-
-  unsigned int num_elements() const {
-    return size() / sizeof(T);
-  }
-};
-
 // ScopedResultPtr is a move-only smart pointer that calls AcquireResultBuffer
 // and ReleaseResultBuffer for you.
 template <typename T>

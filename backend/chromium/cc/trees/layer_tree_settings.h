@@ -68,7 +68,6 @@ class CC_EXPORT LayerTreeSettings {
   // Whether to enable the overscroll effect on non-root scrollers.
   bool enable_elastic_overscroll_for_subscroll = false;
 
-  size_t scheduled_raster_task_limit = 32;
   bool use_occlusion_for_tile_prioritization = false;
   bool use_layer_lists = false;
   int max_staging_buffer_usage_in_bytes = 32 * 1024 * 1024;
@@ -155,7 +154,7 @@ class CC_EXPORT LayerTreeSettings {
   // Maximum size for buffers allocated for rendering when GPU compositing is
   // disabled. This size is equivalent to the max texture size in GPU mode.
   // This is an arbitrary limit here similar to what hardware might have.
-  int max_render_buffer_bounds_for_sw = 16 * 1024;
+  static constexpr int kMaxRenderBufferBoundsForSoftware = 16 * 1024;
 
   // Whether the client supports HitTestOpaqueness::kOpaque. If yes, cc will
   // respect the flag and optimize scroll hit testing.
