@@ -238,7 +238,7 @@ WasmCode* WasmWrapperCache<CacheKey>::Lookup(Address pc) const {
 
 template <typename CacheKey>
 size_t WasmWrapperCache<CacheKey>::EstimateCurrentMemoryConsumption() const {
-  UPDATE_WHEN_CLASS_CHANGES(WasmWrapperCache<CacheKey>, 240);
+  UPDATE_WHEN_CLASS_CHANGES(WasmWrapperCache<CacheKey>, 184);
   base::MutexGuard lock(&mutex_);
   return sizeof(WasmWrapperCache) + ContentSize(entry_map_) +
          ContentSize(codes_);
