@@ -29,7 +29,6 @@
 #include "third_party/blink/renderer/core/html/parser/html_document_parser.h"
 #include "third_party/blink/renderer/core/xml/parser/xml_document_parser.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
-#include "third_party/blink/renderer/platform/bindings/runtime_call_stats.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
@@ -78,9 +77,6 @@ void DocumentFragment::ParseHTML(const String& source,
                                  Element* context_element,
                                  CustomElementRegistry* registry,
                                  ParserContentPolicy parser_content_policy) {
-  RUNTIME_CALL_TIMER_SCOPE(
-      GetDocument().GetAgent().isolate(),
-      RuntimeCallStats::CounterId::kDocumentFragmentParseHTML);
   HTMLDocumentParser::ParseDocumentFragment(source, this, context_element,
                                             registry, parser_content_policy);
 }

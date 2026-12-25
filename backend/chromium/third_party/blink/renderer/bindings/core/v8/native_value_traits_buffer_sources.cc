@@ -17,11 +17,6 @@ namespace {
 
 bool DoesExceedSizeLimitSlow(v8::Isolate* isolate,
                              ExceptionState& exception_state) {
-  if (base::FeatureList::IsEnabled(
-          features::kDisableArrayBufferSizeLimitsForTesting)) {
-    return false;
-  }
-
   UseCounter::Count(ExecutionContext::From(isolate->GetCurrentContext()),
                     WebFeature::kArrayBufferTooBigForWebAPI);
   exception_state.ThrowRangeError(

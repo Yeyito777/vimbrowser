@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/bindings/core/v8/v8_compile_hints_for_streaming.h"
 
-#include "base/feature_list.h"
 #include "base/metrics/histogram_functions.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/page/v8_compile_hints_histograms.h"
@@ -13,10 +12,6 @@
 
 namespace blink::v8_compile_hints {
 namespace {
-
-static bool LocalCompileHintsEnabled() {
-  return base::FeatureList::IsEnabled(features::kLocalCompileHints);
-}
 
 }  // namespace
 
@@ -44,8 +39,7 @@ CompileHintsForStreaming::Builder::Build(
         v8::ScriptCompiler::kFollowCompileHintsPerFunctionMagicComment);
   }
 
-  if (LocalCompileHintsEnabled() &&
-      hot_cached_metadata_for_local_compile_hints) {
+  if (hot_cached_metadata_for_local_compile_hints) {
     auto local_compile_hints_consumer =
         std::make_unique<v8_compile_hints::V8LocalCompileHintsConsumer>(
             hot_cached_metadata_for_local_compile_hints.get());
@@ -62,14 +56,9 @@ CompileHintsForStreaming::Builder::Build(
         std::move(local_compile_hints_consumer), additional_compile_options,
         base::PassKey<Builder>());
   }
-  if (LocalCompileHintsEnabled()) {
-    // For producing a local compile hints.
-    return std::make_unique<CompileHintsForStreaming>(
-        /*produce_compile_hints=*/true, additional_compile_options,
-        base::PassKey<Builder>());
-  }
+  // For producing a local compile hints.
   return std::make_unique<CompileHintsForStreaming>(
-      /*produce_compile_hints=*/false, additional_compile_options,
+      /*produce_compile_hints=*/true, additional_compile_options,
       base::PassKey<Builder>());
 }
 

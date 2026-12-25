@@ -25,7 +25,6 @@
 
 #include "third_party/blink/renderer/bindings/core/v8/v8_script_runner.h"
 
-#include "base/feature_list.h"
 #include "base/metrics/histogram_functions.h"
 #include "build/build_config.h"
 #include "third_party/blink/public/common/features.h"
@@ -167,7 +166,6 @@ v8::MaybeLocal<v8::Script> CompileScriptInternal(
     // v8::ScriptCompiler::kFollowCompileHintsMagicComment and/or
     // v8::ScriptCompiler::kFollowCompileHintsPerFunctionMagicComment.
 
-    CHECK(base::FeatureList::IsEnabled(features::kLocalCompileHints));
     base::UmaHistogramEnumeration(
         v8_compile_hints::kStatusHistogram,
         v8_compile_hints::Status::kConsumeLocalCompileHintsClassicNonStreaming);
@@ -430,8 +428,6 @@ v8::MaybeLocal<v8::Value> V8ScriptRunner::RunCompiledScript(
       script->GetUnboundScript()->GetScriptName();
   TRACE_EVENT1("v8", "v8.run", "fileName",
                TRACE_STR_COPY(*v8::String::Utf8Value(isolate, script_name)));
-  RuntimeCallStatsScopedTracer rcs_scoped_tracer(isolate);
-  RUNTIME_CALL_TIMER_SCOPE(isolate, RuntimeCallStats::CounterId::kV8);
 
   v8::MicrotaskQueue* microtask_queue = ToMicrotaskQueue(context);
   if (GetMicrotasksScopeDepth(isolate, microtask_queue) > kMaxRecursionDepth)
@@ -694,7 +690,6 @@ v8::MaybeLocal<v8::Value> V8ScriptRunner::CallAsConstructor(
     int argc,
     v8::Local<v8::Value> argv[]) {
   TRACE_EVENT0("v8", "v8.callAsConstructor");
-  RUNTIME_CALL_TIMER_SCOPE(isolate, RuntimeCallStats::CounterId::kV8);
 
   v8::MicrotaskQueue* microtask_queue = ToMicrotaskQueue(context);
   int depth = GetMicrotasksScopeDepth(isolate, microtask_queue);
@@ -746,8 +741,6 @@ v8::MaybeLocal<v8::Value> V8ScriptRunner::CallFunction(
     v8::Isolate* isolate) {
   LocalDOMWindow* window = DynamicTo<LocalDOMWindow>(context);
   TRACE_EVENT0("v8", "v8.callFunction");
-  RuntimeCallStatsScopedTracer rcs_scoped_tracer(isolate);
-  RUNTIME_CALL_TIMER_SCOPE(isolate, RuntimeCallStats::CounterId::kV8);
 
   v8::MicrotaskQueue* microtask_queue = ToMicrotaskQueue(context);
   int depth = GetMicrotasksScopeDepth(isolate, microtask_queue);
@@ -862,7 +855,6 @@ ScriptEvaluationResult V8ScriptRunner::EvaluateModule(
                                    : v8::UnboundScript::kNoScriptId);
 
     TRACE_EVENT0("v8,devtools.timeline", "v8.evaluateModule");
-    RUNTIME_CALL_TIMER_SCOPE(isolate, RuntimeCallStats::CounterId::kV8);
 
     // Do not perform a microtask checkpoint here. A checkpoint is performed
     // only after module error handling to ensure proper timing with and

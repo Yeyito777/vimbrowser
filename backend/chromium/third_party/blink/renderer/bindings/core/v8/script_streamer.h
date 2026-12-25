@@ -53,7 +53,6 @@ class CORE_EXPORT ScriptStreamer : public GarbageCollected<ScriptStreamer> {
   // enum values when modifying.
   enum class NotStreamingReason {
     kAlreadyLoaded,  // DEPRECATED
-    kNotHTTP,
     kRevalidate,
     kContextNotValid,
     kEncodingNotSupported,
@@ -73,7 +72,6 @@ class CORE_EXPORT ScriptStreamer : public GarbageCollected<ScriptStreamer> {
     kNoDataPipe,
     kLoadingCancelled,
     kNonJavascriptModule,
-    kDisabledByFeatureList,
     kErrorScriptTypeMismatch,
     kBackgroundResponseProcessorWillBeUsed,
     // Following codes are used by BackgroundResourceScriptStreamer
@@ -279,73 +277,6 @@ class CORE_EXPORT ResourceScriptStreamer final : public ScriptStreamer {
 
   // For transmitting crowdsourced or local compile hints to V8 while streaming.
   std::unique_ptr<v8_compile_hints::CompileHintsForStreaming> compile_hints_;
-};
-
-// BackgroundInlineScriptStreamer allows parsing and compiling inline scripts in
-// the background before they have been parsed by the HTML parser. Use
-// InlineScriptStreamer::From() to create a ScriptStreamer from this class.
-class CORE_EXPORT BackgroundInlineScriptStreamer final
-    : public ThreadSafeRefCounted<BackgroundInlineScriptStreamer> {
- public:
-  BackgroundInlineScriptStreamer(
-      v8::Isolate* isolate,
-      const String& text,
-      v8::ScriptCompiler::CompileOptions compile_options,
-      base::TimeDelta wait_timeout);
-
-  void Run();
-  bool IsStarted() const { return started_.IsSet(); }
-  void Cancel() { cancelled_.Set(); }
-
-  // This may return false if V8 failed to create a background streaming task.
-  bool CanStream() const { return task_.get(); }
-  bool TimedOut() const { return timed_out_; }
-
-  v8::ScriptCompiler::StreamedSource* Source(v8::ScriptType expected_type);
-
- private:
-  friend class ThreadSafeRefCounted<BackgroundInlineScriptStreamer>;
-  ~BackgroundInlineScriptStreamer() = default;
-
-  const base::TimeDelta wait_timeout_;
-  std::unique_ptr<v8::ScriptCompiler::StreamedSource> source_;
-  std::unique_ptr<v8::ScriptCompiler::ScriptStreamingTask> task_;
-  base::WaitableEvent event_;
-  base::AtomicFlag started_;
-  base::AtomicFlag cancelled_;
-  bool timed_out_ = false;
-};
-
-// ScriptStreamer is garbage collected so must be created on the main thread.
-// This class wraps a BackgroundInlineScriptStreamer to be used on the main
-// thread.
-class CORE_EXPORT InlineScriptStreamer final : public ScriptStreamer {
- public:
-  static InlineScriptStreamer* From(
-      scoped_refptr<BackgroundInlineScriptStreamer> streamer);
-
-  explicit InlineScriptStreamer(
-      scoped_refptr<BackgroundInlineScriptStreamer> streamer)
-      : streamer_(std::move(streamer)) {}
-
-  v8::ScriptCompiler::StreamedSource* Source(
-      v8::ScriptType expected_type) override {
-    return streamer_->Source(expected_type);
-  }
-  bool IsStreamingSuppressed() const override { return false; }
-  NotStreamingReason StreamingSuppressedReason() const override {
-    return NotStreamingReason::kInvalid;
-  }
-  v8::ScriptType GetScriptType() const override {
-    return v8::ScriptType::kClassic;
-  }
-
-  void Trace(Visitor* visitor) const override {
-    ScriptStreamer::Trace(visitor);
-  }
-
- private:
-  scoped_refptr<BackgroundInlineScriptStreamer> streamer_;
 };
 
 // BackgroundResourceScriptStreamer allows starting the script parser from the

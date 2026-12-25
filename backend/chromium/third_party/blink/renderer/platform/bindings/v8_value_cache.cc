@@ -26,7 +26,6 @@
 #include "third_party/blink/renderer/platform/bindings/v8_value_cache.h"
 
 #include <utility>
-#include "third_party/blink/renderer/platform/bindings/runtime_call_stats.h"
 #include "third_party/blink/renderer/platform/bindings/string_resource.h"
 #include "third_party/blink/renderer/platform/bindings/v8_binding.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_hash.h"
@@ -137,8 +136,6 @@ static v8::Local<v8::String> MakeExternalString(v8::Isolate* isolate,
 v8::Local<v8::String> StringCache::V8ExternalString(v8::Isolate* isolate,
                                                     StringImpl* string_impl) {
   DCHECK(string_impl);
-  RUNTIME_CALL_TIMER_SCOPE(isolate,
-                           RuntimeCallStats::CounterId::kV8ExternalStringSlow);
   if (!string_impl->length())
     return v8::String::Empty(isolate);
 
@@ -170,9 +167,6 @@ void StringCache::SetReturnValueFromString(
     v8::ReturnValue<v8::Value> return_value,
     StringImpl* string_impl) {
   DCHECK(string_impl);
-  RUNTIME_CALL_TIMER_SCOPE(
-      return_value.GetIsolate(),
-      RuntimeCallStats::CounterId::kSetReturnValueFromStringSlow);
   if (!string_impl->length()) {
     return_value.SetEmptyString();
     return;

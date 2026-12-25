@@ -33,7 +33,6 @@
 #include "base/feature_list.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/task/single_thread_task_runner.h"
-#include "base/time/default_tick_clock.h"
 #include "base/trace_event/trace_event.h"
 #include "gin/public/v8_idle_task_runner.h"
 #include "partition_alloc/oom.h"
@@ -56,9 +55,6 @@
 #include "third_party/blink/renderer/platform/wtf/leak_annotations.h"
 
 namespace blink {
-
-BASE_FEATURE(kTaskAttributionInfrastructureDisabledForTesting,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 namespace {
 
@@ -101,8 +97,7 @@ V8PerIsolateData::V8PerIsolateData(
           std::move(best_effort_task_runner),
           std::move(cpp_heap)),
       string_cache_(std::make_unique<StringCache>(GetIsolate())),
-      private_property_(std::make_unique<V8PrivateProperty>()),
-      runtime_call_stats_(base::DefaultTickClock::GetInstance()) {
+      private_property_(std::make_unique<V8PrivateProperty>()) {
   if (v8_context_snapshot_mode == V8ContextSnapshotMode::kTakeSnapshot) {
     // Snapshot should only execute on the main thread. SnapshotCreator enters
     // the isolate, so we don't call Isolate::Enter() here.
@@ -116,12 +111,9 @@ V8PerIsolateData::V8PerIsolateData(
     main_world_ =
         DOMWrapperWorld::Create(GetIsolate(), DOMWrapperWorld::WorldType::kMain,
                                 /*is_default_world_of_isolate=*/true);
-    if (!base::FeatureList::IsEnabled(
-            kTaskAttributionInfrastructureDisabledForTesting)) {
-      CHECK(task_attribution_tracker_factory);
-      task_attribution_tracker_ =
-          task_attribution_tracker_factory(GetIsolate());
-    }
+    CHECK(task_attribution_tracker_factory);
+    task_attribution_tracker_ =
+        task_attribution_tracker_factory(GetIsolate());
   }
 }
 
@@ -227,8 +219,6 @@ void V8PerIsolateData::AddV8DictionaryTemplate(
 
 bool V8PerIsolateData::HasInstance(const WrapperTypeInfo* wrapper_type_info,
                                    v8::Local<v8::Value> untrusted_value) {
-  RUNTIME_CALL_TIMER_SCOPE(GetIsolate(),
-                           RuntimeCallStats::CounterId::kHasInstance);
   return HasInstance(wrapper_type_info, untrusted_value,
                      v8_template_map_for_main_world_) ||
          HasInstance(wrapper_type_info, untrusted_value,
@@ -249,8 +239,6 @@ bool V8PerIsolateData::HasInstance(const WrapperTypeInfo* wrapper_type_info,
 bool V8PerIsolateData::HasInstanceOfUntrustedType(
     const WrapperTypeInfo* untrusted_wrapper_type_info,
     v8::Local<v8::Value> untrusted_value) {
-  RUNTIME_CALL_TIMER_SCOPE(GetIsolate(),
-                           RuntimeCallStats::CounterId::kHasInstance);
   return HasInstanceOfUntrustedType(untrusted_wrapper_type_info,
                                     untrusted_value,
                                     v8_template_map_for_main_world_) ||

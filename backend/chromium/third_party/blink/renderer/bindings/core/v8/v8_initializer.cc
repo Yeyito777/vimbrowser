@@ -649,13 +649,9 @@ void ThrowRangeException(v8::Isolate* isolate, const char* message) {
   isolate->ThrowException(NewRangeException(isolate, message));
 }
 
-BASE_FEATURE(kWebAssemblyUnlimitedSyncCompilation,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 bool WasmModuleOverride(const v8::FunctionCallbackInfo<v8::Value>& args) {
   // Return false if we want the base behavior to proceed.
-  if (!IsMainThread() || args.Length() < 1 ||
-      base::FeatureList::IsEnabled(kWebAssemblyUnlimitedSyncCompilation)) {
+  if (!IsMainThread() || args.Length() < 1) {
     return false;
   }
   v8::Local<v8::Value> source = args[0];
@@ -680,8 +676,7 @@ bool WasmModuleOverride(const v8::FunctionCallbackInfo<v8::Value>& args) {
 
 bool WasmInstanceOverride(const v8::FunctionCallbackInfo<v8::Value>& args) {
   // Return false if we want the base behavior to proceed.
-  if (!IsMainThread() || args.Length() < 1 ||
-      base::FeatureList::IsEnabled(kWebAssemblyUnlimitedSyncCompilation)) {
+  if (!IsMainThread() || args.Length() < 1) {
     return false;
   }
   v8::Local<v8::Value> source = args[0];

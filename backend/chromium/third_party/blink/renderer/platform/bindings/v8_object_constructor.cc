@@ -25,7 +25,6 @@
 #include "third_party/blink/renderer/platform/bindings/v8_object_constructor.h"
 
 #include "components/crash/core/common/crash_key.h"
-#include "third_party/blink/renderer/platform/bindings/runtime_call_stats.h"
 #include "third_party/blink/renderer/platform/bindings/v8_binding.h"
 #include "third_party/blink/renderer/platform/bindings/v8_per_context_data.h"
 #include "third_party/blink/renderer/platform/bindings/v8_set_return_value.h"
@@ -41,7 +40,6 @@ v8::MaybeLocal<v8::Object> V8ObjectConstructor::NewInstance(
     v8::Local<v8::Value> argv[]) {
   DCHECK(!function.IsEmpty());
   TRACE_EVENT0("v8", "v8.newInstance");
-  RUNTIME_CALL_TIMER_SCOPE(isolate, RuntimeCallStats::CounterId::kV8);
   auto* isolate_data = V8PerIsolateData::From(isolate);
   isolate_data->EnterWrapperConstructor();
   v8::MicrotasksScope microtasks_scope(
@@ -60,8 +58,6 @@ v8::MaybeLocal<v8::Object> V8ObjectConstructor::NewInstance(
 
 void V8ObjectConstructor::IsValidConstructorMode(
     const v8::FunctionCallbackInfo<v8::Value>& info) {
-  RUNTIME_CALL_TIMER_SCOPE_DISABLED_BY_DEFAULT(info.GetIsolate(),
-                                               "Blink_IsValidConstructorMode");
   if (!V8PerIsolateData::From(info.GetIsolate())->InWrapperConstructor()) {
     V8ThrowException::ThrowTypeError(info.GetIsolate(), "Illegal constructor");
     return;
