@@ -39,10 +39,6 @@ BASE_I18N_EXPORT std::u16string FormatDouble(double number,
 // Ex: FormatPercent(12) => "12%" in English, "12 %" in Romanian
 BASE_I18N_EXPORT std::u16string FormatPercent(int number);
 
-// Causes cached formatters to be discarded and recreated. Only useful for
-// testing.
-BASE_I18N_EXPORT void ResetFormattersForTesting();
-
 }  // namespace base
 
 #endif  // BASE_I18N_NUMBER_FORMATTING_H_

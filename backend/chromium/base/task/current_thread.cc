@@ -125,10 +125,6 @@ CurrentThread::ScopedAllowApplicationTasksInNativeNestedLoop::
   TRACE_EVENT_END0("base", "ScopedNestableTaskAllower");
 }
 
-bool CurrentThread::ApplicationTasksAllowedInNativeNestedLoop() const {
-  return current_->IsTaskExecutionAllowedInNativeNestedLoop();
-}
-
 //------------------------------------------------------------------------------
 // CurrentUIThread
 
@@ -164,9 +160,6 @@ bool CurrentUIThread::WatchFileDescriptor(
                                                     controller, delegate);
 }
 #endif
-
-
-
 
 //------------------------------------------------------------------------------
 // CurrentIOThread
@@ -213,6 +206,5 @@ bool CurrentIOThread::WatchMachReceivePort(
                                                      delegate);
 }
 #endif
-
 
 }  // namespace base

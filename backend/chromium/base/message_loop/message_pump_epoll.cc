@@ -600,10 +600,6 @@ MessagePumpEpoll::FdWatchController::AssignInterest(
   return interest_;
 }
 
-void MessagePumpEpoll::FdWatchController::ClearInterest() {
-  interest_.reset();
-}
-
 void MessagePumpEpoll::FdWatchController::OnFdReadable() {
   if (!watcher_) {
     // When a watcher is watching both read and write and both are possible, the

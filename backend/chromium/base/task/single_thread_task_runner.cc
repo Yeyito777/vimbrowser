@@ -106,21 +106,6 @@ bool SingleThreadTaskRunner::HasMainThreadDefault() {
          !!main_thread_default_handle->task_runner_;
 }
 
-// static
-scoped_refptr<SingleThreadTaskRunner>
-SingleThreadTaskRunner::GetMainThreadBestEffort() {
-  if (HasMainThreadBestEffort()) {
-    return main_thread_default_handle->best_effort_task_runner_;
-  }
-  return GetMainThreadDefault();
-}
-
-// static
-bool SingleThreadTaskRunner::HasMainThreadBestEffort() {
-  return !!main_thread_default_handle &&
-         !!main_thread_default_handle->best_effort_task_runner_;
-}
-
 SingleThreadTaskRunner::CurrentDefaultHandle::CurrentDefaultHandle(
     scoped_refptr<SingleThreadTaskRunner> task_runner)
     : CurrentDefaultHandle(std::move(task_runner), MayAlreadyExist{}) {

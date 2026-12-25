@@ -35,13 +35,6 @@ struct BASE_EXPORT StackFrame {
     kProgramCounter,  // as returned by stack tracing (e.g. by StackTrace)
   };
 
-  static StackFrame FromThreadName(const char* name) {
-    return {Type::kThreadName, name};
-  }
-  static StackFrame FromProgramCounter(const void* pc) {
-    return {Type::kProgramCounter, pc};
-  }
-
   Type type;
   raw_ptr<const void> value;
 };

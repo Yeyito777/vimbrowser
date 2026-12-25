@@ -29,9 +29,6 @@ class BASE_EXPORT MessagePump {
   // implementation for 'MessagePumpType::UI'. May only be called once.
   static void OverrideMessagePumpForUIFactory(MessagePumpFactory* factory);
 
-  // Returns true if the MessagePumpForUI has been overidden.
-  static bool IsMessagePumpForUIFactoryOveridden();
-
   // Creates the default MessagePump based on |type|. Caller owns return value.
   static std::unique_ptr<MessagePump> Create(MessagePumpType type);
 

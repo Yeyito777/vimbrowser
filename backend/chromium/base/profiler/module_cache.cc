@@ -97,62 +97,6 @@ std::vector<const ModuleCache::Module*> ModuleCache::GetModules() const {
   return result;
 }
 
-void ModuleCache::UpdateNonNativeModules(
-    const std::vector<const Module*>& defunct_modules,
-    std::vector<std::unique_ptr<const Module>> new_modules) {
-  // Insert the modules to remove into a set to support O(log(n)) lookup below.
-  flat_set<const Module*> defunct_modules_set(defunct_modules.begin(),
-                                              defunct_modules.end());
-
-  base::AutoLock locker(lock_);
-  // Reorder the modules to be removed to the last slots in the set, then move
-  // them to the inactive modules, then erase the moved-from modules from the
-  // set. This is a variation on the standard erase-remove idiom, which is
-  // explicitly endorsed for implementing erase behavior on flat_sets.
-  //
-  // stable_partition is O(m*log(r)) where m is the number of current modules
-  // and r is the number of modules to remove. insert and erase are both O(r).
-  auto defunct_modules_subrange = std::ranges::stable_partition(
-      non_native_modules_,
-      [&defunct_modules_set](const std::unique_ptr<const Module>& module) {
-        return defunct_modules_set.find(module.get()) ==
-               defunct_modules_set.end();
-      });
-  // All modules requested to be removed should have been found.
-  DCHECK_EQ(defunct_modules.size(), defunct_modules_subrange.size());
-  inactive_non_native_modules_.insert(
-      inactive_non_native_modules_.end(),
-      std::make_move_iterator(defunct_modules_subrange.begin()),
-      std::make_move_iterator(defunct_modules_subrange.end()));
-  non_native_modules_.erase(defunct_modules_subrange.begin(),
-                            defunct_modules_subrange.end());
-
-  // Insert the modules to be added. This operation is O((m + a) + a*log(a))
-  // where m is the number of current modules and a is the number of modules to
-  // be added.
-  const size_t prior_non_native_modules_size = non_native_modules_.size();
-  non_native_modules_.insert(std::make_move_iterator(new_modules.begin()),
-                             std::make_move_iterator(new_modules.end()));
-  // Every module in |new_modules| should have been moved into
-  // |non_native_modules_|. This guards against use-after-frees if |new_modules|
-  // were to contain any modules equivalent to what's already in
-  // |non_native_modules_|, in which case the module would remain in
-  // |new_modules| and be deleted on return from the function. While this
-  // scenario would be a violation of the API contract, it would present a
-  // difficult-to-track-down crash scenario.
-  CHECK_EQ(prior_non_native_modules_size + new_modules.size(),
-           non_native_modules_.size());
-}
-
-void ModuleCache::AddCustomNativeModule(std::unique_ptr<const Module> module) {
-  const bool was_inserted = native_modules_.insert(std::move(module)).second;
-  // |module| should have been inserted into |native_modules_|, indicating that
-  // there was no equivalent module already present. While this scenario would
-  // be a violation of the API contract, it would present a
-  // difficult-to-track-down crash scenario.
-  CHECK(was_inserted);
-}
-
 const ModuleCache::Module* ModuleCache::GetExistingModuleForAddress(
     uintptr_t address) const {
   {
@@ -169,18 +113,6 @@ const ModuleCache::Module* ModuleCache::GetExistingModuleForAddress(
   }
 
   return nullptr;
-}
-
-void ModuleCache::RegisterAuxiliaryModuleProvider(
-    AuxiliaryModuleProvider* auxiliary_module_provider) {
-  DCHECK(!auxiliary_module_provider_);
-  auxiliary_module_provider_ = auxiliary_module_provider;
-}
-
-void ModuleCache::UnregisterAuxiliaryModuleProvider(
-    AuxiliaryModuleProvider* auxiliary_module_provider) {
-  DCHECK_EQ(auxiliary_module_provider_, auxiliary_module_provider);
-  auxiliary_module_provider_ = nullptr;
 }
 
 bool ModuleCache::ModuleAndAddressCompare::operator()(

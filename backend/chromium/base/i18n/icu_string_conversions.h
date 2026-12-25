@@ -34,13 +34,6 @@ class OnStringConversionError {
   OnStringConversionError() = delete;
 };
 
-// Converts between UTF-16 strings and the encoding specified.  If the
-// encoding doesn't exist or the encoding fails (when on_error is FAIL),
-// returns false.
-BASE_I18N_EXPORT bool UTF16ToCodepage(std::u16string_view utf16,
-                                      const char* codepage_name,
-                                      OnStringConversionError::Type on_error,
-                                      std::string* encoded);
 BASE_I18N_EXPORT bool CodepageToUTF16(std::string_view encoded,
                                       const char* codepage_name,
                                       OnStringConversionError::Type on_error,

@@ -89,9 +89,4 @@ std::u16string FormatPercent(int number) {
       u"{0,number,percent}", static_cast<double>(number) / 100.0);
 }
 
-void ResetFormattersForTesting() {
-  g_number_format_int.Get().Reset();
-  g_number_format_float.Get().Reset();
-}
-
 }  // namespace base

@@ -450,8 +450,7 @@ bool NodeLink::OnNonBrokerReferralAccepted(
       node_, LinkSide::kA, local_node_name_, accepted.v0()->name,
       Node::Type::kNormal, protocol_version, remote_features,
       std::move(transport),
-      NodeLinkMemory::Create(node_, LinkSide::kA,
-                             std::move(mapping)));
+      NodeLinkMemory::Create(node_, LinkSide::kA, std::move(mapping)));
   callback(link_to_referree, accepted.v0()->num_initial_portals);
   link_to_referree->Activate();
   return true;

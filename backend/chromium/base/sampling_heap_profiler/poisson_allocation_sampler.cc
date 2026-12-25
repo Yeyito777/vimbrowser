@@ -240,12 +240,6 @@ size_t PoissonAllocationSampler::SamplingInterval() const {
   return g_sampling_interval.load(std::memory_order_relaxed);
 }
 
-void PoissonAllocationSampler::SetTargetHashSetLoadFactor(
-    std::optional<float> load_factor) {
-  AutoLock lock(mutex_);
-  address_cache_target_load_factor_ = load_factor.value_or(1.0);
-}
-
 PoissonAllocationSamplerStats PoissonAllocationSampler::GetAndResetStats() {
   ScopedMuteThreadSamples no_reentrancy_scope;
   AutoLock lock(mutex_);
@@ -438,11 +432,6 @@ LockFreeAddressHashSet& PoissonAllocationSampler::sampled_addresses_set() {
 PoissonAllocationSampler* PoissonAllocationSampler::Get() {
   static NoDestructor<PoissonAllocationSampler> instance;
   return instance.get();
-}
-
-// static
-intptr_t PoissonAllocationSampler::GetAccumulatedBytesForTesting() {
-  return GetThreadLocalData()->accumulated_bytes;
 }
 
 // static

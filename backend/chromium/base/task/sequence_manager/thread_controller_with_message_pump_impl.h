@@ -130,14 +130,6 @@ class BASE_EXPORT ThreadControllerWithMessagePumpImpl
     bool task_execution_allowed = true;
   };
 
-  const MainThreadOnly& MainThreadOnlyForTesting() const {
-    return main_thread_only_;
-  }
-
-  ThreadControllerPowerMonitor* ThreadControllerPowerMonitorForTesting() {
-    return &power_monitor_;
-  }
-
  private:
   friend class DoWorkScope;
   friend class RunScope;

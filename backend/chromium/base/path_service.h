@@ -57,10 +57,6 @@ class BASE_EXPORT PathService {
                                         bool is_absolute,
                                         bool create);
 
-  // This function does the same as `PathService::Override()` but it skips the
-  // checks for testing the invalid cases.
-  static bool OverrideWithoutCheckForTesting(int key, const FilePath& path);
-
   // Returns whether an override is present for a special directory or file.
   static bool IsOverriddenForTesting(int key);
 
@@ -80,16 +76,10 @@ class BASE_EXPORT PathService {
                                int key_start,
                                int key_end);
 
-  // Disable internal cache.
-  static void DisableCache();
-
  private:
   friend class ScopedPathOverride;
   FRIEND_TEST_ALL_PREFIXES(PathServiceTest, RemoveOverride);
 
-  // Removes an override for a special directory or file. Returns true if there
-  // was an override to remove or false if none was present.
-  static bool RemoveOverrideForTests(int key);
 };
 
 }  // namespace base

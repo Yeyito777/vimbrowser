@@ -28,7 +28,6 @@
 #include "build/blink_buildflags.h"
 #include "build/build_config.h"
 
-
 #if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include "base/posix/file_descriptor_shuffle.h"
 #endif
@@ -169,7 +168,6 @@ struct BASE_EXPORT LaunchOptions {
   std::optional<mac::ProcessRequirement> process_requirement;
 #endif  // BUILDFLAG(IS_MAC)
 
-
   // If not empty, launch the specified executable instead of
   // cmdline.GetProgram(). This is useful when it is necessary to pass a custom
   // argv[0].
@@ -229,7 +227,6 @@ BASE_EXPORT void CloseSuperfluousFds(const InjectiveMultimap& saved_map);
 #endif  // BUILDFLAG(IS_APPLE)
 #endif  // BUILDFLAG(IS_WIN)
 
-
 // Executes the application specified by |cl| and wait for it to exit. Stores
 // the output (stdout) in |output|. Redirects stderr to /dev/null. Returns true
 // on success (application launched and exited cleanly, with exit code
@@ -265,14 +262,6 @@ BASE_EXPORT bool GetAppOutputWithExitCode(const std::vector<std::string>& argv,
                                           std::string* output,
                                           int* exit_code);
 #endif  // BUILDFLAG(IS_WIN)
-
-// If supported on the platform, and the user has sufficent rights, increase
-// the current process's scheduling priority to a high priority.
-BASE_EXPORT void RaiseProcessToHighPriority();
-
-// Creates a LaunchOptions object suitable for launching processes in a test
-// binary. This should not be called in production/released code.
-BASE_EXPORT LaunchOptions LaunchOptionsForTest();
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 // A wrapper for clone with fork-like behavior, meaning that it returns the

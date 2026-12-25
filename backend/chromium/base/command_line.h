@@ -51,12 +51,6 @@ class BASE_EXPORT CommandLine {
   using StringViewType = std::basic_string_view<CharType>;
   using SwitchMap = std::map<std::string, StringType, std::less<>>;
 
-  // Returns CommandLine object constructed with switches and keys alone.
-  // NOTE: `argv` must NOT include the program path, and the switch arguments
-  // must start from the index 0.
-  static CommandLine FromArgvWithoutProgram(const StringVector& argv);
-
-
   // A constructor for CommandLines that only carry switches and arguments.
   enum NoProgram { NO_PROGRAM };
   explicit CommandLine(NoProgram no_program);
@@ -80,7 +74,6 @@ class BASE_EXPORT CommandLine {
   CommandLine& operator=(CommandLine&& other) noexcept;
 
   ~CommandLine();
-
 
   // Initialize the current process CommandLine singleton. On Windows, ignores
   // its arguments (we instead parse GetCommandLineW() directly) because we
@@ -118,7 +111,6 @@ class BASE_EXPORT CommandLine {
   // CAUTION! If writing a command line to the Windows registry, use
   // GetCommandLineStringForShell() instead.
   StringType GetCommandLineString() const;
-
 
   // Constructs and returns the represented arguments string.
   // CAUTION! This should be avoided on POSIX because quoting behavior is
@@ -189,14 +181,9 @@ class BASE_EXPORT CommandLine {
   // Common for debuggers, like "gdb --args".
   void PrependWrapper(StringViewType wrapper);
 
-
   // Detaches this object from the current sequence in preparation for a move to
   // a different sequence.
   void DetachFromCurrentSequence();
-
-  // Sets a delegate that's called when we encounter a duplicate switch
-  static void SetDuplicateSwitchHandler(
-      std::unique_ptr<DuplicateSwitchHandler>);
 
  private:
 #if BUILDFLAG(ENABLE_COMMANDLINE_SEQUENCE_CHECKS)
@@ -238,7 +225,6 @@ class BASE_EXPORT CommandLine {
   // GetCommandLineStringWithUnsafeInsertSequences).
   StringType GetArgumentsStringInternal(
       bool allow_unsafe_insert_sequences) const;
-
 
   // The singleton CommandLine representing the current process's command line.
   static CommandLine* current_process_commandline_;

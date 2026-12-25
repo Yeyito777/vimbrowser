@@ -112,8 +112,9 @@ void NamedMojoMessagePipeServer::OnClientConnected(
 
   base::Process peer_process = base::Process::Open(peer_pid);
   if (!peer_process.IsValid()) {
-    // Connections can be made without a process handle to the client, as long as
-    // the client has a process handle to the server, so we don't return here.
+    // Connections can be made without a process handle to the client, as long
+    // as the client has a process handle to the server, so we don't return
+    // here.
     LOG(WARNING) << "Failed to open peer process";
   }
 

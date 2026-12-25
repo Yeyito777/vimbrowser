@@ -14,14 +14,6 @@
 
 namespace base {
 
-// Create a Rust str from a std::string_view. This will call std::abort
-// if there is any invalid UTF8. If you're concerned about this, then
-// instead use StringViewToRustSlice and convert the data to a string on
-// the Rust side (or pass in a std::string).
-inline rust::Str StringViewToRustStrUTF8(std::string_view string_piece) {
-  return rust::Str(string_piece.data(), string_piece.size());
-}
-
 // Create a Rust slice from a std::string_view. No UTF8 check is performed.
 inline rust::Slice<const uint8_t> StringViewToRustSlice(
     std::string_view string_piece) {

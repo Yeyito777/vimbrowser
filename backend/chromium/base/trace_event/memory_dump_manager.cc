@@ -43,7 +43,6 @@
 #include "third_party/abseil-cpp/absl/base/dynamic_annotations.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 
-
 #if PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
 #include "base/trace_event/address_space_dump_provider.h"
 #endif
@@ -92,15 +91,6 @@ MemoryDumpManager* MemoryDumpManager::GetInstance() {
 
   return Singleton<MemoryDumpManager,
                    LeakySingletonTraits<MemoryDumpManager>>::get();
-}
-
-// static
-std::unique_ptr<MemoryDumpManager>
-MemoryDumpManager::CreateInstanceForTesting() {
-  DCHECK(!g_memory_dump_manager_for_testing);
-  auto instance = base::WrapUnique(new MemoryDumpManager());
-  g_memory_dump_manager_for_testing = instance.get();
-  return instance;
 }
 
 MemoryDumpManager::MemoryDumpManager() = default;
@@ -269,18 +259,6 @@ void MemoryDumpManager::UnregisterDumpProviderInternal(
   // destroyed by the caller soon after this method returns.
   (*mdp_iter)->disabled = true;
   dump_providers_.erase(mdp_iter);
-}
-
-bool MemoryDumpManager::IsDumpProviderRegisteredForTesting(
-    MemoryDumpProvider* provider) {
-  AutoLock lock(lock_);
-
-  for (const auto& info : dump_providers_) {
-    if (info->dump_provider == provider) {
-      return true;
-    }
-  }
-  return false;
 }
 
 void MemoryDumpManager::ResetForTesting() {

@@ -38,7 +38,6 @@ int64_t TimeValToMicroseconds(const struct timeval& tv) {
   return ret;
 }
 
-
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 static const rlim_t kSystemDefaultMaxFds = 8192;
 #elif BUILDFLAG(IS_APPLE)
@@ -73,15 +72,6 @@ size_t GetMaxFds() {
   return static_cast<size_t>(max_fds);
 }
 
-size_t GetHandleLimit() {
-#if BUILDFLAG(IS_APPLE)
-  // Taken from a small test that allocated ports in a loop.
-  return static_cast<size_t>(1 << 18);
-#else
-  return GetMaxFds();
-#endif
-}
-
 void IncreaseFdLimitTo(unsigned int max_descriptors) {
   struct rlimit limits;
   if (getrlimit(RLIMIT_NOFILE, &limits) == 0) {
@@ -100,7 +90,6 @@ void IncreaseFdLimitTo(unsigned int max_descriptors) {
     PLOG(INFO) << "Failed to get file descriptor limit";
   }
 }
-
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
 namespace {

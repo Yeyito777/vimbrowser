@@ -12,7 +12,6 @@
 #include <tuple>
 #include <type_traits>
 
-
 namespace base {
 
 // Checks if any of the elements in |ilist| is true.
@@ -52,20 +51,6 @@ struct ParameterPack {
   template <typename Type>
   using IsUniqueInPack =
       std::bool_constant<count({std::is_same_v<Type, Ts>...}, true) == 1>;
-
-  // Returns the zero-based index of |Type| within |Pack...| or |pack_npos| if
-  // it's not within the pack.
-  template <typename Type>
-  static constexpr size_t IndexInPack() {
-    size_t index = 0;
-    for (bool value : {std::is_same_v<Type, Ts>...}) {
-      if (value) {
-        return index;
-      }
-      index++;
-    }
-    return pack_npos;
-  }
 
   // Helper for extracting the Nth type from a parameter pack.
   template <size_t N>

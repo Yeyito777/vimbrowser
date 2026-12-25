@@ -23,10 +23,6 @@ namespace base {
 // TaskAnnotator.
 BASE_EXPORT void EnableSchedulerLoopQuarantineTaskControlledPurge();
 
-// Disables task-controlled purge for the scheduler loop quarantine in
-// TaskAnnotator. For use in tests.
-BASE_EXPORT void DisableSchedulerLoopQuarantineTaskControlledPurgeForTesting();
-
 namespace sequence_manager::internal {
 class WorkQueue;
 }
@@ -117,12 +113,6 @@ class BASE_EXPORT TaskAnnotator {
 
   // Run a previously queued task.
   NOT_TAIL_CALLED void RunTaskImpl(PendingTask& pending_task);
-
-  // Registers an ObserverForTesting that will be invoked by all TaskAnnotators'
-  // RunTask(). This registration and the implementation of BeforeRunTask() are
-  // responsible to ensure thread-safety.
-  static void RegisterObserverForTesting(ObserverForTesting* observer);
-  static void ClearObserverForTesting();
 
   // TRACE_EVENT argument helper, writing the task location data into
   // EventContext.

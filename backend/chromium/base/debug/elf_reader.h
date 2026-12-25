@@ -40,11 +40,6 @@ size_t BASE_EXPORT ReadElfBuildId(const void* elf_mapped_base,
                                   bool uppercase,
                                   ElfBuildIdBuffer build_id);
 
-// Returns the library name from the ELF file mapped at |elf_mapped_base|.
-// Returns an empty result if the name could not be read.
-std::optional<std::string_view> BASE_EXPORT
-ReadElfLibraryName(const void* elf_mapped_base);
-
 // Returns a span of ELF program headers for the ELF file mapped at
 // |elf_mapped_base|, or an empty span if the header couldn't be read.
 span<const Phdr> BASE_EXPORT GetElfProgramHeaders(const void* elf_mapped_base);

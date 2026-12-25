@@ -438,27 +438,11 @@ void Pickle::Resize(size_t new_capacity) {
   header_ = reinterpret_cast<Header*>(p);
 }
 
-void* Pickle::ClaimBytes(size_t num_bytes) {
-  void* p = ClaimUninitializedBytesInternal(num_bytes);
-  CHECK(p);
-  UNSAFE_TODO(memset(p, 0, num_bytes));
-  return p;
-}
-
 size_t Pickle::GetTotalAllocatedSize() const {
   if (capacity_after_header_ == kCapacityReadOnly) {
     return 0;
   }
   return header_size_ + capacity_after_header_;
-}
-
-span<uint8_t> Pickle::AsWritableBytes() {
-  CHECK(header_);
-  CHECK_NE(kCapacityReadOnly, capacity_after_header_)
-      << "oops: pickle is readonly";
-  // SAFETY: `header_` always points to at least `size()` valid bytes if
-  // non-null, and otherwise `size()` returns zero.
-  return UNSAFE_BUFFERS(span(reinterpret_cast<uint8_t*>(header_), size()));
 }
 
 // static

@@ -197,14 +197,6 @@ void TraceConfigCategoryFilter::ToDict(DictValue& dict) const {
   AddCategoriesToDict(excluded_categories_, kExcludedCategoriesParam, dict);
 }
 
-std::string TraceConfigCategoryFilter::ToFilterString() const {
-  std::string filter_string;
-  WriteCategoryFilterString(included_categories_, &filter_string, true);
-  WriteCategoryFilterString(disabled_categories_, &filter_string, true);
-  WriteCategoryFilterString(excluded_categories_, &filter_string, false);
-  return filter_string;
-}
-
 void TraceConfigCategoryFilter::SetCategoriesFromIncludedList(
     const ListValue& included_list) {
   included_categories_.clear();
@@ -245,21 +237,6 @@ void TraceConfigCategoryFilter::AddCategoriesToDict(
     list.Append(category);
   }
   dict.Set(param, std::move(list));
-}
-
-void TraceConfigCategoryFilter::WriteCategoryFilterString(
-    const StringList& values,
-    std::string* out,
-    bool included) const {
-  bool prepend_comma = !out->empty();
-  int token_cnt = 0;
-  for (const std::string& category : values) {
-    if (token_cnt > 0 || prepend_comma) {
-      StringAppendF(out, ",");
-    }
-    StringAppendF(out, "%s%s", (included ? "" : "-"), category.c_str());
-    ++token_cnt;
-  }
 }
 
 // static

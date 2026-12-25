@@ -52,8 +52,6 @@ class BASE_EXPORT TraceConfigCategoryFilter {
 
   void ToDict(DictValue& dict) const;
 
-  std::string ToFilterString() const;
-
   // Returns true if category name is a valid string.
   static bool IsCategoryNameAllowed(std::string_view str);
 
@@ -74,10 +72,6 @@ class BASE_EXPORT TraceConfigCategoryFilter {
   void AddCategoriesToDict(const StringList& categories,
                            const char* param,
                            DictValue& dict) const;
-
-  void WriteCategoryFilterString(const StringList& values,
-                                 std::string* out,
-                                 bool included) const;
 
   StringList included_categories_;
   StringList disabled_categories_;

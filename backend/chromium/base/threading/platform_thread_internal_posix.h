@@ -42,15 +42,6 @@ bool CanSetThreadTypeToRealtimeAudio();
 BASE_EXPORT void InvalidateTidCache();
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 
-// Returns the ThreadPrioirtyForTest matching |nice_value| based on the
-// platform-specific implementation of kThreadTypeToNiceValueMapForTest.
-ThreadType NiceValueToThreadTypeForTest(int nice_value);
-
-std::optional<ThreadType> GetCurrentEffectiveThreadTypeForPlatformForTest();
-
-int GetCurrentThreadNiceValue();
-int GetThreadNiceValue(PlatformThreadId id);
-
 bool SetThreadNiceFromType(PlatformThreadId thread_id, ThreadType thread_type);
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)

@@ -246,9 +246,4 @@ std::optional<SmapsRollup> ReadAndParseSmapsRollup() {
   return ParseSmapsRollup(buffer);
 }
 
-std::optional<SmapsRollup> ParseSmapsRollupForTesting(
-    const std::string& smaps_rollup) {
-  return ParseSmapsRollup(smaps_rollup);
-}
-
 }  // namespace base::debug

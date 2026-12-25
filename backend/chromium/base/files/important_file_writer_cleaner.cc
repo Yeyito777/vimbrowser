@@ -108,24 +108,6 @@ void ImportantFileWriterCleaner::Stop() {
   }
 }
 
-void ImportantFileWriterCleaner::UninitializeForTesting() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(!is_started());
-  {
-    AutoLock scoped_lock(task_runner_lock_);
-    task_runner_ = nullptr;
-  }
-  // AddDirectory may have been called after Stop. Clear the containers just in
-  // case.
-  important_directories_.clear();
-  pending_directories_.clear();
-  DETACH_FROM_SEQUENCE(sequence_checker_);
-}
-
-base::Time ImportantFileWriterCleaner::GetUpperBoundTimeForTest() const {
-  return upper_bound_time_;
-}
-
 ImportantFileWriterCleaner::ImportantFileWriterCleaner()
     : upper_bound_time_(GetUpperBoundTime()) {
   DETACH_FROM_SEQUENCE(sequence_checker_);

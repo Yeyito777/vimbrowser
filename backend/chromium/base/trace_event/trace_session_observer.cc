@@ -30,14 +30,6 @@ bool IsEnabledExludingOnStopInstance(
 
 }  // namespace
 
-bool IsEnabledOnStop(const perfetto::DataSourceBase::StopArgs& args) {
-  bool enabled = true;
-  base::TrackEvent::CallIfEnabled([&](uint32_t instances) {
-    enabled = IsEnabledExludingOnStopInstance(instances, args);
-  });
-  return enabled;
-}
-
 bool IsCategoryEnabledOnStop(size_t category_index,
                              const perfetto::DataSourceBase::StopArgs& args) {
   bool enabled = true;

@@ -61,7 +61,6 @@ component("bindings_base") {
     "lib/array_internal.cc",
     "lib/array_internal.h",
     "lib/array_serialization.h",
-    "lib/array_serialization_send_validation.h",
     "lib/associated_group.cc",
     "lib/associated_group_controller.cc",
     "lib/bindings_internal.h",
@@ -70,12 +69,10 @@ component("bindings_base") {
     "lib/default_construct_tag_internal.h",
     "lib/handle_serialization.cc",
     "lib/handle_serialization.h",
-    "lib/handle_serialization_send_validation.h",
     "lib/has_send_validation_helper.h",
     "lib/hash_util.h",
     "lib/map_data_internal.h",
     "lib/map_serialization.h",
-    "lib/map_serialization_send_validation.h",
     "lib/may_auto_lock.h",
     "lib/message.cc",
     "lib/message_fragment.h",
@@ -95,13 +92,11 @@ component("bindings_base") {
     "lib/send_message_helper.cc",
     "lib/send_message_helper.h",
     "lib/send_validation.h",
-    "lib/send_validation_serialization.h",
     "lib/send_validation_type.h",
     "lib/serialization.h",
     "lib/serialization_forward.h",
     "lib/serialization_util.h",
     "lib/string_serialization.h",
-    "lib/string_serialization_send_validation.h",
     "lib/template_util.h",
     "lib/unserialized_message_context.cc",
     "lib/unserialized_message_context.h",
@@ -297,19 +292,6 @@ source_set("struct_traits") {
   deps = [
     ":bindings_base",
     "//base",
-  ]
-}
-
-# This is provided as a separate target so other targets can use Mojo bindings
-# without necessarily linking to protobuf.
-source_set("protobuf_support") {
-  public = [
-    "array_traits_protobuf.h",
-    "map_traits_protobuf.h",
-  ]
-  public_deps = [
-    ":bindings",
-    "//third_party/protobuf:protobuf_lite",
   ]
 }
 

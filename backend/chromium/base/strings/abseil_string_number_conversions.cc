@@ -15,8 +15,4 @@ bool StringToUint128(std::string_view input, absl::uint128* output) {
   return internal::StringToIntImpl(input, *output);
 }
 
-bool HexStringToUInt128(std::string_view input, absl::uint128* output) {
-  return internal::HexStringToIntImpl(input, *output);
-}
-
 }  // namespace base

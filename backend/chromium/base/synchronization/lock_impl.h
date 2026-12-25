@@ -311,10 +311,6 @@ class [[nodiscard]] SCOPED_LOCKABLE BasicReleasableAutoLock {
 
 }  // namespace internal
 
-// Check to see whether the current kernel supports priority inheritance
-// properly by adjusting process priorities to boost the futex owner.
-BASE_EXPORT bool KernelSupportsPriorityInheritanceFutex();
-
 }  // namespace base
 
 #endif  // BASE_SYNCHRONIZATION_LOCK_IMPL_H_

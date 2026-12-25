@@ -87,8 +87,6 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) BindingStateBase {
 
   void EnableTestingMode();
 
-  scoped_refptr<internal::MultiplexRouter> RouterForTesting();
-
  protected:
   void BindInternal(PendingReceiverState* receiver_state,
                     scoped_refptr<base::SequencedTaskRunner> runner,

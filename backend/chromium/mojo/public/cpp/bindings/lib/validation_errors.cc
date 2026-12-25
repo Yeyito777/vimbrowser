@@ -133,17 +133,8 @@ void ReportValidationErrorForMessage(mojo::Message* message,
   ReportValidationError(&validation_context, error);
 }
 
-bool GetIsValidationErrorLoggingSuppressedForTesting() {
-  return g_suppress_logging;
-}
-
 void SetIsValidationErrorLoggingSuppressedForTesting(bool suppress_logging) {
   g_suppress_logging = suppress_logging;
-}
-
-void SetSerializationWarningCallbackForTesting(
-    base::RepeatingCallback<void(ValidationError, SendValidation)>* callback) {
-  g_serialization_warning_callback = callback;
 }
 
 void SetValidationErrorCallbackForTesting(

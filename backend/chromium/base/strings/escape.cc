@@ -498,10 +498,6 @@ std::string EscapeExternalHandlerValue(std::string_view text) {
   return Escape(text, kExternalHandlerCharmap, false, true);
 }
 
-void AppendEscapedCharForHTML(char c, std::string* output) {
-  AppendEscapedCharForHTMLImpl(c, output);
-}
-
 std::string EscapeForHTML(std::string_view input) {
   return EscapeForHTMLImpl(input);
 }
@@ -629,47 +625,6 @@ bool ContainsEncodedBytes(std::string_view escaped_text,
   }
 
   return false;
-}
-
-std::u16string UnescapeForHTML(std::u16string_view input) {
-  struct EscapeToChars {
-    const char* ampersand_code;
-    const char16_t replacement;
-  };
-  static const auto kEscapeToChars = std::to_array<EscapeToChars>({
-      {"&lt;", '<'},
-      {"&gt;", '>'},
-      {"&amp;", '&'},
-      {"&quot;", '"'},
-      {"&#39;", '\''},
-  });
-  constexpr size_t kEscapeToCharsCount = std::size(kEscapeToChars);
-
-  if (input.find(u"&") == std::string::npos) {
-    return std::u16string(input);
-  }
-
-  std::array<std::u16string, kEscapeToCharsCount> ampersand_chars;
-  std::u16string text(input);
-  for (std::u16string::iterator iter = text.begin(); iter != text.end();
-       ++iter) {
-    if (*iter == '&') {
-      // Potential ampersand encode char.
-      size_t index = static_cast<size_t>(iter - text.begin());
-      for (size_t i = 0; i < kEscapeToCharsCount; i++) {
-        if (ampersand_chars[i].empty()) {
-          ampersand_chars[i] = ASCIIToUTF16(kEscapeToChars[i].ampersand_code);
-        }
-        if (text.find(ampersand_chars[i], index) == index) {
-          text.replace(
-              iter, iter + static_cast<ptrdiff_t>(ampersand_chars[i].length()),
-              1, kEscapeToChars[i].replacement);
-          break;
-        }
-      }
-    }
-  }
-  return text;
 }
 
 }  // namespace base

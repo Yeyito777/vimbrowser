@@ -23,9 +23,7 @@ class FileVersionInfoApple : public FileVersionInfo {
   // Accessors to the different version properties.
   // Returns an empty string if the property is not found.
   std::u16string company_name() override;
-  std::u16string company_short_name() override;
   std::u16string product_name() override;
-  std::u16string product_short_name() override;
   std::u16string internal_name() override;
   std::u16string product_version() override;
   std::u16string special_build() override;

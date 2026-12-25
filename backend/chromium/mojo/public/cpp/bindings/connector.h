@@ -105,10 +105,6 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) Connector : public MessageReceiver {
 
   const char* interface_name() const { return interface_name_; }
 
-  // Sets outgoing serialization mode.
-  void SetOutgoingSerializationMode(OutgoingSerializationMode mode);
-  void SetIncomingSerializationMode(IncomingSerializationMode mode);
-
   // Sets the receiver to handle messages read from the message pipe.  The
   // Connector will read messages from the pipe regardless of whether or not an
   // incoming receiver has been set.
@@ -229,17 +225,6 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) Connector : public MessageReceiver {
   }
 
   base::SequencedTaskRunner* task_runner() const { return task_runner_.get(); }
-
-  // Allows testing environments to override the default serialization behavior
-  // of newly constructed Connector instances. Must be called before any
-  // Connector instances are constructed.
-  static void OverrideDefaultSerializationBehaviorForTesting(
-      OutgoingSerializationMode outgoing_mode,
-      IncomingSerializationMode incoming_mode);
-
-  // Feeds a message to the Connector as if the Connector read it from a pipe.
-  // Used for testing and fuzzing.
-  bool SimulateReadMessage(ScopedMessageHandle message);
 
  private:
   class ActiveDispatchTracker;

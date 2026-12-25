@@ -27,10 +27,6 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE) ConnectionGroupRef {
   explicit operator bool() const { return group_ != nullptr; }
   void reset();
 
-  // Returns a real reference to the underlying ConnectionGroup. Should only
-  // be used in testing.
-  scoped_refptr<ConnectionGroup>& GetGroupForTesting() { return group_; }
-
   // Returns a weak copy of this ConnectionGroupRef. Does not increase
   // ref-count.
   ConnectionGroupRef WeakCopy() const;

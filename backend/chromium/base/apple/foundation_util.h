@@ -34,7 +34,6 @@ namespace base::apple {
 
 // Returns true if the application is running from a bundle
 BASE_EXPORT bool AmIBundled();
-BASE_EXPORT void SetOverrideAmIBundled(bool value);
 
 #if defined(UNIT_TEST)
 // This is required because instantiating some tests requires checking the
@@ -87,9 +86,6 @@ BASE_EXPORT bool GetUserDirectory(NSSearchPathDirectory directory,
 
 // Returns the ~/Library directory.
 BASE_EXPORT FilePath GetUserLibraryPath();
-
-// Returns the ~/Documents directory.
-BASE_EXPORT FilePath GetUserDocumentPath();
 
 // Takes a path to an (executable) binary and tries to provide the path to an
 // application bundle containing it. It takes the outermost bundle that it can
@@ -313,29 +309,12 @@ inline span<const uint8_t> NSDataToSpan(NSData* data) {
       span(static_cast<const uint8_t*>(data.bytes), size_t{data.length}));
 }
 
-// Returns a mutable `base::span<uint8_t>` pointing to the memory owned by
-// `data`. Returns an empty span if `data` is nil or empty.
-//
-// The resulting span will be valid until the top-most autorelease pool is
-// popped. Ensure that the span does not outlive that autorelease pool.
-inline span<uint8_t> NSMutableDataToSpan(NSMutableData* data) {
-  // SAFETY: `NSMutableData` guarantees that `mutableBytes` is exactly `length`
-  // in size.
-  return UNSAFE_BUFFERS(
-      span(static_cast<uint8_t*>(data.mutableBytes), size_t{data.length}));
-}
-
 #endif  // defined(__OBJC__)
 
 // Returns an immutable `base::span<const uint8_t>` pointing to the memory
 // owned by `data`. `data` must outlive the returned span.
 // Returns an empty span if `data` is null or empty.
 BASE_EXPORT span<const uint8_t> CFDataToSpan(CFDataRef data);
-
-// Returns a mutable `base::span<uint8_t>` pointing to the memory
-// owned by `data`. `data` must outlive the returned span.
-// Returns an empty span if `data` is null or empty.
-BASE_EXPORT span<uint8_t> CFMutableDataToSpan(CFMutableDataRef data);
 
 }  // namespace base::apple
 

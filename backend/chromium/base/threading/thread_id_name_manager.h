@@ -26,8 +26,6 @@ class BASE_EXPORT ThreadIdNameManager {
   ThreadIdNameManager(const ThreadIdNameManager&) = delete;
   ThreadIdNameManager& operator=(const ThreadIdNameManager&) = delete;
 
-  static const char* GetDefaultInternedString();
-
   class BASE_EXPORT Observer {
    public:
     virtual ~Observer();

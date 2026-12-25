@@ -113,7 +113,6 @@ class BASE_EXPORT SysInfo {
   // TODO(crbug.com/429140103): Convert the return type to ByteSize.
   static std::optional<int64_t> AmountOfTotalDiskSpace(const FilePath& path);
 
-
   // Returns system uptime.
   static TimeDelta Uptime();
 
@@ -143,31 +142,6 @@ class BASE_EXPORT SysInfo {
     int model = 0;
     int variant = 0;
   };
-  // Hardware model names on the Mac are of the shape "Mac𝓍,𝓎" where the
-  // prefix is the general category, the 𝓍 is the model, and the 𝓎 is the
-  // variant. This function takes the hardware model name as returned by
-  // HardwareModelName() above, and returns it split into its constituent parts.
-  // Returns nullopt if the value cannot be parsed.
-  //
-  // /!\ WARNING
-  //
-  // This is NOT A USEFUL FUNCTION and SHOULD NOT BE USED. While the `model`
-  // value does inform as to what generation of hardware it is within the
-  // `category`, this is not useful in determining the capabilities of the
-  // hardware. Instead of using the `model` value, check the actual capabilities
-  // of the hardware to verify what it can do rather than relying on a hardware
-  // model name. In addition, while the `category` value used to have meaning
-  // and could be used to determine the type of hardware (e.g. desktop vs
-  // laptop), in 2022 Apple started using the generic category of "Mac", thus
-  // removing its usefulness when used alone. While the entire model string as
-  // returned by HardwareModelName() above can be useful for identifying a
-  // specific piece of equipment, splitting apart it is not useful.
-  //
-  // Do not add any further callers! When the aforementioned 2022-era hardware
-  // is the minimum requirement for Chromium, remove this function and adjust
-  // all callers appropriately.
-  static std::optional<HardwareModelNameSplit> SplitHardwareModelNameDoNotUse(
-      std::string_view name);
 #endif
 
   struct HardwareInfo {
@@ -240,9 +214,6 @@ class BASE_EXPORT SysInfo {
   // granularity).
   static size_t VMAllocationGranularity();
 
-
-
-
   // Returns true for low-end devices that may require extreme tradeoffs,
   // including user-visible changes, for acceptable performance.
   // For general memory optimizations, consider |AmountOfTotalPhysicalMemory|.
@@ -269,11 +240,6 @@ class BASE_EXPORT SysInfo {
   // hundreds MBs less than actual physical memory installed on the system.
   // Addendum: This logic should also work for ChromeOS.
   static bool Is3GbDevice();
-  static bool Is4GbDevice();
-  static bool Is6GbDevice();
-  // Returns true for Android devices whose memory is 4GB or 6GB, considering
-  // carveouts.
-  static bool Is4GbOr6GbDevice();
 #endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
 
 #if BUILDFLAG(IS_MAC)
@@ -282,8 +248,6 @@ class BASE_EXPORT SysInfo {
   // comment on that method.
   static void SetCpuSecurityMitigationsEnabled();
 
-  // Resets all state associated with CPU security mitigations.
-  static void ResetCpuSecurityMitigationsEnabledForTesting();
 #endif
 
  private:
@@ -303,11 +267,6 @@ class BASE_EXPORT SysInfo {
       const SystemMemoryInfo& meminfo);
 #endif
 
-  // Sets the amount of physical memory for testing, thus allowing tests to run
-  // irrespective of the host machine's configuration.
-  static std::optional<ByteSize> SetAmountOfPhysicalMemoryForTesting(
-      ByteSize amount_of_memory);
-  static void ClearAmountOfPhysicalMemoryForTesting();
 };
 
 // Stream operator so that SysInfo::KernelVersionNumber can be logged with a

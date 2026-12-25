@@ -43,15 +43,11 @@ COMPONENT_EXPORT(MOJO_CORE_EMBEDDER)
 scoped_refptr<base::SingleThreadTaskRunner> GetIOTaskRunner();
 
 // Installs base shared shared memory allocation hooks appropriate for use in
-// a sandboxed environment on platforms where such processes cannot allocate shared memory directly through the OS. Must be
-// called before any shared memory allocation is attempted in the process.
+// a sandboxed environment on platforms where such processes cannot allocate
+// shared memory directly through the OS. Must be called before any shared
+// memory allocation is attempted in the process.
 COMPONENT_EXPORT(MOJO_CORE_EMBEDDER)
 void InstallMojoIpczBaseSharedMemoryHooks();
-
-// These functions expose the IpczAPI and IpczDriver structures used internally
-// by the Mojo Core implementation when MojoIpcz is enabled.
-COMPONENT_EXPORT(MOJO_CORE_EMBEDDER) const IpczAPI& GetIpczAPIForMojo();
-COMPONENT_EXPORT(MOJO_CORE_EMBEDDER) const IpczDriver& GetIpczDriverForMojo();
 
 // Creates a new ipcz driver transport from `endpoint`. The caller must specify
 // whether each end of the transport will be attached to a broker node. If the
@@ -61,11 +57,6 @@ struct TransportEndpointTypes {
   bool local_is_broker;
   bool remote_is_broker;
 };
-COMPONENT_EXPORT(MOJO_CORE_EMBEDDER)
-IpczDriverHandle CreateIpczTransportFromEndpoint(
-    mojo::PlatformChannelEndpoint endpoint,
-    const TransportEndpointTypes& endpoint_types,
-    base::Process remote_process = base::Process());
 
 }  // namespace mojo::core
 

@@ -74,9 +74,6 @@ class BASE_EXPORT SamplingHeapProfiler
   // Sets sampling interval in bytes.
   void SetSamplingInterval(size_t sampling_interval_bytes);
 
-  // Enables recording thread name that made the sampled allocation.
-  void EnableRecordThreadNames();
-
   // Returns the current thread name.
   static const char* CachedThreadName();
 
@@ -103,13 +100,6 @@ class BASE_EXPORT SamplingHeapProfiler
 
   // ThreadIdNameManager::Observer implementation:
   void OnThreadNameChanged(const char* name) override;
-
-  // Deletes all samples recorded, to ensure the profiler is in a consistent
-  // state at the beginning of a test, and creates a
-  // ScopedMuteHookedSamplesForTesting so that new hooked samples don't arrive
-  // while it's running.
-  PoissonAllocationSampler::ScopedMuteHookedSamplesForTesting
-  MuteHookedSamplesForTesting();
 
  private:
   SamplingHeapProfiler();

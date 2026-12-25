@@ -53,29 +53,4 @@ void InstallMojoIpczBaseSharedMemoryHooks() {
   ipcz_driver::BaseSharedMemoryService::InstallHooks();
 }
 
-const IpczAPI& GetIpczAPIForMojo() {
-  return GetIpczAPI();
-}
-
-const IpczDriver& GetIpczDriverForMojo() {
-  return ipcz_driver::kDriver;
-}
-
-IpczDriverHandle CreateIpczTransportFromEndpoint(
-    mojo::PlatformChannelEndpoint endpoint,
-    const TransportEndpointTypes& endpoint_types,
-    base::Process remote_process) {
-  auto transport = ipcz_driver::Transport::Create(
-      {
-          .source = endpoint_types.local_is_broker
-                        ? ipcz_driver::Transport::kBroker
-                        : ipcz_driver::Transport::kNonBroker,
-          .destination = endpoint_types.remote_is_broker
-                             ? ipcz_driver::Transport::kBroker
-                             : ipcz_driver::Transport::kNonBroker,
-      },
-      std::move(endpoint), std::move(remote_process));
-  return ipcz_driver::ObjectBase::ReleaseAsHandle(std::move(transport));
-}
-
 }  // namespace mojo::core

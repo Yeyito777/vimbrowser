@@ -19,8 +19,8 @@ ScopedIPCSupportWrapper::ScopedIPCSupportWrapper() {
   ipc_thread_.StartWithOptions(
       base::Thread::Options(base::MessagePumpType::IO, 0));
 
-  ipc_support_ = std::make_unique<mojo::core::ScopedIPCSupport>(
-      ipc_thread_.task_runner());
+  ipc_support_ =
+      std::make_unique<mojo::core::ScopedIPCSupport>(ipc_thread_.task_runner());
 }
 
 ScopedIPCSupportWrapper::~ScopedIPCSupportWrapper() = default;

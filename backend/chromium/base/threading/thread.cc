@@ -34,7 +34,6 @@
 #include "base/files/file_descriptor_watcher_posix.h"
 #endif
 
-
 namespace base {
 
 #if DCHECK_IS_ON()
@@ -230,16 +229,6 @@ bool Thread::StartWithOptions(Options options) {
   return true;
 }
 
-bool Thread::StartAndWaitForTesting() {
-  DCHECK(owning_sequence_checker_.CalledOnValidSequence());
-  bool result = Start();
-  if (!result) {
-    return false;
-  }
-  WaitUntilThreadStarted();
-  return true;
-}
-
 bool Thread::WaitUntilThreadStarted() const {
   DCHECK(owning_sequence_checker_.CalledOnValidSequence());
   if (!delegate_) {
@@ -399,7 +388,6 @@ void Thread::ThreadMain() {
   }
 #endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
-
   // Let the thread do extra initialization.
   Init();
 
@@ -421,7 +409,6 @@ void Thread::ThreadMain() {
 
   // Let the thread do extra cleanup.
   CleanUp();
-
 
   DCHECK(GetThreadWasQuitProperly());
 

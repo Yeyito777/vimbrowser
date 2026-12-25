@@ -132,59 +132,6 @@ size_t ReadElfBuildId(const void* elf_mapped_base,
   return 0;
 }
 
-std::optional<std::string_view> ReadElfLibraryName(
-    const void* elf_mapped_base) {
-  // NOTE: Function should use async signal safe calls only.
-
-  const Ehdr* elf_header = GetElfHeader(elf_mapped_base);
-  if (!elf_header) {
-    return {};
-  }
-
-  const size_t relocation_offset = GetRelocationOffset(elf_mapped_base);
-  for (const Phdr& header : GetElfProgramHeaders(elf_mapped_base)) {
-    if (header.p_type != PT_DYNAMIC) {
-      continue;
-    }
-
-    // Read through the ELF dynamic sections to find the string table and
-    // SONAME offsets, which are used to compute the offset of the library
-    // name string.
-    const Dyn* dynamic_start =
-        reinterpret_cast<const Dyn*>(header.p_vaddr + relocation_offset);
-    const Dyn* dynamic_end = reinterpret_cast<const Dyn*>(
-        header.p_vaddr + relocation_offset + header.p_memsz);
-    Xword soname_strtab_offset = 0;
-    const char* strtab_addr = nullptr;
-    for (const Dyn* dynamic_iter = dynamic_start; dynamic_iter < dynamic_end;
-         UNSAFE_TODO(++dynamic_iter)) {
-      if (dynamic_iter->d_tag == DT_STRTAB) {
-#if BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_ANDROID) || \
-    (defined(ARCH_CPU_RISCV_FAMILY) && BUILDFLAG(IS_LINUX))
-        // Fuchsia and Android do not relocate the strtab pointer on ELF load.
-        // When the dynamic section is readonly, the strtab pointer is also not
-        // relocated. This is the default ABI behavior on RISC-V GNU Linux (See
-        // sysdeps/riscv/dl-relocate-ld.h).
-        strtab_addr =
-            UNSAFE_TODO(static_cast<size_t>(dynamic_iter->d_un.d_ptr) +
-                        reinterpret_cast<const char*>(relocation_offset));
-#else
-        strtab_addr = reinterpret_cast<const char*>(dynamic_iter->d_un.d_ptr);
-#endif
-      } else if (dynamic_iter->d_tag == DT_SONAME) {
-        // The Android NDK wrongly defines `d_val` as an Elf32_Sword for 32 bits
-        // and thus needs this cast.
-        soname_strtab_offset = static_cast<Xword>(dynamic_iter->d_un.d_val);
-      }
-    }
-    if (soname_strtab_offset && strtab_addr) {
-      return std::string_view(UNSAFE_TODO(strtab_addr + soname_strtab_offset));
-    }
-  }
-
-  return std::nullopt;
-}
-
 span<const Phdr> GetElfProgramHeaders(const void* elf_mapped_base) {
   // NOTE: Function should use async signal safe calls only.
 

@@ -13,7 +13,6 @@
 #include "base/threading/thread_id_name_manager.h"
 #include "base/trace_event/trace_event.h"
 
-
 namespace base {
 namespace {
 
@@ -55,11 +54,6 @@ ThreadType PlatformThreadBase::GetCurrentThreadType() {
 // static
 void PlatformThreadBase::SetNameCommon(const std::string& name) {
   ThreadIdNameManager::GetInstance()->SetName(name);
-}
-
-// static
-bool PlatformThreadBase::CurrentThreadHasLeases() {
-  return GetThreadTypeManager()->HasLeases();
 }
 
 PlatformThreadBase::RaiseThreadTypeLease::RaiseThreadTypeLease(
@@ -164,8 +158,5 @@ void ThreadTypeManager::SetCurrentThreadTypeImpl(
   base::internal::SetCurrentThreadTypeImpl(thread_type, pump_type_hint);
 }
 
-bool ThreadTypeManager::HasLeases() const {
-  return raise_leases_.GetHighestLease().has_value();
-}
 }  // namespace internal
 }  // namespace base

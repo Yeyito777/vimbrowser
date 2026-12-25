@@ -436,14 +436,6 @@ class JSONValueConverter {
             new internal::ValueFieldConverter<FieldType>(convert_func)));
   }
 
-  void RegisterRepeatedInt(
-      const std::string& field_name,
-      std::vector<std::unique_ptr<int>> StructType::*field) {
-    fields_.push_back(std::make_unique<internal::FieldConverter<
-                          StructType, std::vector<std::unique_ptr<int>>>>(
-        field_name, field, new internal::RepeatedValueConverter<int>));
-  }
-
   void RegisterRepeatedString(
       const std::string& field_name,
       std::vector<std::unique_ptr<std::string>> StructType::*field) {
@@ -462,22 +454,6 @@ class JSONValueConverter {
             StructType, std::vector<std::unique_ptr<std::u16string>>>>(
             field_name, field,
             new internal::RepeatedValueConverter<std::u16string>));
-  }
-
-  void RegisterRepeatedDouble(
-      const std::string& field_name,
-      std::vector<std::unique_ptr<double>> StructType::*field) {
-    fields_.push_back(std::make_unique<internal::FieldConverter<
-                          StructType, std::vector<std::unique_ptr<double>>>>(
-        field_name, field, new internal::RepeatedValueConverter<double>));
-  }
-
-  void RegisterRepeatedBool(
-      const std::string& field_name,
-      std::vector<std::unique_ptr<bool>> StructType::*field) {
-    fields_.push_back(std::make_unique<internal::FieldConverter<
-                          StructType, std::vector<std::unique_ptr<bool>>>>(
-        field_name, field, new internal::RepeatedValueConverter<bool>));
   }
 
   template <class NestedType>

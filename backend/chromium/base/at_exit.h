@@ -56,11 +56,6 @@ class BASE_EXPORT AtExitManager {
   // process mode.
   static void DisableAllAtExitManagers();
 
-  // Marks the current AtExitManager as one that can be shadowed by another.
-  // This is useful when a test wants to run code that creates its own
-  // AtExitManager, and as such ShadowingAtExitManager can't be used.
-  static void AllowShadowingForTesting();
-
  protected:
   // This constructor will allow this instance of AtExitManager to be created
   // even if one already exists.  This should only be used for testing!

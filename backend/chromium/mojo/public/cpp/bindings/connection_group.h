@@ -44,8 +44,6 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE) ConnectionGroup
   ConnectionGroup(const ConnectionGroup&) = delete;
   ConnectionGroup& operator=(const ConnectionGroup&) = delete;
 
-  unsigned int GetNumRefsForTesting() const { return num_refs_; }
-
  private:
   friend class base::RefCountedThreadSafe<ConnectionGroup>;
   friend class ConnectionGroupRef;

@@ -25,9 +25,6 @@
 // For madvise() which is available on all POSIX compatible systems.
 #include <sys/mman.h>
 
-
-
-
 #include "base/trace_event/memory_allocator_dump.h"
 #include "base/trace_event/process_memory_dump.h"
 
@@ -111,7 +108,6 @@ SharedState* SharedStateFromSharedMemory(
 size_t AlignToPageSize(size_t size) {
   return bits::AlignUp(size, base::GetPageSize());
 }
-
 
 }  // namespace
 
@@ -473,14 +469,6 @@ void DiscardableSharedMemory::CreateSharedMemoryOwnershipEdge(
 }
 
 // static
-DiscardableSharedMemory::LockResult DiscardableSharedMemory::LockPages(
-    const UnsafeSharedMemoryRegion& region,
-    size_t offset,
-    size_t length) {
-  return SUCCESS;
-}
-
-// static
 void DiscardableSharedMemory::UnlockPages(
     const UnsafeSharedMemoryRegion& region,
     size_t offset,
@@ -490,6 +478,5 @@ void DiscardableSharedMemory::UnlockPages(
 Time DiscardableSharedMemory::Now() const {
   return Time::Now();
 }
-
 
 }  // namespace base

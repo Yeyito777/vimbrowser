@@ -273,11 +273,6 @@ RunLoop::RunLoopTimeout::RunLoopTimeout() = default;
 RunLoop::RunLoopTimeout::~RunLoopTimeout() = default;
 
 // static
-void RunLoop::SetTimeoutForCurrentThread(const RunLoopTimeout* timeout) {
-  run_loop_timeout = timeout;
-}
-
-// static
 const RunLoop::RunLoopTimeout* RunLoop::GetTimeoutForCurrentThread() {
   // Workaround false-positive MSAN use-of-uninitialized-value on
   // thread_local storage for loaded libraries:

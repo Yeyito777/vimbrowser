@@ -601,90 +601,9 @@ void FeatureList::SetEarlyAccessInstance(
 }
 
 // static
-std::unique_ptr<FeatureList> FeatureList::ClearInstanceForTesting() {
-  FeatureList* old_instance = g_feature_list_instance;
-  g_feature_list_instance = nullptr;
-  EarlyFeatureAccessTracker::GetInstance()->Reset();
-  return WrapUnique(old_instance);
-}
-
-// static
-void FeatureList::RestoreInstanceForTesting(
-    std::unique_ptr<FeatureList> instance) {
-  DCHECK(!g_feature_list_instance);
-  // Note: Intentional leak of global singleton.
-  g_feature_list_instance = instance.release();
-}
-
-// static
 void FeatureList::FailOnFeatureAccessWithoutFeatureList() {
   EarlyFeatureAccessTracker::GetInstance()
       ->FailOnFeatureAccessWithoutFeatureList();
-}
-
-// static
-const Feature* FeatureList::GetEarlyAccessedFeatureForTesting() {
-  return EarlyFeatureAccessTracker::GetInstance()->GetFeature();
-}
-
-// static
-void FeatureList::ResetEarlyFeatureAccessTrackerForTesting() {
-  EarlyFeatureAccessTracker::GetInstance()->Reset();
-}
-
-void FeatureList::AddEarlyAllowedFeatureForTesting(std::string feature_name) {
-  CHECK(IsEarlyAccessInstance());
-  allowed_feature_names_.insert(std::move(feature_name));
-}
-
-// static
-void FeatureList::VisitFeaturesAndParams(FeatureVisitor& visitor,
-                                         std::string_view filter_prefix) {
-  // If there is no feature list, there are no overrides. This should only
-  // happen in tests.
-  // TODO(leszeks): Add a CHECK_IS_TEST() to verify the above.
-  if (!g_feature_list_instance) {
-    return;
-  }
-
-  FieldTrialParamAssociator* params_associator =
-      FieldTrialParamAssociator::GetInstance();
-
-  using FeatureOverride = std::pair<std::string, OverrideEntry>;
-  base::span<FeatureOverride> filtered_overrides(
-      g_feature_list_instance->overrides_);
-  if (!filter_prefix.empty()) {
-    // If there is a filter prefix, then change the begin/end range to be the
-    // range where the values are prefixed with the given prefix (overrides are
-    // lexically sorted, so this will be a continuous range). This is
-    // implemented as a binary search of the upper and lower bounds of the
-    // override iterator, projecting each iterator value to just the
-    // key, trimmed to the length of the prefix.
-    DCHECK(std::ranges::is_sorted(
-        filtered_overrides, std::less<>(),
-        [](const FeatureOverride& entry) { return entry.first; }));
-    filtered_overrides = std::ranges::equal_range(
-        filtered_overrides, filter_prefix, std::less<>(),
-        [filter_prefix](const FeatureOverride& entry) {
-          return std::string_view(entry.first).substr(0, filter_prefix.size());
-        });
-  }
-  for (const FeatureOverride& feature_override : filtered_overrides) {
-    FieldTrial* field_trial = feature_override.second.field_trial;
-
-    std::string trial_name;
-    std::string group_name;
-    FieldTrialParams params;
-    if (field_trial) {
-      trial_name = field_trial->trial_name();
-      group_name = field_trial->group_name();
-      params_associator->GetFieldTrialParams(field_trial, &params);
-    }
-
-    visitor.Visit(feature_override.first,
-                  feature_override.second.overridden_state, params, trial_name,
-                  group_name);
-  }
 }
 
 void FeatureList::FinalizeInitialization() {
@@ -808,29 +727,6 @@ bool FeatureList::HasAssociatedFieldTrialByFeatureName(
 
   const OverrideEntry* entry = GetOverrideEntryByFeatureName(name);
   return entry && entry->field_trial;
-}
-
-FieldTrial* FeatureList::GetEnabledFieldTrialByFeatureName(
-    std::string_view name) const {
-  DCHECK(initialized_);
-
-  const base::FeatureList::OverrideEntry* entry =
-      GetOverrideEntryByFeatureName(name);
-  if (entry &&
-      entry->overridden_state == base::FeatureList::OVERRIDE_ENABLE_FEATURE) {
-    return entry->field_trial;
-  }
-  return nullptr;
-}
-
-std::unique_ptr<FeatureList::Accessor> FeatureList::ConstructAccessor() {
-  if (initialized_) {
-    // This function shouldn't be called after initialization.
-    NOTREACHED();
-  }
-  // Use new and WrapUnique because we want to restrict access to the Accessor's
-  // constructor.
-  return base::WrapUnique(new Accessor(this));
 }
 
 void FeatureList::RegisterOverridesFromCommandLine(
@@ -989,15 +885,6 @@ FeatureList::Accessor::Accessor(FeatureList* feature_list)
 FeatureList::OverrideState FeatureList::Accessor::GetOverrideStateByFeatureName(
     std::string_view feature_name) {
   return feature_list_->GetOverrideStateByFeatureName(feature_name);
-}
-
-bool FeatureList::Accessor::GetParamsByFeatureName(
-    std::string_view feature_name,
-    std::map<std::string, std::string>* params) {
-  base::FieldTrial* trial =
-      feature_list_->GetAssociatedFieldTrialByFeatureName(feature_name);
-  return FieldTrialParamAssociator::GetInstance()->GetFieldTrialParams(trial,
-                                                                       params);
 }
 
 }  // namespace base

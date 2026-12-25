@@ -154,7 +154,6 @@ SequenceManagerImpl::~SequenceManagerImpl() {
   TRACE_EVENT_OBJECT_DELETED_WITH_ID(
       TRACE_DISABLED_BY_DEFAULT("sequence_manager"), "SequenceManager", this);
 
-
   // Make sure no Task is running as given that RunLoop does not support the
   // Delegate being destroyed from a Task and
   // ThreadControllerWithMessagePumpImpl does not support being destroyed from a
@@ -247,17 +246,6 @@ void SequenceManagerImpl::BindToMessagePump(std::unique_ptr<MessagePump> pump) {
 void SequenceManagerImpl::BindToCurrentThread() {
   associated_thread_->BindToCurrentThread();
   CompleteInitializationOnBoundThread();
-}
-
-scoped_refptr<SequencedTaskRunner>
-SequenceManagerImpl::GetTaskRunnerForCurrentTask() {
-  DCHECK_CALLED_ON_VALID_THREAD(associated_thread_->thread_checker);
-  if (main_thread_only().task_execution_stack.empty()) {
-    return nullptr;
-  }
-  return main_thread_only()
-      .task_execution_stack.back()
-      .pending_task.task_runner;
 }
 
 void SequenceManagerImpl::CompleteInitializationOnBoundThread() {
@@ -624,7 +612,6 @@ void SequenceManagerImpl::MaybeAddLeewayToTask(Task& task) const {
   }
 }
 
-
 void SequenceManagerImpl::OnBeginWork() {
   work_tracker_.OnBeginWork();
 }
@@ -973,7 +960,6 @@ bool SequenceManagerImpl::IsTaskExecutionAllowedInNativeNestedLoop() const {
   return controller_->IsTaskExecutionAllowed();
 }
 
-
 bool SequenceManagerImpl::IsIdleForTesting() {
   ReloadEmptyWorkQueues();
 
@@ -995,23 +981,9 @@ void SequenceManagerImpl::EnableMessagePumpTimeKeeperMetrics(
       thread_name, wall_time_based_metrics_enabled_for_testing);
 }
 
-size_t SequenceManagerImpl::GetPendingTaskCountForTesting() const {
-  size_t total = 0;
-  for (internal::TaskQueueImpl* task_queue : main_thread_only().active_queues) {
-    total += task_queue->GetNumberOfPendingTasks();
-  }
-  return total;
-}
-
 TaskQueue::Handle SequenceManagerImpl::CreateTaskQueue(
     const TaskQueue::Spec& spec) {
   return TaskQueue::Handle(CreateTaskQueueImpl(spec));
-}
-
-std::string SequenceManagerImpl::DescribeAllPendingTasks() const {
-  DictValue value =
-      AsValueWithSelectorResult(nullptr, /* force_verbose */ true);
-  return WriteJson(value).value_or("");
 }
 
 void SequenceManagerImpl::AddDestructionObserver(
@@ -1049,14 +1021,6 @@ MessagePump* SequenceManagerImpl::GetMessagePump() const {
 
 bool SequenceManagerImpl::IsType(MessagePumpType type) const {
   return settings_.message_loop_type == type;
-}
-
-internal::TaskQueueImpl* SequenceManagerImpl::currently_executing_task_queue()
-    const {
-  if (main_thread_only().task_execution_stack.empty()) {
-    return nullptr;
-  }
-  return main_thread_only().task_execution_stack.rbegin()->task_queue;
 }
 
 TaskQueue::QueuePriority SequenceManagerImpl::GetPriorityCount() const {

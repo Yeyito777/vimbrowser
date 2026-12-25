@@ -189,10 +189,6 @@ bool GetThreadsForProcess(pid_t pid, std::vector<pid_t>* tids) {
   return GetThreadsFromProcessDir(buf, tids);
 }
 
-bool GetThreadsForCurrentProcess(std::vector<pid_t>* tids) {
-  return GetThreadsFromProcessDir("/proc/self/task", tids);
-}
-
 pid_t FindThreadIDWithSyscall(pid_t pid,
                               const std::string& expected_data,
                               bool* syscall_supported) {

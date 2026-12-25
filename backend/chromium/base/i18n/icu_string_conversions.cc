@@ -142,21 +142,6 @@ void SetUpErrorHandlerForToUChars(OnStringConversionError::Type on_error,
 
 // Codepage <-> Wide/UTF-16  ---------------------------------------------------
 
-bool UTF16ToCodepage(std::u16string_view utf16,
-                     const char* codepage_name,
-                     OnStringConversionError::Type on_error,
-                     std::string* encoded) {
-  encoded->clear();
-
-  UErrorCode status = U_ZERO_ERROR;
-  UConverter* converter = ucnv_open(codepage_name, &status);
-  if (!U_SUCCESS(status)) {
-    return false;
-  }
-
-  return ConvertFromUTF16(converter, utf16, on_error, encoded);
-}
-
 bool CodepageToUTF16(std::string_view encoded,
                      const char* codepage_name,
                      OnStringConversionError::Type on_error,

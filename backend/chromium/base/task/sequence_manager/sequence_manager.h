@@ -168,10 +168,6 @@ class BASE_EXPORT SequenceManager {
   // performs this initialization automatically.
   virtual void BindToCurrentThread() = 0;
 
-  // Returns the task runner the current task was posted on. Returns null if no
-  // task is currently running. Must be called on the bound thread.
-  virtual scoped_refptr<SequencedTaskRunner> GetTaskRunnerForCurrentTask() = 0;
-
   // Finishes the initialization for a SequenceManager created via
   // CreateUnboundSequenceManager(). Must not be called in any other
   // circumstances. The ownership of the pump is transferred to SequenceManager.
@@ -243,12 +239,6 @@ class BASE_EXPORT SequenceManager {
   // if it did tests would become flaky depending on the exact timing of this
   // call. This is moderately expensive.
   virtual bool IsIdleForTesting() = 0;
-
-  // The total number of posted tasks that haven't executed yet.
-  virtual size_t GetPendingTaskCountForTesting() const = 0;
-
-  // Returns a JSON string which describes all pending tasks.
-  virtual std::string DescribeAllPendingTasks() const = 0;
 
   // Adds an observer which reports task execution. Can only be called on the
   // same thread that `this` is running on.

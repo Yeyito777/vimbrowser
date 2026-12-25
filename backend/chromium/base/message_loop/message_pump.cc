@@ -114,11 +114,6 @@ void MessagePump::OverrideMessagePumpForUIFactory(MessagePumpFactory* factory) {
 }
 
 // static
-bool MessagePump::IsMessagePumpForUIFactoryOveridden() {
-  return message_pump_for_ui_factory_ != nullptr;
-}
-
-// static
 std::unique_ptr<MessagePump> MessagePump::Create(MessagePumpType type) {
   switch (type) {
     case MessagePumpType::UI:
@@ -136,7 +131,6 @@ std::unique_ptr<MessagePump> MessagePump::Create(MessagePumpType type) {
 
     case MessagePumpType::IO:
       return std::make_unique<MessagePumpForIO>();
-
 
 #if BUILDFLAG(IS_APPLE)
     case MessagePumpType::NS_RUNLOOP:

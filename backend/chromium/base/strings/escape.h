@@ -61,10 +61,6 @@ BASE_EXPORT std::string EscapeNonASCII(std::string_view input);
 // characters (;/?:@&=+$,#[]) and a valid percent escape sequence (%XX).
 BASE_EXPORT std::string EscapeExternalHandlerValue(std::string_view text);
 
-// Appends the given character to the output string, escaping the character if
-// the character would be interpreted as an HTML delimiter.
-BASE_EXPORT void AppendEscapedCharForHTML(char c, std::string* output);
-
 // Escapes chars that might cause this text to be interpreted as HTML tags.
 BASE_EXPORT std::string EscapeForHTML(std::string_view text);
 BASE_EXPORT std::u16string EscapeForHTML(std::u16string_view text);
@@ -167,10 +163,6 @@ BASE_EXPORT bool UnescapeBinaryURLComponentSafe(std::string_view escaped_text,
 // characters.
 BASE_EXPORT bool ContainsEncodedBytes(std::string_view escaped_text,
                                       const std::set<unsigned char>& bytes);
-
-// Unescapes the following ampersand character codes from |text|:
-// &lt; &gt; &amp; &quot; &#39;
-BASE_EXPORT std::u16string UnescapeForHTML(std::u16string_view text);
 
 }  // namespace base
 

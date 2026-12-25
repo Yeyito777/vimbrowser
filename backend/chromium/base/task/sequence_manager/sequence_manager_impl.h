@@ -107,7 +107,6 @@ class BASE_EXPORT SequenceManagerImpl
 
   // SequenceManager implementation:
   void BindToCurrentThread() override;
-  scoped_refptr<SequencedTaskRunner> GetTaskRunnerForCurrentTask() override;
   void BindToMessagePump(std::unique_ptr<MessagePump> message_pump) override;
   void SetObserver(Observer* observer) override;
   void AddTaskTimeObserver(TaskTimeObserver* task_time_observer) override;
@@ -121,9 +120,7 @@ class BASE_EXPORT SequenceManagerImpl
   void ReclaimMemory() override;
   bool GetAndClearSystemIsQuiescentBit() override;
   void SetWorkBatchSize(int work_batch_size) override;
-  size_t GetPendingTaskCountForTesting() const override;
   TaskQueue::Handle CreateTaskQueue(const TaskQueue::Spec& spec) override;
-  std::string DescribeAllPendingTasks() const override;
   void AddTaskObserver(TaskObserver* task_observer) override;
   void RemoveTaskObserver(TaskObserver* task_observer) override;
   std::optional<WakeUp> GetNextDelayedWakeUp() const override;
@@ -169,10 +166,6 @@ class BASE_EXPORT SequenceManagerImpl
 
   // Requests that a task to process work is scheduled.
   void ScheduleWork();
-
-  // Returns the currently executing TaskQueue if any. Must be called on the
-  // thread this class was created on.
-  internal::TaskQueueImpl* currently_executing_task_queue() const;
 
   // Unregisters a TaskQueue previously created by |NewTaskQueue()|.
   // No tasks will run on this queue after this call.

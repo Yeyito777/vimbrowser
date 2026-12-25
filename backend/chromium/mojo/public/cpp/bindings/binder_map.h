@@ -202,9 +202,6 @@ class BinderMapWithContext {
   using DefaultBinder =
       base::RepeatingCallback<bool(ContextValueType context,
                                    mojo::GenericPendingReceiver&)>;
-  void SetDefaultBinderDeprecated(DefaultBinder binder) {
-    default_binder_ = std::move(binder);
-  }
 #endif
 
   void GetInterfacesForTesting(std::vector<std::string>& out) {

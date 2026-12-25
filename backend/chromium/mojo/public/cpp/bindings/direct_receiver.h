@@ -67,9 +67,6 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) ThreadLocalNode
   // if one doesn't already exist.
   static scoped_refptr<ThreadLocalNode> Get();
 
-  // Indicates whether a ThreadLocalNode instance exists for the current thread.
-  static bool CurrentThreadHasInstance();
-
   IpczHandle node() const {
     DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
     return node_->value();
@@ -82,10 +79,6 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) ThreadLocalNode
   // *asynchronously*, the new pipe handle will be returned but black-hole any
   // messages sent to it.)
   ScopedMessagePipeHandle AdoptPipe(ScopedMessagePipeHandle pipe);
-
-  // Overwrites the portal used to transfer `pipe` to the thread-local node
-  // with a dummy handle, to test how AdoptPipe() handles failures.
-  void ReplacePortalForTesting(ScopedHandle dummy_portal);
 
  private:
   friend class base::RefCounted<ThreadLocalNode>;
@@ -205,9 +198,6 @@ class DirectReceiver {
     receiver_.ResetWithReason(custom_reason_code, description);
   }
 
-  internal::ThreadLocalNode& node_for_testing() { return *node_; }
-  Receiver<T>& receiver_for_testing() { return receiver_; }
-
  private:
   const scoped_refptr<internal::ThreadLocalNode> node_{
       internal::ThreadLocalNode::Get()};
@@ -219,7 +209,6 @@ class DirectReceiver {
 // DirectReceiver is used on threads that can run on different message pumps on
 // different platforms (e.g. IO on Windows, but UI on Android).
 COMPONENT_EXPORT(MOJO_CPP_BINDINGS) bool IsAsyncIOSupported();
-
 
 }  // namespace mojo
 

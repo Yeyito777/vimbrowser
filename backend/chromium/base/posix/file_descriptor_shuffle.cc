@@ -68,12 +68,6 @@ bool PerformInjectiveMultimapDestructive(InjectiveMultimap* m,
   return true;
 }
 
-bool PerformInjectiveMultimap(const InjectiveMultimap& m_in,
-                              InjectionDelegate* delegate) {
-  InjectiveMultimap m(m_in);
-  return PerformInjectiveMultimapDestructive(&m, delegate);
-}
-
 bool FileDescriptorTableInjection::Duplicate(int* result, int fd) {
   *result = HANDLE_EINTR(dup(fd));
   return *result >= 0;

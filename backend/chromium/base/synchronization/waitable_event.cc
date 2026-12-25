@@ -94,8 +94,4 @@ size_t WaitableEvent::WaitMany(base::span<WaitableEvent*> events) {
   return signaled_id;
 }
 
-OnceClosure WaitableEvent::GetWaitCallbackForTesting() {
-  return BindOnce(&WaitableEvent::Wait, Unretained(this), FROM_HERE);
-}
-
 }  // namespace base

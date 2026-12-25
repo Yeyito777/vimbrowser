@@ -461,8 +461,6 @@ class BASE_EXPORT GSL_OWNER DictValue {
   std::optional<double> FindDoubleByDottedPath(std::string_view path) const;
   const std::string* FindStringByDottedPath(std::string_view path) const;
   std::string* FindStringByDottedPath(std::string_view path);
-  const BlobStorage* FindBlobByDottedPath(std::string_view path) const;
-  BlobStorage* FindBlobByDottedPath(std::string_view path);
   const DictValue* FindDictByDottedPath(std::string_view path) const;
   DictValue* FindDictByDottedPath(std::string_view path);
   const ListValue* FindListByDottedPath(std::string_view path) const;
@@ -995,7 +993,6 @@ class BASE_EXPORT GSL_POINTER ValueView {
 
  public:
   using DoubleStorageForTest = Value::DoubleStorage;
-  const ViewType& data_view_for_test() const { return data_view_; }
 
  private:
   ViewType data_view_;
@@ -1050,13 +1047,6 @@ class BASE_EXPORT ValueDeserializer {
     kErrorCodeFirstMetadataError = 1000,
   };
 
-  // The `error_code` argument can be one of the ErrorCode values, but it is
-  // not restricted to only being 0, 1 or 1000. Subclasses of ValueDeserializer
-  // can define their own error code values.
-  static inline bool ErrorCodeIsDataError(int error_code) {
-    return (kErrorCodeInvalidFormat <= error_code) &&
-           (error_code < kErrorCodeFirstMetadataError);
-  }
 };
 
 // Stream operator so Values can be pretty printed by gtest.

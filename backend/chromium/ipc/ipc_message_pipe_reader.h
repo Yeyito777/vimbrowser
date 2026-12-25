@@ -91,7 +91,6 @@ class COMPONENT_EXPORT(IPC) MessagePipeReader : public mojom::Channel {
   mojom::Channel& thread_safe_sender() { return thread_safe_sender_->proxy(); }
 
  protected:
-  void OnPipeClosed();
   void OnPipeError(MojoResult error);
 
  private:
