@@ -417,20 +417,6 @@ bool MediaValues::CalculatePrefersReducedMotion(LocalFrame* frame) {
   return frame->GetSettings()->GetPrefersReducedMotion();
 }
 
-bool MediaValues::CalculatePrefersReducedData(LocalFrame* frame) {
-  DCHECK(frame);
-  DCHECK(frame->GetSettings());
-  const MediaFeatureOverrides* overrides =
-      frame->GetPage()->GetMediaFeatureOverrides();
-  std::optional<bool> override_value =
-      overrides ? overrides->GetPrefersReducedData() : std::nullopt;
-  if (override_value.has_value()) {
-    return override_value.value();
-  }
-
-  return GetNetworkStateNotifier().SaveDataEnabled();
-}
-
 bool MediaValues::CalculatePrefersReducedTransparency(LocalFrame* frame) {
   DCHECK(frame);
   DCHECK(frame->GetSettings());

@@ -908,9 +908,6 @@
     "base",
     "base-select",
     "-internal-auto-base",
-    // Used to set the `content` property of the pseudo-element "hint" given to
-    // elements with partial interest (via `interestfor` keyboard activation).
-    "-internal-partial-interest-content",
 
     //
     // background-clip/background-origin
@@ -1182,7 +1179,6 @@
 
     // (hover:) media feature
     //  none
-    "on-demand",
     "hover",
 
     // blend modes
@@ -1640,7 +1636,6 @@
     "auto-fit",
 
     "var",
-    "-internal-variable-value",
     "env",
 
     // CSS Functions
@@ -1692,7 +1687,6 @@
     "only",
 
     // (prefers-reduced-motion:) media feature
-    // (prefers-reduced-data:) media feature
     // (prefers-reduced-transparency:) media feature
     "reduce",
 

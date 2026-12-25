@@ -39,7 +39,6 @@
 #include "base/memory/ptr_util.h"
 #include "third_party/blink/renderer/platform/language.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
 #include "ui/base/ui_base_features.h"
 
@@ -55,13 +54,12 @@ static inline String LanguageFromLocale(const String& locale) {
 }
 
 static NSLocale* DetermineLocale(const String& locale) {
-  if (!WebTestSupport::IsRunningWebTest()) {
-    NSLocale* current_locale = NSLocale.currentLocale;
-    String current_locale_language =
-        LanguageFromLocale(String(current_locale.localeIdentifier));
-    String locale_language = LanguageFromLocale(locale);
-    if (DeprecatedEqualIgnoringCase(current_locale_language, locale_language))
-      return current_locale;
+  NSLocale* current_locale = NSLocale.currentLocale;
+  String current_locale_language =
+      LanguageFromLocale(String(current_locale.localeIdentifier));
+  String locale_language = LanguageFromLocale(locale);
+  if (DeprecatedEqualIgnoringCase(current_locale_language, locale_language)) {
+    return current_locale;
   }
   // It seems localeWithLocaleIdentifier accepts dash-separated locale
   // identifier.

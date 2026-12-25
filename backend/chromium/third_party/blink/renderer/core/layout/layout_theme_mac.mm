@@ -27,7 +27,6 @@
 #import "third_party/blink/public/platform/platform.h"
 #import "third_party/blink/renderer/core/fileapi/file.h"
 #import "third_party/blink/renderer/core/style/computed_style.h"
-#import "third_party/blink/renderer/platform/web_test_support.h"
 #import "ui/base/ui_base_features.h"
 #import "ui/color/color_provider.h"
 #import "ui/native_theme/native_theme.h"
@@ -35,12 +34,6 @@
 namespace blink {
 
 namespace {
-
-// The focus ring colors used in web tests for light and dark mode.
-constexpr Color kDefaultFocusRingColorForTestsLight =
-    Color::FromRGBA(0x10, 0x10, 0x10, 0xFF);
-constexpr Color kDefaultFocusRingColorForTestsDark =
-    Color::FromRGBA(0x99, 0xC8, 0xFF, 0xFF);
 
 Color GetSystemColor(MacSystemColorID color_id,
                      mojom::blink::ColorScheme color_scheme) {
@@ -133,13 +126,6 @@ Color LayoutThemeMac::GetCustomFocusRingColor(
 
 Color LayoutThemeMac::FocusRingColor(
     mojom::blink::ColorScheme color_scheme) const {
-  if (UsesTestModeFocusRingColor()) {
-    return HasCustomFocusRingColor() ? GetCustomFocusRingColor(color_scheme)
-           : color_scheme == mojom::blink::ColorScheme::kDark
-               ? kDefaultFocusRingColorForTestsDark
-               : kDefaultFocusRingColorForTestsLight;
-  }
-
   if (ui::NativeTheme::GetInstanceForWeb()->preferred_contrast() ==
       ui::NativeTheme::PreferredContrast::kMore) {
     // When high contrast is enabled, #101010 should be used.
@@ -156,10 +142,6 @@ Color LayoutThemeMac::FocusRingColor(
                              : SkColorSetRGB(0x00, 0x67, 0xF4));
   focus_ring.SetAlpha(166 / 255.0f);
   return focus_ring;
-}
-
-bool LayoutThemeMac::UsesTestModeFocusRingColor() const {
-  return WebTestSupport::IsRunningWebTest();
 }
 
 LayoutTheme& LayoutTheme::NativeTheme() {

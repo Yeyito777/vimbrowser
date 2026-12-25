@@ -37,7 +37,6 @@
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/validation_message_overlay_delegate.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 
 namespace blink {
 
@@ -101,10 +100,6 @@ void ValidationMessageClientImpl::ShowValidationMessage(
 }
 
 void ValidationMessageClientImpl::HideValidationMessage(const Element& anchor) {
-  if (WebTestSupport::IsRunningWebTest()) {
-    HideValidationMessageImmediately(anchor);
-    return;
-  }
   if (!current_anchor_ || !IsValidationMessageVisible(anchor) ||
       overlay_delegate_->IsHiding()) {
     // Do not continue if already hiding, otherwise timer will never complete

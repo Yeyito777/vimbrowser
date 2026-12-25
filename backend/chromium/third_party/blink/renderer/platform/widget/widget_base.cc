@@ -656,15 +656,6 @@ void WidgetBase::RequestNewLayerTreeFrameSink(
     return;
   }
 
-  const bool for_web_tests = WebTestMode();
-  // Misconfigured bots (eg. crbug.com/780757) could run web tests on a
-  // machine where gpu compositing doesn't work. LOG(FATAL) in that case.
-  if (for_web_tests && Platform::Current()->IsGpuCompositingDisabled() &&
-      !Platform::Current()->CompositorThreadTaskRunner()) {
-    LOG(FATAL) << "Web tests require gpu compositing in single thread mode, "
-                  "but it is disabled.";
-  }
-
   NewLayerTreeFrameSinkParams params{
       .url = client_->GetURLForDebugTrace(),
       .embedder_params = std::make_unique<
@@ -691,16 +682,9 @@ void WidgetBase::RequestNewLayerTreeFrameSink(
 
   params.embedder_params->compositor_task_runner =
       Platform::Current()->CompositorThreadTaskRunner();
-  if (for_web_tests && !params.embedder_params->compositor_task_runner) {
-    // The frame sink provider expects a compositor task runner, but we might
-    // not have that if we're running web tests in single threaded mode.
-    // Set it to be our thread's task runner instead.
-    params.embedder_params->compositor_task_runner =
-        main_thread_compositor_task_runner_;
-  }
 
   if (base::FeatureList::IsEnabled(features::kDirectCompositorThreadIpc) &&
-      !for_web_tests && params.embedder_params->compositor_task_runner) {
+      params.embedder_params->compositor_task_runner) {
     params.embedder_params->use_direct_client_receiver = true;
   }
 

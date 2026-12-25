@@ -41,8 +41,6 @@ class CC_EXPORT ScrollbarLayerImplBase : public LayerImpl {
   void set_is_overlay_scrollbar(bool is_overlay) {
     is_overlay_scrollbar_ = is_overlay;
   }
-  bool is_web_test() const { return is_web_test_; }
-  void set_is_web_test(bool is_web_test) { is_web_test_ = is_web_test; }
 
   ScrollbarOrientation orientation() const { return orientation_; }
   bool is_left_side_vertical_scrollbar() const {
@@ -117,7 +115,6 @@ class CC_EXPORT ScrollbarLayerImplBase : public LayerImpl {
 
   ElementId scroll_element_id_;
   bool is_overlay_scrollbar_ : 1;
-  bool is_web_test_ : 1 = false;
 
   // Keep track of if LayerPropertyChanged is due to fade out animation or other
   // reasons.

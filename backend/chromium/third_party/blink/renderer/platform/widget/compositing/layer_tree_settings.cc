@@ -24,7 +24,6 @@
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/switches.h"
 #include "third_party/blink/public/platform/platform.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/base/ui_base_switches.h"
 #include "ui/native_theme/features/native_theme_features.h"
@@ -337,13 +336,6 @@ cc::LayerTreeSettings GenerateLayerTreeSettings(
     settings.scrollbar_flash_when_mouse_enter = true;
   } else {
     settings.scrollbar_animator = cc::LayerTreeSettings::ANDROID_OVERLAY;
-  }
-
-  // Avoid animating in web tests to improve reliability.
-  if (WebTestSupport::IsRunningWebTest()) {
-    settings.scrollbar_thinning_duration = base::TimeDelta();
-    settings.scrollbar_fade_delay = base::TimeDelta::Max();
-    settings.scrollbar_fade_duration = base::TimeDelta();
   }
 
   settings.decoded_image_working_set_budget_bytes =

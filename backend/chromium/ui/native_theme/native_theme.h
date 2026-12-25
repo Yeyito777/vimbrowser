@@ -259,7 +259,6 @@ class COMPONENT_EXPORT(NATIVE_THEME) NativeTheme {
     std::optional<SkColor> thumb_color;
     std::optional<SkColor> track_color;
     bool is_thumb_minimal_mode = false;
-    bool is_web_test = false;
   };
 
 #if BUILDFLAG(IS_APPLE)

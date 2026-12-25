@@ -6,6 +6,7 @@
 
 #include <memory>
 #include <utility>
+
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/renderer/core/dom/events/event.h"
@@ -16,7 +17,6 @@
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/modules/screen_orientation/screen_orientation.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "ui/display/screen_info.h"
 
 namespace blink {
@@ -54,12 +54,6 @@ ScreenOrientationController::ScreenOrientationController(LocalDOMWindow& window)
 display::mojom::blink::ScreenOrientation
 ScreenOrientationController::ComputeOrientation(const gfx::Rect& rect,
                                                 uint16_t rotation) {
-  // Bypass orientation detection in web tests to get consistent results.
-  // FIXME: The screen dimension should be fixed when running the web tests
-  // to avoid such issues.
-  if (WebTestSupport::IsRunningWebTest())
-    return display::mojom::blink::ScreenOrientation::kPortraitPrimary;
-
   bool is_tall_display = rotation % 180 ? rect.height() < rect.width()
                                         : rect.height() > rect.width();
 

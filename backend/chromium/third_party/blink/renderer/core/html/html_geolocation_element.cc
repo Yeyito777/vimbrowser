@@ -14,7 +14,6 @@
 #include "third_party/blink/renderer/core/html/html_capability_element_base.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/text/platform_locale.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 
 namespace blink {
 
@@ -168,7 +167,7 @@ void HTMLGeolocationElement::OnActivated() {
 
 void HTMLGeolocationElement::GetCurrentPosition() {
   auto* geolocation = GetGeolocation();
-  if (!geolocation && !WebTestSupport::IsRunningWebTest()) {
+  if (!geolocation) {
     return;
   }
 
@@ -179,36 +178,28 @@ void HTMLGeolocationElement::GetCurrentPosition() {
     return;
   }
 
-  if (!WebTestSupport::IsRunningWebTest()) {
-    geolocation->GetCurrentPosition(
-        blink::BindRepeating(&HTMLGeolocationElement::CurrentPositionCallback,
-                             WrapWeakPersistent(this)),
-        CreateDefaultLocationOptions());
-  }
+  geolocation->GetCurrentPosition(
+      blink::BindRepeating(&HTMLGeolocationElement::CurrentPositionCallback,
+                           WrapWeakPersistent(this)),
+      CreateDefaultLocationOptions());
 }
 
 void HTMLGeolocationElement::WatchPosition() {
   auto* geolocation = GetGeolocation();
-  if (!geolocation && !WebTestSupport::IsRunningWebTest()) {
+  if (!geolocation) {
     return;
   }
 
   is_geolocation_request_in_progress_ = true;
   ShowInProgressAppearance();
 
-  if (!WebTestSupport::IsRunningWebTest()) {
-    if (watch_id_) {
-      geolocation->clearWatch(watch_id_);
-    }
-    watch_id_ = geolocation->WatchPosition(
-        blink::BindRepeating(&HTMLGeolocationElement::CurrentPositionCallback,
-                             WrapWeakPersistent(this)),
-        CreateDefaultLocationOptions());
-  } else {
-    // In web tests, we don't have a real geolocation service.
-    // Set a dummy watch_id to simulate success.
-    watch_id_ = 1;
+  if (watch_id_) {
+    geolocation->clearWatch(watch_id_);
   }
+  watch_id_ = geolocation->WatchPosition(
+      blink::BindRepeating(&HTMLGeolocationElement::CurrentPositionCallback,
+                           WrapWeakPersistent(this)),
+      CreateDefaultLocationOptions());
 }
 
 void HTMLGeolocationElement::CurrentPositionCallback(

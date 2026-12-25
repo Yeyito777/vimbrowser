@@ -254,10 +254,6 @@ bool MediaValuesDynamic::PrefersReducedMotion() const {
   return CalculatePrefersReducedMotion(frame_);
 }
 
-bool MediaValuesDynamic::PrefersReducedData() const {
-  return CalculatePrefersReducedData(frame_);
-}
-
 bool MediaValuesDynamic::PrefersReducedTransparency() const {
   return CalculatePrefersReducedTransparency(frame_);
 }

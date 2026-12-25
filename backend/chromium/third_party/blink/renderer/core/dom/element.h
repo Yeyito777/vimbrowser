@@ -933,7 +933,6 @@ class CORE_EXPORT Element : public ContainerNode {
 
   void HandleSubtreeModifications();
   void PseudoStateChanged(CSSSelector::PseudoType);
-  void PseudoStateChangedForTesting(CSSSelector::PseudoType);
   void SetAnimationStyleChange(bool);
   void SetNeedsAnimationStyleRecalc();
 

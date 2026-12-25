@@ -49,7 +49,6 @@ class Scrollbar : public base::RefCounted<Scrollbar> {
   virtual bool IsLeftSideVerticalScrollbar() const = 0;
   virtual bool IsSolidColor() const = 0;
   virtual bool IsOverlay() const = 0;
-  virtual bool IsRunningWebTest() const = 0;
   virtual bool IsFluentOverlayScrollbarMinimalMode() const = 0;
   virtual bool HasThumb() const = 0;
   virtual bool SupportsDragSnapBack() const = 0;

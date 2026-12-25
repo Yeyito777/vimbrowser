@@ -1035,10 +1035,6 @@ class CORE_EXPORT Document : public ContainerNode,
     return !element_cached_attr_associated_elements_map_.empty();
   }
 
-  // Returns false if the function fails.  e.g. |pseudo| is not supported.
-  bool SetPseudoStateForTesting(Element& element,
-                                const String& pseudo,
-                                bool matches);
   void EnqueueAutofocusCandidate(Element&);
   bool HasAutofocusCandidates() const;
   void FlushAutofocusCandidates();
