@@ -65,6 +65,20 @@ std::optional<FDAccessModeError> CheckFDAccessMode(int fd, int expected_mode) {
 // a failure to create them.
 constexpr size_t kMaxLazilyAllocatedSize = 4 * 1024 * 1024;
 
+// Whether the kernel refuses pages beyond a fixed limit instead of ending a
+// process when memory runs out. A page that is missing then raises SIGBUS in
+// whichever process touches it.
+bool IsMemoryStrictlyLimited() {
+  static const bool strict = [] {
+    ScopedFD fd(HANDLE_EINTR(
+        open("/proc/sys/vm/overcommit_memory", O_RDONLY | O_CLOEXEC)));
+    char mode = 0;
+    return fd.is_valid() && HANDLE_EINTR(read(fd.get(), &mode, 1)) == 1 &&
+           mode == '2';
+  }();
+  return strict;
+}
+
 // Returns zeroed memory whose pages are allocated when they are first touched.
 // Files in /dev/shm can't do that: touching a page raises SIGBUS if the file
 // system is full. Data pipes are the main user. They are made as large as their
@@ -218,7 +232,8 @@ PlatformSharedMemoryRegion PlatformSharedMemoryRegion::Create(Mode mode,
                                      "lead to this region being non-modifiable";
 
 #if BUILDFLAG(IS_LINUX)
-  if (mode == Mode::kUnsafe && !executable && size <= kMaxLazilyAllocatedSize) {
+  if (mode == Mode::kUnsafe && !executable && size <= kMaxLazilyAllocatedSize &&
+      !IsMemoryStrictlyLimited()) {
     if (ScopedFD fd = CreateLazilyAllocatedMemory(size); fd.is_valid()) {
       return PlatformSharedMemoryRegion({std::move(fd), ScopedFD()}, mode, size,
                                         UnguessableToken::Create());
