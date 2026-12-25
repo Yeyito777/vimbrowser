@@ -1627,10 +1627,8 @@ bool NavigationControllerImpl::RendererDidNavigate(
     SCOPED_CRASH_KEY_BOOL("BFCacheMismatch", "did_replace",
                           details->did_replace_entry);
     active_entry->back_forward_cache_metrics()->DidCommitNavigation(
-        navigation_request,
-        IsBackForwardCacheEnabled() &&
-            rfh->delegate()->IsBackForwardCacheSupported() &&
-            back_forward_cache_.IsAllowed(navigation_request->GetURL()));
+        navigation_request, IsBackForwardCacheEnabled() &&
+                                rfh->delegate()->IsBackForwardCacheSupported());
   }
 
   // Grab the corresponding FrameNavigationEntry for a few updates, but only if

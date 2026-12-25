@@ -519,9 +519,6 @@ void EmbeddedWorkerInstance::OnProcessAllocated(
   process_handle_ = std::move(handle);
 
   UpdateForegroundPriority();
-
-  for (auto& observer : listener_list_)
-    observer.OnProcessAllocated();
 }
 
 void EmbeddedWorkerInstance::OnRegisteredToDevToolsManager(
@@ -807,8 +804,7 @@ EmbeddedWorkerInstance::CreateFactoryBundle(
           NetworkServiceDevToolsObserver::MakeSelfOwned(devtools_worker_token),
           std::move(client_security_state),
           "EmbeddedWorkerInstance::CreateFactoryBundle",
-          /*require_cross_site_request_for_cookies=*/false,
-          /*is_for_service_worker=*/true);
+          /*require_cross_site_request_for_cookies=*/false);
 
   // See if the default factory needs to be tweaked by the embedder.
   url_loader_factory::CreateAndConnectToPendingReceiver(

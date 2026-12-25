@@ -57,6 +57,7 @@
 #include "content/public/common/content_features.h"
 #include "content/public/common/result_codes.h"
 #include "mojo/public/c/system/types.h"
+#include "mojo/public/cpp/bindings/message.h"
 #include "net/base/net_errors.h"
 #include "net/cookies/site_for_cookies.h"
 #include "net/http/http_response_headers.h"
@@ -1474,8 +1475,7 @@ void ServiceWorkerVersion::ClaimClients(ClaimClientsCallback callback) {
       context_->GetLiveRegistration(registration_id_);
   // Registration must be kept alive by ServiceWorkerGlobalScope#registration.
   if (!registration) {
-    associated_interface_receiver_.ReportBadMessage(
-        "ClaimClients: No live registration");
+    mojo::ReportBadMessage("ClaimClients: No live registration");
     // ReportBadMessage() will kill the renderer process, but Mojo complains if
     // the callback is not run. Just run it with nonsense arguments.
     std::move(callback).Run(blink::mojom::ServiceWorkerErrorType::kUnknown,
@@ -1579,7 +1579,7 @@ void ServiceWorkerVersion::PostMessageToClient(
 
   if (service_worker_client->GetUrlForScopeMatch().DeprecatedGetOriginAsURL() !=
       script_url_.DeprecatedGetOriginAsURL()) {
-    associated_interface_receiver_.ReportBadMessage(
+    mojo::ReportBadMessage(
         "Received Client#postMessage() request for a cross-origin client.");
     receiver_.reset();
     return;
@@ -1607,7 +1607,7 @@ void ServiceWorkerVersion::PostMessageToClient(
     // ServiceWorkerObjectHost not associated with its
     // ServiceWorkerContainerHost. If that world should occur, we should queue
     // the message instead of crashing.
-    associated_interface_receiver_.ReportBadMessage(
+    mojo::ReportBadMessage(
         "Received Client#postMessage() request for a reserved client.");
     receiver_.reset();
     return;
@@ -1639,14 +1639,14 @@ void ServiceWorkerVersion::FocusClient(const std::string& client_uuid,
   }
   if (service_worker_client->GetUrlForScopeMatch().DeprecatedGetOriginAsURL() !=
       script_url_.DeprecatedGetOriginAsURL()) {
-    associated_interface_receiver_.ReportBadMessage(
+    mojo::ReportBadMessage(
         "Received WindowClient#focus() request for a cross-origin client.");
     receiver_.reset();
     return;
   }
   if (!service_worker_client->IsContainerForWindowClient()) {
     // focus() should be called only for WindowClient.
-    associated_interface_receiver_.ReportBadMessage(
+    mojo::ReportBadMessage(
         "Received WindowClient#focus() request for a non-window client.");
     receiver_.reset();
     return;
@@ -1668,7 +1668,7 @@ void ServiceWorkerVersion::NavigateClient(const std::string& client_uuid,
 
   if (!url.is_valid() ||
       !base::Uuid::ParseCaseInsensitive(client_uuid).is_valid()) {
-    associated_interface_receiver_.ReportBadMessage(
+    mojo::ReportBadMessage(
         "Received unexpected invalid URL/UUID from renderer process.");
     receiver_.reset();
     return;
@@ -1696,14 +1696,14 @@ void ServiceWorkerVersion::NavigateClient(const std::string& client_uuid,
   }
   if (service_worker_client->GetUrlForScopeMatch().DeprecatedGetOriginAsURL() !=
       script_url_.DeprecatedGetOriginAsURL()) {
-    associated_interface_receiver_.ReportBadMessage(
+    mojo::ReportBadMessage(
         "Received WindowClient#navigate() request for a cross-origin client.");
     receiver_.reset();
     return;
   }
   if (!service_worker_client->IsContainerForWindowClient()) {
     // navigate() should be called only for WindowClient.
-    associated_interface_receiver_.ReportBadMessage(
+    mojo::ReportBadMessage(
         "Received WindowClient#navigate() request for a non-window client.");
     receiver_.reset();
     return;
@@ -1776,7 +1776,7 @@ void ServiceWorkerVersion::AddRoutes(
     default:
       // The renderer should have denied calling this method while the setup
       // fails.
-      associated_interface_receiver_.ReportBadMessage(
+      mojo::ReportBadMessage(
           "Failed to configure a router. Possibly a syntax error");
       return;
   }
@@ -1814,7 +1814,7 @@ void ServiceWorkerVersion::OpenWindow(
   }
 
   if (!url.is_valid()) {
-    associated_interface_receiver_.ReportBadMessage(
+    mojo::ReportBadMessage(
         "Received unexpected invalid URL from renderer process.");
     receiver_.reset();
     return;
