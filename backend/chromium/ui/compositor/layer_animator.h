@@ -297,7 +297,7 @@ class COMPOSITOR_EXPORT LayerAnimator : public base::RefCounted<LayerAnimator>,
       LayerAnimationSequence* sequence);
 
   // Progresses to the end of the sequence before removing it.
-  void FinishAnimation(LayerAnimationSequence* sequence);
+  void FinishAnimation(LayerAnimationSequence* sequence, bool abort);
 
   // Finishes any running animation with zero duration.
   void FinishAnyAnimationWithZeroDuration();
