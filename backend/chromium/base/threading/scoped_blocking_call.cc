@@ -33,9 +33,7 @@ constinit thread_local bool construction_in_progress = false;
 
 ScopedBlockingCall::ScopedBlockingCall(const Location& from_here,
                                        BlockingType blocking_type)
-    : UncheckedScopedBlockingCall(
-          blocking_type,
-          UncheckedScopedBlockingCall::BlockingCallType::kRegular) {
+    : UncheckedScopedBlockingCall(blocking_type) {
 #if DCHECK_IS_ON()
   const AutoReset<bool> resetter(&construction_in_progress, true, false);
 #endif
@@ -57,9 +55,7 @@ namespace internal {
 ScopedBlockingCallWithBaseSyncPrimitives::
     ScopedBlockingCallWithBaseSyncPrimitives(const Location& from_here,
                                              BlockingType blocking_type)
-    : UncheckedScopedBlockingCall(
-          blocking_type,
-          UncheckedScopedBlockingCall::BlockingCallType::kBaseSyncPrimitives) {
+    : UncheckedScopedBlockingCall(blocking_type) {
 #if DCHECK_IS_ON()
   const AutoReset<bool> resetter(&construction_in_progress, true, false);
 #endif
