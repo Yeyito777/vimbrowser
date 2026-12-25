@@ -17,7 +17,6 @@
 #include "components/viz/service/viz_service_export.h"
 #include "gpu/command_buffer/common/mailbox.h"
 #include "gpu/command_buffer/common/sync_token.h"
-#include "gpu/vulkan/vulkan_ycbcr_info.h"
 #include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkImage.h"
 #include "third_party/skia/include/core/SkImageInfo.h"
@@ -81,7 +80,6 @@ class VIZ_SERVICE_EXPORT ExternalUseClient {
       return resource_source_;
     }
 
-    std::optional<gpu::VulkanYCbCrInfo> ycbcr_info() { return ycbcr_info_; }
 
     bool has_image() { return !!image_; }
     sk_sp<SkImage> image() { return image_; }
@@ -114,10 +112,6 @@ class VIZ_SERVICE_EXPORT ExternalUseClient {
         TransferableResource::ResourceSource::kUnknown;
 
     SkAlphaType alpha_type_ = kPremul_SkAlphaType;
-
-    // Sampler conversion information which is used in vulkan context for
-    // android video.
-    std::optional<gpu::VulkanYCbCrInfo> ycbcr_info_;
 
     // The promise image which is used on display thread.
     sk_sp<SkImage> image_;

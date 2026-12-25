@@ -41,17 +41,6 @@
 #include "third_party/skia/include/gpu/graphite/Recorder.h"
 #endif
 
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "components/viz/common/gpu/vulkan_context_provider.h"
-#include "components/viz/common/resources/shared_image_format.h"
-#include "gpu/vulkan/vulkan_device_queue.h"
-#include "gpu/vulkan/vulkan_fence_helper.h"
-#include "gpu/vulkan/vulkan_function_pointers.h"
-#include "gpu/vulkan/vulkan_image.h"
-#include "third_party/skia/include/gpu/ganesh/vk/GrVkBackendSurface.h"
-#include "third_party/skia/include/gpu/vk/VulkanTypes.h"
-#endif
-
 namespace gpu {
 
 namespace {
@@ -74,14 +63,6 @@ void CleanupAfterGraphiteRecording(void* context, skgpu::CallbackResult) {
   CleanupAfterSkiaFlush(context);
 }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
-
-#if BUILDFLAG(ENABLE_VULKAN)
-constexpr bool VkFormatNeedsYcbcrSampler(VkFormat format) {
-  return format == VK_FORMAT_G8_B8R8_2PLANE_420_UNORM ||
-         format == VK_FORMAT_G8_B8_R8_3PLANE_420_UNORM ||
-         format == VK_FORMAT_G10X6_B10X6R10X6_2PLANE_420_UNORM_3PACK16;
-}
-#endif
 
 }  // namespace
 
@@ -301,20 +282,6 @@ void AddCleanupTaskForGraphiteRecording(
 }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
-void AddVulkanCleanupTaskForSkiaFlush(
-    viz::VulkanContextProvider* context_provider,
-    GrFlushInfo* flush_info) {
-#if BUILDFLAG(ENABLE_VULKAN)
-  if (context_provider) {
-    auto task = context_provider->GetDeviceQueue()
-                    ->GetFenceHelper()
-                    ->CreateExternalCallback();
-    if (task)
-      AddCleanupTaskForSkiaFlush(std::move(task), flush_info);
-  }
-#endif
-}
-
 void DeleteGrBackendTexture(SharedContextState* context_state,
                             GrBackendTexture* backend_texture) {
   DCHECK(backend_texture && backend_texture->isValid());
@@ -323,206 +290,8 @@ void DeleteGrBackendTexture(SharedContextState* context_state,
     return;
   DCHECK(!context_state->gr_context()->abandoned());
 
-  if (!context_state->GrContextIsVulkan()) {
-    DCHECK(context_state->gr_context());
-    context_state->gr_context()->deleteBackendTexture(
-        std::move(*backend_texture));
-    return;
-  }
-
-#if BUILDFLAG(ENABLE_VULKAN)
-  auto* fence_helper =
-      context_state->vk_context_provider()->GetDeviceQueue()->GetFenceHelper();
-  fence_helper->EnqueueCleanupTaskForSubmittedWork(base::BindOnce(
-      [](const sk_sp<GrDirectContext>& gr_context,
-         GrBackendTexture backend_texture, gpu::VulkanDeviceQueue* device_queue,
-         bool is_lost) {
-        if (!gr_context->abandoned())
-          gr_context->deleteBackendTexture(std::move(backend_texture));
-      },
-      sk_ref_sp(context_state->gr_context()), std::move(*backend_texture)));
-#endif
-}
-
-#if BUILDFLAG(ENABLE_VULKAN)
-GrVkImageInfo CreateGrVkImageInfo(VulkanImage* image,
-                                  const viz::SharedImageFormat& si_format,
-                                  const gfx::ColorSpace& color_space) {
-  DCHECK(image);
-  VkPhysicalDevice physical_device =
-      image->device_queue()->GetVulkanPhysicalDevice();
-  skgpu::VulkanYcbcrConversionInfo gr_ycbcr_info =
-      CreateVulkanYcbcrConversionInfo(physical_device, image->image_tiling(),
-                                      image->format(), si_format, color_space,
-                                      image->ycbcr_info());
-  skgpu::VulkanAlloc alloc;
-  alloc.fMemory = image->device_memory();
-  alloc.fOffset = 0;
-  alloc.fSize = image->device_size();
-  alloc.fFlags = 0;
-
-  bool is_protected = image->flags() & VK_IMAGE_CREATE_PROTECTED_BIT;
-  GrVkImageInfo image_info;
-  image_info.fImage = image->image();
-  image_info.fAlloc = alloc;
-  // TODO(hitawala, https://crbug.com/1310028): Skia assumes that all VkImages
-  // with DRM modifier extensions are only for reads. When using Vulkan with
-  // OzoneImageBackings on Skia, when importing buffer we create SkSurface and
-  // write to it which fails. To fix this, we add checks for tiling with DRM
-  // modifiers and set it to optimal. This will be removed once skia adds write
-  // support.
-  if (image->image_tiling() == VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT &&
-      (image->format() == VK_FORMAT_R8G8B8A8_UNORM ||
-       image->format() == VK_FORMAT_R8G8B8_UNORM ||
-       image->format() == VK_FORMAT_B8G8R8A8_UNORM ||
-       image->format() == VK_FORMAT_B8G8R8_UNORM ||
-       image->format() == VK_FORMAT_R8_UNORM ||
-       image->format() == VK_FORMAT_R8G8_UNORM ||
-       image->format() == VK_FORMAT_R5G6B5_UNORM_PACK16)) {
-    image_info.fImageTiling = VK_IMAGE_TILING_OPTIMAL;
-  } else {
-    image_info.fImageTiling = image->image_tiling();
-  }
-  image_info.fImageLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-  image_info.fFormat = image->format();
-  image_info.fImageUsageFlags = image->usage();
-  image_info.fSampleCount = 1;
-  image_info.fLevelCount = 1;
-  image_info.fCurrentQueueFamily = image->queue_family_index();
-  image_info.fProtected = is_protected ? GrProtected::kYes : GrProtected::kNo;
-  image_info.fYcbcrConversionInfo = gr_ycbcr_info;
-
-  // Skia currently requires all wrapped VkImages to have transfer src and dst
-  // usage. Note, that driver _should_ advertise transfer support if any usage
-  // is supported, but spec hasn't updated yet:
-  // https://github.com/KhronosGroup/Vulkan-Docs/issues/1223#issuecomment-1379078493
-  image_info.fImageUsageFlags |=
-      VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-
-  return image_info;
-}
-
-GPU_GLES2_EXPORT skgpu::VulkanYcbcrConversionInfo
-CreateVulkanYcbcrConversionInfo(
-    VkPhysicalDevice physical_device,
-    VkImageTiling tiling,
-    VkFormat format,
-    const viz::SharedImageFormat& si_format,
-    const gfx::ColorSpace& color_space,
-    const std::optional<VulkanYCbCrInfo>& ycbcr_info) {
-  auto valid_ycbcr_info = ycbcr_info;
-  if (!valid_ycbcr_info) {
-    if (!VkFormatNeedsYcbcrSampler(format)) {
-      return skgpu::VulkanYcbcrConversionInfo();
-    }
-
-    // YCbCr sampler is required.
-    VkSamplerYcbcrModelConversion ycbcr_model =
-        (color_space.GetMatrixID() == gfx::ColorSpace::MatrixID::BT709)
-            ? VK_SAMPLER_YCBCR_MODEL_CONVERSION_YCBCR_709
-            : VK_SAMPLER_YCBCR_MODEL_CONVERSION_YCBCR_601;
-    VkSamplerYcbcrRange ycbcr_range =
-        (color_space.GetRangeID() == gfx::ColorSpace::RangeID::FULL)
-            ? VK_SAMPLER_YCBCR_RANGE_ITU_FULL
-            : VK_SAMPLER_YCBCR_RANGE_ITU_NARROW;
-
-    valid_ycbcr_info.emplace(format, 0, ycbcr_model, ycbcr_range,
-                             VK_CHROMA_LOCATION_COSITED_EVEN,
-                             VK_CHROMA_LOCATION_COSITED_EVEN, 0);
-  }
-
-  VkFormat vk_format = static_cast<VkFormat>(valid_ycbcr_info->image_format);
-  VkFormatFeatureFlags format_features =
-      static_cast<VkFormatFeatureFlags>(valid_ycbcr_info->format_features);
-
-  // |format_features| is expected to be set for external images. For regular
-  // (non-external) images it may be set to 0. In that case we need to get the
-  // value from Vulkan.
-  if (format_features == 0) {
-    DCHECK_NE(vk_format, 0);
-    VkFormatProperties format_props = {};
-
-    // vkGetPhysicalDeviceFormatProperties() is safe to call on any thread.
-    vkGetPhysicalDeviceFormatProperties(physical_device, vk_format,
-                                        &format_props);
-    format_features = (tiling == VK_IMAGE_TILING_LINEAR)
-                          ? format_props.linearTilingFeatures
-                          : format_props.optimalTilingFeatures;
-  }
-
-  uint64_t external_format = valid_ycbcr_info->external_format;
-  // As per the spec here [1], if the format does not support
-  // VK_FORMAT_FEATURE_SAMPLED_IMAGE_YCBCR_CONVERSION_LINEAR_FILTER_BIT,
-  // chromaFilter must be VK_FILTER_NEAREST.
-  // [1] -
-  // https://www.khronos.org/registry/vulkan/specs/1.1-extensions/man/html/VkSamplerYcbcrConversionCreateInfo.html.
-  VkFilter chroma_filter =
-      (format_features &
-       VK_FORMAT_FEATURE_SAMPLED_IMAGE_YCBCR_CONVERSION_LINEAR_FILTER_BIT)
-          ? VK_FILTER_LINEAR
-          : VK_FILTER_NEAREST;
-
-  VkSamplerYcbcrModelConversion model =
-      static_cast<VkSamplerYcbcrModelConversion>(
-          valid_ycbcr_info->suggested_ycbcr_model);
-  VkSamplerYcbcrRange range =
-      static_cast<VkSamplerYcbcrRange>(valid_ycbcr_info->suggested_ycbcr_range);
-  VkChromaLocation x_offset =
-      static_cast<VkChromaLocation>(valid_ycbcr_info->suggested_xchroma_offset);
-  VkChromaLocation y_offset =
-      static_cast<VkChromaLocation>(valid_ycbcr_info->suggested_ychroma_offset);
-  bool force_explicit_reconstruction = false;
-
-  VkComponentMapping components = {
-      VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY,
-      VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY};
-  if (!external_format && (si_format.is_multi_plane() &&
-                           si_format.plane_config() ==
-                               viz::SharedImageFormat::PlaneConfig::kY_V_U)) {
-    switch (vk_format) {
-      case VK_FORMAT_G8_B8_R8_3PLANE_420_UNORM:
-      case VK_FORMAT_G10X6_B10X6_R10X6_3PLANE_420_UNORM_3PACK16:
-      case VK_FORMAT_G12X4_B12X4_R12X4_3PLANE_420_UNORM_3PACK16:
-      case VK_FORMAT_G16_B16_R16_3PLANE_420_UNORM:
-        components.r = VK_COMPONENT_SWIZZLE_B;
-        components.b = VK_COMPONENT_SWIZZLE_R;
-        break;
-      default:
-        break;
-    }
-  }
-
-  if (external_format) {
-    return skgpu::VulkanYcbcrConversionInfo(
-        external_format, model, range, x_offset, y_offset, chroma_filter,
-        force_explicit_reconstruction, components, format_features);
-  } else {
-    return skgpu::VulkanYcbcrConversionInfo(
-        vk_format, model, range, x_offset, y_offset, chroma_filter,
-        force_explicit_reconstruction, components, format_features);
-  }
-}
-
-#endif  // BUILDFLAG(ENABLE_VULKAN)
-
-bool ShouldVulkanSyncCpuForSkiaSubmit(
-    viz::VulkanContextProvider* context_provider) {
-#if BUILDFLAG(ENABLE_VULKAN)
-  if (context_provider) {
-    const std::optional<uint32_t>& sync_cpu_memory_limit =
-        context_provider->GetSyncCpuMemoryLimit();
-    if (sync_cpu_memory_limit.has_value()) {
-      uint64_t total_allocated_bytes =
-          gpu::vma::GetTotalAllocatedAndUsedMemory(
-              context_provider->GetDeviceQueue()->vma_allocator())
-              .first;
-      if (total_allocated_bytes > sync_cpu_memory_limit.value()) {
-        return true;
-      }
-    }
-  }
-#endif
-  return false;
+  context_state->gr_context()->deleteBackendTexture(
+      std::move(*backend_texture));
 }
 
 }  // namespace gpu

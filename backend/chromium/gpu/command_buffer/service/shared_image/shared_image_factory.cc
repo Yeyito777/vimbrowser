@@ -44,17 +44,6 @@
 #include "ui/gl/gl_version_info.h"
 #include "ui/gl/trace_util.h"
 
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "components/viz/common/gpu/vulkan_context_provider.h"
-#include "gpu/command_buffer/service/shared_image/angle_vulkan_image_backing_factory.h"
-#include "gpu/vulkan/vulkan_device_queue.h"
-
-#if BUILDFLAG(IS_LINUX)
-#include "gpu/command_buffer/service/shared_image/external_vk_image_backing_factory.h"
-#endif
-
-#endif  // BUILDFLAG(ENABLE_VULKAN)
-
 #if BUILDFLAG(IS_OZONE)
 #include "gpu/command_buffer/service/shared_image/ozone_image_backing_factory.h"
 #include "ui/ozone/public/gl_ozone.h"
@@ -178,20 +167,6 @@ SharedImageFactory::SharedImageFactory(
     factories_.push_back(std::move(ozone_factory));
   }
 
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_LINUX)
-  if (gr_context_type_ == GrContextType::kVulkan
-#if BUILDFLAG(USE_WEBGPU_ON_VULKAN_VIA_GL_INTEROP)
-      /* We support GL context for WebGPU gl-vulkan interop (on linux).*/
-      || gpu_preferences_.enable_webgpu_on_vk_via_gl_interop
-#endif
-  ) {
-    auto external_vk_image_factory =
-        std::make_unique<ExternalVkImageBackingFactory>(
-            context_state_,
-            gpu_preferences_.enable_webgpu_on_vk_via_gl_interop);
-    factories_.push_back(std::move(external_vk_image_factory));
-  }
-#endif
   // BUILDFLAG(IS_FUCHSIA))
 #endif  // BUILDFLAG(IS_OZONE)
 
@@ -528,8 +503,8 @@ SharedImageFactory::CreateNativeGpuMemoryBufferHandle(
   return IOSurfaceImageBackingFactory::CreateGpuMemoryBufferHandle(size,
                                                                    format);
 #else
-  return OzoneImageBackingFactory::CreateGpuMemoryBufferHandle(
-      shared_image_manager_->vulkan_context_provider(), size, format, usage);
+  return OzoneImageBackingFactory::CreateGpuMemoryBufferHandle(size, format,
+                                                               usage);
 #endif
 }
 
@@ -589,8 +564,8 @@ gpu::SharedImageCapabilities SharedImageFactory::MakeCapabilities() {
   }
   if (!context_state_) {
     shared_image_caps.is_r16f_supported = false;
-  } else if (is_skia_graphite || gr_context_type_ == GrContextType::kVulkan) {
-    // R16F is always supported with Dawn and Vulkan contexts.
+  } else if (is_skia_graphite) {
+    // R16F is always supported with Dawn contexts.
     shared_image_caps.is_r16f_supported = true;
   } else if (gr_context_type_ == GrContextType::kGL) {
     CHECK(context_state_->gr_context());
@@ -662,15 +637,6 @@ void SharedImageFactory::LogGetFactoryFailed(gpu::SharedImageUsageSet usage,
     auto parts = base::RSplitStringOnce(debug_label, '_');
     new_debug_label = parts->first;
   }
-
-#if BUILDFLAG(IS_LINUX)
-  // VizBufferQueue with Vulkan enabled over command-line for Linux does not
-  // work. Suppress dumps for these cases.
-  if (context_state_->GrContextIsVulkan() &&
-      new_debug_label.find("VizBufferQueue") != std::string::npos) {
-    return;
-  }
-#endif  // BUILDFLAG(IS_LINUX)
 
   SCOPED_CRASH_KEY_STRING64("SIFactory", "DebugLabel", new_debug_label);
   SCOPED_CRASH_KEY_STRING64("SIFactory", "Format", format.ToString());
@@ -796,18 +762,5 @@ std::unique_ptr<MemoryImageRepresentation>
 SharedImageRepresentationFactory::ProduceMemory(const gpu::Mailbox& mailbox) {
   return manager_->ProduceMemory(mailbox, memory_type_tracker_.get());
 }
-
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_OZONE)
-std::unique_ptr<VulkanImageRepresentation>
-SharedImageRepresentationFactory::ProduceVulkan(
-    const gpu::Mailbox& mailbox,
-    gpu::VulkanDeviceQueue* vulkan_device_queue,
-    gpu::VulkanImplementation& vulkan_impl,
-    bool needs_detiling) {
-  return manager_->ProduceVulkan(mailbox, memory_type_tracker_.get(),
-                                 vulkan_device_queue, vulkan_impl,
-                                 needs_detiling);
-}
-#endif
 
 }  // namespace gpu

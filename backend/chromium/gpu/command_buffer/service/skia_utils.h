@@ -11,8 +11,6 @@
 #include "gpu/config/gpu_driver_bug_workarounds.h"
 #include "gpu/config/gpu_preferences.h"
 #include "gpu/gpu_gles2_export.h"
-#include "gpu/vulkan/buildflags.h"
-#include "gpu/vulkan/vulkan_ycbcr_info.h"
 #include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkSurface.h"
 #include "third_party/skia/include/gpu/ganesh/GrContextOptions.h"
@@ -20,13 +18,6 @@
 
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include "third_party/skia/include/gpu/graphite/ContextOptions.h"
-#endif
-
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "third_party/skia/include/gpu/ganesh/vk/GrVkTypes.h"
-namespace skgpu {
-struct VulkanYcbcrConversionInfo;
-}
 #endif
 
 // Forwardly declare a few GL types to avoid including GL header files.
@@ -51,7 +42,6 @@ class ColorSpace;
 
 namespace viz {
 class SharedImageFormat;
-class VulkanContextProvider;
 }  // namespace viz
 
 namespace skgpu::graphite {
@@ -60,10 +50,6 @@ struct InsertRecordingInfo;
 }  // namespace skgpu::graphite
 
 namespace gpu {
-
-#if BUILDFLAG(ENABLE_VULKAN)
-class VulkanImage;
-#endif
 
 namespace gles2 {
 class FeatureInfo;
@@ -119,37 +105,9 @@ GPU_GLES2_EXPORT void AddCleanupTaskForGraphiteRecording(
     skgpu::graphite::InsertRecordingInfo* info);
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
-// Helper which associates cleanup callbacks with a Skia GrFlushInfo's callback.
-// Is a no-op if |context_provider| is null.
-GPU_GLES2_EXPORT void AddVulkanCleanupTaskForSkiaFlush(
-    viz::VulkanContextProvider* context_provider,
-    GrFlushInfo* flush_info);
-
 GPU_GLES2_EXPORT void DeleteGrBackendTexture(
     SharedContextState* context_state,
     GrBackendTexture* backend_textures);
-
-#if BUILDFLAG(ENABLE_VULKAN)
-GPU_GLES2_EXPORT GrVkImageInfo
-CreateGrVkImageInfo(VulkanImage* image,
-                    const viz::SharedImageFormat& si_format,
-                    const gfx::ColorSpace& color_space);
-
-GPU_GLES2_EXPORT skgpu::VulkanYcbcrConversionInfo
-CreateVulkanYcbcrConversionInfo(
-    VkPhysicalDevice physical_device,
-    VkImageTiling tiling,
-    VkFormat format,
-    const viz::SharedImageFormat& si_format,
-    const gfx::ColorSpace& color_space,
-    const std::optional<VulkanYCbCrInfo>& ycbcr_info);
-#endif  // BUILDFLAG(ENABLE_VULKAN)
-
-// Helper that returns true when Vulkan memory usage is high enough
-// that Skia submit calls should synchronize with the CPU in order
-// to free released memory immediately.
-GPU_GLES2_EXPORT bool ShouldVulkanSyncCpuForSkiaSubmit(
-    viz::VulkanContextProvider* context_provider);
 
 }  // namespace gpu
 

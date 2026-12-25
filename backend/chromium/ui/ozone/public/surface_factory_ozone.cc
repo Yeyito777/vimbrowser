@@ -11,7 +11,6 @@
 #include "base/command_line.h"
 #include "base/notimplemented.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
-#include "gpu/vulkan/buildflags.h"
 #include "ui/gfx/native_pixmap.h"
 #include "ui/gl/gl_implementation.h"
 #include "ui/ozone/public/platform_window_surface.h"
@@ -46,7 +45,6 @@ std::unique_ptr<SurfaceOzoneCanvas> SurfaceFactoryOzone::CreateCanvasForWidget(
 
 scoped_refptr<gfx::NativePixmap> SurfaceFactoryOzone::CreateNativePixmap(
     gfx::AcceleratedWidget widget,
-    gpu::VulkanDeviceQueue* device_queue,
     gfx::Size size,
     viz::SharedImageFormat format,
     gfx::BufferUsage usage,

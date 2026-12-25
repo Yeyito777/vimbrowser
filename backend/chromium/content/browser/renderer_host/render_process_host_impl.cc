@@ -2942,7 +2942,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kVideoCaptureUseGpuMemoryBuffer,
       switches::kVideoThreads,
       switches::kWaitForDebuggerOnNavigation,
-      switches::kWebViewDrawFunctorUsesVulkan,
       switches::kWebglAntialiasingMode,
       switches::kWebglMSAASampleCount,
       switches::kWebSettingsForTesting,

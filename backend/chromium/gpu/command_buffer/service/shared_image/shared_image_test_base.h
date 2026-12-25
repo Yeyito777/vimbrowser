@@ -16,17 +16,14 @@
 #include "gpu/config/gpu_driver_bug_workarounds.h"
 #include "gpu/config/gpu_feature_info.h"
 #include "gpu/config/gpu_preferences.h"
-#include "gpu/vulkan/buildflags.h"
 #include "testing/gtest/include/gtest/gtest.h"
 #include "third_party/skia/include/core/SkBitmap.h"
 
 namespace viz {
-class VulkanInProcessContextProvider;
 }
 
 namespace gpu {
 
-class VulkanImplementation;
 
 // Test base that initializes SharedContextState and other classes needed to
 // create SharedImageBackings + SharedImageBackingFactories.
@@ -82,11 +79,6 @@ class SharedImageTestBase : public testing::Test {
 
   GpuPreferences gpu_preferences_;
   GpuDriverBugWorkarounds gpu_workarounds_;
-
-#if BUILDFLAG(ENABLE_VULKAN)
-  std::unique_ptr<VulkanImplementation> vulkan_implementation_;
-  scoped_refptr<viz::VulkanInProcessContextProvider> vulkan_context_provider_;
-#endif
 
 #if BUILDFLAG(SKIA_USE_DAWN)
   // Subclass can customize this method to configure a specific Dawn backend

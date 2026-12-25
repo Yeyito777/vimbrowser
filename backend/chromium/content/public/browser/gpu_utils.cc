@@ -29,17 +29,6 @@
 #include "ui/gfx/switches.h"
 #include "ui/gl/gl_features.h"
 
-namespace {
-
-bool GetUintFromSwitch(const base::CommandLine* command_line,
-                       const std::string_view& switch_string,
-                       uint32_t* value) {
-  std::string switch_value(command_line->GetSwitchValueASCII(switch_string));
-  return base::StringToUint(switch_value, value);
-}
-
-}  // namespace
-
 namespace content {
 
 const gpu::GpuPreferences GetGpuPreferencesFromCommandLine() {
@@ -67,10 +56,6 @@ const gpu::GpuPreferences GetGpuPreferencesFromCommandLine() {
   gpu_preferences.gpu_sandbox_start_early =
       command_line->HasSwitch(switches::kGpuSandboxStartEarly);
 
-  gpu_preferences.enable_vulkan_protected_memory =
-      command_line->HasSwitch(switches::kEnableVulkanProtectedMemory);
-  gpu_preferences.disable_vulkan_fallback_to_gl_for_testing =
-      command_line->HasSwitch(switches::kDisableVulkanFallbackToGLForTesting);
 
   gpu_preferences.enable_gpu_benchmarking_extension =
       command_line->HasSwitch(switches::kEnableGpuBenchmarking);
@@ -78,15 +63,6 @@ const gpu::GpuPreferences GetGpuPreferencesFromCommandLine() {
   gpu_preferences.enable_native_gpu_memory_buffers =
       command_line->HasSwitch(switches::kEnableNativeGpuMemoryBuffers);
 
-
-  if (GetUintFromSwitch(command_line, switches::kVulkanHeapMemoryLimitMb,
-                        &gpu_preferences.vulkan_heap_memory_limit)) {
-    gpu_preferences.vulkan_heap_memory_limit *= 1024 * 1024;
-  }
-  if (GetUintFromSwitch(command_line, switches::kVulkanSyncCpuMemoryLimitMb,
-                        &gpu_preferences.vulkan_sync_cpu_memory_limit)) {
-    gpu_preferences.vulkan_sync_cpu_memory_limit *= 1024 * 1024;
-  }
 
   gpu_preferences.enable_webgpu_experimental_features =
       command_line->HasSwitch(

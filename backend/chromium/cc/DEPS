@@ -22,7 +22,6 @@ include_rules = [
   "+gpu/ipc/client/client_shared_image_interface.h",
   "+gpu/ipc/client/gpu_channel_host.h",
   "+gpu/ipc/client/gpu_channel_observer.h",
-  "+gpu/vulkan",
   "+media",
   "+mojo/public/cpp/system/buffer.h",
   "+mojo/public/cpp/system/platform_handle.h",

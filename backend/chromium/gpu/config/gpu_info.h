@@ -22,15 +22,11 @@
 #include "build/build_config.h"
 #include "gpu/config/gpu_config_export.h"
 #include "gpu/config/gpu_preferences.h"
-#include "gpu/vulkan/buildflags.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gl/gl_implementation.h"
 #include "ui/gl/gpu_preference.h"
 
 
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "gpu/vulkan/vulkan_info.h"
-#endif
 
 namespace gpu {
 
@@ -256,9 +252,6 @@ struct GPU_CONFIG_EXPORT GPUInfo {
 
 
 
-#if BUILDFLAG(ENABLE_VULKAN)
-  std::vector<uint8_t> SerializeVulkanInfo() const;
-#endif
 
   // The amount of time taken to get from the process starting to the message
   // loop being pumped.
@@ -387,11 +380,6 @@ struct GPU_CONFIG_EXPORT GPUInfo {
 
   uint32_t visibility_callback_call_count = 0;
 
-#if BUILDFLAG(ENABLE_VULKAN)
-  bool hardware_supports_vulkan = false;
-
-  std::optional<VulkanInfo> vulkan_info;
-#endif
 
   // Note: when adding new members, please remember to update EnumerateFields
   // in gpu_info.cc.

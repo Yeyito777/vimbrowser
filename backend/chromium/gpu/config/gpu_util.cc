@@ -8,9 +8,6 @@
 
 #include "build/build_config.h"
 
-
-#include <vulkan/vulkan.h>
-
 #include <memory>
 #include <optional>
 #include <set>
@@ -37,7 +34,6 @@
 #include "gpu/config/gpu_info_collector.h"
 #include "gpu/config/gpu_preferences.h"
 #include "gpu/config/gpu_switches.h"
-#include "gpu/vulkan/buildflags.h"
 #include "skia/buildflags.h"
 #include "ui/gfx/extension_set.h"
 #include "ui/gl/buildflags.h"
@@ -51,24 +47,6 @@ namespace gpu {
 
 namespace {
 
-
-GpuFeatureStatus GetVulkanFeatureStatus(
-    const std::set<int>& blocklisted_features,
-    const GpuPreferences& gpu_preferences) {
-#if BUILDFLAG(ENABLE_VULKAN)
-  // Only blocklist native vulkan.
-  if (gpu_preferences.use_vulkan == VulkanImplementationName::kNative &&
-      blocklisted_features.count(GPU_FEATURE_TYPE_VULKAN))
-    return kGpuFeatureStatusBlocklisted;
-
-  if (gpu_preferences.use_vulkan == VulkanImplementationName::kNone)
-    return kGpuFeatureStatusDisabled;
-
-  return kGpuFeatureStatusEnabled;
-#else
-  return kGpuFeatureStatusDisabled;
-#endif
-}
 
 GpuFeatureStatus GetGpuRasterizationFeatureStatus(
     const std::set<int>& blocklisted_features,
@@ -120,32 +98,6 @@ GpuFeatureStatus GetWebGPUFeatureStatus(
   if (blocklisted_features.count(GPU_FEATURE_TYPE_ACCELERATED_WEBGPU))
     return kGpuFeatureStatusSoftware;
   return kGpuFeatureStatusEnabled;
-}
-
-GpuFeatureStatus GetWebGPUOnVulkanViaGLInterop(
-    const std::set<int>& blocklisted_features,
-    const GpuPreferences& gpu_preferences,
-    bool use_swift_shader) {
-  if (use_swift_shader ||
-      gpu_preferences.gr_context_type != GrContextType::kGL) {
-    return kGpuFeatureStatusDisabled;
-  }
-
-#if BUILDFLAG(USE_WEBGPU_ON_VULKAN_VIA_GL_INTEROP)
-  if (gpu_preferences.use_webgpu_adapter == WebGPUAdapterName::kOpenGLES) {
-    return kGpuFeatureStatusDisabled;
-  }
-#endif
-
-  if (blocklisted_features.count(
-          GPU_FEATURE_TYPE_WEBGPU_ON_VK_VIA_GL_INTEROP)) {
-    return kGpuFeatureStatusDisabled;
-  }
-#if BUILDFLAG(USE_WEBGPU_ON_VULKAN_VIA_GL_INTEROP)
-  return kGpuFeatureStatusEnabled;
-#else
-  return kGpuFeatureStatusDisabled;
-#endif
 }
 
 GpuFeatureStatus Get2DCanvasFeatureStatus(
@@ -303,11 +255,6 @@ GpuFeatureInfo ComputeGpuFeatureInfo(const GPUInfo& gpu_info,
     }
   }
 
-  if (gpu_preferences.use_vulkan ==
-      gpu::VulkanImplementationName::kSwiftshader) {
-    use_software_gl = true;
-  }
-
   GpuFeatureInfo gpu_feature_info;
   std::set<int> blocklisted_features;
   if (!gpu_preferences.ignore_gpu_blocklist) {
@@ -336,8 +283,7 @@ GpuFeatureInfo ComputeGpuFeatureInfo(const GPUInfo& gpu_info,
                              use_software_gl);
 
   gpu_feature_info.status_values[GPU_FEATURE_TYPE_WEBGPU_ON_VK_VIA_GL_INTEROP] =
-      GetWebGPUOnVulkanViaGLInterop(blocklisted_features, gpu_preferences,
-                                    use_software_gl);
+      kGpuFeatureStatusDisabled;
 
   gpu_feature_info.status_values[GPU_FEATURE_TYPE_ACCELERATED_2D_CANVAS] =
       Get2DCanvasFeatureStatus(blocklisted_features, use_software_gl);
@@ -350,7 +296,7 @@ GpuFeatureInfo ComputeGpuFeatureInfo(const GPUInfo& gpu_info,
   gpu_feature_info.status_values[GPU_FEATURE_TYPE_ACCELERATED_GL] =
       GetGLFeatureStatus(blocklisted_features, use_software_gl);
   gpu_feature_info.status_values[GPU_FEATURE_TYPE_VULKAN] =
-      GetVulkanFeatureStatus(blocklisted_features, gpu_preferences);
+      kGpuFeatureStatusDisabled;
   gpu_feature_info.status_values[GPU_FEATURE_TYPE_SKIA_GRAPHITE] =
       GetSkiaGraphiteFeatureStatus(blocklisted_features, gpu_preferences);
 #if DCHECK_IS_ON()

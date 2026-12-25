@@ -29,8 +29,6 @@ struct GPU_IPC_COMMON_EXPORT EnumTraits<gpu::mojom::GrContextType,
         return gpu::mojom::GrContextType::kNone;
       case gpu::GrContextType::kGL:
         return gpu::mojom::GrContextType::kGL;
-      case gpu::GrContextType::kVulkan:
-        return gpu::mojom::GrContextType::kVulkan;
       case gpu::GrContextType::kGraphiteDawn:
         return gpu::mojom::GrContextType::kGraphiteDawn;
     }
@@ -45,48 +43,8 @@ struct GPU_IPC_COMMON_EXPORT EnumTraits<gpu::mojom::GrContextType,
       case gpu::mojom::GrContextType::kGL:
         *out = gpu::GrContextType::kGL;
         return true;
-      case gpu::mojom::GrContextType::kVulkan:
-        *out = gpu::GrContextType::kVulkan;
-        return true;
       case gpu::mojom::GrContextType::kGraphiteDawn:
         *out = gpu::GrContextType::kGraphiteDawn;
-        return true;
-    }
-    return false;
-  }
-};
-
-template <>
-struct GPU_IPC_COMMON_EXPORT EnumTraits<gpu::mojom::VulkanImplementationName,
-                                        gpu::VulkanImplementationName> {
-  static gpu::mojom::VulkanImplementationName ToMojom(
-      gpu::VulkanImplementationName input) {
-    switch (input) {
-      case gpu::VulkanImplementationName::kNone:
-        return gpu::mojom::VulkanImplementationName::kNone;
-      case gpu::VulkanImplementationName::kNative:
-        return gpu::mojom::VulkanImplementationName::kNative;
-      case gpu::VulkanImplementationName::kForcedNative:
-        return gpu::mojom::VulkanImplementationName::kForcedNative;
-      case gpu::VulkanImplementationName::kSwiftshader:
-        return gpu::mojom::VulkanImplementationName::kSwiftshader;
-    }
-    NOTREACHED();
-  }
-  static bool FromMojom(gpu::mojom::VulkanImplementationName input,
-                        gpu::VulkanImplementationName* out) {
-    switch (input) {
-      case gpu::mojom::VulkanImplementationName::kNone:
-        *out = gpu::VulkanImplementationName::kNone;
-        return true;
-      case gpu::mojom::VulkanImplementationName::kNative:
-        *out = gpu::VulkanImplementationName::kNative;
-        return true;
-      case gpu::mojom::VulkanImplementationName::kForcedNative:
-        *out = gpu::VulkanImplementationName::kForcedNative;
-        return true;
-      case gpu::mojom::VulkanImplementationName::kSwiftshader:
-        *out = gpu::VulkanImplementationName::kSwiftshader;
         return true;
     }
     return false;
@@ -234,16 +192,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuPreferencesDataView,
     if (!prefs.ReadGrContextType(&out->gr_context_type)) {
       return false;
     }
-    if (!prefs.ReadUseVulkan(&out->use_vulkan)) {
-      return false;
-    }
-    out->enable_vulkan_protected_memory =
-        prefs.enable_vulkan_protected_memory();
-    out->disable_vulkan_surface = prefs.disable_vulkan_surface();
-    out->disable_vulkan_fallback_to_gl_for_testing =
-        prefs.disable_vulkan_fallback_to_gl_for_testing();
-    out->vulkan_heap_memory_limit = prefs.vulkan_heap_memory_limit();
-    out->vulkan_sync_cpu_memory_limit = prefs.vulkan_sync_cpu_memory_limit();
     out->enable_gpu_benchmarking_extension =
         prefs.enable_gpu_benchmarking_extension();
     out->enable_webgpu = prefs.enable_webgpu();
@@ -346,27 +294,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuPreferencesDataView,
   }
   static gpu::GrContextType gr_context_type(const gpu::GpuPreferences& prefs) {
     return prefs.gr_context_type;
-  }
-  static gpu::VulkanImplementationName use_vulkan(
-      const gpu::GpuPreferences& prefs) {
-    return prefs.use_vulkan;
-  }
-  static bool enable_vulkan_protected_memory(const gpu::GpuPreferences& prefs) {
-    return prefs.enable_vulkan_protected_memory;
-  }
-  static bool disable_vulkan_surface(const gpu::GpuPreferences& prefs) {
-    return prefs.disable_vulkan_surface;
-  }
-  static bool disable_vulkan_fallback_to_gl_for_testing(
-      const gpu::GpuPreferences& prefs) {
-    return prefs.disable_vulkan_fallback_to_gl_for_testing;
-  }
-  static uint32_t vulkan_heap_memory_limit(const gpu::GpuPreferences& prefs) {
-    return prefs.vulkan_heap_memory_limit;
-  }
-  static uint32_t vulkan_sync_cpu_memory_limit(
-      const gpu::GpuPreferences& prefs) {
-    return prefs.vulkan_sync_cpu_memory_limit;
   }
   static bool enable_gpu_benchmarking_extension(
       const gpu::GpuPreferences& prefs) {

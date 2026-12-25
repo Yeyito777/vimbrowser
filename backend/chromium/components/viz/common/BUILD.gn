@@ -3,36 +3,11 @@
 # found in the LICENSE file.
 
 import("//components/viz/viz.gni")
-import("//gpu/vulkan/features.gni")
 import("//skia/features.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
 import("//testing/test.gni")
 
 import("//third_party/inspector_protocol/inspector_protocol.gni")
-
-if (enable_vulkan) {
-  viz_component("vulkan_context_provider") {
-    output_name = "viz_vulkan_context_provider"
-
-    defines = [ "VIZ_VULKAN_CONTEXT_PROVIDER_IMPLEMENTATION" ]
-
-    sources = [
-      "gpu/vulkan_context_provider.h",
-      "gpu/vulkan_in_process_context_provider.cc",
-      "gpu/vulkan_in_process_context_provider.h",
-      "viz_vulkan_context_provider_export.h",
-    ]
-
-    public_deps = [ "//skia" ]
-
-    deps = [
-      "//base",
-      "//gpu/vulkan",
-      "//gpu/vulkan:buildflags",
-      "//ui/gfx",
-    ]
-  }
-}
 
 viz_component("common") {
   output_name = "viz_common"
@@ -191,7 +166,6 @@ viz_component("common") {
     "//gpu/command_buffer/client:raster_interface",
     "//gpu/config",
     "//gpu/ipc/common",
-    "//gpu/vulkan:buildflags",
     "//media:media_buildflags",
     "//mojo/public/cpp/base",
     "//mojo/public/cpp/system",
@@ -216,9 +190,6 @@ viz_component("common") {
     "//skia",
   ]
 
-  if (enable_vulkan) {
-    public_deps += [ ":vulkan_context_provider" ]
-  }
 }
 
 fuzzer_test("hit_test_query_fuzzer") {

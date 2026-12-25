@@ -18,7 +18,6 @@
 #include "gpu/command_buffer/common/shared_image_usage.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_backing.h"
 #include "gpu/gpu_gles2_export.h"
-#include "gpu/vulkan/buildflags.h"
 #include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkImage.h"
 #include "third_party/skia/include/core/SkSurface.h"
@@ -33,15 +32,6 @@
 #include "third_party/skia/include/gpu/graphite/BackendTexture.h"
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
-#if BUILDFLAG(ENABLE_VULKAN)
-#include <vulkan/vulkan_core.h>
-
-namespace gpu {
-class VulkanDeviceQueue;
-class VulkanImage;
-class VulkanImplementation;
-}  // namespace gpu
-#endif  // BUILDFLAG(ENABLE_VULKAN)
 
 
 #if BUILDFLAG(IS_APPLE)
@@ -911,55 +901,6 @@ class GPU_GLES2_EXPORT MemoryImageRepresentation
 ///////////////////////////////////////////////////////////////////////////////
 // VulkanImageRepresentation
 
-#if BUILDFLAG(ENABLE_VULKAN)
-class GPU_GLES2_EXPORT VulkanImageRepresentation
-    : public SharedImageRepresentation {
- public:
-  VulkanImageRepresentation(SharedImageManager* manager,
-                            SharedImageBacking* backing,
-                            MemoryTypeTracker* tracker,
-                            std::unique_ptr<gpu::VulkanImage> vulkan_image,
-                            gpu::VulkanDeviceQueue* vulkan_device_queue,
-                            gpu::VulkanImplementation& vulkan_impl);
-  ~VulkanImageRepresentation() override;
-
-  class ScopedAccess : public ScopedAccessBase<VulkanImageRepresentation> {
-   public:
-    ScopedAccess(VulkanImageRepresentation* representation,
-                 AccessMode access_mode,
-                 std::vector<VkSemaphore> begin_semaphores,
-                 VkSemaphore end_semaphore);
-    ~ScopedAccess();
-
-    gpu::VulkanImage& GetVulkanImage();
-
-   private:
-    bool is_read_only_;
-    std::vector<VkSemaphore> begin_semaphores_;
-    VkSemaphore end_semaphore_;
-  };
-
-  std::unique_ptr<ScopedAccess> BeginScopedAccess(
-      AccessMode access_mode,
-      std::vector<VkSemaphore>& begin_semaphores,
-      std::vector<VkSemaphore>& end_semaphores);
-
-  virtual bool BeginAccess(AccessMode access_mode,
-                           std::vector<VkSemaphore>& begin_semaphores,
-                           std::vector<VkSemaphore>& end_semaphores) = 0;
-
-  virtual void EndAccess(bool is_read_only, VkSemaphore end_semaphore) = 0;
-
-  virtual gpu::VulkanImage& GetVulkanImage();
-
- protected:
-  friend class WrappedVulkanCompoundImageRepresentation;
-
-  std::unique_ptr<gpu::VulkanImage> vulkan_image_;
-  raw_ptr<gpu::VulkanDeviceQueue> vulkan_device_queue_;
-  raw_ref<VulkanImplementation> vulkan_impl_;
-};
-#endif
 
 }  // namespace gpu
 

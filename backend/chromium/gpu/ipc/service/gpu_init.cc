@@ -52,19 +52,9 @@
 #endif
 
 #if BUILDFLAG(IS_OZONE)
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "gpu/command_buffer/service/drm_modifiers_filter_vulkan.h"
-#endif
 #include "ui/ozone/public/drm_modifiers_filter.h"
 #include "ui/ozone/public/ozone_platform.h"
 #include "ui/ozone/public/surface_factory_ozone.h"
-#endif
-
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "gpu/vulkan/init/vulkan_factory.h"
-#include "gpu/vulkan/vulkan_implementation.h"
-#include "gpu/vulkan/vulkan_instance.h"
-#include "gpu/vulkan/vulkan_util.h"
 #endif
 
 #if !BUILDFLAG(IS_MAC)
@@ -147,34 +137,6 @@ void ResumeGpuWatchdog(GpuWatchdogThread* watchdog_thread) {
     watchdog_thread->ResumeWatchdog();
   }
 }
-
-// TODO(crbug.com/40700374): We currently do not handle
-// VK_ERROR_DEVICE_LOST in in-process-gpu.
-// Android WebView is allowed for now because it CHECKs on context loss.
-void DisableInProcessGpuVulkan(GpuFeatureInfo* gpu_feature_info,
-                               GpuPreferences* gpu_preferences) {
-  if (gpu_feature_info->status_values[GPU_FEATURE_TYPE_VULKAN] ==
-          kGpuFeatureStatusEnabled ||
-      gpu_preferences->gr_context_type == GrContextType::kVulkan) {
-    LOG(ERROR) << "Vulkan not supported with in process gpu";
-    gpu_preferences->use_vulkan = VulkanImplementationName::kNone;
-    gpu_feature_info->status_values[GPU_FEATURE_TYPE_VULKAN] =
-        kGpuFeatureStatusDisabled;
-    gpu_preferences->gr_context_type = GrContextType::kGL;
-  }
-}
-
-#if BUILDFLAG(ENABLE_VULKAN)
-bool MatchGLInfo(const std::string& field, const std::string& patterns) {
-  auto pattern_strings = base::SplitString(patterns, "|", base::TRIM_WHITESPACE,
-                                           base::SPLIT_WANT_ALL);
-  for (const auto& pattern : pattern_strings) {
-    if (base::MatchPattern(field, pattern))
-      return true;
-  }
-  return false;
-}
-#endif  // BUILDFLAG(ENABLE_VULKAN)
 
 }  // namespace
 
@@ -408,73 +370,14 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
         }
 #endif
       }
-    } else {  // gl_use_swiftshader_ == true
-      switch (gpu_preferences_.use_vulkan) {
-        case VulkanImplementationName::kNative: {
-          // Collect GPU info, so we can use blocklist to disable vulkan if it
-          // is needed.
-          GPUInfo gpu_info;
-          if (!CollectGraphicsInfo(&gpu_info)) {
-            VLOG(1) << "gpu::CollectGraphicsInfo failed";
-            return false;
-          }
-          auto gpu_feature_info = ComputeGpuFeatureInfo(
-              gpu_info, gpu_preferences_, command_line, nullptr);
-          gpu_feature_info_.status_values[GPU_FEATURE_TYPE_VULKAN] =
-              gpu_feature_info.status_values[GPU_FEATURE_TYPE_VULKAN];
-          break;
-        }
-        case VulkanImplementationName::kForcedNative:
-        case VulkanImplementationName::kSwiftshader:
-          gpu_feature_info_.status_values[GPU_FEATURE_TYPE_VULKAN] =
-              kGpuFeatureStatusEnabled;
-          break;
-        case VulkanImplementationName::kNone:
-          gpu_feature_info_.status_values[GPU_FEATURE_TYPE_VULKAN] =
-              kGpuFeatureStatusDisabled;
-          break;
-      }
     }
   }
 
-#if BUILDFLAG(USE_WEBGPU_ON_VULKAN_VIA_GL_INTEROP)
-#if BUILDFLAG(IS_OZONE)
-  if (!ui::OzonePlatform::GetInstance()
-           ->GetPlatformProperties()
-           .webgpu_on_vulkan_via_gl_interop) {
-    gpu_feature_info_
-        .status_values[GPU_FEATURE_TYPE_WEBGPU_ON_VK_VIA_GL_INTEROP] =
-        kGpuFeatureStatusDisabled;
-  }
-#endif  // BUILDFLAG(IS_OZONE)
-
-  if (gpu_feature_info_
-          .status_values[GPU_FEATURE_TYPE_WEBGPU_ON_VK_VIA_GL_INTEROP] ==
-      kGpuFeatureStatusEnabled) {
-    if (gpu_preferences_.use_vulkan == gpu::VulkanImplementationName::kNone) {
-      gpu_preferences_.use_vulkan = gpu::VulkanImplementationName::kNative;
-    }
-    gpu_preferences_.enable_webgpu_on_vk_via_gl_interop = true;
-  }
-#endif  // BUILDFLAG(USE_WEBGPU_ON_VULKAN_VIA_GL_INTEROP)
-
-  if (!(gpu_feature_info_.status_values[GPU_FEATURE_TYPE_VULKAN] ==
-            kGpuFeatureStatusEnabled ||
-        gpu_feature_info_
-                .status_values[GPU_FEATURE_TYPE_WEBGPU_ON_VK_VIA_GL_INTEROP] ==
-            kGpuFeatureStatusEnabled) ||
-      !InitializeVulkan()) {
-    gpu_preferences_.use_vulkan = VulkanImplementationName::kNone;
-    gpu_preferences_.enable_webgpu_on_vk_via_gl_interop = false;
-    gpu_feature_info_.status_values[GPU_FEATURE_TYPE_VULKAN] =
-        kGpuFeatureStatusDisabled;
-    gpu_feature_info_
-        .status_values[GPU_FEATURE_TYPE_WEBGPU_ON_VK_VIA_GL_INTEROP] =
-        kGpuFeatureStatusDisabled;
-    if (gpu_preferences_.gr_context_type == GrContextType::kVulkan) {
-      gpu_preferences_.gr_context_type = GrContextType::kGL;
-    }
-  }
+  gpu_feature_info_.status_values[GPU_FEATURE_TYPE_VULKAN] =
+      kGpuFeatureStatusDisabled;
+  gpu_feature_info_
+      .status_values[GPU_FEATURE_TYPE_WEBGPU_ON_VK_VIA_GL_INTEROP] =
+      kGpuFeatureStatusDisabled;
 
   // Collect GPU process info
   if (!gl_disabled) {
@@ -630,18 +533,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
   ui::OzonePlatform::GetInstance()->AfterSandboxEntry();
   [[maybe_unused]] auto* factory =
       ui::OzonePlatform::GetInstance()->GetSurfaceFactoryOzone();
-#if BUILDFLAG(ENABLE_VULKAN)
-  if (gpu_feature_info_.status_values[GPU_FEATURE_TYPE_VULKAN] ==
-          kGpuFeatureStatusEnabled &&
-      factory->SupportsDrmModifiersFilter()) {
-    DCHECK(vulkan_implementation_ &&
-           vulkan_implementation_->GetVulkanInstance() &&
-           vulkan_implementation_->GetVulkanInstance()->vk_instance() !=
-               VK_NULL_HANDLE);
-    factory->SetDrmModifiersFilter(std::make_unique<DrmModifiersFilterVulkan>(
-        vulkan_implementation_.get()));
-  }
-#endif  // BUILDFLAG(ENABLE_VULKAN)
 #endif  // BUILDFLAG(IS_OZONE)
 
   if (!watchdog_thread_) {
@@ -784,8 +675,6 @@ void GpuInit::InitializeInProcess(base::CommandLine* command_line,
   }
 #endif  // BUILDFLAG(IS_OZONE)
 
-  DisableInProcessGpuVulkan(&gpu_feature_info_, &gpu_preferences_);
-
   InitializeDawnProcs();
   if (gpu_preferences_.gr_context_type == GrContextType::kGraphiteDawn) {
     if (!InitializeDawn()) {
@@ -826,9 +715,6 @@ void GpuInit::SetSkiaBackendType() {
       break;
     case gpu::GrContextType::kGL:
       skia_backend_type = SkiaBackendType::kGaneshGL;
-      break;
-    case gpu::GrContextType::kVulkan:
-      skia_backend_type = SkiaBackendType::kGaneshVulkan;
       break;
     case gpu::GrContextType::kGraphiteDawn: {
 #if BUILDFLAG(SKIA_USE_DAWN)
@@ -882,67 +768,6 @@ bool GpuInit::InitializeDawn() {
 
   LOG(ERROR) << "Failed to create Dawn context provider for Graphite";
   return false;
-}
-
-bool GpuInit::InitializeVulkan() {
-#if BUILDFLAG(ENABLE_VULKAN)
-  TRACE_EVENT("gpu,startup", "gpu::GpuInit::InitializeVulkan");
-  DCHECK(gpu_feature_info_.status_values[GPU_FEATURE_TYPE_VULKAN] ==
-             kGpuFeatureStatusEnabled ||
-         gpu_feature_info_
-                 .status_values[GPU_FEATURE_TYPE_WEBGPU_ON_VK_VIA_GL_INTEROP] ==
-             kGpuFeatureStatusEnabled);
-  DCHECK_NE(gpu_preferences_.use_vulkan, VulkanImplementationName::kNone);
-  bool vulkan_use_swiftshader =
-      gpu_preferences_.use_vulkan == VulkanImplementationName::kSwiftshader;
-  bool forced_native =
-      gpu_preferences_.use_vulkan == VulkanImplementationName::kForcedNative;
-  bool use_swiftshader = gl_use_swiftshader_ || vulkan_use_swiftshader;
-
-  vulkan_implementation_ = CreateVulkanImplementation(
-      vulkan_use_swiftshader, gpu_preferences_.enable_vulkan_protected_memory);
-  if (!vulkan_implementation_ ||
-      !vulkan_implementation_->InitializeVulkanInstance(
-          !gpu_preferences_.disable_vulkan_surface)) {
-    LOG(ERROR) << "Failed to create and initialize Vulkan implementation.";
-    vulkan_implementation_ = nullptr;
-    CHECK(!gpu_preferences_.disable_vulkan_fallback_to_gl_for_testing);
-  }
-
-  // Vulkan info is no longer collected in gpu/config/gpu_info_collector_win.cc
-  // Histogram GPU.SupportsVulkan and GPU.VulkanVersion were marked as expired.
-  // TODO(magchen): Add back these two histograms here and re-enable them in
-  // histograms.xml when we start Vulkan finch on Windows.
-
-  if (!vulkan_implementation_) {
-    return false;
-  }
-
-  auto& vulkan_info =
-      vulkan_implementation_->GetVulkanInstance()->vulkan_info();
-  if (vulkan_info.physical_devices.empty()) {
-    return false;
-  }
-
-  VulkanPhysicalDeviceProperties device_properties(
-      vulkan_info.physical_devices.front().properties);
-  if (!use_swiftshader && !forced_native &&
-      !CheckVulkanCompatibilities(device_properties, gpu_info_)) {
-    vulkan_implementation_.reset();
-    return false;
-  }
-
-  gpu_info_.hardware_supports_vulkan = true;
-  gpu_info_.vulkan_info =
-      vulkan_implementation_->GetVulkanInstance()->vulkan_info();
-  // Limit the use of Vulkan's vendorID and deviceID to Android.
-  // This is because other platforms, for example, Linux, collect such
-  // information somewhere else and we don't want to overwrite it.
-
-  return true;
-#else   // !BUILDFLAG(ENABLE_VULKAN)
-  return false;
-#endif  // BUILDFLAG(ENABLE_VULKAN)
 }
 
 }  // namespace gpu

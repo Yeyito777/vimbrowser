@@ -7,7 +7,6 @@ module media.mojom;
 import "gpu/ipc/common/exported_shared_image.mojom";
 import "gpu/ipc/common/mailbox.mojom";
 import "gpu/ipc/common/sync_token.mojom";
-import "gpu/ipc/common/vulkan_ycbcr_info.mojom";
 import "media/mojo/mojom/audio_data.mojom";
 import "media/mojo/mojom/encryption_pattern.mojom";
 import "mojo/public/mojom/base/byte_string.mojom";
@@ -463,10 +462,6 @@ struct SharedImageVideoFrameData {
   gpu.mojom.ExportedSharedImage shared_image;
   gpu.mojom.SyncToken sync_token;
   bool is_mappable;
-  // |ycbcr_data| is present on Android when the
-  // video is hardware decoded and the display compositor uses Vulkan.
-  [EnableIf=is_android]
-  gpu.mojom.VulkanYCbCrInfo? ycbcr_data;
 };
 
 // An empty structure used for STORAGE_OPAQUE VideoFrame.

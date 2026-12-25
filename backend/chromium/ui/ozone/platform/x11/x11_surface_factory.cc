@@ -7,7 +7,6 @@
 #include <memory>
 
 #include "components/viz/common/resources/shared_image_format_utils.h"
-#include "gpu/vulkan/buildflags.h"
 #include "ui/events/platform/x11/x11_event_source.h"
 #include "ui/gfx/linux/gbm_buffer.h"
 #include "ui/gfx/linux/gbm_support_x11.h"
@@ -156,7 +155,6 @@ std::unique_ptr<SurfaceOzoneCanvas> X11SurfaceFactory::CreateCanvasForWidget(
 
 scoped_refptr<gfx::NativePixmap> X11SurfaceFactory::CreateNativePixmap(
     gfx::AcceleratedWidget widget,
-    gpu::VulkanDeviceQueue* device_queue,
     gfx::Size size,
     viz::SharedImageFormat format,
     gfx::BufferUsage usage,

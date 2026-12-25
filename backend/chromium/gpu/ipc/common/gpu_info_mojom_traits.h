@@ -291,16 +291,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuInfoDataView,
     return input.visibility_callback_call_count;
   }
 
-#if BUILDFLAG(ENABLE_VULKAN)
-  static bool hardware_supports_vulkan(const gpu::GPUInfo& input) {
-    return input.hardware_supports_vulkan;
-  }
-
-  static const std::optional<gpu::VulkanInfo>& vulkan_info(
-      const gpu::GPUInfo& input) {
-    return input.vulkan_info;
-  }
-#endif
 };
 
 }  // namespace mojo

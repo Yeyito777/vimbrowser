@@ -59,11 +59,6 @@
 #include "gpu/command_buffer/service/dawn_context_provider.h"
 #endif
 
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "gpu/vulkan/vulkan_device_queue.h"
-#include "gpu/vulkan/vulkan_fence_helper.h"
-#endif
-
 namespace gpu {
 
 namespace {
@@ -118,7 +113,6 @@ GpuChannelManager::GpuChannelManager(
     const GpuFeatureInfo& gpu_feature_info,
     GpuProcessShmCount* use_shader_cache_shm_count,
     scoped_refptr<gl::GLSurface> default_offscreen_surface,
-    viz::VulkanContextProvider* vulkan_context_provider,
     DawnContextProvider* dawn_context_provider,
     webgpu::DawnCachingInterfaceFactory* dawn_caching_interface_factory)
     : task_runner_(task_runner),
@@ -139,7 +133,6 @@ GpuChannelManager::GpuChannelManager(
           base::MemoryPressureListenerTag::kGpuChannelManager,
           this),
       dawn_caching_interface_factory_(dawn_caching_interface_factory),
-      vulkan_context_provider_(vulkan_context_provider),
       dawn_context_provider_(dawn_context_provider) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   DCHECK(task_runner->BelongsToCurrentThread());
@@ -445,24 +438,6 @@ void GpuChannelManager::PerformImmediateCleanup() {
     return;
   }
 
-#if BUILDFLAG(ENABLE_VULKAN)
-  if (shared_context_state_->GrContextIsVulkan()) {
-    // TODO(lizeb): Also perform this on GL devices.
-    if (auto* context = shared_context_state_->gr_context()) {
-      context->flushAndSubmit(GrSyncCpu::kYes);
-    }
-
-    DCHECK(vulkan_context_provider_);
-    auto* fence_helper =
-        vulkan_context_provider_->GetDeviceQueue()->GetFenceHelper();
-
-    // PerformImmediateCleanup will ensure that all GPU work that was submitted
-    // before is finished before releasing resoucres, but skia might have
-    // recorded and not yet submitted work that reference them, so this must be
-    // called after GrContext::submit (or flushAndSubmit).
-    fence_helper->PerformImmediateCleanup();
-  }
-#endif
 }
 
 void GpuChannelManager::OnMemoryPressure(
@@ -536,15 +511,12 @@ scoped_refptr<SharedContextState> GpuChannelManager::GetSharedContextState(
     return nullptr;
   }
 
-  // TODO(penghuang): https://crbug.com/899735 Handle device lost for Vulkan.
   auto shared_context_state = base::MakeRefCounted<SharedContextState>(
       std::move(share_group), std::move(surface), std::move(context),
       base::BindOnce(&GpuChannelManager::OnContextLost, base::Unretained(this),
                      context_lost_count_ + 1),
-      gpu_preferences_.gr_context_type, vulkan_context_provider_,
-      dawn_context_provider_);
+      gpu_preferences_.gr_context_type, dawn_context_provider_);
 
-  // Initialize GL context, so Vulkan and GL interop can work properly.
   if (!shared_context_state->InitializeGL(
           gpu_preferences_, gpu_driver_bug_workarounds(), gpu_feature_info())) {
     LOG(ERROR) << "ContextResult::kFatalFailure: Failed to Initialize GL for "

@@ -28,7 +28,6 @@
 #include "ui/gl/trace_util.h"
 
 #if BUILDFLAG(IS_OZONE)
-#include "components/viz/common/gpu/vulkan_context_provider.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "ui/ozone/public/ozone_platform.h"
 #endif
@@ -85,12 +84,7 @@ class SCOPED_LOCKABLE SharedImageManager::AutoLock {
 
 SharedImageManager::SharedImageManager(
     bool thread_safe,
-    viz::VulkanContextProvider* vulkan_context_provider,
-    scoped_refptr<base::SingleThreadTaskRunner> io_runner)
-#if BUILDFLAG(IS_OZONE)
-    : vulkan_context_provider_(vulkan_context_provider)
-#endif
-{
+    scoped_refptr<base::SingleThreadTaskRunner> io_runner) {
   if (thread_safe) {
     lock_.emplace();
   }
@@ -293,29 +287,6 @@ std::unique_ptr<MemoryImageRepresentation> SharedImageManager::ProduceMemory(
   // error here. Caller is expected to handle nullptr.
   return backing->ProduceMemory(this, tracker);
 }
-
-#if BUILDFLAG(ENABLE_VULKAN)
-std::unique_ptr<VulkanImageRepresentation> SharedImageManager::ProduceVulkan(
-    const Mailbox& mailbox,
-    MemoryTypeTracker* tracker,
-    gpu::VulkanDeviceQueue* vulkan_device_queue,
-    gpu::VulkanImplementation& vulkan_impl,
-    bool needs_detiling) {
-  CALLED_ON_VALID_THREAD();
-
-  AutoLock autolock(this);
-  auto* backing = GetBacking(mailbox);
-  if (!backing) {
-    LOG(ERROR)
-        << "SharedImageManager::ProduceVulkanImage: Trying to produce vulkan"
-           "representation from a non-existent mailbox.";
-    return nullptr;
-  }
-
-  return backing->ProduceVulkan(this, tracker, vulkan_device_queue, vulkan_impl,
-                                needs_detiling);
-}
-#endif
 
 std::optional<SharedImageUsageSet> SharedImageManager::GetUsageForMailbox(
     const Mailbox& mailbox) {
