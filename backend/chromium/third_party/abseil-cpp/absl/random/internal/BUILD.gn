@@ -37,7 +37,6 @@ absl_source_set("fast_uniform_bits") {
 
 absl_source_set("seed_material") {
   public = [ "seed_material.h" ]
-  sources = [ "seed_material.cc" ]
   deps = [
     ":fast_uniform_bits",
     "//third_party/abseil-cpp/absl/base:config",
@@ -53,7 +52,6 @@ absl_source_set("seed_material") {
 
 absl_source_set("entropy_pool") {
   public = [ "entropy_pool.h" ]
-  sources = [ "entropy_pool.cc" ]
   deps = [
     ":platform",
     ":randen",
@@ -159,7 +157,6 @@ absl_source_set("platform") {
     "platform.h",
     "randen_traits.h",
   ]
-  sources = [ "randen_round_keys.cc" ]
   deps = [
     "//build:chromeos_buildflags",
     "//third_party/abseil-cpp/absl/base:config",
@@ -169,7 +166,6 @@ absl_source_set("platform") {
 
 absl_source_set("randen") {
   public = [ "randen.h" ]
-  sources = [ "randen.cc" ]
   deps = [
     ":platform",
     ":randen_hwaes",
@@ -181,7 +177,6 @@ absl_source_set("randen") {
 
 absl_source_set("randen_slow") {
   public = [ "randen_slow.h" ]
-  sources = [ "randen_slow.cc" ]
   deps = [
     ":platform",
     "//third_party/abseil-cpp/absl/base:config",
@@ -197,7 +192,6 @@ absl_source_set("randen_hwaes") {
     "randen_detect.h",
     "randen_hwaes.h",
   ]
-  sources = [ "randen_detect.cc" ]
   deps = [
     ":platform",
     ":randen_hwaes_impl",
@@ -208,7 +202,6 @@ absl_source_set("randen_hwaes") {
 
 absl_source_set("randen_hwaes_impl") {
   sources = [
-    "randen_hwaes.cc",
     "randen_hwaes.h",
   ]
   deps = [

@@ -3,13 +3,6 @@
 # found in the LICENSE file.
 
 component("capture_mode") {
-  sources = [
-    "audio_capturer.cc",
-    "audio_capturer.h",
-    "camera_video_frame_handler.cc",
-    "camera_video_frame_handler.h",
-    "capture_mode_export.h",
-  ]
 
   defines = [ "CAPTURE_MODE_IMPLEMENTATION" ]
 

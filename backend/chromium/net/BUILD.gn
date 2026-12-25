@@ -37,9 +37,6 @@ enable_built_in_dns = use_blink
 # ssl_server_socket_unittest.cc which are disabled on iOS.
 enable_client_certificates = !is_ios || (use_blink && !is_cronet_build)
 
-# Unix sockets are not supported on iOS.
-enable_unix_sockets = is_posix && !is_ios
-
 # x86/x64 cast_shell builds run on regular trybots and can use python runtime
 # and remote test server. ARM cast_shell builds don't have python runtime.
 is_arm_cast_shell_build = (is_castos || is_cast_android) &&
@@ -151,8 +148,6 @@ component("net") {
     "base/base64.cc",
     "base/base64.h",
     "base/cache_type.h",
-    "base/chunked_upload_data_stream.cc",
-    "base/chunked_upload_data_stream.h",
     "base/completion_once_callback.h",
     "base/completion_repeating_callback.h",
     "base/connection_endpoint_metadata.cc",
@@ -175,7 +170,6 @@ component("net") {
     "base/filename_util_internal.h",
     "base/hash_value.cc",
     "base/hash_value.h",
-    "base/hex_utils.cc",
     "base/hex_utils.h",
     "base/host_mapping_rules.cc",
     "base/host_mapping_rules.h",
@@ -196,8 +190,6 @@ component("net") {
     "base/isolation_info.h",
     "base/load_flags.h",
     "base/load_flags_list.h",
-    "base/load_flags_to_string.cc",
-    "base/load_flags_to_string.h",
     "base/load_states.h",
     "base/load_states_list.h",
     "base/load_timing_info.cc",
@@ -387,7 +379,6 @@ component("net") {
     "cert/x509_certificate_net_log_param.h",
     "cert/x509_util.cc",
     "cert/x509_util.h",
-    "cert_net/cert_net_fetcher_url_request.cc",
     "cert_net/cert_net_fetcher_url_request.h",
     "cookies/canonical_cookie.cc",
     "cookies/canonical_cookie.h",
@@ -603,8 +594,6 @@ component("net") {
     "http/http_network_layer.h",
     "http/http_network_session.cc",
     "http/http_network_session.h",
-    "http/http_network_session_peer.cc",
-    "http/http_network_session_peer.h",
     "http/http_network_transaction.cc",
     "http/http_network_transaction.h",
     "http/http_no_vary_search_data.cc",
@@ -732,7 +721,6 @@ component("net") {
     "nqe/throughput_analyzer.cc",
     "nqe/throughput_analyzer.h",
     "nqe/weighted_observation.h",
-    "proxy_resolution/multi_threaded_proxy_resolver.cc",
     "proxy_resolution/multi_threaded_proxy_resolver.h",
     "proxy_resolution/pac_file_data.cc",
     "proxy_resolution/pac_file_data.h",
@@ -742,7 +730,6 @@ component("net") {
     "proxy_resolution/pac_file_fetcher.h",
     "proxy_resolution/pac_file_fetcher_impl.cc",
     "proxy_resolution/pac_file_fetcher_impl.h",
-    "proxy_resolution/polling_proxy_config_service.cc",
     "proxy_resolution/polling_proxy_config_service.h",
     "proxy_resolution/proxy_config.cc",
     "proxy_resolution/proxy_config.h",
@@ -800,7 +787,6 @@ component("net") {
     "quic/quic_crypto_client_config_handle.h",
     "quic/quic_crypto_client_stream_factory.cc",
     "quic/quic_crypto_client_stream_factory.h",
-    "quic/quic_endpoint.cc",
     "quic/quic_endpoint.h",
     "quic/quic_event_logger.cc",
     "quic/quic_event_logger.h",
@@ -891,9 +877,6 @@ component("net") {
     "socket/ssl_client_socket_impl.h",
     "socket/ssl_connect_job.cc",
     "socket/ssl_connect_job.h",
-    "socket/ssl_server_socket.h",
-    "socket/ssl_server_socket_impl.cc",
-    "socket/ssl_server_socket_impl.h",
     "socket/ssl_socket.h",
     "socket/stream_socket.cc",
     "socket/stream_socket.h",
@@ -1031,7 +1014,6 @@ component("net") {
     "url_request/url_request_error_job.h",
     "url_request/url_request_http_job.cc",
     "url_request/url_request_http_job.h",
-    "url_request/url_request_interceptor.cc",
     "url_request/url_request_interceptor.h",
     "url_request/url_request_job.cc",
     "url_request/url_request_job.h",
@@ -1307,15 +1289,6 @@ component("net") {
     # fixed, switch this to a non-public config, so NSS usage must be explicit
     # in the build.
     public_configs = [ "//build/config/linux/nss" ]
-  }
-
-  if (enable_unix_sockets) {
-    sources += [
-      "socket/unix_domain_client_socket_posix.cc",
-      "socket/unix_domain_client_socket_posix.h",
-      "socket/unix_domain_server_socket_posix.cc",
-      "socket/unix_domain_server_socket_posix.h",
-    ]
   }
 
   cflags = []
@@ -1626,10 +1599,6 @@ static_library("preload_decoder") {
     "extras/preload_data/decoder.h",
   ]
   deps = [ "//base" ]
-}
-
-if (is_cronet_build) {
-} else {
 }
 
 # Fuzzers

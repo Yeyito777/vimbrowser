@@ -68,8 +68,6 @@ source_set("dns") {
     "dns_udp_tracker.h",
     "dns_util.cc",
     "dns_util.h",
-    "filtering_details_url_generator.cc",
-    "filtering_details_url_generator.h",
     "host_cache.cc",
     "host_resolver.cc",
     "host_resolver_dns_task.cc",

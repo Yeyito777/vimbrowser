@@ -92,7 +92,6 @@ source_set("client_api_without_backends") {
     "internal/track_event_interned_fields.cc",
     "platform.cc",
     "platform_posix.cc",
-    "platform_windows.cc",
     "traced_value.cc",
     "tracing.cc",
     "track.cc",

@@ -31,12 +31,6 @@ config("libhwy_external_config") {
 source_set("libhwy") {
   sources = [
     "src/hwy/abort.cc",
-    "src/hwy/aligned_allocator.cc",
-    "src/hwy/per_target.cc",
-    "src/hwy/print.cc",
-    "src/hwy/stats.cc",
-    "src/hwy/targets.cc",
-    "src/hwy/timer.cc",
   ]
 
   public_configs = [ ":libhwy_external_config" ]

@@ -3,15 +3,6 @@
 # found in the LICENSE file.
 
 static_library("url_deduplication") {
-  sources = [
-    "deduplication_strategy.cc",
-    "deduplication_strategy.h",
-    "docs_url_strip_handler.cc",
-    "docs_url_strip_handler.h",
-    "url_deduplication_helper.cc",
-    "url_deduplication_helper.h",
-    "url_strip_handler.h",
-  ]
 
   deps = [
     "//base",

@@ -10,12 +10,14 @@ component("cpp") {
     "debug_recording_session.h",
     "debug_recording_session_factory.cc",
     "debug_recording_session_factory.h",
-    "device_factory.cc",
-    "device_factory.h",
-    "input_ipc.cc",
     "input_ipc.h",
     "output_device.h",
   ]
+
+  # Only the macOS framework links this.
+  if (is_mac) {
+    sources += [ "input_ipc.cc" ]
+  }
 
   defines = [ "IS_AUDIO_PUBLIC_CPP_IMPL" ]
 

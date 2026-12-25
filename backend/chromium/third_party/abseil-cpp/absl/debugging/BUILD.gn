@@ -78,7 +78,6 @@ absl_source_set("examine_stack") {
 }
 
 absl_source_set("failure_signal_handler") {
-  sources = [ "failure_signal_handler.cc" ]
   public = [ "failure_signal_handler.h" ]
   deps = [
     ":examine_stack",

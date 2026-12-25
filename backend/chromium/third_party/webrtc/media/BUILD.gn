@@ -211,7 +211,6 @@ rtc_library("video_broadcaster") {
 
 rtc_library("video_common") {
   sources = [
-    "base/video_common.cc",
     "base/video_common.h",
   ]
   deps = [

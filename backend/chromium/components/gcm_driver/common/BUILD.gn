@@ -5,7 +5,6 @@
 component("common") {
   sources = [
     "gcm_driver_export.h",
-    "gcm_message.cc",
     "gcm_message.h",
   ]
 

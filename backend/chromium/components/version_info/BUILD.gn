@@ -34,7 +34,6 @@ source_set("version_info_with_user_agent") {
 
 # Facade for "//base/version_info:version_string"
 source_set("version_string") {
-  sources = [ "version_string.h" ]
   public_deps = [ "//base/version_info:version_string" ]
 }
 

@@ -16,10 +16,7 @@ static_library("image_editor_component_util") {
 }
 
 static_library("image_editor") {
-  sources = [
-    "screenshot_flow.cc",
-    "screenshot_flow.h",
-  ]
+  sources = []
 
   deps = [
     "//base",

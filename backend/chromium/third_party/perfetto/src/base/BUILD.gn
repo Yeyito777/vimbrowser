@@ -18,11 +18,6 @@ import("../../gn/perfetto_component.gni")
 import("../../gn/test.gni")
 import("../../gn/wasm.gni")
 
-# On standalone builds this is all the OSes we support. On chromium builds,
-# though, this really means !is_fuchsia && !is_nacl.
-_subprocess_supported =
-    is_linux || is_chromeos || is_mac || is_win || is_freebsd
-
 perfetto_component("base") {
   deps = [
     "../../gn:base_platform",
@@ -35,11 +30,8 @@ perfetto_component("base") {
   sources = [
     "base64.cc",
     "crash_keys.cc",
-    "ctrl_c_handler.cc",
     "event_fd.cc",
     "file_utils.cc",
-    "fixed_string_writer.cc",
-    "getopt_compat.cc",
     "intrusive_list.cc",
     "intrusive_tree.cc",
     "log_ring_buffer.h",
@@ -47,24 +39,17 @@ perfetto_component("base") {
     "paged_memory.cc",
     "periodic_task.cc",
     "pipe.cc",
-    "rt_mutex.cc",
     "scoped_mmap.cc",
-    "scoped_sched_boost.cc",
     "status.cc",
     "string_splitter.cc",
     "string_utils.cc",
-    "string_view.cc",
-    "string_view_splitter.cc",
     "system_info.cc",
     "temp_file.cc",
-    "thread_checker.cc",
-    "thread_utils.cc",
     "time.cc",
     "utils.cc",
     "uuid.cc",
     "virtual_destructors.cc",
     "waitable_event.cc",
-    "watchdog_posix.cc",
     "weak_runner.cc",
   ]
 
@@ -72,15 +57,6 @@ perfetto_component("base") {
     sources += [
       "lock_free_task_runner.cc",
       "thread_task_runner.cc",
-      "unix_task_runner.cc",
-    ]
-  }
-
-  if (_subprocess_supported) {
-    sources += [
-      "subprocess.cc",
-      "subprocess_posix.cc",
-      "subprocess_windows.cc",
     ]
   }
 

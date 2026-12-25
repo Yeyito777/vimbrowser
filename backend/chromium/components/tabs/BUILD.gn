@@ -43,18 +43,7 @@ source_set("public") {
 
 source_set("tabs") {
   sources = [
-    "impl/pinned_tab_collection.cc",
-    "impl/split_tab_collection.cc",
-    "impl/split_tab_data.cc",
-    "impl/supports_handles.cc",
-    "impl/tab_collection.cc",
-    "impl/tab_collection_storage.cc",
-    "impl/tab_group.cc",
-    "impl/tab_group_tab_collection.cc",
-    "impl/tab_handle_factory.cc",
     "impl/tab_interface.cc",
-    "impl/tab_strip_collection.cc",
-    "impl/unpinned_tab_collection.cc",
   ]
 
   deps = [ "//components/split_tabs" ]

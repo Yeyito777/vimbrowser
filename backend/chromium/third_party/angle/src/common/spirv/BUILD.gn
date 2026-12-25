@@ -11,7 +11,6 @@ angle_source_set("angle_spirv_headers") {
 }
 
 angle_source_set("angle_spirv_base") {
-  sources = [ "angle_spirv_utils.cpp" ]
   deps = [
     ":angle_spirv_headers",
     "$angle_root:angle_common",

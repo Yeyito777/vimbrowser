@@ -26,7 +26,6 @@ absl_source_set("check") {
 }
 
 absl_source_set("die_if_null") {
-  sources = [ "die_if_null.cc" ]
   public = [ "die_if_null.h" ]
   deps = [
     ":log",
@@ -91,7 +90,6 @@ absl_source_set("log") {
 }
 
 absl_source_set("log_entry") {
-  sources = [ "log_entry.cc" ]
   public = [ "log_entry.h" ]
   deps = [
     "//third_party/abseil-cpp/absl/base:config",

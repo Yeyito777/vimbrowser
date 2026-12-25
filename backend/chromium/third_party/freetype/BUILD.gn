@@ -84,16 +84,11 @@ component("freetype") {
     "include/freetype-custom/freetype/config/public-macros.h",
     "src/src/autofit/autofit.c",
     "src/src/base/ftbase.c",
-    "src/src/base/ftbbox.c",
     "src/src/base/ftbitmap.c",
     "src/src/base/ftdebug.c",
-    "src/src/base/ftfstype.c",
-    "src/src/base/ftgasp.c",
     "src/src/base/ftglyph.c",
     "src/src/base/ftinit.c",
     "src/src/base/ftmm.c",
-    "src/src/base/ftstroke.c",
-    "src/src/base/fttype1.c",
     "src/src/cff/cff.c",
     "src/src/gzip/ftgzip.c",
     "src/src/psaux/psaux.c",
@@ -128,7 +123,6 @@ component("freetype") {
   }
 
   sources += [
-    "src/src/base/ftcid.c",
     "src/src/cid/type1cid.c",
     "src/src/type1/type1.c",
   ]
@@ -136,12 +130,10 @@ component("freetype") {
   if (is_linux || is_chromeos || is_cast_android) {
     # Needed for content_shell on Linux and Chromecast, since fontconfig
     # requires FT_Get_BDF_Property.
-    sources += [ "src/src/base/ftbdf.c" ]
 
     # Needed on Fedora whose libfreetype builds ftsynth.c containing
     # FT_GlyphSlot_Embolden, which we need to replace in content_shell if
     # we are linking against our own FreeType.
-    sources += [ "src/src/base/ftsynth.c" ]
   }
 
   defines += [ "FT2_BUILD_LIBRARY" ]

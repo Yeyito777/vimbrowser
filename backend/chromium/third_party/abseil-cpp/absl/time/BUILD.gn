@@ -6,10 +6,8 @@ import("//third_party/abseil-cpp/absl.gni")
 
 absl_source_set("time") {
   sources = [
-    "civil_time.cc",
     "clock.cc",
     "duration.cc",
-    "format.cc",
     "internal/get_current_time_chrono.inc",
     "internal/get_current_time_posix.inc",
     "time.cc",
@@ -34,7 +32,6 @@ absl_source_set("time") {
 }
 
 absl_source_set("clock_interface") {
-  sources = [ "clock_interface.cc" ]
   public = [ "clock_interface.h" ]
   deps = [
     ":time",

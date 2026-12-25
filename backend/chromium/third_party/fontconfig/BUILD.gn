@@ -99,7 +99,6 @@ if (use_bundled_fontconfig) {
       "src/src/fcdefault.c",
       "src/src/fcdir.c",
       "src/src/fcfontations.c",
-      "src/src/fcformat.c",
       "src/src/fcfs.c",
       "src/src/fchash.c",
       "src/src/fcinit.c",

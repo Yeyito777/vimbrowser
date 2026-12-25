@@ -6,7 +6,6 @@
 # names remain for about:flags and pref registration.
 static_library("send_tab_to_self") {
   sources = [
-    "features.cc",
     "features.h",
   ]
   deps = [ "//base" ]

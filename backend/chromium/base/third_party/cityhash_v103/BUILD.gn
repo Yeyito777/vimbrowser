@@ -3,9 +3,5 @@
 # found in the LICENSE file.
 
 source_set("cityhash_v103") {
-  sources = [
-    "src/city_v103.cc",
-    "src/city_v103.h",
-  ]
   visibility = [ "//base" ]
 }

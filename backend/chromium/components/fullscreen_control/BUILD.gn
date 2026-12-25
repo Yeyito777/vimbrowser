@@ -3,20 +3,9 @@
 # found in the LICENSE file.
 
 static_library("fullscreen_control") {
-  sources = [
-    "fullscreen_features.cc",
-    "fullscreen_features.h",
-  ]
+  sources = []
   deps = [ "//base" ]
 
-  sources += [
-    "fullscreen_control_popup.cc",
-    "fullscreen_control_popup.h",
-    "fullscreen_control_view.cc",
-    "fullscreen_control_view.h",
-    "subtle_notification_view.cc",
-    "subtle_notification_view.h",
-  ]
   deps += [
     "//cc/paint",
     "//components/color:color_headers",

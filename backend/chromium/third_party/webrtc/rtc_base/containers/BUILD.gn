@@ -10,7 +10,6 @@ import("../../webrtc.gni")
 
 rtc_library("flat_containers_internal") {
   sources = [
-    "flat_tree.cc",
     "flat_tree.h",
     "invoke.h",
     "move_only_int.h",

@@ -274,7 +274,6 @@ if (use_linux_video_acceleration) {
   source_set("video_frame_mapper_common") {
     defines = [ "MEDIA_GPU_IMPLEMENTATION" ]
     sources = [
-      "video_frame_mapper.cc",
       "video_frame_mapper.h",
       "video_frame_mapper_factory.h",
     ]

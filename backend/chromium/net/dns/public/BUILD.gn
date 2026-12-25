@@ -27,7 +27,6 @@ source_set("public") {
     "doh_provider_entry.h",
     "host_resolver_results.cc",
     "host_resolver_results.h",
-    "host_resolver_source.cc",
     "host_resolver_source.h",
     "resolve_error_info.cc",
     "resolve_error_info.h",

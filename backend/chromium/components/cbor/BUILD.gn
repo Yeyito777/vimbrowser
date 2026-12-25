@@ -7,7 +7,6 @@ import("//testing/libfuzzer/fuzzer_test.gni")
 component("cbor") {
   sources = [
     "constants.h",
-    "diagnostic_writer.cc",
     "diagnostic_writer.h",
     "float_conversions.cc",
     "float_conversions.h",

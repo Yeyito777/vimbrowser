@@ -8,14 +8,6 @@ static_library("web_package") {
   sources = [
     "input_reader.cc",
     "input_reader.h",
-    "signed_web_bundles/signed_web_bundle_id.cc",
-    "signed_web_bundles/signed_web_bundle_id.h",
-    "signed_web_bundles/signed_web_bundle_integrity_block.cc",
-    "signed_web_bundles/signed_web_bundle_integrity_block.h",
-    "signed_web_bundles/signed_web_bundle_signature_stack.cc",
-    "signed_web_bundles/signed_web_bundle_signature_stack.h",
-    "signed_web_bundles/signed_web_bundle_signature_stack_entry.cc",
-    "signed_web_bundles/signed_web_bundle_signature_stack_entry.h",
     "signed_web_bundles/types.h",
     "web_bundle_builder.h",
     "web_bundle_parser.cc",
@@ -41,17 +33,6 @@ static_library("web_package") {
 
 source_set("mojom_mapped_types") {
   visibility = [ "./*" ]
-
-  sources = [
-    "signed_web_bundles/ecdsa_p256_public_key.cc",
-    "signed_web_bundles/ecdsa_p256_public_key.h",
-    "signed_web_bundles/ecdsa_p256_sha256_signature.cc",
-    "signed_web_bundles/ecdsa_p256_sha256_signature.h",
-    "signed_web_bundles/ed25519_public_key.cc",
-    "signed_web_bundles/ed25519_public_key.h",
-    "signed_web_bundles/ed25519_signature.cc",
-    "signed_web_bundles/ed25519_signature.h",
-  ]
 
   deps = [
     "//base",
