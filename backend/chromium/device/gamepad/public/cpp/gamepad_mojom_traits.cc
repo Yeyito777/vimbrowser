@@ -12,46 +12,6 @@
 namespace mojo {
 
 // static
-void StructTraits<
-    device::mojom::GamepadQuaternionDataView,
-    device::GamepadQuaternion>::SetToNull(device::GamepadQuaternion* out) {
-  *out = {};
-  out->not_null = false;
-}
-
-// static
-bool StructTraits<device::mojom::GamepadQuaternionDataView,
-                  device::GamepadQuaternion>::
-    Read(device::mojom::GamepadQuaternionDataView data,
-         device::GamepadQuaternion* out) {
-  out->not_null = true;
-  out->x = data.x();
-  out->y = data.y();
-  out->z = data.z();
-  out->w = data.w();
-  return true;
-}
-
-// static
-void StructTraits<device::mojom::GamepadVectorDataView,
-                  device::GamepadVector>::SetToNull(device::GamepadVector*
-                                                        out) {
-  *out = {};
-  out->not_null = false;
-}
-
-// static
-bool StructTraits<device::mojom::GamepadVectorDataView, device::GamepadVector>::
-    Read(device::mojom::GamepadVectorDataView data,
-         device::GamepadVector* out) {
-  out->not_null = true;
-  out->x = data.x();
-  out->y = data.y();
-  out->z = data.z();
-  return true;
-}
-
-// static
 bool StructTraits<device::mojom::GamepadButtonDataView, device::GamepadButton>::
     Read(device::mojom::GamepadButtonDataView data,
          device::GamepadButton* out) {
@@ -124,56 +84,6 @@ bool StructTraits<device::mojom::GamepadHapticActuatorDataView,
 }
 
 // static
-bool StructTraits<device::mojom::GamepadTouchDataView, device::GamepadTouch>::
-    Read(device::mojom::GamepadTouchDataView data, device::GamepadTouch* out) {
-  out->touch_id = data.touch_id();
-  out->surface_id = data.surface_id();
-  out->x = data.x();
-  out->y = data.y();
-  out->has_surface_dimensions = data.has_surface_dimensions();
-  out->surface_width = data.surface_width();
-  out->surface_height = data.surface_height();
-
-  return true;
-}
-
-// static
-void StructTraits<device::mojom::GamepadPoseDataView,
-                  device::GamepadPose>::SetToNull(device::GamepadPose* out) {
-  *out = {};
-  out->not_null = false;
-}
-
-// static
-bool StructTraits<device::mojom::GamepadPoseDataView, device::GamepadPose>::
-    Read(device::mojom::GamepadPoseDataView data, device::GamepadPose* out) {
-  out->not_null = true;
-  if (!data.ReadOrientation(&out->orientation)) {
-    return false;
-  }
-  out->has_orientation = out->orientation.not_null;
-
-  if (!data.ReadPosition(&out->position)) {
-    return false;
-  }
-  out->has_position = out->position.not_null;
-
-  if (!data.ReadAngularVelocity(&out->angular_velocity)) {
-    return false;
-  }
-  if (!data.ReadLinearVelocity(&out->linear_velocity)) {
-    return false;
-  }
-  if (!data.ReadAngularAcceleration(&out->angular_acceleration)) {
-    return false;
-  }
-  if (!data.ReadLinearAcceleration(&out->linear_acceleration)) {
-    return false;
-  }
-  return true;
-}
-
-// static
 device::mojom::GamepadMapping
 EnumTraits<device::mojom::GamepadMapping, device::GamepadMapping>::ToMojom(
     device::GamepadMapping input) {
@@ -182,8 +92,6 @@ EnumTraits<device::mojom::GamepadMapping, device::GamepadMapping>::ToMojom(
       return device::mojom::GamepadMapping::GamepadMappingNone;
     case device::GamepadMapping::kStandard:
       return device::mojom::GamepadMapping::GamepadMappingStandard;
-    case device::GamepadMapping::kXrStandard:
-      return device::mojom::GamepadMapping::GamepadMappingXRStandard;
   }
 
   NOTREACHED();
@@ -199,44 +107,6 @@ bool EnumTraits<device::mojom::GamepadMapping, device::GamepadMapping>::
       return true;
     case device::mojom::GamepadMapping::GamepadMappingStandard:
       *output = device::GamepadMapping::kStandard;
-      return true;
-    case device::mojom::GamepadMapping::GamepadMappingXRStandard:
-      *output = device::GamepadMapping::kXrStandard;
-      return true;
-  }
-
-  NOTREACHED();
-}
-
-// static
-device::mojom::GamepadHand
-EnumTraits<device::mojom::GamepadHand, device::GamepadHand>::ToMojom(
-    device::GamepadHand input) {
-  switch (input) {
-    case device::GamepadHand::kNone:
-      return device::mojom::GamepadHand::GamepadHandNone;
-    case device::GamepadHand::kLeft:
-      return device::mojom::GamepadHand::GamepadHandLeft;
-    case device::GamepadHand::kRight:
-      return device::mojom::GamepadHand::GamepadHandRight;
-  }
-
-  NOTREACHED();
-}
-
-// static
-bool EnumTraits<device::mojom::GamepadHand, device::GamepadHand>::FromMojom(
-    device::mojom::GamepadHand input,
-    device::GamepadHand* output) {
-  switch (input) {
-    case device::mojom::GamepadHand::GamepadHandNone:
-      *output = device::GamepadHand::kNone;
-      return true;
-    case device::mojom::GamepadHand::GamepadHandLeft:
-      *output = device::GamepadHand::kLeft;
-      return true;
-    case device::mojom::GamepadHand::GamepadHandRight:
-      *output = device::GamepadHand::kRight;
       return true;
   }
 
@@ -288,27 +158,6 @@ bool StructTraits<device::mojom::GamepadDataView, device::Gamepad>::Read(
   if (!data.ReadMapping(&out->mapping)) {
     return false;
   }
-
-  if (!data.ReadPose(&out->pose)) {
-    return false;
-  }
-
-  std::vector<device::GamepadTouch> touch_events_vector;
-  if (!data.ReadTouchEvents(&touch_events_vector)) {
-    return false;
-  }
-  out->touch_events_length = touch_events_vector.size();
-  base::span(out->touch_events)
-      .first(touch_events_vector.size())
-      .copy_from(touch_events_vector);
-
-  device::GamepadHand hand;
-  if (!data.ReadHand(&hand)) {
-    return false;
-  }
-  out->hand = hand;
-
-  out->display_id = data.display_id();
 
   return true;
 }
