@@ -17,7 +17,6 @@
 #include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/inspector/console_message.h"
 #include "third_party/blink/renderer/core/inspector/identifiers_factory.h"
-#include "third_party/blink/renderer/core/loader/subresource_filter.h"
 #include "third_party/blink/renderer/platform/exported/wrapped_resource_request.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/loader/cors/cors.h"
@@ -50,63 +49,6 @@ std::optional<ResourceRequestBlockedReason> BaseFetchContext::CanRequest(
                             type);
   }
   return blocked_reason;
-}
-
-std::optional<ResourceRequestBlockedReason>
-BaseFetchContext::CanRequestBasedOnSubresourceFilterOnly(
-    ResourceType type,
-    const ResourceRequest& resource_request,
-    const KURL& url,
-    const ResourceLoaderOptions& options,
-    ReportingDisposition reporting_disposition,
-    base::optional_ref<const ResourceRequest::RedirectInfo> redirect_info)
-    const {
-  auto* subresource_filter = GetSubresourceFilter();
-  if (subresource_filter && !subresource_filter->AllowLoad(
-                                url, resource_request.GetRequestDestination(),
-                                reporting_disposition)) {
-    if (reporting_disposition == ReportingDisposition::kReport) {
-      DispatchDidBlockRequest(resource_request, options,
-                              ResourceRequestBlockedReason::kSubresourceFilter,
-                              type);
-    }
-    return ResourceRequestBlockedReason::kSubresourceFilter;
-  }
-
-  return std::nullopt;
-}
-
-std::optional<AdProvenance> BaseFetchContext::CalculateIfAdSubresource(
-    const ResourceRequestHead& request,
-    base::optional_ref<const KURL> alias_url,
-    ResourceType type,
-    const FetchInitiatorInfo& initiator_info,
-    bool scan_stack_for_ads) {
-  // A derived class should override this if they have more signals than just
-  // the SubresourceFilter.
-
-  // 1. Check if the request is already flagged as an ad.
-  if (const std::optional<AdProvenance>& ad_provenance =
-          request.GetAdProvenance()) {
-    return ad_provenance;
-  }
-
-  // 2. Check the SubresourceFilter.
-  SubresourceFilter* filter = GetSubresourceFilter();
-  const KURL& url = alias_url.has_value() ? alias_url.value() : request.Url();
-
-  subresource_filter::ScopedRule rule;
-
-  // Retrieve matching rule only for frame contexts to save resources. This
-  // decision can be revisited if worker contexts later require support.
-  subresource_filter::ScopedRule* out_rule = IsFrameContext() ? &rule : nullptr;
-
-  if (filter &&
-      filter->IsAdResource(url, request.GetRequestDestination(), out_rule)) {
-    return std::move(rule);
-  }
-
-  return std::nullopt;
 }
 
 void BaseFetchContext::PrintAccessDeniedMessage(const KURL& url) const {
@@ -339,15 +281,6 @@ BaseFetchContext::CanRequestInternal(
   if (url.PotentiallyDanglingMarkup() && url.ProtocolIsInHttpFamily()) {
     CountDeprecation(WebFeature::kCanRequestURLHTTPContainingNewline);
     return ResourceRequestBlockedReason::kOther;
-  }
-
-  // Let the client have the final say into whether or not the load should
-  // proceed.
-  if (GetSubresourceFilter()) {
-    if (!GetSubresourceFilter()->AllowLoad(url, request_destination,
-                                           reporting_disposition)) {
-      return ResourceRequestBlockedReason::kSubresourceFilter;
-    }
   }
 
   return std::nullopt;

@@ -121,7 +121,6 @@
 #include "content/browser/renderer_host/media/peer_connection_tracker_host.h"
 #include "content/browser/renderer_host/navigation_controller_impl.h"
 #include "content/browser/renderer_host/navigation_entry_impl.h"
-#include "content/browser/renderer_host/navigation_metrics_utils.h"
 #include "content/browser/renderer_host/navigation_request.h"
 #include "content/browser/renderer_host/navigation_state_keep_alive.h"
 #include "content/browser/renderer_host/navigator.h"
@@ -7800,9 +7799,6 @@ void RenderFrameHostImpl::OpenURL(blink::mojom::OpenURLParamsPtr params) {
     // TODO(crbug.com/40193166): Resolve the discussion of download policy.
     blink::NavigationDownloadPolicy download_policy;
 
-    MaybeRecordAdClickMainFrameNavigationMetrics(
-        /*initiator_frame=*/this, params->user_gesture, params->started_by_ad);
-
     target_frame->frame_tree_node()->navigator().NavigateFromFrameProxy(
         target_frame, validated_params_url,
         base::OptionalToPtr(params->initiator_frame_token),
@@ -7813,8 +7809,7 @@ void RenderFrameHostImpl::OpenURL(blink::mojom::OpenURLParamsPtr params) {
         /*post_body=*/nullptr, params->extra_headers,
         /*blob_url_loader_factory=*/nullptr,
         network::mojom::SourceLocation::New(), params->user_gesture,
-        params->is_form_submission, params->started_by_ad,
-        params->actual_navigation_start,
+        params->is_form_submission, params->actual_navigation_start,
         /*navigation_start_time=*/base::TimeTicks::Now(),
         /*is_embedder_initiated_fenced_frame_navigation=*/false,
         /*is_unfenced_top_navigation=*/true,
@@ -7825,19 +7820,6 @@ void RenderFrameHostImpl::OpenURL(blink::mojom::OpenURLParamsPtr params) {
 
   TRACE_EVENT1("navigation", "RenderFrameHostImpl::OpenURL", "url",
                validated_url.possibly_invalid_spec());
-
-  if (params->initiator_frame_token) {
-    RenderFrameHostImpl* initiator_frame = RenderFrameHostImpl::FromFrameToken(
-        GetProcess()->GetDeprecatedID(), params->initiator_frame_token.value());
-
-    // Try recording the AdClickMainFrameNavigation use counter for navigation
-    // targeting this page's main frame, or targeting a new tab.
-    if (params->disposition != WindowOpenDisposition::CURRENT_TAB ||
-        IsOutermostMainFrame()) {
-      MaybeRecordAdClickMainFrameNavigationMetrics(
-          initiator_frame, params->user_gesture, params->started_by_ad);
-    }
-  }
 
   RenderFrameHostOwner* owner = owner_;
   // Inactive documents are not allowed to initiate navigations.
@@ -8097,10 +8079,6 @@ void RenderFrameHostImpl::CreateNewWindow(
                                  std::move(on_created));
 
   transient_allow_popup_.Deactivate();
-
-  MaybeRecordAdClickMainFrameNavigationMetrics(
-      /*initiator_frame=*/this, params->started_with_transient_activation,
-      params->started_by_ad);
 
   if (is_new_browsing_instance || !new_frame_tree) {
     // Opener suppressed, Javascript access disabled, or delegate did not
@@ -8565,14 +8543,6 @@ void RenderFrameHostImpl::BeginNavigation(
         std::move(blob_url_loader_factory), std::move(navigation_client),
         std::move(deferred_commit_resume_listener), initiator_frame);
     return;
-  }
-
-  if (begin_params->initiator_frame_token) {
-    if (IsOutermostMainFrame()) {
-      MaybeRecordAdClickMainFrameNavigationMetrics(
-          initiator_frame, begin_params->started_with_transient_activation,
-          begin_params->started_by_ad);
-    }
   }
 
   // We can discard the parameter
@@ -12358,14 +12328,11 @@ bool RenderFrameHostImpl::DidCommitNavigationInternal(
         *params, did_commit_ipc_received_time);
   }
 
-  bool caused_by_ad = same_document_params ? same_document_params->caused_by_ad
-                                           : navigation_request->StartedByAd();
-
   // TODO(crbug.com/40150370): Do not pass |params| to DidNavigate().
   NavigationRequest* raw_navigation_request = navigation_request.get();
   raw_navigation_request->frame_tree_node()->navigator().DidNavigate(
-      this, *params, std::move(navigation_request), is_same_document_navigation,
-      caused_by_ad);
+      this, *params, std::move(navigation_request),
+      is_same_document_navigation);
 
   // Reset back the state to false after navigation commits.
   // TODO(crbug.com/40052076): Undo this plumbing after removing the
@@ -14366,10 +14333,6 @@ void RenderFrameHostImpl::EnableMojoJsBindingsWithBroker(
 
 bool RenderFrameHostImpl::IsOutermostMainFrame() const {
   return !GetParentOrOuterDocument();
-}
-
-bool RenderFrameHostImpl::IsAdFrame() const {
-  return browsing_context_state_->IsAdFrame();
 }
 
 void RenderFrameHostImpl::SetIsLoadingForRendererDebugURL() {

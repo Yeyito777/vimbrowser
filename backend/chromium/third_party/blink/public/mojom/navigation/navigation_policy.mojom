@@ -12,8 +12,6 @@ struct NavigationDownloadTypes {
   bool view_source;
   bool interstitial;
   bool opener_cross_origin;
-  bool ad_frame_no_gesture;
-  bool ad_frame;
   bool sandbox;
   bool no_gesture;
 };

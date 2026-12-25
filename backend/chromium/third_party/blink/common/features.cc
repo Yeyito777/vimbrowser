@@ -537,18 +537,6 @@ BASE_FEATURE(kForceWebContentsDarkMode,
 
 BASE_FEATURE(kFreezeSharedWorker, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Enables the frequency capping for detecting large sticky ads.
-// Large-sticky-ads are those ads that stick to the bottom of the page
-// regardless of a user’s efforts to scroll, and take up more than 30% of the
-// screen’s real estate.
-BASE_FEATURE(kFrequencyCappingForLargeStickyAdDetection,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Enables the frequency capping for detecting overlay popups. Overlay-popups
-// are the interstitials that pop up and block the main content of the page.
-BASE_FEATURE(kFrequencyCappingForOverlayPopupDetection,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 // If enabled, then display audio track permission failures are ignored.
 BASE_FEATURE(kGetDisplayMediaIgnoreAudioPermissionFailures,
              base::FEATURE_ENABLED_BY_DEFAULT);
@@ -1204,12 +1192,6 @@ BASE_FEATURE(kSecPurposePrefetchHeaderNoStatePrefetch,
 // Enables sending Sec-Purpose: "prefetch" header for rel="prefetch".
 BASE_FEATURE(kSecPurposePrefetchHeaderRelPrefetch,
              base::FEATURE_ENABLED_BY_DEFAULT);
-
-// When enabled, the SubresourceFilter receives calls from the ResourceLoader
-// to perform additional checks against any aliases found from DNS CNAME records
-// for the requested URL.
-BASE_FEATURE(kSendCnameAliasesToSubresourceFilterFromRenderer,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 // If enabled, calling setInterval(..., 0) will not clamp to 1ms.
 // Tracking bug: https://crbug.com/402694.

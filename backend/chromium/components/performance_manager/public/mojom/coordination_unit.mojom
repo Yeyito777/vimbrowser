@@ -11,10 +11,6 @@ import "third_party/blink/public/mojom/tokens/tokens.mojom";
 // Interface used by a blink::Document to communicate state associated with
 // resource management to the embedder.
 interface DocumentCoordinationUnit {
-  // Called whenever the frame associated with this document is tagged or
-  // untagged as an ad, providing the new status.
-  SetIsAdFrame(bool is_ad_frame);
-
   // Called when JS in the renderer requests a memory measurement via
   // the performance.measureUserAgentSpecificMemory API.
   OnWebMemoryMeasurementRequested(WebMemoryMeasurement.Mode mode) =>

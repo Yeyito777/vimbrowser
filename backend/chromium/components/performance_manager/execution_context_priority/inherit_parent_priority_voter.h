@@ -18,8 +18,6 @@ namespace performance_manager::execution_context_priority {
 // cross-origin frame to sandbox some of the work that a web application wants
 // to do (See https://crbug.com/336161235 for example).
 //
-// Ad frames do not inherit the priority of their parent as it is not necessary.
-//
 // Note: This FrameNodeObserver can affect the initial priority of a frame and
 // thus uses `OnBeforeFrameNodeAdded`.
 class InheritParentPriorityVoter : public PriorityVoter,
@@ -46,7 +44,6 @@ class InheritParentPriorityVoter : public PriorityVoter,
       const ProcessNode* pending_process_node,
       const FrameNode* pending_parent_or_outer_document_or_embedder) override;
   void OnBeforeFrameNodeRemoved(const FrameNode* frame_node) override;
-  void OnIsAdFrameChanged(const FrameNode* frame_node) override;
   void OnPriorityAndReasonChanged(
       const FrameNode* frame_node,
       const PriorityAndReason& previous_value) override;

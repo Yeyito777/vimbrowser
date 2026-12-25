@@ -33,7 +33,6 @@ class PLATFORM_EXPORT DocumentResourceCoordinator final {
       delete;
   ~DocumentResourceCoordinator();
 
-  void SetIsAdFrame(bool is_ad_frame);
   void OnWebMemoryMeasurementRequested(
       WebMemoryMeasurementMode mode,
       OnWebMemoryMeasurementRequestedCallback callback);

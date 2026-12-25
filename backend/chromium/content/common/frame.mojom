@@ -566,11 +566,6 @@ struct CreateNewWindowParams {
   // Whether this navigation started with a transient user activation.
   bool started_with_transient_activation;
 
-  // Whether this navigation was started by an ad (i.e., an ad script was in the
-  // JavaScript stack at the time of the navigation, or the frame is an ad
-  // frame, as determined by Ad Tagging).
-  bool started_by_ad;
-
   // The pending mojo connection to the Frame implementation in the renderer.
   pending_associated_remote<content.mojom.Frame> frame_remote;
 

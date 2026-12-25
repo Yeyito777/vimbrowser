@@ -480,8 +480,6 @@ NavigationEntryImpl::NavigationEntryImpl(
       started_from_context_menu_(false),
       ssl_error_(false),
       should_skip_on_back_forward_ui_(false),
-      is_entry_created_by_ad_(false),
-      is_ad_entry_creator_(false),
       initial_navigation_entry_state_(
           is_initial_entry
               ? InitialNavigationEntryState::kInitialNotForSynchronousAboutBlank
@@ -864,8 +862,6 @@ NavigationEntryImpl::CloneAndReplaceInternal(
   copy->CloneDataFrom(*this);
   copy->replaced_entry_data_ = replaced_entry_data_;
   copy->should_skip_on_back_forward_ui_ = should_skip_on_back_forward_ui_;
-  copy->is_entry_created_by_ad_ = is_entry_created_by_ad_;
-  copy->is_ad_entry_creator_ = is_ad_entry_creator_;
   copy->initial_navigation_entry_state_ = initial_navigation_entry_state_;
   copy->remove_extra_headers_on_cross_origin_redirect_ =
       remove_extra_headers_on_cross_origin_redirect_;

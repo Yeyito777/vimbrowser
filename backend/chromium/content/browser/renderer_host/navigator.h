@@ -95,8 +95,7 @@ class CONTENT_EXPORT Navigator {
   void DidNavigate(RenderFrameHostImpl* render_frame_host,
                    const mojom::DidCommitProvisionalLoadParams& params,
                    std::unique_ptr<NavigationRequest> navigation_request,
-                   bool was_within_same_document,
-                   bool caused_by_ad);
+                   bool was_within_same_document);
 
   // Called on a newly created subframe during a history navigation. The browser
   // process looks up the corresponding FrameNavigationEntry for the new frame
@@ -160,7 +159,6 @@ class CONTENT_EXPORT Navigator {
       network::mojom::SourceLocationPtr source_location,
       bool has_user_gesture,
       bool is_form_submission,
-      bool started_by_ad,
       base::TimeTicks actual_navigation_start_time,
       base::TimeTicks navigation_start_time,
       bool is_embedder_initiated_fenced_frame_navigation = false,

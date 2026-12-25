@@ -99,9 +99,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   void SetAgentClusterId(
       const base::UnguessableToken& agent_cluster_id) override;
 
-  void SetIsAdFrame(bool is_ad_frame) override;
-  bool IsAdFrame() const override;
-
   bool IsInEmbeddedFrameTree() const override;
 
   void TraceUrlChange(const String& url) override;
@@ -301,8 +298,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   const bool is_in_embedded_frame_tree_;
 
   base::UnguessableToken agent_cluster_id_ = base::UnguessableToken::Null();
-
-  bool is_ad_frame_ = false;
 
   TraceableVariableController tracing_controller_;
   std::unique_ptr<FrameTaskQueueController> frame_task_queue_controller_;

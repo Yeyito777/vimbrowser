@@ -1911,11 +1911,6 @@ void URLRequestHttpJob::RecordCompletionHistograms(CompletionCause reason) {
       base::UmaHistogramCustomCounts("Net.HttpJob.PrefilterBytesRead.Net",
                                      prefilter_bytes_read(), 1, 50000000, 50);
 
-      if (request_->ad_tagged()) {
-        base::UmaHistogramCustomCounts("Net.HttpJob.PrefilterBytesRead.Ads.Net",
-                                       prefilter_bytes_read(), 1, 50000000, 50);
-      }
-
       if (is_https_google && used_quic) {
         base::UmaHistogramMediumTimes(
             "Net.HttpJob.TotalTimeNotCached.Secure.Quic", total_time);

@@ -35,11 +35,7 @@ ResourceInterceptPolicy NavigationDownloadPolicy::GetResourceInterceptPolicy()
   if (disallowed_types.test(
           static_cast<size_t>(NavigationDownloadType::kSandbox)) ||
       disallowed_types.test(
-          static_cast<size_t>(NavigationDownloadType::kOpenerCrossOrigin)) ||
-      disallowed_types.test(
-          static_cast<size_t>(NavigationDownloadType::kAdFrame)) ||
-      disallowed_types.test(
-          static_cast<size_t>(NavigationDownloadType::kAdFrameNoGesture))) {
+          static_cast<size_t>(NavigationDownloadType::kOpenerCrossOrigin))) {
     return ResourceInterceptPolicy::kAllowPluginOnly;
   }
   return disallowed_types.any() ? ResourceInterceptPolicy::kAllowNone
@@ -54,8 +50,7 @@ void NavigationDownloadPolicy::ApplyDownloadFramePolicy(
     bool is_opener_navigation,
     bool has_gesture,
     bool openee_can_access_opener_origin,
-    bool has_download_sandbox_flag,
-    bool from_ad) {
+    bool has_download_sandbox_flag) {
   if (!has_gesture)
     SetAllowed(NavigationDownloadType::kNoGesture);
 
@@ -67,13 +62,6 @@ void NavigationDownloadPolicy::ApplyDownloadFramePolicy(
 
   if (has_download_sandbox_flag) {
     SetDisallowed(NavigationDownloadType::kSandbox);
-  }
-
-  if (from_ad) {
-    SetAllowed(NavigationDownloadType::kAdFrame);
-    if (!has_gesture) {
-      SetDisallowed(NavigationDownloadType::kAdFrameNoGesture);
-    }
   }
 }
 

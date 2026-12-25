@@ -63,7 +63,6 @@ class CORE_EXPORT SettingsDelegate {
     kDOMWorlds,
     kMediaControls,
     kPlugins,
-    kHighlightAds,
     kPaint,
     kScrollbarLayout,
     kColorScheme,

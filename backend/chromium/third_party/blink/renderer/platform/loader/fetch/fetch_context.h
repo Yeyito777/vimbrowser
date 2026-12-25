@@ -37,14 +37,12 @@
 #include "base/notimplemented.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/types/optional_ref.h"
-#include "components/subresource_filter/core/common/scoped_rule.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/loader/request_context_frame_type.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/timing/resource_timing.mojom-blink-forward.h"
 #include "third_party/blink/public/platform/resource_load_info_notifier_wrapper.h"
 #include "third_party/blink/public/platform/resource_request_blocked_reason.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
-#include "third_party/blink/renderer/platform/loader/fetch/ad_tagging_utils.h"
 #include "third_party/blink/renderer/platform/loader/fetch/fetch_initiator_info.h"
 #include "third_party/blink/renderer/platform/loader/fetch/fetch_parameters.h"
 #include "third_party/blink/renderer/platform/loader/fetch/resource_load_priority.h"
@@ -123,19 +121,6 @@ class PLATFORM_EXPORT FetchContext : public GarbageCollected<FetchContext> {
       const {
     return ResourceRequestBlockedReason::kOther;
   }
-  // In derived classes, performs *only* a SubresourceFilter check for whether
-  // the request can go through or should be blocked.
-  virtual std::optional<ResourceRequestBlockedReason>
-  CanRequestBasedOnSubresourceFilterOnly(
-      ResourceType,
-      const ResourceRequest&,
-      const KURL&,
-      const ResourceLoaderOptions&,
-      ReportingDisposition,
-      base::optional_ref<const ResourceRequest::RedirectInfo> redirect_info)
-      const {
-    return ResourceRequestBlockedReason::kOther;
-  }
   virtual std::optional<ResourceRequestBlockedReason> CheckCSPForRequest(
       mojom::blink::RequestContextType,
       network::mojom::RequestDestination request_destination,
@@ -204,20 +189,6 @@ class PLATFORM_EXPORT FetchContext : public GarbageCollected<FetchContext> {
   }
 
   virtual const FeatureContext* GetFeatureContext() const { return nullptr; }
-
-  // Determine if the request is on behalf of an advertisement. If so, return
-  // the associated `AdProvenance`. Checks `resource_request.Url()` unless
-  // `alias_url` is non-null, in which case it checks the latter.
-  // `scan_stack_for_ads` should be true once per request, and should be called
-  // while the v8 stack that triggered this request is still available.
-  virtual std::optional<AdProvenance> CalculateIfAdSubresource(
-      const ResourceRequestHead& resource_request,
-      base::optional_ref<const KURL> alias_url,
-      ResourceType type,
-      const FetchInitiatorInfo& initiator_info,
-      bool scan_stack_for_ads) {
-    return std::nullopt;
-  }
 
   // Returns a wrapper of ResourceLoadInfoNotifier to notify loading stats.
   virtual std::unique_ptr<ResourceLoadInfoNotifierWrapper>

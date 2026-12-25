@@ -114,8 +114,7 @@ class ImageLoader::Task {
   Task(ImageLoader* loader, UpdateFromElementBehavior update_behavior)
       : loader_(loader), update_behavior_(update_behavior) {
     ExecutionContext* context = loader_->GetElement()->GetExecutionContext();
-    async_task_context_.Schedule(context, "Image",
-                                 probe::AsyncTaskContext::ScanForAds::kTrue);
+    async_task_context_.Schedule(context, "Image");
     world_ = context->GetCurrentWorld();
   }
 

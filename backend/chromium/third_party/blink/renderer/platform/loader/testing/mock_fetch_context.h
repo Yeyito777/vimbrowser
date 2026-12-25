@@ -57,21 +57,6 @@ class MockFetchContext : public FetchContext {
       const override {
     return std::nullopt;
   }
-  std::optional<ResourceRequestBlockedReason>
-  CanRequestBasedOnSubresourceFilterOnly(
-      ResourceType type,
-      const ResourceRequest& resource_request,
-      const KURL& url,
-      const ResourceLoaderOptions& options,
-      ReportingDisposition reporting_disposition,
-      base::optional_ref<const ResourceRequest::RedirectInfo> redirect_info)
-      const override {
-    if (blocked_urls_.Contains(url.GetString())) {
-      return ResourceRequestBlockedReason::kSubresourceFilter;
-    }
-
-    return std::nullopt;
-  }
   std::optional<ResourceRequestBlockedReason> CheckCSPForRequest(
       mojom::blink::RequestContextType,
       network::mojom::RequestDestination request_destination,
@@ -109,21 +94,6 @@ class MockFetchContext : public FetchContext {
     }
     return std::make_unique<ResourceLoadInfoNotifierWrapper>(
         weak_wrapper_resource_load_info_notifier_->AsWeakPtr());
-  }
-
-  std::optional<AdProvenance> CalculateIfAdSubresource(
-      const ResourceRequestHead& resource_request,
-      base::optional_ref<const KURL> alias_url,
-      ResourceType type,
-      const FetchInitiatorInfo& initiator_info,
-      bool scan_stack_for_ads) override {
-    const KURL url =
-        alias_url.has_value() ? alias_url.value() : resource_request.Url();
-
-    if (tagged_urls_.Contains(url.GetString())) {
-      return subresource_filter::ScopedRule();
-    }
-    return std::nullopt;
   }
 
   void SetResourceLoadInfoNotifier(

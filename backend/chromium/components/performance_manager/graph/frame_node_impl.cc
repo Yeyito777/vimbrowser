@@ -120,11 +120,6 @@ void FrameNodeImpl::SetIsActive(bool is_active) {
   is_active_ = is_active;
 }
 
-void FrameNodeImpl::SetIsAdFrame(bool is_ad_frame) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  is_ad_frame_.SetAndMaybeNotify(this, is_ad_frame);
-}
-
 void FrameNodeImpl::OnWebMemoryMeasurementRequested(
     mojom::WebMemoryMeasurement::Mode mode,
     OnWebMemoryMeasurementRequestedCallback callback) {
@@ -199,11 +194,6 @@ bool FrameNodeImpl::IsActive() const {
 const PriorityAndReason& FrameNodeImpl::GetPriorityAndReason() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return priority_and_reason_.value();
-}
-
-bool FrameNodeImpl::IsAdFrame() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return is_ad_frame_.value();
 }
 
 bool FrameNodeImpl::IsAudible() const {

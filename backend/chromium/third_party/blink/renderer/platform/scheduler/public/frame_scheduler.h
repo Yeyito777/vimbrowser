@@ -91,9 +91,6 @@ class FrameScheduler : public FrameOrWorkerScheduler {
   virtual void SetAgentClusterId(
       const base::UnguessableToken& agent_cluster_id) = 0;
 
-  virtual void SetIsAdFrame(bool is_ad_frame) = 0;
-  virtual bool IsAdFrame() const = 0;
-
   // Returns whether this frame scheduler is contained in an embedded frame
   // tree.
   virtual bool IsInEmbeddedFrameTree() const = 0;

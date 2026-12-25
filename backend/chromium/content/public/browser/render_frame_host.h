@@ -895,16 +895,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   // Returns true if this frame has fired DOMContentLoaded.
   virtual bool IsDOMContentLoaded() = 0;
 
-  // Update or retrieve whether the frame is considered an ad frame by Ad
-  // Tagging.
-  //
-  // Note: This ad status is currently maintained and updated *outside* content.
-  // This is used to ensure the render frame proxies are in sync (since they
-  // aren't exposed in the public API). Eventually, we might be able to simplify
-  // this somewhat (maybe //content would be responsible for maintaining the
-  // state, with some content client method used to update it).
-  virtual bool IsAdFrame() const = 0;
-
   // Report an inspector issue to devtools. Note that the issue is stored on the
   // browser-side, and may contain information that we don't want to share
   // with the renderer.

@@ -499,8 +499,6 @@ class CONTENT_EXPORT RenderFrameImpl
       const gfx::Rect& main_frame_intersection_rect) override;
   void OnMainFrameViewportRectangleChanged(
       const gfx::Rect& main_frame_viewport_rect) override;
-  void OnMainFrameAdRectangleChanged(int element_id,
-                                     const gfx::Rect& ad_rect) override;
   void FinalizeRequest(blink::WebURLRequest& request) override;
   std::optional<blink::WebURL> WillSendRequest(
       const blink::WebURL& target,
@@ -508,8 +506,6 @@ class CONTENT_EXPORT RenderFrameImpl
       const net::SiteForCookies& site_for_cookies,
       ForRedirect for_redirect,
       const blink::WebURL& upstream_url) override;
-  void OnOverlayPopupAdDetected() override;
-  void OnLargeStickyAdDetected() override;
   void DidChangePerformanceTiming() override;
   void DidCreateScriptContext(v8::Local<v8::Context> context,
                               int world_id) override;

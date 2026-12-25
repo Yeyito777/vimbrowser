@@ -191,13 +191,6 @@ void UpgradeResourceRequestForLoader(
 
   resource_request_context.RecordTrace();
 
-  if (std::optional<AdProvenance> ad_provenance =
-          context.CalculateIfAdSubresource(
-              resource_request, /*alias_url=*/std::nullopt, resource_type,
-              options.initiator_info, /*scan_stack_for_ads=*/false)) {
-    resource_request.SetIsAdResource(std::move(*ad_provenance));
-  }
-
   // For initial requests, call PrepareRequest() here before revalidation
   // policy is determined.
   context.PrepareRequest(resource_request, params.MutableOptions(),
@@ -299,12 +292,6 @@ PrepareResourceRequestForCacheAccess(
                          options, reporting_disposition,
                          resource_request.GetRedirectInfo());
 
-  if (std::optional<AdProvenance> ad_provenance =
-          context.CalculateIfAdSubresource(
-              resource_request, /*alias_url=*/std::nullopt, resource_type,
-              options.initiator_info, /*scan_stack_for_ads=*/true)) {
-    resource_request.SetIsAdResource(std::move(*ad_provenance));
-  }
   if (blocked_reason) {
     return blocked_reason;
   }

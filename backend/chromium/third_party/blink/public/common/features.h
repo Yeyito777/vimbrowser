@@ -371,12 +371,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kForceOffTextAutosizing);
 // back/forward cache.
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kFreezeSharedWorker);
 
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kFrequencyCappingForLargeStickyAdDetection);
-
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kFrequencyCappingForOverlayPopupDetection);
-
 // If enabled, then display audio track permission failures are ignored.
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
     kGetDisplayMediaIgnoreAudioPermissionFailures);
@@ -863,11 +857,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
 // If enabled, prefetches from rel="prefetch" will be sent with the
 // Sec-Purpose: "prefetch" header.
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kSecPurposePrefetchHeaderRelPrefetch);
-
-// Performs additional SubresourceFilter checks when CNAME aliases are found
-// for the host of a requested URL.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
-    kSendCnameAliasesToSubresourceFilterFromRenderer);
 
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kSetIntervalWithoutClamp);
 

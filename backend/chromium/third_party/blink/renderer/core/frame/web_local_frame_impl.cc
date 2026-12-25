@@ -649,32 +649,6 @@ WebLocalFrameImpl::PerformanceMetricsForNestedContexts() const {
       DOMWindowPerformance::performance(*(GetFrame()->DomWindow())));
 }
 
-bool WebLocalFrameImpl::IsAdFrame() const {
-  DCHECK(GetFrame());
-  return GetFrame()->IsAdFrame();
-}
-
-bool WebLocalFrameImpl::IsAdScriptInStack() const {
-  DCHECK(GetFrame());
-  return GetFrame()->IsAdScriptInStack();
-}
-
-void WebLocalFrameImpl::SetAdEvidence(
-    const blink::FrameAdEvidence& ad_evidence) {
-  DCHECK(GetFrame());
-  GetFrame()->SetAdEvidence(ad_evidence);
-}
-
-const std::optional<blink::FrameAdEvidence>& WebLocalFrameImpl::AdEvidence() {
-  DCHECK(GetFrame());
-  return GetFrame()->AdEvidence();
-}
-
-bool WebLocalFrameImpl::IsFrameCreatedByAdScript() {
-  DCHECK(GetFrame());
-  return GetFrame()->IsFrameCreatedByAdScript();
-}
-
 void WebLocalFrameImpl::ExecuteScript(const WebScriptSource& source) {
   DCHECK(GetFrame());
   ClassicScript::CreateUnspecifiedScript(source)->RunScript(

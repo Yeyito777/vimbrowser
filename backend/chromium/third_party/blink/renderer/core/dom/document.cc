@@ -8525,19 +8525,11 @@ bool Document::IsFocusAllowed(FocusTrigger trigger) const {
     return true;
   }
 
-  WebFeature uma_type;
-  bool sandboxed = dom_window_->IsSandboxed(
+  const bool sandboxed = dom_window_->IsSandboxed(
       network::mojom::blink::WebSandboxFlags::kNavigation);
-  bool ad = frame->IsAdFrame();
-  if (sandboxed) {
-    uma_type = ad ? WebFeature::kFocusWithoutUserActivationSandboxedAdFrame
-                  : WebFeature::kFocusWithoutUserActivationSandboxedNotAdFrame;
-  } else {
-    uma_type =
-        ad ? WebFeature::kFocusWithoutUserActivationNotSandboxedAdFrame
-           : WebFeature::kFocusWithoutUserActivationNotSandboxedNotAdFrame;
-  }
-  CountUse(uma_type);
+  CountUse(sandboxed
+               ? WebFeature::kFocusWithoutUserActivationSandboxedNotAdFrame
+               : WebFeature::kFocusWithoutUserActivationNotSandboxedNotAdFrame);
   return true;
 }
 

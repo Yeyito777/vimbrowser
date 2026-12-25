@@ -40,7 +40,6 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "net/storage_access_api/status.h"
 #include "services/network/public/mojom/fetch_api.mojom-blink-forward.h"
-#include "third_party/blink/public/common/frame/frame_ad_evidence.h"
 #include "third_party/blink/public/common/frame/frame_owner_element_type.h"
 #include "third_party/blink/public/common/frame/history_user_activation_state.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
@@ -69,8 +68,6 @@
 #include "third_party/blink/renderer/core/dom/weak_identifier_map.h"
 #include "third_party/blink/renderer/core/editing/forward.h"
 #include "third_party/blink/renderer/core/editing/iterators/text_iterator_behavior.h"
-#include "third_party/blink/renderer/core/frame/ad_script_identifier.h"
-#include "third_party/blink/renderer/core/frame/ad_tracker.h"
 #include "third_party/blink/renderer/core/frame/frame.h"
 #include "third_party/blink/renderer/core/frame/frame_types.h"
 #include "third_party/blink/renderer/core/frame/frame_visibility_observer.h"
@@ -110,7 +107,6 @@ class SharedURLLoaderFactory;
 
 namespace blink {
 
-class AdTracker;
 class AssociatedInterfaceProvider;
 class AuditsIssue;
 class BackgroundColorPaintImageGenerator;
@@ -246,7 +242,6 @@ class CORE_EXPORT LocalFrame final
   void SetIsInert(bool) override;
   void SetInheritedEffectiveTouchAction(TouchAction) override;
   void DidFocus() override;
-  bool IsAdFrame() const override;
 
   // BackForwardCacheLoaderHelperImpl::Delegate:
   void EvictFromBackForwardCache(mojom::blink::RendererEvictionReason reason,
@@ -484,8 +479,6 @@ class CORE_EXPORT LocalFrame final
     return performance_monitor_.Get();
   }
   IdlenessDetector* GetIdlenessDetector() { return idleness_detector_.Get(); }
-  AdTracker* GetAdTracker() { return ad_tracker_.Get(); }
-  void SetAdTrackerForTesting(AdTracker* ad_tracker);
 
   enum class LazyLoadImageSetting { kDisabled, kEnabledExplicit };
   // Returns the enabled state of lazyloading of images.
@@ -568,41 +561,6 @@ class CORE_EXPORT LocalFrame final
   // LocalFrame <-> LocalFrame swap during navigation commit. This function may
   // only be called on a provisional frame.
   LocalFrame* GetPreviousLocalFrameForLocalSwap();
-
-  // Whether the frame is considered to be a root ad frame by Ad Tagging.
-  bool IsAdRoot() const;
-
-  // Called by the embedder on creation of the initial empty document and, for
-  // all other documents, just before commit (ReadyToCommitNavigation time).
-  void SetAdEvidence(const blink::FrameAdEvidence& ad_evidence);
-
-  // This is used to check if a script tagged as an ad is currently on the v8
-  // stack.
-  bool IsAdScriptInStack() const;
-
-  // The evidence for or against a frame being an ad. `std::nullopt` if not yet
-  // set or if the frame is a subfiltering root frame (outermost main frame) as
-  // only child frames can be tagged as ads.
-  const std::optional<blink::FrameAdEvidence>& AdEvidence() const {
-    return ad_evidence_;
-  }
-
-  bool IsFrameCreatedByAdScript() const {
-    return is_frame_created_by_ad_script_;
-  }
-
-  // Returns the identifier of the ad script that created this frame, if
-  // applicable.
-  //
-  // Returns `nullopt` if:
-  // - The frame is not an ad.
-  // - The frame navigated cross-origin.
-  // - The frame was not created by an ad script (e.g., its URL was flagged by
-  //   the subresource filter).
-  std::optional<AdScriptIdentifier> CreationAdScript() const;
-
-  // Updates the frame color overlay to match the highlight ad setting.
-  void UpdateAdHighlight();
 
   ClientHintsPreferences& GetClientHintsPreferences() {
     return client_hints_preferences_;
@@ -955,7 +913,6 @@ class CORE_EXPORT LocalFrame final
   scoped_refptr<InspectorTaskRunner> inspector_task_runner_;
   Member<PerformanceMonitor> performance_monitor_;
 
-  Member<AdTracker> ad_tracker_;
   Member<IdlenessDetector> idleness_detector_;
   base::OnceClosure network_idle_callback_;
   Member<InspectorIssueReporter> inspector_issue_reporter_;
@@ -1008,36 +965,7 @@ class CORE_EXPORT LocalFrame final
   HeapHashSet<WeakMember<PostLayoutSnapshotClient>>
       post_layout_snapshot_clients_;
 
-  // The evidence for or against a frame being an ad frame. `std::nullopt` if
-  // not yet set or if the frame is a subfiltering root frame. (Only non-root
-  // frames can be tagged as ad frames.) This is per-frame (as opposed to
-  // per-document) as we want to decide whether a frame is an ad or not before
-  // commit, while the document has not yet been created.
-  //
-  // This is constructed directly in the renderer in the case of an initial
-  // synchronous commit and otherwise is signaled from the browser process at
-  // ready-to-commit time.
-  std::optional<blink::FrameAdEvidence> ad_evidence_;
-
   Member<LCPCriticalPathPredictor> lcpp_;
-
-  // True if this frame is a frame that had a script tagged as an ad on the v8
-  // stack at the time of creation. This is updated in `SetAdEvidence()`,
-  // allowing the bit to be propagated when a frame navigates cross-origin.
-  // Fenced frames do not set this bit for the initial empty document, see
-  // SubresourceFilterAgent::Initialize.
-  bool is_frame_created_by_ad_script_ = false;
-
-  // The ancestry chain of ad script identifiers leading to this frame's
-  // creation, along with the root script's filterlist rule. The ancestry chain
-  // is ordered from the most immediate script (in the frame creation stack) to
-  // more distant ancestors (that created the immediately preceding
-  // script). Kept to defer instrumentation probe call until the frame is
-  // committed.
-  //
-  // This is currently *not* populated when a frame navigates cross-origin
-  // (crbug.com/421202278).
-  AdTracker::AdScriptAncestry ad_script_ancestry_;
 
   bool evict_cached_session_storage_on_freeze_or_unload_ = false;
 

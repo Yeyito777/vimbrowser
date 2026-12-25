@@ -310,19 +310,11 @@ bool ClassicPendingScript::IsEligibleForLowPriorityAsyncScriptExecution()
     return false;
   }
 
-  bool is_ad_resource =
-      GetResource() && GetResource()->GetResourceRequest().IsAdResource();
   switch (features::kLowPriorityAsyncScriptExecutionTargetParam.Get()) {
     case features::AsyncScriptExperimentalSchedulingTarget::kAds:
-      if (!is_ad_resource) {
-        return false;
-      }
-      break;
+      // No script is known to be an ad.
+      return false;
     case features::AsyncScriptExperimentalSchedulingTarget::kNonAds:
-      if (is_ad_resource) {
-        return false;
-      }
-      break;
     case features::AsyncScriptExperimentalSchedulingTarget::kBoth:
       break;
   }

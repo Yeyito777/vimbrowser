@@ -404,15 +404,6 @@ void FrameSchedulerImpl::SetCrossOriginToNearestMainFrame(bool cross_origin) {
   UpdatePolicy();
 }
 
-void FrameSchedulerImpl::SetIsAdFrame(bool is_ad_frame) {
-  is_ad_frame_ = is_ad_frame;
-  UpdatePolicy();
-}
-
-bool FrameSchedulerImpl::IsAdFrame() const {
-  return is_ad_frame_;
-}
-
 bool FrameSchedulerImpl::IsInEmbeddedFrameTree() const {
   return is_in_embedded_frame_tree_;
 }
@@ -857,7 +848,6 @@ void FrameSchedulerImpl::WriteIntoTrace(
       : IsCrossOriginToNearestMainFrame()
           ? RendererMainThreadTaskExecution::FRAME_TYPE_CROSS_ORIGIN_SUBFRAME
           : RendererMainThreadTaskExecution::FRAME_TYPE_SAME_ORIGIN_SUBFRAME);
-  proto->set_is_ad_frame(is_ad_frame_);
 }
 
 bool FrameSchedulerImpl::IsPageVisible() const {

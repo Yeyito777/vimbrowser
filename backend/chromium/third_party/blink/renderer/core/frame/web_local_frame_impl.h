@@ -290,11 +290,6 @@ class CORE_EXPORT WebLocalFrameImpl final
       const override;
   WebPerformanceMetricsForNestedContexts PerformanceMetricsForNestedContexts()
       const override;
-  bool IsAdFrame() const override;
-  bool IsAdScriptInStack() const override;
-  void SetAdEvidence(const FrameAdEvidence& ad_evidence) override;
-  const std::optional<blink::FrameAdEvidence>& AdEvidence() override;
-  bool IsFrameCreatedByAdScript() override;
   gfx::Rect GetSelectionBoundsRectForTesting() const override;
   gfx::Point GetPositionInViewportForTesting() const override;
   void WasHidden() override;

@@ -113,9 +113,6 @@ CSSStyleSheet* CSSStyleSheet::Create(Document& document,
                                      ExceptionState& exception_state) {
   auto* parser_context =
       MakeGarbageCollected<CSSParserContext>(document, base_url);
-  if (AdTracker::IsAdScriptExecutingInDocument(&document)) {
-    parser_context->SetIsAdRelated();
-  }
 
   auto* contents = MakeGarbageCollected<StyleSheetContents>(parser_context);
   return MakeGarbageCollected<CSSStyleSheet>(contents, document, options);
@@ -146,9 +143,6 @@ CSSStyleSheet* CSSStyleSheet::CreateInline(Node& owner_node,
           Referrer::ClientReferrerString(),
           network::mojom::ReferrerPolicy::kDefault),
       encoding);
-  if (AdTracker::IsAdScriptExecutingInDocument(&owner_node.GetDocument())) {
-    parser_context->SetIsAdRelated();
-  }
   auto* sheet = MakeGarbageCollected<StyleSheetContents>(parser_context,
                                                          base_url.GetString());
   return MakeGarbageCollected<CSSStyleSheet>(sheet, owner_node, true,

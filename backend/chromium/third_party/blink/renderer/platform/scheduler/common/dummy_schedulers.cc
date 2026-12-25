@@ -93,8 +93,6 @@ class DummyFrameScheduler : public FrameScheduler {
   void SetCrossOriginToNearestMainFrame(bool) override {}
   void SetAgentClusterId(const base::UnguessableToken&) override {}
   bool IsCrossOriginToNearestMainFrame() const override { return false; }
-  void SetIsAdFrame(bool is_ad_frame) override {}
-  bool IsAdFrame() const override { return false; }
   bool IsInEmbeddedFrameTree() const override { return false; }
   void TraceUrlChange(const String&) override {}
   FrameType GetFrameType() const override { return FrameType::kMainFrame; }

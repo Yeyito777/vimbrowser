@@ -219,8 +219,6 @@ void RemoteFrame::Navigate(FrameLoadRequest& frame_request,
 
   bool is_opener_navigation = false;
   bool initiator_frame_has_download_sandbox_flag = false;
-  bool initiator_frame_is_ad = false;
-  bool is_ad_script_in_stack = false;
 
   std::optional<LocalFrameToken> initiator_frame_token =
       base::OptionalFromPtr(frame_request.GetInitiatorFrameToken());
@@ -237,8 +235,6 @@ void RemoteFrame::Navigate(FrameLoadRequest& frame_request,
       window->IsSandboxed(network::mojom::blink::WebSandboxFlags::kDownloads);
   if (window->GetFrame()) {
     is_opener_navigation = window->GetFrame()->Opener() == this;
-    initiator_frame_is_ad = window->GetFrame()->IsAdFrame();
-    is_ad_script_in_stack = window->GetFrame()->IsAdScriptInStack();
 
     probe::FrameRequestedNavigation(window->GetFrame(), this, url,
                                     frame_request.GetClientNavigationReason(),
@@ -296,18 +292,15 @@ void RemoteFrame::Navigate(FrameLoadRequest& frame_request,
   }
   params->storage_access_api_status = window->GetStorageAccessApiStatus();
 
-  // Note: For the AdFrame/Sandbox download policy here it only covers the case
-  // where the navigation initiator frame is ad. The download_policy may be
-  // further augmented in RenderFrameProxyHost::OnOpenURL if the navigating
-  // frame is ad or sandboxed.
+  // Note: This only covers the sandbox of the frame that starts the navigation.
+  // The download_policy may be further augmented in
+  // RenderFrameProxyHost::OnOpenURL if the navigating frame is sandboxed.
   params->download_policy.ApplyDownloadFramePolicy(
       is_opener_navigation, request.HasUserGesture(),
       request.RequestorOrigin()->CanAccess(
           GetSecurityContext()->GetSecurityOrigin()),
-      initiator_frame_has_download_sandbox_flag,
-      initiator_frame_is_ad);
+      initiator_frame_has_download_sandbox_flag);
 
-  params->started_by_ad = initiator_frame_is_ad || is_ad_script_in_stack;
   params->is_container_initiated = frame_request.IsContainerInitiated();
   params->has_rel_opener = frame_request.GetWindowFeatures().explicit_opener;
 
@@ -598,23 +591,6 @@ void RemoteFrame::SetReplicatedOrigin(
     AXObjectCache* cache = owner_element->GetDocument().ExistingAXObjectCache();
     if (cache)
       cache->ChildrenChanged(owner_element);
-  }
-}
-
-bool RemoteFrame::IsAdFrame() const {
-  return is_ad_frame_;
-}
-
-void RemoteFrame::SetReplicatedIsAdFrame(bool is_ad_frame) {
-  TRACE_EVENT("navigation", "RemoteFrame::SetReplicatedIsAdFrame");
-  is_ad_frame_ = is_ad_frame;
-
-  FrameOwner* owner = Owner();
-  HTMLFrameOwnerElement* owner_element =
-      DynamicTo<HTMLFrameOwnerElement>(owner);
-
-  if (owner_element) {
-    owner_element->DidSetAdStatus();
   }
 }
 

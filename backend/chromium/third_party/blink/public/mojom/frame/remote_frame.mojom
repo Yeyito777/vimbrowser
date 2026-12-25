@@ -152,11 +152,6 @@ struct OpenURLParams {
   pending_remote<blink.mojom.NavigationStateKeepAliveHandle>?
       initiator_navigation_state_keep_alive_handle;
 
-  // Whether this navigation was started by an ad (i.e., an ad script was in the
-  // JavaScript stack at the time of the navigation, or the frame is an ad
-  // frame, as determined by Ad Tagging).
-  bool started_by_ad;
-
   // Whether this navigation was container initiated (e.g. iframe changed src).
   // Only container-initiated navigations report a resource-timing entry.
   // Note: when relying on this in the browser process, also make sure to check
@@ -314,10 +309,6 @@ interface RemoteFrame {
   // new origin.
   SetReplicatedOrigin(url.mojom.Origin origin,
     bool is_potentially_trustworthy_unique_origin);
-
-  // Update the replicated ad status. Used when the frame is tagged or untagged
-  // as an ad frame by Ad Tagging.
-  SetReplicatedIsAdFrame(bool is_ad_frame);
 
   // Sets the replicated name and unique name for the frame. Used when the
   // name of a frame changes.

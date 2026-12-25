@@ -364,20 +364,13 @@ bool IsEligibleForDelay(const Resource& resource,
     return false;
   }
 
-  bool is_ad_resource = resource.GetResourceRequest().IsAdResource();
   const features::AsyncScriptExperimentalSchedulingTarget target =
       features::kDelayAsyncScriptExecutionTargetParam.Get();
   switch (target) {
     case features::AsyncScriptExperimentalSchedulingTarget::kAds:
-      if (!is_ad_resource) {
-        return false;
-      }
-      break;
+      // No script is known to be an ad.
+      return false;
     case features::AsyncScriptExperimentalSchedulingTarget::kNonAds:
-      if (is_ad_resource) {
-        return false;
-      }
-      break;
     case features::AsyncScriptExperimentalSchedulingTarget::kBoth:
       break;
   }

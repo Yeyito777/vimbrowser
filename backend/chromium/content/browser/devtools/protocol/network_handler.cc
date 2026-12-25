@@ -2406,8 +2406,6 @@ String blockedReason(blink::ResourceRequestBlockedReason reason) {
       return protocol::Network::BlockedReasonEnum::Inspector;
     case blink::ResourceRequestBlockedReason::kIntegrity:
       return protocol::Network::BlockedReasonEnum::Integrity;
-    case blink::ResourceRequestBlockedReason::kSubresourceFilter:
-      return protocol::Network::BlockedReasonEnum::SubresourceFilter;
     case blink::ResourceRequestBlockedReason::kContentType:
       return protocol::Network::BlockedReasonEnum::ContentType;
     case blink::ResourceRequestBlockedReason::kOther:
@@ -2530,10 +2528,6 @@ void NetworkHandler::PrefetchRequestWillBeSent(
           .SetInitialPriority(resourcePriority(request.priority))
           .SetReferrerPolicy(referrerPolicy(request.referrer_policy))
           .Build();
-
-  if (request.is_ad_tagged) {
-    request_info->SetIsAdRelated(true);
-  }
 
   frontend_->RequestWillBeSent(
       request_id, request_id, url, std::move(request_info), current_ticks,
@@ -2663,10 +2657,6 @@ void NetworkHandler::RequestSent(
           .Build();
   if (!url_fragment.empty())
     request_object->SetUrlFragment(url_fragment);
-
-  if (request_info.is_ad_related) {
-    request_object->SetIsAdRelated(true);
-  }
 
   std::string resource_type = Network::ResourceTypeEnum::Other;
   if (request_info.resource_type ==
@@ -2877,10 +2867,6 @@ void NetworkHandler::FetchKeepAliveRequestWillBeSent(
         request_info->SetPostDataEntries(std::move(data_entries));
       }
     }
-  }
-
-  if (request.is_ad_tagged) {
-    request_info->SetIsAdRelated(true);
   }
 
   frontend_->RequestWillBeSent(
@@ -3309,9 +3295,6 @@ NetworkHandler::CreateRequestFromResourceRequest(
     }
     request_object->SetPostDataEntries(std::move(data_entries));
     request_object->SetHasPostData(true);
-  }
-  if (request.is_ad_tagged) {
-    request_object->SetIsAdRelated(true);
   }
   return request_object;
 }

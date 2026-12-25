@@ -45,11 +45,6 @@ class CORE_EXPORT FrameClient : public GarbageCollected<FrameClient> {
   virtual void OnMainFrameViewportRectangleChanged(
       const gfx::Rect& main_frame_viewport_rect) {}
 
-  // Called when an ad element's geometry changed. An empty `ad_rect` is used to
-  // signal the removal of the element. Only invoked on the main frame.
-  virtual void OnMainFrameAdRectangleChanged(DOMNodeId element_id,
-                                             const gfx::Rect& ad_rect) {}
-
   virtual ~FrameClient() = default;
 
   virtual void Trace(Visitor* visitor) const {}

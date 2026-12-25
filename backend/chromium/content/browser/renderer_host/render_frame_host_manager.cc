@@ -526,55 +526,6 @@ bool NavigationRequestUsesWebUI(NavigationRequest* request,
           request->state() < NavigationRequest::CANCELING);
 }
 
-void RecordWastedSpeculativeRFHCase(bool from_ad_click,
-                                    WastedSpeculativeRFHCase result) {
-  std::string initiator_types[] = {"All",
-                                   from_ad_click ? "FromAd" : "NotFromAd"};
-  for (std::string_view initiator_type : initiator_types) {
-    base::UmaHistogramEnumeration(base::StrCat({"Navigation.", initiator_type,
-                                                ".WastedSpeculativeRFHCase"}),
-                                  result);
-  }
-}
-
-void RecordWastedAndReplacementRFHDiff(
-    bool from_ad_click,
-    scoped_refptr<SiteInstanceImpl> wasted_rfh_site_instance,
-    scoped_refptr<SiteInstanceImpl> new_site_instance) {
-  std::string initiator_types[] = {"All",
-                                   from_ad_click ? "FromAd" : "NotFromAd"};
-  for (std::string_view initiator_type : initiator_types) {
-    base::UmaHistogramBoolean(
-        base::StrCat({"Navigation.", initiator_type,
-                      ".WastedSpeculativeRFH.CrossOriginIsolationDiffers"}),
-        wasted_rfh_site_instance->IsCrossOriginIsolated() !=
-            new_site_instance->IsCrossOriginIsolated());
-    RenderProcessHost* new_rph = new_site_instance->HasProcess()
-                                     ? new_site_instance->GetProcess()
-                                     : nullptr;
-    base::UmaHistogramBoolean(
-        base::StrCat({"Navigation.", initiator_type,
-                      ".WastedSpeculativeRFH.ProcessDiffers"}),
-        wasted_rfh_site_instance->GetProcess() != new_rph);
-    // If the previous speculative RFH's process only has the speculative RFH in
-    // it, it's likely that the renderer process was created for that
-    // speculative RFH (it's also possible but less likely that all other RFH
-    // that uses that process had been destructed).
-    base::UmaHistogramBoolean(
-        base::StrCat(
-            {"Navigation.", initiator_type,
-             ".WastedSpeculativeRFH.WastedRFHLikelyCreatedNewProcess"}),
-        wasted_rfh_site_instance->GetProcess()->GetRenderFrameHostCount() == 1);
-    // For the replacement RFH, if it's a speculative RFH that created a new
-    // process, then the RFH count for its process must be 0, since the RFH is
-    // not created yet at this point.
-    base::UmaHistogramBoolean(
-        base::StrCat({"Navigation.", initiator_type,
-                      ".WastedSpeculativeRFH.ReplacementRFHCreatedNewProcess"}),
-        (!new_rph || new_rph->GetRenderFrameHostCount() == 0));
-  }
-}
-
 enum class ProcessReuseOnCOOPType {
   kDifferentSiteInstance = 0,
   kSameSiteNavigationInSingleWebContents = 1,
@@ -668,8 +619,7 @@ void RenderFrameHostManager::InitRoot(
               std::vector<uint32_t>(),
               false /* has_potentially_trustworthy_unique_origin */,
               false /* has_active_user_gesture */,
-              false /* has_received_user_gesture_before_nav */,
-              false /* is_ad_frame */),
+              false /* has_received_user_gesture_before_nav */),
           frame_tree_node_->parent());
   browsing_context_state->CommitFramePolicy(initial_main_frame_policy);
   browsing_context_state->SetFrameName(name, "");
@@ -716,8 +666,7 @@ void RenderFrameHostManager::InitChild(
               std::vector<uint32_t>(),
               false /* has_potentially_trustworthy_unique_origin */,
               false /* has_active_user_gesture */,
-              false /* has_received_user_gesture_before_nav */,
-              false /* is_ad_frame */),
+              false /* has_received_user_gesture_before_nav */),
           frame_tree_node_->parent());
   browsing_context_state->CommitFramePolicy(frame_policy);
   SetRenderFrameHost(CreateRenderFrameHost(
@@ -1643,76 +1592,6 @@ RenderFrameHostManager::GetFrameHostForNavigation(
   if (request->ShouldQueueDueToExistingPendingCommitRFH()) {
     return base::unexpected(
         GetFrameHostForNavigationFailed::kBlockedByPendingCommit);
-  }
-
-  bool from_ad_click =
-      request->StartedWithTransientActivation() && request->StartedByAd();
-
-  // Record whether a speculative RFH previously created for this navigation
-  // (if any) will be wasted because we change the RFH associated with this
-  // navigation this time.
-  if (request->GetAssociatedRFHType() ==
-      NavigationRequest::AssociatedRenderFrameHostType::NONE) {
-    RecordWastedSpeculativeRFHCase(
-        from_ad_click, WastedSpeculativeRFHCase::kNotWasted_WasUnassociated);
-  } else if (request->GetAssociatedRFHType() ==
-             NavigationRequest::AssociatedRenderFrameHostType::CURRENT) {
-    if (use_current_rfh) {
-      RecordWastedSpeculativeRFHCase(
-          from_ad_click, WastedSpeculativeRFHCase::
-                             kNotWasted_WasUsingCurrentRFH_NowKeepCurrentRFH);
-    } else {
-      RecordWastedSpeculativeRFHCase(
-          from_ad_click,
-          WastedSpeculativeRFHCase::
-              kNotWasted_WasUsingCurrentRFH_NowUseSpeculativeRFH);
-    }
-  } else {
-    CHECK_EQ(request->GetAssociatedRFHType(),
-             NavigationRequest::AssociatedRenderFrameHostType::SPECULATIVE);
-    if (use_current_rfh) {
-      RecordWastedSpeculativeRFHCase(
-          from_ad_click, WastedSpeculativeRFHCase::kWasted_NowUseCurrentRFH);
-      if (speculative_render_frame_host_) {
-        // Record the difference between the previously picked RFH for the
-        // navigation and the new one. It's possible that the previous
-        // speculative RFH is already gone at this point, in which case it's not
-        // possible to know the SiteInstance difference etc, so we will skip
-        // recording the diff here. We should still record the
-        // `WastedSpeculativeRFHCase` above though, since we do know that we
-        // previously picked a speculative RFH but will now use the current RFH.
-        // TODO(crbug.com/401175298): Figure out how the speculative RFH can be
-        // gone at this point.
-        RecordWastedAndReplacementRFHDiff(
-            from_ad_click, speculative_render_frame_host_->GetSiteInstance(),
-            render_frame_host_->GetSiteInstance());
-      }
-    } else if (!speculative_render_frame_host_ ||
-               speculative_render_frame_host_->GetSiteInstance() !=
-                   dest_site_instance.get()) {
-      RecordWastedSpeculativeRFHCase(
-          from_ad_click,
-          WastedSpeculativeRFHCase::kWasted_NowUseNewSpeculativeRFH);
-      if (speculative_render_frame_host_) {
-        // Record the difference between the previously picked RFH for the
-        // navigation and the new one. Similar to the first case above, it's
-        // possible that the previous speculative RFH is already gone at this
-        // point, in which case it's not possible to know the SiteInstance
-        // difference etc, so we will skip recording the diff here. We should
-        // still record the `WastedSpeculativeRFHCase` above though, since we
-        // do know that we previously picked a speculative RFH but will now use
-        // a new speculative RFH.
-        // TODO(crbug.com/401175298): Figure out how the speculative RFH can be
-        // gone at this point.
-        RecordWastedAndReplacementRFHDiff(
-            from_ad_click, speculative_render_frame_host_->GetSiteInstance(),
-            dest_site_instance);
-      }
-    } else {
-      RecordWastedSpeculativeRFHCase(
-          from_ad_click,
-          WastedSpeculativeRFHCase::kNotWasted_NowKeepSameSpeculativeRFH);
-    }
   }
 
   if (use_current_rfh) {

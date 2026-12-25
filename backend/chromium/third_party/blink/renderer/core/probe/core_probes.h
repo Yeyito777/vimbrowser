@@ -35,9 +35,9 @@
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
-#include "third_party/blink/renderer/core/frame/ad_tracker.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/platform/bindings/callback_function_base.h"
+#include "third_party/blink/renderer/platform/loader/fetch/resource.h"
 
 namespace network {
 namespace mojom {
@@ -93,8 +93,7 @@ class CORE_EXPORT AsyncTask {
   //   step: A nullptr indicates a task that is not recurring. A non-null value
   //     indicates a recurring task with the value used for tracing events.
   //   enabled: Whether the task is asynchronous. If false, the task is not
-  //     reported to the debugger and AdTracker.
-  //   ad_tracking_type: Whether this is reported to the AdTracker.
+  //     reported to the debugger.
   AsyncTask(ExecutionContext* execution_context,
             AsyncTaskContext* async_context,
             const char* step = nullptr,
@@ -105,9 +104,6 @@ class CORE_EXPORT AsyncTask {
   ThreadDebugger* debugger_;
   AsyncTaskContext* task_context_;
   bool recurring_;
-
-  // This persistent is safe since the class is STACK_ALLOCATED.
-  Persistent<AdTracker> ad_tracker_;
 };
 
 // Called from generated instrumentation code.

@@ -611,13 +611,6 @@ bool ResourceLoader::WillFollowRedirect(
                              reporting_disposition,
                              new_request->GetRedirectInfo());
 
-    if (std::optional<AdProvenance> ad_provenance =
-            Context().CalculateIfAdSubresource(
-                *new_request, /*alias_url=*/std::nullopt, resource_type,
-                options.initiator_info, /*scan_stack_for_ads=*/false)) {
-      new_request->SetIsAdResource(std::move(*ad_provenance));
-    }
-
     if (blocked_reason) {
       CancelForRedirectAccessCheckError(new_url, blocked_reason.value());
       return false;
@@ -871,17 +864,6 @@ void ResourceLoader::DidReceiveResponseInternal(
     if (blocked_reason) {
       HandleError(ResourceError::CancelledDueToAccessCheckError(
           response_url, blocked_reason.value()));
-      return;
-    }
-  }
-
-  if (base::FeatureList::IsEnabled(
-          features::kSendCnameAliasesToSubresourceFilterFromRenderer)) {
-    bool should_block = ShouldBlockRequestBasedOnSubresourceFilterDnsAliasCheck(
-        response.DnsAliases(), request.Url(), original_url, resource_type,
-        initial_request, options, redirect_info);
-
-    if (should_block) {
       return;
     }
   }
@@ -1416,75 +1398,6 @@ void ResourceLoader::HandleDataUrl() {
   // DidFinishLoading() may deferred until the response body loader reaches to
   // end.
   DidFinishLoading(base::TimeTicks::Now(), data_size, data_size, data_size);
-}
-
-bool ResourceLoader::ShouldBlockRequestBasedOnSubresourceFilterDnsAliasCheck(
-    const Vector<String>& dns_aliases,
-    const KURL& request_url,
-    const KURL& original_url,
-    ResourceType resource_type,
-    const ResourceRequestHead& initial_request,
-    const ResourceLoaderOptions& options,
-    const ResourceRequest::RedirectInfo redirect_info) {
-  // Look for CNAME aliases, and if any are found, run SubresourceFilter
-  // checks on them to perform resource-blocking and ad-tagging based on the
-  // aliases: if any one of the aliases is on the denylist, then the
-  // request will be deemed on the denylist and treated accordingly (blocked
-  // and/or tagged).
-  cname_alias_info_for_testing_.has_aliases = !dns_aliases.empty();
-  cname_alias_info_for_testing_.list_length = dns_aliases.size();
-
-  // If there are no aliases, we have no reason to block based on them.
-  if (!cname_alias_info_for_testing_.has_aliases) {
-    return false;
-  }
-
-  // CNAME aliases were found, and so the SubresourceFilter must be
-  // consulted for each one.
-  // Create a copy of the request URL. We will swap out the host below.
-  KURL alias_url = request_url;
-
-  for (const String& alias : dns_aliases) {
-    alias_url.SetHost(alias);
-
-    // The SubresourceFilter only performs nontrivial matches for
-    // valid URLs. Skip sending this alias if it's invalid.
-    if (!alias_url.IsValid()) {
-      cname_alias_info_for_testing_.invalid_count++;
-      continue;
-    }
-
-    // Do not perform a SubresourceFilter check on an `alias_url` that matches
-    // the requested URL (or, inclusively, the original URL in the case of
-    // redirects).
-    if (alias_url == original_url || alias_url == request_url) {
-      cname_alias_info_for_testing_.redundant_count++;
-      continue;
-    }
-
-    std::optional<ResourceRequestBlockedReason> blocked_reason =
-        Context().CanRequestBasedOnSubresourceFilterOnly(
-            resource_type, ResourceRequest(initial_request), alias_url, options,
-            ReportingDisposition::kReport, redirect_info);
-    if (blocked_reason) {
-      HandleError(ResourceError::CancelledDueToAccessCheckError(
-          alias_url, blocked_reason.value()));
-      cname_alias_info_for_testing_.was_blocked_based_on_alias = true;
-      return true;
-    }
-
-    if (!resource_->GetResourceRequest().IsAdResource()) {
-      if (std::optional<AdProvenance> ad_provenance =
-              Context().CalculateIfAdSubresource(
-                  resource_->GetResourceRequest(), alias_url, resource_type,
-                  options.initiator_info, /*scan_stack_for_ads=*/false)) {
-        resource_->SetIsAdResource(std::move(*ad_provenance));
-        cname_alias_info_for_testing_.was_ad_tagged_based_on_alias = true;
-      }
-    }
-  }
-
-  return false;
 }
 
 void ResourceLoader::CancelIfWebBundleTokenMatches(
