@@ -41,8 +41,7 @@ class SkiaOutputDeviceOffscreen : public SkiaOutputDevice {
                OutputSurfaceFrame frame) override;
   void EnsureBackbuffer() override;
   void DiscardBackbuffer() override;
-  SkSurface* BeginPaint(
-      std::vector<GrBackendSemaphore>* end_semaphores) override;
+  SkSurface* BeginPaint() override;
   void EndPaint() override;
   void ReadbackForTesting(base::OnceCallback<void(SkBitmap)> callback) override;
 

@@ -40,7 +40,6 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkSurface.h"
-#include "third_party/skia/include/gpu/ganesh/GrBackendSemaphore.h"
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
 #include "third_party/skia/include/private/chromium/GrDeferredDisplayList.h"
 
@@ -184,10 +183,7 @@ class SkiaOutputSurfaceImplOnGpu
 
   void BeginAccessImages(
       const std::vector<raw_ptr<ImageContextImpl, VectorExperimental>>&
-          image_contexts,
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores);
-  void ResetStateOfImages();
+          image_contexts);
   void EndAccessImages(
       const base::flat_set<raw_ptr<ImageContextImpl, CtnExperimental>>&
           image_contexts);
@@ -220,7 +216,6 @@ class SkiaOutputSurfaceImplOnGpu
   }
 
   // Make context current for GL, and return false if the context is lost.
-  // It will do nothing when Vulkan is used.
   bool MakeCurrent(bool need_framebuffer);
 
   const scoped_refptr<AsyncReadResultLock> GetAsyncReadResultLock() const;
@@ -269,8 +264,6 @@ class SkiaOutputSurfaceImplOnGpu
     std::unique_ptr<gpu::SkiaImageRepresentation::ScopedWriteAccess>
         scoped_write;
 
-    std::vector<GrBackendSemaphore> begin_semaphores;
-    std::vector<GrBackendSemaphore> end_semaphores;
   };
 
   bool Initialize();
@@ -363,11 +356,9 @@ class SkiaOutputSurfaceImplOnGpu
                      gfx::Point destination_origin);
 
   // Helper for `CopyOutputNV12()` & `CopyOutputRGBA()` methods, flushes writes
-  // to |surface| with |end_semaphores| and |end_state|.
+  // to |surface|.
   bool FlushSurface(
       SkSurface* surface,
-      std::vector<GrBackendSemaphore>& end_semaphores,
-      gpu::SkiaImageRepresentation::ScopedWriteAccess* scoped_write_access,
       GrGpuFinishedProc ganesh_finished_proc = nullptr,
 #if BUILDFLAG(SKIA_USE_DAWN)
       skgpu::graphite::GpuFinishedProc graphite_finished_proc = nullptr,
@@ -478,9 +469,7 @@ class SkiaOutputSurfaceImplOnGpu
     ~PromiseImageAccessHelper();
 
     void BeginAccess(std::vector<raw_ptr<ImageContextImpl, VectorExperimental>>
-                         image_contexts,
-                     std::vector<GrBackendSemaphore>* begin_semaphores,
-                     std::vector<GrBackendSemaphore>* end_semaphores);
+                         image_contexts);
     void EndAccess();
 
    private:
@@ -488,8 +477,6 @@ class SkiaOutputSurfaceImplOnGpu
     base::flat_set<raw_ptr<ImageContextImpl, CtnExperimental>> image_contexts_;
   };
   PromiseImageAccessHelper promise_image_access_helper_{this};
-  base::flat_set<raw_ptr<ImageContextImpl, CtnExperimental>>
-      image_contexts_to_apply_end_state_;
 
   std::unique_ptr<SkiaOutputDevice> output_device_;
   std::unique_ptr<SkiaOutputDevice::ScopedPaint> scoped_output_device_paint_;

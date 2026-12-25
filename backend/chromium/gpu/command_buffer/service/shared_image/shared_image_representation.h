@@ -41,10 +41,6 @@
 
 
 typedef unsigned int GLenum;
-namespace skgpu {
-class MutableTextureState;
-}
-
 namespace gpu {
 class SharedImageManager;
 class TextureBase;
@@ -310,14 +306,6 @@ class GPU_GLES2_EXPORT SkiaImageRepresentation
     // Return the representations's implementation.
     bool NeedGraphiteContextSubmit();
 
-    // NOTE: Implemented only for Ganesh.
-    // Checks if there's a need to apply skgpu::MutableTextureState.
-    virtual bool HasBackendSurfaceEndState() = 0;
-    // NOTE: Implemented only for Ganesh.
-    // Applies the skgpu::MutableTextureState for Vulkan layout and external
-    // queue transitions needed for Vulkan/GL interop.
-    virtual void ApplyBackendSurfaceEndState() = 0;
-
    protected:
     ScopedWriteAccess(SkiaImageRepresentation* representation,
                       std::vector<sk_sp<SkSurface>> surfaces);
@@ -387,13 +375,6 @@ class GPU_GLES2_EXPORT SkiaImageRepresentation
         SkImages::TextureReleaseProc texture_release_proc = nullptr,
         SkImages::ReleaseContext release_context = nullptr) = 0;
 
-    // NOTE: Implemented only for Ganesh.
-    // Checks if there's a need to apply skgpu::MutableTextureState.
-    virtual bool HasBackendSurfaceEndState() = 0;
-    // Applies the skgpu::MutableTextureState for Vulkan layout and external
-    // queue transitions needed for Vulkan/GL interop.
-    virtual void ApplyBackendSurfaceEndState() = 0;
-
    protected:
     ScopedReadAccess(
         SkiaImageRepresentation* representation,
@@ -418,34 +399,22 @@ class GPU_GLES2_EXPORT SkiaImageRepresentation
                           MemoryTypeTracker* tracker);
   ~SkiaImageRepresentation() override;
 
-  // Note: See BeginWriteAccess below for a description of the semaphore
-  // parameters.
   virtual std::unique_ptr<ScopedWriteAccess> BeginScopedWriteAccess(
       int final_msaa_count,
       const SkSurfaceProps& surface_props,
       const gfx::Rect& update_rect,
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
       AllowUnclearedAccess allow_uncleared,
       bool use_sk_surface = true) = 0;
   virtual std::unique_ptr<ScopedWriteAccess> BeginScopedWriteAccess(
       int final_msaa_count,
       const SkSurfaceProps& surface_props,
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
       AllowUnclearedAccess allow_uncleared,
       bool use_sk_surface = true) = 0;
   virtual std::unique_ptr<ScopedWriteAccess> BeginScopedWriteAccess(
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
       AllowUnclearedAccess allow_uncleared,
       bool use_sk_surface = true) = 0;
 
-  // Note: See BeginReadAccess below for a description of the semaphore
-  // parameters.
-  virtual std::unique_ptr<ScopedReadAccess> BeginScopedReadAccess(
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores) = 0;
+  virtual std::unique_ptr<ScopedReadAccess> BeginScopedReadAccess() = 0;
 
   // Return whether we need to submit graphite's commands before EndAccess.
   // NOTE: Implemented only for Graphite.
@@ -469,27 +438,12 @@ class GPU_GLES2_EXPORT SkiaGaneshImageRepresentation
     ScopedGaneshWriteAccess(
         base::PassKey<SkiaGaneshImageRepresentation> pass_key,
         SkiaImageRepresentation* representation,
-        std::vector<sk_sp<SkSurface>> surfaces,
-        std::unique_ptr<skgpu::MutableTextureState> end_state);
+        std::vector<sk_sp<SkSurface>> surfaces);
     ScopedGaneshWriteAccess(
         base::PassKey<SkiaGaneshImageRepresentation> pass_key,
         SkiaImageRepresentation* representation,
-        std::vector<sk_sp<GrPromiseImageTexture>> promise_image_textures,
-        std::unique_ptr<skgpu::MutableTextureState> end_state);
+        std::vector<sk_sp<GrPromiseImageTexture>> promise_image_textures);
     ~ScopedGaneshWriteAccess() override;
-
-    // Checks if there's a need to apply skgpu::MutableTextureState.
-    bool HasBackendSurfaceEndState() override;
-    // Applies the skgpu::MutableTextureState for Vulkan layout and external
-    // queue transitions needed for Vulkan/GL interop.
-    void ApplyBackendSurfaceEndState() override;
-
-   private:
-    SkiaGaneshImageRepresentation* ganesh_representation() {
-      return static_cast<SkiaGaneshImageRepresentation*>(representation());
-    }
-
-    std::unique_ptr<skgpu::MutableTextureState> end_state_;
   };
 
   class GPU_GLES2_EXPORT ScopedGaneshReadAccess : public ScopedReadAccess {
@@ -497,8 +451,7 @@ class GPU_GLES2_EXPORT SkiaGaneshImageRepresentation
     ScopedGaneshReadAccess(
         base::PassKey<SkiaGaneshImageRepresentation> pass_key,
         SkiaImageRepresentation* representation,
-        std::vector<sk_sp<GrPromiseImageTexture>> promise_image_textures,
-        std::unique_ptr<skgpu::MutableTextureState> end_state);
+        std::vector<sk_sp<GrPromiseImageTexture>> promise_image_textures);
     ~ScopedGaneshReadAccess() override;
 
     // Creates an SkImage from GrBackendTexture for single planar formats or if
@@ -515,19 +468,6 @@ class GPU_GLES2_EXPORT SkiaGaneshImageRepresentation
         SharedContextState* context_state,
         SkImages::TextureReleaseProc texture_release_proc = nullptr,
         SkImages::ReleaseContext release_context = nullptr) override;
-
-    // Checks if there's a need to apply skgpu::MutableTextureState.
-    bool HasBackendSurfaceEndState() override;
-    // Applies the skgpu::MutableTextureState for Vulkan layout and external
-    // queue transitions needed for Vulkan/GL interop.
-    void ApplyBackendSurfaceEndState() override;
-
-   private:
-    SkiaGaneshImageRepresentation* ganesh_representation() {
-      return static_cast<SkiaGaneshImageRepresentation*>(representation());
-    }
-
-    std::unique_ptr<skgpu::MutableTextureState> end_state_;
   };
 
   SkiaGaneshImageRepresentation(GrDirectContext* gr_context,
@@ -537,36 +477,24 @@ class GPU_GLES2_EXPORT SkiaGaneshImageRepresentation
 
   GrDirectContext* gr_context() const { return gr_context_; }
 
-  // Note: See BeginWriteAccess below for a description of the semaphore
-  // parameters.
   std::unique_ptr<ScopedWriteAccess> BeginScopedWriteAccess(
       int final_msaa_count,
       const SkSurfaceProps& surface_props,
       const gfx::Rect& update_rect,
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
       AllowUnclearedAccess allow_uncleared,
       bool use_sk_surface = true) override;
 
   std::unique_ptr<ScopedWriteAccess> BeginScopedWriteAccess(
       int final_msaa_count,
       const SkSurfaceProps& surface_props,
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
       AllowUnclearedAccess allow_uncleared,
       bool use_sk_surface = true) override;
 
   std::unique_ptr<ScopedWriteAccess> BeginScopedWriteAccess(
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
       AllowUnclearedAccess allow_uncleared,
       bool use_sk_surface = true) override;
 
-  // Note: See BeginReadAccess below for a description of the semaphore
-  // parameters.
-  std::unique_ptr<ScopedReadAccess> BeginScopedReadAccess(
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores) override;
+  std::unique_ptr<ScopedReadAccess> BeginScopedReadAccess() override;
 
  protected:
   friend class WrappedSkiaGaneshCompoundImageRepresentation;
@@ -577,44 +505,15 @@ class GPU_GLES2_EXPORT SkiaGaneshImageRepresentation
   // will be drawn to. Callers shouldn't draw outside of this area, but aren't
   // required to overwrite every pixel inside it.
   //
-  // The implementations should insert semaphores into begin_semaphores vector
-  // which client will wait on before writing the backing. The ownership of
-  // begin_semaphores is not passed to client. The implementations can also
-  // optionally insert semaphores into end_semaphores. If using end_semaphores,
-  // the client must submit them with drawing operations which use the backing.
-  // The ownership of end_semaphores are not passed to client. And client must
-  // submit the end_semaphores before calling EndWriteAccess().
-  //
-  // The backing can assign end_state, and the caller must reset backing's state
-  // to the end_state before calling EndWriteAccess().
   // Returns an empty vector on failure.
   virtual std::vector<sk_sp<SkSurface>> BeginWriteAccess(
       int final_msaa_count,
       const SkSurfaceProps& surface_props,
-      const gfx::Rect& update_rect,
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
-      std::unique_ptr<skgpu::MutableTextureState>* end_state) = 0;
-  virtual std::vector<sk_sp<GrPromiseImageTexture>> BeginWriteAccess(
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
-      std::unique_ptr<skgpu::MutableTextureState>* end_state) = 0;
+      const gfx::Rect& update_rect) = 0;
+  virtual std::vector<sk_sp<GrPromiseImageTexture>> BeginWriteAccess() = 0;
 
-  // Begin the read access. The implementations should insert semaphores into
-  // begin_semaphores vector which client will wait on before reading the
-  // backing. The ownership of begin_semaphores is not passed to client.
-  // The implementations can also optionally insert semaphores into
-  // end_semaphores. If using end_semaphores, the client must submit them with
-  // drawing operations which use the backing. The ownership of end_semaphores
-  // are not passed to client. And client must submit the end_semaphores before
-  // calling EndReadAccess().
-  // The backing can assign end_state, and the caller must reset backing's state
-  // to the end_state before calling EndReadAccess().
-  // Returns an empty vector on failure.
-  virtual std::vector<sk_sp<GrPromiseImageTexture>> BeginReadAccess(
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
-      std::unique_ptr<skgpu::MutableTextureState>* end_state) = 0;
+  // Begin the read access. Returns an empty vector on failure.
+  virtual std::vector<sk_sp<GrPromiseImageTexture>> BeginReadAccess() = 0;
 
  private:
   raw_ptr<GrDirectContext> gr_context_ = nullptr;
@@ -638,9 +537,6 @@ class GPU_GLES2_EXPORT SkiaGraphiteImageRepresentation
         SkiaImageRepresentation* representation,
         std::vector<scoped_refptr<GraphiteTextureHolder>> graphite_textures);
     ~ScopedGraphiteWriteAccess() override;
-
-    bool HasBackendSurfaceEndState() override;
-    void ApplyBackendSurfaceEndState() override;
   };
 
   class GPU_GLES2_EXPORT ScopedGraphiteReadAccess : public ScopedReadAccess {
@@ -665,45 +561,30 @@ class GPU_GLES2_EXPORT SkiaGraphiteImageRepresentation
         SharedContextState* context_state,
         SkImages::TextureReleaseProc texture_release_proc = nullptr,
         SkImages::ReleaseContext release_context = nullptr) override;
-
-    bool HasBackendSurfaceEndState() override;
-    void ApplyBackendSurfaceEndState() override;
   };
 
   SkiaGraphiteImageRepresentation(SharedImageManager* manager,
                                   SharedImageBacking* backing,
                                   MemoryTypeTracker* tracker);
 
-  // Note: See BeginWriteAccess below for a description of the semaphore
-  // parameters.
   std::unique_ptr<ScopedWriteAccess> BeginScopedWriteAccess(
       int final_msaa_count,
       const SkSurfaceProps& surface_props,
       const gfx::Rect& update_rect,
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
       AllowUnclearedAccess allow_uncleared,
       bool use_sk_surface = true) override;
 
   std::unique_ptr<ScopedWriteAccess> BeginScopedWriteAccess(
       int final_msaa_count,
       const SkSurfaceProps& surface_props,
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
       AllowUnclearedAccess allow_uncleared,
       bool use_sk_surface = true) override;
 
   std::unique_ptr<ScopedWriteAccess> BeginScopedWriteAccess(
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
       AllowUnclearedAccess allow_uncleared,
       bool use_sk_surface = true) override;
 
-  // Note: See BeginReadAccess below for a description of the semaphore
-  // parameters.
-  std::unique_ptr<ScopedReadAccess> BeginScopedReadAccess(
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores) override;
+  std::unique_ptr<ScopedReadAccess> BeginScopedReadAccess() override;
 
  protected:
   friend class WrappedSkiaGraphiteCompoundImageRepresentation;

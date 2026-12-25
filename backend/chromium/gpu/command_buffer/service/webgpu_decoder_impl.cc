@@ -61,7 +61,6 @@
 #include "third_party/dawn/include/dawn/wire/WireServer.h"
 #include "third_party/perfetto/include/perfetto/tracing/track_event_args.h"
 #include "third_party/skia/include/core/SkCanvas.h"
-#include "third_party/skia/include/gpu/ganesh/GrBackendSemaphore.h"
 #include "third_party/skia/include/gpu/ganesh/SkSurfaceGanesh.h"
 #include "third_party/skia/include/gpu/graphite/Context.h"
 #include "ui/gl/gl_context.h"
@@ -571,17 +570,11 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
       // TODO(crbug.com/40924444): Support multiplanar format.
       DCHECK(representation_->format().NumberOfPlanes() == 1);
       DCHECK(dst_pointer);
-      std::vector<GrBackendSemaphore> begin_semaphores;
-      std::vector<GrBackendSemaphore> end_semaphores;
-      auto scoped_read_access = representation_->BeginScopedReadAccess(
-          &begin_semaphores, &end_semaphores);
+      auto scoped_read_access = representation_->BeginScopedReadAccess();
       if (!scoped_read_access) {
         DLOG(ERROR) << "PopulateFromSkia: Couldn't begin shared image access";
         return false;
       }
-
-      // Wait for any work that previously used the image.
-      WaitForSemaphores(std::move(begin_semaphores));
 
       // Success status will be stored here instead of returning early
       // because proper cleanup up the read access must be done at the
@@ -620,12 +613,6 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
         }
       }
 
-      // Transition the image back to the desired end state. This is used
-      // for transitioning the image to the external queue for Vulkan/GL
-      // interop.
-      scoped_read_access->ApplyBackendSurfaceEndState();
-      // Signal the semaphores.
-      SignalSemaphores(std::move(end_semaphores));
       return success;
     }
 
@@ -757,10 +744,7 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
       const void* data = buffer.GetConstMappedRange(0, wgpu::kWholeMapSize);
       DCHECK(data);
 
-      std::vector<GrBackendSemaphore> begin_semaphores;
-      std::vector<GrBackendSemaphore> end_semaphores;
       auto scoped_write_access = representation_->BeginScopedWriteAccess(
-          &begin_semaphores, &end_semaphores,
           SharedImageRepresentation::AllowUnclearedAccess::kYes);
       if (!scoped_write_access) {
         DLOG(ERROR)
@@ -770,12 +754,9 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
 
       auto* surface = scoped_write_access->surface();
 
-      WaitForSemaphores(std::move(begin_semaphores));
       surface->writePixels(SkPixmap(surface->imageInfo(), data, bytes_per_row),
                            /*x*/ 0, /*y*/ 0);
 
-      // It's ok to pass in empty GrFlushInfo here since SignalSemaphores()
-      // will populate it with semaphores and call GrDirectContext::flush.
       if (shared_context_state_->gr_context()) {
         skgpu::ganesh::Flush(surface);
       } else {
@@ -785,37 +766,8 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
             shared_context_state_->graphite_shared_context(),
             shared_context_state_->gpu_main_graphite_recorder());
       }
-      // Transition the image back to the desired end state. This is used for
-      // transitioning the image to the external queue for Vulkan/GL interop.
-      scoped_write_access->ApplyBackendSurfaceEndState();
-
-      SignalSemaphores(std::move(end_semaphores));
 
       return true;
-    }
-
-    void WaitForSemaphores(std::vector<GrBackendSemaphore> semaphores) {
-      if (semaphores.empty())
-        return;
-
-      bool wait_result = shared_context_state_->gr_context()->wait(
-          semaphores.size(), semaphores.data(),
-          /*deleteSemaphoresAfterWait=*/false);
-      DCHECK(wait_result);
-    }
-
-    void SignalSemaphores(std::vector<GrBackendSemaphore> semaphores) {
-      if (semaphores.empty())
-        return;
-
-      GrFlushInfo flush_info = {
-          .fNumSemaphores = semaphores.size(),
-          .fSignalSemaphores = semaphores.data(),
-      };
-      auto flush_result =
-          shared_context_state_->gr_context()->flush(flush_info);
-      DCHECK(flush_result == GrSemaphoresSubmitted::kYes);
-      shared_context_state_->gr_context()->submit();
     }
 
     scoped_refptr<SharedContextState> shared_context_state_;
@@ -2011,10 +1963,7 @@ bool WebGPUDecoderImpl::ClearSharedImageWithSkia(const Mailbox& mailbox) {
     return false;
   }
 
-  std::vector<GrBackendSemaphore> begin_semaphores;
-  std::vector<GrBackendSemaphore> end_semaphores;
   auto scoped_write_access = representation->BeginScopedWriteAccess(
-      &begin_semaphores, &end_semaphores,
       SharedImageRepresentation::AllowUnclearedAccess::kYes);
   if (!scoped_write_access) {
     DLOG(ERROR) << "ClearSharedImage: Couldn't begin shared image access";
@@ -2022,14 +1971,6 @@ bool WebGPUDecoderImpl::ClearSharedImageWithSkia(const Mailbox& mailbox) {
   }
 
   auto* surface = scoped_write_access->surface();
-  if (!begin_semaphores.empty()) {
-    // gr_context() must not be null when begin_semaphores is not empty.
-    DCHECK(shared_context_state_->gr_context());
-    bool wait_result = shared_context_state_->gr_context()->wait(
-        begin_semaphores.size(), begin_semaphores.data(),
-        /*deleteSemaphoresAfterWait=*/false);
-    DCHECK(wait_result);
-  }
   auto* canvas = surface->getCanvas();
   SkColor4f clear_color;
   if (representation->alpha_type() == kOpaque_SkAlphaType) {
@@ -2040,8 +1981,6 @@ bool WebGPUDecoderImpl::ClearSharedImageWithSkia(const Mailbox& mailbox) {
   canvas->drawColor(clear_color, SkBlendMode::kSrc);
   representation->SetCleared();
 
-  // It's ok to pass in empty GrFlushInfo here since SignalSemaphores()
-  // will populate it with semaphores and call GrDirectContext::flush.
   if (shared_context_state_->gr_context()) {
     skgpu::ganesh::Flush(surface);
   } else {
@@ -2050,21 +1989,7 @@ bool WebGPUDecoderImpl::ClearSharedImageWithSkia(const Mailbox& mailbox) {
     GraphiteFlushAndSubmit(shared_context_state_->graphite_shared_context(),
                            shared_context_state_->gpu_main_graphite_recorder());
   }
-  // Transition the image back to the desired end state. This is used for
-  // transitioning the image to the external queue for Vulkan/GL interop.
-  scoped_write_access->ApplyBackendSurfaceEndState();
 
-  if (!end_semaphores.empty()) {
-    // gr_context() must not be null when end_semaphores is not empty.
-    DCHECK(shared_context_state_->gr_context());
-    GrFlushInfo flush_info = {
-        .fNumSemaphores = end_semaphores.size(),
-        .fSignalSemaphores = end_semaphores.data(),
-    };
-    auto flush_result = shared_context_state_->gr_context()->flush(flush_info);
-    DCHECK(flush_result == GrSemaphoresSubmitted::kYes);
-    shared_context_state_->gr_context()->submit();
-  }
 
   return true;
 }

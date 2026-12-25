@@ -259,8 +259,7 @@ void SkiaOutputDeviceGL::Present(const std::optional<gfx::Rect>& update_rect,
                     std::move(frame));
 }
 
-SkSurface* SkiaOutputDeviceGL::BeginPaint(
-    std::vector<GrBackendSemaphore>* end_semaphores) {
+SkSurface* SkiaOutputDeviceGL::BeginPaint() {
   DCHECK(sk_surface_);
   return sk_surface_.get();
 }

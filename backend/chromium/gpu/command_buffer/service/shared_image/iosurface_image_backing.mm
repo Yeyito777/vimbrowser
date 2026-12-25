@@ -287,19 +287,10 @@ class IOSurfaceImageBacking::SkiaGaneshRepresentation final
   std::vector<sk_sp<SkSurface>> BeginWriteAccess(
       int final_msaa_count,
       const SkSurfaceProps& surface_props,
-      const gfx::Rect& update_rect,
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
-      std::unique_ptr<skgpu::MutableTextureState>* end_state) override;
-  std::vector<sk_sp<GrPromiseImageTexture>> BeginWriteAccess(
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphore,
-      std::unique_ptr<skgpu::MutableTextureState>* end_state) override;
+      const gfx::Rect& update_rect) override;
+  std::vector<sk_sp<GrPromiseImageTexture>> BeginWriteAccess() override;
   void EndWriteAccess() override;
-  std::vector<sk_sp<GrPromiseImageTexture>> BeginReadAccess(
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
-      std::unique_ptr<skgpu::MutableTextureState>* end_state) override;
+  std::vector<sk_sp<GrPromiseImageTexture>> BeginReadAccess() override;
   void EndReadAccess() override;
   bool SupportsMultipleConcurrentReadAccess() override;
 
@@ -355,10 +346,7 @@ std::vector<sk_sp<SkSurface>>
 IOSurfaceImageBacking::SkiaGaneshRepresentation::BeginWriteAccess(
     int final_msaa_count,
     const SkSurfaceProps& surface_props,
-    const gfx::Rect& update_rect,
-    std::vector<GrBackendSemaphore>* begin_semaphores,
-    std::vector<GrBackendSemaphore>* end_semaphores,
-    std::unique_ptr<skgpu::MutableTextureState>* end_state) {
+    const gfx::Rect& update_rect) {
   AutoLock auto_lock(backing());
   CheckContext();
 
@@ -406,10 +394,7 @@ IOSurfaceImageBacking::SkiaGaneshRepresentation::BeginWriteAccess(
 }
 
 std::vector<sk_sp<GrPromiseImageTexture>>
-IOSurfaceImageBacking::SkiaGaneshRepresentation::BeginWriteAccess(
-    std::vector<GrBackendSemaphore>* begin_semaphores,
-    std::vector<GrBackendSemaphore>* end_semaphores,
-    std::unique_ptr<skgpu::MutableTextureState>* end_state) {
+IOSurfaceImageBacking::SkiaGaneshRepresentation::BeginWriteAccess() {
   AutoLock auto_lock(backing());
   CheckContext();
 
@@ -441,10 +426,7 @@ void IOSurfaceImageBacking::SkiaGaneshRepresentation::EndWriteAccess() {
 }
 
 std::vector<sk_sp<GrPromiseImageTexture>>
-IOSurfaceImageBacking::SkiaGaneshRepresentation::BeginReadAccess(
-    std::vector<GrBackendSemaphore>* begin_semaphores,
-    std::vector<GrBackendSemaphore>* end_semaphores,
-    std::unique_ptr<skgpu::MutableTextureState>* end_state) {
+IOSurfaceImageBacking::SkiaGaneshRepresentation::BeginReadAccess() {
   AutoLock auto_lock(backing());
   CheckContext();
 
