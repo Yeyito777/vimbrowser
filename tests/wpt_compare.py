@@ -1594,7 +1594,8 @@ def report(out, removals, symbols, tool="llvm-symbolizer"):
     retried = [json.loads(p.read_text()) for p in sorted((out / "retries").glob("*.json"))
                if p.stem in expected]
     unconfirmed = len(verdicts - {r["key"] for r in retried})
-    sections = {"regressed": {}, "intermittent": {}, "improved": {}, "other": {}}
+    unstable = Removals(HERE / "wpt/unstable.txt")
+    sections = {"regressed": {}, "intermittent": {}, "unstable": {}, "improved": {}, "other": {}}
     allowed, flaky, pixels = defaultdict(list), 0, []
     with (out / "differences.jsonl").open("w") as details:
         for entry in retried:
@@ -1609,6 +1610,8 @@ def report(out, removals, symbols, tool="llvm-symbolizer"):
                     if reason:
                         section = "removed"
                         allowed[reason].append((test, name))
+                    elif reason := unstable.reason(test, name, change):
+                        section = "unstable"
                     elif kind == "intermittent":
                         section = kind
                     elif worse(change):
@@ -1669,6 +1672,7 @@ def report(out, removals, symbols, tool="llvm-symbolizer"):
               for check, test in sorted(checks["new"].items())]
 
     titles = {"regressed": "Worse in every run", "intermittent": "Fails sometimes, never before",
+              "unstable": "Known to depend on chance (wpt/unstable.txt)",
               "other": "Different, neither side passes", "improved": "Better in every run"}
     for section, title in titles.items():
         tests = sections[section]

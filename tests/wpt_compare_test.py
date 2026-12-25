@@ -38,6 +38,9 @@ def check_removals():
             ("/webusb/usb.https.html", "x", {"old": ["FAIL"], "new": ["TIMEOUT"]}),
             ("/webusb/usb.https.html", "", {"old": ["OK"], "new": ["CRASH"]})):
         assert removals.reason(test, name, change) is None, (test, name)
+    unstable = wpt.Removals(wpt.HERE / "wpt/unstable.txt")
+    for test, _, _ in unstable.rules:
+        assert test.startswith("/") and not removals.reason(test, "", lost), test
 
 
 def check_crashes():
