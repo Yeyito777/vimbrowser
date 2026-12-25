@@ -398,10 +398,6 @@ BASE_EXPORT bool CreateDirectory(const FilePath& full_path);
 // Returns the file size, or std::nullopt on failure.
 BASE_EXPORT std::optional<int64_t> GetFileSize(const FilePath& file_path);
 
-// Same as above, but as an OnceCallback.
-BASE_EXPORT OnceCallback<std::optional<int64_t>()> GetFileSizeCallback(
-    const FilePath& path);
-
 // Sets |real_path| to |path| with symbolic links and junctions expanded.
 //
 // The |path| parameter can reference either a file or a directory. The function

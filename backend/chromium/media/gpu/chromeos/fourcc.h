@@ -153,9 +153,6 @@ class MEDIA_GPU_EXPORT Fourcc {
   // have a single-planar equivalent.
   std::optional<Fourcc> ToSinglePlanar() const;
 
-  // Returns whether |value_| is multi planar format.
-  bool IsMultiPlanar() const;
-
   // Outputs human readable fourcc string, e.g. "NV12".
   std::string ToString() const;
 

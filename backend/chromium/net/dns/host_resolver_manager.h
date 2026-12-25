@@ -186,23 +186,7 @@ class NET_EXPORT HostResolverManager
   void RegisterResolveContext(ResolveContext* context);
   void DeregisterResolveContext(const ResolveContext* context);
 
-  void set_host_resolver_system_params_for_test(
-      const HostResolverSystemTask::Params& host_resolver_system_params) {
-    host_resolver_system_params_ = host_resolver_system_params;
-  }
-
   void SetTickClockForTesting(const base::TickClock* tick_clock);
-
-  void SetMdnsSocketFactoryForTesting(
-      std::unique_ptr<MDnsSocketFactory> socket_factory);
-
-  // To simulate modifications it would have received if |dns_client| had been
-  // in place before calling this, DnsConfig will be set with the configuration
-  // from the previous DnsClient being replaced (including system config if
-  // |dns_client| does not already contain a system config). This means tests do
-  // not normally need to worry about ordering between setting a test client and
-  // setting DnsConfig.
-  void SetDnsClientForTesting(std::unique_ptr<DnsClient> dns_client);
 
   // Explicitly disable the system resolver even if tests have set a catch-all
   // DNS block. See `ForceSystemResolverDueToTestOverride`.

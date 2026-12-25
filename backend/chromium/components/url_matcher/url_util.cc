@@ -218,22 +218,6 @@ class EmbeddedURLExtractor {
 
 }  // namespace
 
-// Converts a ValueList |value| of strings into a vector. Returns true if
-// successful.
-bool GetAsStringVector(const base::Value* value,
-                       std::vector<std::string>* out) {
-  if (!value->is_list())
-    return false;
-
-  for (const base::Value& item : value->GetList()) {
-    if (!item.is_string())
-      return false;
-
-    out->push_back(item.GetString());
-  }
-  return true;
-}
-
 GURL Normalize(const GURL& url) {
   GURL normalized_url = url;
   GURL::Replacements replacements;

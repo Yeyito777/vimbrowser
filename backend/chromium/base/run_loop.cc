@@ -207,17 +207,6 @@ RepeatingClosure RunLoop::QuitClosure() & {
       BindRepeating(&RunLoop::Quit, weak_factory_.GetWeakPtr()));
 }
 
-RepeatingClosure RunLoop::QuitWhenIdleClosure() & {
-  // Obtaining the QuitWhenIdleClosure() is not thread-safe; either obtain the
-  // QuitWhenIdleClosure() from the owning thread before Run() or invoke
-  // QuitWhenIdle() directly (which is thread-safe).
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  return BindRepeating(
-      &ProxyToTaskRunner, origin_task_runner_,
-      BindRepeating(&RunLoop::QuitWhenIdle, weak_factory_.GetWeakPtr()));
-}
-
 bool RunLoop::AnyQuitCalled() {
   return quit_called_ || quit_when_idle_called_;
 }

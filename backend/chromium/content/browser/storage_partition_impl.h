@@ -92,7 +92,6 @@ class FontAccessManager;
 class GeneratedCodeCacheContext;
 class HostZoomLevelContext;
 class NavigationStateKeepAlive;
-class PrivateAggregationDataModel;
 class QuotaContext;
 class ReconnectableURLLoaderFactoryForIOThreadWrapper;
 class SharedWorkerServiceImpl;
@@ -189,9 +188,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   // NetworkContext. Subscribers still build their own document-bound pipes.
   base::CallbackListSubscription OnURLLoaderFactoriesReset(
       base::RepeatingClosure callback);
-  void SetNetworkContextForTesting(
-      mojo::PendingRemote<network::mojom::NetworkContext>
-          network_context_remote) override;
 
   base::WeakPtr<StoragePartitionImpl> GetWeakPtr();
   BroadcastChannelService* GetBroadcastChannelService();

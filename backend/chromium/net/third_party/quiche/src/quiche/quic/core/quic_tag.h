@@ -24,35 +24,16 @@ namespace quic {
 // just a mnemonic for the value 0x504d5845 (little-endian version of the ASCII
 // string E X M P).
 using QuicTag = uint32_t;
-using QuicTagValueMap = std::map<QuicTag, std::string>;
 using QuicTagVector = std::vector<QuicTag>;
 
 // MakeQuicTag returns a value given the four bytes. For example:
 //   MakeQuicTag('C', 'H', 'L', 'O');
 QUICHE_EXPORT QuicTag MakeQuicTag(uint8_t a, uint8_t b, uint8_t c, uint8_t d);
 
-// Returns true if |tag_vector| contains |tag|.
-QUICHE_EXPORT bool ContainsQuicTag(const QuicTagVector& tag_vector,
-                                   QuicTag tag);
-
 // A utility function that converts a tag to a string. It will try to maintain
 // the human friendly name if possible (i.e. kABCD -> "ABCD"), or will just
 // treat it as a number if not.
 QUICHE_EXPORT std::string QuicTagToString(QuicTag tag);
-
-// Utility function that converts a string of the form "ABCD" to its
-// corresponding QuicTag. Note that `tag_string` will have leading and trailing
-// whitespace removed and will then be converted to a QuicTag as follows:
-//  - If the tag string is 8 bytes in length and all bytes are valid hexidecimal
-//    ASCII characters, then the returned QuicTag will have a corresponding
-//    hexidecimal value.
-//  - Otherwise, the QuicTag will be produced using the first four bytes of the
-//    tag string, right-padding with zeroes if there are fewer than four bytes.
-QUICHE_EXPORT QuicTag ParseQuicTag(absl::string_view tag_string);
-
-// Utility function that converts a string of the form "ABCD,EFGH" to a vector
-// of the form {kABCD,kEFGH}. Note the caveats on ParseQuicTag.
-QUICHE_EXPORT QuicTagVector ParseQuicTagVector(absl::string_view tags_string);
 
 }  // namespace quic
 

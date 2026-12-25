@@ -331,7 +331,6 @@ class CC_EXPORT LayerTreeImpl {
     return const_cast<ScrollNode*>(
         const_cast<const LayerTreeImpl*>(this)->OuterViewportScrollNode());
   }
-  LayerImpl* OuterViewportScrollLayerForTesting() const;
 
   ScrollNode* CurrentlyScrollingNode();
   const ScrollNode* CurrentlyScrollingNode() const;

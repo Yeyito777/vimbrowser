@@ -30,12 +30,4 @@ void InitializeCppgcFromV8Platform() {
                            kCageSize);
 }
 
-void MaybeShutdownCppgc() {
-  DCHECK_GT(g_init_count, 0);
-  if (--g_init_count > 0)
-    return;
-
-  cppgc::ShutdownProcess();
-}
-
 }  // namespace gin

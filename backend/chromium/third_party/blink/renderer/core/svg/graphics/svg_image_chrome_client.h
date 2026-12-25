@@ -80,8 +80,6 @@ class CORE_EXPORT SVGImageChromeClient final : public IsolatedSVGChromeClient {
                          base::TimeDelta,
                          bool urgent) override;
 
-  void SetTimerForTesting(
-      DisallowNewWrapper<HeapTaskRunnerTimer<SVGImageChromeClient>>*);
   void AnimationTimerFired(TimerBase*);
 
   SVGImage* image_;

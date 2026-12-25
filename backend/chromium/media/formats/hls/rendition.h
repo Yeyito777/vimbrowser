@@ -44,25 +44,10 @@ class MEDIA_EXPORT Rendition {
   // Returns the language of this rendition.
   const std::optional<std::string>& GetLanguage() const { return language_; }
 
-  // Returns an associated language of this rendition.
-  const std::optional<std::string>& GetAssociatedLanguage() const {
-    return associated_language_;
-  }
-
-  // Returns a stable identifier for the URI of this rendition.
-  const std::optional<types::StableId>& GetStableRenditionId() const {
-    return stable_rendition_id_;
-  }
-
   // Returns the list of media characteristic tags associated with this
   // rendition.
   const std::vector<std::string>& GetCharacteristics() const {
     return characteristics_;
-  }
-
-  // Returns channel information for this rendition.
-  const std::optional<types::AudioChannels>& GetChannels() const {
-    return channels_;
   }
 
   // Returns whether this rendition may be considered in the absence of a

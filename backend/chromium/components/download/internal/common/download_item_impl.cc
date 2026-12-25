@@ -87,20 +87,6 @@ base::FilePath DownloadFileDetach(std::unique_ptr<DownloadFile> download_file) {
   return full_path;
 }
 
-base::FilePath MakeCopyOfDownloadFile(DownloadFile* download_file) {
-  DCHECK(GetDownloadTaskRunner()->RunsTasksInCurrentSequence());
-  base::FilePath temp_file_path;
-  if (!base::CreateTemporaryFile(&temp_file_path))
-    return base::FilePath();
-
-  if (!base::CopyFile(download_file->FullPath(), temp_file_path)) {
-    DeleteDownloadedFile(temp_file_path);
-    return base::FilePath();
-  }
-
-  return temp_file_path;
-}
-
 void DownloadFileCancel(std::unique_ptr<DownloadFile> download_file) {
   DCHECK(GetDownloadTaskRunner()->RunsTasksInCurrentSequence());
   download_file->Cancel();
@@ -543,21 +529,6 @@ void DownloadItemImpl::ValidateInsecureDownload() {
   MaybeCompleteDownload();
 }
 
-void DownloadItemImpl::CopyDownload(AcquireFileCallback callback) {
-  DVLOG(20) << __func__ << "() download = " << DebugString(true);
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  DCHECK(AllDataSaved());
-
-  if (download_file_) {
-    GetDownloadTaskRunner()->PostTaskAndReplyWithResult(
-        FROM_HERE,
-        base::BindOnce(&MakeCopyOfDownloadFile, download_file_.get()),
-        std::move(callback));
-  } else {
-    std::move(callback).Run(GetFullPath());
-  }
-}
-
 void DownloadItemImpl::Pause() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 
@@ -759,15 +730,6 @@ DownloadItem::DownloadState DownloadItemImpl::GetState() const {
   return InternalToExternalState(state_);
 }
 
-void DownloadItemImpl::SetStateForTesting(DownloadItem::DownloadState state) {
-  CHECK_IS_TEST();
-  state_ = ExternalToInternalState(state);
-}
-
-void DownloadItemImpl::SetDownloadUrlForTesting(const GURL& url) {
-  request_info_.url_chain.push_back(url);
-}
-
 DownloadInterruptReason DownloadItemImpl::GetLastReason() const {
   return last_reason_;
 }
@@ -928,12 +890,6 @@ base::FilePath DownloadItemImpl::GetTemporaryFilePath() const {
   return base::FilePath();
 }
 
-base::FilePath DownloadItemImpl::GetFileNameToReportUser() const {
-  if (!display_name_.empty())
-    return display_name_;
-  return GetTargetFilePath().BaseName();
-}
-
 DownloadItem::TargetDisposition DownloadItemImpl::GetTargetDisposition() const {
   return destination_info_.target_disposition;
 }
@@ -972,10 +928,6 @@ void DownloadItemImpl::DeleteFile(base::OnceCallback<void(bool)> callback) {
 
 DownloadFile* DownloadItemImpl::GetDownloadFile() {
   return download_file_.get();
-}
-
-DownloadItemRenameHandler* DownloadItemImpl::GetRenameHandler() {
-  return rename_handler_.get();
 }
 
 
@@ -1046,15 +998,6 @@ int64_t DownloadItemImpl::CurrentSpeed() const {
   return bytes_per_sec_;
 }
 
-int DownloadItemImpl::PercentComplete() const {
-  // If the delegate is delaying completion of the download, then we have no
-  // idea how long it will take.
-  if (delegate_delayed_complete_ || total_bytes_ <= 0)
-    return -1;
-
-  return static_cast<int>(GetReceivedBytes() * 100.0 / total_bytes_);
-}
-
 bool DownloadItemImpl::AllDataSaved() const {
   return destination_info_.all_data_saved;
 }
@@ -1065,10 +1008,6 @@ int64_t DownloadItemImpl::GetTotalBytes() const {
 
 int64_t DownloadItemImpl::GetReceivedBytes() const {
   return destination_info_.received_bytes;
-}
-
-int64_t DownloadItemImpl::GetUploadedBytes() const {
-  return destination_info_.uploaded_bytes;
 }
 
 base::Time DownloadItemImpl::GetStartTime() const {
@@ -1107,10 +1046,6 @@ bool DownloadItemImpl::GetOpenWhenComplete() const {
   return open_when_complete_;
 }
 
-bool DownloadItemImpl::GetAutoOpened() {
-  return auto_opened_;
-}
-
 bool DownloadItemImpl::GetOpened() const {
   return opened_;
 }
@@ -1125,11 +1060,6 @@ bool DownloadItemImpl::IsTransient() const {
 
 bool DownloadItemImpl::RequireSafetyChecks() const {
   return require_safety_checks_;
-}
-
-DownloadItem::DownloadCreationType DownloadItemImpl::GetDownloadCreationType()
-    const {
-  return download_type_;
 }
 
 ::network::mojom::CredentialsMode DownloadItemImpl::GetCredentialsMode() const {
@@ -1171,22 +1101,6 @@ void DownloadItemImpl::OnAsyncScanningCompleted(
   DVLOG(20) << __func__ << "() danger_type=" << danger_type
             << " download=" << DebugString(true);
   SetDangerType(danger_type);
-  UpdateObservers();
-}
-
-void DownloadItemImpl::SetOpenWhenComplete(bool open) {
-  if (open_when_complete_ != open) {
-    open_when_complete_ = open;
-    UpdateObservers();
-  }
-}
-
-void DownloadItemImpl::SetOpened(bool opened) {
-  opened_ = opened;
-}
-
-void DownloadItemImpl::SetLastAccessTime(base::Time last_access_time) {
-  last_access_time_ = last_access_time;
   UpdateObservers();
 }
 
@@ -1249,13 +1163,6 @@ std::string DownloadItemImpl::DebugString(bool verbose) const {
   description += " }";
 
   return description;
-}
-
-void DownloadItemImpl::SimulateErrorForTesting(DownloadInterruptReason reason) {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-  InterruptWithPartialState(GetReceivedBytes(), nullptr, reason);
-  UpdateObservers();
 }
 
 ResumeMode DownloadItemImpl::GetResumeMode() const {

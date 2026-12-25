@@ -109,9 +109,6 @@ class COMPONENT_EXPORT(MOJO_CPP_PLATFORM) PlatformHandle {
 
   bool is_valid_mach_receive() const { return mach_receive_.is_valid(); }
   bool is_mach_receive() const { return type_ == Type::kMachReceive; }
-  const base::apple::ScopedMachReceiveRight& GetMachReceiveRight() const {
-    return mach_receive_;
-  }
   base::apple::ScopedMachReceiveRight TakeMachReceiveRight() {
     if (type_ == Type::kMachReceive) {
       type_ = Type::kNone;

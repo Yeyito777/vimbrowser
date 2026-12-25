@@ -262,11 +262,6 @@ class ReportingDeliveryAgentImpl : public ReportingDeliveryAgent,
     context_->RemoveCacheObserver(this);
   }
 
-  void SetTimerForTesting(std::unique_ptr<base::OneShotTimer> timer) override {
-    DCHECK(!timer_->IsRunning());
-    timer_ = std::move(timer);
-  }
-
   void SendReportsForSource(base::UnguessableToken reporting_source) override {
     DCHECK(!reporting_source.is_empty());
     ReportList reports =
@@ -310,8 +305,6 @@ class ReportingDeliveryAgentImpl : public ReportingDeliveryAgent,
       return;
     DoSendReports(std::move(reports));
   }
-
-  void SendReportsForTesting() override { SendReports(); }
 
   void DoSendReports(ReportList reports) {
     // First determine which origins we're allowed to upload reports about.

@@ -77,13 +77,6 @@ class BASE_EXPORT AtExitManager {
   bool allow_shadowing_ = false;
 };
 
-#if defined(UNIT_TEST)
-class ShadowingAtExitManager : public AtExitManager {
- public:
-  ShadowingAtExitManager() : AtExitManager(true) {}
-};
-#endif  // defined(UNIT_TEST)
-
 }  // namespace base
 
 #endif  // BASE_AT_EXIT_H_

@@ -230,7 +230,6 @@
 
 namespace features {
 
-
 }  // namespace features
 
 namespace content {
@@ -2008,12 +2007,6 @@ RenderProcessHostImpl::GetInfoForBrowserContextDestructionCrashReporting() {
   return ret;
 }
 
-#if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
-void RenderProcessHostImpl::DumpProfilingData(base::OnceClosure callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  GetRendererInterface()->WriteClangProfilingProfile(std::move(callback));
-}
-#endif
 
 void RenderProcessHostImpl::WriteIntoTrace(
     perfetto::TracedProto<perfetto::protos::pbzero::RenderProcessHost> proto)
@@ -2174,10 +2167,6 @@ int RenderProcessHostImpl::GetNextRoutingID() {
 void RenderProcessHostImpl::BindReceiver(
     mojo::GenericPendingReceiver receiver) {
   child_process_->BindReceiver(std::move(receiver));
-}
-
-const base::TimeTicks& RenderProcessHostImpl::GetLastInitTime() {
-  return last_init_time_;
 }
 
 base::Process::Priority RenderProcessHostImpl::GetPriority() const {
@@ -3423,10 +3412,6 @@ void RenderProcessHostImpl::SetPriorityOverride(
 
 void RenderProcessHostImpl::SetSuddenTerminationAllowed(bool allowed) {
   sudden_termination_allowed_ = allowed;
-}
-
-viz::GpuClient* RenderProcessHostImpl::GetGpuClient() {
-  return gpu_client_.get();
 }
 
 RenderProcessHost::FilterURLResult RenderProcessHostImpl::FilterURL(

@@ -395,10 +395,6 @@ class NavigationController {
 
   virtual NavigationEntry* GetEntryAtIndex(int index) = 0;
 
-  // Returns the entry at the specified offset from current.  Returns nullptr
-  // if out of bounds.
-  virtual NavigationEntry* GetEntryAtOffset(int offset) = 0;
-
   // Pending entry -------------------------------------------------------------
 
   // Discards the pending entry if any.

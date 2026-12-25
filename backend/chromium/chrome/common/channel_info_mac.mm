@@ -159,16 +159,4 @@ version_info::Channel GetChannel() {
   return GetChannelByName(GetChannelState().name);
 }
 
-bool IsExtendedStableChannel() {
-  return GetChannelState().is_extended_stable;
-}
-
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-
-namespace {
-
-}  // namespace
-
-#endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
-
 }  // namespace chrome

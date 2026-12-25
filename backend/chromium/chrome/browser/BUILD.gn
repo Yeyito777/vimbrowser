@@ -248,8 +248,6 @@ static_library("browser") {
     "login_detection/login_detection_prefs.cc",
     "login_detection/login_detection_prefs.h",
     "login_detection/login_detection_type.h",
-    "login_detection/login_detection_util.cc",
-    "login_detection/login_detection_util.h",
     "media/audio_service_util.cc",
     "media/audio_service_util.h",
     "media/chrome_media_session_client.cc",

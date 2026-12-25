@@ -300,32 +300,6 @@ bool operator!=(const Fourcc& lhs, const Fourcc& rhs) {
   return !(lhs == rhs);
 }
 
-bool Fourcc::IsMultiPlanar() const {
-  switch (value_) {
-    case YU12:
-    case YV12:
-    case YUYV:
-    case NV12:
-    case NV21:
-    case YU16:
-    case P010:
-    case MT2T:
-    case AR24:
-    case Q08C:
-    case Q10C:
-    case UNDEFINED:
-      return false;
-    case YM12:
-    case YM21:
-    case NM12:
-    case NM21:
-    case YM16:
-    case MT21:
-    case MM21:
-      return true;
-  }
-}
-
 std::string Fourcc::ToString() const {
   return FourccToString(static_cast<uint32_t>(value_));
 }

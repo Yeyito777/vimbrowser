@@ -129,12 +129,6 @@ class JwkWriter {
   base::DictValue dict_;
 };
 
-// Converts a JWK "key_ops" array to the corresponding WebCrypto usages. Used by
-// testing.
-Status GetWebCryptoUsagesFromJwkKeyOpsForTest(
-    const base::ListValue& key_ops,
-    blink::WebCryptoKeyUsageMask* usages);
-
 }  // namespace webcrypto
 
 #endif  // COMPONENTS_WEBCRYPTO_JWK_H_

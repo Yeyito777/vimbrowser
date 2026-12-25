@@ -9,7 +9,6 @@ component("base") {
 
   sources = [
     "device_base_export.h",
-    "features.h",
   ]
 
   defines = [ "DEVICE_BASE_IMPLEMENTATION" ]

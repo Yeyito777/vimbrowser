@@ -648,10 +648,6 @@ void BrowsingDataRemoverImpl::RemoveObserver(Observer* observer) {
   observer_list_.RemoveObserver(observer);
 }
 
-uint64_t BrowsingDataRemoverImpl::GetPendingTaskCountForTesting() {
-  return task_queue_.size();
-}
-
 BrowsingDataRemoverImpl::RemovalTask::RemovalTask(
     const base::Time& delete_begin,
     const base::Time& delete_end,

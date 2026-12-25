@@ -58,7 +58,6 @@ class GPU_GLES2_EXPORT RasterDecoder : public DecoderContext,
   void EndDecoding() override;
   std::string_view GetLogPrefix() override;
 
-  virtual gles2::GLES2Util* GetGLES2Util() = 0;
   virtual gles2::Logger* GetLogger() = 0;
 
   void set_initialized() { initialized_ = true; }
@@ -74,8 +73,6 @@ class GPU_GLES2_EXPORT RasterDecoder : public DecoderContext,
 
   virtual gpu::ContextResult Initialize(
       bool lose_context_when_out_of_memory) = 0;
-
-  virtual int DecoderIdForTest() = 0;
 
  protected:
   RasterDecoder(DecoderClient* client,

@@ -197,8 +197,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) BlobStorageContext
   void RunOnConstructionBegin(const std::string& uuid,
                               BlobStatusCallback done_callback);
 
-  BlobStorageRegistry* mutable_registry() { return &registry_; }
-
   BlobMemoryController* mutable_memory_controller() {
     return &memory_controller_;
   }

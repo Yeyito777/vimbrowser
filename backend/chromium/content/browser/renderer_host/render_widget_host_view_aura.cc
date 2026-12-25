@@ -108,7 +108,6 @@
 
 
 #if BUILDFLAG(IS_LINUX)
-#include "ui/accessibility/platform/browser_accessibility_auralinux.h"
 #include "ui/base/ime/linux/text_edit_command_auralinux.h"
 #include "ui/base/ime/text_input_flags.h"
 #include "ui/linux/linux_ui.h"
@@ -474,18 +473,8 @@ bool RenderWidgetHostViewAura::IsSurfaceAvailableForCopy() {
   return delegated_frame_host_->CanCopyFromCompositingSurface();
 }
 
-void RenderWidgetHostViewAura::EnsureSurfaceSynchronizedForWebTest() {
-  ++latest_capture_sequence_number_;
-  SynchronizeVisualProperties(cc::DeadlinePolicy::UseInfiniteDeadline(),
-                              std::nullopt);
-}
-
 bool RenderWidgetHostViewAura::IsShowing() {
   return window_->IsVisible();
-}
-
-void RenderWidgetHostViewAura::WasUnOccluded() {
-  ShowImpl(PageVisibilityState::kVisible);
 }
 
 void RenderWidgetHostViewAura::ShowImpl(PageVisibilityState page_visibility) {
@@ -1051,11 +1040,6 @@ blink::mojom::PointerLockResult RenderWidgetHostViewAura::ChangePointerLock(
 
 void RenderWidgetHostViewAura::UnlockPointer() {
   event_handler_->UnlockPointer();
-}
-
-bool RenderWidgetHostViewAura::
-    GetIsPointerLockedUnadjustedMovementForTesting() {
-  return event_handler_->mouse_locked_unadjusted_movement();
 }
 
 bool RenderWidgetHostViewAura::LockKeyboard(
@@ -1979,10 +1963,6 @@ void RenderWidgetHostViewAura::NotifyVirtualKeyboardOverlayRect(
       keyboard_root_relative_rect);
 }
 
-bool RenderWidgetHostViewAura::IsHTMLFormPopup() const {
-  return !!popup_parent_host_view_;
-}
-
 TouchSelectionControllerClientManager*
 RenderWidgetHostViewAura::GetTouchSelectionControllerClientManager() {
   return selection_controller_client_.get();
@@ -2378,6 +2358,5 @@ ui::Compositor* RenderWidgetHostViewAura::GetCompositor() {
 
   return window_->GetHost()->compositor();
 }
-
 
 }  // namespace content

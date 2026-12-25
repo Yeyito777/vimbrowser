@@ -26,8 +26,6 @@ namespace network {
 // Defines the type of a callback that will return a NetworkConnectionTracker
 // instance.
 class NetworkConnectionTracker;
-using NetworkConnectionTrackerGetter =
-    base::RepeatingCallback<NetworkConnectionTracker*()>;
 
 // This class subscribes to network change events from
 // network::mojom::NetworkChangeManager and propogates these notifications to
@@ -97,15 +95,6 @@ class COMPONENT_EXPORT(NETWORK_CPP) NetworkConnectionTracker
   // Observers registered with this method are required to be unregistered
   // before the NetworkConnectionTracker is deleted.
   void AddNetworkConnectionObserver(NetworkConnectionObserver* observer);
-
-  // Registers |observer| to receive notifications of network changes. The
-  // thread on which this is called is the thread on which |observer| will be
-  // called back with notifications.
-  //
-  // Observers registered with this method are not expected to be unregistered.
-  // This should only be used by leaky singletons to avoid an error on shutdown
-  // about observers not being unregistered.
-  void AddLeakyNetworkConnectionObserver(NetworkConnectionObserver* observer);
 
   // Unregisters |observer| from receiving notifications.  This must be called
   // on the same thread on which AddNetworkConnectionObserver() was called.

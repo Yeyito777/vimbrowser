@@ -355,7 +355,6 @@ class NET_EXPORT HostResolver {
   virtual void SetRequestContext(URLRequestContext* request_context);
 
   virtual HostResolverManager* GetManagerForTesting();
-  virtual const URLRequestContext* GetContextForTesting() const;
 
   // Creates a new HostResolver. `manager` must outlive the returned resolver.
   //

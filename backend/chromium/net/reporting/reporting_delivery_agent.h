@@ -52,12 +52,6 @@ class NET_EXPORT ReportingDeliveryAgent {
 
   virtual ~ReportingDeliveryAgent();
 
-  // Replaces the internal OneShotTimer used for scheduling report delivery
-  // attempts with a caller-specified one so that unittests can provide a
-  // MockOneShotTimer.
-  virtual void SetTimerForTesting(
-      std::unique_ptr<base::OneShotTimer> timer) = 0;
-
   // Bypasses the schedule to attempt delivery of all outstanding reports
   // for a single `reporting_source`. Called when the source document or worker
   // is being destroyed.
@@ -65,9 +59,6 @@ class NET_EXPORT ReportingDeliveryAgent {
       base::UnguessableToken reporting_source) = 0;
 
  private:
-  // Bypasses the schedule to attempt delivery of all outstanding reports.
-  virtual void SendReportsForTesting() = 0;
-
   friend class ReportingDeliveryAgentTest;
 };
 

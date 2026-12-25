@@ -124,16 +124,6 @@ class HandleFactory {
 
   using StoredPointerType = SupportsHandlesBase*;
 
-  // Assigns a new, unused handle value for `object` and returns the value.
-  // Called from the constructor of `SupportsHandles`.
-  int32_t AssignHandleValue(base::PassKey<SupportsHandlesBase>,
-                            StoredPointerType object);
-
-  // Frees a handle with `handle_value`. Must be called from the destructor of
-  // `SupportsHandles`.
-  void FreeHandleValue(base::PassKey<SupportsHandlesBase>,
-                       int32_t handle_value);
-
   // Retrieves the object associated with the given `handle_value`, or null if
   // no such object exists.
   StoredPointerType LookupObject(base::PassKey<SupportsHandlesBase>,

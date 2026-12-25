@@ -326,47 +326,6 @@ std::string CookieInclusionStatus::GetDebugString() const {
   return out;
 }
 
-bool CookieInclusionStatus::HasExactlyExclusionReasonsForTesting(
-    ExclusionReasonBitset reasons) const {
-  CookieInclusionStatus expected = MakeFromReasonsForTesting(reasons);
-  return expected.exclusion_reasons_ == exclusion_reasons_;
-}
-
-bool CookieInclusionStatus::HasExactlyWarningReasonsForTesting(
-    WarningReasonBitset reasons) const {
-  CookieInclusionStatus expected = MakeFromReasonsForTesting({}, reasons);
-  return expected.warning_reasons_ == warning_reasons_;
-}
-
-CookieInclusionStatus CookieInclusionStatus::MakeFromReasonsForTesting(
-    ExclusionReasonBitset exclusions,
-    WarningReasonBitset warnings,
-    ExemptionReason exemption) {
-  CookieInclusionStatus status;
-  for (ExclusionReason reason : exclusions) {
-    status.AddExclusionReason(reason);
-  }
-  for (WarningReason warning : warnings) {
-    status.AddWarningReason(warning);
-  }
-  status.MaybeSetExemptionReason(exemption);
-
-  for (auto reason : exclusions) {
-    CHECK(status.HasExclusionReason(reason))
-        << "Exemption " << static_cast<int>(reason) << " could not be applied";
-  }
-  CHECK_EQ(status.exclusion_reasons_.size(), exclusions.size());
-  for (auto reason : warnings) {
-    CHECK(status.HasWarningReason(reason))
-        << "Warning " << static_cast<int>(reason) << " could not be applied";
-  }
-  CHECK_EQ(status.warning_reasons_.size(), warnings.size());
-  CHECK_EQ(status.exemption_reason(), exemption)
-      << "Exemption " << static_cast<int>(exemption) << " could not be applied";
-
-  return status;
-}
-
 std::optional<CookieInclusionStatus> CookieInclusionStatus::MakeFromComponents(
     ExclusionReasonBitset exclusions,
     WarningReasonBitset warnings,

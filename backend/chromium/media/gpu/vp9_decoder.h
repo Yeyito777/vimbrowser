@@ -116,7 +116,6 @@ class MEDIA_GPU_EXPORT VP9Decoder : public AcceleratedVideoDecoder {
   VideoChromaSampling GetChromaSampling() const override;
   VideoColorSpace GetVideoColorSpace() const override;
   gfx::HDRMetadata GetHDRMetadata() const override;
-  size_t GetRequiredNumOfPictures() const override;
   size_t GetNumReferenceFrames() const override;
 
   void set_ignore_resolution_changes_to_smaller_for_testing(bool value) {

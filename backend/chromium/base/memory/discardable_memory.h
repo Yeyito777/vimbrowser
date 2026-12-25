@@ -59,10 +59,6 @@ class BASE_EXPORT DiscardableMemory {
   // before calling this.
   virtual void* data() const = 0;
 
-  // Forces the memory to be purged, such that any following Lock() will fail.
-  // The object must be unlocked before calling this.
-  virtual void DiscardForTesting() = 0;
-
   // Handy method to simplify calling data() with a reinterpret_cast.
   template <typename T>
   T* data_as() const {

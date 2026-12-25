@@ -457,8 +457,6 @@ class PLATFORM_EXPORT PaintController {
   SubsequencesData new_subsequences_;
 
   static CounterForTesting* counter_for_testing_;
-
-  class PaintArtifactAsJSON;
 };
 
 }  // namespace blink

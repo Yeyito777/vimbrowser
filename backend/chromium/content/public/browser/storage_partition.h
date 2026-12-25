@@ -73,7 +73,6 @@ class GeneratedCodeCacheContext;
 struct GlobalRenderFrameHostId;
 class HostZoomLevelContext;
 class HostZoomMap;
-class PrivateAggregationDataModel;
 class ServiceWorkerContext;
 class SharedWorkerService;
 class StoragePartitionConfig;
@@ -294,10 +293,6 @@ class CONTENT_EXPORT StoragePartition {
 
   // Resets all URLLoaderFactories bound to this partition's network context.
   virtual void ResetURLLoaderFactories() = 0;
-
-  virtual void SetNetworkContextForTesting(
-      mojo::PendingRemote<network::mojom::NetworkContext>
-          network_context_remote) = 0;
 
  protected:
   virtual ~StoragePartition() {}

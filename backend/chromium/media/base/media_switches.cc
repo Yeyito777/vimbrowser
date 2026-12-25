@@ -102,27 +102,10 @@ const char kMuteAudio[] = "mute-audio";
 const char kOverrideEnabledCdmInterfaceVersion[] =
     "override-enabled-cdm-interface-version";
 
-// For automated testing of protected content, this switch allows specific
-// domains (e.g. example.com) to always allow the permission to share the
-// protected media identifier. In this context, domain does not include the
-// port number. User's content settings will not be affected by enabling this
-// switch.
-// Reference: https://crbug.com/41317087
-// Example:
-// --unsafely-allow-protected-media-identifier-for-domain=a.com,b.ca
-const char kUnsafelyAllowProtectedMediaIdentifierForDomain[] =
-    "unsafely-allow-protected-media-identifier-for-domain";
-
 // Use fake device for Media Stream to replace actual camera and microphone.
 // For the list of allowed parameters, see
 // FakeVideoCaptureDeviceFactory::ParseFakeDevicesConfigFromOptionsString().
 const char kUseFakeDeviceForMediaStream[] = "use-fake-device-for-media-stream";
-
-// Use a fake device for accelerated decoding of MJPEG. This allows, for
-// example, testing of the communication to the GPU service without requiring
-// actual accelerator hardware to be present.
-const char kUseFakeMjpegDecodeAccelerator[] =
-    "use-fake-mjpeg-decode-accelerator";
 
 // Set number of threads to use for video decoding.
 const char kVideoThreads[] = "video-threads";
@@ -152,10 +135,6 @@ const char kHardwareVideoDevicePath[] = "hardware-video-device-path";
 
 namespace media {
 
-#if BUILDFLAG(ENABLE_PLATFORM_HEVC)
-// Enables HEVC hardware accelerated decoding.
-BASE_FEATURE(kPlatformHEVCDecoderSupport, base::FEATURE_ENABLED_BY_DEFAULT);
-#endif  // BUILDFLAG(ENABLE_PLATFORM_HEVC)
 
 // Allows usage of OS-level (platform) audio encoders.
 BASE_FEATURE(kPlatformAudioEncoder,

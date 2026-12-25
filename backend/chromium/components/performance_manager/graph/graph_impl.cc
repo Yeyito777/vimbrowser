@@ -140,11 +140,6 @@ void GraphImpl::UnregisterObject(GraphRegistered* object) {
   registered_objects_.UnregisterObject(object);
 }
 
-Graph::NodeSetView<const ProcessNode*> GraphImpl::GetAllProcessNodes() const {
-  return NodeSetView<const ProcessNode*>(
-      GetNodesOfType(NodeTypeEnum::kProcess));
-}
-
 bool GraphImpl::IsEmpty() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return std::ranges::all_of(

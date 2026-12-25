@@ -94,9 +94,6 @@ class SVGScriptElement final : public SVGElement,
   bool IsConnected() const override;
   bool HasChildren() const override;
   const AtomicString& GetNonceForElement() const override;
-  bool ElementHasDuplicateAttributes() const override {
-    return HasDuplicateAttribute();
-  }
   bool IsPotentiallyRenderBlocking() const override { return false; }
   bool AllowInlineScriptForCSP(const AtomicString& nonce,
                                const OrdinalNumber&,

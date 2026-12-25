@@ -41,9 +41,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemRenameHandler {
   virtual void Start(ProgressCallback progress_callback,
                      RenameCallback rename_callback);
 
-  // Returns whether there's rename progress to be shown.
-  virtual bool ShowRenameProgress();
-
  protected:
   raw_ptr<DownloadItem> download_item_;
 };

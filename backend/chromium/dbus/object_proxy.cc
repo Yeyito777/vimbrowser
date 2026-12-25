@@ -258,16 +258,6 @@ void ObjectProxy::SetNameOwnerChangedCallback(
       base::BindOnce(&ObjectProxy::TryConnectToNameOwnerChangedSignal, this));
 }
 
-void ObjectProxy::WaitForServiceToBeAvailable(
-    WaitForServiceToBeAvailableCallback callback) {
-  bus_->AssertOnOriginThread();
-
-  wait_for_service_to_be_available_callbacks_.push_back(std::move(callback));
-  bus_->GetDBusTaskRunner()->PostTask(
-      FROM_HERE,
-      base::BindOnce(&ObjectProxy::WaitForServiceToBeAvailableInternal, this));
-}
-
 void ObjectProxy::Detach() {
   bus_->AssertOnDBusThread();
 
@@ -431,28 +421,6 @@ void ObjectProxy::TryConnectToNameOwnerChangedSignal() {
   LOG_IF(WARNING, !success)
       << "Failed to connect to NameOwnerChanged signal for object: "
       << object_path_.value();
-}
-
-void ObjectProxy::WaitForServiceToBeAvailableInternal() {
-  bus_->AssertOnDBusThread();
-
-  if (!ConnectToNameOwnerChangedSignal()) {  // Failed to connect to the signal.
-    const bool service_is_ready = false;
-    bus_->GetOriginTaskRunner()->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ObjectProxy::RunWaitForServiceToBeAvailableCallbacks,
-                       this, service_is_ready));
-    return;
-  }
-
-  const bool service_is_available = !service_name_owner_.empty();
-  if (service_is_available) {  // Service is already available.
-    bus_->GetOriginTaskRunner()->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ObjectProxy::RunWaitForServiceToBeAvailableCallbacks,
-                       this, service_is_available));
-    return;
-  }
 }
 
 DBusHandlerResult ObjectProxy::HandleMessage(DBusConnection* connection,

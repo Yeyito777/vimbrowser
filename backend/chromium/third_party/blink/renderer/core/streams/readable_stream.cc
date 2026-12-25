@@ -542,15 +542,6 @@ V8ReadableStreamReader* ReadableStream::getReader(
   return getReader(script_state, exception_state);
 }
 
-ReadableStreamDefaultReader* ReadableStream::GetDefaultReaderForTesting(
-    ScriptState* script_state,
-    ExceptionState& exception_state) {
-  auto* result = getReader(script_state, exception_state);
-  if (!result)
-    return nullptr;
-  return result->GetAsReadableStreamDefaultReader();
-}
-
 ReadableStream* ReadableStream::pipeThrough(ScriptState* script_state,
                                             ReadableWritablePair* transform,
                                             ExceptionState& exception_state) {

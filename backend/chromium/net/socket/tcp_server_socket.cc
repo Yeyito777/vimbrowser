@@ -26,11 +26,6 @@ TCPServerSocket::TCPServerSocket(NetLog* net_log, const NetLogSource& source)
 TCPServerSocket::TCPServerSocket(std::unique_ptr<TCPSocket> socket)
     : socket_(std::move(socket)) {}
 
-int TCPServerSocket::AdoptSocket(SocketDescriptor socket) {
-  adopted_opened_socket_ = true;
-  return socket_->AdoptUnconnectedSocket(socket);
-}
-
 TCPServerSocket::~TCPServerSocket() = default;
 
 int TCPServerSocket::Listen(const IPEndPoint& address,

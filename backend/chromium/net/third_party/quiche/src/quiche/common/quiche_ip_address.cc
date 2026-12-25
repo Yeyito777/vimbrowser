@@ -16,15 +16,6 @@
 
 namespace quiche {
 
-QuicheIpAddress QuicheIpAddress::Loopback6() {
-  QuicheIpAddress result;
-  result.family_ = IpAddressFamily::IP_V6;
-  uint8_t* bytes = result.address_.bytes;
-  memset(bytes, 0, 15);
-  bytes[15] = 1;
-  return result;
-}
-
 QuicheIpAddress QuicheIpAddress::Any4() {
   in_addr address;
   memset(&address, 0, sizeof(address));

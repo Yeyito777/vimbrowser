@@ -117,23 +117,6 @@ bool ExportedObject::ExportMethodAndBlock(
   return true;
 }
 
-bool ExportedObject::UnexportMethodAndBlock(const std::string& interface_name,
-                                            const std::string& method_name) {
-  bus_->AssertOnDBusThread();
-
-  const std::string absolute_method_name =
-      GetAbsoluteMemberName(interface_name, method_name);
-  MethodTable::const_iterator iter = method_table_.find(absolute_method_name);
-  if (iter == method_table_.end()) {
-    LOG(ERROR) << absolute_method_name << " is not exported";
-    return false;
-  }
-
-  method_table_.erase(iter);
-
-  return true;
-}
-
 void ExportedObject::ExportMethod(
     const std::string& interface_name,
     const std::string& method_name,
@@ -144,18 +127,6 @@ void ExportedObject::ExportMethod(
   base::OnceClosure task = base::BindOnce(
       &ExportedObject::ExportMethodInternal, this, interface_name, method_name,
       method_call_callback, std::move(on_exported_callback));
-  bus_->GetDBusTaskRunner()->PostTask(FROM_HERE, std::move(task));
-}
-
-void ExportedObject::UnexportMethod(
-    const std::string& interface_name,
-    const std::string& method_name,
-    OnUnexportedCallback on_unexported_callback) {
-  bus_->AssertOnOriginThread();
-
-  base::OnceClosure task = base::BindOnce(
-      &ExportedObject::UnexportMethodInternal, this, interface_name,
-      method_name, std::move(on_unexported_callback));
   bus_->GetDBusTaskRunner()->PostTask(FROM_HERE, std::move(task));
 }
 
@@ -210,19 +181,6 @@ void ExportedObject::ExportMethodInternal(
                                 method_name, success));
 }
 
-void ExportedObject::UnexportMethodInternal(
-    const std::string& interface_name,
-    const std::string& method_name,
-    OnUnexportedCallback on_unexported_callback) {
-  bus_->AssertOnDBusThread();
-
-  const bool success = UnexportMethodAndBlock(interface_name, method_name);
-  bus_->GetOriginTaskRunner()->PostTask(
-      FROM_HERE, base::BindOnce(&ExportedObject::OnUnexported, this,
-                                std::move(on_unexported_callback),
-                                interface_name, method_name, success));
-}
-
 void ExportedObject::OnExported(OnExportedCallback on_exported_callback,
                                 const std::string& interface_name,
                                 const std::string& method_name,
@@ -230,15 +188,6 @@ void ExportedObject::OnExported(OnExportedCallback on_exported_callback,
   bus_->AssertOnOriginThread();
 
   std::move(on_exported_callback).Run(interface_name, method_name, success);
-}
-
-void ExportedObject::OnUnexported(OnExportedCallback on_unexported_callback,
-                                  const std::string& interface_name,
-                                  const std::string& method_name,
-                                  bool success) {
-  bus_->AssertOnOriginThread();
-
-  std::move(on_unexported_callback).Run(interface_name, method_name, success);
 }
 
 void ExportedObject::SendSignalInternal(DBusMessage* signal_message) {

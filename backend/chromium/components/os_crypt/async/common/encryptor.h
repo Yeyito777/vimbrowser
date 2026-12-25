@@ -141,8 +141,6 @@ class COMPONENT_EXPORT(OS_CRYPT_ASYNC) Encryptor {
   [[nodiscard]] bool DecryptString(const std::string& ciphertext,
                                    std::string* plaintext,
                                    DecryptFlags* flags = nullptr) const;
-  [[nodiscard]] bool EncryptString16(const std::u16string& plaintext,
-                                     std::string* ciphertext) const;
   [[nodiscard]] bool DecryptString16(const std::string& ciphertext,
                                      std::u16string* plaintext,
                                      DecryptFlags* flags = nullptr) const;

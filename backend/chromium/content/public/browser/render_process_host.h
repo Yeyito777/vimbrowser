@@ -382,12 +382,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   //   2. IO thread ,|ContentClient::BindChildProcessInterface()|
   virtual void BindReceiver(mojo::GenericPendingReceiver receiver) = 0;
 
-  // Returns the time of the last call to Init that was completed successfully
-  // (after a new renderer process was created); further calls to Init would
-  // change this value only when they caused the new process to be created after
-  // a crash.
-  virtual const base::TimeTicks& GetLastInitTime() = 0;
-
   // Returns the priority of this process.
   virtual base::Process::Priority GetPriority() const = 0;
 
@@ -615,11 +609,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   virtual void WriteIntoTrace(
       perfetto::TracedProto<TraceProto> proto) const = 0;
 
-#if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
-  // Ask the renderer process to dump its profiling data to disk. Invokes
-  // |callback| once this has completed.
-  virtual void DumpProfilingData(base::OnceClosure callback) {}
-#endif
 
   // Return the memory usage of this process. On Android this value is
   // provided by the renderer periodically. On other platforms this value is

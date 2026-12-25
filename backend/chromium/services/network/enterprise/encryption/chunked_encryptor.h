@@ -42,13 +42,6 @@ inline constexpr size_t kSaltSize = kKeySize;
 inline constexpr size_t kHeaderSize = 1u + kSaltSize + kNoncePrefixSize;
 static_assert(kHeaderSize <= 255, "Header size must fit in a single byte");
 
-// Data size per file chunk.
-// Chosen to match the typical 4KB page size on most systems.
-inline constexpr size_t kChunkDataSize = 4096u;
-
-// Total size of an encrypted chunk (Data + Tag).
-inline constexpr size_t kEncryptedChunkSize = kChunkDataSize + kAuthTagSize;
-
 struct COMPONENT_EXPORT(NETWORK_SERVICE) EncryptionContext {
   EncryptionContext(const EncryptionContext&) = delete;
   EncryptionContext& operator=(const EncryptionContext&) = delete;
@@ -97,22 +90,11 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) ChunkedEncryptor {
   ChunkedEncryptor& operator=(const ChunkedEncryptor&) = delete;
   ~ChunkedEncryptor();
 
-  // Encrypts a single chunk.
-  // |chunk_index| is used for nonce calculation.
-  // |is_last_chunk| sets the flag in the nonce.
-  std::vector<uint8_t> EncryptChunk(base::span<const uint8_t> plaintext,
-                                    uint32_t chunk_index,
-                                    bool is_last_chunk);
-
   // Decrypts a single chunk.
   base::expected<std::vector<uint8_t>, EncryptionError> DecryptChunk(
       base::span<const uint8_t> ciphertext,
       uint32_t chunk_index,
       bool is_last_chunk);
-
-  // Helper to create nonce. Exposed for testing.
-  std::array<uint8_t, kNonceSize> CreateNonce(uint32_t chunk_index,
-                                              bool is_last_chunk) const;
 
  private:
   std::array<uint8_t, kNoncePrefixSize> nonce_prefix_;

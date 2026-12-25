@@ -33,12 +33,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT MappableBufferIOSurface
   static constexpr gfx::GpuMemoryBufferType kBufferType =
       gfx::IO_SURFACE_BUFFER;
 
-  static std::unique_ptr<MappableBufferIOSurface> CreateFromHandleForTesting(
-      const gfx::GpuMemoryBufferHandle& handle,
-      const gfx::Size& size,
-      viz::SharedImageFormat format,
-      gfx::BufferUsage usage);
-
   static base::OnceClosure AllocateForTesting(
       const gfx::Size& size,
       viz::SharedImageFormat format,

@@ -39,7 +39,6 @@ ToMediaColorSpace(const cdm::ColorSpace& color_space);
 MEDIA_EXPORT cdm::HdcpVersion ToCdmHdcpVersion(HdcpVersion hdcp_version);
 
 MEDIA_EXPORT cdm::SessionType ToCdmSessionType(CdmSessionType session_type);
-MEDIA_EXPORT CdmSessionType ToMediaSessionType(cdm::SessionType session_type);
 
 MEDIA_EXPORT cdm::InitDataType ToCdmInitDataType(
     EmeInitDataType init_data_type);
@@ -51,15 +50,12 @@ MEDIA_EXPORT CdmKeyInformation::KeyStatus ToMediaKeyStatus(
 
 MEDIA_EXPORT CdmKeyInformation::KeyStatus ToMediaKeyStatus(
     cdm::KeyStatus_2 status);
-MEDIA_EXPORT cdm::KeyStatus_2 ToCdmKeyStatus_2(
-    CdmKeyInformation::KeyStatus status);
 
 MEDIA_EXPORT cdm::EncryptionScheme ToCdmEncryptionScheme(
     EncryptionScheme scheme);
 
 MEDIA_EXPORT CdmPromise::Exception ToMediaCdmPromiseException(
     cdm::Exception exception);
-MEDIA_EXPORT cdm::Exception ToCdmException(CdmPromise::Exception exception);
 
 MEDIA_EXPORT CdmMessageType ToMediaMessageType(cdm::MessageType message_type);
 MEDIA_EXPORT cdm::MessageType ToCdmMessageType(CdmMessageType message_type);
@@ -76,14 +72,10 @@ MEDIA_EXPORT SampleFormat ToMediaSampleFormat(cdm::AudioFormat format);
 // Video Converters
 
 MEDIA_EXPORT cdm::VideoCodec ToCdmVideoCodec(VideoCodec codec);
-MEDIA_EXPORT VideoCodec ToMediaVideoCodec(cdm::VideoCodec codec);
 
 MEDIA_EXPORT cdm::VideoCodecProfile ToCdmVideoCodecProfile(
     VideoCodecProfile profile);
-MEDIA_EXPORT VideoCodecProfile
-ToMediaVideoCodecProfile(cdm::VideoCodecProfile profile);
 
-MEDIA_EXPORT cdm::VideoFormat ToCdmVideoFormat(VideoPixelFormat format);
 MEDIA_EXPORT VideoPixelFormat ToMediaVideoFormat(cdm::VideoFormat format);
 
 // Aggregated Types
@@ -112,9 +104,6 @@ MEDIA_EXPORT void ToCdmInputBuffer(const DecoderBuffer& encrypted_buffer,
 MEDIA_EXPORT base::span<uint8_t> AsSpan(cdm::Buffer* buffer);
 
 MEDIA_EXPORT base::span<const uint8_t> AsSpan(
-    const cdm::InputBuffer_2* input_buffer);
-
-MEDIA_EXPORT base::span<const cdm::SubsampleEntry> SubsamplesFrom(
     const cdm::InputBuffer_2* input_buffer);
 
 MEDIA_EXPORT base::span<const uint8_t> KeyIdFrom(

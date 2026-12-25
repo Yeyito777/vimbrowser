@@ -152,7 +152,6 @@ class CONTENT_EXPORT RenderWidgetHostView {
   // Indicates if the view is currently occluded (e.g, not visible because it's
   // covered up by other windows), and as a result the view's renderer may be
   // suspended. Calling Show()/Hide() overrides the state set by these methods.
-  virtual void WasUnOccluded() = 0;
   virtual void WasOccluded() = 0;
 
   // Retrieve the bounds of the View, in screen coordinates.
@@ -191,9 +190,6 @@ class CONTENT_EXPORT RenderWidgetHostView {
   virtual void UnlockPointer() = 0;
   // Returns true if the mouse pointer is currently locked.
   virtual bool IsPointerLocked() = 0;
-  // Get the pointer lock unadjusted movement setting for testing.
-  // Returns true if mouse is locked and is in unadjusted movement mode.
-  virtual bool GetIsPointerLockedUnadjustedMovementForTesting() = 0;
   // Whether the view can trigger pointer lock. This is the same as `HasFocus`
   // on non-Mac platforms, but on Mac it also ensures that the window is key.
   virtual bool CanBePointerLocked() = 0;
@@ -259,10 +255,6 @@ class CONTENT_EXPORT RenderWidgetHostView {
       base::TimeDelta timeout,
       base::OnceCallback<void(const CopyFromSurfaceResult&)> callback) = 0;
 
-  // Ensures that all surfaces are synchronized for the next call to
-  // CopyFromSurface. This is used by web tests.
-  virtual void EnsureSurfaceSynchronizedForWebTest() = 0;
-
   // Creates a video capturer, which will allow the caller to receive a stream
   // of media::VideoFrames captured from this view. The capturer is configured
   // to target this view, so there is no need to call ChangeTarget() before
@@ -317,9 +309,6 @@ class CONTENT_EXPORT RenderWidgetHostView {
       const gfx::Rect& keyboard_rect) = 0;
 
   virtual void ShowInterestInElement(int) = 0;
-
-  // Returns true if this widget is a HTML popup, e.g. a <select> menu.
-  virtual bool IsHTMLFormPopup() const = 0;
 };
 
 }  // namespace content

@@ -44,16 +44,6 @@ enum class WebFilterType {
 // Declaration for gtest: defining in prod code is not required.
 void PrintTo(const WebFilterType& web_filter_type, std::ostream* os);
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(ToggleState)
-enum class ToggleState {
-  kDisabled = 0,
-  kEnabled = 1,
-  kMixed = 2,
-  kMaxValue = kMixed,
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/families/enums.xml:SupervisedUserToggleState)
 
 // These values corresponds to SupervisedUserSafetyFilterResult in
@@ -78,7 +68,6 @@ extern const int kSupervisedUserURLFilteringResultHistogramMax;
 
 // Keys for supervised user settings. These are configured remotely and mapped
 // to preferences by the SupervisedUserPrefStore.
-extern const char kAuthorizationHeader[];
 extern const char kSigninAllowed[];
 extern const char kSigninAllowedOnNextStartup[];
 

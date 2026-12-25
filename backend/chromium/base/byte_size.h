@@ -84,18 +84,6 @@ class ByteSizeBase {
   constexpr ReturnType InGiBImpl() const {
     return InBytesImpl<ReturnType>() / 1024 / 1024 / 1024;
   }
-  template <typename ReturnType>
-  constexpr ReturnType InTiBImpl() const {
-    return InBytesImpl<ReturnType>() / 1024 / 1024 / 1024 / 1024;
-  }
-  template <typename ReturnType>
-  constexpr ReturnType InPiBImpl() const {
-    return InBytesImpl<ReturnType>() / 1024 / 1024 / 1024 / 1024 / 1024;
-  }
-  template <typename ReturnType>
-  constexpr ReturnType InEiBImpl() const {
-    return InBytesImpl<ReturnType>() / 1024 / 1024 / 1024 / 1024 / 1024 / 1024;
-  }
 
   // Returns the wrapped value as a CheckedNumeric. Always use int64_t for
   // checked math so that intermediate steps can handle the full range of
@@ -206,19 +194,10 @@ class BASE_EXPORT ByteSize : public internal::ByteSizeBase {
   constexpr uint64_t InBytes() const { return InBytesImpl<uint64_t>(); }
   constexpr uint64_t InKiB() const { return InKiBImpl<uint64_t>(); }
   constexpr uint64_t InMiB() const { return InMiBImpl<uint64_t>(); }
-  constexpr uint64_t InGiB() const { return InGiBImpl<uint64_t>(); }
-  constexpr uint64_t InTiB() const { return InTiBImpl<uint64_t>(); }
-  constexpr uint64_t InPiB() const { return InPiBImpl<uint64_t>(); }
-  constexpr uint64_t InEiB() const { return InEiBImpl<uint64_t>(); }
 
   // Conversion to floating point values.
   constexpr double InBytesF() const { return InBytesImpl<double>(); }
-  constexpr double InKiBF() const { return InKiBImpl<double>(); }
-  constexpr double InMiBF() const { return InMiBImpl<double>(); }
   constexpr double InGiBF() const { return InGiBImpl<double>(); }
-  constexpr double InTiBF() const { return InTiBImpl<double>(); }
-  constexpr double InPiBF() const { return InPiBImpl<double>(); }
-  constexpr double InEiBF() const { return InEiBImpl<double>(); }
 
   // Math operators. Addition and subtraction deliberately support only ByteSize
   // and ByteSizeDelta, to make sure all values are constructed with explicit
@@ -337,19 +316,10 @@ class BASE_EXPORT ByteSizeDelta : public internal::ByteSizeBase {
   constexpr int64_t InBytes() const { return InBytesImpl<int64_t>(); }
   constexpr int64_t InKiB() const { return InKiBImpl<int64_t>(); }
   constexpr int64_t InMiB() const { return InMiBImpl<int64_t>(); }
-  constexpr int64_t InGiB() const { return InGiBImpl<int64_t>(); }
-  constexpr int64_t InTiB() const { return InTiBImpl<int64_t>(); }
-  constexpr int64_t InPiB() const { return InPiBImpl<int64_t>(); }
-  constexpr int64_t InEiB() const { return InEiBImpl<int64_t>(); }
 
   // Conversion to floating point values.
   constexpr double InBytesF() const { return InBytesImpl<double>(); }
-  constexpr double InKiBF() const { return InKiBImpl<double>(); }
-  constexpr double InMiBF() const { return InMiBImpl<double>(); }
   constexpr double InGiBF() const { return InGiBImpl<double>(); }
-  constexpr double InTiBF() const { return InTiBImpl<double>(); }
-  constexpr double InPiBF() const { return InPiBImpl<double>(); }
-  constexpr double InEiBF() const { return InEiBImpl<double>(); }
 
   // Returns the absolute value, as a ByteSizeDelta. CHECK's that the absolute
   // value is in range (ie. not Min(), since two's complement minimums have no
@@ -357,10 +327,6 @@ class BASE_EXPORT ByteSizeDelta : public internal::ByteSizeBase {
   constexpr ByteSizeDelta Abs() const {
     return ByteSizeDelta(AsChecked().Abs());
   }
-
-  // Returns the absolute value, as a ByteSize. CHECK's that the absolute value
-  // is in range for a ByteSize.
-  constexpr ByteSize Magnitude() const { return Abs().AsByteSize(); }
 
   // Math operators. Addition and subtraction deliberately support only
   // ByteSizeDelta, to make sure all values are constructed with explicit units.
@@ -440,18 +406,6 @@ constexpr ByteSize KiBU(T kib) {
 
 template <typename T>
   requires std::integral<T>
-constexpr ByteSizeDelta KiBS(T kib) {
-  return ByteSizeDelta(kib) * 1024;
-}
-
-template <typename T>
-  requires std::floating_point<T>
-constexpr ByteSizeDelta KiBS(T kib) {
-  return ByteSizeDelta(checked_cast<int64_t>(kib * 1024.0));
-}
-
-template <typename T>
-  requires std::integral<T>
 constexpr ByteSize MiBU(T mib) {
   return ByteSize(mib) * 1024 * 1024;
 }
@@ -464,18 +418,6 @@ constexpr ByteSize MiBU(T mib) {
 
 template <typename T>
   requires std::integral<T>
-constexpr ByteSizeDelta MiBS(T mib) {
-  return ByteSizeDelta(mib) * 1024 * 1024;
-}
-
-template <typename T>
-  requires std::floating_point<T>
-constexpr ByteSizeDelta MiBS(T mib) {
-  return ByteSizeDelta(checked_cast<int64_t>(mib * 1024.0 * 1024.0));
-}
-
-template <typename T>
-  requires std::integral<T>
 constexpr ByteSize GiBU(T gib) {
   return ByteSize(gib) * 1024 * 1024 * 1024;
 }
@@ -484,18 +426,6 @@ template <typename T>
   requires std::floating_point<T>
 constexpr ByteSize GiBU(T gib) {
   return ByteSize(checked_cast<uint64_t>(gib * 1024.0 * 1024.0 * 1024.0));
-}
-
-template <typename T>
-  requires std::integral<T>
-constexpr ByteSizeDelta GiBS(T gib) {
-  return ByteSizeDelta(gib) * 1024 * 1024 * 1024;
-}
-
-template <typename T>
-  requires std::floating_point<T>
-constexpr ByteSizeDelta GiBS(T gib) {
-  return ByteSizeDelta(checked_cast<int64_t>(gib * 1024.0 * 1024.0 * 1024.0));
 }
 
 template <typename T>
@@ -522,19 +452,6 @@ template <typename T>
 constexpr ByteSize PiBU(T pib) {
   return ByteSize(
       checked_cast<uint64_t>(pib * 1024.0 * 1024.0 * 1024.0 * 1024.0 * 1024.0));
-}
-
-template <typename T>
-  requires std::integral<T>
-constexpr ByteSize EiBU(T eib) {
-  return ByteSize(eib) * 1024 * 1024 * 1024 * 1024 * 1024 * 1024;
-}
-
-template <typename T>
-  requires std::floating_point<T>
-constexpr ByteSize EiBU(T eib) {
-  return ByteSize(checked_cast<uint64_t>(eib * 1024.0 * 1024.0 * 1024.0 *
-                                         1024.0 * 1024.0 * 1024.0));
 }
 
 // Stream operators for logging and testing.

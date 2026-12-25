@@ -58,13 +58,6 @@ SVGUnitTypes::SVGUnitType LayoutSVGResourceFilter::FilterUnits() const {
   return To<SVGFilterElement>(GetElement())->filterUnits()->CurrentEnumValue();
 }
 
-SVGUnitTypes::SVGUnitType LayoutSVGResourceFilter::PrimitiveUnits() const {
-  NOT_DESTROYED();
-  return To<SVGFilterElement>(GetElement())
-      ->primitiveUnits()
-      ->CurrentEnumValue();
-}
-
 bool LayoutSVGResourceFilter::FindCycleFromSelf() const {
   NOT_DESTROYED();
   // Traverse and check all <feImage> 'href' element references.

@@ -67,29 +67,10 @@ class BASE_EXPORT ByteCount {
   constexpr int64_t InBytes() const { return bytes_; }
   constexpr int64_t InKiB() const { return bytes_ / 1024; }
   constexpr int64_t InMiB() const { return bytes_ / 1024 / 1024; }
-  constexpr int64_t InGiB() const { return bytes_ / 1024 / 1024 / 1024; }
-  constexpr int64_t InTiB() const { return bytes_ / 1024 / 1024 / 1024 / 1024; }
-  constexpr int64_t InPiB() const {
-    return bytes_ / 1024 / 1024 / 1024 / 1024 / 1024;
-  }
-  constexpr int64_t InEiB() const {
-    return bytes_ / 1024 / 1024 / 1024 / 1024 / 1024 / 1024;
-  }
 
   // Conversion to floating point values.
   constexpr double InBytesF() const { return bytes_; }
-  constexpr double InKiBF() const { return bytes_ / 1024.0; }
-  constexpr double InMiBF() const { return bytes_ / 1024.0 / 1024.0; }
   constexpr double InGiBF() const { return bytes_ / 1024.0 / 1024.0 / 1024.0; }
-  constexpr double InTiBF() const {
-    return bytes_ / 1024.0 / 1024.0 / 1024.0 / 1024.0;
-  }
-  constexpr double InPiBF() const {
-    return bytes_ / 1024.0 / 1024.0 / 1024.0 / 1024.0 / 1024.0;
-  }
-  constexpr double InEiBF() const {
-    return bytes_ / 1024.0 / 1024.0 / 1024.0 / 1024.0 / 1024.0 / 1024.0;
-  }
 
   // Conversion to an unsigned amount of bytes. Only use when it is guaranteed
   // that the value is positive. Fails if the value is negative.

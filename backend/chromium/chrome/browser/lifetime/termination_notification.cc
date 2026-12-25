@@ -17,12 +17,6 @@ base::OnceClosureList& GetAppTerminatingCallbackList() {
 
 }  // namespace
 
-base::CallbackListSubscription AddAppTerminatingCallback(
-    base::OnceClosure app_terminating_callback) {
-  return GetAppTerminatingCallbackList().Add(
-      std::move(app_terminating_callback));
-}
-
 void NotifyAppTerminating() {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
   static bool notified = false;

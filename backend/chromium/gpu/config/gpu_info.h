@@ -400,8 +400,6 @@ struct GPU_CONFIG_EXPORT GPUInfo {
     virtual void AddBool(const char* name, bool value) = 0;
     virtual void AddTimeDeltaInSecondsF(const char* name,
                                         const base::TimeDelta& value) = 0;
-    virtual void AddBinary(const char* name,
-                           const base::span<const uint8_t>& blob) = 0;
 
     // Markers indicating that a GPUDevice is being described.
     virtual void BeginGPUDevice() = 0;
@@ -421,9 +419,6 @@ struct GPU_CONFIG_EXPORT GPUInfo {
     // (according to the DevTools protocol) are being described.
     virtual void BeginAuxAttributes() = 0;
     virtual void EndAuxAttributes() = 0;
-
-    virtual void BeginOverlayInfo() = 0;
-    virtual void EndOverlayInfo() = 0;
 
    protected:
     virtual ~Enumerator() = default;

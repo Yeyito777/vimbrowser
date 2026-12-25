@@ -250,11 +250,6 @@ base::FilePath DownloadPrefs::DownloadPath() const {
   return SanitizeDownloadTargetPath(*download_path_);
 }
 
-void DownloadPrefs::SetDownloadPath(const base::FilePath& path) {
-  download_path_.SetValue(path);
-  SetSaveFilePath(path);
-}
-
 base::FilePath DownloadPrefs::SaveFilePath() const {
   return SanitizeDownloadTargetPath(*save_file_path_);
 }

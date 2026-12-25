@@ -127,7 +127,6 @@ component("platform") {
         "ax_platform_node_auralinux.cc",
         "ax_platform_node_auralinux.h",
         "browser_accessibility_auralinux.cc",
-        "browser_accessibility_auralinux.h",
         "browser_accessibility_manager_auralinux.cc",
         "browser_accessibility_manager_auralinux.h",
       ]

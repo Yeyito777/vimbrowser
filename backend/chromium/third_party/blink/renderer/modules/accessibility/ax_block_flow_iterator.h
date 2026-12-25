@@ -128,8 +128,6 @@ class AXBlockFlowData : public GarbageCollected<AXBlockFlowData> {
   // Total sum of the fragments in the block flow container.
   wtf_size_t Size() const { return total_fragment_count_; }
 
-  const HeapVector<Line>& GetLines() const { return lines_; }
-
   String GetText(wtf_size_t index) const;
 
   std::optional<Line> GetLine(wtf_size_t index) const;

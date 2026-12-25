@@ -201,8 +201,6 @@ class MEDIA_EXPORT GpuVideoAcceleratorFactories {
   // Returns the task runner the video accelerator runs on.
   virtual scoped_refptr<base::SequencedTaskRunner> GetTaskRunner() = 0;
 
-  virtual viz::RasterContextProvider* GetMediaContextProvider() = 0;
-
   virtual const gpu::Capabilities* ContextCapabilities() = 0;
 
   // Sets or gets the current pipeline rendering color space.

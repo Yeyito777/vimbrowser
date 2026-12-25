@@ -155,7 +155,6 @@ static constexpr uint8_t kSignature[] = "NTLMSSP";
 static constexpr size_t kSignatureLen = std::size(kSignature);
 static constexpr uint16_t kProofInputVersionV2 = 0x0101;
 static constexpr size_t kNegotiateMessageLen = 32;
-static constexpr size_t kChallengeHeaderLen = 48;
 static constexpr size_t kResponseLenV1 = 24;
 static constexpr size_t kChallengeLen = 8;
 static constexpr size_t kVersionFieldLen = 8;

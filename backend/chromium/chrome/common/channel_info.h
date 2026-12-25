@@ -57,12 +57,6 @@ std::string GetChannelName(WithExtendedStable with_extended_stable);
 // version_info::Channel::UNKNOWN.
 version_info::Channel GetChannel();
 
-// Returns true if this browser is on the extended stable channel. GetChannel()
-// will always return version_info::Channel::STABLE when this is true. This
-// function unconditionally returns false on Chrome OS Ash and Android due to
-// lack of support for extended stable on those configurations.
-bool IsExtendedStableChannel();
-
 #if BUILDFLAG(IS_MAC)
 // Because the channel information on the Mac is baked into the Info.plist file,
 // and that file may change during an update, this function must be called
@@ -86,7 +80,6 @@ std::string GetChannelSuffixForDataDir();
 #endif
 
 #if BUILDFLAG(IS_LINUX)
-std::string GetChannelSuffixForExtraFlagsEnvVarName();
 
 // Returns the channel-specific filename of the desktop shortcut used to launch
 // the browser.

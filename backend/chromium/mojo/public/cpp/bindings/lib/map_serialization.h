@@ -32,10 +32,6 @@ class MapReaderBase {
 
   size_t GetSize() const { return Traits::GetSize(input_); }
 
-  // Return null because key or value elements are not stored continuously in
-  // memory.
-  void* GetDataIfExists() { return nullptr; }
-
  protected:
   // RAW_PTR_EXCLUSION: Binary size increase.
   RAW_PTR_EXCLUSION MaybeConstUserType& input_;

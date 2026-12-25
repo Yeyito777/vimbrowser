@@ -123,9 +123,6 @@ class CONTENT_EXPORT PreconnectManagerImpl : public PreconnectManager {
 
   base::WeakPtr<PreconnectManager> GetWeakPtr() override;
 
-  void SetNetworkContextForTesting(
-      network::mojom::NetworkContext* network_context) override;
-
  private:
   using PreresolveJobMap = base::IDMap<std::unique_ptr<PreresolveJob>>;
   using PreresolveJobId = PreresolveJobMap::KeyType;

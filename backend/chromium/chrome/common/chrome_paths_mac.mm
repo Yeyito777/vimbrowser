@@ -182,10 +182,4 @@ bool GetGlobalApplicationSupportDirectory(base::FilePath* result) {
   return base::apple::GetLocalDirectory(NSApplicationSupportDirectory, result);
 }
 
-bool ProcessNeedsProfileDir(const std::string& process_type) {
-  // For now we have no reason to forbid this on other macOS as we don't
-  // have the roaming profile troubles there.
-  return true;
-}
-
 }  // namespace chrome

@@ -34,12 +34,6 @@ class WifiDataProviderHandle {
   typedef WifiDataProvider* (*ImplFactoryFunction)();
   typedef base::RepeatingClosure WifiDataUpdateCallback;
 
-  // Sets the factory function which will be used by Register to create the
-  // implementation used by the singleton instance. This factory approach is
-  // used both to abstract across platform-specific implementations and to
-  // inject mock implementations for testing.
-  static void SetFactoryForTesting(ImplFactoryFunction factory_function_in);
-
   // Creates a handle on WifiDataProvider.
   static std::unique_ptr<WifiDataProviderHandle> CreateHandle(
       WifiDataUpdateCallback* callback);

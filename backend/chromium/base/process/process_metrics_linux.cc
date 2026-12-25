@@ -149,55 +149,6 @@ ProcessMetrics::GetMemoryInfo() const {
 
 #endif  // BUILDFLAG(IS_LINUX)
 
-int ProcessMetrics::GetOpenFdCount() const {
-  // Use /proc/<pid>/fd to count the number of entries there.
-  FilePath fd_path = internal::GetProcPidDir(process_).Append("fd");
-
-  DirReaderPosix dir_reader(fd_path.value().c_str());
-  if (!dir_reader.IsValid()) {
-    return -1;
-  }
-
-  int total_count = 0;
-  for (; dir_reader.Next();) {
-    const char* name = dir_reader.name();
-    if (UNSAFE_TODO(strcmp(name, ".")) != 0 &&
-        UNSAFE_TODO(strcmp(name, "..")) != 0) {
-      ++total_count;
-    }
-  }
-
-  return total_count;
-}
-
-int ProcessMetrics::GetOpenFdSoftLimit() const {
-  // Use /proc/<pid>/limits to read the open fd limit.
-  FilePath fd_path = internal::GetProcPidDir(process_).Append("limits");
-
-  std::string limits_contents;
-  if (!ReadFileToStringNonBlocking(fd_path, &limits_contents)) {
-    return -1;
-  }
-
-  for (const auto& line : SplitStringPiece(
-           limits_contents, "\n", KEEP_WHITESPACE, SPLIT_WANT_NONEMPTY)) {
-    if (!StartsWith(line, "Max open files")) {
-      continue;
-    }
-
-    auto tokens =
-        SplitStringPiece(line, " ", TRIM_WHITESPACE, SPLIT_WANT_NONEMPTY);
-    if (tokens.size() > 3) {
-      int limit = -1;
-      if (!StringToInt(tokens[3], &limit)) {
-        return -1;
-      }
-      return limit;
-    }
-  }
-  return -1;
-}
-
 #if BUILDFLAG(IS_LINUX)
 ProcessMetrics::ProcessMetrics(ProcessHandle process)
     : process_(process), last_absolute_idle_wakeups_(0) {}
@@ -220,11 +171,6 @@ size_t GetSystemCommitChargeFromMeminfo(const SystemMemoryInfo& meminfo) {
   // 0 instead of crashing.
   return ClampedNumeric<size_t>(meminfo.total.InKiB()) - meminfo.free.InKiB() -
          meminfo.buffers.InKiB() - meminfo.cached.InKiB();
-}
-
-int64_t GetNumberOfThreads(ProcessHandle process) {
-  return internal::ReadProcStatsAndGetFieldAsInt64(process,
-                                                   internal::VM_NUMTHREADS);
 }
 
 const char kProcSelfExe[] = "/proc/self/exe";

@@ -62,12 +62,6 @@ class COMPONENT_EXPORT(GFX) GlobalFontConfig {
   }
 
 
-  // Override the font-config configuration.
-  void OverrideForTesting(FcConfig* config) {
-    FcConfigSetCurrent(config);
-    fc_config_ = config;
-  }
-
   // Retrieve the global font-config configuration.
   static GlobalFontConfig* GetInstance() {
     static base::NoDestructor<GlobalFontConfig> fontconfig;
@@ -246,6 +240,5 @@ void GetFontRenderParamsFromFcPattern(FcPattern* pattern,
     param_out->subpixel_rendering = ConvertFontconfigRgba(fc_rgba);
   }
 }
-
 
 }  // namespace gfx

@@ -73,96 +73,12 @@ LevelLimits LevelToLevelLimits(uint8_t level) {
 }
 }  // namespace
 
-uint32_t H264LevelToMaxMBPS(uint8_t level) {
-  return LevelToLevelLimits(level).max_mbps;
-}
-
 uint32_t H264LevelToMaxFS(uint8_t level) {
   return LevelToLevelLimits(level).max_fs;
 }
 
 uint32_t H264LevelToMaxDpbMbs(uint8_t level) {
   return LevelToLevelLimits(level).max_dpb_mbs;
-}
-
-uint32_t H264ProfileLevelToMaxBR(VideoCodecProfile profile, uint8_t level) {
-  uint32_t max_main_br = LevelToLevelLimits(level).max_main_br;
-
-  // See table A-2 in spec
-  // The maximum bit rate for High Profile is 1.25 times that of the
-  // Base/Extended/Main Profiles, 3 times for Hi10P, and 4 times for
-  // Hi422P/Hi444PP.
-  switch (profile) {
-    case H264PROFILE_BASELINE:
-    case H264PROFILE_MAIN:
-    case H264PROFILE_EXTENDED:
-      return max_main_br;
-    case H264PROFILE_HIGH:
-      return max_main_br * 5 / 4;
-    case H264PROFILE_HIGH10PROFILE:
-      return max_main_br * 3;
-    case H264PROFILE_HIGH422PROFILE:
-    case H264PROFILE_HIGH444PREDICTIVEPROFILE:
-      return max_main_br * 4;
-    default:
-      DVLOG(1) << "Failed to query MaxBR for profile: "
-               << GetProfileName(profile);
-      return 0;
-  }
-}
-
-bool CheckH264LevelLimits(VideoCodecProfile profile,
-                          uint8_t level,
-                          uint32_t bitrate,
-                          uint32_t framerate,
-                          uint32_t framesize_in_mbs) {
-  uint32_t max_bitrate_kbs = H264ProfileLevelToMaxBR(profile, level);
-  DCHECK(base::IsValueInRangeForNumericType<uint32_t>(max_bitrate_kbs * 1000));
-
-  uint32_t max_bitrate = max_bitrate_kbs * 1000;
-  if (bitrate > max_bitrate) {
-    DVLOG(1) << "Target bitrate: " << bitrate << " exceeds Max: " << max_bitrate
-             << " bit/s";
-    return false;
-  }
-
-  if (framesize_in_mbs > H264LevelToMaxFS(level)) {
-    DVLOG(1) << "Target frame size: " << framesize_in_mbs
-             << " exceeds Max: " << H264LevelToMaxFS(level) << " Macroblocks";
-    return false;
-  }
-
-  uint32_t mbps = framesize_in_mbs * framerate;
-  if (mbps > H264LevelToMaxMBPS(level)) {
-    DVLOG(1) << "Target macroblock processing rate: " << mbps
-             << " exceeds Max: " << H264LevelToMaxMBPS(level) << "Macroblock/s";
-    return false;
-  }
-
-  return true;
-}
-
-std::optional<uint8_t> FindValidH264Level(VideoCodecProfile profile,
-                                          uint32_t bitrate,
-                                          uint32_t framerate,
-                                          uint32_t framesize_in_mbs) {
-  constexpr uint8_t kH264Levels[] = {
-      H264SPS::kLevelIDC1p0, H264SPS::kLevelIDC1B,  H264SPS::kLevelIDC1p1,
-      H264SPS::kLevelIDC1p2, H264SPS::kLevelIDC1p3, H264SPS::kLevelIDC2p0,
-      H264SPS::kLevelIDC2p1, H264SPS::kLevelIDC2p2, H264SPS::kLevelIDC3p0,
-      H264SPS::kLevelIDC3p1, H264SPS::kLevelIDC3p2, H264SPS::kLevelIDC4p0,
-      H264SPS::kLevelIDC4p1, H264SPS::kLevelIDC4p2, H264SPS::kLevelIDC5p0,
-      H264SPS::kLevelIDC5p1, H264SPS::kLevelIDC5p2, H264SPS::kLevelIDC6p0,
-      H264SPS::kLevelIDC6p1, H264SPS::kLevelIDC6p2,
-  };
-
-  for (const uint8_t level : kH264Levels) {
-    if (CheckH264LevelLimits(profile, level, bitrate, framerate,
-                             framesize_in_mbs)) {
-      return level;
-    }
-  }
-  return std::nullopt;
 }
 
 }  // namespace media

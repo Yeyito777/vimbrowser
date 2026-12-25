@@ -120,11 +120,6 @@ class BLINK_COMMON_EXPORT MessagePortDescriptor {
   mojo::ScopedMessagePipeHandle TakeHandleToEntangle(
       ExecutionContext* execution_context);
 
-  // Intended for use by WebMessagePort and the corresponding
-  // org.chromium.content.browser.AppWebMessagePort, which are the interfaces
-  // that embedders use for communicating with hosted content.
-  mojo::ScopedMessagePipeHandle TakeHandleToEntangleWithEmbedder();
-
   // Returns a handle that was previously taken for entangling via
   // "TakeHandleToEntangle*". Passing an invalid handle indicates that the
   // handle was forcibly closed due to error while vended out by the descriptor.
@@ -144,7 +139,6 @@ class BLINK_COMMON_EXPORT MessagePortDescriptor {
   // Helper functions for forwarding notifications to the
   // InstrumentationDelegate if it exists.
   void NotifyAttached(ExecutionContext* execution_context);
-  void NotifyAttachedToEmbedder();
   void NotifyDetached();
   void NotifyDestroyed();
 
@@ -231,12 +225,6 @@ class BLINK_COMMON_EXPORT MessagePortDescriptor::InstrumentationDelegate {
       const base::UnguessableToken& port_id,
       uint64_t sequence_number,
       ExecutionContext* execution_context) = 0;
-
-  // Notifies the instrumentation that a handle has been attached to an
-  // embedder.
-  virtual void NotifyMessagePortAttachedToEmbedder(
-      const base::UnguessableToken& port_id,
-      uint64_t sequence_number) = 0;
 
   // Notifies the instrumentation that a handle has been detached from an
   // execution context.

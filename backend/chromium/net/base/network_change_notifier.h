@@ -412,10 +412,6 @@ class NET_EXPORT NetworkChangeNotifier {
   // Called to signify a non-system DNS config change.
   static void TriggerNonSystemDnsChange();
 
-  // Allows unit tests to trigger notifications.
-  static void NotifyObserversOfIPAddressChangeForTests(
-      IPAddressChangeType = IP_ADDRESS_CHANGE_NORMAL);
-
   // Returns a string equivalent to |type|.
   static base::cstring_view ConnectionTypeToString(ConnectionType type);
 

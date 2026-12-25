@@ -22,7 +22,6 @@ class ExceptionState;
 class ExecutionContext;
 class GPUDevice;
 class GPUCanvasConfiguration;
-class GPUSwapChain;
 class GPUTexture;
 class WebGPUTextureAlphaClearer;
 class V8UnionHTMLCanvasElementOrOffscreenCanvas;

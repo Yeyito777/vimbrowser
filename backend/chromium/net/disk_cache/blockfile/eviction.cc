@@ -187,17 +187,6 @@ void Eviction::OnDestroyEntry(EntryImpl* entry) {
     return OnDestroyEntryV2(entry);
 }
 
-void Eviction::SetTestMode() {
-  test_mode_ = true;
-}
-
-void Eviction::TrimDeletedList(bool empty) {
-  TRACE_EVENT0("disk_cache", "Eviction::TrimDeletedList");
-
-  DCHECK(test_mode_ && new_eviction_);
-  TrimDeleted(empty);
-}
-
 void Eviction::PostDelayedTrim() {
   // Prevent posting multiple tasks.
   if (delay_trim_)

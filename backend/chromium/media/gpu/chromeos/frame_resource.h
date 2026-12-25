@@ -42,10 +42,6 @@ class FrameResource : public base::RefCountedThreadSafe<FrameResource> {
   // long as |this| is alive.
   virtual VideoFrameResource* AsVideoFrameResource();
 
-  // Allows safe downcasting to a NativePixmapFrameResource. The returned
-  // pointer is only valid as long as |this| is alive.
-  virtual const NativePixmapFrameResource* AsNativePixmapFrameResource() const;
-
   // Unique identifier for this video frame generated at construction time. The
   // first ID is 1. The identifier is unique within a process % overflows (which
   // should be impossible in practice with a 64-bit unsigned integer).
@@ -171,10 +167,6 @@ class FrameResource : public base::RefCountedThreadSafe<FrameResource> {
 
   // Returns a human-readable string describing |this|.
   virtual std::string AsHumanReadableString() const = 0;
-
-  // Gets the GpuMemoryBufferHandle backing |this|.
-  virtual gfx::GpuMemoryBufferHandle GetGpuMemoryBufferHandleForTesting()
-      const = 0;
 
  protected:
   friend class base::RefCountedThreadSafe<FrameResource>;

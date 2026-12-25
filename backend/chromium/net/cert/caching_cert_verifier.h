@@ -139,7 +139,6 @@ class NET_EXPORT CachingCertVerifier : public CertVerifier,
   // For unit testing.
   void ClearCache();
   size_t GetCacheSize() const;
-  uint64_t cache_hits() const { return cache_hits_; }
   uint64_t requests() const { return requests_; }
 
   std::unique_ptr<CertVerifier> verifier_;

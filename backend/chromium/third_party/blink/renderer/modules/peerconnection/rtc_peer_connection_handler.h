@@ -122,12 +122,6 @@ class MODULES_EXPORT RTCPeerConnectionHandler {
   base::WeakPtr<RTCPeerConnectionHandler> GetWeakPtr() {
     return weak_factory_.GetWeakPtr();
   }
-  // Initialize method only used for unit test.
-  bool InitializeForTest(
-      const webrtc::PeerConnectionInterface::RTCConfiguration&
-          server_configuration,
-      PeerConnectionTracker* peer_connection_tracker,
-      ExceptionState& exception_state);
 
   virtual bool Initialize(
       ExecutionContext* context,

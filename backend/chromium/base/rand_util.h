@@ -65,9 +65,6 @@ BASE_EXPORT uint64_t RandGenerator(uint64_t range);
 // Returns a random double in range [0, 1). Thread-safe.
 BASE_EXPORT double RandDouble();
 
-// Returns a random float in range [0, 1). Thread-safe.
-BASE_EXPORT float RandFloat();
-
 // Returns a random bool. Thread-safe.
 BASE_EXPORT bool RandBool();
 
@@ -75,11 +72,6 @@ BASE_EXPORT bool RandBool();
 //
 // REQUIRES: `start` < `limit`
 BASE_EXPORT TimeDelta RandTimeDelta(TimeDelta start, TimeDelta limit);
-
-// Returns a random duration in [`TimeDelta()`, `limit`). Thread-safe.
-//
-// REQUIRES: `limit.is_positive()`
-BASE_EXPORT TimeDelta RandTimeDeltaUpTo(TimeDelta limit);
 
 // Adjusts `value` up or down by a random amount up to `percentage`%, e.g. to
 // add noise/jitter. Thread-safe.
@@ -167,18 +159,6 @@ BASE_EXPORT void RandBytes(span<uint8_t> output);
 // random number source, code outside of base/ that relies on this should use
 // crypto::RandBytes instead to ensure the requirement is easily discoverable.
 BASE_EXPORT std::vector<uint8_t> RandBytesAsVector(size_t length);
-
-// DEPRECATED. Prefer RandBytesAsVector() above.
-// Fills a string of length |length| with random data and returns it.
-// Thread-safe.
-//
-// Note that this is a variation of |RandBytes| with a different return type.
-// The returned string is likely not ASCII/UTF-8. Use with care.
-//
-// Although implementations are required to use a cryptographically secure
-// random number source, code outside of base/ that relies on this should use
-// crypto::RandBytes instead to ensure the requirement is easily discoverable.
-BASE_EXPORT std::string RandBytesAsString(size_t length);
 
 // An STL UniformRandomBitGenerator backed by RandUint64.
 class RandomBitGenerator {

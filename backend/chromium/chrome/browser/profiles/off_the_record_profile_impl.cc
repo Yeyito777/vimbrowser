@@ -389,10 +389,6 @@ std::unique_ptr<Profile> Profile::CreateOffTheRecordProfile(
   return std::move(profile);
 }
 
-bool OffTheRecordProfileImpl::IsSignedIn() {
-  return false;
-}
-
 void OffTheRecordProfileImpl::OnParentZoomLevelChanged(
     const HostZoomMap::ZoomLevelChange& change) {
   HostZoomMap* host_zoom_map = HostZoomMap::GetDefaultForBrowserContext(this);

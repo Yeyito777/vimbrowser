@@ -116,7 +116,6 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
   bool HasFocus() override;
   void Hide() override;
   bool IsShowing() override;
-  void WasUnOccluded() override;
   void WasOccluded() override;
   gfx::Rect GetViewBounds() override;
   bool IsPointerLocked() override;
@@ -128,7 +127,6 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
   ui::mojom::VirtualKeyboardMode GetVirtualKeyboardMode() override;
   void NotifyVirtualKeyboardOverlayRect(
       const gfx::Rect& keyboard_rect) override;
-  bool IsHTMLFormPopup() const override;
 
   // Overridden from RenderWidgetHostViewBase:
   void InitAsPopup(RenderWidgetHostView* parent_host_view,
@@ -155,7 +153,6 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
       base::TimeDelta timeout,
       base::OnceCallback<void(const content::CopyFromSurfaceResult&)> callback)
       override;
-  void EnsureSurfaceSynchronizedForWebTest() override;
   void TransformPointToRootSurface(gfx::PointF* point) override;
   gfx::Rect GetBoundsInRootWindow() override;
   void GestureEventAck(const blink::WebGestureEvent& event,
@@ -176,7 +173,6 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
   blink::mojom::PointerLockResult ChangePointerLock(
       bool request_unadjusted_movement) override;
   void UnlockPointer() override;
-  bool GetIsPointerLockedUnadjustedMovementForTesting() override;
   bool LockKeyboard(std::optional<base::flat_set<ui::DomCode>> codes) override;
   void UnlockKeyboard() override;
   bool IsKeyboardLocked() override;

@@ -447,10 +447,6 @@ class COMPONENT_EXPORT(NETWORK_CPP) SimpleURLLoader {
       DownloadToFileCompleteCallback download_to_file_complete_callback,
       const base::FilePath& file_path,
       int64_t max_body_size) = 0;
-  virtual void DownloadToTempFileInternal(
-      mojom::URLLoaderFactory* url_loader_factory,
-      DownloadToFileCompleteCallback download_to_file_complete_callback,
-      int64_t max_body_size) = 0;
 };
 
 }  // namespace network

@@ -656,10 +656,4 @@ FileSystemAccessLockManager::GetAncestorLockTypeForTesting() {
   return ancestor_lock_type_;
 }
 
-base::WeakPtr<FileSystemAccessLockManager>
-FileSystemAccessLockManager::GetWeakPtrForTesting() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return weak_factory_.GetWeakPtr();
-}
-
 }  // namespace content

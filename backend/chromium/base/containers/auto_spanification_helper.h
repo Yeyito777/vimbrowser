@@ -12,69 +12,6 @@
 
 namespace base {
 
-// SpanificationArray{Begin,End,CBegin,CEnd} were introduced temporarily in
-// order to help the auto spanification tool (//tools/clang/spanify), and not
-// meant to be used widely.
-template <typename Element, size_t N>
-constexpr span<Element> SpanificationArrayBegin(
-    Element (&array LIFETIME_BOUND)[N]) {
-  return span(array);
-}
-
-template <typename Element, size_t N>
-constexpr span<Element> SpanificationArrayEnd(
-    Element (&array LIFETIME_BOUND)[N]) {
-  return span(array).last(0u);
-}
-
-template <typename Element, size_t N>
-constexpr span<const Element> SpanificationArrayCBegin(
-    const Element (&array LIFETIME_BOUND)[N]) {
-  return span(array);
-}
-
-template <typename Element, size_t N>
-constexpr span<const Element> SpanificationArrayCEnd(
-    const Element (&array LIFETIME_BOUND)[N]) {
-  return span(array).last(0u);
-}
-
-template <typename Element, size_t N>
-constexpr span<Element> SpanificationArrayBegin(
-    std::array<Element, N>& array LIFETIME_BOUND) {
-  return span(array);
-}
-
-template <typename Element, size_t N>
-constexpr span<Element> SpanificationArrayEnd(
-    std::array<Element, N>& array LIFETIME_BOUND) {
-  return span(array).last(0u);
-}
-
-template <typename Element, size_t N>
-constexpr span<const Element> SpanificationArrayCBegin(
-    const std::array<Element, N>& array LIFETIME_BOUND) {
-  return span(array);
-}
-
-template <typename Element, size_t N>
-constexpr span<const Element> SpanificationArrayCEnd(
-    const std::array<Element, N>& array LIFETIME_BOUND) {
-  return span(array).last(0u);
-}
-
-// SpanificationSizeofForStdArray was introduced temporarily in order to help
-// the auto spanification tool (//tools/clang/spanify), and not meant to be
-// used widely.
-//
-// Note that it's *not* guaranteed by the C++ standard that
-//     sizeof(arr) == arr.size() * sizeof(arr[0])
-// and it's possible that std::array has additional data and/or padding.
-template <typename Element, size_t N>
-constexpr size_t SpanificationSizeofForStdArray(const std::array<Element, N>&) {
-  return sizeof(Element) * N;
-}
-
 // Modifies the input span by removing its first element (if not empty)
 // and returns the modified span.
 // Used to rewrite pre-increment (++ptr).

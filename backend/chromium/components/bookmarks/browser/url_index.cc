@@ -15,35 +15,6 @@
 
 namespace bookmarks {
 
-namespace {
-
-void AddTimeStatsForBookmark(BookmarkNode* node,
-                             base::Time now,
-                             UrlLoadStats* stats) {
-  stats->avg_num_days_since_added += (now - node->date_added()).InDays();
-
-  // It's possible that date_last_used hasn't been populated for this node.
-  if (node->date_last_used() != base::Time()) {
-    int mru_days = std::max(0, (now - node->date_last_used()).InDays());
-    stats->most_recently_used_bookmark_days =
-        std::min<size_t>(mru_days, stats->most_recently_used_bookmark_days);
-    stats->per_bookmark_num_days_since_used.push_back(mru_days);
-  } else if (node->is_url()) {
-    int mra_days = std::max(0, (now - node->date_added()).InDays());
-    stats->per_bookmark_num_days_since_used.push_back(mra_days);
-  }
-
-  stats->most_recently_saved_bookmark_days =
-      std::min<size_t>(std::max(0, (now - node->date_added()).InDays()),
-                       stats->most_recently_saved_bookmark_days);
-
-  stats->most_recently_saved_folder_days = std::min<size_t>(
-      std::max(0, (now - node->parent()->date_added()).InDays()),
-      stats->most_recently_saved_folder_days);
-}
-
-}  // namespace
-
 UrlIndex::UrlIndex(std::unique_ptr<BookmarkNode> root)
     : root_(std::move(root)) {
   base::AutoLock url_lock(url_lock_);
@@ -101,20 +72,6 @@ void UrlIndex::GetNodesByUrl(
 bool UrlIndex::HasBookmarks() const {
   base::AutoLock url_lock(url_lock_);
   return !nodes_ordered_by_url_set_.empty();
-}
-
-UrlLoadStats UrlIndex::ComputeStats() const {
-  base::AutoLock url_lock(url_lock_);
-
-  base::Time now = base::Time::Now();
-  UrlLoadStats stats;
-  if (!nodes_ordered_by_url_set_.empty()) {
-    for (BookmarkNode* node : nodes_ordered_by_url_set_) {
-      AddTimeStatsForBookmark(node, now, &stats);
-    }
-    stats.avg_num_days_since_added /= nodes_ordered_by_url_set_.size();
-  }
-  return stats;
 }
 
 bool UrlIndex::IsBookmarked(const GURL& url) {

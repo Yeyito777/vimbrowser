@@ -106,11 +106,6 @@ class NET_EXPORT_PRIVATE WebSocketBasicHandshakeStream final
 
   base::WeakPtr<WebSocketHandshakeStreamBase> GetWeakPtr() override;
 
-  // Set the value used for the next Sec-WebSocket-Key header
-  // deterministically. The key is only used once, and then discarded.
-  // For tests only.
-  void SetWebSocketKeyForTesting(const std::string& key);
-
  private:
   // A wrapper for the ReadResponseHeaders callback that checks whether or not
   // the connection has been accepted.

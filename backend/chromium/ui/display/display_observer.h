@@ -53,10 +53,6 @@ class DISPLAY_EXPORT DisplayObserver : public base::CheckedObserver {
   virtual void OnDisplayMetricsChanged(const Display& display,
                                        uint32_t changed_metrics) {}
 
-#if BUILDFLAG(IS_MAC)
-  // Called when the primary display that contains the (0,0) origin changed.
-  virtual void OnPrimaryDisplayChanged() {}
-#endif
 
  protected:
   ~DisplayObserver() override;

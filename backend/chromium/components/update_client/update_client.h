@@ -472,12 +472,6 @@ class UpdateClient : public base::RefCountedThreadSafe<UpdateClient> {
                         PingParams ping_params,
                         Callback callback) = 0;
 
-  // Returns status details about a CRX update. The function returns true in
-  // case of success and false in case of errors, such as |id| was
-  // invalid or not known.
-  virtual bool GetCrxUpdateState(const std::string& id,
-                                 CrxUpdateItem* update_item) const = 0;
-
   // Returns true if the |id| is found in any running task.
   virtual bool IsUpdating(const std::string& id) const = 0;
 

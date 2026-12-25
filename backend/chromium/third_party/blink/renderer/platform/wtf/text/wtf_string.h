@@ -116,8 +116,6 @@ class WTF_EXPORT String {
 
   // Number to String conversion following the ECMAScript definition.
   [[nodiscard]] static String NumberToStringECMAScript(double);
-  [[nodiscard]] static String NumberToStringFixedWidth(double,
-                                                       unsigned decimal_places);
 
   // Takes a printf format and args and prints into a String.
   // This function supports Latin-1 characters only.

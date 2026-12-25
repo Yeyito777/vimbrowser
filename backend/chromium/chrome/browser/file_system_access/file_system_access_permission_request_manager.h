@@ -80,16 +80,6 @@ class FileSystemAccessPermissionRequestManager
       base::OnceCallback<void(permissions::PermissionAction result)> callback,
       base::ScopedClosureRunner fullscreen_block);
 
-  // Do NOT use this method in production code. Use this method in browser
-  // tests that need to accept or deny permissions when requested in
-  // JavaScript. Your test needs to call this before permission is requested,
-  // and then the bubble will proceed as desired as soon as it would have been
-  // shown.
-  void set_auto_response_for_test(
-      std::optional<permissions::PermissionAction> response) {
-    auto_response_for_test_ = response;
-  }
-
  private:
   friend class content::WebContentsUserData<
       FileSystemAccessPermissionRequestManager>;

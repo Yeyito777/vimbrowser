@@ -49,7 +49,6 @@ class BLINK_COMMON_EXPORT PageState {
   const std::string& ToEncodedData() const;
 
   std::vector<base::FilePath> GetReferencedFiles() const;
-  PageState RemovePasswordData() const;
   PageState RemoveScrollOffset() const;
   PageState RemoveReferrer() const;
 

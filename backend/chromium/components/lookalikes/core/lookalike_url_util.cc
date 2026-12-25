@@ -1304,16 +1304,6 @@ bool HasOneCharacterSwap(const std::u16string& str1,
   return has_swap;
 }
 
-void SetTopBucketDomainsParamsForTesting(const TopBucketDomainsParams& params) {
-  *GetTopDomainParams() = params;
-}
-
-void ResetTopBucketDomainsParamsForTesting() {
-  TopBucketDomainsParams* params = GetTopDomainParams();
-  *params = {top_bucket_domains::kTopBucketEditDistanceSkeletons,
-             top_bucket_domains::kNumTopBucketEditDistanceSkeletons};
-}
-
 bool IsHeuristicEnabledForHostname(
     const reputation::SafetyTipsConfig* config_proto,
     const reputation::HeuristicLaunchConfig::Heuristic heuristic,

@@ -155,17 +155,6 @@ class BASE_EXPORT ProcessMetrics {
 
 
 
-  // Returns the number of file descriptors currently open by the process, or
-  // -1 on error.
-  int GetOpenFdCount() const;
-
-  // Returns the soft limit of file descriptors that can be opened by the
-  // process, or -1 on error.
-  int GetOpenFdSoftLimit() const;
-
-
-  // Returns total memory usage of malloc.
-  size_t GetMallocUsage();
 
  private:
 #if !BUILDFLAG(IS_MAC)
@@ -287,12 +276,6 @@ struct BASE_EXPORT SystemMemoryInfo {
 BASE_EXPORT bool GetSystemMemoryInfo(SystemMemoryInfo* meminfo);
 
 #if BUILDFLAG(IS_LINUX)
-
-// Get the number of threads of |process| as available in /proc/<pid>/stat.
-// This should be used with care as no synchronization with running threads is
-// done. This is mostly useful to guarantee being single-threaded.
-// Returns 0 on failure.
-BASE_EXPORT int64_t GetNumberOfThreads(ProcessHandle process);
 
 // /proc/self/exe refers to the current executable.
 BASE_EXPORT extern const char kProcSelfExe[];

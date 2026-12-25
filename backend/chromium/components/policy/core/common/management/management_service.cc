@@ -146,17 +146,6 @@ int ManagementService::GetManagementAuthorities() {
   return result;
 }
 
-void ManagementService::SetManagementAuthoritiesForTesting(
-    int management_authorities) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  management_authorities_for_testing_ = management_authorities;
-}
-
-void ManagementService::ClearManagementAuthoritiesForTesting() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  management_authorities_for_testing_.reset();
-}
-
 // static
 void ManagementService::RegisterLocalStatePrefs(PrefRegistrySimple* registry) {
 #if BUILDFLAG(IS_MAC)

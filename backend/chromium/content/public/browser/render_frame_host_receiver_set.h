@@ -122,10 +122,6 @@ class CONTENT_EXPORT RenderFrameHostReceiverSet : public WebContentsObserver {
     return receivers_.GetBadMessageCallback();
   }
 
-  void SetCurrentTargetFrameForTesting(RenderFrameHost* render_frame_host) {
-    current_target_frame_for_testing_ = render_frame_host;
-  }
-
   // Allows test code to swap the interface implementation.
   //
   // Returns the existing interface implementation to the caller.

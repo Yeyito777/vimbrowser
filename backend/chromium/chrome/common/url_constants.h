@@ -36,23 +36,10 @@ inline constexpr char kChromeNativeScheme[] = "chrome-native";
 // No renderer has commit access and WebUI data sources do not serve it.
 inline constexpr char kChromeSearchScheme[] = "chrome-search";
 
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-#endif
-
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-#endif
-
-// The URL for the "Learn more" link for nearby share.
-inline constexpr char16_t kNearbyShareLearnMoreURL[] =
-    u"https://support.google.com/chromebook?p=nearby_share";
-
-#if BUILDFLAG(IS_MAC)
-
-#endif
 
 
-#if BUILDFLAG(CHROME_ROOT_STORE_SUPPORTED)
-#endif
+
+
 
 // Please do not append entries here. See the comments at the top of the file.
 

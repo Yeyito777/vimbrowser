@@ -323,7 +323,6 @@ class CONTENT_EXPORT NavigationRequest
   bool DidReplaceEntry() override;
   bool ShouldUpdateHistory() override;
   const GURL& GetPreviousPrimaryMainFrameURL() override;
-  net::IPEndPoint GetSocketAddress() override;
   const net::HttpRequestHeaders& GetRequestHeaders() override;
   void RemoveRequestHeader(std::string_view header_name) override;
   void SetRequestHeader(std::string_view header_name,
@@ -331,10 +330,7 @@ class CONTENT_EXPORT NavigationRequest
   void SetLCPPNavigationHint(
       const blink::mojom::LCPCriticalPathPredictorNavigationTimeHint& hint)
       override;
-  const blink::mojom::LCPCriticalPathPredictorNavigationTimeHintPtr&
-  GetLCPPNavigationHint() override;
   const net::HttpResponseHeaders* GetResponseHeaders() override;
-  net::HttpConnectionInfo GetConnectionInfo() override;
   const std::optional<net::SSLInfo>& GetSSLInfo() override;
   const std::optional<net::AuthChallengeInfo>& GetAuthChallengeInfo() override;
   net::ResolveErrorInfo GetResolveErrorInfo() override;
@@ -361,7 +357,6 @@ class CONTENT_EXPORT NavigationRequest
   void RegisterSubresourceOverride(
       blink::mojom::TransferrableURLLoaderPtr transferrable_loader) override;
   GlobalRenderFrameHostId GetPreviousRenderFrameHostId() override;
-  ChildProcessId GetExpectedRenderProcessHostId() override;
   bool IsServedFromBackForwardCache() const override;
   void SetIsOverridingUserAgent(bool override_ua) override;
   void SetVisitedLinkSalt(uint64_t salt) override;

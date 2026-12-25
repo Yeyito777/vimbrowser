@@ -29,7 +29,6 @@ namespace gaia {
 namespace {
 
 const char kGmailDomain[] = "gmail.com";
-const char kGoogleDomain[] = "google.com";
 const char kGooglemailDomain[] = "googlemail.com";
 
 std::string CanonicalizeEmailImpl(std::string_view email_address,
@@ -72,49 +71,6 @@ std::string CanonicalizeDomain(std::string_view domain) {
   // Canonicalization of domain names means lower-casing them. Make sure to
   // update this function in sync with Canonicalize if this ever changes.
   return base::ToLowerASCII(domain);
-}
-
-std::string SanitizeEmail(std::string_view email_address) {
-  std::string sanitized(email_address);
-
-  // Apply a default domain if necessary.
-  if (!sanitized.contains('@')) {
-    sanitized += '@';
-    sanitized += kGmailDomain;
-  }
-
-  return sanitized;
-}
-
-bool AreEmailsSame(std::string_view email1, std::string_view email2) {
-  return CanonicalizeEmailImpl(gaia::SanitizeEmail(email1), true) ==
-      CanonicalizeEmailImpl(gaia::SanitizeEmail(email2), true);
-}
-
-std::string ExtractDomainName(std::string_view email_address) {
-  // First canonicalize which will also verify we have proper domain part.
-  if (email_address == "") {
-    DUMP_WILL_BE_NOTREACHED();
-    return std::string();
-  }
-  std::string email = CanonicalizeEmail(email_address);
-  size_t separator_pos = email.find('@');
-  if (separator_pos != std::string::npos &&
-      separator_pos < email.length() - 1) {
-    return email.substr(separator_pos + 1);
-  }
-  DUMP_WILL_BE_NOTREACHED() << "Not a proper email address: " << email;
-  return std::string();
-}
-
-bool IsGoogleInternalAccountEmail(std::string_view email) {
-  return ExtractDomainName(SanitizeEmail(email)) == kGoogleDomain;
-}
-
-bool IsGoogleRobotAccountEmail(std::string_view email) {
-  std::string domain_name = gaia::ExtractDomainName(SanitizeEmail(email));
-  return base::EndsWith(domain_name, "gserviceaccount.com") ||
-         base::EndsWith(domain_name, "googleusercontent.com");
 }
 
 bool HasGaiaSchemeHostPort(const GURL& url) {

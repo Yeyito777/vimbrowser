@@ -21,12 +21,6 @@ class NET_EXPORT URLRequestContextGetterObserver {
   URLRequestContextGetterObserver& operator=(
       const URLRequestContextGetterObserver&) = delete;
 
-  // Called before the URLRequestContext shuts down. When called, the Getter's
-  // GetURLRequestContext method must return NULL to protected against
-  // re-entrancy, but the Context must still be valid and GetNetworkTaskRunner()
-  // must return the thread it lives on. Called on the network thread.
-  virtual void OnContextShuttingDown() = 0;
-
  protected:
   virtual ~URLRequestContextGetterObserver() = default;
 };

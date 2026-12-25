@@ -70,22 +70,4 @@ const gpu::GpuPreferences GetGpuPreferencesFromCommandLine() {
   return gpu_preferences;
 }
 
-#if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
-void DumpGpuProfilingData(base::OnceClosure callback) {
-  content::GpuProcessHost::CallOnUI(
-      FROM_HERE, false /* force_create */,
-      base::BindOnce(
-          [](base::OnceClosure callback, content::GpuProcessHost* host) {
-            if (host) {
-              host->gpu_service()->WriteClangProfilingProfile(
-                  std::move(callback));
-            } else {
-              LOG(ERROR) << "DumpGpuProfilingData() failed to dump.";
-              std::move(callback).Run();
-            }
-          },
-          std::move(callback)));
-}
-#endif  // BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
-
 }  // namespace content

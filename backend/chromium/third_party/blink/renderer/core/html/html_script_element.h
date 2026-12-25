@@ -127,9 +127,6 @@ class CORE_EXPORT HTMLScriptElement final : public HTMLElement,
   bool IsConnected() const override;
   bool HasChildren() const override;
   const AtomicString& GetNonceForElement() const override;
-  bool ElementHasDuplicateAttributes() const override {
-    return HasDuplicateAttribute();
-  }
   bool AllowInlineScriptForCSP(const AtomicString& nonce,
                                const OrdinalNumber&,
                                const String& script_content) override;

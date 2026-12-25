@@ -43,7 +43,6 @@ GPU_CONFIG_EXPORT bool CollectBasicGraphicsInfo(
 // This is called at GPU process startup time.
 GPU_CONFIG_EXPORT bool CollectContextGraphicsInfo(GPUInfo* gpu_info);
 
-
 // Create a GL context and collect GL strings and versions.
 GPU_CONFIG_EXPORT bool CollectGraphicsInfoGL(GPUInfo* gpu_info,
                                              gl::GLDisplayEGL* display);
@@ -56,9 +55,6 @@ GPU_CONFIG_EXPORT void IdentifyActiveGPU(GPUInfo* gpu_info);
 // into a GPUInfo
 void FillGPUInfoFromSystemInfo(GPUInfo* gpu_info,
                                angle::SystemInfo* system_info);
-
-// On Android, this calls CollectContextGraphicsInfo().
-// On other platforms, this calls CollectBasicGraphicsInfo().
 
 // Collect Graphics info related to the current process
 GPU_CONFIG_EXPORT bool CollectGpuExtraInfo(gfx::GpuExtraInfo* gpu_extra_info,

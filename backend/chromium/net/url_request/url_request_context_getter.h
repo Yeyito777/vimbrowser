@@ -51,16 +51,6 @@ class NET_EXPORT URLRequestContextGetter
   URLRequestContextGetter();
   virtual ~URLRequestContextGetter();
 
-  // Called to indicate the URLRequestContext is about to be shutdown, so
-  // observers need to abort any URLRequests they own.  The implementation of
-  // this class is responsible for making sure this gets called.
-  //
-  // Must be called once and only once *before* context tear down begins, so any
-  // pending requests can be torn down safely. Right before calling this method,
-  // subclasses must ensure GetURLRequestContext returns nullptr, to protect
-  // against reentrancy.
-  void NotifyContextShuttingDown();
-
  private:
   // AddObserver and RemoveObserver are deprecated. Friend URLFetcherCore and
   // web::NetworkContextOwner to restrict visibility.

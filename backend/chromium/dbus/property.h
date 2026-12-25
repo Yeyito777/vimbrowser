@@ -180,11 +180,6 @@ class CHROME_DBUS_EXPORT PropertyBase {
   // Implementation provided by specialization.
   virtual void AppendSetValueToWriter(MessageWriter* writer) = 0;
 
-  // Method used by test and stub implementations of dbus::PropertySet::Set
-  // to replace the property value with the set value without using a
-  // dbus::MessageReader.
-  virtual void ReplaceValueWithSetValue() = 0;
-
  protected:
   // Retrieves the associated property set.
   PropertySet* property_set() { return property_set_; }
@@ -427,28 +422,12 @@ class CHROME_DBUS_EXPORT Property : public PropertyBase {
   // Implementation provided by specialization.
   void AppendSetValueToWriter(MessageWriter* writer) override;
 
-  // Method used by test and stub implementations of dbus::PropertySet::Set
-  // to replace the property value with the set value without using a
-  // dbus::MessageReader.
-  void ReplaceValueWithSetValue() override {
-    value_ = set_value_;
-    property_set()->NotifyPropertyChanged(name());
-  }
-
   // Method used by test and stub implementations to directly set the
   // value of a property.
   void ReplaceValue(const T& value) {
     value_ = value;
     property_set()->NotifyPropertyChanged(name());
   }
-
-  // Method used by test and stub implementations to directly set the
-  // |set_value_| of a property.
-  void ReplaceSetValueForTesting(const T& value) { set_value_ = value; }
-
-  // Method used by test and stub implementations to retrieve the |set_value|
-  // of a property.
-  const T& GetSetValueForTesting() const { return set_value_; }
 
  private:
   // Current cached value of the property.

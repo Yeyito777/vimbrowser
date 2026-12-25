@@ -39,10 +39,8 @@ class MEDIA_EXPORT AlsaWrapper {
                       int mode);
   virtual int PcmClose(snd_pcm_t* handle);
   virtual int PcmPrepare(snd_pcm_t* handle);
-  virtual int PcmDrain(snd_pcm_t* handle);
   virtual int PcmDrop(snd_pcm_t* handle);
   virtual int PcmDelay(snd_pcm_t* handle, snd_pcm_sframes_t* delay);
-  virtual int PcmResume(snd_pcm_t* handle);
   virtual snd_pcm_sframes_t PcmWritei(snd_pcm_t* handle,
                                       const void* buffer,
                                       snd_pcm_uframes_t size);
@@ -62,7 +60,6 @@ class MEDIA_EXPORT AlsaWrapper {
                            snd_pcm_uframes_t* period_size);
   virtual int PcmHwParamsMalloc(snd_pcm_hw_params_t** hw_params);
   virtual int PcmHwParamsAny(snd_pcm_t* handle, snd_pcm_hw_params_t* hw_params);
-  virtual int PcmHwParamsCanResume(snd_pcm_hw_params_t* hw_params);
   virtual int PcmHwParamsSetRateResample(snd_pcm_t* handle,
                                          snd_pcm_hw_params_t* hw_params,
                                          unsigned int value);
@@ -70,14 +67,6 @@ class MEDIA_EXPORT AlsaWrapper {
                                      snd_pcm_hw_params_t* hw_params,
                                      unsigned int* rate,
                                      int* direction);
-  virtual int PcmHwParamsTestFormat(snd_pcm_t* handle,
-                                    snd_pcm_hw_params_t* hw_params,
-                                    snd_pcm_format_t format);
-  virtual int PcmFormatSize(snd_pcm_format_t format, size_t samples);
-  virtual int PcmHwParamsGetChannelsMin(const snd_pcm_hw_params_t* hw_params,
-                                        unsigned int* min_channels);
-  virtual int PcmHwParamsGetChannelsMax(const snd_pcm_hw_params_t* hw_params,
-                                        unsigned int* max_channels);
   virtual int PcmHwParamsSetFormat(snd_pcm_t* handle,
                                    snd_pcm_hw_params_t* hw_params,
                                    snd_pcm_format_t format);
@@ -133,46 +122,6 @@ class MEDIA_EXPORT AlsaWrapper {
   virtual int MixerSelemGetCaptureVolumeRange(snd_mixer_elem_t* elem,
                                               long* min,
                                               long* max);
-  virtual void* MixerElemGetCallbackPrivate(const snd_mixer_elem_t* obj);
-  virtual void MixerElemSetCallback(snd_mixer_elem_t* obj,
-                                    snd_mixer_elem_callback_t val);
-  virtual void MixerElemSetCallbackPrivate(snd_mixer_elem_t* obj, void* val);
-  virtual snd_mixer_elem_t* MixerFindSelem(snd_mixer_t* mixer,
-                                           const snd_mixer_selem_id_t* id);
-  virtual int MixerHandleEvents(snd_mixer_t* mixer);
-  virtual int MixerPollDescriptors(snd_mixer_t* mixer,
-                                   struct pollfd* pfds,
-                                   unsigned int space);
-  virtual int MixerPollDescriptorsCount(snd_mixer_t* mixer);
-  virtual int MixerSelemGetPlaybackSwitch(snd_mixer_elem_t* elem,
-                                          snd_mixer_selem_channel_id_t channel,
-                                          int* value);
-  virtual int MixerSelemGetPlaybackVolume(snd_mixer_elem_t* elem,
-                                          snd_mixer_selem_channel_id_t channel,
-                                          long* value);
-  virtual int MixerSelemGetPlaybackVolumeRange(snd_mixer_elem_t* elem,
-                                               long* min,
-                                               long* max);
-  virtual int MixerSelemAskPlaybackVolDb(snd_mixer_elem_t* elem,
-                                         long value,
-                                         long* db_value);
-  virtual int MixerSelemAskPlaybackDbVol(snd_mixer_elem_t* elem,
-                                         long db_value,
-                                         long* value);
-  virtual int MixerSelemHasPlaybackSwitch(snd_mixer_elem_t* elem);
-  virtual int MixerSelemHasPlaybackVolume(snd_mixer_elem_t* elem);
-  virtual void MixerSelemIdSetIndex(snd_mixer_selem_id_t* obj,
-                                    unsigned int val);
-  virtual void MixerSelemIdSetName(snd_mixer_selem_id_t* obj, const char* val);
-  virtual int MixerSelemSetPlaybackSwitch(snd_mixer_elem_t* elem,
-                                          snd_mixer_selem_channel_id_t channel,
-                                          int value);
-  virtual int MixerSelemSetPlaybackSwitchAll(snd_mixer_elem_t* elem,
-                                          int value);
-  virtual int MixerSelemSetPlaybackVolumeAll(snd_mixer_elem_t* elem,
-                                             long value);
-  virtual int MixerSelemIdMalloc(snd_mixer_selem_id_t** ptr);
-  virtual void MixerSelemIdFree(snd_mixer_selem_id_t* obj);
 
   virtual const char* StrError(int errnum);
 };

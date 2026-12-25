@@ -3963,16 +3963,6 @@ WebContents* WebContentsImpl::OpenURL(
   return new_contents;
 }
 
-void WebContentsImpl::ReloadFocusedFrame() {
-  OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::ReloadFocusedFrame");
-  RenderFrameHost* focused_frame = GetFocusedFrame();
-  if (!focused_frame) {
-    return;
-  }
-
-  focused_frame->Reload();
-}
-
 void WebContentsImpl::Undo() {
   OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::Undo");
   auto* input_handler = GetFocusedFrameWidgetInputHandler();
@@ -4350,16 +4340,6 @@ void WebContentsImpl::SystemDragEnded(RenderWidgetHost* source_rwh) {
   if (source_rwh) {
     source_rwh->DragSourceSystemDragEnded();
   }
-}
-
-void WebContentsImpl::SetClosedByUserGesture(bool value) {
-  OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::SetClosedByUserGesture",
-                        "value", value);
-  closed_by_user_gesture_ = value;
-}
-
-bool WebContentsImpl::GetClosedByUserGesture() {
-  return closed_by_user_gesture_;
 }
 
 void WebContentsImpl::SetPageScale(float scale_factor) {
@@ -5496,12 +5476,6 @@ void WebContentsImpl::UpdateFaviconURL(
 
   observers_.NotifyObservers(&WebContentsObserver::DidUpdateFaviconURL, source,
                              candidates);
-}
-
-void WebContentsImpl::SetIsOverlayContent(bool is_overlay_content) {
-  OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::SetIsOverlayContent",
-                        "is_overlay_content", is_overlay_content);
-  is_overlay_content_ = is_overlay_content;
 }
 
 void WebContentsImpl::OnFirstVisuallyNonEmptyPaint(PageImpl& page) {

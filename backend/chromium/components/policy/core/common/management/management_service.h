@@ -121,12 +121,6 @@ class POLICY_EXPORT ManagementService {
   // Returns whether there is any management authority at all.
   bool IsManaged();
 
-  const std::optional<int>& management_authorities_for_testing() {
-    return management_authorities_for_testing_;
-  }
-
-  void SetManagementAuthoritiesForTesting(int management_authorities);
-  void ClearManagementAuthoritiesForTesting();
   static void RegisterLocalStatePrefs(PrefRegistrySimple* registry);
 
  protected:

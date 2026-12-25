@@ -238,17 +238,6 @@ class NET_EXPORT HttpCache : public HttpTransactionFactory {
                               base::Time delete_begin,
                               base::Time delete_end);
 
-  // Causes all transactions created after this point to simulate lock timeout
-  // and effectively bypass the cache lock whenever there is lock contention.
-  void SimulateCacheLockTimeoutForTesting() { bypass_lock_for_test_ = true; }
-
-  // Causes all transactions created after this point to simulate lock timeout
-  // and effectively bypass the cache lock whenever there is lock contention
-  // after the transaction has completed its headers phase.
-  void SimulateCacheLockTimeoutAfterHeadersForTesting() {
-    bypass_lock_after_headers_for_test_ = true;
-  }
-
   // Causes all transactions created after this point to generate a failure
   // when attempting to conditionalize a network request.
   void FailConditionalizationForTest() {

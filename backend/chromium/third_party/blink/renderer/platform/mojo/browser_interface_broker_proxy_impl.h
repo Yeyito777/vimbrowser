@@ -36,16 +36,6 @@ class PLATFORM_EXPORT TestableBrowserInterfaceBrokerProxy
   TestableBrowserInterfaceBrokerProxy& operator=(
       const TestableBrowserInterfaceBrokerProxy&) = delete;
 
-  // Overrides how the named interface is bound, rather than sending its
-  // receivers to the browser. If |binder| is null, any registered override
-  // for the interface is cancelled.
-  //
-  // Returns |true| if the new binder was successfully set, or |false| if the
-  // binder was non-null and an existing binder was already registered for the
-  // named interface.
-  bool SetBinderForTesting(const std::string& name,
-                           TestBinder binder) const override;
-
  protected:
   TestableBrowserInterfaceBrokerProxy() = default;
   ~TestableBrowserInterfaceBrokerProxy() override = default;

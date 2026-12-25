@@ -1446,7 +1446,6 @@ component("platform") {
     "widget/input/cursor_control_handler.h",
     "widget/input/elastic_overscroll_controller.cc",
     "widget/input/elastic_overscroll_controller.h",
-    "widget/input/elastic_overscroll_controller_bezier.h",
     "widget/input/elastic_overscroll_controller_exponential.cc",
     "widget/input/elastic_overscroll_controller_exponential.h",
     "widget/input/event_with_callback.cc",

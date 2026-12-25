@@ -172,7 +172,6 @@ class BLINK_MODULES_EXPORT WebMediaPlayerMS
 
   void SetShouldPauseWhenFrameIsHidden(
       bool should_pause_when_frame_is_hidden) override;
-  bool GetShouldPauseWhenFrameIsHidden() override;
 
   bool ShouldPausePlaybackWhenHidden() const;
 

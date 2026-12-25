@@ -293,12 +293,6 @@ String String::NumberToStringECMAScript(double number) {
   return String(converter.ToString(number));
 }
 
-String String::NumberToStringFixedWidth(double number,
-                                        unsigned decimal_places) {
-  DoubleToStringConverter converter;
-  return String(converter.ToStringWithFixedWidth(number, decimal_places));
-}
-
 Vector<String> String::Split(const StringView& separator) const {
   return internal::Split(*this, separator, /* allow_empty_entries */ true);
 }

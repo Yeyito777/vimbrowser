@@ -47,17 +47,6 @@ ResultType STLSetDifference(const Arg1& a1, const Arg2& a2) {
   return difference;
 }
 
-// Returns a new ResultType containing the union of two sorted containers.
-template <typename ResultType, typename Arg1, typename Arg2>
-ResultType STLSetUnion(const Arg1& a1, const Arg2& a2) {
-  DCHECK(std::ranges::is_sorted(a1));
-  DCHECK(std::ranges::is_sorted(a2));
-  ResultType result;
-  std::set_union(a1.begin(), a1.end(), a2.begin(), a2.end(),
-                 std::inserter(result, result.end()));
-  return result;
-}
-
 // Returns a new ResultType containing the intersection of two sorted
 // containers.
 template <typename ResultType, typename Arg1, typename Arg2>

@@ -60,7 +60,6 @@ class Mp4MuxerDelegateFragment {
   const mp4::writable_boxes::MovieFragment& GetMovieFragment() const;
   const mp4::writable_boxes::MediaData& GetMediaData() const;
 
-  bool HasSamples() const;
   // The function will ensure that the fragment is complete and ready to be
   // written to the file.
   void Finalize(base::TimeTicks start_audio_time,

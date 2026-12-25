@@ -61,70 +61,16 @@ class MEDIA_EXPORT MediaPlaylist final : public Playlist {
   // actual duration.
   base::TimeDelta GetComputedDuration() const { return computed_duration_; }
 
-  // Returns the type of this playlist (as specified by the
-  // 'EXT-X-PLAYLIST-TYPE' tag). If this is present, then the server must follow
-  // the constraints detailed on `PlaylistType` when the playlist is reloaded.
-  // If this property is absent, that implies that the server may append new
-  // segments to the end or remove old segments from the beginning of this
-  // playlist upon reloading.
-  std::optional<PlaylistType> GetPlaylistType() const { return playlist_type_; }
-
-  // Returns information about partial segments in this playlist. This will be
-  // non-empty if this playlist contains at least one partial segment, and may
-  // be empty if this playlist contains no partial segments.
-  std::optional<PartialSegmentInfo> GetPartialSegmentInfo() const {
-    return partial_segment_info_;
-  }
-
   // Returns whether this playlist contained the 'EXT-X-ENDLIST' tag. This
   // indicates, in the cause of EVENT or live playlists, that no further
   // segments will be appended in future updates.
   bool IsEndList() const { return end_list_; }
-
-  // Indicates that this playlist contained the 'EXT-X-I-FRAMES-ONLY tag.
-  // This means that each media segment in this playlist contains a single
-  // I-frame, and that the media segment duration should be interpreted as the
-  // time between that I-frame and the following one, or the end of the
-  // presentation.
-  // https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis#section-4.4.3.6
-  bool IsIFramesOnly() const { return i_frames_only_; }
 
   // The presence of the EXT-X-MEDIA-SEQUENCE tag is a hint that, in the case of
   // live playlists, media segments may become unavailable after the time this
   // playlist was loaded + the duration of this playlist.
   // https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis#:~:text=nominal%20playback%20rate).-,If,-the%20Media%20Playlist
   bool HasMediaSequenceTag() const { return has_media_sequence_tag_; }
-
-  // If present, this represents that the server can produce playlist delta
-  // updates. The value represents the distance from the end of the
-  // playlist beyond which media segments and their associated tags can be
-  // skipped.
-  // https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis#section-6.2.5.1
-  std::optional<base::TimeDelta> GetSkipBoundary() const {
-    return skip_boundary_;
-  }
-
-  // Returns whether the server can produce playlist delta updates that skip
-  // EXT-X-DATERANGE tags.
-  // https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis#section-6.2.5.1
-  bool CanSkipDateRanges() const { return can_skip_dateranges_; }
-
-  // Returns the server-recommended minimum distance from the end
-  // of the playlist at which clients should begin live playback.
-  // https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis#section-4.4.3.8:~:text=SKIP%2DUNTIL%20attribute.-,HOLD%2DBACK,-The%20value%20is
-  base::TimeDelta GetHoldBackDistance() const { return hold_back_distance_; }
-
-  // Returns the server-recommended minimum distance from the end
-  // of the playlist at which clients should begin live playback when playing in
-  // low-latency mode.
-  // https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis#section-4.4.3.8:~:text=any%20Media%20Playlist.-,PART%2DHOLD%2DBACK,-The%20value%20is
-  std::optional<base::TimeDelta> GetPartHoldBackDistance() const {
-    return part_hold_back_distance_;
-  }
-
-  // Returns whether the server supports blocking playlist reloads.
-  // https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis#section-6.2.5.2
-  bool CanBlockReload() const { return can_block_reload_; }
 
   // Attempts to parse the media playlist represented by `source`. `uri` must be
   // a valid, non-empty GURL referring to the URI of this playlist.

@@ -245,24 +245,6 @@ std::string GetAsString(ShowInString show, FormatString format) {
 
 namespace testing {
 
-bool GetCalls(const std::string& service,
-              const std::string& interface,
-              const std::string& method,
-              int* sent,
-              int* received,
-              int* blocking) {
-  if (!g_dbus_statistics)
-    return false;
-  StatValue* stat =
-      g_dbus_statistics->GetStats(service, interface, method, false);
-  if (!stat)
-    return false;
-  *sent = stat->sent_method_calls;
-  *received = stat->received_signals;
-  *blocking = stat->sent_blocking_method_calls;
-  return true;
-}
-
 }  // namespace testing
 
 }  // namespace statistics

@@ -126,39 +126,6 @@ bool CopyOutputResult::ReadI420Planes(base::span<uint8_t> y_out,
   return false;
 }
 
-bool CopyOutputResult::ReadNV12Planes(base::span<uint8_t> y_out,
-                                      int y_out_stride,
-                                      base::span<uint8_t> uv_out,
-                                      int uv_out_stride) const {
-  auto scoped_sk_bitmap = ScopedAccessSkBitmap();
-  const SkBitmap& bitmap = scoped_sk_bitmap.bitmap();
-  if (!bitmap.readyToDraw())
-    return false;
-
-  const uint8_t* pixels = static_cast<uint8_t*>(bitmap.getPixels());
-  // The conversion below ignores color space completely, and it's not even
-  // sRGB→Rec.709. Unfortunately, hand-optimized routines are not available, and
-  // a perfect conversion using gfx::ColorTransform would execute way too
-  // slowly. See SoftwareRenderer for related comments on its lack of color
-  // space management (due to performance concerns).
-  // TODO(crbug.com/384959115): Verify span size before calling into libyuv.
-  if (bitmap.colorType() == kBGRA_8888_SkColorType) {
-    return 0 == libyuv::ARGBToNV12(pixels, bitmap.rowBytes(), y_out.data(),
-                                   y_out_stride, uv_out.data(), uv_out_stride,
-                                   bitmap.width(), bitmap.height());
-  } else if (bitmap.colorType() == kRGBA_8888_SkColorType) {
-    return 0 == libyuv::ABGRToNV12(pixels, bitmap.rowBytes(), y_out.data(),
-                                   y_out_stride, uv_out.data(), uv_out_stride,
-                                   bitmap.width(), bitmap.height());
-  }
-
-  // Other SkBitmap color types could be supported, but are currently never
-  // being used.
-  NOTIMPLEMENTED() << "Unsupported format, bitmap.colorType()="
-                   << bitmap.colorType();
-  return false;
-}
-
 bool CopyOutputResult::ReadRGBAPlane(base::span<uint8_t> dest,
                                      int stride) const {
   auto scoped_sk_bitmap = ScopedAccessSkBitmap();

@@ -2522,10 +2522,6 @@ int PDFiumEngine::GetMostVisiblePage() {
   return most_visible_page_;
 }
 
-gfx::Rect PDFiumEngine::GetPageContentsRect(int page_index) {
-  return GetScreenRect(pages_[page_index]->rect());
-}
-
 void PDFiumEngine::HandleLongPress(const blink::WebTouchEvent& event) {
   base::AutoReset<bool> handling_long_press_guard(&handling_long_press_, true);
 

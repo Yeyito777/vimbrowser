@@ -118,9 +118,6 @@ class NET_EXPORT MDnsListener {
   // Start the listener. Return true on success.
   virtual bool Start() = 0;
 
-  // Actively refresh any received records.
-  virtual void SetActiveRefresh(bool active_refresh) = 0;
-
   // Get the host or service name for this query.
   // Return an empty string for no name.
   virtual const std::string& GetName() const = 0;
@@ -173,17 +170,6 @@ class NET_EXPORT MDnsClient {
   // Create the default MDnsClient
   static std::unique_ptr<MDnsClient> CreateDefault();
 };
-
-// Gets the endpoint for the multicast group a socket should join to receive
-// MDNS messages. Such sockets should also bind to the endpoint from
-// GetMDnsReceiveEndPoint().
-//
-// This is also the endpoint messages should be sent to to send MDNS messages.
-NET_EXPORT IPEndPoint GetMDnsGroupEndPoint(AddressFamily address_family);
-
-// Gets the endpoint sockets should be bound to to receive MDNS messages. Such
-// sockets should also join the multicast group from GetMDnsGroupEndPoint().
-NET_EXPORT IPEndPoint GetMDnsReceiveEndPoint(AddressFamily address_family);
 
 typedef std::vector<std::pair<uint32_t, AddressFamily>>
     InterfaceIndexFamilyList;

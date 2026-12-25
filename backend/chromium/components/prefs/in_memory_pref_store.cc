@@ -90,10 +90,6 @@ void InMemoryPrefStore::ReportValueChanged(std::string_view key,
                                    key);
 }
 
-bool InMemoryPrefStore::IsInMemoryPrefStore() const {
-  return true;
-}
-
 bool InMemoryPrefStore::HasReadErrorDelegate() const {
   return false;
 }

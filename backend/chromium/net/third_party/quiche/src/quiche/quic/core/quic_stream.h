@@ -243,7 +243,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
   bool rst_sent() const { return rst_sent_; }
   bool fin_received() const { return fin_received_; }
   bool fin_sent() const { return fin_sent_; }
-  bool fin_outstanding() const { return fin_outstanding_; }
   bool fin_lost() const { return fin_lost_; }
 
   uint64_t BufferedDataBytes() const;

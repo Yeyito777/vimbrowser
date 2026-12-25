@@ -110,15 +110,6 @@ float WebGestureEvent::DeltaYInRootFrame() const {
   return delta_y / frame_scale_;
 }
 
-ui::ScrollGranularity WebGestureEvent::DeltaUnits() const {
-  if (type_ == WebInputEvent::Type::kGestureScrollBegin)
-    return data.scroll_begin.delta_hint_units;
-  if (type_ == WebInputEvent::Type::kGestureScrollUpdate)
-    return data.scroll_update.delta_units;
-  DCHECK_EQ(type_, WebInputEvent::Type::kGestureScrollEnd);
-  return data.scroll_end.delta_units;
-}
-
 bool WebGestureEvent::Synthetic() const {
   if (type_ == WebInputEvent::Type::kGestureScrollBegin)
     return data.scroll_begin.synthetic;

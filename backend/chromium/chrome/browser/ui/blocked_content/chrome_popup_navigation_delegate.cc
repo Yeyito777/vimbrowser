@@ -28,15 +28,6 @@ GURL ChromePopupNavigationDelegate::GetURL() {
   return params_.url;
 }
 
-blocked_content::PopupNavigationDelegate::NavigateResult
-ChromePopupNavigationDelegate::NavigateWithGesture(
-    const blink::mojom::WindowFeatures& window_features,
-    std::optional<WindowOpenDisposition> updated_disposition) {
-  // There is no Chrome window to open the popup in.
-  return NavigateResult{nullptr,
-                        updated_disposition.value_or(params_.disposition)};
-}
-
 void ChromePopupNavigationDelegate::OnPopupBlocked(
     content::WebContents* web_contents,
     int total_popups_blocked_on_page) {

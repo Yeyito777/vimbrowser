@@ -68,11 +68,6 @@ void ValueMapPrefStore::SetValueSilently(std::string_view key,
 
 ValueMapPrefStore::~ValueMapPrefStore() = default;
 
-void ValueMapPrefStore::NotifyInitializationCompleted() {
-  for (Observer& observer : observers_)
-    observer.OnInitializationCompleted(true);
-}
-
 void ValueMapPrefStore::RemoveValuesByPrefixSilently(std::string_view prefix) {
   prefs_.ClearWithPrefix(prefix);
 }

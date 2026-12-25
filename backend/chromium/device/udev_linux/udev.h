@@ -102,27 +102,6 @@ void udev_monitor_unref(udev_monitor* udev_monitor);
 COMPONENT_EXPORT(DEVICE_UDEV_LINUX) udev* udev_new();
 COMPONENT_EXPORT(DEVICE_UDEV_LINUX) void udev_unref(udev* udev);
 
-// Calls udev_device_get_property_value() and replaces missing values with
-// the empty string.
-COMPONENT_EXPORT(DEVICE_UDEV_LINUX)
-std::string UdevDeviceGetPropertyValue(udev_device* udev_device,
-                                       const char* key);
-
-// Calls udev_device_get_sysattr_value() and replaces missing values with
-// the empty string.
-COMPONENT_EXPORT(DEVICE_UDEV_LINUX)
-std::string UdevDeviceGetSysattrValue(udev_device* udev_device,
-                                      const char* key);
-
-// Calls udev_device_get_action() and replaces missing values with the empty
-// string.
-COMPONENT_EXPORT(DEVICE_UDEV_LINUX)
-std::string UdevDeviceGetAction(udev_device* udev_device);
-
-// Decodes udev-encoded string. Useful for decoding "*_ENC" udev properties.
-COMPONENT_EXPORT(DEVICE_UDEV_LINUX)
-std::string UdevDecodeString(const std::string& encoded);
-
 }  // namespace device
 
 #endif  // DEVICE_UDEV_LINUX_UDEV_H_

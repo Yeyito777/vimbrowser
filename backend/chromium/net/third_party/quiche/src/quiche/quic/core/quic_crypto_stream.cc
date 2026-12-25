@@ -342,17 +342,6 @@ QuicConsumedData QuicCryptoStream::RetransmitStreamDataAtLevel(
   return consumed;
 }
 
-uint64_t QuicCryptoStream::crypto_bytes_read() const {
-  if (substreams_.empty()) {
-    ReportCryptoSubStreamResetBug();
-  }
-  uint64_t bytes_read = 0;
-  for (const CryptoSubstream& substream : substreams_) {
-    bytes_read += substream.sequencer.NumBytesConsumed();
-  }
-  return bytes_read;
-}
-
 bool QuicCryptoStream::WriteCryptoFrame(EncryptionLevel level,
                                         QuicStreamOffset offset,
                                         QuicByteCount data_length,

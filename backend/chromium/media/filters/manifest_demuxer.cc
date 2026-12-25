@@ -439,12 +439,6 @@ void ManifestDemuxer::RequestSeek(base::TimeDelta time) {
   request_seek_.Run(time);
 }
 
-void ManifestDemuxer::SetGroupStartTimestamp(std::string_view role,
-                                             base::TimeDelta time) {
-  chunk_demuxer_->SetGroupStartTimestampIfInSequenceMode(std::string(role),
-                                                         time);
-}
-
 void ManifestDemuxer::SetEndOfStream() {
   chunk_demuxer_->MarkEndOfStream(PIPELINE_OK);
 }

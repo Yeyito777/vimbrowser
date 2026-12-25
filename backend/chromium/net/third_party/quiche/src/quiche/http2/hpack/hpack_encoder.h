@@ -73,12 +73,6 @@ class QUICHE_EXPORT HpackEncoder {
   std::unique_ptr<ProgressiveEncoder> EncodeRepresentations(
       const Representations& representations);
 
-  // Applies an upper bound on the possible size of the encoder's header table.
-  // The actual table size used will be the minimum of this value and the value
-  // in SETTINGS_HEADER_TABLE_SIZE from the peer. A value of 0 will disable
-  // dynamic table compression.
-  void SetHeaderTableSizeBound(size_t max_size);
-
   // Called upon a change to SETTINGS_HEADER_TABLE_SIZE. Specifically, this
   // is to be called after receiving (and sending an acknowledgement for) a
   // SETTINGS_HEADER_TABLE_SIZE update from the remote decoding endpoint.
@@ -95,12 +89,6 @@ class QUICHE_EXPORT HpackEncoder {
   }
 
   void DisableHuffman() { enable_huffman_ = false; }
-
-  // Disables the deconstruction of Cookie header values into individual
-  // components, as described in
-  // https://httpwg.org/specs/rfc9113.html#CompressCookie. The deconstructed
-  // representation can cause problems for some HTTP/2 endpoints.
-  void DisableCookieCrumbling() { crumble_cookies_ = false; }
 
   // Returns the current dynamic table size, including the 32 bytes per entry
   // overhead mentioned in RFC 7541 section 4.1.

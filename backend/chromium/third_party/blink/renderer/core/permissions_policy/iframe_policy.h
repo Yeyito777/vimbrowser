@@ -43,8 +43,6 @@ class IFramePolicy final : public DOMFeaturePolicy {
     return policy_.get();
   }
 
-  bool IsIFramePolicy() const override { return true; }
-
  private:
   std::unique_ptr<network::PermissionsPolicy> policy_;
 };

@@ -887,10 +887,6 @@ void ChunkDemuxer::OnSelectedVideoTrackChanged(
   std::move(change_completed_cb).Run(enabled_stream);
 }
 
-void ChunkDemuxer::DisableCanChangeType() {
-  supports_change_type_ = false;
-}
-
 bool ChunkDemuxer::EvictCodedFrames(const std::string& id,
                                     base::TimeDelta currentMediaTime,
                                     size_t newDataSize) {

@@ -432,11 +432,4 @@ void LayoutEmbeddedContent::UpdateGeometry(
   embedded_content_view.SetFrameRect(frame_rect);
 }
 
-bool LayoutEmbeddedContent::IsThrottledFrameView() const {
-  NOT_DESTROYED();
-  if (auto* local_frame_view = DynamicTo<LocalFrameView>(ChildFrameView()))
-    return local_frame_view->ShouldThrottleRendering();
-  return false;
-}
-
 }  // namespace blink

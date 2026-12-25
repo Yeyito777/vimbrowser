@@ -66,10 +66,6 @@ class MEDIA_GPU_EXPORT VideoDecoderMixin : public VideoDecoder {
     // flushed.
     virtual void PrepareChangeResolution() = 0;
 
-    // Notify of the estimated maximum possible number of DecodeRequests. This
-    // method can be called from any thread and as many times as desired.
-    virtual void NotifyEstimatedMaxDecodeRequests(int num) = 0;
-
     // Negotiates the output format and size of the decoder: if not scaling
     // (i.e., the size of |decoder_visible_rect| is equal to |output_size|), it
     // selects a renderable format out of |candidates| and initializes the main
@@ -177,14 +173,6 @@ class MEDIA_GPU_EXPORT VideoDecoderPipeline : public VideoDecoder,
       std::unique_ptr<FrameResourceConverter> frame_converter,
       std::vector<Fourcc> renderable_fourccs,
       std::unique_ptr<MediaLog> media_log);
-  // Same idea but creates a VideoDecoderPipeline instance intended to be
-  // adapted or bridged to a VideoDecodeAccelerator interface, for ARC clients.
-  static std::unique_ptr<VideoDecoder> CreateForARC(
-      const gpu::GpuDriverBugWorkarounds& workarounds,
-      scoped_refptr<base::SequencedTaskRunner> client_task_runner,
-      std::unique_ptr<DmabufVideoFramePool> frame_pool,
-      std::vector<Fourcc> renderable_fourccs,
-      std::unique_ptr<MediaLog> media_log);
 
   static std::unique_ptr<VideoDecoder> CreateForTesting(
       scoped_refptr<base::SequencedTaskRunner> client_task_runner,
@@ -220,7 +208,6 @@ class MEDIA_GPU_EXPORT VideoDecoderPipeline : public VideoDecoder,
   // VideoDecoderMixin::Client implementation.
   DmabufVideoFramePool* GetVideoFramePool() const override;
   void PrepareChangeResolution() override;
-  void NotifyEstimatedMaxDecodeRequests(int num) override;
   CroStatus::Or<ImageProcessor::PixelLayoutCandidate> PickDecoderOutputFormat(
       const std::vector<ImageProcessor::PixelLayoutCandidate>& candidates,
       const gfx::Rect& decoder_visible_rect,

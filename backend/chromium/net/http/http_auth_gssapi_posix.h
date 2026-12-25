@@ -82,13 +82,6 @@ class NET_EXPORT_PRIVATE GSSAPILibrary {
       gss_buffer_t output_token,
       OM_uint32* ret_flags,
       OM_uint32* time_rec) = 0;
-  virtual OM_uint32 wrap_size_limit(
-      OM_uint32* minor_status,
-      const gss_ctx_id_t context_handle,
-      int conf_req_flag,
-      gss_qop_t qop_req,
-      OM_uint32 req_output_size,
-      OM_uint32* max_input_size) = 0;
   virtual OM_uint32 delete_sec_context(
       OM_uint32* minor_status,
       gss_ctx_id_t* context_handle,
@@ -147,12 +140,6 @@ class NET_EXPORT_PRIVATE GSSAPISharedLibrary : public GSSAPILibrary {
                              gss_buffer_t output_token,
                              OM_uint32* ret_flags,
                              OM_uint32* time_rec) override;
-  OM_uint32 wrap_size_limit(OM_uint32* minor_status,
-                            const gss_ctx_id_t context_handle,
-                            int conf_req_flag,
-                            gss_qop_t qop_req,
-                            OM_uint32 req_output_size,
-                            OM_uint32* max_input_size) override;
   OM_uint32 delete_sec_context(OM_uint32* minor_status,
                                gss_ctx_id_t* context_handle,
                                gss_buffer_t output_token) override;

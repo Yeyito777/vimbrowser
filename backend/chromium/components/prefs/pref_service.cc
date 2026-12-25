@@ -262,10 +262,6 @@ void PrefService::AddPrefInitObserver(base::OnceCallback<void(bool)> obs) {
   pref_notifier_->AddInitObserver(std::move(obs));
 }
 
-PrefRegistry* PrefService::DeprecatedGetPrefRegistry() {
-  return pref_registry_.get();
-}
-
 void PrefService::ClearPref(std::string_view path) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 

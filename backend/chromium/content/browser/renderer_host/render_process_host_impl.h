@@ -247,12 +247,10 @@ class CONTENT_EXPORT RenderProcessHostImpl
   void SetSuddenTerminationAllowed(bool enabled) override;
   IPC::ChannelProxy* GetChannel() override;
   bool FastShutdownStarted() override;
-  viz::GpuClient* GetGpuClient();
   FilterURLResult FilterURL(bool empty_allowed, GURL* url) override;
   void EnableAudioDebugRecordings(const base::FilePath& file) override;
   void DisableAudioDebugRecordings() override;
   void BindReceiver(mojo::GenericPendingReceiver receiver) override;
-  const base::TimeTicks& GetLastInitTime() override;
   base::Process::Priority GetPriority() const override;
   size_t GetShutdownDelayRefCount() const override;
   int GetRenderFrameHostCount() const override;
@@ -301,9 +299,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
       mojo::PendingReceiver<blink::mojom::BucketManagerHost> receiver) override;
   std::string GetInfoForBrowserContextDestructionCrashReporting() override;
   void WriteIntoTrace(perfetto::TracedProto<TraceProto> proto) const override;
-#if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
-  void DumpProfilingData(base::OnceClosure callback) override;
-#endif
   uint64_t GetPrivateMemoryFootprint() override;
 
   void PauseSocketManagerForRenderFrameHost(

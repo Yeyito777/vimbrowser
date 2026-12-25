@@ -221,11 +221,6 @@ class CONTENT_EXPORT ServiceWorkerContext {
                                ServiceWorkerRunningInfo>&
   GetRunningServiceWorkerInfos() = 0;
 
-  // Returns true if the ServiceWorkerVersion for `service_worker_version_id` is
-  // live and running.
-  virtual bool IsLiveRunningServiceWorker(
-      int64_t service_worker_version_id) = 0;
-
   // Adds `message` to a service worker's DevTools console.
   virtual void AddMessageToConsole(int64_t service_worker_version_id,
                                    blink::mojom::ConsoleMessageLevel level,

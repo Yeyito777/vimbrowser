@@ -153,11 +153,6 @@ struct QUICHE_EXPORT WriteResult {
   QUICHE_EXPORT friend std::ostream& operator<<(std::ostream& os,
                                                 const WriteResult& s);
 
-  WriteResult& set_batch_id(uint32_t new_batch_id) {
-    batch_id = new_batch_id;
-    return *this;
-  }
-
   WriteStatus status;
   // Number of packets dropped as a result of this write.
   // Only used by batch writers. Otherwise always 0.
@@ -868,19 +863,6 @@ struct QUICHE_EXPORT QuicSSLConfig {
 
 QUICHE_EXPORT bool operator==(const QuicSSLConfig& lhs,
                               const QuicSSLConfig& rhs);
-
-// QuicDelayedSSLConfig contains a subset of SSL config that can be applied
-// after BoringSSL's early select certificate callback. This overwrites all SSL
-// configs applied before cert selection.
-struct QUICHE_EXPORT QuicDelayedSSLConfig {
-  // Client certificate mode for mTLS support. Only used at server side.
-  // std::nullopt means do not change client certificate mode.
-  std::optional<ClientCertMode> client_cert_mode;
-  // QUIC transport parameters as serialized by ProofSourceHandle.
-  std::optional<std::vector<uint8_t>> quic_transport_parameters;
-
-  bool operator==(const QuicDelayedSSLConfig& other) const = default;
-};
 
 // ParsedClientHello contains client hello information extracted from a fully
 // received client hello.

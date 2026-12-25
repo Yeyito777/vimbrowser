@@ -17,9 +17,6 @@ class ChromePopupNavigationDelegate
   content::RenderFrameHost* GetOpener() override;
   bool GetOriginalUserGesture() override;
   GURL GetURL() override;
-  NavigateResult NavigateWithGesture(
-      const blink::mojom::WindowFeatures& window_features,
-      std::optional<WindowOpenDisposition> updated_disposition) override;
   void OnPopupBlocked(content::WebContents* web_contents,
                       int total_popups_blocked_on_page) override;
 

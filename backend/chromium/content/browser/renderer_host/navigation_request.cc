@@ -6576,11 +6576,6 @@ void NavigationRequest::SetLCPPNavigationHint(
   commit_params_->lcpp_hint = hint.Clone();
 }
 
-const blink::mojom::LCPCriticalPathPredictorNavigationTimeHintPtr&
-NavigationRequest::GetLCPPNavigationHint() {
-  return commit_params_->lcpp_hint;
-}
-
 const net::HttpResponseHeaders* NavigationRequest::GetResponseHeaders() {
   return response_head_.get() ? response_head_->headers.get() : nullptr;
 }
@@ -6631,11 +6626,6 @@ bool NavigationRequest::IsSignedExchangeInnerResponse() {
   return response() && response()->is_signed_exchange_inner_response;
 }
 
-net::IPEndPoint NavigationRequest::GetSocketAddress() {
-  DCHECK_GE(state_, WILL_PROCESS_RESPONSE);
-  return response() ? response()->remote_endpoint : net::IPEndPoint();
-}
-
 bool NavigationRequest::HasCommitted() const {
   return state_ == DID_COMMIT || state_ == DID_COMMIT_ERROR_PAGE;
 }
@@ -6646,10 +6636,6 @@ bool NavigationRequest::IsErrorPage() const {
 
 bool NavigationRequest::DidEncounterError() const {
   return net_error_ != net::OK;
-}
-
-net::HttpConnectionInfo NavigationRequest::GetConnectionInfo() {
-  return response() ? response()->connection_info : net::HttpConnectionInfo();
 }
 
 bool NavigationRequest::IsInMainFrame() const {
@@ -6963,11 +6949,6 @@ GlobalRenderFrameHostId NavigationRequest::GetPreviousRenderFrameHostId() {
     // case, just return `current_render_frame_host_id_at_construction_`.
     return current_render_frame_host_id_at_construction_;
   }
-}
-
-ChildProcessId NavigationRequest::GetExpectedRenderProcessHostId() {
-  DCHECK_LT(state_, READY_TO_COMMIT);
-  return expected_render_process_host_id_;
 }
 
 void NavigationRequest::SetIsOverridingUserAgent(bool override_ua) {

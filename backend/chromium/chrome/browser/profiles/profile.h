@@ -340,9 +340,6 @@ class Profile : public content::BrowserContext {
       Profile* parent,
       const OTRProfileID& otr_profile_id);
 
-  // Returns whether the user has signed in this profile to an account.
-  virtual bool IsSignedIn() = 0;
-
   const std::optional<OTRProfileID> otr_profile_id_;
 
  private:

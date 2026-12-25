@@ -648,18 +648,6 @@ bool FilePath::MatchesExtension(StringViewType extension) const {
   return FilePath::CompareEqualIgnoreCase(extension, current_extension);
 }
 
-bool FilePath::MatchesFinalExtension(StringViewType extension) const {
-  DCHECK(extension.empty() || extension[0] == kExtensionSeparator);
-
-  StringType current_final_extension = FinalExtension();
-
-  if (current_final_extension.length() != extension.length()) {
-    return false;
-  }
-
-  return FilePath::CompareEqualIgnoreCase(extension, current_final_extension);
-}
-
 FilePath FilePath::Append(StringViewType component) const {
   StringViewType appended = component;
   StringType without_nuls;
@@ -1485,6 +1473,5 @@ FilePath FilePath::NormalizePathSeparatorsTo(
   return *this;
 #endif
 }
-
 
 }  // namespace base

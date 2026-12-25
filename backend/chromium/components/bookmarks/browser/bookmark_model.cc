@@ -626,28 +626,6 @@ void BookmarkModel::SetNodeMetaInfo(const BookmarkNode* node,
   }
 }
 
-void BookmarkModel::DeleteNodeMetaInfo(const BookmarkNode* node,
-                                       const std::string& key) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  const BookmarkNode::MetaInfoMap* meta_info_map = node->GetMetaInfoMap();
-  if (!meta_info_map || meta_info_map->find(key) == meta_info_map->end()) {
-    return;
-  }
-
-  for (BookmarkModelObserver& observer : observers_) {
-    observer.OnWillChangeBookmarkMetaInfo(node);
-  }
-
-  if (AsMutable(node)->DeleteMetaInfo(key)) {
-    ScheduleSaveForNode(node);
-  }
-
-  for (BookmarkModelObserver& observer : observers_) {
-    observer.BookmarkMetaInfoChanged(node);
-  }
-}
-
 void BookmarkModel::OnFaviconsChanged(const std::set<GURL>& page_urls,
                                       const GURL& icon_url) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -921,20 +899,6 @@ void BookmarkModel::SetDateFolderModified(const BookmarkNode* parent,
   AsMutable(parent)->set_date_folder_modified(time);
 
   ScheduleSaveForNode(parent);
-}
-
-void BookmarkModel::RestoreRemovedNode(const BookmarkNode* parent,
-                                       size_t index,
-                                       std::unique_ptr<BookmarkNode> node) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  BookmarkNode* node_ptr = node.get();
-  AddNode(AsMutable(parent), index, std::move(node), /*added_by_user=*/false,
-          DetermineTypeForUuidLookupForExistingNode(parent));
-
-  // We might be restoring a folder node that have already contained a set of
-  // child nodes. We need to notify all of them.
-  NotifyNodeAddedForAllDescendants(node_ptr, /*added_by_user=*/false);
 }
 
 BookmarkModel::NodeTypeForUuidLookup

@@ -138,9 +138,6 @@ class BLINK_EXPORT WebNode {
   // nodes in between are contenteditable.
   WebElement RootEditableElement() const;
 
-  // The argument should be lower-cased.
-  WebElementCollection GetElementsByHTMLTagName(const WebString&) const;
-
   // https://developer.mozilla.org/en-US/docs/Web/API/Document/querySelector
   // If the JS API would have thrown this returns null instead.
   WebElement QuerySelector(const WebString& selector) const;

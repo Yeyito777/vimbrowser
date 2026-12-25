@@ -182,12 +182,6 @@ bool HexStringToBytes(std::string_view input, std::vector<uint8_t>* output) {
       input, std::back_inserter(*output));
 }
 
-bool HexStringToString(std::string_view input, std::string* output) {
-  DCHECK(output->empty());
-  return internal::HexStringToByteContainer<char>(input,
-                                                  std::back_inserter(*output));
-}
-
 bool HexStringToSpan(std::string_view input, span<uint8_t> output) {
   if (input.size() / 2 != output.size()) {
     return false;

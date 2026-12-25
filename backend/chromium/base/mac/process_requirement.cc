@@ -85,12 +85,6 @@ struct CSOpsSystemCallProviderImpl
             size_t usersize) override {
     return ::csops(pid, ops, useraddr, usersize);
   }
-
-  bool SupportsValidationCategory() const override {
-    // macOS versions prior to macOS 13 do not support
-    // CS_OPS_VALIDATION_CATEGORY.
-    return MacOSMajorVersion() >= 13;
-  }
 };
 
 ProcessRequirement::CSOpsSystemCallProvider* DefaultCSOpsProvider() {

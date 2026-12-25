@@ -78,31 +78,6 @@ class CORE_EXPORT FilterOperation : public GarbageCollected<FilterOperation> {
     kTurbulence,
   };
 
-  static bool CanInterpolate(FilterOperation::OperationType type) {
-    switch (type) {
-      case OperationType::kGrayscale:
-      case OperationType::kSepia:
-      case OperationType::kSaturate:
-      case OperationType::kHueRotate:
-      case OperationType::kLuminanceToAlpha:
-      case OperationType::kInvert:
-      case OperationType::kOpacity:
-      case OperationType::kBrightness:
-      case OperationType::kContrast:
-      case OperationType::kBlur:
-      case OperationType::kDropShadow:
-      case OperationType::kColorMatrix:
-      case OperationType::kTurbulence:
-        return true;
-      case OperationType::kReference:
-      case OperationType::kComponentTransfer:
-      case OperationType::kConvolveMatrix:
-      case OperationType::kBoxReflect:
-        return false;
-    }
-    NOTREACHED();
-  }
-
   virtual ~FilterOperation() = default;
   virtual void Trace(Visitor* visitor) const {}
 

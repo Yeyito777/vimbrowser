@@ -42,10 +42,8 @@ class PLATFORM_EXPORT FEDisplacementMap final : public FilterEffect {
                     ChannelSelectorType y_channel_selector,
                     float);
 
-  ChannelSelectorType XChannelSelector() const;
   bool SetXChannelSelector(const ChannelSelectorType);
 
-  ChannelSelectorType YChannelSelector() const;
   bool SetYChannelSelector(const ChannelSelectorType);
 
   float Scale() const;

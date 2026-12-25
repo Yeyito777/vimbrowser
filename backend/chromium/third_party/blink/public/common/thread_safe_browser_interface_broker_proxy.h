@@ -41,7 +41,6 @@ class BLINK_COMMON_EXPORT ThreadSafeBrowserInterfaceBrokerProxy
   // Binder was non-null and an existing Binder was already registered for the
   // named interface.
   using Binder = base::RepeatingCallback<void(mojo::ScopedMessagePipeHandle)>;
-  bool SetBinderForTesting(std::string_view interface_name, Binder);
 
  protected:
   friend class base::RefCountedThreadSafe<

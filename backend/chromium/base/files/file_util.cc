@@ -325,11 +325,6 @@ std::optional<int64_t> GetFileSize(const FilePath& file_path) {
   return info.size;
 }
 
-OnceCallback<std::optional<int64_t>()> GetFileSizeCallback(
-    const FilePath& path) {
-  return BindOnce([](const FilePath& path) { return GetFileSize(path); }, path);
-}
-
 bool TouchFile(const FilePath& path,
                const Time& last_accessed,
                const Time& last_modified) {

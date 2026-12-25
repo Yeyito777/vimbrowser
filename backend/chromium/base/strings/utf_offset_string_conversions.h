@@ -39,10 +39,6 @@ class BASE_EXPORT OffsetAdjuster {
                            size_t* offset,
                            size_t limit = std::u16string::npos);
 
-  // Adjusts the single |offset| to reflect the reverse of the adjustments
-  // recorded in |adjustments|.
-  static void UnadjustOffset(const Adjustments& adjustments, size_t* offset);
-
   // Combines two sequential sets of adjustments, storing the combined revised
   // adjustments in |adjustments_on_adjusted_string|.  That is, suppose a
   // string was altered in some way, with the alterations recorded as

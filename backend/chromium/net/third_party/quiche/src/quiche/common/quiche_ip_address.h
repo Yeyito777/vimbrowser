@@ -34,7 +34,6 @@ class QUICHE_EXPORT QuicheIpAddress {
     kMaxAddressSize = kIPv6AddressSize,
   };
 
-  static QuicheIpAddress Loopback6();
   static QuicheIpAddress Any4();
   static QuicheIpAddress Any6();
 

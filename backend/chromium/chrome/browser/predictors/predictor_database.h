@@ -35,9 +35,6 @@ class PredictorDatabase : public KeyedService {
 
   scoped_refptr<ResourcePrefetchPredictorTables> resource_prefetch_tables();
 
-  // Used for testing.
-  sql::Database* GetDatabase();
-
  private:
   // KeyedService
   void Shutdown() override;

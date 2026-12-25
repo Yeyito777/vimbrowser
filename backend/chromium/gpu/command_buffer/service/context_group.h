@@ -134,8 +134,6 @@ class GPU_GLES2_EXPORT ContextGroup : public base::RefCounted<ContextGroup> {
     program_cache_ = program_cache;
   }
 
-  ProgramCache* get_program_cache() { return program_cache_; }
-
   SharedImageRepresentationFactory* shared_image_representation_factory()
       const {
     return shared_image_representation_factory_.get();

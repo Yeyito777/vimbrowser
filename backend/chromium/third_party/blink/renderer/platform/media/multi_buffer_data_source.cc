@@ -280,10 +280,6 @@ void MultiBufferDataSource::OnRedirect(RedirectCB callback) {
   redirect_cb_ = std::move(callback);
 }
 
-bool MultiBufferDataSource::PassedTimingAllowOriginCheck() {
-  return url_data_->passed_timing_allow_origin_check();
-}
-
 bool MultiBufferDataSource::WouldTaintOrigin() {
   // When the resource is redirected to another origin we think of it as
   // tainted. This is actually not specified, and is under discussion.

@@ -1135,10 +1135,6 @@ bool GLES2DecoderPassthroughImpl::MakeCurrent() {
   return true;
 }
 
-gpu::gles2::GLES2Util* GLES2DecoderPassthroughImpl::GetGLES2Util() {
-  return nullptr;
-}
-
 gl::GLContext* GLES2DecoderPassthroughImpl::GetGLContext() {
   return context_.get();
 }

@@ -79,51 +79,6 @@ GURL AppendQueryParameter(const GURL& url,
   return url.ReplaceComponents(replacements);
 }
 
-GURL AppendOrReplaceQueryParameter(const GURL& url,
-                                   std::string_view name,
-                                   std::optional<std::string_view> value) {
-  bool replaced = false;
-  std::string param_name = base::EscapeQueryParamValue(name, true);
-  bool should_keep_param = value.has_value();
-
-  std::string param_value;
-  if (should_keep_param)
-    param_value = base::EscapeQueryParamValue(value.value(), true);
-
-  const std::string_view input = url.query();
-  url::Component cursor(0, input.size());
-  std::string output;
-  url::Component key_range, value_range;
-  while (url::ExtractQueryKeyValue(input, &cursor, &key_range, &value_range)) {
-    const std::string_view key = input.substr(key_range.begin, key_range.len);
-    std::string key_value_pair;
-    // Check |replaced| as only the first pair should be replaced.
-    if (!replaced && key == param_name) {
-      replaced = true;
-      if (!should_keep_param)
-        continue;
-
-      key_value_pair = param_name + "=" + param_value;
-    } else {
-      key_value_pair = std::string(
-          input.substr(key_range.begin, value_range.end() - key_range.begin));
-    }
-    if (!output.empty())
-      output += "&";
-
-    output += key_value_pair;
-  }
-  if (!replaced && should_keep_param) {
-    if (!output.empty())
-      output += "&";
-
-    output += (param_name + "=" + param_value);
-  }
-  GURL::Replacements replacements;
-  replacements.SetQueryStr(output);
-  return url.ReplaceComponents(replacements);
-}
-
 GURL AppendOrReplaceRef(const GURL& url, const std::string_view& ref) {
   GURL::Replacements replacements;
   replacements.SetRefStr(ref);

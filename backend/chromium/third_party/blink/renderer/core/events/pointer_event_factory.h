@@ -124,7 +124,6 @@ class CORE_EXPORT PointerEventFactory
     WebPointerProperties::PointerType GetPointerType() const {
       return static_cast<WebPointerProperties::PointerType>(first);
     }
-    int RawId() const { return second; }
   };
 
   PointerId AddOrUpdateIdAndActiveButtons(const IncomingId,

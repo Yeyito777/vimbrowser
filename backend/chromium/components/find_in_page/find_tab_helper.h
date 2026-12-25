@@ -28,10 +28,6 @@ class FindTabHelper : public content::WebContentsUserData<FindTabHelper> {
     // Informs the delegate when the user searches.
     virtual void SetLastSearchText(const std::u16string& text) = 0;
 
-    // Gets the text to prepopulate into the search field for new searches. May
-    // return an empty string.
-    virtual std::u16string GetSearchPrepopulateText() = 0;
-
    protected:
     virtual ~Delegate() = default;
   };

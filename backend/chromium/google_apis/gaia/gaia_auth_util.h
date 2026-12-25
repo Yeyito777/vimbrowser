@@ -49,29 +49,6 @@ std::string CanonicalizeEmail(std::string_view email_address);
 COMPONENT_EXPORT(GOOGLE_APIS)
 std::string CanonicalizeDomain(std::string_view domain);
 
-// Sanitize emails. Currently, it only ensures all emails have a domain by
-// adding gmail.com if no domain is present.
-COMPONENT_EXPORT(GOOGLE_APIS)
-std::string SanitizeEmail(std::string_view email_address);
-
-// Returns true if the two specified email addresses are the same.  Both
-// addresses are first sanitized and then canonicalized before comparing.
-COMPONENT_EXPORT(GOOGLE_APIS)
-bool AreEmailsSame(std::string_view email1, std::string_view email2);
-
-// Extract the domain part from the canonical form of the given email.
-COMPONENT_EXPORT(GOOGLE_APIS)
-std::string ExtractDomainName(std::string_view email);
-
-// Returns whether the user's email is Google internal. This check is meant
-// to be used sparingly since it ship Googler-only code to all users.
-COMPONENT_EXPORT(GOOGLE_APIS)
-bool IsGoogleInternalAccountEmail(std::string_view email);
-
-// Returns true if |email| correspnds to the email of a robot account.
-COMPONENT_EXPORT(GOOGLE_APIS)
-bool IsGoogleRobotAccountEmail(std::string_view email);
-
 // Mechanically compares the scheme, host, and port of the |url| against the
 // GAIA url in GaiaUrls. This means that this function will *not* work for
 // determining whether a frame with an "about:blank" URL or "blob:..." URL has

@@ -493,11 +493,6 @@ gfx::HDRMetadata H265Decoder::GetHDRMetadata() const {
   return hdr_metadata_;
 }
 
-size_t H265Decoder::GetRequiredNumOfPictures() const {
-  constexpr size_t kPicsInPipeline = limits::kMaxVideoFrames + 1;
-  return GetNumReferenceFrames() + kPicsInPipeline;
-}
-
 size_t H265Decoder::GetNumReferenceFrames() const {
   // Use the maximum number of pictures in the Decoded Picture Buffer.
   return dpb_.max_num_pics();

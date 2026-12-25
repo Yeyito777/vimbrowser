@@ -155,17 +155,9 @@ class MEDIA_EXPORT MediaSegment : public base::RefCounted<MediaSegment> {
   // range.
   std::optional<types::ByteRange> GetByteRange() const { return byte_range_; }
 
-  // Whether there is a decoding discontinuity between the previous media
-  // segment and this one.
-  bool HasDiscontinuity() const { return has_discontinuity_; }
-
   // If this is `true`, it indicates that the resource for this media segment is
   // absent and the client should not attempt to fetch it.
   bool IsGap() const { return is_gap_; }
-
-  // Returns the approximate bitrate of this segment (+-10%), expressed in
-  // bits-per-second.
-  std::optional<types::DecimalInteger> GetBitRate() const { return bitrate_; }
 
   // Using the cryptographic properties of this segment, convert the source data
   // associated to plaintext. This operation might be a no-op, in the case where

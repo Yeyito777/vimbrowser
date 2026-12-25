@@ -25,10 +25,6 @@ void PersistentPrefStore::CommitPendingWrite(
   }
 }
 
-bool PersistentPrefStore::IsInMemoryPrefStore() const {
-  return false;
-}
-
 PrefFilter* PersistentPrefStore::GetFilter() {
   return nullptr;
 }

@@ -262,6 +262,3 @@ void TextLogUploadList::ParseLogEntries(
   }
 }
 
-void TextLogUploadList::RequestSingleUpload(const std::string& local_id) {
-  // Do nothing.
-}

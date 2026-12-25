@@ -95,24 +95,12 @@ class CaptivePortalTabReloader {
   // loads and for error pages.
   virtual void OnLoadStart(bool is_ssl);
 
-  // Called when the main frame is committed. |net_error| will be net::OK in
-  // the case of a successful load. |resolve_error_info| contains information
-  // about any hostname resolution error. For an error page, the entire 3-step
-  // process of getting the error, starting a new provisional load for the error
-  // page, and committing the error page is treated as a single commit.
-  virtual void OnLoadCommitted(int net_error,
-                               net::ResolveErrorInfo resolve_error_info);
-
   // This is called when the current provisional main frame load is canceled.
   // Sets state to STATE_NONE, unless this is a login tab.
   virtual void OnAbort();
 
   // Called whenever a provisional load to the main frame is redirected.
   virtual void OnRedirect(bool is_ssl);
-
-  // Called whenever a captive portal test completes.
-  virtual void OnCaptivePortalResults(CaptivePortalResult previous_result,
-                                      CaptivePortalResult result);
 
   // Called on certificate errors, which often indicate a captive portal.
   void OnSSLCertError(const net::SSLInfo& ssl_info);
@@ -139,27 +127,8 @@ class CaptivePortalTabReloader {
   // |probe_trigger| should be specified.
   void SetState(State new_state);
 
-  // Called by a timer when an SSL main frame provisional load is taking a
-  // while to commit.
-  void OnSlowSSLConnect();
-
-  // Called when a main frame loads with a secure DNS network error.
-  void OnSecureDnsNetworkError();
-
-  // Reloads the tab if there's no provisional load going on and the current
-  // state is STATE_NEEDS_RELOAD.  Not safe to call synchronously when called
-  // by from a WebContentsObserver function, since the WebContents is currently
-  // performing some action.
-  void ReloadTabIfNeeded();
-
   // Reloads the tab.
   virtual void ReloadTab();
-
-  // Opens a login tab in the topmost browser window for the
-  // |captive_portal_service_|, if the captive_portal_service has a tabbed
-  // browser window and the window doesn't already have a login tab.  Otherwise,
-  // does nothing.
-  virtual void MaybeOpenCaptivePortalLoginTab();
 
   // Has |captive_portal_service_| (if present) start a captive portal check.
   virtual void CheckForCaptivePortal();

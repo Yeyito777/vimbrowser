@@ -449,11 +449,6 @@ NOT_TAIL_CALLED COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE) void ReportBadMessage(
 COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
 ReportBadMessageCallback GetBadMessageCallback();
 
-// Returns true if called directly within the stack frame of a message dispatch.
-// Unlike GetBadMessageCallback(), this can be called multiple times.
-COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
-bool IsInMessageDispatch();
-
 }  // namespace mojo
 
 #endif  // MOJO_PUBLIC_CPP_BINDINGS_MESSAGE_H_

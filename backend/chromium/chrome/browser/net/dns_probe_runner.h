@@ -75,10 +75,6 @@ class DnsProbeRunner : public network::mojom::ResolveHostClient {
       const net::AddressList& resolved_addresses,
       const net::HostResolverEndpointResults& alternative_endpoints) override;
 
-  net::DnsConfigOverrides GetConfigOverridesForTesting() {
-    return dns_config_overrides_;
-  }
-
  private:
   void CreateHostResolver();
   void OnMojoConnectionError();

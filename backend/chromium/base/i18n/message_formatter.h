@@ -95,23 +95,6 @@ class BASE_I18N_EXPORT MessageFormatter {
   MessageFormatter(const MessageFormatter&) = delete;
   MessageFormatter& operator=(const MessageFormatter&) = delete;
 
-  static std::u16string FormatWithNamedArgs(
-      std::u16string_view msg,
-      std::string_view name0 = std::string_view(),
-      const internal::MessageArg& arg0 = internal::MessageArg(),
-      std::string_view name1 = std::string_view(),
-      const internal::MessageArg& arg1 = internal::MessageArg(),
-      std::string_view name2 = std::string_view(),
-      const internal::MessageArg& arg2 = internal::MessageArg(),
-      std::string_view name3 = std::string_view(),
-      const internal::MessageArg& arg3 = internal::MessageArg(),
-      std::string_view name4 = std::string_view(),
-      const internal::MessageArg& arg4 = internal::MessageArg(),
-      std::string_view name5 = std::string_view(),
-      const internal::MessageArg& arg5 = internal::MessageArg(),
-      std::string_view name6 = std::string_view(),
-      const internal::MessageArg& arg6 = internal::MessageArg());
-
   static std::u16string FormatWithNumberedArgs(
       std::u16string_view msg,
       const internal::MessageArg& arg0 = internal::MessageArg(),

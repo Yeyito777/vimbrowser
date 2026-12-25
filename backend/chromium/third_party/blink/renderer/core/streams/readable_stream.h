@@ -154,9 +154,6 @@ class CORE_EXPORT ReadableStream
       const ReadableStreamGetReaderOptions* options,
       ExceptionState& exception_state);
 
-  ReadableStreamDefaultReader* GetDefaultReaderForTesting(ScriptState*,
-                                                          ExceptionState&);
-
   ReadableStream* pipeThrough(ScriptState*,
                               ReadableWritablePair* transform,
                               ExceptionState&);

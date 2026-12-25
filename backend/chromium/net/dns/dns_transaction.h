@@ -71,11 +71,6 @@ class DnsProbeRunner {
   // Set |network_change| to indicate if this start or restart was triggered by
   // a network connection change. Only used for logging and metrics.
   virtual void Start(bool network_change) = 0;
-
-  // Gets the delay until the next scheduled probe to the specified DoH server.
-  // Returns base::TimeDelta() if no probe scheduled.
-  virtual base::TimeDelta GetDelayUntilNextProbeForTest(
-      size_t doh_server_index) const = 0;
 };
 
 // Creates DnsTransaction which performs asynchronous DNS search.
@@ -128,9 +123,6 @@ class NET_EXPORT_PRIVATE DnsTransactionFactory {
   // resolvers.
   [[nodiscard]] virtual std::unique_ptr<DnsProbeRunner> CreateDohProbeRunner(
       ResolveContext* resolve_context) = 0;
-
-  // Returns the default SecureDnsMode in the config.
-  virtual SecureDnsMode GetSecureDnsModeForTest() = 0;
 
   // Creates a DnsTransactionFactory which creates DnsTransactionImpl using the
   // |session|.

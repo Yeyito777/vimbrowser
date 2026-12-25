@@ -67,17 +67,6 @@ void MappableBufferIOSurface::AssertMapped() {
 }
 
 // static
-std::unique_ptr<MappableBufferIOSurface>
-MappableBufferIOSurface::CreateFromHandleForTesting(
-    const gfx::GpuMemoryBufferHandle& handle,
-    const gfx::Size& size,
-    viz::SharedImageFormat format,
-    gfx::BufferUsage usage) {
-  return CreateFromHandleImpl(std::move(handle), size, format,
-                              LockFlags(usage));
-}
-
-// static
 base::OnceClosure MappableBufferIOSurface::AllocateForTesting(
     const gfx::Size& size,
     viz::SharedImageFormat format,

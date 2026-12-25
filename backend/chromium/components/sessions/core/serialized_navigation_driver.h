@@ -24,11 +24,6 @@ class SESSIONS_EXPORT SerializedNavigationDriver {
   // Returns the default referrer policy.
   virtual int GetDefaultReferrerPolicy() const = 0;
 
-  // Returns a sanitized version of the given |navigation|'s encoded_page_state
-  // suitable for writing to disk.
-  virtual std::string GetSanitizedPageStateForPickle(
-      const SerializedNavigationEntry* navigation) const = 0;
-
   // Sanitizes the data in the given |navigation| to be more robust against
   // faulty data written by older versions.
   virtual void Sanitize(SerializedNavigationEntry* navigation) const = 0;

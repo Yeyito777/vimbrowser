@@ -149,11 +149,6 @@ void SystemMediaControlsMac::ClearMetadata() {
   bridge_remote_->ClearMetadata();
 }
 
-bool SystemMediaControlsMac::GetVisibilityForTesting() const {
-  NOTIMPLEMENTED();
-  return false;
-}
-
 void SystemMediaControlsMac::SetOnBridgeCreatedCallbackForTesting(
     base::RepeatingCallback<void()> callback) {
   on_bridge_created_callback_for_testing_ = callback;

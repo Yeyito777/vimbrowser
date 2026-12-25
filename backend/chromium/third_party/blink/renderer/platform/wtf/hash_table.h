@@ -124,7 +124,6 @@ struct WTF_EXPORT HashTableStats {
   static HashTableStats& Instance();
 
  private:
-  void RecordCollisionAtCountWithoutLock(int count);
   void DumpStatsWithoutLock();
 };
 

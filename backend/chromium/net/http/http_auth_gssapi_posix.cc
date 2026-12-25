@@ -564,22 +564,6 @@ OM_uint32 GSSAPISharedLibrary::init_sec_context(
                            time_rec);
 }
 
-OM_uint32 GSSAPISharedLibrary::wrap_size_limit(
-    OM_uint32* minor_status,
-    const gss_ctx_id_t context_handle,
-    int conf_req_flag,
-    gss_qop_t qop_req,
-    OM_uint32 req_output_size,
-    OM_uint32* max_input_size) {
-  DCHECK(initialized_);
-  return wrap_size_limit_(minor_status,
-                          context_handle,
-                          conf_req_flag,
-                          qop_req,
-                          req_output_size,
-                          max_input_size);
-}
-
 OM_uint32 GSSAPISharedLibrary::delete_sec_context(
     OM_uint32* minor_status,
     gss_ctx_id_t* context_handle,

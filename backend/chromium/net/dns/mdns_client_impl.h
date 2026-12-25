@@ -266,9 +266,6 @@ class MDnsListenerImpl final : public MDnsListener {
   // MDnsListener implementation:
   bool Start() override;
 
-  // Actively refresh any received records.
-  void SetActiveRefresh(bool active_refresh) override;
-
   const std::string& GetName() const override;
 
   uint16_t GetType() const override;

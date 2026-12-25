@@ -890,10 +890,6 @@ void WebMediaPlayerMS::SetShouldPauseWhenFrameIsHidden(
   should_pause_when_frame_is_hidden_ = should_pause_when_frame_is_hidden;
 }
 
-bool WebMediaPlayerMS::GetShouldPauseWhenFrameIsHidden() {
-  return should_pause_when_frame_is_hidden_;
-}
-
 void WebMediaPlayerMS::OnRequestPictureInPicture() {
   if (!bridge_) {
     ActivateSurfaceLayerForVideo(compositor_->GetMetadata().video_transform);

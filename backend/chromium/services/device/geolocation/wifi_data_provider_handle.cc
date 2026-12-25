@@ -24,12 +24,6 @@ WifiDataProviderHandle::ImplFactoryFunction
     WifiDataProviderHandle::factory_function_ = DefaultFactoryFunction;
 
 // static
-void WifiDataProviderHandle::SetFactoryForTesting(
-    ImplFactoryFunction factory_function_in) {
-  factory_function_ = factory_function_in;
-}
-
-// static
 scoped_refptr<WifiDataProvider> WifiDataProviderHandle::GetOrCreateProvider() {
   scoped_refptr<WifiDataProvider> result = GetProviderStorage().get();
   if (!result) {

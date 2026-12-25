@@ -49,13 +49,6 @@ class NET_EXPORT HostResolverProc
 
   virtual ~HostResolverProc();
 
-  // Asks the fallback procedure (if set) to do the resolve.
-  int ResolveUsingPrevious(const std::string& host,
-                           AddressFamily address_family,
-                           HostResolverFlags host_resolver_flags,
-                           AddressList* addrlist,
-                           int* os_error);
-
  private:
   friend class HostResolverManager;
   friend class HostResolverSystemTask;
@@ -65,10 +58,6 @@ class NET_EXPORT HostResolverProc
   // Sets the previous procedure in the chain.  Aborts if this would result in a
   // cycle.
   void SetPreviousProc(scoped_refptr<HostResolverProc> proc);
-
-  // Sets the last procedure in the chain, i.e. appends |proc| to the end of the
-  // current chain.  Aborts if this would result in a cycle.
-  void SetLastProc(scoped_refptr<HostResolverProc> proc);
 
   // Returns the last procedure in the chain starting at |proc|.  Will return
   // NULL iff |proc| is NULL.

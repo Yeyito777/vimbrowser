@@ -30,7 +30,6 @@ static_assert(FILTERING_BEHAVIOR_MAX * kHistogramFilteringBehaviorSpacing +
 
 // LINT.ThenChange(//tools/metrics/histograms/metadata/families/histograms.xml:top_level_filtering_context)
 
-const char kAuthorizationHeader[] = "Bearer";
 const char kSigninAllowed[] = "SigninAllowed";
 const char kSigninAllowedOnNextStartup[] = "kSigninAllowedOnNextStartup";
 

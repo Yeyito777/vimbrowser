@@ -45,9 +45,6 @@ class MEDIA_EXPORT VideoFramePool {
  protected:
   friend class VideoFramePoolTest;
 
-  // Returns the number of frames in the pool for testing purposes.
-  size_t GetPoolSizeForTesting() const;
-
   // Allows injection of a base::SimpleTestClock for testing.
   void SetTickClockForTesting(const base::TickClock* tick_clock);
 

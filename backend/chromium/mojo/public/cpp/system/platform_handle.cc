@@ -17,14 +17,6 @@
 
 namespace mojo {
 
-namespace {
-
-base::ScopedPlatformFile PlatformFileFromPlatformHandleValue(uint64_t value) {
-  return base::ScopedPlatformFile(static_cast<base::PlatformFile>(value));
-}
-
-}  // namespace
-
 ScopedSharedBufferHandle WrapPlatformSharedMemoryRegion(
     base::subtle::PlatformSharedMemoryRegion region) {
   if (!region.IsValid()) {
@@ -191,26 +183,6 @@ PlatformHandle UnwrapPlatformHandle(ScopedHandle handle) {
     return PlatformHandle();
   }
   return PlatformHandle::FromMojoPlatformHandle(&platform_handle);
-}
-
-MojoResult UnwrapPlatformFile(ScopedHandle handle,
-                              base::ScopedPlatformFile* file) {
-  MojoPlatformHandle platform_handle;
-  platform_handle.struct_size = sizeof(MojoPlatformHandle);
-  MojoResult result = MojoUnwrapPlatformHandle(handle.release().value(),
-                                               nullptr, &platform_handle);
-  if (result != MOJO_RESULT_OK) {
-    return result;
-  }
-
-  if (platform_handle.type == MOJO_PLATFORM_HANDLE_TYPE_INVALID) {
-    *file = base::ScopedPlatformFile();
-  } else {
-    CHECK_EQ(platform_handle.type, kPlatformFileHandleType);
-    *file = PlatformFileFromPlatformHandleValue(platform_handle.value);
-  }
-
-  return MOJO_RESULT_OK;
 }
 
 ScopedSharedBufferHandle WrapReadOnlySharedMemoryRegion(

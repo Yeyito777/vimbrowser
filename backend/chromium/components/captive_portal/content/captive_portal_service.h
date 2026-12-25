@@ -125,24 +125,12 @@ class CaptivePortalService : public KeyedService {
     net::BackoffEntry::Policy backoff_policy;
   };
 
-  // Initiates a captive portal check, without any throttling.  If the service
-  // is disabled, just acts like there's an Internet connection.
-  void DetectCaptivePortalInternal();
-
-  // Called by CaptivePortalDetector when detection completes.
-  void OnPortalDetectionCompleted(
-      const CaptivePortalDetector::Results& results);
-
   // KeyedService:
   void Shutdown() override;
 
   // Called when a captive portal check completes.  Passes the result to all
   // observers.
   void OnResult(CaptivePortalResult result, const GURL& landing_url);
-
-  // Updates BackoffEntry::Policy and creates a new BackoffEntry, which
-  // resets the count used for throttling.
-  void ResetBackoffEntry(CaptivePortalResult result);
 
   // Updates |enabled_| based on command line flags and Profile preferences,
   // and sets |state_| to STATE_NONE if it's false.
@@ -154,12 +142,7 @@ class CaptivePortalService : public KeyedService {
 
   base::TimeTicks GetCurrentTimeTicks() const;
 
-  // Returns true if the timer to try and detect a captive portal is running.
-  bool TimerRunning() const;
-
   State state() const { return state_; }
-
-  RecheckPolicy& recheck_policy() { return recheck_policy_; }
 
   // The BrowserContext that owns this CaptivePortalService.
   const raw_ptr<content::BrowserContext> browser_context_;

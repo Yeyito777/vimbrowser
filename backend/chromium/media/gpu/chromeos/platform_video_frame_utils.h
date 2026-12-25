@@ -67,54 +67,6 @@ gfx::GpuMemoryBufferHandle AllocateGpuMemoryBufferHandle(
     const gfx::Size& coded_size,
     gfx::BufferUsage buffer_usage);
 
-// Creates a STORAGE_MAPPABLE_SHARED_IMAGE VideoFrame backed by a Mappable
-// SharedImage allocated with |buffer_usage|.
-// See //media/base/video_frame.h for the other parameters. This function is
-// thread-safe.
-MEDIA_GPU_EXPORT scoped_refptr<VideoFrame> CreateMappableSharedImageVideoFrame(
-    VideoPixelFormat pixel_format,
-    const gfx::Size& coded_size,
-    const gfx::Rect& visible_rect,
-    const gfx::Size& natural_size,
-    base::TimeDelta timestamp,
-    gfx::BufferUsage buffer_usage,
-    gpu::SharedImageInterface* sii);
-
-// Creates a STORAGE_MAPPABLE_SHARED_IMAGE VideoFrame from a
-// GpuMemoryBufferHandle. See //media/base/video_frame.h for the other
-// parameters. This function is thread-safe.
-scoped_refptr<VideoFrame> CreateVideoFrameFromGpuMemoryBufferHandle(
-    gfx::GpuMemoryBufferHandle gmb_handle,
-    VideoPixelFormat pixel_format,
-    const gfx::Size& coded_size,
-    const gfx::Rect& visible_rect,
-    const gfx::Size& natural_size,
-    base::TimeDelta timestamp,
-    gfx::BufferUsage buffer_usage,
-    gpu::SharedImageInterface* sii);
-
-// Creates a STORAGE_DMABUFS VideoFrame whose buffer is allocated with
-// |buffer_usage|. See //media/base/video_frame.h for the other parameters. This
-// function is thread-safe.
-MEDIA_GPU_EXPORT scoped_refptr<VideoFrame> CreatePlatformVideoFrame(
-    VideoPixelFormat pixel_format,
-    const gfx::Size& coded_size,
-    const gfx::Rect& visible_rect,
-    const gfx::Size& natural_size,
-    base::TimeDelta timestamp,
-    gfx::BufferUsage buffer_usage);
-
-// Returns the VideoFrameLayout of a VideoFrame allocated with
-// CreatePlatformVideoFrame(), i.e., all parameters are forwarded to that
-// function (|visible_rect| is set to gfx::Rect(|coded_size|), |natural_size| is
-// set to |coded_size|, and |timestamp| is set to base::TimeDelta()). This
-// function is not cheap as it allocates a buffer. Returns std::nullopt if the
-// buffer allocation fails. This function is thread-safe.
-MEDIA_GPU_EXPORT std::optional<VideoFrameLayout> GetPlatformVideoFrameLayout(
-    VideoPixelFormat pixel_format,
-    const gfx::Size& coded_size,
-    gfx::BufferUsage buffer_usage);
-
 // Create a shared GPU memory handle to the |video_frame|'s data.
 MEDIA_GPU_EXPORT gfx::GpuMemoryBufferHandle CreateGpuMemoryBufferHandle(
     const VideoFrame* video_frame);

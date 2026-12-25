@@ -142,8 +142,6 @@ class NET_EXPORT ReportingService {
   virtual void RemoveReportingCacheObserver(
       ReportingCacheObserver* observer) = 0;
 
-  virtual ReportingContext* GetContextForTesting() const = 0;
-
  protected:
   ReportingService() = default;
 };

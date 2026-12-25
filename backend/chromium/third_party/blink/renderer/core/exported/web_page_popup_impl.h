@@ -237,7 +237,6 @@ class CORE_EXPORT WebPagePopupImpl final : public WebPagePopup,
 
   void DestroyPage();
   void SetRootLayer(scoped_refptr<cc::Layer>);
-  void SetWebView(WebViewImpl* web_view);
 
   gfx::Rect WindowRectInScreen() const;
 

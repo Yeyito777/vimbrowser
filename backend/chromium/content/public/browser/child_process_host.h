@@ -157,9 +157,6 @@ class CONTENT_EXPORT ChildProcessHost {
   virtual void BindReceiver(mojo::GenericPendingReceiver receiver) = 0;
 
 #if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
-  // Write out the accumulated code profiling profile to the configured file.
-  // The callback is invoked once the profile has been flushed to disk.
-  virtual void DumpProfilingData(base::OnceClosure callback) = 0;
 
   // Sets the profiling file for the child process.
   // Used for the coverage builds.

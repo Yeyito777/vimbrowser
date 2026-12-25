@@ -30,14 +30,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT MappableBufferSharedMemory
   static constexpr gfx::GpuMemoryBufferType kBufferType =
       gfx::SHARED_MEMORY_BUFFER;
 
-  static std::unique_ptr<MappableBufferSharedMemory> CreateFromHandleForTesting(
-      gfx::GpuMemoryBufferHandle handle,
-      const gfx::Size& size,
-      viz::SharedImageFormat format,
-      gfx::BufferUsage usage) {
-    return CreateFromHandle(std::move(handle), size, format);
-  }
-
   static base::OnceClosure AllocateForTesting(
       const gfx::Size& size,
       viz::SharedImageFormat format,

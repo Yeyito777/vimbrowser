@@ -51,14 +51,6 @@ class WIFI_EXPORT WiFiService {
                              base::DictValue* properties,
                              std::string* error) = 0;
 
-  // Gets the merged properties of the network with id |network_guid| from the
-  // sources: User settings, shared settings, user policy, device policy and
-  // the currently active settings. Populates |managed_properties| on success,
-  // |error| on failure.
-  virtual void GetManagedProperties(const std::string& network_guid,
-                                    base::DictValue* managed_properties,
-                                    std::string* error) = 0;
-
   // Get the cached read-only properties of the network with id |network_guid|.
   // This is meant to be a higher performance function than |GetProperties|,
   // which requires a round trip to query the networking subsystem. It only
@@ -83,15 +75,6 @@ class WIFI_EXPORT WiFiService {
                              std::string* network_guid,
                              std::string* error) = 0;
 
-  // Get list of visible networks of |network_type| (one of onc::network_type).
-  // Populates |network_list| on success.
-  virtual void GetVisibleNetworks(const std::string& network_type,
-                                  bool include_details,
-                                  base::ListValue* network_list) = 0;
-
-  // Request network scan. Send |NetworkListChanged| event on completion.
-  virtual void RequestNetworkScan() = 0;
-
   // Start connect to network identified by |network_guid|. Populates |error|
   // on failure.
   virtual void StartConnect(const std::string& network_guid,
@@ -101,25 +84,6 @@ class WIFI_EXPORT WiFiService {
   // |error| on failure.
   virtual void StartDisconnect(const std::string& network_guid,
                                std::string* error) = 0;
-
-  // Get WiFi Key for network identified by |network_guid| from the
-  // system (if it has one) and store it in |key_data|. User privilege elevation
-  // may be required, and function will fail if user privileges are not
-  // sufficient. Populates |error| on failure.
-  virtual void GetKeyFromSystem(const std::string& network_guid,
-                                std::string* key_data,
-                                std::string* error) = 0;
-
-  // Set observers to run when |NetworksChanged| and |NetworksListChanged|
-  // events needs to be sent. Notifications are posted on |task_runner|.
-  virtual void SetEventObservers(
-      scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-      NetworkGuidListCallback networks_changed_observer,
-      NetworkGuidListCallback network_list_changed_observer) = 0;
-
-  // Request update of Connected Network information. Send |NetworksChanged|
-  // event on completion.
-  virtual void RequestConnectedNetworkUpdate() = 0;
 
   // Get the SSID of the currently connected network, if any.
   virtual void GetConnectedNetworkSSID(std::string* ssid,
@@ -135,7 +99,6 @@ class WIFI_EXPORT WiFiService {
   static const char kErrorNotFound[];
   static const char kErrorNotImplemented[];
   static const char kErrorScanForNetworksWithName[];
-  static const char kErrorWiFiService[];
 };
 
 }  // namespace wifi

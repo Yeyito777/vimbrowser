@@ -84,8 +84,6 @@ class NET_EXPORT TCPClientSocket : public TransportClientSocket,
   bool SetNoDelay(bool no_delay) override;
 
   // StreamSocket implementation.
-  void SetBeforeConnectCallback(
-      const BeforeConnectCallback& before_connect_callback) override;
   int Connect(CompletionOnceCallback callback) override;
   void Disconnect() override;
   bool IsConnected() const override;

@@ -329,45 +329,6 @@ class CHROME_DBUS_EXPORT Bus : public base::RefCountedThreadSafe<Bus> {
   // Must be called in the origin thread.
   virtual ExportedObject* GetExportedObject(const ObjectPath& object_path);
 
-  // Unregisters the exported object for the given object path |object_path|.
-  //
-  // Getting an exported object for the same object path after this call
-  // will return a new object, method calls on any remaining copies of the
-  // previous object will not be called.
-  //
-  // Must be called in the origin thread.
-  virtual void UnregisterExportedObject(const ObjectPath& object_path);
-
-
-  // Gets an object manager for the given remote object path |object_path|
-  // exported by the service |service_name|.
-  //
-  // Returns an existing object manager if the bus object already owns a
-  // matching object manager, never returns NULL.
-  //
-  // The caller must not delete the returned object, the bus retains ownership
-  // of all object managers.
-  //
-  // Must be called in the origin thread.
-  virtual ObjectManager* GetObjectManager(const std::string& service_name,
-                                          const ObjectPath& object_path);
-
-  // Unregisters the object manager for the given remote object path
-  // |object_path| exported by the service |service_name|.
-  //
-  // Getting an object manager for the same remote object after this call
-  // will return a new object, method calls on any remaining copies of the
-  // previous object are not permitted.
-  //
-  // This method will asynchronously clean up any match rules that have been
-  // added for the object manager and invoke |callback| when the operation is
-  // complete. If this method returns false, then |callback| is never called.
-  // The |callback| argument must not be null.
-  //
-  // Must be called in the origin thread.
-  virtual bool RemoveObjectManager(const std::string& service_name,
-                                   const ObjectPath& object_path,
-                                   base::OnceClosure callback);
 
   // Shuts down the bus and blocks until it's done. More specifically, this
   // function does the following:
@@ -543,24 +504,6 @@ class CHROME_DBUS_EXPORT Bus : public base::RefCountedThreadSafe<Bus> {
                                      void* user_data,
                                      Error* error);
 
-  // Tries to register the object path and its sub paths.
-  // Returns true on success.
-  // Returns false if the object path is already registered.
-  //
-  // |message_function| in |vtable| will be called every time when a new
-  // message sent to the object path (or hierarchically below) arrives.
-  //
-  // The same object path must not be added more than once.
-  //
-  // See also documentation of |dbus_connection_try_register_fallback| at
-  // http://dbus.freedesktop.org/doc/api/html/group__DBusConnection.html
-  //
-  // BLOCKING CALL.
-  virtual bool TryRegisterFallback(const ObjectPath& object_path,
-                                   const DBusObjectPathVTable* vtable,
-                                   void* user_data,
-                                   Error* error);
-
   // Unregister the object path.
   //
   // BLOCKING CALL.
@@ -597,28 +540,6 @@ class CHROME_DBUS_EXPORT Bus : public base::RefCountedThreadSafe<Bus> {
   virtual void GetServiceOwner(const std::string& service_name,
                                GetServiceOwnerCallback callback);
 
-  // Whenever the owner for |service_name| changes, run |callback| with the
-  // name of the new owner. If the owner goes away, then |callback| receives
-  // an empty string.
-  //
-  // Any unique (service_name, callback) can be used. Duplicate are ignored.
-  // |service_name| must not be empty and |callback| must not be null.
-  //
-  // Must be called in the origin thread.
-  virtual void ListenForServiceOwnerChange(
-      const std::string& service_name,
-      const ServiceOwnerChangeCallback& callback);
-
-  // Stop listening for |service_name| owner changes for |callback|.
-  // Any unique (service_name, callback) can be used. Non-registered callbacks
-  // for a given service name are ignored.
-  // |service_name| must not be empty and |callback| must not be null.
-  //
-  // Must be called in the origin thread.
-  virtual void UnlistenForServiceOwnerChange(
-      const std::string& service_name,
-      const ServiceOwnerChangeCallback& callback);
-
   // Return the unique name of the bus connection if it is connected to
   // D-BUS. Otherwise, return an empty string.
   virtual std::string GetConnectionName();
@@ -651,18 +572,6 @@ class CHROME_DBUS_EXPORT Bus : public base::RefCountedThreadSafe<Bus> {
   void RemoveObjectProxyInternal(scoped_refptr<dbus::ObjectProxy> object_proxy,
                                  base::OnceClosure callback);
 
-  // Helper functions used for RemoveObjectManager().
-  void RemoveObjectManagerInternal(
-      scoped_refptr<dbus::ObjectManager> object_manager,
-      base::OnceClosure callback);
-  void RemoveObjectManagerInternalHelper(
-      scoped_refptr<dbus::ObjectManager> object_manager,
-      base::OnceClosure callback);
-
-  // Helper function used for UnregisterExportedObject().
-  void UnregisterExportedObjectInternal(
-      scoped_refptr<dbus::ExportedObject> exported_object);
-
   // Helper function used for ShutdownOnDBusThreadAndBlock().
   void ShutdownOnDBusThreadAndBlockInternal();
 
@@ -674,16 +583,6 @@ class CHROME_DBUS_EXPORT Bus : public base::RefCountedThreadSafe<Bus> {
   // Helper function used for GetServiceOwner().
   void GetServiceOwnerInternal(const std::string& service_name,
                                GetServiceOwnerCallback callback);
-
-  // Helper function used for ListenForServiceOwnerChange().
-  void ListenForServiceOwnerChangeInternal(
-      const std::string& service_name,
-      const ServiceOwnerChangeCallback& callback);
-
-  // Helper function used for UnListenForServiceOwnerChange().
-  void UnlistenForServiceOwnerChangeInternal(
-      const std::string& service_name,
-      const ServiceOwnerChangeCallback& callback);
 
   // Processes the all incoming data to the connection, if any.
   //
@@ -715,9 +614,6 @@ class CHROME_DBUS_EXPORT Bus : public base::RefCountedThreadSafe<Bus> {
   void OnDispatchStatusChanged(DBusConnection* connection,
                                DBusDispatchStatus status);
 
-  // Called when a service owner change occurs.
-  void OnServiceOwnerChanged(DBusMessage* message);
-
   // Callback helper functions. Redirects to the corresponding member function.
   static dbus_bool_t OnAddWatchThunk(DBusWatch* raw_watch, void* data);
   static void OnRemoveWatchThunk(DBusWatch* raw_watch, void* data);
@@ -731,12 +627,6 @@ class CHROME_DBUS_EXPORT Bus : public base::RefCountedThreadSafe<Bus> {
 
   // Calls OnConnectionDisconnected if the Disconnected signal is received.
   static DBusHandlerResult OnConnectionDisconnectedFilter(
-      DBusConnection* connection,
-      DBusMessage* message,
-      void* user_data);
-
-  // Calls OnServiceOwnerChanged for a NameOwnerChanged signal.
-  static DBusHandlerResult OnServiceOwnerChangedFilter(
       DBusConnection* connection,
       DBusMessage* message,
       void* user_data);

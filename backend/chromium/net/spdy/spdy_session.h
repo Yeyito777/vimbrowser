@@ -379,12 +379,6 @@ class NET_EXPORT SpdySession : public BufferedSpdyFramerVisitorInterface,
   void SendStreamWindowUpdate(spdy::SpdyStreamId stream_id,
                               uint32_t delta_window_size);
 
-  // Configure the amount of time that small receive window updates should
-  // be accumulated over (defaults to kDefaultTimeToBufferSmallWindowUpdates).
-  void SetTimeToBufferSmallWindowUpdates(const base::TimeDelta buffer_time) {
-    time_to_buffer_small_window_updates_ = buffer_time;
-  }
-
   // Returns the configured time that small receive window updates should
   // be accumulated over.
   base::TimeDelta TimeToBufferSmallWindowUpdates() const {

@@ -131,16 +131,6 @@ int SocketPosix::AdoptUnconnectedSocket(SocketDescriptor socket) {
   return OK;
 }
 
-SocketDescriptor SocketPosix::ReleaseConnectedSocket() {
-  // It's not safe to release a socket with a pending write.
-  DCHECK(!write_buf_);
-
-  StopWatchingAndCleanUp(false /* close_socket */);
-  SocketDescriptor socket_fd = socket_fd_;
-  socket_fd_ = kInvalidSocket;
-  return socket_fd;
-}
-
 int SocketPosix::Bind(const SockaddrStorage& address) {
   DCHECK(thread_checker_.CalledOnValidThread());
   DCHECK_NE(kInvalidSocket, socket_fd_);

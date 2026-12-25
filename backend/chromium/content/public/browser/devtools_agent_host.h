@@ -184,13 +184,6 @@ class CONTENT_EXPORT DevToolsAgentHost
   // Returns related browser context instance if available.
   virtual BrowserContext* GetBrowserContext() = 0;
 
-  // Temporarily detaches WebContents from this host. Must be followed by
-  // a call to ConnectWebContents (may leak the host instance otherwise).
-  virtual void DisconnectWebContents() = 0;
-
-  // Attaches render view host to this host.
-  virtual void ConnectWebContents(WebContents* web_contents) = 0;
-
   // Returns agent host type.
   virtual std::string GetType() = 0;
 

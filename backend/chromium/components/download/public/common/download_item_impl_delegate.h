@@ -88,9 +88,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImplDelegate {
       std::unique_ptr<DownloadUrlParameters> params,
       const std::string& serialized_embedder_data);
 
-  // Update the persistent store with our information.
-  virtual void UpdatePersistence(DownloadItemImpl* download);
-
   // Opens the file associated with this download.
   virtual void OpenDownload(DownloadItemImpl* download);
 

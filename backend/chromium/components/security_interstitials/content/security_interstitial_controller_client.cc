@@ -160,14 +160,4 @@ void SecurityInterstitialControllerClient::LaunchDateAndTimeSettings() {
   NOTREACHED();
 }
 
-bool SecurityInterstitialControllerClient::CanGoBackBeforeNavigation() {
-  // If checking before navigating to the interstitial, back to safety is
-  // possible if the current entry is not the initial NavigationEtry. This
-  // preserves old behavior to when we return nullptr instead of the initial
-  // entry when no navigation has committed.
-  return !web_contents_->GetController()
-              .GetLastCommittedEntry()
-              ->IsInitialEntry();
-}
-
 }  // namespace security_interstitials

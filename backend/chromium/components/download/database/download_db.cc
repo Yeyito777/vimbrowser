@@ -17,8 +17,6 @@ void DownloadDB::Initialize(DownloadDBCallback callback) {
   std::move(callback).Run(true);
 }
 
-void DownloadDB::AddOrReplace(const DownloadDBEntry& entry) {}
-
 void DownloadDB::AddOrReplaceEntries(const std::vector<DownloadDBEntry>& entry,
                                      DownloadDBCallback callback) {
   std::move(callback).Run(true);

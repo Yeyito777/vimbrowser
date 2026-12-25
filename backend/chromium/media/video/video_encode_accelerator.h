@@ -515,9 +515,6 @@ class MEDIA_EXPORT VideoEncodeAccelerator {
           get_command_buffer_helper_cb,
       scoped_refptr<base::SingleThreadTaskRunner> gpu_task_runner);
 
-  virtual void SetSharedImageInterfaceForTesting(
-      scoped_refptr<gpu::SharedImageInterface> sii);
-
  protected:
   // Do not delete directly; use Destroy() or own it with a unique_ptr, which
   // will Destroy() it properly by default.

@@ -254,11 +254,6 @@ bool IsAllowedByEnterprisePolicy(const PrefService* pref_service,
 bool HasOneCharacterSwap(const std::u16string& str1,
                          const std::u16string& str2);
 
-// Sets information about top bucket domains for testing.
-void SetTopBucketDomainsParamsForTesting(const TopBucketDomainsParams& params);
-// Resets information about top bucket domains for testing.
-void ResetTopBucketDomainsParamsForTesting();
-
 // Returns true if the launch configuration provided by the component updater
 // enables `heuristic` for the given `etld_plus_one`.
 bool IsHeuristicEnabledForHostname(

@@ -134,7 +134,6 @@ class AXTreeSerializer {
   size_t ClientTreeNodeCount() const;
 
 #if AX_FAIL_FAST_BUILD()
-  std::vector<AXNodeID> ClientTreeNodeIds() const;
 
   AXSourceNode ParentOf(AXNodeID id);
 #endif
@@ -354,23 +353,6 @@ size_t AXTreeSerializer<AXSourceNode,
 }
 
 #if AX_FAIL_FAST_BUILD()
-template <typename AXSourceNode,
-          typename AXSourceNodeVectorType,
-          typename AXTreeUpdateType,
-          typename AXTreeDataType,
-          typename AXNodeDataType>
-std::vector<AXNodeID> AXTreeSerializer<AXSourceNode,
-                                       AXSourceNodeVectorType,
-                                       AXTreeUpdateType,
-                                       AXTreeDataType,
-                                       AXNodeDataType>::ClientTreeNodeIds()
-    const {
-  std::vector<AXNodeID> keys;
-  std::transform(
-      client_id_map_.begin(), client_id_map_.end(), std::back_inserter(keys),
-      [](std::pair<AXNodeID, ClientTreeNode*> item) { return item.first; });
-  return keys;
-}
 
 template <typename AXSourceNode,
           typename AXSourceNodeVectorType,

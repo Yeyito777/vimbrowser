@@ -273,8 +273,6 @@ class NET_EXPORT URLRequestContextBuilder {
     hsts_policy_bypass_list_ = hsts_policy_bypass_list;
   }
 
-  void SetSpdyAndQuicEnabled(bool spdy_enabled, bool quic_enabled);
-
   void set_quic_context(std::unique_ptr<QuicContext> quic_context);
 
   void SetCertVerifier(std::unique_ptr<CertVerifier> cert_verifier);
@@ -315,13 +313,6 @@ class NET_EXPORT URLRequestContextBuilder {
   // called.
   void SetWrapHttpNetworkLayerCallback(
       WrapHttpNetworkLayerCallback wrap_http_network_layer_callback);
-
-  // Sets a ClientSocketFactory so a test can mock out sockets. This must
-  // outlive the URLRequestContext that will be built.
-  void set_client_socket_factory_for_testing(
-      ClientSocketFactory* client_socket_factory_for_testing) {
-    set_client_socket_factory(client_socket_factory_for_testing);
-  }
 
   // Sets a ClientSocketFactory when the network service sandbox is enabled. The
   // unique_ptr is moved to a URLRequestContext once Build() is called.

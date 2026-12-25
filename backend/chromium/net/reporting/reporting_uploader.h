@@ -52,8 +52,6 @@ class NET_EXPORT ReportingUploader {
   // using |context|.
   static std::unique_ptr<ReportingUploader> Create(
       const URLRequestContext* context);
-
-  virtual int GetPendingUploadCountForTesting() const = 0;
 };
 
 }  // namespace net

@@ -55,15 +55,6 @@ class POLICY_EXPORT BrowserPolicyConnector {
   // Null if this embedder did not enable platform policies.
   ConfigurationPolicyProvider* GetPlatformProvider();
 
-  // Sets a |provider| that will be included in PolicyServices returned by
-  // GetPolicyService. This is a static method because local state is
-  // created immediately after the connector, and tests don't have a chance to
-  // inject the provider otherwise. |provider| must outlive the connector, and
-  // its ownership is not taken though the connector will initialize and shut it
-  // down.
-  static void SetPolicyProviderForTesting(
-      ConfigurationPolicyProvider* provider);
-
   // Adds a callback that is notified the the ResourceBundle is loaded.
   void NotifyWhenResourceBundleReady(base::OnceClosure closure);
 

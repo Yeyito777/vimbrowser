@@ -226,7 +226,6 @@ source_set("browser_sources") {
     "preloading.h",
     "preloading_trigger_type.h",
     "presentation_receiver_flags.h",
-    "private_aggregation_data_model.h",
     "process_allocation_context.cc",
     "process_allocation_context.h",
     "process_visibility_util.h",

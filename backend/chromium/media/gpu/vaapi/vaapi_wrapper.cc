@@ -1952,21 +1952,6 @@ bool VaapiWrapper::CreateSurfaces(
   return va_res == VA_STATUS_SUCCESS;
 }
 
-void VaapiWrapper::DestroySurfaces(std::vector<VASurfaceID> va_surfaces) {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DVLOG(2) << "Destroying " << va_surfaces.size() << " surfaces";
-
-  // vaDestroySurfaces() makes no guarantees about VA_INVALID_SURFACE.
-  std::erase(va_surfaces, VA_INVALID_SURFACE);
-  if (va_surfaces.empty())
-    return;
-
-  base::AutoLockMaybe auto_lock(va_lock_.get());
-  const VAStatus va_res =
-      vaDestroySurfaces(va_display_, va_surfaces.data(), va_surfaces.size());
-  VA_LOG_ON_ERROR(va_res, VaapiFunctions::kVADestroySurfaces);
-}
-
 void VaapiWrapper::DestroySurface(VASurfaceID va_surface_id) {
   VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (va_surface_id == VA_INVALID_SURFACE)

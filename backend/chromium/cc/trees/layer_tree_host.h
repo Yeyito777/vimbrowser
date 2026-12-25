@@ -418,9 +418,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   // Inline this back into RegisterViewportPropertyIds() once the code has
   // been fully migrated to layer lists.
   void SetViewportPropertyIds(const ViewportPropertyIds& ids);
-  Layer* OuterViewportScrollLayerForTesting();
-
-  ElementId OuterViewportScrollElementId() const;
 
   // Sets or gets the position of touch handles for a text selection. These are
   // submitted to the display compositor along with the Layer tree's contents

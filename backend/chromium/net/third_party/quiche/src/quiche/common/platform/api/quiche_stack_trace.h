@@ -18,10 +18,6 @@ inline std::vector<void*> CurrentStackTrace() {
   return CurrentStackTraceImpl();
 }
 
-inline std::string SymbolizeStackTrace(absl::Span<void* const> stacktrace) {
-  return SymbolizeStackTraceImpl(stacktrace);
-}
-
 // Returns a human-readable stack trace.  Mostly used in error logging and
 // related features.
 inline std::string QuicheStackTrace() { return QuicheStackTraceImpl(); }

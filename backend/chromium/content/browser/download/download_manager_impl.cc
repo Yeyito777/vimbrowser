@@ -716,13 +716,6 @@ void DownloadManagerImpl::StartDownload(
                                       base::DoNothing(), std::move(on_started));
 }
 
-void DownloadManagerImpl::CheckForHistoryFilesRemoval() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  for (const auto& it : downloads_by_guid_) {
-    CheckForFileRemoval(it.second);
-  }
-}
-
 void DownloadManagerImpl::OnHistoryQueryComplete(
     base::OnceClosure load_history_downloads_cb) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);

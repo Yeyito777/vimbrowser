@@ -187,16 +187,6 @@ class CHROME_DBUS_EXPORT ObjectProxy
   // represented by |service_name_|.
   virtual void SetNameOwnerChangedCallback(NameOwnerChangedCallback callback);
 
-  // Registers |callback| to run when the service becomes available. If the
-  // service is already available, or if connecting to the name-owner-changed
-  // signal fails, |callback| will be run once asynchronously. Otherwise,
-  // |callback| will be run once in the future after the service becomes
-  // available. |callback| will be called in the origin thread in either case.
-  //
-  // Must be called in the origin thread.
-  virtual void WaitForServiceToBeAvailable(
-      WaitForServiceToBeAvailableCallback callback);
-
   // Detaches from the remote object. The Bus object will take care of
   // detaching so you don't have to do this manually.
   //
@@ -262,9 +252,6 @@ class CHROME_DBUS_EXPORT ObjectProxy
 
   // Tries to connect to NameOwnerChanged signal, ignores any error.
   void TryConnectToNameOwnerChangedSignal();
-
-  // Helper function for WaitForServiceToBeAvailable().
-  void WaitForServiceToBeAvailableInternal();
 
   // Handles the incoming request messages and dispatches to the signal
   // callbacks.

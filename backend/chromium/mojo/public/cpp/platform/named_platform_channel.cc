@@ -27,12 +27,6 @@ NamedPlatformChannel& NamedPlatformChannel::operator=(
 NamedPlatformChannel::~NamedPlatformChannel() = default;
 
 // static
-NamedPlatformChannel::ServerName NamedPlatformChannel::ServerNameFromUTF8(
-    std::string_view name) {
-  return std::string(name);
-}
-
-// static
 PlatformChannelEndpoint NamedPlatformChannel::ConnectToServer(
     const ServerName& server_name) {
   DCHECK(!server_name.empty());

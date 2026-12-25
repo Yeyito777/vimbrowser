@@ -28,10 +28,6 @@ class HeadlessModePolicy {
   // |pref_service|. If HeadlessMode policy is not set, the default value
   // |HeadlessMode::kEnabled| will be returned.
   static HeadlessMode GetPolicy(const PrefService* pref_service);
-
-  // Returns positive if current HeadlessMode policy in |pref_service| is set to
-  // |HeadlessMode::kDisabled|
-  static bool IsHeadlessModeDisabled(const PrefService* pref_service);
 };
 
 }  // namespace headless

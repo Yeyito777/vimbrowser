@@ -17,18 +17,6 @@ FileVersionInfoApple::FileVersionInfoApple(NSBundle* bundle)
 
 FileVersionInfoApple::~FileVersionInfoApple() = default;
 
-// static
-std::unique_ptr<FileVersionInfo> FileVersionInfo::CreateFileVersionInfo(
-    const base::FilePath& file_path) {
-  NSString* path = base::SysUTF8ToNSString(file_path.value());
-  NSBundle* bundle = [NSBundle bundleWithPath:path];
-  return std::make_unique<FileVersionInfoApple>(bundle);
-}
-
-std::u16string FileVersionInfoApple::company_name() {
-  return std::u16string();
-}
-
 std::u16string FileVersionInfoApple::internal_name() {
   return std::u16string();
 }
@@ -56,10 +44,6 @@ std::u16string FileVersionInfoApple::file_version() {
 
 std::u16string FileVersionInfoApple::original_filename() {
   return GetString16Value(kCFBundleNameKey);
-}
-
-std::u16string FileVersionInfoApple::special_build() {
-  return std::u16string();
 }
 
 std::u16string FileVersionInfoApple::GetString16Value(CFStringRef name) {

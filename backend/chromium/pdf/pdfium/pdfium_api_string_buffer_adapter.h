@@ -175,18 +175,6 @@ std::u16string CallPDFiumWideStringBufferApi(
       api, check_expected_size);
 }
 
-// Variant of CallPDFiumWideStringBufferApi() that distinguishes between API
-// call failures and empty string return values.
-template <typename BufferType>
-std::optional<std::u16string> CallPDFiumWideStringBufferApiAndReturnOptional(
-    base::RepeatingCallback<unsigned long(BufferType*, unsigned long)> api,
-    bool check_expected_size) {
-  using adapter_type = internal::PDFiumAPIStringBufferSizeInBytesAdapter;
-  return internal::CallPDFiumStringBufferApiAndReturnOptional<adapter_type,
-                                                              std::u16string>(
-      api, check_expected_size);
-}
-
 // Helper function to call PDFium APIs where the output buffer is expected to
 // hold ASCII or UTF-8 data, and the buffer length is specified in bytes.
 template <typename BufferType, typename ReturnType>
@@ -195,21 +183,6 @@ std::string CallPDFiumStringBufferApi(
     bool check_expected_size) {
   using adapter_type = internal::PDFiumAPIStringBufferAdapter<std::string>;
   return internal::CallPDFiumStringBufferApi<adapter_type, std::string>(
-      api, check_expected_size);
-}
-
-// Helper function to call PDFium APIs where the output buffer is expected to
-// hold UTF-16 data, the output buffer length is specified in bytes, and the
-// success of the call is returned as a boolean value, such as
-// FPDF_StructElement_Attr_GetStringValue.
-template <typename BufferType, typename ReturnType>
-std::optional<std::u16string> CallPDFiumWideStringBufferApiAndReturnOptional(
-    base::RepeatingCallback<
-        ReturnType(BufferType*, unsigned long, unsigned long*)> api,
-    bool check_expected_size) {
-  using adapter_type = internal::PDFiumAPIStringBufferSizeInBytesAdapter;
-  return internal::CallPDFiumStringBufferApiAndReturnOptional<
-      adapter_type, std::u16string, BufferType, ReturnType>(
       api, check_expected_size);
 }
 

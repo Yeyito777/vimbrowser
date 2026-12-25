@@ -60,15 +60,6 @@ void OnClearedCookies(
 
 }  // namespace
 
-bool IsWebScheme(const std::string& scheme) {
-  const std::vector<std::string>& schemes = url::GetWebStorageSchemes();
-  return std::ranges::contains(schemes, scheme);
-}
-
-bool HasWebScheme(const GURL& origin) {
-  return IsWebScheme(origin.GetScheme());
-}
-
 HostContentSettingsMap::PatternSourcePredicate CreateWebsiteSettingsFilter(
     content::BrowsingDataFilterBuilder* filter_builder) {
   return filter_builder->MatchesAllOriginsAndDomains()

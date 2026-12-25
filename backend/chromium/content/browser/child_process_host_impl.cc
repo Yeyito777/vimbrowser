@@ -269,9 +269,6 @@ void ChildProcessHostImpl::OnBadMessageReceived() {
 }
 
 #if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
-void ChildProcessHostImpl::DumpProfilingData(base::OnceClosure callback) {
-  child_process_->WriteClangProfilingProfile(std::move(callback));
-}
 
 void ChildProcessHostImpl::SetProfilingFile(base::File file) {
   child_process_->SetProfilingFile(std::move(file));

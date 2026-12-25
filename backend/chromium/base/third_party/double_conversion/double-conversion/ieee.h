@@ -149,14 +149,6 @@ class Double {
         ((d64 & kSignificandMask) != 0);
   }
 
-  bool IsQuietNan() const {
-    return IsNan() && ((AsUint64() & kQuietNanBit) != 0);
-  }
-
-  bool IsSignalingNan() const {
-    return IsNan() && ((AsUint64() & kQuietNanBit) == 0);
-  }
-
 
   bool IsInfinite() const {
     uint64_t d64 = AsUint64();
@@ -333,14 +325,6 @@ class Single {
     uint32_t d32 = AsUint32();
     return ((d32 & kExponentMask) == kExponentMask) &&
         ((d32 & kSignificandMask) != 0);
-  }
-
-  bool IsQuietNan() const {
-    return IsNan() && ((AsUint32() & kQuietNanBit) != 0);
-  }
-
-  bool IsSignalingNan() const {
-    return IsNan() && ((AsUint32() & kQuietNanBit) == 0);
   }
 
 

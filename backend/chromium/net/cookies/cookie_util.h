@@ -380,11 +380,6 @@ ComputeFirstPartySetMetadataMaybeAsync(
 NET_EXPORT bool IsCookieAccessResultInclude(
     CookieAccessResult cookie_access_result);
 
-// Turn a CookieAccessResultList into a CookieList by stripping out access
-// results (for callers who only care about cookies).
-NET_EXPORT CookieList
-StripAccessResults(const CookieAccessResultList& cookie_access_result_list);
-
 // Checks invariants that should be upheld w.r.t. the included and excluded
 // cookies. Namely: the included cookies should be elements of
 // `included_cookies`; excluded cookies should be elements of

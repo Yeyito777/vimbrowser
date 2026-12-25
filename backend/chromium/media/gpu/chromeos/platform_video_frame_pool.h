@@ -55,15 +55,11 @@ class MEDIA_GPU_EXPORT PlatformVideoFramePool : public DmabufVideoFramePool {
   bool IsExhausted() override;
   void NotifyWhenFrameAvailable(base::OnceClosure cb) override;
   void ReleaseAllFrames() override;
-  std::optional<GpuBufferLayout> GetGpuBufferLayout() override;
 
   // Returns the original frame from a frame's tracking_token. We need this
   // method to determine whether the frame returned by GetFrame() is the same
   // one after recycling, and bind destruction callback at original frames.
   FrameResource* GetOriginalFrame(const base::UnguessableToken& tracking_token);
-
-  // Returns the number of frames in the pool for testing purposes.
-  size_t GetPoolSizeForTesting();
 
   // Allows the client to specify how to allocate buffers. |allocator| only runs
   // during a call to Initialize() or GetFrame(), so it's guaranteed to be

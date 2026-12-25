@@ -62,8 +62,6 @@ class CONTENT_EXPORT DevToolsAgentHostImpl : public DevToolsAgentHost {
   base::TimeTicks GetLastActivityTime() override;
   BrowserContext* GetBrowserContext() override;
   WebContents* GetWebContents() override;
-  void DisconnectWebContents() override;
-  void ConnectWebContents(WebContents* wc) override;
   RenderProcessHost* GetProcessHost() override;
 
   struct NetworkLoaderFactoryParamsAndInfo {

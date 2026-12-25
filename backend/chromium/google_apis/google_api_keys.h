@@ -66,8 +66,6 @@ namespace google_apis {
 
 class ApiKeyCache;
 
-COMPONENT_EXPORT(GOOGLE_APIS) extern const char kAPIKeysDevelopersHowToURL[];
-
 // Returns true if no dummy API key is set.
 COMPONENT_EXPORT(GOOGLE_APIS) bool HasAPIKeyConfigured();
 
@@ -89,19 +87,6 @@ const std::string& GetAPIKey(version_info::Channel channel);
 // distribution channel instead of calling this function directly.
 COMPONENT_EXPORT(GOOGLE_APIS) const std::string& GetAPIKey();
 
-// Retrieves the Chrome Remote Desktop API key.
-COMPONENT_EXPORT(GOOGLE_APIS) const std::string& GetRemotingAPIKey();
-
-// Retrieves the Speech On-Device API (SODA) API Key.
-COMPONENT_EXPORT(GOOGLE_APIS) const std::string& GetSodaAPIKey();
-
-// Retrieves the HaTS API Key. This key is only used for desktop HaTS
-// and the internal API Key is only defined in non-Android builds.
-COMPONENT_EXPORT(GOOGLE_APIS) const std::string& GetHatsAPIKey();
-
-
-// Retrieves the key used to sign metrics (UMA/UKM) uploads.
-COMPONENT_EXPORT(GOOGLE_APIS) const std::string& GetMetricsKey();
 
 // Represents the different sets of client IDs and secrets in use.
 enum OAuth2Client {
@@ -115,22 +100,6 @@ enum OAuth2Client {
 // Returns true if no dummy OAuth2 client ID and secret are set.
 COMPONENT_EXPORT(GOOGLE_APIS) bool HasOAuthClientConfigured();
 
-// Retrieves the OAuth2 client ID for the specified client, or the
-// empty string if not set.
-//
-// Note that the ID should be escaped for the context you use it in,
-// e.g. URL-escaped if you use it in a URL.
-COMPONENT_EXPORT(GOOGLE_APIS)
-const std::string& GetOAuth2ClientID(OAuth2Client client);
-
-// Retrieves the OAuth2 client secret for the specified client, or the
-// empty string if not set.
-//
-// Note that the secret should be escaped for the context you use it
-// in, e.g. URL-escaped if you use it in a URL.
-COMPONENT_EXPORT(GOOGLE_APIS)
-const std::string& GetOAuth2ClientSecret(OAuth2Client client);
-
 // Returns true if the current build was built with official Google Chrome API
 // keys.
 //
@@ -138,37 +107,6 @@ const std::string& GetOAuth2ClientSecret(OAuth2Client client);
 // overridden at runtime (e.g. through environment variables, command-line
 // switches or a Gaia config file).
 COMPONENT_EXPORT(GOOGLE_APIS) bool IsGoogleChromeAPIKeyUsed();
-
-#if BUILDFLAG(SUPPORT_EXTERNAL_GOOGLE_API_KEY)
-// Initializes the API keys with default values and overrides the main APIKey
-// with `api_key`.
-//
-// Note: Following this call, `GetApiKey()` and `GetAPIKey(channel)` will
-// return `api_key`. This function does not override the other API keys
-// or client IDS & client secrets.
-COMPONENT_EXPORT(GOOGLE_APIS)
-void InitializeAndOverrideAPIKey(const std::string& api_key);
-
-// Initializes the API keys with default values and overrides the `APIKey` with
-// `api_key`, all the client IDs with `client_id` and all client secrets with
-// `client_secret`.
-//
-// Note: Following this call, `GetApiKey()` and `GetAPIKey(channel)` will
-// return `api_key`, `GetOAuth2ClientID(*)` will return 'client_id' and
-// `GetOAuth2ClientSecret(*)` will return `client_secret`. This function does
-// not override the other API keys.
-COMPONENT_EXPORT(GOOGLE_APIS)
-void InitializeAndOverrideAPIKeyAndOAuthClient(
-    const std::string& api_key,
-    const std::string& client_id,
-    const std::string& client_secret);
-#endif
-
-// Sets a testing global instance of `ApiKeyCache` and returns a scoped object
-// that will restore the previous value once destroyed.
-COMPONENT_EXPORT(GOOGLE_APIS)
-base::ScopedClosureRunner
-    SetScopedApiKeyCacheForTesting(ApiKeyCache* api_key_cache);
 
 }  // namespace google_apis
 

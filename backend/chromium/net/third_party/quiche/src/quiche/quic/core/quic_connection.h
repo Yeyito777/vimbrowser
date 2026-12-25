@@ -561,10 +561,6 @@ class QUICHE_EXPORT QuicConnection
     return framer_.supported_versions();
   }
 
-  // Mark version negotiated for this connection. Once called, the connection
-  // will ignore received version negotiation packets.
-  void SetVersionNegotiated() { version_negotiated_ = true; }
-
   // From QuicFramerVisitorInterface
   void OnError(QuicFramer* framer) override;
   void OnPacket() override;
@@ -1016,8 +1012,6 @@ class QUICHE_EXPORT QuicConnection
   // Returns true if the client is validating the server preferred address which
   // hasn't been used before.
   bool IsValidatingServerPreferredAddress() const;
-
-  bool quic_close_on_idle_timeout() const { return false; }
 
   void OnIdleDetectorAlarm() override;
   void OnNetworkBlackholeDetectorAlarm() override;

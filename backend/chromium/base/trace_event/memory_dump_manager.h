@@ -147,11 +147,6 @@ class BASE_EXPORT MemoryDumpManager {
     return kSystemAllocatorPoolName;
   }
 
-  // When set to true, calling |RegisterMemoryDumpProvider| is a no-op.
-  void set_dumper_registrations_ignored_for_testing(bool ignored) {
-    dumper_registrations_ignored_for_testing_ = ignored;
-  }
-
   bool IsInitialized() {
     AutoLock lock(lock_);
     return can_request_global_dumps();

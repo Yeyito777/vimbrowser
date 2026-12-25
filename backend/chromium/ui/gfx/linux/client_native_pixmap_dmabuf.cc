@@ -57,12 +57,6 @@ void PrimeSyncEnd(int dmabuf_fd) {
   PLOG_IF(ERROR, rv) << "Failed DMA_BUF_SYNC_END";
 }
 
-bool AllowCpuMappableBuffers() {
-  static bool result = base::CommandLine::ForCurrentProcess()->HasSwitch(
-      switches::kEnableNativeGpuMemoryBuffers);
-  return result;
-}
-
 }  // namespace
 
 void ClientNativePixmapDmaBuf::PlaneDeleter::operator()(uint8_t* ptr) const {

@@ -35,8 +35,6 @@ class HidCollection {
   static std::vector<std::unique_ptr<HidCollection>> BuildCollections(
       const std::vector<std::unique_ptr<HidReportDescriptorItem>>& items);
 
-  uint16_t GetUsagePage() const { return usage_.usage_page; }
-
   uint16_t GetUsage() const { return usage_.usage; }
 
   uint32_t GetCollectionType() const { return collection_type_; }

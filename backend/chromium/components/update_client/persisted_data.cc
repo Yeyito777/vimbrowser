@@ -65,13 +65,8 @@ class PersistedDataImpl : public PersistedData {
   void SetDateLastData(const std::vector<std::string>& ids,
                        int datenum,
                        base::OnceClosure callback) override;
-  void SetDateLastActive(const std::string& id, int dla) override;
-  void SetDateLastRollCall(const std::string& id, int dlrc) override;
   int GetInstallDate(const std::string& id) const override;
-  void SetInstallDate(const std::string& id, int install_date) override;
   std::string GetInstallId(const std::string& app_id) const override;
-  void SetInstallId(const std::string& app_id,
-                    const std::string& install_id) override;
   std::string GetCohort(const std::string& id) const override;
   std::string GetCohortHint(const std::string& id) const override;
   std::string GetCohortName(const std::string& id) const override;
@@ -276,40 +271,6 @@ void PersistedDataImpl::SetDateLastData(const std::vector<std::string>& ids,
                           std::move(callback)));
 }
 
-void PersistedDataImpl::SetDateLastActive(const std::string& id, int dla) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  PrefService* pref_service = pref_service_provider_.Run();
-  if (!pref_service) {
-    return;
-  }
-  ScopedDictPrefUpdate update(pref_service, kPersistedDataPreference);
-  base::DictValue* app_key = GetOrCreateAppKey(id, update.Get());
-  app_key->Set("dla", dla);
-}
-
-void PersistedDataImpl::SetDateLastRollCall(const std::string& id, int dlrc) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  PrefService* pref_service = pref_service_provider_.Run();
-  if (!pref_service) {
-    return;
-  }
-  ScopedDictPrefUpdate update(pref_service, kPersistedDataPreference);
-  base::DictValue* app_key = GetOrCreateAppKey(id, update.Get());
-  app_key->Set("dlrc", dlrc);
-}
-
-void PersistedDataImpl::SetInstallDate(const std::string& id,
-                                       int install_date) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  PrefService* pref_service = pref_service_provider_.Run();
-  if (!pref_service) {
-    return;
-  }
-  ScopedDictPrefUpdate update(pref_service, kPersistedDataPreference);
-  base::DictValue* app_key = GetOrCreateAppKey(id, update.Get());
-  app_key->Set("installdate", install_date);
-}
-
 void PersistedDataImpl::SetString(const std::string& id,
                                   const std::string& key,
                                   const std::string& value) {
@@ -335,11 +296,6 @@ void PersistedDataImpl::SetCohortName(const std::string& id,
 void PersistedDataImpl::SetCohortHint(const std::string& id,
                                       const std::string& cohort_hint) {
   SetString(id, "cohorthint", cohort_hint);
-}
-
-void PersistedDataImpl::SetInstallId(const std::string& app_id,
-                                     const std::string& install_id) {
-  SetString(app_id, "iid", install_id);
 }
 
 void PersistedDataImpl::GetActiveBits(

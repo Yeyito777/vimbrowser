@@ -112,13 +112,6 @@ class QUICHE_EXPORT QuicheDataReader {
   // the number and subsequent string, true otherwise.
   bool ReadStringPieceVarInt62(absl::string_view* result);
 
-  // Reads a string prefixed with a RFC 9000 varint length prefix, and copies it
-  // into the provided string.
-  //
-  // Returns false if there is not enough space in the buffer to read
-  // the number and subsequent string, true otherwise.
-  bool ReadStringVarInt62(std::string& result);
-
   // Returns the remaining payload as a absl::string_view.
   //
   // NOTE: Does not copy but rather references strings in the underlying buffer.

@@ -109,7 +109,6 @@ class VIZ_COMMON_EXPORT CopyOutputRequest {
   // the same amount.
   void SetScaleRatio(const gfx::Vector2d& scale_from,
                      const gfx::Vector2d& scale_to);
-  void SetUniformScaleRatio(int scale_from, int scale_to);
   const gfx::Vector2d& scale_from() const { return scale_from_; }
   const gfx::Vector2d& scale_to() const { return scale_to_; }
   bool is_scaled() const { return scale_from_ != scale_to_; }

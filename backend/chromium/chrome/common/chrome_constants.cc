@@ -33,22 +33,10 @@ const char kChromeVersion[] = CHROME_VERSION_STRING;
 #if BUILDFLAG(IS_MAC)
 const base::FilePath::CharType kBrowserProcessExecutableName[] =
     FPL(PRODUCT_FULLNAME_STRING);
-const base::FilePath::CharType kHelperProcessExecutableName[] =
-    FPL(PRODUCT_FULLNAME_STRING " Helper");
 #else
 const base::FilePath::CharType kBrowserProcessExecutableName[] = FPL("chrome");
-// Helper processes end up with a name of "exe" due to execing via
-// /proc/self/exe.  See bug 22703.
-const base::FilePath::CharType kHelperProcessExecutableName[] = FPL("exe");
 #endif  // OS_*
 
-#if BUILDFLAG(IS_MAC)
-const base::FilePath::CharType kHelperProcessExecutablePath[] =
-    FPL(PRODUCT_FULLNAME_STRING
-        " Helper.app/Contents/MacOS/" PRODUCT_FULLNAME_STRING " Helper");
-#else
-const base::FilePath::CharType kHelperProcessExecutablePath[] = FPL("chrome");
-#endif  // OS_*
 
 #if BUILDFLAG(IS_MAC)
 const base::FilePath::CharType kFrameworkName[] =
@@ -59,7 +47,6 @@ const base::FilePath::CharType kFrameworkExecutableName[] =
 
 
 const char kInitialProfile[] = "Default";
-const char kMultiProfileDirPrefix[] = "Profile ";
 const base::FilePath::CharType kGuestProfileDir[] = FPL("Guest Profile");
 const base::FilePath::CharType kSystemProfileDir[] = FPL("System Profile");
 
@@ -73,10 +60,6 @@ const base::FilePath::CharType kMediaCacheDirname[] = FPL("Media Cache");
 const base::FilePath::CharType kNetworkPersistentStateFilename[] =
     FPL("Network Persistent State");
 const base::FilePath::CharType kNetworkDataDirname[] = FPL("Network");
-const base::FilePath::CharType kOfflinePageArchivesDirname[] =
-    FPL("Offline Pages/archives");
-const base::FilePath::CharType kOfflinePageMetadataDirname[] =
-    FPL("Offline Pages/metadata");
 const base::FilePath::CharType kPreferencesFilename[] = FPL("Preferences");
 const base::FilePath::CharType kSecurePreferencesFilename[] =
     FPL("Secure Preferences");

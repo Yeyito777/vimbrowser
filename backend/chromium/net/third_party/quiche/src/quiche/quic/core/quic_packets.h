@@ -29,7 +29,6 @@
 
 namespace quic {
 
-class QuicPacket;
 struct QuicPacketHeader;
 
 // Returns the destination connection ID of |header| when |perspective| is

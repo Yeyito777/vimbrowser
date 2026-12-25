@@ -1026,43 +1026,8 @@ void BackendImpl::DecrementIoCount() {
   num_pending_io_--;
 }
 
-void BackendImpl::SetUnitTestMode() {
-  user_flags_ |= kUnitTestMode;
-  unit_test_ = true;
-}
-
-void BackendImpl::SetNewEviction() {
-  user_flags_ |= kNewEviction;
-  new_eviction_ = true;
-}
-
 void BackendImpl::SetFlags(uint32_t flags) {
   user_flags_ |= flags;
-}
-
-void BackendImpl::ClearRefCountForTest() {
-  num_refs_ = 0;
-}
-
-int BackendImpl::FlushQueueForTest(CompletionOnceCallback callback) {
-  background_queue_.FlushQueue(std::move(callback));
-  return net::ERR_IO_PENDING;
-}
-
-int BackendImpl::RunTaskForTest(base::OnceClosure task,
-                                CompletionOnceCallback callback) {
-  background_queue_.RunTask(std::move(task), std::move(callback));
-  return net::ERR_IO_PENDING;
-}
-
-void BackendImpl::TrimForTest(bool empty) {
-  eviction_.SetTestMode();
-  eviction_.TrimCache(empty);
-}
-
-void BackendImpl::TrimDeletedListForTest(bool empty) {
-  eviction_.SetTestMode();
-  eviction_.TrimDeletedList(empty);
 }
 
 int BackendImpl::SelfCheck() {

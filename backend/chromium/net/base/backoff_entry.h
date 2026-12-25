@@ -81,10 +81,6 @@ class NET_EXPORT BackoffEntry final {
   // be rejected at the present time due to exponential back-off policy.
   bool ShouldRejectRequest() const;
 
-  // Returns the absolute time after which this entry (given its present
-  // state) will no longer reject requests.
-  base::TimeTicks GetReleaseTime() const;
-
   // Returns the time until a request can be sent (will be zero if the release
   // time is in the past).
   base::TimeDelta GetTimeUntilRelease() const;
@@ -93,10 +89,6 @@ class NET_EXPORT BackoffEntry final {
   // GetTimeTicksNow(), limited by maximum_backoff_ms.
   base::TimeTicks BackoffDurationToReleaseTime(
       base::TimeDelta backoff_duration) const;
-
-  // Causes this object reject requests until the specified absolute time.
-  // This can be used to e.g. implement support for a Retry-After header.
-  void SetCustomReleaseTime(const base::TimeTicks& release_time);
 
   // Resets this entry to a fresh (as if just constructed) state.
   void Reset();

@@ -39,11 +39,6 @@ void ProxyInfo::UseDirectWithBypassedProxy() {
   did_bypass_proxy_ = true;
 }
 
-void ProxyInfo::UseProxyChain(const ProxyChain& proxy_chain) {
-  Reset();
-  proxy_list_.SetSingleProxyChain(proxy_chain);
-}
-
 void ProxyInfo::UsePacString(const std::string& pac_string) {
   Reset();
   proxy_list_.SetFromPacString(pac_string);

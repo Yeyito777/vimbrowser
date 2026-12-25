@@ -66,7 +66,6 @@ class CORE_EXPORT ScriptElementBase : public GarbageCollectedMixin {
   virtual bool IsConnected() const = 0;
   virtual bool HasChildren() const = 0;
   virtual const AtomicString& GetNonceForElement() const = 0;
-  virtual bool ElementHasDuplicateAttributes() const = 0;
 
   // https://html.spec.whatwg.org/C/#potentially-render-blocking
   virtual bool IsPotentiallyRenderBlocking() const = 0;

@@ -38,12 +38,6 @@ WTF_EXPORT unsigned HexCharactersToUInt(base::span<const LChar>,
 WTF_EXPORT unsigned HexCharactersToUInt(base::span<const UChar>,
                                         NumberParsingOptions,
                                         bool* ok);
-WTF_EXPORT uint64_t HexCharactersToUInt64(base::span<const UChar>,
-                                          NumberParsingOptions,
-                                          bool* ok);
-WTF_EXPORT uint64_t HexCharactersToUInt64(base::span<const LChar>,
-                                          NumberParsingOptions,
-                                          bool* ok);
 WTF_EXPORT unsigned CharactersToUInt(base::span<const LChar>,
                                      NumberParsingOptions,
                                      bool* ok);
@@ -159,10 +153,6 @@ WTF_EXPORT std::optional<uint64_t> StringToUint64(const StringView& input,
 // If the input string is not acceptable, std::nullopt is returned.
 WTF_EXPORT std::optional<uint32_t> HexStringToUint(const StringView& input,
                                                    NumberParsingOptions);
-// Parse `input` as a hexadecimal number.
-// If the input string is not acceptable, std::nullopt is returned.
-WTF_EXPORT std::optional<uint64_t> HexStringToUint64(const StringView& input,
-                                                     NumberParsingOptions);
 
 // The following StringTo*Strict() and StringTo*Loose() exist for a historical
 // reason. We should not use them for new code.

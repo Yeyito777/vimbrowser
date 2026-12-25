@@ -16,8 +16,6 @@ namespace chrome {
 
 extern const char kChromeVersion[];
 extern const base::FilePath::CharType kBrowserProcessExecutableName[];
-extern const base::FilePath::CharType kHelperProcessExecutableName[];
-extern const base::FilePath::CharType kHelperProcessExecutablePath[];
 #if BUILDFLAG(IS_MAC)
 // NOTE: if you change the value of kFrameworkName, please don't forget to
 // update components/test/run_all_unittests.cc as well.
@@ -28,7 +26,6 @@ extern const base::FilePath::CharType kFrameworkExecutableName[];
 #endif  // BUILDFLAG(IS_MAC)
 
 extern const char kInitialProfile[];
-extern const char kMultiProfileDirPrefix[];
 extern const base::FilePath::CharType kGuestProfileDir[];
 extern const base::FilePath::CharType kSystemProfileDir[];
 
@@ -41,8 +38,6 @@ extern const base::FilePath::CharType kLocalStateFilename[];
 extern const base::FilePath::CharType kMediaCacheDirname[];
 extern const base::FilePath::CharType kNetworkPersistentStateFilename[];
 extern const base::FilePath::CharType kNetworkDataDirname[];
-extern const base::FilePath::CharType kOfflinePageArchivesDirname[];
-extern const base::FilePath::CharType kOfflinePageMetadataDirname[];
 extern const base::FilePath::CharType kPreferencesFilename[];
 extern const base::FilePath::CharType kReportingAndNelStoreFilename[];
 extern const base::FilePath::CharType kSecurePreferencesFilename[];

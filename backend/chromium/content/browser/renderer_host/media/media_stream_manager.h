@@ -279,10 +279,6 @@ class CONTENT_EXPORT MediaStreamManager
   void StopRemovedDevice(blink::mojom::MediaDeviceType type,
                          const blink::WebMediaDeviceInfo& media_device_info);
 
-  void SetStateForTesting(size_t request_index,
-                          blink::mojom::MediaStreamType stream_type,
-                          MediaRequestState new_state);
-
   // This method is called when all tracks are started.
   void OnStreamStarted(const std::string& label);
 

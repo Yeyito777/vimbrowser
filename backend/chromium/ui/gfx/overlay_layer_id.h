@@ -52,9 +52,6 @@ class COMPONENT_EXPORT(GFX) OverlayLayerId {
 
   std::string ToString() const;
 
-  // TODO(crbug.com/324460866): remove when we remove partial delegation.
-  using SharedQuadStateLayerId = std::tuple<NamespaceId, uint32_t, uint32_t>;
-
  private:
   // Represents a layer ID that is constructed from a `cc::Layer` and the frame
   // sink it came from.

@@ -146,12 +146,6 @@ std::string OCSPErrorToString(const bssl::OCSPVerifyResult& ocsp_result) {
 
 }  // namespace
 
-// static
-void SignedExchangeHandler::SetNetworkContextForTesting(
-    network::mojom::NetworkContext* network_context) {
-  g_network_context_for_testing = network_context;
-}
-
 SignedExchangeHandler::SignedExchangeHandler(
     bool is_secure_transport,
     bool has_nosniff,

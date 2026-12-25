@@ -84,14 +84,6 @@ bool PowerMonitor::AddPowerSuspendObserverAndReturnSuspendedState(
   return is_system_suspended_;
 }
 
-PowerStateObserver::BatteryPowerStatus
-PowerMonitor::AddPowerStateObserverAndReturnBatteryPowerStatus(
-    PowerStateObserver* obs) {
-  AutoLock auto_lock(battery_power_status_lock_);
-  power_state_observers_->AddObserver(obs);
-  return battery_power_status_;
-}
-
 // static
 PowerThermalObserver::DeviceThermalState
 PowerMonitor::AddPowerStateObserverAndReturnPowerThermalState(

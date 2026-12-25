@@ -175,15 +175,6 @@ WebContentsDevToolsAgentHost::~WebContentsDevToolsAgentHost() {
   DCHECK(!web_contents());
 }
 
-void WebContentsDevToolsAgentHost::DisconnectWebContents() {
-  InnerDetach();
-}
-
-void WebContentsDevToolsAgentHost::ConnectWebContents(
-    WebContents* web_contents) {
-  InnerAttach(web_contents);
-}
-
 BrowserContext* WebContentsDevToolsAgentHost::GetBrowserContext() {
   return web_contents()->GetBrowserContext();
 }

@@ -73,7 +73,6 @@ class NET_EXPORT_PRIVATE PrioritizedDispatcher {
   PrioritizedDispatcher& operator=(const PrioritizedDispatcher&) = delete;
   ~PrioritizedDispatcher();
 
-  size_t num_running_jobs() const { return num_running_jobs_; }
   size_t num_queued_jobs() const { return queue_.size(); }
   size_t num_priorities() const { return max_running_jobs_.size(); }
 

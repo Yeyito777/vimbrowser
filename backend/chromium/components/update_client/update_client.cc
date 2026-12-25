@@ -211,11 +211,6 @@ void UpdateClientImpl::NotifyObservers(const CrxUpdateItem& item) {
   }
 }
 
-bool UpdateClientImpl::GetCrxUpdateState(const std::string& id,
-                                         CrxUpdateItem* update_item) const {
-  return update_engine_->GetUpdateState(id, update_item);
-}
-
 bool UpdateClientImpl::IsUpdating(const std::string& id) const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 

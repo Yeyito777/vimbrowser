@@ -123,15 +123,6 @@ base::DictValue NetLogReceivedOrigins(
   return base::DictValue().Set("origins", std::move(origins));
 }
 
-// Histogram for recording the different reasons that a QUIC session is unable
-// to complete the handshake.
-enum HandshakeFailureReason {
-  HANDSHAKE_FAILURE_UNKNOWN = 0,
-  HANDSHAKE_FAILURE_BLACK_HOLE = 1,
-  HANDSHAKE_FAILURE_PUBLIC_RESET = 2,
-  NUM_HANDSHAKE_FAILURE_REASONS = 3,
-};
-
 // Note: these values must be kept in sync with the corresponding values in:
 // tools/metrics/histograms/metadata/net/histograms.xml
 enum HandshakeState {

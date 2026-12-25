@@ -14,10 +14,6 @@ void BookmarkClient::RequiredRecoveryToLoad(
     const std::multimap<int64_t, int64_t>&
         local_or_syncable_reassigned_ids_per_old_id) {}
 
-const BookmarkNode* BookmarkClient::GetSuggestedSaveLocation(const GURL& url) {
-  return nullptr;
-}
-
 base::CancelableTaskTracker::TaskId BookmarkClient::GetFaviconImageForPageURL(
     const GURL& page_url,
     favicon_base::FaviconImageCallback callback,

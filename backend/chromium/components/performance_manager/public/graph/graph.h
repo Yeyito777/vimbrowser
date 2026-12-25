@@ -99,9 +99,6 @@ class Graph {
     return static_cast<DerivedType*>(object);
   }
 
-  // Returns a collection of all known nodes of the given type.
-  virtual NodeSetView<const ProcessNode*> GetAllProcessNodes() const = 0;
-
   // Returns true if the graph only contains the default nodes.
   virtual bool IsEmpty() const = 0;
 

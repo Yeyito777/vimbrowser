@@ -147,9 +147,6 @@ class MEDIA_EXPORT Decryptor {
   // After this operation, the decoder is set to an uninitialized state.
   // The decoder can be reinitialized after it is uninitialized.
   virtual void DeinitializeDecoder(StreamType stream_type) = 0;
-
-  // Returns whether or not the decryptor implementation supports decrypt-only.
-  virtual bool CanAlwaysDecrypt();
 };
 
 }  // namespace media

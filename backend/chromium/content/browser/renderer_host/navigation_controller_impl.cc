@@ -1079,10 +1079,6 @@ NavigationEntryImpl* NavigationControllerImpl::GetEntryAtIndex(int index) {
   return entries_[index].get();
 }
 
-NavigationEntryImpl* NavigationControllerImpl::GetEntryAtOffset(int offset) {
-  return GetEntryAtIndex(GetIndexForOffset(offset));
-}
-
 int NavigationControllerImpl::GetIndexForOffset(int offset) {
   return GetCurrentEntryIndex() + offset;
 }

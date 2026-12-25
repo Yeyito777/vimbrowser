@@ -146,19 +146,6 @@ BASE_EXPORT bool SplitStringIntoKeyValueViewPairsUsingSubstr(
     std::string_view key_value_pair_delimiter,
     StringViewPairs* key_value_pairs);
 
-// Similar to SplitString, but use a substring delimiter instead of a list of
-// characters that are all possible delimiters.
-[[nodiscard]] BASE_EXPORT std::vector<std::u16string> SplitStringUsingSubstr(
-    std::u16string_view input,
-    std::u16string_view delimiter,
-    WhitespaceHandling whitespace,
-    SplitResult result_type);
-[[nodiscard]] BASE_EXPORT std::vector<std::string> SplitStringUsingSubstr(
-    std::string_view input,
-    std::string_view delimiter,
-    WhitespaceHandling whitespace,
-    SplitResult result_type);
-
 // Like SplitStringUsingSubstr above except it returns a vector of StringPieces
 // which reference the original buffer without copying. Although you have to be
 // careful to keep the original string unmodified, this provides an efficient

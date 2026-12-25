@@ -75,9 +75,6 @@ bool GetGlobalApplicationSupportDirectory(base::FilePath* result);
 
 #endif  // BUILDFLAG(IS_MAC)
 
-// Checks if the |process_type| has the rights to access the profile.
-bool ProcessNeedsProfileDir(const std::string& process_type);
-
 }  // namespace chrome
 
 #endif  // CHROME_COMMON_CHROME_PATHS_INTERNAL_H_

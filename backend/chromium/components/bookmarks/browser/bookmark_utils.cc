@@ -67,19 +67,6 @@ void CloneBookmarkNodeImpl(BookmarkModel* model,
   }
 }
 
-// Returns true if `text` contains each string in `words`. This is used when
-// searching for bookmarks.
-bool DoesBookmarkTextContainWords(const std::u16string& text,
-                                  const std::vector<std::u16string>& words) {
-  for (size_t i = 0; i < words.size(); ++i) {
-    if (!base::i18n::StringSearchIgnoringCaseAndAccents(words[i], text, nullptr,
-                                                        nullptr)) {
-      return false;
-    }
-  }
-  return true;
-}
-
 // Recursively searches for a node satisfying the functor `pred` . Returns
 // nullptr if not found.
 template <typename Predicate>
@@ -150,46 +137,6 @@ void CloneBookmarkNode(BookmarkModel* model,
   }
 }
 
-std::vector<const BookmarkNode*> GetMostRecentlyModifiedUserFolders(
-    BookmarkModel* model) {
-  std::vector<const BookmarkNode*> nodes;
-  ui::TreeNodeIterator<const BookmarkNode> iterator(
-      model->root_node(), base::BindRepeating(&PruneFoldersForDisplay, model));
-
-  while (iterator.has_next()) {
-    nodes.push_back(iterator.Next());
-  }
-
-  const std::array<const BookmarkNode*, 3>
-      account_permanent_nodes_possibly_null = {
-          model->account_mobile_node(), model->account_bookmark_bar_node(),
-          model->account_other_node()};
-
-  const BookmarkNode* default_node =
-      model->account_other_node() ? model->account_other_node()
-                                  : model->other_node();
-
-  auto more_recently_modified = [account_permanent_nodes_possibly_null,
-                                 default_node](const BookmarkNode* n1,
-                                               const BookmarkNode* n2) {
-    base::Time t1 =
-        std::ranges::contains(account_permanent_nodes_possibly_null, n1)
-            ? std::max(n1->date_folder_modified(), n1->date_added())
-            : n1->date_folder_modified();
-
-    base::Time t2 =
-        std::ranges::contains(account_permanent_nodes_possibly_null, n2)
-            ? std::max(n2->date_folder_modified(), n2->date_added())
-            : n2->date_folder_modified();
-
-    // If no node has been modified more recently, choose a default folder.
-    return t1 == t2 ? (n1 == default_node || n2 != default_node) : (t1 > t2);
-  };
-
-  std::ranges::stable_sort(nodes, more_recently_modified);
-  return nodes;
-}
-
 BookmarkNodesSplitByAccountAndLocal::BookmarkNodesSplitByAccountAndLocal() =
     default;
 BookmarkNodesSplitByAccountAndLocal::BookmarkNodesSplitByAccountAndLocal(
@@ -225,31 +172,6 @@ bool MoreRecentlyAdded(const BookmarkNode* n1, const BookmarkNode* n2) {
   return n1->date_added() > n2->date_added();
 }
 
-// Parses the provided query and returns a vector of query words.
-std::vector<std::u16string> ParseBookmarkQuery(
-    const bookmarks::QueryFields& query) {
-  std::vector<std::u16string> query_words;
-  if (query.word_phrase_query) {
-    query_parser::QueryParser::ParseQueryWords(
-        base::i18n::ToLower(*query.word_phrase_query),
-        query_parser::MatchingAlgorithm::DEFAULT, &query_words);
-  }
-  return query_words;
-}
-
-// Returns true if `node`s title or url contains the strings in `words`.
-bool DoesBookmarkContainWords(const std::u16string& title,
-                              const GURL& url,
-                              const std::vector<std::u16string>& words) {
-  return DoesBookmarkTextContainWords(title, words) ||
-         DoesBookmarkTextContainWords(base::UTF8ToUTF16(url.spec()), words) ||
-         DoesBookmarkTextContainWords(
-             url_formatter::FormatUrl(url, url_formatter::kFormatUrlOmitNothing,
-                                      base::UnescapeRule::NORMAL, nullptr,
-                                      nullptr, nullptr),
-             words);
-}
-
 void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
   registry->RegisterBooleanPref(
       prefs::kShowBookmarkBar, false,
@@ -281,12 +203,6 @@ const BookmarkNode* GetBookmarkNodeByID(const BookmarkModel* model,
 
 bool IsDescendantOf(const BookmarkNode* node, const BookmarkNode* root) {
   return node && node->HasAncestor(root);
-}
-
-bool PruneFoldersForDisplay(const BookmarkModel* model,
-                            const BookmarkNode* node) {
-  return !node->IsVisible() || !node->is_folder() ||
-         model->client()->IsNodeManaged(node);
 }
 
 }  // namespace bookmarks

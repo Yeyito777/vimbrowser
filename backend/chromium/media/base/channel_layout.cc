@@ -153,28 +153,6 @@ constexpr auto kLayoutToChannels = []() {
   return counts;
 }();
 
-// Helper to compute bitmask for a layout at compile-time.
-constexpr ChannelMask ComputeChannelMask(ChannelLayout layout) {
-  ChannelMask mask = 0;
-  for (int c = 0; c <= Channels::CHANNELS_MAX; ++c) {
-    if (kChannelOrderings[layout][c] != -1) {
-      mask |= 1ULL << c;
-    }
-  }
-  return mask;
-}
-
-// Map of all channel layouts to their respective masks.
-constexpr auto kChannelMaskToLayoutMap = []() {
-  std::array<std::pair<ChannelMask, ChannelLayout>, CHANNEL_LAYOUT_MAX + 1>
-      entries;
-  for (int i = 0; i <= CHANNEL_LAYOUT_MAX; ++i) {
-    ChannelLayout layout = static_cast<ChannelLayout>(i);
-    entries[i] = {ComputeChannelMask(layout), layout};
-  }
-  return entries;
-}();
-
 int ComputeChannelCount(ChannelLayout channel_layout, int channels) {
   if (channel_layout == CHANNEL_LAYOUT_DISCRETE) {
     CHECK_NE(0, channels);
@@ -228,17 +206,6 @@ ChannelLayout GuessChannelLayout(int channels) {
       DVLOG(1) << "Unsupported channel count: " << channels;
   }
   return CHANNEL_LAYOUT_UNSUPPORTED;
-}
-
-ChannelLayout ChannelMaskToLayout(ChannelMask channel_mask) {
-  for (const auto& entry : kChannelMaskToLayoutMap) {
-    if (entry.first == channel_mask) {
-      return entry.second;
-    }
-  }
-  // If we don't find a standard ChannelLayout associated with the mask, return
-  // a DISCRETE layout so that we can still handle the raw channel data.
-  return CHANNEL_LAYOUT_DISCRETE;
 }
 
 int ChannelOrder(ChannelLayout layout, Channels channel) {

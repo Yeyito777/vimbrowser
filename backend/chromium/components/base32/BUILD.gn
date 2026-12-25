@@ -7,7 +7,6 @@ import("//testing/libfuzzer/fuzzer_test.gni")
 static_library("base32") {
   sources = [
     "base32.cc",
-    "base32.h",
   ]
 
   deps = [ "//base" ]

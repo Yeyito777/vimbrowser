@@ -63,8 +63,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) OSCryptCacheEncryptionDelegate
   // Callbacks for initialization
   void OnEncryptorReceived(base::OnceClosure done_closure,
                            os_crypt_async::Encryptor encryptor);
-  void OnCacheKeyReceived(base::OnceClosure done_closure,
-                          const std::vector<uint8_t>& key);
   void InitCallback();
 
   void OnDisconnect();

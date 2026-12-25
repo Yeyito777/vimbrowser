@@ -44,18 +44,6 @@ class BLINK_PLATFORM_EXPORT BrowserInterfaceBrokerProxy {
                     mojo::ScopedMessagePipeHandle pipe) const {
     GetInterface(mojo::GenericPendingReceiver(name, std::move(pipe)));
   }
-
-  // Overrides how the named interface is bound, rather than sending its
-  // receivers to the browser. If |binder| is null, any registered override
-  // for the interface is cancelled.
-  //
-  // Returns |true| if the new binder was successfully set, or |false| if the
-  // binder was non-null and an existing binder was already registered for the
-  // named interface.
-  virtual bool SetBinderForTesting(
-      const std::string& name,
-      base::RepeatingCallback<void(mojo::ScopedMessagePipeHandle)> binder)
-      const = 0;
 };
 
 // Returns an instance of BrowserInterfaceBrokerProxy that is safe to use but is

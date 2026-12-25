@@ -230,19 +230,6 @@ std::string CommandLine::GetSwitchValueASCII(
   return value;
 }
 
-std::string CommandLine::GetSwitchValueUTF8(
-    std::string_view switch_string) const {
-  StringType value = GetSwitchValueNative(switch_string);
-
-  const std::string maybe_utf8_value = value;
-
-  if (!IsStringUTF8(maybe_utf8_value)) {
-    DLOG(WARNING) << "Value of switch (" << switch_string << ") is not UTF8.";
-    return {};
-  }
-  return maybe_utf8_value;
-}
-
 FilePath CommandLine::GetSwitchValuePath(std::string_view switch_string) const {
   return FilePath(GetSwitchValueNative(switch_string));
 }
@@ -360,10 +347,6 @@ CommandLine::StringVector CommandLine::GetArgs() const {
 
 void CommandLine::AppendArg(std::string_view value) {
   AppendArgNative(value);
-}
-
-void CommandLine::AppendArgPath(const FilePath& path) {
-  AppendArgNative(path.value());
 }
 
 void CommandLine::AppendArgNative(StringViewType value) {

@@ -164,10 +164,6 @@ class NET_EXPORT IPAddress {
  public:
   enum : size_t { kIPv4AddressSize = 4, kIPv6AddressSize = 16 };
 
-  // Parses an IP address literal (either IPv4 or IPv6). Returns the resulting
-  // IPAddress on success, or nullopt on error.
-  static std::optional<IPAddress> FromIPLiteral(std::string_view ip_literal);
-
   // Creates a zero-sized, invalid address.
   constexpr IPAddress() = default;
 
@@ -272,12 +268,6 @@ class NET_EXPORT IPAddress {
 
   // Returns the underlying bytes.
   constexpr const IPAddressBytes& bytes() const { return ip_address_; }
-
-  // Copies the bytes to a new vector. Generally callers should be using
-  // |bytes()| and the IPAddressBytes abstraction. This method is provided as a
-  // convenience for call sites that existed prior to the introduction of
-  // IPAddressBytes.
-  std::vector<uint8_t> CopyBytesToVector() const;
 
   // Returns an IPAddress instance representing the 127.0.0.1 address.
   static IPAddress IPv4Localhost();

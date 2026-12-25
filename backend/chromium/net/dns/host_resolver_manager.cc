@@ -498,25 +498,6 @@ void HostResolverManager::SetHaveOnlyLoopbackAddresses(bool result) {
   }
 }
 
-void HostResolverManager::SetMdnsSocketFactoryForTesting(
-    std::unique_ptr<MDnsSocketFactory> socket_factory) {
-  DCHECK(!mdns_client_);
-  mdns_socket_factory_ = std::move(socket_factory);
-}
-
-void HostResolverManager::SetDnsClientForTesting(
-    std::unique_ptr<DnsClient> dns_client) {
-  DCHECK(dns_client);
-  if (dns_client_) {
-    if (!dns_client->GetSystemConfigForTesting())
-      dns_client->SetSystemConfig(dns_client_->GetSystemConfigForTesting());
-    dns_client->SetConfigOverrides(dns_client_->GetConfigOverridesForTesting());
-  }
-  dns_client_ = std::move(dns_client);
-  // Inform `registered_contexts_` of the new `DnsClient`.
-  InvalidateCaches();
-}
-
 // static
 bool HostResolverManager::IsLocalTask(TaskType task) {
   switch (task) {

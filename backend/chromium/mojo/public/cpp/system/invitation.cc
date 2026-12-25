@@ -21,8 +21,6 @@ namespace mojo {
 
 namespace {
 
-static constexpr std::string_view kIsolatedPipeName = {"\0\0\0\0", 4};
-
 void ProcessHandleToMojoProcessHandle(base::ProcessHandle target_process,
                                       MojoPlatformProcessHandle* handle) {
   handle->struct_size = sizeof(*handle);
@@ -217,48 +215,6 @@ void OutgoingInvitation::SendAsync(OutgoingInvitation invitation,
                  invitation.extra_flags_, error_callback, "");
 }
 
-// static
-ScopedMessagePipeHandle OutgoingInvitation::SendIsolated(
-    PlatformChannelEndpoint channel_endpoint,
-    std::string_view connection_name,
-    base::ProcessHandle target_process) {
-  OutgoingInvitation invitation;
-  ScopedMessagePipeHandle pipe =
-      invitation.AttachMessagePipe(kIsolatedPipeName);
-  SendInvitation(std::move(invitation.handle_), target_process,
-                 channel_endpoint.TakePlatformHandle(),
-                 MOJO_INVITATION_TRANSPORT_TYPE_CHANNEL,
-                 MOJO_SEND_INVITATION_FLAG_ISOLATED | invitation.extra_flags_,
-                 ProcessErrorCallback(), connection_name);
-  return pipe;
-}
-
-// static
-ScopedMessagePipeHandle OutgoingInvitation::SendIsolated(
-    PlatformChannelServerEndpoint server_endpoint,
-    std::string_view connection_name,
-    base::ProcessHandle target_process) {
-  OutgoingInvitation invitation;
-  ScopedMessagePipeHandle pipe =
-      invitation.AttachMessagePipe(kIsolatedPipeName);
-  WaitForServerConnection(
-      std::move(server_endpoint),
-      base::BindOnce(
-          [](OutgoingInvitation invitation, base::Process target_process,
-             const std::string& connection_name,
-             PlatformChannelEndpoint endpoint) {
-            SendInvitation(
-                std::move(invitation.handle_), target_process.Handle(),
-                endpoint.TakePlatformHandle(),
-                MOJO_INVITATION_TRANSPORT_TYPE_CHANNEL,
-                MOJO_SEND_INVITATION_FLAG_ISOLATED | invitation.extra_flags_,
-                ProcessErrorCallback(), connection_name);
-          },
-          std::move(invitation), CloneProcessFromHandle(target_process),
-          std::string(connection_name)));
-  return pipe;
-}
-
 IncomingInvitation::IncomingInvitation() = default;
 
 IncomingInvitation::IncomingInvitation(IncomingInvitation&& other) = default;
@@ -299,36 +255,6 @@ IncomingInvitation IncomingInvitation::Accept(
 
   return IncomingInvitation(
       ScopedInvitationHandle(InvitationHandle(invitation_handle)));
-}
-
-// static
-ScopedMessagePipeHandle IncomingInvitation::AcceptIsolated(
-    PlatformChannelEndpoint channel_endpoint) {
-  MojoPlatformHandle endpoint_handle;
-  PlatformHandle::ToMojoPlatformHandle(channel_endpoint.TakePlatformHandle(),
-                                       &endpoint_handle);
-  CHECK_NE(endpoint_handle.type, MOJO_PLATFORM_HANDLE_TYPE_INVALID);
-
-  MojoInvitationTransportEndpoint transport_endpoint;
-  transport_endpoint.struct_size = sizeof(transport_endpoint);
-  transport_endpoint.type = MOJO_INVITATION_TRANSPORT_TYPE_CHANNEL;
-  transport_endpoint.num_platform_handles = 1;
-  transport_endpoint.platform_handles = &endpoint_handle;
-
-  MojoAcceptInvitationOptions options;
-  options.struct_size = sizeof(options);
-  options.flags = MOJO_ACCEPT_INVITATION_FLAG_ISOLATED;
-
-  MojoHandle invitation_handle;
-  MojoResult result =
-      MojoAcceptInvitation(&transport_endpoint, &options, &invitation_handle);
-  if (result != MOJO_RESULT_OK) {
-    return ScopedMessagePipeHandle();
-  }
-
-  IncomingInvitation invitation{
-      ScopedInvitationHandle(InvitationHandle(invitation_handle))};
-  return invitation.ExtractMessagePipe(kIsolatedPipeName);
 }
 
 ScopedMessagePipeHandle IncomingInvitation::ExtractMessagePipe(

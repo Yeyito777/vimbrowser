@@ -233,22 +233,6 @@ void SerializeDataBuilderHelper(const SpdyDataIR& data_ir, uint8_t* flags,
                        data_ir.padding_payload_len() + kDataFrameMinimumSize;
 }
 
-void SerializeDataFrameHeaderWithPaddingLengthFieldBuilderHelper(
-    const SpdyDataIR& data_ir, uint8_t* flags, size_t* frame_size,
-    size_t* num_padding_fields) {
-  *flags = DATA_FLAG_NONE;
-  if (data_ir.fin()) {
-    *flags = DATA_FLAG_FIN;
-  }
-
-  *frame_size = kDataFrameMinimumSize;
-  if (data_ir.padded()) {
-    *flags = *flags | DATA_FLAG_PADDED;
-    ++(*num_padding_fields);
-    *frame_size = *frame_size + *num_padding_fields;
-  }
-}
-
 void SerializeSettingsBuilderHelper(const SpdySettingsIR& settings,
                                     uint8_t* flags, const SettingsMap* values,
                                     size_t* size) {
@@ -433,25 +417,6 @@ SpdySerializedFrame SpdyFramer::SerializeData(const SpdyDataIR& data_ir) {
     builder.WriteBytes(padding.data(), padding.length());
   }
   QUICHE_DCHECK_EQ(size_with_padding, builder.length());
-  return builder.take();
-}
-
-SpdySerializedFrame SpdyFramer::SerializeDataFrameHeaderWithPaddingLengthField(
-    const SpdyDataIR& data_ir) {
-  uint8_t flags = DATA_FLAG_NONE;
-  size_t frame_size = 0;
-  size_t num_padding_fields = 0;
-  SerializeDataFrameHeaderWithPaddingLengthFieldBuilderHelper(
-      data_ir, &flags, &frame_size, &num_padding_fields);
-
-  SpdyFrameBuilder builder(frame_size);
-  builder.BeginNewFrame(
-      SpdyFrameType::DATA, flags, data_ir.stream_id(),
-      num_padding_fields + data_ir.data_len() + data_ir.padding_payload_len());
-  if (data_ir.padded()) {
-    builder.WriteUInt8(data_ir.padding_payload_len() & 0xff);
-  }
-  QUICHE_DCHECK_EQ(frame_size, builder.length());
   return builder.take();
 }
 
@@ -879,27 +844,6 @@ bool SpdyFramer::SerializeData(const SpdyDataIR& data_ir,
     ok = ok && builder.WriteBytes(padding.data(), padding.length());
   }
   QUICHE_DCHECK_EQ(size_with_padding, builder.length());
-  return ok;
-}
-
-bool SpdyFramer::SerializeDataFrameHeaderWithPaddingLengthField(
-    const SpdyDataIR& data_ir, ZeroCopyOutputBuffer* output) const {
-  uint8_t flags = DATA_FLAG_NONE;
-  size_t frame_size = 0;
-  size_t num_padding_fields = 0;
-  SerializeDataFrameHeaderWithPaddingLengthFieldBuilderHelper(
-      data_ir, &flags, &frame_size, &num_padding_fields);
-
-  SpdyFrameBuilder builder(frame_size, output);
-  bool ok = true;
-  ok = ok &&
-       builder.BeginNewFrame(SpdyFrameType::DATA, flags, data_ir.stream_id(),
-                             num_padding_fields + data_ir.data_len() +
-                                 data_ir.padding_payload_len());
-  if (data_ir.padded()) {
-    ok = ok && builder.WriteUInt8(data_ir.padding_payload_len() & 0xff);
-  }
-  QUICHE_DCHECK_EQ(frame_size, builder.length());
   return ok;
 }
 

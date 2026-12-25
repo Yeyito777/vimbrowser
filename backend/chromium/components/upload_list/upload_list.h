@@ -98,9 +98,6 @@ class UploadList : public base::RefCountedThreadSafe<UploadList> {
   virtual void ClearUploadList(const base::Time& begin,
                                const base::Time& end) = 0;
 
-  // Requests a user triggered upload for a crash report with a given id.
-  virtual void RequestSingleUpload(const std::string& local_id) = 0;
-
  private:
   friend class base::RefCountedThreadSafe<UploadList>;
   // CombiningUploadList needs to be able to call the callback functions

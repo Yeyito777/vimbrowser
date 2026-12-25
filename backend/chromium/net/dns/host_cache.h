@@ -205,9 +205,6 @@ class NET_EXPORT HostCache {
     const std::set<std::string>& canonical_names() const {
       return canonical_names_;
     }
-    void set_canonical_names(std::set<std::string> canonical_names) {
-      canonical_names_ = std::move(canonical_names);
-    }
 
     Source source() const { return source_; }
     bool has_ttl() const { return ttl_ >= base::TimeDelta(); }

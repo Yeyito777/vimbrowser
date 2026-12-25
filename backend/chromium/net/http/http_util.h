@@ -259,10 +259,6 @@ class NET_EXPORT HttpUtil {
       std::optional<std::string_view> last_modified_header,
       std::optional<std::string_view> date_header);
 
-  // Maps an HTTP status code to one of the status codes in the vector
-  // returned by GetStatusCodesForHistogram.
-  static int MapStatusCodeForHistogram(int code);
-
   // Returns true if |accept_encoding| is well-formed.  Parsed encodings turned
   // to lower case, are placed to provided string-set. Resulting set is
   // augmented to fulfill the RFC 2616 and RFC 7231 recommendations, e.g. if

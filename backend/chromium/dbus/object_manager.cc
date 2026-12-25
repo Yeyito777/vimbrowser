@@ -82,40 +82,12 @@ void ObjectManager::RegisterInterface(const std::string& interface_name,
   interface_map_[interface_name] = interface;
 }
 
-void ObjectManager::UnregisterInterface(const std::string& interface_name) {
-  InterfaceMap::iterator iter = interface_map_.find(interface_name);
-  if (iter != interface_map_.end())
-    interface_map_.erase(iter);
-}
-
-bool ObjectManager::IsInterfaceRegisteredForTesting(
-    const std::string& interface_name) const {
-  return interface_map_.count(interface_name);
-}
-
 std::vector<ObjectPath> ObjectManager::GetObjects() {
   std::vector<ObjectPath> object_paths;
 
   for (ObjectMap::iterator iter = object_map_.begin();
        iter != object_map_.end(); ++iter)
     object_paths.push_back(iter->first);
-
-  return object_paths;
-}
-
-std::vector<ObjectPath> ObjectManager::GetObjectsWithInterface(
-      const std::string& interface_name) {
-  std::vector<ObjectPath> object_paths;
-
-  for (ObjectMap::iterator oiter = object_map_.begin();
-       oiter != object_map_.end(); ++oiter) {
-    Object* object = oiter->second;
-
-    Object::PropertiesMap::iterator piter =
-        object->properties_map.find(interface_name);
-    if (piter != object->properties_map.end())
-      object_paths.push_back(oiter->first);
-  }
 
   return object_paths;
 }

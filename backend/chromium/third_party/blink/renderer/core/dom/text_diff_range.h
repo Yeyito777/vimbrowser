@@ -31,7 +31,6 @@ struct TextDiffRange {
     return TextDiffRange{offset, old_size, new_size};
   }
 
-  inline wtf_size_t OldEndOffset() const { return offset + old_size; }
   inline wtf_size_t NewEndOffset() const { return offset + new_size; }
 
   // Check if text outside of the diff are not changed.

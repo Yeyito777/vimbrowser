@@ -206,9 +206,6 @@ class NET_EXPORT CookieMonster : public CookieStore {
       SetCookiesCallback callback,
       std::optional<CookieAccessResult> cookie_access_result =
           std::nullopt) override;
-  void SetUnsafeCanonicalCookieForTestAsync(
-      std::unique_ptr<CanonicalCookie> cookie,
-      SetCookiesCallback callback) override;
   void GetCookieListWithOptionsAsync(const GURL& url,
                                      const CookieOptions& options,
                                      const CookiePartitionKeyCollection& s,
@@ -216,9 +213,6 @@ class NET_EXPORT CookieMonster : public CookieStore {
   void GetAllCookiesAsync(GetAllCookiesCallback callback) override;
   void DeleteCanonicalCookieAsync(const CanonicalCookie& cookie,
                                   DeleteCallback callback) override;
-  void DeleteAllCreatedInTimeRangeAsync(
-      const CookieDeletionInfo::TimeRange& creation_range,
-      DeleteCallback callback) override;
   void DeleteAllMatchingInfoAsync(CookieDeletionInfo delete_info,
                                   DeleteCallback callback) override;
   void DeleteMatchingCookiesAsync(DeletePredicate predicate,
@@ -423,13 +417,6 @@ class NET_EXPORT CookieMonster : public CookieStore {
       SetCookiesCallback callback,
       std::optional<CookieAccessResult> cookie_access_result = std::nullopt);
 
-  // Sets a canonical cookie, this function should be used for testing only.
-  // It does not perform the normal checks and deletions SetCanonicalCookie
-  // does. This function is dangerous, only use it if SetCanonicalCookie doesn't
-  // fit your test requirements.
-  void SetUnsafeCanonicalCookieForTest(std::unique_ptr<CanonicalCookie> cc,
-                                       SetCookiesCallback callback);
-
   void GetAllCookies(GetAllCookiesCallback callback);
 
   void GetCookieListWithOptions(
@@ -437,10 +424,6 @@ class NET_EXPORT CookieMonster : public CookieStore {
       const CookieOptions& options,
       const CookiePartitionKeyCollection& cookie_partition_key_collection,
       GetCookieListCallback callback);
-
-  void DeleteAllCreatedInTimeRange(
-      const CookieDeletionInfo::TimeRange& creation_range,
-      DeleteCallback callback);
 
   // Returns whether |cookie| matches |delete_info|.
   bool MatchCookieDeletionInfo(const CookieDeletionInfo& delete_info,

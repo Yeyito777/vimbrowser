@@ -41,14 +41,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) SpecialStoragePolicy
     // been granted for |origin| storage.
     virtual void OnGranted(const url::Origin& origin, int change_flags) {}
 
-    // Called when one or more features corresponding to |change_flags| have
-    // been revoked for |origin| storage.
-    virtual void OnRevoked(const url::Origin& origin, int change_flags) {}
-
-    // Called when all features corresponding to ChangeFlags have been revoked
-    // for all origins.
-    virtual void OnCleared() {}
-
     // Called any time the policy changes in any meaningful way, i.e., the
     // public Is/Has querying methods may return different values from before
     // this notification.

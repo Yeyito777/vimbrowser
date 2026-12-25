@@ -90,8 +90,6 @@ class MultipleFieldsTemporalInputTypeView final
   String AriaLabelForPickerIndicator() const final;
 
   // ClearButtonElement::ClearButtonOwner functions.
-  void FocusAndSelectClearButtonOwner() override;
-  bool ShouldClearButtonRespondToMouseEvents() override;
   void ClearValue() override;
 
   // InputTypeView functions

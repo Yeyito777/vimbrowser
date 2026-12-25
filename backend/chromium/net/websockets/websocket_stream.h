@@ -173,25 +173,6 @@ class NET_EXPORT_PRIVATE WebSocketStream {
       NetworkTrafficAnnotationTag traffic_annotation,
       std::unique_ptr<ConnectDelegate> connect_delegate);
 
-  // Alternate version of CreateAndConnectStream() for testing use only. It
-  // takes |timer| as the handshake timeout timer, and for methods on
-  // WebSocketStreamRequestAPI calls the |api_delegate| object before the
-  // in-built behaviour if non-null.
-  static std::unique_ptr<WebSocketStreamRequest>
-  CreateAndConnectStreamForTesting(
-      const GURL& socket_url,
-      const std::vector<std::string>& requested_subprotocols,
-      const url::Origin& origin,
-      StorageAccessApiStatus storage_access_api_status,
-      const IsolationInfo& isolation_info,
-      const HttpRequestHeaders& additional_headers,
-      URLRequestContext* url_request_context,
-      const NetLogWithSource& net_log,
-      NetworkTrafficAnnotationTag traffic_annotation,
-      std::unique_ptr<ConnectDelegate> connect_delegate,
-      std::unique_ptr<base::OneShotTimer> timer,
-      std::unique_ptr<WebSocketStreamRequestAPI> api_delegate);
-
   WebSocketStream(const WebSocketStream&) = delete;
   WebSocketStream& operator=(const WebSocketStream&) = delete;
 
@@ -288,17 +269,6 @@ class NET_EXPORT_PRIVATE WebSocketStream {
  protected:
   WebSocketStream();
 };
-
-// A helper function used in the implementation of CreateAndConnectStream() and
-// WebSocketBasicHandshakeStream. It creates a WebSocketHandshakeResponseInfo
-// object and dispatches it to the OnFinishOpeningHandshake() method of the
-// supplied |connect_delegate|.
-void WebSocketDispatchOnFinishOpeningHandshake(
-    WebSocketStream::ConnectDelegate* connect_delegate,
-    const GURL& gurl,
-    const scoped_refptr<HttpResponseHeaders>& headers,
-    const IPEndPoint& remote_endpoint,
-    base::Time response_time);
 
 }  // namespace net
 

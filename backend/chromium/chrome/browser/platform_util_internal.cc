@@ -15,11 +15,6 @@ bool g_shell_operations_allowed = true;
 
 }  // namespace
 
-void DisableShellOperationsForTesting() {
-  g_shell_operations_allowed = false;
-
-}
-
 bool AreShellOperationsAllowed() {
   return g_shell_operations_allowed;
 }

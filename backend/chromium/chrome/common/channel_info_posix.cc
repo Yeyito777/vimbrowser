@@ -92,30 +92,6 @@ std::string GetChannelSuffixForDataDir() {
   }
 }
 
-#if BUILDFLAG(IS_LINUX)
-std::string GetChannelSuffixForExtraFlagsEnvVarName() {
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  const auto channel_state = GetChannelImpl();
-  switch (channel_state.channel) {
-    case version_info::Channel::CANARY:
-      return "_CANARY";
-    case version_info::Channel::DEV:
-      return "_DEV";
-    case version_info::Channel::BETA:
-      return "_BETA";
-    case version_info::Channel::STABLE:
-      return "_STABLE";
-    default:
-      return std::string();
-  }
-#else   // BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  std::string channel_name = GetChannelEnv();
-  return channel_name.empty()
-             ? std::string()
-             : base::StrCat({"_", base::ToUpperASCII(channel_name)});
-#endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
-}
-#endif  // BUILDFLAG(IS_LINUX)
 
 #if BUILDFLAG(IS_LINUX)
 std::string GetDesktopName(base::Environment* env) {
@@ -155,10 +131,6 @@ std::string GetDesktopName(base::Environment* env) {
 
 version_info::Channel GetChannel() {
   return GetChannelImpl().channel;
-}
-
-bool IsExtendedStableChannel() {
-  return GetChannelImpl().is_extended_stable;
 }
 
 }  // namespace chrome

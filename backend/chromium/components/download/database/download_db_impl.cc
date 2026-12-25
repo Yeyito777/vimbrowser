@@ -25,12 +25,6 @@ std::string GetDatabaseKeyPrefix(DownloadNamespace download_namespace) {
   return DownloadNamespaceToString(download_namespace) + ",";
 }
 
-void OnUpdateDone(bool success) {
-  // TODO(qinmin): add UMA for this.
-  if (!success)
-    LOG(ERROR) << "Update Download DB failed.";
-}
-
 }  // namespace
 
 DownloadDBImpl::DownloadDBImpl(
@@ -51,11 +45,6 @@ void DownloadDBImpl::Initialize(DownloadDBCallback callback) {
 
   db_->Init(base::BindOnce(&DownloadDBImpl::OnDatabaseInitialized,
                            weak_factory_.GetWeakPtr(), std::move(callback)));
-}
-
-void DownloadDBImpl::AddOrReplace(const DownloadDBEntry& entry) {
-  AddOrReplaceEntries(std::vector<DownloadDBEntry>{entry},
-                      base::BindOnce(&OnUpdateDone));
 }
 
 void DownloadDBImpl::AddOrReplaceEntries(

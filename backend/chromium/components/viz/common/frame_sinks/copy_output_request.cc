@@ -110,15 +110,6 @@ void CopyOutputRequest::SetScaleRatio(const gfx::Vector2d& scale_from,
   scale_to_ = scale_to;
 }
 
-void CopyOutputRequest::SetUniformScaleRatio(int scale_from, int scale_to) {
-  // See note in SetScaleRatio() as to why these are CHECKs and not DCHECKs.
-  CHECK_GT(scale_from, 0);
-  CHECK_GT(scale_to, 0);
-
-  scale_from_ = gfx::Vector2d(scale_from, scale_from);
-  scale_to_ = gfx::Vector2d(scale_to, scale_to);
-}
-
 void CopyOutputRequest::set_blit_request(BlitRequest blit_request) {
   DCHECK(!blit_request_);
   DCHECK_EQ(result_destination(), ResultDestination::kSharedImage);

@@ -20,7 +20,6 @@
 #include "base/files/scoped_temp_dir.h"
 #include "base/logging.h"
 #include "chrome/browser/headless/headless_mode_platform.h"
-#include "chrome/browser/headless/headless_mode_switches.h"
 #include "chrome/common/chrome_switches.h"
 #include "content/public/common/content_switches.h"
 
@@ -32,115 +31,10 @@
 
 namespace headless {
 
-namespace {
-
-class HeadlessModeHandleImpl : public HeadlessModeHandle {
- public:
-  HeadlessModeHandleImpl() = default;
-  ~HeadlessModeHandleImpl() override = default;
-
-  static base::expected<std::unique_ptr<HeadlessModeHandle>, std::string>
-  Initialize() {
-    auto handle = std::make_unique<HeadlessModeHandleImpl>();
-
-#if BUILDFLAG(IS_MAC)
-    InitializePlatform();
-#endif
-    if (std::string error = handle->SetUpCommandLine(); !error.empty()) {
-      return base::unexpected(std::move(error));
-    }
-
-    return base::ok(std::move(handle));
-  }
-
- private:
-  // Returns error text if failed.
-  std::string SetUpCommandLine() {
-    base::CommandLine& command_line =
-        CHECK_DEREF(base::CommandLine::ForCurrentProcess());
-
-    // Default to incognito mode unless it is forced or user data directory is
-    // explicitly specified.
-    if (!command_line.HasSwitch(::switches::kIncognito) &&
-        !command_line.HasSwitch(::switches::kUserDataDir)) {
-      command_line.AppendSwitch(::switches::kIncognito);
-    }
-
-    // Enable unattended mode.
-    if (!command_line.HasSwitch(::switches::kNoErrorDialogs)) {
-      command_line.AppendSwitch(::switches::kNoErrorDialogs);
-    }
-
-    // Disable first run user experience.
-    if (!command_line.HasSwitch(::switches::kNoFirstRun)) {
-      command_line.AppendSwitch(::switches::kNoFirstRun);
-    }
-
-    // Excplicitely specify unique user data dir because if there is no one
-    // provided, Chrome will fall back to the default one which will prevent
-    // parallel headless processes execution, see https://crbug.com/1477376.
-    if (!command_line.HasSwitch(::switches::kUserDataDir) &&
-        !command_line.HasSwitch(::switches::kProcessType)) {
-      if (std::string error = CreateUniqueUserDataDir(); !error.empty()) {
-        return error;
-      }
-      const base::FilePath& user_data_dir = user_data_dir_.GetPath();
-      if (!base::DirectoryExists(user_data_dir)) {
-        return "Missing headless user data directory.";
-      }
-      command_line.AppendSwitchPath(switches::kUserDataDir, user_data_dir);
-    }
-
-#if BUILDFLAG(IS_LINUX)
-    // Headless mode on Linux relies on ozone/headless platform.
-    command_line.AppendSwitchASCII(::switches::kOzonePlatform,
-                                   switches::kHeadless);
-    if (!command_line.HasSwitch(switches::kScreenInfo) &&
-        !command_line.HasSwitch(switches::kOzoneOverrideScreenSize)) {
-      command_line.AppendSwitchASCII(switches::kOzoneOverrideScreenSize,
-                                     "800,600");
-    }
-
-    // If Ozone/Headless is enabled, Vulkan initialization crashes unless
-    // Angle implementation is specified explicitly.
-    if (!command_line.HasSwitch(switches::kUseGL) &&
-        !command_line.HasSwitch(switches::kUseANGLE) &&
-        !command_line.HasSwitch(switches::kEnableGPU)) {
-      command_line.AppendSwitchASCII(
-          switches::kUseANGLE, gl::kANGLEImplementationSwiftShaderForWebGLName);
-    }
-#endif  // BUILDFLAG(IS_LINUX)
-
-    return "";
-  }
-
-  // Returns error text if failed.
-  std::string CreateUniqueUserDataDir() {
-    CHECK(!user_data_dir_.IsValid());
-
-    if (!user_data_dir_.CreateUniqueTempDir()) {
-      return "Failed to create a unique user data directory for headless.";
-    }
-
-    return "";
-  }
-
-  base::ScopedTempDir user_data_dir_;
-};
-
-}  // namespace
-
 bool IsHeadlessMode() {
   const base::CommandLine& command_line =
       CHECK_DEREF(base::CommandLine::ForCurrentProcess());
   return command_line.HasSwitch(switches::kHeadless);
-}
-
-base::expected<std::unique_ptr<HeadlessModeHandle>, std::string>
-InitHeadlessMode() {
-  CHECK(IsHeadlessMode());
-
-  return HeadlessModeHandleImpl::Initialize();
 }
 
 }  // namespace headless

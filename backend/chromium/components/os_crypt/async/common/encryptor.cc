@@ -247,11 +247,6 @@ std::optional<std::string> Encryptor::DecryptData(
   return std::nullopt;
 }
 
-bool Encryptor::EncryptString16(const std::u16string& plaintext,
-                                std::string* ciphertext) const {
-  return EncryptString(base::UTF16ToUTF8(plaintext), ciphertext);
-}
-
 bool Encryptor::DecryptString16(const std::string& ciphertext,
                                 std::u16string* plaintext,
                                 DecryptFlags* flags) const {

@@ -111,17 +111,6 @@ cdm::SessionType ToCdmSessionType(CdmSessionType session_type) {
   NOTREACHED() << "Unexpected session type " << static_cast<int>(session_type);
 }
 
-CdmSessionType ToMediaSessionType(cdm::SessionType session_type) {
-  switch (session_type) {
-    case cdm::kTemporary:
-      return CdmSessionType::kTemporary;
-    case cdm::kPersistentLicense:
-      return CdmSessionType::kPersistentLicense;
-  }
-
-  NOTREACHED() << "Unexpected cdm::SessionType " << session_type;
-}
-
 cdm::InitDataType ToCdmInitDataType(EmeInitDataType init_data_type) {
   switch (init_data_type) {
     case EmeInitDataType::CENC:
@@ -194,30 +183,6 @@ CdmKeyInformation::KeyStatus ToMediaKeyStatus(cdm::KeyStatus_2 status) {
   return CdmKeyInformation::INTERNAL_ERROR;  // Default in error case
 }
 
-cdm::KeyStatus_2 ToCdmKeyStatus_2(CdmKeyInformation::KeyStatus status) {
-  switch (status) {
-    case CdmKeyInformation::USABLE:
-      return cdm::KeyStatus_2::kUsable;
-    case CdmKeyInformation::INTERNAL_ERROR:
-      return cdm::KeyStatus_2::kInternalError;
-    case CdmKeyInformation::EXPIRED:
-      return cdm::KeyStatus_2::kExpired;
-    case CdmKeyInformation::OUTPUT_RESTRICTED:
-      return cdm::KeyStatus_2::kOutputRestricted;
-    case CdmKeyInformation::OUTPUT_DOWNSCALED:
-      return cdm::KeyStatus_2::kOutputDownscaled;
-    case CdmKeyInformation::KEY_STATUS_PENDING:
-      return cdm::KeyStatus_2::kStatusPending;
-    case CdmKeyInformation::RELEASED:
-      return cdm::KeyStatus_2::kReleased;
-    case CdmKeyInformation::USABLE_IN_FUTURE:
-      return cdm::KeyStatus_2::kUsableInFuture;
-  }
-  DVLOG(1) << "Unexpected CdmKeyInformation::KeyStatus "
-           << static_cast<int>(status);
-  return cdm::KeyStatus_2::kInternalError;  // Default in error case
-}
-
 cdm::EncryptionScheme ToCdmEncryptionScheme(EncryptionScheme scheme) {
   switch (scheme) {
     case EncryptionScheme::kUnencrypted:
@@ -244,21 +209,6 @@ CdmPromise::Exception ToMediaCdmPromiseException(cdm::Exception exception) {
   }
 
   NOTREACHED() << "Unexpected cdm::Exception " << exception;
-}
-
-cdm::Exception ToCdmException(CdmPromise::Exception exception) {
-  switch (exception) {
-    case CdmPromise::Exception::NOT_SUPPORTED_ERROR:
-      return cdm::kExceptionNotSupportedError;
-    case CdmPromise::Exception::INVALID_STATE_ERROR:
-      return cdm::kExceptionInvalidStateError;
-    case CdmPromise::Exception::TYPE_ERROR:
-      return cdm::kExceptionTypeError;
-    case CdmPromise::Exception::QUOTA_EXCEEDED_ERROR:
-      return cdm::kExceptionQuotaExceededError;
-  }
-
-  NOTREACHED() << "Unexpected CdmPromise::Exception";
 }
 
 CdmMessageType ToMediaMessageType(cdm::MessageType message_type) {
@@ -375,23 +325,6 @@ cdm::VideoCodec ToCdmVideoCodec(VideoCodec codec) {
   }
 }
 
-VideoCodec ToMediaVideoCodec(cdm::VideoCodec codec) {
-  switch (codec) {
-    case cdm::kUnknownVideoCodec:
-      return VideoCodec::kUnknown;
-    case cdm::kCodecVp8:
-      return VideoCodec::kVP8;
-    case cdm::kCodecH264:
-      return VideoCodec::kH264;
-    case cdm::kCodecVp9:
-      return VideoCodec::kVP9;
-    case cdm::kCodecAv1:
-      return VideoCodec::kAV1;
-  }
-
-  NOTREACHED() << "Unexpected cdm::VideoCodec " << codec;
-}
-
 cdm::VideoCodecProfile ToCdmVideoCodecProfile(VideoCodecProfile profile) {
   switch (profile) {
     case VP8PROFILE_ANY:
@@ -427,72 +360,6 @@ cdm::VideoCodecProfile ToCdmVideoCodecProfile(VideoCodecProfile profile) {
     default:
       DVLOG(1) << "Unsupported VideoCodecProfile " << profile;
       return cdm::kUnknownVideoCodecProfile;
-  }
-}
-
-VideoCodecProfile ToMediaVideoCodecProfile(cdm::VideoCodecProfile profile) {
-  switch (profile) {
-    case cdm::kUnknownVideoCodecProfile:
-      return VIDEO_CODEC_PROFILE_UNKNOWN;
-    case cdm::kProfileNotNeeded:
-      // There's no corresponding value for "not needed". Given CdmAdapter only
-      // converts VP8PROFILE_ANY to cdm::kProfileNotNeeded, and this code is
-      // only used for testing, it's okay to convert it back to VP8PROFILE_ANY.
-      return VP8PROFILE_ANY;
-    case cdm::kVP9Profile0:
-      return VP9PROFILE_PROFILE0;
-    case cdm::kVP9Profile1:
-      return VP9PROFILE_PROFILE1;
-    case cdm::kVP9Profile2:
-      return VP9PROFILE_PROFILE2;
-    case cdm::kVP9Profile3:
-      return VP9PROFILE_PROFILE3;
-    case cdm::kH264ProfileBaseline:
-      return H264PROFILE_BASELINE;
-    case cdm::kH264ProfileMain:
-      return H264PROFILE_MAIN;
-    case cdm::kH264ProfileExtended:
-      return H264PROFILE_EXTENDED;
-    case cdm::kH264ProfileHigh:
-      return H264PROFILE_HIGH;
-    case cdm::kH264ProfileHigh10:
-      return H264PROFILE_HIGH10PROFILE;
-    case cdm::kH264ProfileHigh422:
-      return H264PROFILE_HIGH422PROFILE;
-    case cdm::kH264ProfileHigh444Predictive:
-      return H264PROFILE_HIGH444PREDICTIVEPROFILE;
-    case cdm::kAv1ProfileMain:
-      return AV1PROFILE_PROFILE_MAIN;
-    case cdm::kAv1ProfileHigh:
-      return AV1PROFILE_PROFILE_HIGH;
-    case cdm::kAv1ProfilePro:
-      return AV1PROFILE_PROFILE_PRO;
-  }
-
-  NOTREACHED() << "Unexpected cdm::VideoCodecProfile " << profile;
-}
-
-cdm::VideoFormat ToCdmVideoFormat(VideoPixelFormat format) {
-  switch (format) {
-    case PIXEL_FORMAT_YV12:
-      return cdm::kYv12;
-    case PIXEL_FORMAT_I420:
-      return cdm::kI420;
-    case PIXEL_FORMAT_YUV420P10:
-      return cdm::kYUV420P10;
-    case PIXEL_FORMAT_YUV422P10:
-      return cdm::kYUV422P10;
-    case PIXEL_FORMAT_YUV444P10:
-      return cdm::kYUV444P10;
-    case PIXEL_FORMAT_YUV420P12:
-      return cdm::kYUV420P12;
-    case PIXEL_FORMAT_YUV422P12:
-      return cdm::kYUV422P12;
-    case PIXEL_FORMAT_YUV444P12:
-      return cdm::kYUV444P12;
-    default:
-      DVLOG(1) << "Unsupported VideoPixelFormat " << format;
-      return cdm::kUnknownVideoFormat;
   }
 }
 
@@ -626,15 +493,6 @@ base::span<const uint8_t> AsSpan(const cdm::InputBuffer_2* input_buffer) {
   // https://chromium.googlesource.com/chromium/cdm
   return UNSAFE_BUFFERS(
       base::span(input_buffer->data, input_buffer->data_size));
-}
-
-base::span<const cdm::SubsampleEntry> SubsamplesFrom(
-    const cdm::InputBuffer_2* input_buffer) {
-  CHECK(input_buffer);
-  // SAFETY: |input_buffer| is defined in the cdm interface submodule:
-  // https://chromium.googlesource.com/chromium/cdm
-  return UNSAFE_BUFFERS(
-      base::span(input_buffer->subsamples, input_buffer->num_subsamples));
 }
 
 base::span<const uint8_t> KeyIdFrom(const cdm::InputBuffer_2* input_buffer) {

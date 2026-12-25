@@ -264,28 +264,6 @@ class NetworkErrorLoggingServiceImpl : public NetworkErrorLoggingService {
     return base::Value(std::move(dict));
   }
 
-  std::set<NelPolicyKey> GetPolicyKeysForTesting() override {
-    std::set<NelPolicyKey> keys;
-    for (const auto& entry : policies_) {
-      keys.insert(entry.first);
-    }
-    return keys;
-  }
-
-  NetworkErrorLoggingService::PersistentNelStore*
-  GetPersistentNelStoreForTesting() override {
-    return store_;
-  }
-
-  ReportingService* GetReportingServiceForTesting() override {
-    return reporting_service_;
-  }
-
-  void LoadPoliciesForTesting(std::vector<NelPolicy> policies) override {
-    started_loading_policies_ = true;
-    OnPoliciesLoaded(policies);
-  }
-
  private:
   // Map from (NAK, origin) to owned policy.
   using PolicyMap = std::map<NelPolicyKey, NelPolicy>;
@@ -1014,29 +992,6 @@ void NetworkErrorLoggingService::SetClockForTesting(const base::Clock* clock) {
 base::Value NetworkErrorLoggingService::StatusAsValue() const {
   NOTIMPLEMENTED();
   return base::Value();
-}
-
-std::set<NetworkErrorLoggingService::NelPolicyKey>
-NetworkErrorLoggingService::GetPolicyKeysForTesting() {
-  NOTIMPLEMENTED();
-  return std::set<NelPolicyKey>();
-}
-
-NetworkErrorLoggingService::PersistentNelStore*
-NetworkErrorLoggingService::GetPersistentNelStoreForTesting() {
-  NOTIMPLEMENTED();
-  return nullptr;
-}
-
-ReportingService* NetworkErrorLoggingService::GetReportingServiceForTesting() {
-  NOTIMPLEMENTED();
-  return nullptr;
-}
-
-void NetworkErrorLoggingService::LoadPoliciesForTesting(
-    std::vector<NetworkErrorLoggingService::NelPolicy> policies) {
-  NOTIMPLEMENTED();
-  return;
 }
 
 NetworkErrorLoggingService::NetworkErrorLoggingService()

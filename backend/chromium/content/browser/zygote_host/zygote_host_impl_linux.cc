@@ -139,11 +139,6 @@ void ZygoteHostImpl::AddZygotePid(pid_t pid) {
   zygote_pids_.insert(pid);
 }
 
-bool ZygoteHostImpl::IsZygotePid(pid_t pid) {
-  base::AutoLock lock(zygote_pids_lock_);
-  return zygote_pids_.find(pid) != zygote_pids_.end();
-}
-
 int ZygoteHostImpl::GetRendererSandboxStatus() {
   return HasZygote() ? GetGenericZygote()->GetSandboxStatus() : 0;
 }
@@ -287,6 +282,5 @@ void ZygoteHostImpl::AdjustRendererOOMScore(base::ProcessHandle pid,
   if (sandbox_helper_process.IsValid())
     base::EnsureProcessGetsReaped(std::move(sandbox_helper_process));
 }
-
 
 }  // namespace content

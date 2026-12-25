@@ -84,7 +84,6 @@ class MEDIA_GPU_EXPORT AcceleratedVideoDecoder {
   // Returns in-band HDR metadata if it exists. Clients must prefer in-band
   // metadata over container metadata to support dynamic HDR metadata.
   virtual gfx::HDRMetadata GetHDRMetadata() const = 0;
-  virtual size_t GetRequiredNumOfPictures() const = 0;
   virtual size_t GetNumReferenceFrames() const = 0;
 
   // About 3 secs for 30 fps video. When the new sized keyframe is missed, the

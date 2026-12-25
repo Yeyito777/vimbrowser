@@ -238,9 +238,6 @@ class PDFiumEngine : public DocumentLoader::Client,
   // Returns whether the page at `page_index` is visible or not.
   virtual bool IsPageVisible(int page_index) const;
 
-  // Gets the rectangle of the page excluding any additional areas.
-  virtual gfx::Rect GetPageContentsRect(int page_index);
-
   // Returns a page's rect in screen coordinates, as well as its surrounding
   // border areas and bottom separator.
   virtual gfx::Rect GetPageScreenRect(int page_index) const;
@@ -374,10 +371,6 @@ class PDFiumEngine : public DocumentLoader::Client,
   // Sets the blink interval for the caret. No-op if the caret was never
   // initialized. Virtual to support testing.
   virtual void SetCaretBlinkInterval(base::TimeDelta interval);
-
-  base::span<const PDFiumRange> find_results_for_testing() const {
-    return find_results_;
-  }
 
  private:
   // This is a base class for shared functions and data needed for change

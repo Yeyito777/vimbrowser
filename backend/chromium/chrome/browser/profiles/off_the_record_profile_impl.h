@@ -94,9 +94,6 @@ class OffTheRecordProfileImpl : public Profile {
   GetFederatedIdentityAutoReauthnPermissionContext() override;
 
  protected:
-  // Profile implementation.
-  bool IsSignedIn() override;
-
  private:
   // Allows a profile to track changes in zoom levels in its parent profile.
   void TrackZoomLevelsFromParent();

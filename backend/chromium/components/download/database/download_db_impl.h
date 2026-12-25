@@ -37,7 +37,6 @@ class DownloadDBImpl : public DownloadDB {
 
   // DownloadDB implementation.
   void Initialize(DownloadDBCallback callback) override;
-  void AddOrReplace(const DownloadDBEntry& entry) override;
   void AddOrReplaceEntries(const std::vector<DownloadDBEntry>& entries,
                            DownloadDBCallback callback) override;
   void LoadEntries(LoadEntriesCallback callback) override;

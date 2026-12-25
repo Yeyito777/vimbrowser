@@ -27,12 +27,6 @@ class NET_EXPORT ReportingGarbageCollector {
       ReportingContext* context);
 
   virtual ~ReportingGarbageCollector();
-
-  // Replaces the internal OneShotTimer used for scheduling garbage collection
-  // passes with a caller-specified one so that unittests can provide a
-  // MockOneShotTimer.
-  virtual void SetTimerForTesting(
-      std::unique_ptr<base::OneShotTimer> timer) = 0;
 };
 
 }  // namespace net

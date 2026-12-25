@@ -73,9 +73,6 @@ class UrlIndex : public HistoryBookmarkModel {
   // Returns true if there is at least one bookmark.
   bool HasBookmarks() const;
 
-  // Compute stats from the load.
-  UrlLoadStats ComputeStats() const;
-
   // HistoryBookmarkModel:
   bool IsBookmarked(const GURL& url) override;
   [[nodiscard]] std::vector<UrlAndTitle> GetUniqueUrls() override;

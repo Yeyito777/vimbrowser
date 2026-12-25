@@ -55,10 +55,6 @@ class MEDIA_EXPORT VariantStream {
   static std::vector<FormatComponent> OptimalFormatForCollection(
       const std::vector<VariantStream>& streams);
 
-  // The URI of the rendition provided by the playlist for clients that do not
-  // support multiple renditions.
-  const GURL& GetPrimaryRenditionUri() const { return primary_rendition_uri_; }
-
   // Returns the peak segment bitrate (bits/s) of this variant stream.
   //
   //  "If all the Media Segments in a Variant Stream have already been
@@ -75,26 +71,6 @@ class MEDIA_EXPORT VariantStream {
   //  period of similar content, encoded using the same settings."
   //  https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis#:~:text=attributes%20are%20defined%3A-,BANDWIDTH,-The%20value%20is
   types::DecimalInteger GetBandwidth() const { return bandwidth_; }
-
-  // This represents the average segment bitrate of this variant stream. If all
-  //
-  //  "If all the Media Segments in a Variant Stream have already been
-  //  created, the AVERAGE-BANDWIDTH value MUST be the largest sum of
-  //  average segment bit rates that is produced by any playable
-  //  combination of Renditions.  (For a Variant Stream with a single
-  //  Media Playlist, this is just the average segment bit rate of that
-  //  Media Playlist.)  An inaccurate value can cause playback stalls or
-  //  prevent clients from playing the variant.
-  //
-  //  If the Multivariant Playlist is to be made available before all
-  //  Media Segments in the presentation have been encoded, the AVERAGE-
-  //  BANDWIDTH value SHOULD be the AVERAGE-BANDWIDTH value of a
-  //  representative period of similar content, encoded using the same
-  //  settings."
-  //  https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis#:~:text=the%20BANDWIDTH%20attribute.-,AVERAGE%2DBANDWIDTH,-The%20value%20is
-  std::optional<types::DecimalInteger> GetAverageBandwidth() const {
-    return average_bandwidth_;
-  }
 
   // A metric computed by the HLS server to provide a relative measure of
   // desireability for each variant. A higher score indicates that this variant

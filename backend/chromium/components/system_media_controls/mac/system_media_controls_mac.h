@@ -61,7 +61,6 @@ class SystemMediaControlsMac
   void ClearThumbnail() override {}
   void ClearMetadata() override;
   void UpdateDisplay() override {}
-  bool GetVisibilityForTesting() const override;
   void SetOnBridgeCreatedCallbackForTesting(
       base::RepeatingCallback<void()>) override;
 

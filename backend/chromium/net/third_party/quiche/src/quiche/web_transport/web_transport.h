@@ -154,9 +154,6 @@ class QUICHE_EXPORT StreamWriteOptions {
   // If buffer_unconditionally() is set to true, the write operation will buffer
   // data even if the internal buffer limit is exceeded.
   bool buffer_unconditionally() const { return buffer_unconditionally_; }
-  void set_buffer_unconditionally(bool value) {
-    buffer_unconditionally_ = value;
-  }
 
  private:
   bool send_fin_ = false;

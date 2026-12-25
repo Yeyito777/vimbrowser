@@ -24,9 +24,6 @@ class ZygoteHost {
 
   virtual ~ZygoteHost() {}
 
-  // Returns the pid of the Zygote process.
-  virtual bool IsZygotePid(pid_t pid) = 0;
-
   // Returns an int which is a bitmask of kSandboxLinux* values. Only valid
   // after the first render has been forked.
   virtual int GetRendererSandboxStatus() = 0;

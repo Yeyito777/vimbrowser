@@ -106,11 +106,6 @@ void HpackDecoderAdapter::set_max_decode_buffer_size_bytes(
   hpack_decoder_.set_max_string_size_bytes(max_decode_buffer_size_bytes);
 }
 
-void HpackDecoderAdapter::set_max_header_block_bytes(
-    size_t max_header_block_bytes) {
-  max_header_block_bytes_ = max_header_block_bytes;
-}
-
 HpackDecoderAdapter::ListenerAdapter::ListenerAdapter()
     : no_op_handler_(nullptr), handler_(&no_op_handler_) {}
 HpackDecoderAdapter::ListenerAdapter::~ListenerAdapter() = default;

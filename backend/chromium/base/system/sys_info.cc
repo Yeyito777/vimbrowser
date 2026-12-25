@@ -112,36 +112,6 @@ bool SysInfo::IsLowEndDeviceImpl() {
   return instance.value();
 }
 
-#if !BUILDFLAG(IS_APPLE)
-std::string SysInfo::HardwareModelName() {
-  return std::string();
-}
-#endif
-
-std::string SysInfo::SocManufacturer() {
-  return std::string();
-}
-
-void SysInfo::GetHardwareInfo(base::OnceCallback<void(HardwareInfo)> callback) {
-#if BUILDFLAG(IS_LINUX)
-  constexpr base::TaskTraits kTraits = {base::MayBlock()};
-#else
-  constexpr base::TaskTraits kTraits = {};
-#endif
-
-  base::ThreadPool::PostTaskAndReplyWithResult(
-      FROM_HERE, kTraits, base::BindOnce(&GetHardwareInfoSync),
-      std::move(callback));
-}
-
-// static
-base::TimeDelta SysInfo::Uptime() {
-  // This code relies on an implementation detail of TimeTicks::Now() - that
-  // its return value happens to coincide with the system uptime value in
-  // microseconds, on Win/Mac/iOS/Linux/ChromeOS and Android.
-  int64_t uptime_in_microseconds = TimeTicks::Now().ToInternalValue();
-  return base::Microseconds(uptime_in_microseconds);
-}
 
 // static
 std::string SysInfo::ProcessCPUArchitecture() {

@@ -92,7 +92,6 @@ class CONTENT_EXPORT ChildProcessHostImpl : public ChildProcessHost,
   void OnDisconnectedFromChildProcess();
 
 #if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
-  void DumpProfilingData(base::OnceClosure callback) override;
   void SetProfilingFile(base::File file) override;
 #endif
 

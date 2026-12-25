@@ -11,7 +11,6 @@
 
 namespace media {
 
-class V4L2VP8Picture;
 class VaapiVP8Picture;
 
 class VP8Picture : public CodecPicture {
@@ -21,7 +20,6 @@ class VP8Picture : public CodecPicture {
   VP8Picture(const VP8Picture&) = delete;
   VP8Picture& operator=(const VP8Picture&) = delete;
 
-  virtual V4L2VP8Picture* AsV4L2VP8Picture();
   virtual VaapiVP8Picture* AsVaapiVP8Picture();
 
   std::unique_ptr<Vp8FrameHeader> frame_hdr;

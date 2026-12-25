@@ -41,9 +41,6 @@ class BookmarkClientBase : public bookmarks::BookmarkClient {
 
   void Init(bookmarks::BookmarkModel* model) override;
 
-  const bookmarks::BookmarkNode* GetSuggestedSaveLocation(
-      const GURL& url) override;
-
   void RemoveSuggestedSaveLocationProvider(
       SuggestedSaveLocationProvider* suggestion_provider);
 

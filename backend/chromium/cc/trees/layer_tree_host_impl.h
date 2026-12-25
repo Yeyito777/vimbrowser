@@ -632,9 +632,6 @@ class CC_EXPORT LayerTreeHostImpl : public LayerTreeFrameSinkClient,
     return compositor_frame_reporting_controller_.get();
   }
 
-  void set_pending_tree_fully_painted_for_testing(bool painted) {
-    pending_tree_fully_painted_ = painted;
-  }
   AnimatedPaintWorkletTracker& paint_worklet_tracker() {
     return paint_worklet_tracker_;
   }

@@ -65,20 +65,6 @@ NET_EXPORT_PRIVATE bool ExtractSignatureAlgorithmsFromDERCert(
     std::string_view* cert_signature_algorithm_sequence,
     std::string_view* tbs_signature_algorithm_sequence);
 
-// Extracts the contents of the extension (if any) with OID |extension_oid| from
-// the DER-encoded, X.509 certificate in |cert|.
-//
-// Returns false on parse error or true if the parse was successful. Sets
-// |*out_extension_present| to whether or not the extension was found. If found,
-// sets |*out_extension_critical| to match the extension's "critical" flag, and
-// sets |*out_contents| to the contents of the extension (after unwrapping the
-// OCTET STRING).
-NET_EXPORT bool ExtractExtensionFromDERCert(std::string_view cert,
-                                            std::string_view extension_oid,
-                                            bool* out_extension_present,
-                                            bool* out_extension_critical,
-                                            std::string_view* out_contents);
-
 }  // namespace net::asn1
 
 #endif  // NET_CERT_ASN1_UTIL_H_

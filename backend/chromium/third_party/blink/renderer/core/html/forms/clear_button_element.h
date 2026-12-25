@@ -36,8 +36,6 @@ class ClearButtonElement final : public HTMLDivElement {
   class ClearButtonOwner : public GarbageCollectedMixin {
    public:
     virtual ~ClearButtonOwner() = default;
-    virtual void FocusAndSelectClearButtonOwner() = 0;
-    virtual bool ShouldClearButtonRespondToMouseEvents() = 0;
     virtual void ClearValue() = 0;
   };
 

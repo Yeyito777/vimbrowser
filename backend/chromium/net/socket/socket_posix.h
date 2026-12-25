@@ -48,10 +48,6 @@ class NET_EXPORT_PRIVATE SocketPosix
   // to be accepted, but must not be actually connected.
   int AdoptUnconnectedSocket(SocketDescriptor socket);
 
-  // Releases ownership of |socket_fd_| to caller. There must be no pending
-  // write.
-  SocketDescriptor ReleaseConnectedSocket();
-
   int Bind(const SockaddrStorage& address);
 
   int Listen(int backlog);

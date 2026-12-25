@@ -20,7 +20,6 @@ class COMPONENT_EXPORT(UI_BASE_X) XrandrIntervalOnlyVSyncProvider
   void GetVSyncParameters(UpdateVSyncCallback callback) override;
   bool GetVSyncParametersIfAvailable(base::TimeTicks* timebase,
                                      base::TimeDelta* interval) override;
-  bool SupportGetVSyncParametersIfAvailable() const override;
 };
 
 }  // namespace ui

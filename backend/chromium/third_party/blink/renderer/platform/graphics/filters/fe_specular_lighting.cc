@@ -46,10 +46,6 @@ FESpecularLighting::FESpecularLighting(Filter* filter,
 
 FESpecularLighting::~FESpecularLighting() = default;
 
-float FESpecularLighting::SpecularConstant() const {
-  return specular_constant_;
-}
-
 bool FESpecularLighting::SetSpecularConstant(float specular_constant) {
   specular_constant = std::max(specular_constant, 0.0f);
   if (specular_constant_ == specular_constant)

@@ -297,16 +297,6 @@ Http2DecoderAdapter::SpdyFramerError Http2DecoderAdapter::spdy_framer_error()
   return spdy_framer_error_;
 }
 
-void Http2DecoderAdapter::StopProcessing() {
-  SetSpdyErrorAndNotify(SpdyFramerError::SPDY_STOP_PROCESSING,
-                        "Ignoring further events on this connection.");
-}
-
-void Http2DecoderAdapter::SetMaxFrameSize(size_t max_frame_size) {
-  max_frame_size_ = max_frame_size;
-  frame_decoder_.set_maximum_payload_size(max_frame_size);
-}
-
 // ===========================================================================
 // Implementations of the methods declared by Http2FrameDecoderListener.
 

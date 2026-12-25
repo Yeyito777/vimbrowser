@@ -219,24 +219,6 @@ class DnsClientImpl : public DnsClient {
     return dict;
   }
 
-  std::optional<DnsConfig> GetSystemConfigForTesting() const override {
-    return system_config_;
-  }
-
-  DnsConfigOverrides GetConfigOverridesForTesting() const override {
-    return config_overrides_;
-  }
-
-  void SetTransactionFactoryForTesting(
-      std::unique_ptr<DnsTransactionFactory> factory) override {
-    factory_ = std::move(factory);
-  }
-
-  void SetAddressSorterForTesting(
-      std::unique_ptr<AddressSorter> address_sorter) override {
-    NOTIMPLEMENTED();
-  }
-
  private:
   std::optional<DnsConfig> BuildEffectiveConfig() const {
     DnsConfig config;
@@ -321,13 +303,6 @@ class DnsClientImpl : public DnsClient {
 std::unique_ptr<DnsClient> DnsClient::CreateClient(NetLog* net_log) {
   return std::make_unique<DnsClientImpl>(
       net_log, base::BindRepeating(&base::RandIntInclusive));
-}
-
-// static
-std::unique_ptr<DnsClient> DnsClient::CreateClientForTesting(
-    NetLog* net_log,
-    const RandIntCallback& rand_int_callback) {
-  return std::make_unique<DnsClientImpl>(net_log, rand_int_callback);
 }
 
 }  // namespace net

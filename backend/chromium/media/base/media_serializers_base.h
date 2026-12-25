@@ -50,11 +50,6 @@ base::Value MediaSerialize(const T& t) {
   return internal::MediaSerializer<T>::Serialize(t);
 }
 
-template <typename T>
-base::Value MediaSerializeForTesting(const T& t) {
-  return internal::MediaSerializerDebug<T>::Serialize(t);
-}
-
 }  // namespace media
 
 #endif  // MEDIA_BASE_MEDIA_SERIALIZERS_BASE_H_

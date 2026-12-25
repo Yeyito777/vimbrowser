@@ -601,14 +601,6 @@ VideoColorSpace AV1Decoder::GetVideoColorSpace() const {
   return picture_color_space_;
 }
 
-size_t AV1Decoder::GetRequiredNumOfPictures() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  constexpr size_t kPicsInPipeline = limits::kMaxVideoFrames + 1;
-  DCHECK(current_sequence_header_);
-  return (kPicsInPipeline + GetNumReferenceFrames()) *
-         (1 + current_sequence_header_->film_grain_params_present);
-}
-
 size_t AV1Decoder::GetNumReferenceFrames() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return libgav1::kNumReferenceFrameTypes;

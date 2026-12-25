@@ -24,8 +24,6 @@ namespace bookmarks {
 
 class TitledUrlNode;
 
-struct TitledUrlMatch;
-
 // TitledUrlIndex maintains an index of paired titles and URLs for quick lookup.
 //
 // TitledUrlIndex maintains the index (index_) as a map of sets. The map (type

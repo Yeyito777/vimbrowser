@@ -152,10 +152,4 @@ bool PageAllocator::SealPages(void* address, size_t size) {
   return partition_alloc::SealSystemPages(address, size);
 }
 
-partition_alloc::PageAccessibilityConfiguration::Permissions
-PageAllocator::GetPageConfigPermissionsForTesting(
-    v8::PageAllocator::Permission permission) {
-  return GetPageConfig(permission).permissions;
-}
-
 }  // namespace gin

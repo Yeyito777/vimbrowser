@@ -42,7 +42,6 @@ inline constexpr int kMaxSampleRate = 768000;
 inline constexpr int kMinSampleRate = 3000;
 inline constexpr int kMaxChannels = 32;
 inline constexpr int kMaxBytesPerSample = 4;
-inline constexpr int kMaxBitsPerSample = kMaxBytesPerSample * 8;
 inline constexpr int kMaxSamplesPerPacket = kMaxSampleRate;
 
 // This limit is used by ParamTraits<VideoCaptureParams>.

@@ -103,16 +103,6 @@ class CAPTIVE_PORTAL_EXPORT CaptivePortalDetector {
   // Returns true if a captive portal check is currently running.
   bool FetchingURL() const;
 
-  // Sets current test time. Used by unit tests.
-  void set_time_for_testing(const base::Time& time) {
-    time_for_testing_ = time;
-  }
-
-  // Advances current test time. Used by unit tests.
-  void advance_time_for_testing(const base::TimeDelta& delta) {
-    time_for_testing_ += delta;
-  }
-
   DetectionCallback detection_callback_;
 
   raw_ptr<network::mojom::URLLoaderFactory> loader_factory_ = nullptr;

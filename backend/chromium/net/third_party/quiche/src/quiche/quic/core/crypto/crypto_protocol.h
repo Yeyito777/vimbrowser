@@ -42,8 +42,6 @@ constexpr QuicTag MakeStaticQuicTag(const char (&input)[4]) {
 
 }  // namespace internal
 
-using ServerConfigID = std::string;
-
 // The following tags have been deprecated and should not be reused:
 // "1CON", "BBQ4", "NCON", "RCID", "SREJ", "TBKP", "TB10", "SCLS", "SMHL",
 // "QNZR", "B2HI", "H2PR", "FIFO", "LIFO", "RRWS", "QNSP", "B2CL", "CHSP",
@@ -555,25 +553,6 @@ DEFINE_STATIC_QUIC_TAG(ECCP);
 
 #undef DEFINE_STATIC_QUIC_TAG
 
-// These tags have a special form so that they appear either at the beginning
-// or the end of a handshake message. Since handshake messages are sorted by
-// tag value, the tags with 0 at the end will sort first and those with 255 at
-// the end will sort last.
-//
-// The certificate chain should have a tag that will cause it to be sorted at
-// the end of any handshake messages because it's likely to be large and the
-// client might be able to get everything that it needs from the small values at
-// the beginning.
-//
-// Likewise tags with random values should be towards the beginning of the
-// message because the server mightn't hold state for a rejected client hello
-// and therefore the client may have issues reassembling the rejection message
-// in the event that it sent two client hellos.
-inline constexpr QuicTag kServerNonceTag =
-    internal::MakeStaticQuicTag("SNO\0");  // The server's nonce
-inline constexpr QuicTag kSourceAddressTokenTag =
-    internal::MakeStaticQuicTag("STK\0");  // Source-address token
-
 // Max number of entries in a message.
 inline constexpr size_t kMaxEntries = 128;
 
@@ -587,16 +566,6 @@ inline constexpr size_t kOrbitSize = 8;
 // signing to avoid any cross-protocol attacks on the signature.
 inline constexpr char kProofSignatureLabel[] =
     "QUIC CHLO and server config signature";
-
-// kClientHelloMinimumSize is the minimum size of a client hello. Client hellos
-// will have PAD tags added in order to ensure this minimum is met and client
-// hellos smaller than this will be an error. This minimum size reduces the
-// amplification factor of any mirror DoS attack.
-//
-// A client may pad an inchoate client hello to a size larger than
-// kClientHelloMinimumSize to make it more likely to receive a complete
-// rejection message.
-inline constexpr size_t kClientHelloMinimumSize = 1024;
 
 }  // namespace quic
 

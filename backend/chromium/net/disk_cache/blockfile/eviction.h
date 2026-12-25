@@ -45,10 +45,6 @@ class Eviction {
   void OnDoomEntry(EntryImpl* entry);
   void OnDestroyEntry(EntryImpl* entry);
 
-  // Testing interface.
-  void SetTestMode();
-  void TrimDeletedList(bool empty);
-
  private:
   static constexpr int kListsToSearch = 3;
 

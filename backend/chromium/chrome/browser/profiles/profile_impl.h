@@ -110,9 +110,6 @@ class ProfileImpl : public Profile {
 
 
  protected:
-  // Profile implementation.
-  bool IsSignedIn() override;
-
  private:
   friend class Profile;
   FRIEND_TEST_ALL_PREFIXES(StartupBrowserCreatorTest,

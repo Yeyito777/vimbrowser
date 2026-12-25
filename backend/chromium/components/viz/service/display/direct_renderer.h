@@ -73,8 +73,6 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
 
   void Initialize();
 
-  bool use_partial_swap() const { return use_partial_swap_; }
-
   // Quads that may be replaced by CALayers must not be split.
   bool AllowsSplittingQuads() const;
 

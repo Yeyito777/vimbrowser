@@ -619,14 +619,6 @@ void NetworkChangeNotifier::TriggerNonSystemDnsChange() {
   NetworkChangeNotifier::NotifyObserversOfDNSChange();
 }
 
-// static
-void NetworkChangeNotifier::NotifyObserversOfIPAddressChangeForTests(
-    IPAddressChangeType change_type) {
-  if (g_network_change_notifier)
-    g_network_change_notifier->NotifyObserversOfIPAddressChangeImpl(
-        change_type);
-}
-
 NetworkChangeNotifier::NetworkChangeNotifier(
     const NetworkChangeCalculatorParams& params
     /*= NetworkChangeCalculatorParams()*/,

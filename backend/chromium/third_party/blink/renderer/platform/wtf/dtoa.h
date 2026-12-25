@@ -48,9 +48,6 @@ class WTF_EXPORT DoubleToStringConverter {
   base::span<const LChar> ToStringWithFixedPrecision(
       double,
       unsigned significant_figures) LIFETIME_BOUND;
-  base::span<const LChar> ToStringWithFixedWidth(double,
-                                                 unsigned decimal_places)
-      LIFETIME_BOUND;
 
  private:
   std::array<char, kBufferSize> buffer_;

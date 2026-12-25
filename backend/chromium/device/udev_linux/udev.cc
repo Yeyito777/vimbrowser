@@ -11,14 +11,6 @@
 
 namespace device {
 
-namespace {
-
-std::string StringOrEmptyIfNull(const char* value) {
-  return value ? value : std::string();
-}
-
-}  // namespace
-
 const char* udev_device_get_action(udev_device* udev_device) {
   return UdevLoader::Get()->udev_device_get_action(udev_device);
 }
@@ -157,35 +149,6 @@ udev* udev_new() {
 
 void udev_unref(udev* udev) {
   UdevLoader::Get()->udev_unref(udev);
-}
-
-std::string UdevDeviceGetPropertyValue(udev_device* udev_device,
-                                       const char* key) {
-  return StringOrEmptyIfNull(udev_device_get_property_value(udev_device, key));
-}
-
-std::string UdevDeviceGetSysattrValue(udev_device* udev_device,
-                                      const char* key) {
-  return StringOrEmptyIfNull(udev_device_get_sysattr_value(udev_device, key));
-}
-
-std::string UdevDeviceGetAction(udev_device* udev_device) {
-  return StringOrEmptyIfNull(udev_device_get_action(udev_device));
-}
-
-std::string UdevDecodeString(const std::string& encoded) {
-  std::string decoded;
-  const size_t size = encoded.size();
-  for (size_t i = 0; i < size; ++i) {
-    char c = encoded[i];
-    if ((i + 3 < size) && c == '\\' && encoded[i + 1] == 'x') {
-      c = (base::HexDigitToInt(encoded[i + 2]) << 4) +
-          base::HexDigitToInt(encoded[i + 3]);
-      i += 3;
-    }
-    decoded.push_back(c);
-  }
-  return decoded;
 }
 
 }  // namespace device

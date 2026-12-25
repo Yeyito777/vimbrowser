@@ -35,7 +35,6 @@ class FindBarState : public KeyedService,
 
   // find_in_page::FindTabHelper::Delegate:
   void SetLastSearchText(const std::u16string& text) override;
-  std::u16string GetSearchPrepopulateText() override;
 
  private:
   raw_ptr<Profile> profile_;

@@ -10,11 +10,6 @@
 
 namespace net {
 
-void StreamSocket::SetBeforeConnectCallback(
-    const BeforeConnectCallback& before_connect_callback) {
-  NOTREACHED();
-}
-
 std::optional<std::string_view> StreamSocket::GetPeerApplicationSettings()
     const {
   return std::nullopt;

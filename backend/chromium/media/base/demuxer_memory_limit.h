@@ -37,8 +37,6 @@ namespace internal {
 // Low audio memory limit: 2MB (1 minute of 256Kbps content).
 inline constexpr base::ByteCount kDemuxerStreamAudioMemoryLimitDefault =
     base::MiB(12);
-inline constexpr base::ByteCount kDemuxerStreamAudioMemoryLimitMedium =
-    base::MiB(5);
 inline constexpr base::ByteCount kDemuxerStreamAudioMemoryLimitLow =
     base::MiB(2);
 
@@ -47,8 +45,6 @@ inline constexpr base::ByteCount kDemuxerStreamAudioMemoryLimitLow =
 // Low video memory limit: 30MB (1 minute of 4Mbps content).
 inline constexpr base::ByteCount kDemuxerStreamVideoMemoryLimitDefault =
     base::MiB(150);
-inline constexpr base::ByteCount kDemuxerStreamVideoMemoryLimitMedium =
-    base::MiB(80);
 inline constexpr base::ByteCount kDemuxerStreamVideoMemoryLimitLow =
     base::MiB(30);
 

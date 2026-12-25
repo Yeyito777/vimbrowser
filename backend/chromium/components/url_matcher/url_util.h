@@ -18,10 +18,6 @@ namespace util {
 // Maximum filters allowed. Filters over this index are ignored.
 inline constexpr size_t kMaxFiltersAllowed = 1000;
 
-// Converts a ValueList `value` of strings into a vector. Returns true if
-// successful.
-bool GetAsStringVector(const base::Value* value, std::vector<std::string>* out);
-
 // Normalizes a URL for matching purposes.
 URL_MATCHER_EXPORT GURL Normalize(const GURL& url);
 

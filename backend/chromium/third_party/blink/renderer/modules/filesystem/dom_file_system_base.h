@@ -60,7 +60,6 @@ class MODULES_EXPORT DOMFileSystemBase : public ScriptWrappable {
 
   // Path prefixes that are used in the filesystem URLs (that can be obtained by
   // toURL()).  http://www.w3.org/TR/file-system-api/#widl-Entry-toURL
-  static const char kPersistentPathPrefix[];
   static const char kIsolatedPathPrefix[];
   static const char kExternalPathPrefix[];
 
@@ -84,7 +83,6 @@ class MODULES_EXPORT DOMFileSystemBase : public ScriptWrappable {
   // The clonable flag is used in the structured clone algorithm to test
   // whether the FileSystem API object is permitted to be cloned. It defaults
   // to false, and must be explicitly set by internal code permit cloning.
-  void MakeClonable() { clonable_ = true; }
   bool Clonable() const { return clonable_; }
 
   static bool IsValidType(mojom::blink::FileSystemType);

@@ -422,13 +422,6 @@ std::vector<GURL> NavigationEarlyHintsManager::TakePreloadedResourceURLs() {
   return std::move(preloaded_urls_);
 }
 
-void NavigationEarlyHintsManager::SetNetworkContextForTesting(
-    network::mojom::NetworkContext* network_context) {
-  DCHECK(!network_context_for_testing_);
-  DCHECK(network_context);
-  network_context_for_testing_ = network_context;
-}
-
 network::mojom::NetworkContext*
 NavigationEarlyHintsManager::GetNetworkContext() {
   if (network_context_for_testing_) {

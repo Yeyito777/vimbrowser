@@ -17,7 +17,6 @@
 #include "ui/gfx/native_ui_types.h"
 
 namespace content {
-class WebContentsAccessibility;
 }
 
 namespace ui {
@@ -147,8 +146,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformTreeManagerDelegate {
   // in the omnibox, so we purposefully do not fire the AXLoadComplete
   // event in this case.
   virtual bool ShouldSuppressAXLoadComplete() = 0;
-  virtual content::WebContentsAccessibility*
-  AccessibilityGetWebContentsAccessibility() = 0;
 
   // Returns true if the current accessibility tree is for web content, false if
   // it's for Views.

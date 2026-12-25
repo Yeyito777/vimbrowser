@@ -675,15 +675,6 @@ void MultipleFieldsTemporalInputTypeView::ShowPickerIndicator() {
       CSSPropertyID::kDisplay);
 }
 
-void MultipleFieldsTemporalInputTypeView::FocusAndSelectClearButtonOwner() {
-  GetElement().Focus(FocusParams());
-}
-
-bool MultipleFieldsTemporalInputTypeView::
-    ShouldClearButtonRespondToMouseEvents() {
-  return !GetElement().IsDisabledOrReadOnly() && !GetElement().IsRequired();
-}
-
 void MultipleFieldsTemporalInputTypeView::ClearValue() {
   GetElement().SetValue("",
                         TextFieldEventBehavior::kDispatchInputAndChangeEvent);

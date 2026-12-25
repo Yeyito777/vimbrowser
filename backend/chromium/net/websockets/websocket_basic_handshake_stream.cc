@@ -429,11 +429,6 @@ WebSocketBasicHandshakeStream::GetWeakPtr() {
   return weak_ptr_factory_.GetWeakPtr();
 }
 
-void WebSocketBasicHandshakeStream::SetWebSocketKeyForTesting(
-    const std::string& key) {
-  handshake_challenge_for_testing_ = key;
-}
-
 void WebSocketBasicHandshakeStream::ReadResponseHeadersCallback(
     CompletionOnceCallback callback,
     int result) {

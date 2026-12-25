@@ -29,15 +29,6 @@ const Interceptor& GetTestingInterceptor() {
   return GetMutableInterceptor();
 }
 
-void SetInterceptorForTesting(const Interceptor& interceptor) {
-  CHECK(!BrowserThread::IsThreadInitialized(BrowserThread::UI) ||
-        BrowserThread::CurrentlyOn(BrowserThread::UI));
-  CHECK(interceptor.is_null() || GetMutableInterceptor().is_null())
-      << "It is not expected that this is called with non-null callback when "
-      << "another overriding callback is already set.";
-  GetMutableInterceptor() = interceptor;
-}
-
 bool HasInterceptorOnIOThreadForTesting() {
   CHECK(!BrowserThread::IsThreadInitialized(BrowserThread::IO) ||
         BrowserThread::CurrentlyOn(BrowserThread::IO));

@@ -39,14 +39,6 @@ std::optional<std::string> StringSysctlImpl(
 
 namespace base {
 
-std::optional<std::string> StringSysctl(const std::initializer_list<int>& mib) {
-  return StringSysctlImpl([mib](char* out, size_t* out_len) {
-    return sysctl(const_cast<int*>(std::data(mib)),
-                  checked_cast<unsigned int>(std::size(mib)), out, out_len,
-                  nullptr, 0);
-  });
-}
-
 std::optional<std::string> StringSysctlByName(const char* name) {
   return StringSysctlImpl([name](char* out, size_t* out_len) {
     return sysctlbyname(name, out, out_len, nullptr, 0);

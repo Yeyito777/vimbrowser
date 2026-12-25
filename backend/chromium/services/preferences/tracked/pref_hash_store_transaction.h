@@ -19,10 +19,6 @@ class PrefHashStoreTransaction {
   // Finalizes any remaining work after the transaction has been performed.
   virtual ~PrefHashStoreTransaction() {}
 
-  // Returns the suffix to be appended to UMA histograms for the store contained
-  // in this transaction.
-  virtual std::string_view GetStoreUMASuffix() const = 0;
-
   // Checks |initial_value| against the existing stored value hash.
   virtual prefs::mojom::TrackedPreferenceValidationDelegate::ValueState
   CheckValue(const std::string& path,
@@ -66,10 +62,6 @@ class PrefHashStoreTransaction {
   // Removes the hash stored at |path|. The (in)validity of the super MAC will
   // be maintained by this call.
   virtual void ClearHash(const std::string& path) = 0;
-
-  // Indicates whether the super MAC was successfully verified at the beginning
-  // of this transaction.
-  virtual bool IsSuperMACValid() const = 0;
 
   // Forces a valid super MAC to be stored when this transaction terminates.
   // Returns true if this results in a change to the store contents.

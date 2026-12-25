@@ -58,9 +58,6 @@ BASE_EXPORT NSBundle* FrameworkBundle();
 
 BASE_EXPORT void SetOverrideOuterBundlePath(const FilePath& file_path);
 BASE_EXPORT void SetOverrideFrameworkBundlePath(const FilePath& file_path);
-#if defined(__OBJC__)
-BASE_EXPORT void SetOverrideOuterBundle(NSBundle* bundle);
-#endif  // __OBJC__
 
 }  // namespace base::apple
 

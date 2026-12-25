@@ -317,12 +317,6 @@ WebContents* DevToolsAgentHostImpl::GetWebContents() {
   return nullptr;
 }
 
-void DevToolsAgentHostImpl::DisconnectWebContents() {
-}
-
-void DevToolsAgentHostImpl::ConnectWebContents(WebContents* wc) {
-}
-
 DevToolsSession::Mode DevToolsAgentHostImpl::GetSessionMode() {
   return DevToolsSession::Mode::kDoesNotSupportTabTarget;
 }

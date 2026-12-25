@@ -59,11 +59,6 @@ class QUICHE_EXPORT QuicheTextUtils {
     return absl::AsciiStrToLower(data);
   }
 
-  // Removes leading and trailing whitespace from |data|.
-  static void RemoveLeadingAndTrailingWhitespace(absl::string_view* data) {
-    *data = absl::StripAsciiWhitespace(*data);
-  }
-
   // Base64 encodes with no padding |data_len| bytes of |data| into |output|.
   static void Base64Encode(const uint8_t* data, size_t data_len,
                            std::string* output);

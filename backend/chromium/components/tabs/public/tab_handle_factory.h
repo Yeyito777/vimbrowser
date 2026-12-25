@@ -29,10 +29,6 @@ class SessionMappedTabHandleFactory final
  public:
   static SessionMappedTabHandleFactory& GetInstance();
 
-  void SetSessionIdForHandle(base::PassKey<SupportsTabHandles>,
-                             int32_t handle,
-                             int32_t session_id);
-
  private:
   friend class ::base::NoDestructor<SessionMappedTabHandleFactory>;
   SessionMappedTabHandleFactory();

@@ -127,11 +127,6 @@ AudioBufferMemoryPool::ExternalMemoryFromPool::~ExternalMemoryFromPool() {
   }
 }
 
-size_t AudioBufferMemoryPool::GetPoolSizeForTesting() {
-  base::AutoLock al(entry_lock_);
-  return entries_.size();
-}
-
 std::unique_ptr<AudioBufferMemoryPool::ExternalMemoryFromPool>
 AudioBufferMemoryPool::CreateBuffer(size_t size) {
   base::AutoLock al(entry_lock_);
@@ -436,22 +431,6 @@ scoped_refptr<AudioBuffer> AudioBuffer::CreateBuffer(
       base::PassKey<AudioBuffer>(), sample_format, channel_layout,
       channel_count, sample_rate, frame_count, true, nullptr, 0, kNoTimestamp,
       std::move(pool));
-}
-
-// static
-scoped_refptr<AudioBuffer> AudioBuffer::CreateBitstreamBuffer(
-    SampleFormat sample_format,
-    ChannelLayout channel_layout,
-    int channel_count,
-    int sample_rate,
-    int frame_count,
-    size_t data_size,
-    scoped_refptr<AudioBufferMemoryPool> pool) {
-  CHECK_GT(frame_count, 0);  // Otherwise looks like an EOF buffer.
-  return base::MakeRefCounted<AudioBuffer>(
-      base::PassKey<AudioBuffer>(), sample_format, channel_layout,
-      channel_count, sample_rate, frame_count, true, nullptr, data_size,
-      kNoTimestamp, std::move(pool));
 }
 
 // static

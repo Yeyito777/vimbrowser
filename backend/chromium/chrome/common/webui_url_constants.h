@@ -35,11 +35,7 @@ inline constexpr char kChromeUIAccessibilityHost[] = "accessibility";
 inline constexpr char kChromeUICertificateViewerHost[] = "view-cert";
 inline constexpr char kChromeUICertificateViewerURL[] = "chrome://view-cert/";
 inline constexpr char kChromeUIChromeURLsHost[] = "chrome-urls";
-inline constexpr char kChromeUIColorPipelineInternalsHost[] =
-    "color-pipeline-internals";
 inline constexpr char kChromeUIConstrainedHTMLTestHost[] = "constrained-test";
-inline constexpr char kChromeUIContentAnnotatorInternalsHost[] =
-    "content-annotator-internals";
 inline constexpr char kChromeUICreditsHost[] = "credits";
 inline constexpr char kChromeUIDefaultHost[] = "version";
 inline constexpr char kChromeUIDevToolsBlankPath[] = "blank";
@@ -71,8 +67,6 @@ inline constexpr char kChromeUIVersionHost[] = "version";
 inline constexpr char kChromeUIWebUIToolbarHost[] = "webui-toolbar.top-chrome";
 inline constexpr char kChromeUILensOverlayUntrustedURL[] =
     "chrome-untrusted://lens-overlay/";
-inline constexpr char kChromeUINearbyShareHost[] = "nearby";
-inline constexpr char kChromeUINearbyShareURL[] = "chrome://nearby/";
 
 #if BUILDFLAG(IS_LINUX)
 inline constexpr char kChromeUISandboxHost[] = "sandbox";
@@ -82,8 +76,6 @@ inline constexpr char kChromeUISandboxHost[] = "sandbox";
 inline constexpr char kChromeUITabStripHost[] = "tab-strip.top-chrome";
 #endif
 
-#if BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
-#endif  // BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
 
 // Gets the URL strings of "debug" pages which are dangerous and not for general
 // consumption.

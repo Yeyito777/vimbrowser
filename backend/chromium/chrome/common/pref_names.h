@@ -388,11 +388,6 @@ inline constexpr char kWebRTCUDPPortRange[] = "webrtc.udp_port_range";
 inline constexpr char kWebRtcLocalIpsAllowedUrls[] =
     "webrtc.local_ips_allowed_urls";
 
-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
-// Boolean that indicates that the first run experience has been finished (or
-// skipped by some policy) for this browser install.
-inline constexpr char kFirstRunFinished[] = "browser.first_run_finished";
-#endif
 
 // Boolean indicating whether support for Data URLs in SVGUseElement should be
 // removed.

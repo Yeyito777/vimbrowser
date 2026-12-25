@@ -37,7 +37,6 @@ class PLATFORM_EXPORT FESpecularLighting final : public FELighting {
                      scoped_refptr<LightSource>);
   ~FESpecularLighting() override;
 
-  float SpecularConstant() const;
   bool SetSpecularConstant(float);
 
   float SpecularExponent() const;

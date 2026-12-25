@@ -113,39 +113,6 @@ class BASE_EXPORT SysInfo {
   // TODO(crbug.com/429140103): Convert the return type to ByteSize.
   static std::optional<int64_t> AmountOfTotalDiskSpace(const FilePath& path);
 
-  // Returns system uptime.
-  static TimeDelta Uptime();
-
-  // Returns a descriptive string for the current machine model or an empty
-  // string if the machine model is unknown or an error occurred.
-  // e.g. "MacPro1,1" on Mac, "iPhone9,3" on iOS or "Nexus 5" on Android. Only
-  // implemented on macOS, iOS, Android, Chrome OS and Windows. This returns an
-  // empty string on other platforms.
-  //
-  // For macOS, a useful reference of the resulting strings returned by this
-  // function and their corresponding hardware can be found at
-  // https://everymac.com/systems/by_capability/mac-specs-by-machine-model-machine-id.html
-  //
-  // For iOS, corresponding hardware can be found at
-  // https://deviceatlas.com/resources/clientside/ios-hardware-identification
-  static std::string HardwareModelName();
-
-  // Returns the SOC manufacturer's name or an empty string if the manufacturer
-  // is unknown or an error occurred.
-  // e.g. "Google" on Pixel 8 Pro. Only implemented on Android, returns an
-  // empty string on other platforms.
-  static std::string SocManufacturer();
-
-
-  struct HardwareInfo {
-    std::string manufacturer;
-    std::string model;
-  };
-  // Returns via |callback| a struct containing descriptive UTF-8 strings for
-  // the current machine manufacturer and model, or empty strings if the
-  // information is unknown or an error occurred. Implemented on Windows, macOS,
-  // iOS, Linux, Chrome OS and Android.
-  static void GetHardwareInfo(base::OnceCallback<void(HardwareInfo)> callback);
 
   // Returns the name of the host operating system.
   static std::string OperatingSystemName();
@@ -241,7 +208,6 @@ class BASE_EXPORT SysInfo {
   static ByteSize AmountOfTotalPhysicalMemoryImpl();
   static ByteSize AmountOfAvailablePhysicalMemoryImpl();
   static bool IsLowEndDeviceImpl();
-  static HardwareInfo GetHardwareInfoSync();
 
 #if BUILDFLAG(IS_LINUX)
   static ByteSize AmountOfAvailablePhysicalMemory(

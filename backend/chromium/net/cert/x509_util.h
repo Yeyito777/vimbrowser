@@ -44,9 +44,6 @@ NET_EXPORT bssl::ParsedCertificateList ParseAllValidCerts(
 // Supported digest algorithms for signing certificates.
 enum DigestAlgorithm { DIGEST_SHA256 };
 
-// Adds a RFC 5280 Time value to the given CBB.
-NET_EXPORT bool CBBAddTime(CBB* cbb, base::Time time);
-
 // Adds an X.509 name to |cbb|. The name is determined by parsing |name| as
 // a comma-separated list of type=value pairs, such as "O=Organization,
 // CN=Common Name".
@@ -74,35 +71,6 @@ struct NET_EXPORT Extension {
   bool critical;
   base::raw_span<const uint8_t> contents;
 };
-
-// Create a certificate signed by |issuer_key| and write it to |der_encoded|.
-//
-// |subject| and |issuer| specify names as in AddName(). If you want to create
-// a self-signed certificate, see |CreateSelfSignedCert|.
-NET_EXPORT bool CreateCert(EVP_PKEY* subject_key,
-                           DigestAlgorithm digest_alg,
-                           std::string_view subject,
-                           uint32_t serial_number,
-                           base::Time not_valid_before,
-                           base::Time not_valid_after,
-                           const std::vector<Extension>& extension_specs,
-                           std::string_view issuer,
-                           EVP_PKEY* issuer_key,
-                           std::string* der_encoded);
-
-// Creates a self-signed certificate from a provided key, using the specified
-// hash algorithm.
-//
-// |subject| specifies the subject and issuer names as in AddName().
-NET_EXPORT bool CreateSelfSignedCert(
-    EVP_PKEY* key,
-    DigestAlgorithm alg,
-    std::string_view subject,
-    uint32_t serial_number,
-    base::Time not_valid_before,
-    base::Time not_valid_after,
-    const std::vector<Extension>& extension_specs,
-    std::string* der_cert);
 
 // Returns a CRYPTO_BUFFER_POOL for deduplicating certificates.
 NET_EXPORT CRYPTO_BUFFER_POOL* GetBufferPool();

@@ -274,17 +274,6 @@ scoped_refptr<VideoFrame> VideoFrame::CreateFrame(VideoPixelFormat format,
 }
 
 // static
-scoped_refptr<VideoFrame> VideoFrame::CreateVideoHoleFrame(
-    const base::UnguessableToken& overlay_plane_id,
-    const gfx::Size& natural_size,
-    base::TimeDelta timestamp) {
-  return VideoFrame::WrapTrackingToken(PIXEL_FORMAT_UNKNOWN, overlay_plane_id,
-                                       /*coded_size=*/natural_size,
-                                       /*visible_rect=*/gfx::Rect(natural_size),
-                                       natural_size, timestamp);
-}
-
-// static
 scoped_refptr<VideoFrame> VideoFrame::WrapTrackingToken(
     VideoPixelFormat format,
     const base::UnguessableToken& tracking_token,
@@ -955,23 +944,6 @@ gfx::Size VideoFrame::PlaneSizeInSamples(VideoPixelFormat format,
                    base::bits::AlignUpDeprecatedDoNotUse(
                        coded_size.height(), subsample_size.height()) /
                        subsample_size.height());
-}
-
-// static
-int VideoFrame::PlaneHorizontalBitsPerPixel(VideoPixelFormat format,
-                                            size_t plane) {
-  DCHECK(IsValidPlane(format, plane));
-  const int bits_per_element = 8 * BytesPerElement(format, plane);
-  const int horiz_pixels_per_element = SampleSize(format, plane).width();
-  DCHECK_EQ(bits_per_element % horiz_pixels_per_element, 0);
-  return bits_per_element / horiz_pixels_per_element;
-}
-
-// static
-int VideoFrame::PlaneBitsPerPixel(VideoPixelFormat format, size_t plane) {
-  DCHECK(IsValidPlane(format, plane));
-  return PlaneHorizontalBitsPerPixel(format, plane) /
-         SampleSize(format, plane).height();
 }
 
 // static

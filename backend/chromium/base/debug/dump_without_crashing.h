@@ -40,11 +40,6 @@ NOT_TAIL_CALLED BASE_EXPORT bool DumpWithoutCrashing(
     const base::Location& location = base::Location::Current(),
     base::TimeDelta time_between_dumps = base::Days(1));
 
-// Sets a function that'll be invoked to dump the current process when
-// DumpWithoutCrashing* is called. May be called with null to remove a
-// previously set function.
-BASE_EXPORT void SetDumpWithoutCrashingFunction(void (*function)());
-
 }  // namespace debug
 }  // namespace base
 

@@ -54,17 +54,6 @@ int ContentSerializedNavigationDriver::GetDefaultReferrerPolicy() const {
   return static_cast<int>(network::mojom::ReferrerPolicy::kDefault);
 }
 
-std::string
-ContentSerializedNavigationDriver::GetSanitizedPageStateForPickle(
-    const SerializedNavigationEntry* navigation) const {
-  if (!navigation->has_post_data())
-    return navigation->encoded_page_state();
-
-  blink::PageState page_state =
-      blink::PageState::CreateFromEncodedData(navigation->encoded_page_state());
-  return page_state.RemovePasswordData().ToEncodedData();
-}
-
 void ContentSerializedNavigationDriver::Sanitize(
     SerializedNavigationEntry* navigation) const {
 }
@@ -74,20 +63,6 @@ std::string ContentSerializedNavigationDriver::StripReferrerFromPageState(
   return blink::PageState::CreateFromEncodedData(page_state)
       .RemoveReferrer()
       .ToEncodedData();
-}
-
-void ContentSerializedNavigationDriver::RegisterExtendedInfoHandler(
-    const std::string& key,
-    std::unique_ptr<ExtendedInfoHandler> handler) {
-  DCHECK(!key.empty());
-  DCHECK(!extended_info_handler_map_.count(key));
-  DCHECK(handler);
-  extended_info_handler_map_[key] = std::move(handler);
-}
-
-const ContentSerializedNavigationDriver::ExtendedInfoHandlerMap&
-ContentSerializedNavigationDriver::GetAllExtendedInfoHandlers() const {
-  return extended_info_handler_map_;
 }
 
 }  // namespace sessions

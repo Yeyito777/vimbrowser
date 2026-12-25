@@ -118,7 +118,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItem : public base::SupportsUserData {
   };
 
   // Callback used with AcquireFileAndDeleteDownload().
-  using AcquireFileCallback = base::OnceCallback<void(const base::FilePath&)>;
   using RenameDownloadCallback = base::OnceCallback<void(DownloadRenameResult)>;
   // Used to represent an invalid download ID.
   static const uint32_t kInvalidId;
@@ -154,13 +153,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItem : public base::SupportsUserData {
 
   // Called when the user has validated the download of an insecure file.
   virtual void ValidateInsecureDownload() = 0;
-
-  // Called to acquire a dangerous download. Mmakes a temp copy of the
-  // download file, and invokes |callback| with the path to the temp
-  // copy. The caller is responsible for cleanup.  Note: It is important
-  // for |callback| to be valid since the downloaded file will not be
-  // cleaned up if the callback fails.
-  virtual void CopyDownload(AcquireFileCallback callback) = 0;
 
   // Pause a download.  Will have no effect if the download is already
   // paused.
@@ -212,9 +204,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItem : public base::SupportsUserData {
   // Get the current state of the download. See DownloadState for descriptions
   // of each download state.
   virtual DownloadState GetState() const = 0;
-
-  virtual void SetStateForTesting(DownloadState state);
-  virtual void SetDownloadUrlForTesting(const GURL& url);
 
   // Returns the most recent interrupt reason for this download. Returns
   // |DOWNLOAD_INTERRUPT_REASON_NONE| if there is no previous interrupt reason.
@@ -361,11 +350,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItem : public base::SupportsUserData {
   // TODO(qinmin): merge this with GetFullPath().
   virtual base::FilePath GetTemporaryFilePath() const = 0;
 
-  // Returns the file-name that should be reported to the user. If a display
-  // name has been explicitly set using SetDisplayName(), this function returns
-  // that display name. Otherwise returns the final target filename.
-  virtual base::FilePath GetFileNameToReportUser() const = 0;
-
   // See TargetDisposition.
   virtual TargetDisposition GetTargetDisposition() const = 0;
 
@@ -412,10 +396,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItem : public base::SupportsUserData {
   // Gets the pointer to the DownloadFile owned by this object.
   virtual DownloadFile* GetDownloadFile() = 0;
 
-  // Gets a handler to perform the rename for a download item. Returns nullptr
-  // if no special rename handling is required.
-  virtual DownloadItemRenameHandler* GetRenameHandler() = 0;
-
   //    Progress State accessors -----------------------------------------------
 
   // Simple calculation of the amount of time remaining to completion. Fills
@@ -426,10 +406,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItem : public base::SupportsUserData {
 
   // Simple speed estimate in bytes/s
   virtual int64_t CurrentSpeed() const = 0;
-
-  // Rough percent complete. Returns -1 if progress is unknown. 100 if the
-  // download is already complete.
-  virtual int PercentComplete() const = 0;
 
   // Returns true if this download has saved all of its data. A download may
   // have saved all its data but still be waiting for some other process to
@@ -444,9 +420,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItem : public base::SupportsUserData {
   // Total number of bytes that have been received and written to the download
   // file.
   virtual int64_t GetReceivedBytes() const = 0;
-
-  // Total number of bytes that have been uploaded to the cloud.
-  virtual int64_t GetUploadedBytes() const = 0;
 
   // Time the download was first started. This timestamp is always valid and
   // doesn't change.
@@ -473,9 +446,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItem : public base::SupportsUserData {
   // Returns true if the download will be auto-opened when complete.
   virtual bool GetOpenWhenComplete() const = 0;
 
-  // Returns true if the download has been auto-opened by the system.
-  virtual bool GetAutoOpened() = 0;
-
   // Returns true if the download has been opened.
   virtual bool GetOpened() const = 0;
 
@@ -491,9 +461,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItem : public base::SupportsUserData {
   // Returns whether the download requires safety checks. Only downloads
   // triggered by Chrome itself are excluded from safety checks.
   virtual bool RequireSafetyChecks() const = 0;
-
-  // Gets the DownloadCreationType of this item.
-  virtual DownloadCreationType GetDownloadCreationType() const = 0;
 
   // External state transitions/setters ----------------------------------------
 
@@ -513,15 +480,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItem : public base::SupportsUserData {
   // Called when async scanning completes with the given |danger_type|.
   virtual void OnAsyncScanningCompleted(DownloadDangerType danger_type) = 0;
 
-  // Mark the download to be auto-opened when completed.
-  virtual void SetOpenWhenComplete(bool open) = 0;
-
-  // Mark the download as having been opened (without actually opening it).
-  virtual void SetOpened(bool opened) = 0;
-
-  // Updates the last access time of the download.
-  virtual void SetLastAccessTime(base::Time last_access_time) = 0;
-
   // Set a display name for the download that will be independent of the target
   // filename. If |name| is not empty, then GetFileNameToReportUser() will
   // return |name|. Has no effect on the final target filename.
@@ -529,7 +487,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItem : public base::SupportsUserData {
 
   // Debug/testing -------------------------------------------------------------
   virtual std::string DebugString(bool verbose) const = 0;
-  virtual void SimulateErrorForTesting(DownloadInterruptReason reason) = 0;
 };
 
 }  // namespace download

@@ -56,8 +56,6 @@ class MEDIA_GPU_EXPORT LibYUVImageProcessorBackend
 
   bool needs_linear_output_buffers() const override;
 
-  static std::vector<Fourcc> GetSupportedOutputFormats(Fourcc input_format);
-
   bool supports_incoherent_buffers() const override;
 
   std::string type() const override;

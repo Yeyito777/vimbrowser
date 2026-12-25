@@ -152,7 +152,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
 
  public:
   using Widgets = std::set<raw_ptr<Widget, SetExperimental>>;
-  using ShapeRects = std::vector<gfx::Rect>;
   using PaintAsActiveCallbackList = base::RepeatingClosureList;
 
   enum class FrameType {

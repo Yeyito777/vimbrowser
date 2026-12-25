@@ -135,12 +135,6 @@ void URLRequestContextBuilder::DisableHttpCache() {
   http_cache_params_ = HttpCacheParams();
 }
 
-void URLRequestContextBuilder::SetSpdyAndQuicEnabled(bool spdy_enabled,
-                                                     bool quic_enabled) {
-  http_network_session_params_.enable_http2 = spdy_enabled;
-  http_network_session_params_.enable_quic = quic_enabled;
-}
-
 void URLRequestContextBuilder::set_quic_context(
     std::unique_ptr<QuicContext> quic_context) {
   quic_context_ = std::move(quic_context);

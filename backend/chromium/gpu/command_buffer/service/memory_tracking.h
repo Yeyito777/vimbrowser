@@ -38,8 +38,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT MemoryTracker
   // allocated.
   virtual uint64_t ClientTracingId() const;
 
-  // Returns an ID that uniquely identifies the context group.
-
  protected:
   friend class base::RefCountedThreadSafe<MemoryTracker>;
   friend class MemoryTypeTracker;

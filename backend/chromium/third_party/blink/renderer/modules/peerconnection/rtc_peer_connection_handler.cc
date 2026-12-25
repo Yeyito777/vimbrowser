@@ -849,35 +849,6 @@ bool RTCPeerConnectionHandler::Initialize(
   return !!client_on_stack;
 }
 
-bool RTCPeerConnectionHandler::InitializeForTest(
-    const webrtc::PeerConnectionInterface::RTCConfiguration&
-        server_configuration,
-    PeerConnectionTracker* peer_connection_tracker,
-    ExceptionState& exception_state) {
-  DCHECK(task_runner_->RunsTasksInCurrentSequence());
-  DCHECK(dependency_factory_);
-
-  CHECK(!initialize_called_);
-  initialize_called_ = true;
-
-  configuration_ = server_configuration;
-
-  peer_connection_observer_ =
-      MakeGarbageCollected<Observer>(weak_factory_.GetWeakPtr(), task_runner_);
-
-  native_peer_connection_ = dependency_factory_->CreatePeerConnection(
-      configuration_, nullptr, peer_connection_observer_, exception_state);
-  if (!native_peer_connection_.get()) {
-    LOG(ERROR) << "Failed to initialize native PeerConnection.";
-    return false;
-  }
-  // Now the signaling thread exists.
-  signaling_thread_ = dependency_factory_->GetWebRtcSignalingTaskRunner();
-  peer_connection_observer_->Initialize(signaling_thread_);
-  peer_connection_tracker_ = peer_connection_tracker;
-  return true;
-}
-
 Vector<std::unique_ptr<RTCRtpTransceiverPlatform>>
 RTCPeerConnectionHandler::CreateOffer(RTCSessionDescriptionRequest* request,
                                       RTCOfferOptionsPlatform* options) {

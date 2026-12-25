@@ -127,10 +127,6 @@ class BASE_EXPORT LockFreeAddressHashSet {
     return 1.f * size() / buckets_.size();
   }
 
-  // Returns stats about the buckets. Must not be called concurrently with
-  // |Insert|, |Remove| or |Copy|.
-  BucketStats GetBucketStats() const;
-
   // Returns the highest number of bits set in any bloom filter, for metrics.
   size_t MaxBloomFilterSaturation() const;
 

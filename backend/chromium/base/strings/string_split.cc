@@ -179,23 +179,6 @@ bool SplitStringIntoKeyValueViewPairsUsingSubstr(
   return success;
 }
 
-std::vector<std::u16string> SplitStringUsingSubstr(
-    std::u16string_view input,
-    std::u16string_view delimiter,
-    WhitespaceHandling whitespace,
-    SplitResult result_type) {
-  return internal::SplitStringUsingSubstrT<std::u16string>(
-      input, delimiter, whitespace, result_type);
-}
-
-std::vector<std::string> SplitStringUsingSubstr(std::string_view input,
-                                                std::string_view delimiter,
-                                                WhitespaceHandling whitespace,
-                                                SplitResult result_type) {
-  return internal::SplitStringUsingSubstrT<std::string>(
-      input, delimiter, whitespace, result_type);
-}
-
 std::vector<std::u16string_view> SplitStringPieceUsingSubstr(
     std::u16string_view input,
     std::u16string_view delimiter,

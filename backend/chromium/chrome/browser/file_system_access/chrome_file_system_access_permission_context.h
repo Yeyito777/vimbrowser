@@ -256,11 +256,6 @@ class ChromeFileSystemAccessPermissionContext
     std::vector<content::PathInfo> directory_write_grants;
   };
 
-  // Revokes `origin`'s active and extended grant for `file_path`. It does not
-  // reset the extended permission state. Currently called from UI (i.e. Site
-  // Settings page).
-  void RevokeGrant(const url::Origin& origin, const base::FilePath& file_path);
-
   // Revokes all the active grants in `active_permissions_map_`. This method is
   // currently used by the browsing data clearning code.
   void RevokeAllActiveGrants();

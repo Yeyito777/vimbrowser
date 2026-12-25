@@ -123,17 +123,6 @@ class MEDIA_EXPORT AudioBuffer
       int frame_count,
       scoped_refptr<AudioBufferMemoryPool> pool = nullptr);
 
-  // Create an AudioBuffer for compressed bitstream. Buffer is allocated, but
-  // not initialized. Timestamp and duration are set to kNoTimestamp.
-  static scoped_refptr<AudioBuffer> CreateBitstreamBuffer(
-      SampleFormat sample_format,
-      ChannelLayout channel_layout,
-      int channel_count,
-      int sample_rate,
-      int frame_count,
-      size_t data_size,
-      scoped_refptr<AudioBufferMemoryPool> pool = nullptr);
-
   // Creates a AudioBuffer with ExternalMemory.
   // `external_memory` is owned by AudioBuffer until it is destroyed.
   // This method CHECK() fails
@@ -333,7 +322,6 @@ class MEDIA_EXPORT AudioBufferMemoryPool
   AudioBufferMemoryPool(const AudioBufferMemoryPool&) = delete;
   AudioBufferMemoryPool& operator=(const AudioBufferMemoryPool&) = delete;
 
-  size_t GetPoolSizeForTesting();
   size_t GetChannelAlignment() const { return alignment_; }
 
   class ExternalMemoryFromPool : public AudioBuffer::ExternalMemory {

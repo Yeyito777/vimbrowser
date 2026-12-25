@@ -42,7 +42,6 @@ class MODULES_EXPORT PushableMediaStreamVideoSource
     // Indicates if connected sinks require the alpha channel.
     bool CanDiscardAlpha();
     // Indicates if connected sinks require a memory-mapped video frame.
-    bool RequireMappedFrame();
     void PushFrame(scoped_refptr<media::VideoFrame> video_frame,
                    base::TimeTicks estimated_capture_time);
     void StopSource();

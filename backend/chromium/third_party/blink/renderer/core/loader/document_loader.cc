@@ -62,6 +62,7 @@
 #include "third_party/blink/public/mojom/commit_result/commit_result.mojom-blink.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom-blink.h"
+#include "third_party/blink/public/mojom/loader/mhtml_load_result.mojom-shared.h"
 #include "third_party/blink/public/mojom/loader/same_document_navigation_type.mojom-shared.h"
 #include "third_party/blink/public/mojom/origin_trials/origin_trial_feature.mojom-shared.h"
 #include "third_party/blink/public/mojom/page/page.mojom-blink.h"
@@ -3073,27 +3074,6 @@ std::unique_ptr<WebDocumentLoader::ExtraData> DocumentLoader::CloneExtraData() {
 
 void DocumentLoader::SetExtraData(std::unique_ptr<ExtraData> extra_data) {
   extra_data_ = std::move(extra_data);
-}
-
-WebArchiveInfo DocumentLoader::GetArchiveInfo() const {
-  if (archive_ &&
-      archive_->LoadResult() == mojom::blink::MHTMLLoadResult::kSuccess) {
-    return {
-        archive_->LoadResult(),
-        archive_->MainResource()->Url(),
-        archive_->Date(),
-    };
-  }
-
-  // TODO(arthursonzogni): Returning MHTMLLoadResult::kSuccess when there are no
-  // archive is very misleading. Consider adding a new enum value to
-  // discriminate success versus no archive.
-  return {
-      archive_ ? archive_->LoadResult()
-               : mojom::blink::MHTMLLoadResult::kSuccess,
-      WebURL(),
-      base::Time(),
-  };
 }
 
 void DocumentLoader::StartViewTransitionIfNeeded(Document& document) {

@@ -49,7 +49,6 @@ class DefaultSearchManager {
   static const char kDisabledByPolicy[];
   static const char kIsActive[];
   static const char kStarterPackId[];
-  static const char kEnforcedByPolicy[];
 
   // Values of kPolicyOrigin.
   enum class PolicyOrigin {

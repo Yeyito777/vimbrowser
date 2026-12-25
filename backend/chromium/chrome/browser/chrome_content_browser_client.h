@@ -615,9 +615,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   bool IsBlobUrlPartitioningEnabled(
       content::BrowserContext* browser_context) override;
 
-  bool IsClearWindowNameForNewBrowsingContextGroupAllowed(
-      content::BrowserContext* browser_context) override;
-
   bool UseOutermostMainFrameOrEmbedderForSubCaptureTargets() const override;
 
   void PreferenceRankAudioDeviceInfos(

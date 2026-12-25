@@ -124,11 +124,6 @@ class AccountHoverButton : public HoverButton {
   // Should only be invoked when the button has a secondary view.
   void ReplaceSecondaryViewWithSpinner();
 
-  // Used for testing.
-  base::WeakPtr<AccountHoverButton> GetWeakPtrForTesting() {
-    return weak_ptr_factory_.GetWeakPtr();
-  }
-
  private:
   AccountSelectionCallback callback_;
   bool has_spinner_{false};

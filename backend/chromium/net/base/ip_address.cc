@@ -202,16 +202,6 @@ size_t IPAddressBytes::EstimateMemoryUsage() const {
   return base::trace_event::EstimateMemoryUsage(bytes_);
 }
 
-// static
-std::optional<IPAddress> IPAddress::FromIPLiteral(std::string_view ip_literal) {
-  IPAddress address;
-  if (!address.AssignFromIPLiteral(ip_literal)) {
-    return std::nullopt;
-  }
-  DCHECK(address.IsValid());
-  return address;
-}
-
 bool IPAddress::IsPubliclyRoutable() const {
   if (IsIPv4()) {
     return IsPubliclyRoutableIPv4(ip_address_);
@@ -265,10 +255,6 @@ bool IPAddress::IsLinkLocal() const {
     return (ip_address_[0] == 0xFE) && ((ip_address_[1] & 0xC0) == 0x80);
 
   return false;
-}
-
-std::vector<uint8_t> IPAddress::CopyBytesToVector() const {
-  return std::vector<uint8_t>(ip_address_.begin(), ip_address_.end());
 }
 
 // static

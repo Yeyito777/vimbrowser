@@ -191,10 +191,6 @@ class ReportingServiceImpl : public ReportingService {
     context_->RemoveCacheObserver(observer);
   }
 
-  ReportingContext* GetContextForTesting() const override {
-    return context_.get();
-  }
-
  private:
   void DoSendReportsAndRemoveSource(
       const base::UnguessableToken& reporting_source) {

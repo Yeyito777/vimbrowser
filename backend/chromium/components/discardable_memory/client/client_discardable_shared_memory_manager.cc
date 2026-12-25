@@ -146,17 +146,6 @@ bool ClientDiscardableSharedMemoryManager::DiscardableMemoryImpl::is_locked()
   return last_locked_.is_null();
 }
 
-void ClientDiscardableSharedMemoryManager::DiscardableMemoryImpl::
-    DiscardForTesting() {
-#if DCHECK_IS_ON()
-  {
-    base::AutoLock lock(manager_->lock_);
-    DCHECK(!is_locked());
-  }
-#endif
-  span_->shared_memory()->Purge(base::Time::Now());
-}
-
 base::trace_event::MemoryAllocatorDump* ClientDiscardableSharedMemoryManager::
     DiscardableMemoryImpl::CreateMemoryAllocatorDump(
         const char* name,

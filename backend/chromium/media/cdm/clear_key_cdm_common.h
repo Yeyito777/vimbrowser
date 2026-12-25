@@ -21,66 +21,11 @@ inline constexpr char kClearKeyKeySystemNameForUMA[] = "ClearKey";
 // in Android for creating MediaDRM objects that support the DRM scheme required
 // by content.
 
-// External Clear Key key system ("org.chromium.externalclearkey" and variants)
-// only for testing.
-inline constexpr char kExternalClearKeyKeySystem[] =
-    "org.chromium.externalclearkey";
-
 // Variants of External Clear Key key system to test different scenarios.
 // To add a new variant, make sure you also update:
 // - media/test/data/eme_player_js/globals.js
 // - media/test/data/eme_player_js/player_utils.js
 // - CreateCdmInstance() in clear_key_cdm.cc
-
-
-// A sub key system that is invalid for testing purpose.
-inline constexpr char kExternalClearKeyInvalidKeySystem[] =
-    "org.chromium.externalclearkey.invalid";
-
-// A sub key system that supports decrypt-only mode.
-inline constexpr char kExternalClearKeyDecryptOnlyKeySystem[] =
-    "org.chromium.externalclearkey.decryptonly";
-
-// A sub key system that triggers various types of messages.
-inline constexpr char kExternalClearKeyMessageTypeTestKeySystem[] =
-    "org.chromium.externalclearkey.messagetypetest";
-
-// A sub key system that triggers the FileIO test.
-inline constexpr char kExternalClearKeyFileIOTestKeySystem[] =
-    "org.chromium.externalclearkey.fileiotest";
-
-// A sub key system that triggers the output protection test.
-inline constexpr char kExternalClearKeyOutputProtectionTestKeySystem[] =
-    "org.chromium.externalclearkey.outputprotectiontest";
-
-// A sub key system that triggers the platform verification test.
-inline constexpr char kExternalClearKeyPlatformVerificationTestKeySystem[] =
-    "org.chromium.externalclearkey.platformverificationtest";
-
-// A sub key system that triggers a crash.
-inline constexpr char kExternalClearKeyCrashKeySystem[] =
-    "org.chromium.externalclearkey.crash";
-
-// A sub key system that triggers the verify host files test.
-inline constexpr char kExternalClearKeyVerifyCdmHostTestKeySystem[] =
-    "org.chromium.externalclearkey.verifycdmhosttest";
-
-// A sub key system that fetches the Storage ID.
-inline constexpr char kExternalClearKeyStorageIdTestKeySystem[] =
-    "org.chromium.externalclearkey.storageidtest";
-
-// A sub key system that is registered with a different CDM type.
-inline constexpr char kExternalClearKeyDifferentCdmTypeTestKeySystem[] =
-    "org.chromium.externalclearkey.differentcdmtype";
-
-#if BUILDFLAG(ENABLE_LIBRARY_CDMS)
-// Name of the ClearKey CDM library.
-inline constexpr char kClearKeyCdmLibraryName[] = "clearkeycdm";
-
-inline constexpr char kClearKeyCdmBaseDirectory[] =
-    "ClearKeyCdm";
-
-#endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
 
 }  // namespace media
 

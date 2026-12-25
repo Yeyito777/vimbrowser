@@ -121,7 +121,6 @@ class DISCARDABLE_MEMORY_EXPORT ClientDiscardableSharedMemoryManager
     bool Lock() override LOCKS_EXCLUDED(manager_->lock_);
     void Unlock() override LOCKS_EXCLUDED(manager_->lock_);
     void* data() const override LOCKS_EXCLUDED(manager_->lock_);
-    void DiscardForTesting() override LOCKS_EXCLUDED(manager_->lock_);
     base::trace_event::MemoryAllocatorDump* CreateMemoryAllocatorDump(
         const char* name,
         base::trace_event::ProcessMemoryDump* pmd) const override;

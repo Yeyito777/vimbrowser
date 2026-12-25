@@ -49,8 +49,6 @@ class PositionCacheImpl
 
   const mojom::Geoposition* FindPosition(const WifiData& wifi_data) override;
 
-  size_t GetPositionCacheSize() const override;
-
   const mojom::GeopositionResult* GetLastUsedNetworkPosition() const override;
   void SetLastUsedNetworkPosition(
       const mojom::GeopositionResult& result) override;

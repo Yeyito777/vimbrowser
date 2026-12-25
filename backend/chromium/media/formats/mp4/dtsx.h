@@ -33,9 +33,6 @@ class MEDIA_EXPORT DTSX {
   uint32_t GetChannelMask() const;
 
  private:
-  // Logs the parameters of a DTSX stream to DVLOG level 3.
-  void LogDtsxParameters();
-
   // Indicates the DTS-UHD decoder profile required to decode this stream
   uint8_t decoder_profile_code_ = 0;
 

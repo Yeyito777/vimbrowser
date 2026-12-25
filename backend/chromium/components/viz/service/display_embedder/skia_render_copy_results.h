@@ -218,12 +218,6 @@ class CopyOutputResultSkiaNV12 : public CopyOutputResult {
           async_read_results);
   ~CopyOutputResultSkiaNV12() override;
 
-  // CopyOutputResult implementation:
-  bool ReadNV12Planes(base::span<uint8_t> y_out,
-                      int y_out_stride,
-                      base::span<uint8_t> uv_out,
-                      int uv_out_stride) const override;
-
   static void OnNV12PlaneReadbackDone(
       void* c,
       std::unique_ptr<const SkSurface::AsyncReadResult> async_result);

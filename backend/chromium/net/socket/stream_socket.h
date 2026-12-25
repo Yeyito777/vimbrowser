@@ -31,16 +31,6 @@ class NET_EXPORT StreamSocket : public Socket {
 
   ~StreamSocket() override = default;
 
-  // Sets a callback to be invoked before establishing a connection. This allows
-  // setting options, like receive and send buffer size, when they will take
-  // effect. The callback should return net::OK on success, and an error on
-  // failure. It must not return net::ERR_IO_PENDING.
-  //
-  // If multiple connection attempts are made, the callback will be invoked for
-  // each one.
-  virtual void SetBeforeConnectCallback(
-      const BeforeConnectCallback& before_connect_callback);
-
   // Called to establish a connection.  Returns OK if the connection could be
   // established synchronously.  Otherwise, ERR_IO_PENDING is returned and the
   // given callback will run asynchronously when the connection is established
