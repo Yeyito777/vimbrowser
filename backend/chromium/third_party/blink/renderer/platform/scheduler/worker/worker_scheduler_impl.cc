@@ -7,9 +7,7 @@
 #include "base/task/single_thread_task_runner.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/platform/back_forward_cache_utils.h"
-#include "third_party/blink/renderer/platform/scheduler/common/throttling/cpu_time_budget_pool.h"
 #include "third_party/blink/renderer/platform/scheduler/common/throttling/task_queue_throttler.h"
-#include "third_party/blink/renderer/platform/scheduler/common/throttling/wake_up_budget_pool.h"
 #include "third_party/blink/renderer/platform/scheduler/public/scheduling_policy.h"
 #include "third_party/blink/renderer/platform/scheduler/worker/non_main_thread_web_scheduling_task_queue_impl.h"
 #include "third_party/blink/renderer/platform/scheduler/worker/worker_scheduler_proxy.h"
@@ -39,9 +37,7 @@ WorkerSchedulerImpl::WorkerSchedulerImpl(
     WorkerThreadScheduler* worker_thread_scheduler,
     WorkerSchedulerProxy* proxy)
     : throttleable_task_queue_(worker_thread_scheduler->CreateTaskQueue(
-          base::sequence_manager::QueueName::WORKER_THROTTLEABLE_TQ,
-          NonMainThreadTaskQueue::QueueCreationParams().SetCanBeThrottled(
-              true))),
+          base::sequence_manager::QueueName::WORKER_THROTTLEABLE_TQ)),
       pausable_task_queue_(worker_thread_scheduler->CreateTaskQueue(
           base::sequence_manager::QueueName::WORKER_PAUSABLE_TQ)),
       pausable_non_vt_task_queue_(worker_thread_scheduler->CreateTaskQueue(
@@ -62,8 +58,6 @@ WorkerSchedulerImpl::WorkerSchedulerImpl(
   task_runners_.emplace(unpausable_task_queue_, nullptr);
 
   thread_scheduler_->RegisterWorkerScheduler(this);
-
-  SetUpThrottling();
 
   // |proxy| can be nullptr in unit tests.
   if (proxy)
@@ -111,26 +105,6 @@ void WorkerSchedulerImpl::ResumeImpl() {
         pair.second->SetVoteToEnable(true);
       }
     }
-  }
-}
-
-void WorkerSchedulerImpl::SetUpThrottling() {
-  if (!thread_scheduler_->wake_up_budget_pool() &&
-      !thread_scheduler_->cpu_time_budget_pool()) {
-    return;
-  }
-  base::TimeTicks now = thread_scheduler_->GetTickClock()->NowTicks();
-
-  WakeUpBudgetPool* wake_up_budget_pool =
-      thread_scheduler_->wake_up_budget_pool();
-  CPUTimeBudgetPool* cpu_time_budget_pool =
-      thread_scheduler_->cpu_time_budget_pool();
-
-  if (wake_up_budget_pool) {
-    throttleable_task_queue_->AddToBudgetPool(now, wake_up_budget_pool);
-  }
-  if (cpu_time_budget_pool) {
-    throttleable_task_queue_->AddToBudgetPool(now, cpu_time_budget_pool);
   }
 }
 
@@ -233,7 +207,6 @@ scoped_refptr<base::SingleThreadTaskRunner> WorkerSchedulerImpl::GetTaskRunner(
     case TaskType::kMainThreadTaskQueueIdle:
     case TaskType::kMainThreadTaskQueueControl:
     case TaskType::kMainThreadTaskQueueMemoryPurge:
-    case TaskType::kMainThreadTaskQueueNonWaking:
     case TaskType::kCompositorThreadTaskQueueDefault:
     case TaskType::kCompositorThreadTaskQueueInput:
     case TaskType::kWorkerThreadTaskQueueDefault:
@@ -260,14 +233,6 @@ void WorkerSchedulerImpl::OnLifecycleStateChanged(
   lifecycle_state_ = lifecycle_state;
   thread_scheduler_->OnLifecycleStateChanged(lifecycle_state);
 
-  if (thread_scheduler_->cpu_time_budget_pool() ||
-      thread_scheduler_->wake_up_budget_pool()) {
-    if (lifecycle_state_ == SchedulingLifecycleState::kThrottled) {
-      throttleable_task_queue_->IncreaseThrottleRefCount();
-    } else {
-      throttleable_task_queue_->DecreaseThrottleRefCount();
-    }
-  }
   NotifyLifecycleObservers();
 }
 

@@ -104,13 +104,10 @@ class PLATFORM_EXPORT TaskAttributionTracker {
 
    public:
     explicit MicrotaskTraceScope(v8::Isolate* isolate) {
-      if (base::FeatureList::IsEnabled(
-              features::kTaskAttributionTraceMicrotaskTaskState)) {
-        if (IsMainThread() && IsTracingCategoryEnabled()) {
-          tracker_ = From(isolate);
-          if (tracker_) {
-            tracker_->BeginMicrotaskTrace();
-          }
+      if (IsMainThread() && IsTracingCategoryEnabled()) {
+        tracker_ = From(isolate);
+        if (tracker_) {
+          tracker_->BeginMicrotaskTrace();
         }
       }
     }

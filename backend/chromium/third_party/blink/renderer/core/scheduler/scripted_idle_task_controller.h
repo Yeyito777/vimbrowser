@@ -23,8 +23,6 @@
 
 namespace blink {
 
-CORE_EXPORT BASE_DECLARE_FEATURE(kRemoveCancelledScriptedIdleTasks);
-
 class IdleRequestOptions;
 class ScriptedIdleTaskController;
 class ThreadScheduler;

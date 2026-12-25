@@ -70,8 +70,6 @@ QueueName MainThreadTaskQueue::NameForQueueType(
       return QueueName::OTHER_TQ;
     case MainThreadTaskQueue::QueueType::kWebScheduling:
       return QueueName::WEB_SCHEDULING_TQ;
-    case MainThreadTaskQueue::QueueType::kNonWaking:
-      return QueueName::NON_WAKING_TQ;
     case MainThreadTaskQueue::QueueType::kIPCTrackingForCachedPages:
       return QueueName::IPC_TRACKING_FOR_CACHED_PAGES_TQ;
     case MainThreadTaskQueue::QueueType::kCount:

@@ -7,7 +7,6 @@
 #include <memory>
 
 #include "base/check.h"
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/location.h"
 #include "base/memory/scoped_refptr.h"
@@ -54,8 +53,7 @@ NonMainThreadImpl::NonMainThreadImpl(const ThreadCreationParams& params)
   options.thread_type = params.base_thread_type;
 
   base::MessagePumpType message_pump_type = base::MessagePumpType::DEFAULT;
-  if (params.thread_type == ThreadType::kCompositorThread &&
-      base::FeatureList::IsEnabled(features::kDirectCompositorThreadIpc)) {
+  if (params.thread_type == ThreadType::kCompositorThread) {
     message_pump_type = base::MessagePumpType::IO;
   }
   thread_ = std::make_unique<SimpleThreadImpl>(

@@ -12,7 +12,6 @@
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/platform/scheduler/common/blink_scheduler_single_thread_task_runner.h"
 #include "third_party/blink/renderer/platform/scheduler/common/task_priority.h"
-#include "third_party/blink/renderer/platform/scheduler/common/throttling/budget_pool.h"
 #include "third_party/blink/renderer/platform/scheduler/worker/non_main_thread_scheduler_base.h"
 
 namespace blink {
@@ -33,14 +32,7 @@ NonMainThreadTaskQueue::NonMainThreadTaskQueue(
       thread_task_runner_(std::move(thread_task_runner)),
       task_runner_with_default_task_type_(
           WrapTaskRunner(task_queue_->task_runner())) {
-  // Throttling needs |should_notify_observers| to get task timing.
-  DCHECK(!params.can_be_throttled || spec.should_notify_observers)
-      << "Throttled queue is not supported with |!should_notify_observers|";
   if (spec.should_notify_observers) {
-    if (params.can_be_throttled) {
-      throttler_.emplace(task_queue_.get(),
-                         non_main_thread_scheduler->GetTickClock());
-    }
     // TaskQueueImpl may be null for tests.
     task_queue_->SetOnTaskCompletedHandler(base::BindRepeating(
         &NonMainThreadTaskQueue::OnTaskCompleted, base::Unretained(this)));
@@ -56,7 +48,6 @@ NonMainThreadTaskQueue::~NonMainThreadTaskQueue() = default;
 
 void NonMainThreadTaskQueue::ShutdownTaskQueue() {
   non_main_thread_scheduler_ = nullptr;
-  throttler_.reset();
   task_queue_.reset();
 }
 
@@ -72,32 +63,6 @@ void NonMainThreadTaskQueue::OnTaskCompleted(
     auto self_ref = WrapRefCounted(this);
     non_main_thread_scheduler_->OnTaskCompleted(this, task, task_timing,
                                                 lazy_now);
-  }
-}
-
-void NonMainThreadTaskQueue::AddToBudgetPool(base::TimeTicks now,
-                                             BudgetPool* pool) {
-  pool->AddThrottler(now, &throttler_.value());
-}
-
-void NonMainThreadTaskQueue::RemoveFromBudgetPool(base::TimeTicks now,
-                                                  BudgetPool* pool) {
-  pool->RemoveThrottler(now, &throttler_.value());
-}
-
-void NonMainThreadTaskQueue::IncreaseThrottleRefCount() {
-  throttler_->IncreaseThrottleRefCount();
-}
-
-void NonMainThreadTaskQueue::DecreaseThrottleRefCount() {
-  throttler_->DecreaseThrottleRefCount();
-}
-
-void NonMainThreadTaskQueue::OnTaskRunTimeReported(
-    TaskQueue::TaskTiming* task_timing) {
-  if (throttler_.has_value()) {
-    throttler_->OnTaskRunTimeReported(task_timing->start_time(),
-                                      task_timing->end_time());
   }
 }
 

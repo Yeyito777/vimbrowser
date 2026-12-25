@@ -119,8 +119,6 @@ perfetto::StaticString TaskTypeNames::TaskTypeToString(TaskType task_type) {
       return "MainThreadTaskQueueControl";
     case TaskType::kMainThreadTaskQueueMemoryPurge:
       return "MainThreadTaskQueueMemoryPurge";
-    case TaskType::kMainThreadTaskQueueNonWaking:
-      return "MainThreadTaskQueueNonWaking";
     case TaskType::kInternalIntersectionObserver:
       return "InternalIntersectionObserver";
     case TaskType::kCompositorThreadTaskQueueDefault:

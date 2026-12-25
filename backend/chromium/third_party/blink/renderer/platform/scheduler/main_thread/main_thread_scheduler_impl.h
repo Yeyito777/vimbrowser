@@ -17,7 +17,6 @@
 #include "base/gtest_prod_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/message_loop/message_pump.h"
 #include "base/observer_list.h"
 #include "base/synchronization/lock.h"
 #include "base/task/sequence_manager/task_queue.h"
@@ -84,9 +83,6 @@ FORWARD_DECLARE_TEST(MainThreadSchedulerImplTest,
 FORWARD_DECLARE_TEST(MainThreadSchedulerImplTest,
                      CanExceedIdleDeadlineIfRequired);
 }  // namespace main_thread_scheduler_impl_unittest
-
-PLATFORM_EXPORT BASE_DECLARE_FEATURE(kLowerPriorityForCompositorGestures);
-PLATFORM_EXPORT BASE_DECLARE_FEATURE(kBusyLoopAggressiveAfterCommittedLoad);
 
 class AgentGroupSchedulerImpl;
 class CPUTimeBudgetPool;
@@ -179,22 +175,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
     }
   };
 
-  struct SchedulingSettings {
-    SchedulingSettings();
-
-    // If enabled, base::SingleThreadTaskRunner::GetCurrentDefault() and
-    // base::SequencedTaskRunner::GetCurrentDefault() returns the current active
-    // per-ASG task runner instead of the per-thread task runner.
-    bool mbi_override_task_runner_handle;
-
-    // The policy to use for discrete input-based task deferral. If
-    // `features::kDeferRendererTasksAfterInput` is enabled, this is set to the
-    // policy set in the associated feature param, otherwise this is
-    // std::nullopt.
-    std::optional<features::TaskDeferralPolicy>
-        discrete_input_task_deferral_policy;
-  };
-
   static const char* RAILModeToString(RAILMode rail_mode);
 
   explicit MainThreadSchedulerImpl(
@@ -225,12 +205,10 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
   void Shutdown() override;
 
   // MainThreadScheduler implementation:
-  scoped_refptr<base::SingleThreadTaskRunner> NonWakingTaskRunner() override;
   [[nodiscard]] std::unique_ptr<MainThreadScheduler::RendererPauseHandle>
   PauseScheduler() override;
   v8::Isolate* Isolate() override;
   AgentGroupScheduler* CreateAgentGroupScheduler() override;
-  AgentGroupScheduler* GetCurrentAgentGroupScheduler() override;
   void AddRAILModeObserver(RAILModeObserver* observer) override;
   void RemoveRAILModeObserver(RAILModeObserver const* observer) override;
   void ForEachMainThreadIsolate(
@@ -313,7 +291,7 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
   void RemovePageScheduler(PageSchedulerImpl*);
 
   // Called by an associated PageScheduler when frozen or resumed.
-  void OnPageFrozen(base::MemoryReductionTaskContext called_from);
+  void OnPageFrozen();
   void OnPageResumed();
 
   void AddTaskTimeObserver(base::sequence_manager::TaskTimeObserver*);
@@ -386,9 +364,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
 
   UseCase current_use_case() const;
 
-  const SchedulingSettings& scheduling_settings() const;
-
-  void OnWebSchedulingTaskQueuePriorityChanged(MainThreadTaskQueue*);
   void OnWidgetSchedulerWillShutdown(WidgetSchedulerImpl*);
 
   base::WeakPtr<MainThreadSchedulerImpl> GetWeakPtr();
@@ -409,8 +384,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
     return main_thread_only().current_task_start_time;
   }
 
-  // TODO(crbug.com/470337728): Remove these functions when
-  // kWebRtcUseMediaThreadTypes is enabled by default.
   void IncreaseDefaultThreadTypeUsageCount();
   void DecreaseDefaultThreadTypeUsageCount();
 
@@ -466,21 +439,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
 
   void AddAgentGroupScheduler(AgentGroupSchedulerImpl*);
 
-  struct AgentGroupSchedulerScope {
-    std::unique_ptr<base::SingleThreadTaskRunner::CurrentDefaultHandle>
-        single_thread_task_runner_current_handle_override;
-    WeakPersistent<AgentGroupScheduler> previous_agent_group_scheduler;
-    WeakPersistent<AgentGroupScheduler> current_agent_group_scheduler;
-    scoped_refptr<base::SingleThreadTaskRunner> previous_task_runner;
-    scoped_refptr<base::SingleThreadTaskRunner> current_task_runner;
-    const char* trace_event_scope_name;
-    raw_ptr<void> trace_event_scope_id;
-  };
-
-  void BeginAgentGroupSchedulerScope(
-      AgentGroupScheduler* next_agent_group_scheduler);
-  void EndAgentGroupSchedulerScope();
-
   bool IsAnyOrdinaryMainFrameWaitingForFirstContentfulPaint() const;
   bool IsAnyOrdinaryMainFrameWaitingForFirstMeaningfulPaint() const;
 
@@ -502,7 +460,7 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
 
     bool operator==(const Policy& other) const = default;
 
-    bool IsQueueEnabled(MainThreadTaskQueue*, const SchedulingSettings&) const;
+    bool IsQueueEnabled(MainThreadTaskQueue*) const;
     void WriteIntoTrace(perfetto::TracedValue context) const;
   };
 
@@ -598,8 +556,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
       base::TimeDelta* expected_use_case_duration) const
       EXCLUSIVE_LOCKS_REQUIRED(any_thread_lock_);
 
-  bool ComputeIsInputHandlingFromUseCase(UseCase) const;
-
   // Helper for computing the RAILMode based on the given UseCase and current
   // scheduler state.
   RAILMode ComputeCurrentRAILMode(UseCase) const;
@@ -665,8 +621,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
 
   bool AllPagesFrozen() const;
 
-  void MaybeSetBusyLoop();
-
   // Indicates that scheduler has been shutdown.
   // It should be accessed only on the main thread, but couldn't be a member
   // of MainThreadOnly struct because last might be destructed before we
@@ -689,7 +643,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
   //
   // Note that it is important to keep this as the first member to ensure it is
   // initialized first and can be used everywhere.
-  const SchedulingSettings scheduling_settings_;
 
   raw_ptr<base::sequence_manager::SequenceManager> sequence_manager_;
   std::unique_ptr<base::sequence_manager::SequenceManager>
@@ -720,19 +673,15 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
   scoped_refptr<MainThreadTaskQueue> v8_user_visible_task_queue_;
   scoped_refptr<MainThreadTaskQueue> v8_best_effort_task_queue_;
   scoped_refptr<MainThreadTaskQueue> memory_purge_task_queue_;
-  scoped_refptr<MainThreadTaskQueue> non_waking_task_queue_;
 
   scoped_refptr<base::SingleThreadTaskRunner> v8_task_runner_;
   scoped_refptr<base::SingleThreadTaskRunner> v8_user_visible_task_runner_;
   scoped_refptr<base::SingleThreadTaskRunner> v8_best_effort_task_runner_;
   scoped_refptr<base::SingleThreadTaskRunner> control_task_runner_;
-  scoped_refptr<base::SingleThreadTaskRunner> non_waking_task_runner_;
   scoped_refptr<base::SingleThreadTaskRunner>
       back_forward_cache_ipc_tracking_task_runner_;
 
   MemoryPurgeManager memory_purge_manager_;
-
-  base::TimeTicks last_input_use_case_time_ = base::TimeTicks::Min();
 
   base::RepeatingClosure update_policy_closure_;
   DeadlineTaskRunner delayed_update_policy_runner_;
@@ -816,8 +765,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
     // the last frame.
     base::TimeDelta rendering_blocking_duration_since_last_frame;
 
-    Vector<AgentGroupSchedulerScope> agent_group_scheduler_scope_stack;
-
     Persistent<GCedHeapHashSet<WeakMember<AgentGroupSchedulerImpl>>>
         agent_group_schedulers;
     // Task queues that have been detached from their scheduler and may have
@@ -830,7 +777,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
 
     // `WidgetScheduler`s that have not been shut down.
     HashSet<scoped_refptr<WidgetSchedulerImpl>> widget_schedulers;
-    raw_ptr<base::MessagePump> message_pump;
 
 #if BUILDFLAG(IS_ANDROID)
     // Used to change thread affinity when KRestrictMainThreadAffinity is
@@ -838,15 +784,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
     std::unique_ptr<ThreadAffinityBoost> affinity_boost = nullptr;
 #endif  // BUILDFLAG(IS_ANDROID)
 
-    // Multiplier to apply to the message busy loop maximum duration
-    float busy_loop_scale_factor = 0.f;
-
-    // When busy looping is enabled, and the feature
-    // kBusyLoopAggressiveAfterCommittedLoad is enabled, holds the time of the
-    // last commit (unless it's too far in the past). When `is_null()`, this
-    // either means that the feature is not enabled, or the commit is too far in
-    // the past.
-    base::TimeTicks last_committed_load_time;
   };
 
   struct AnyThread {
@@ -924,7 +861,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
   }
 
   PollableThreadSafeFlag policy_may_need_update_;
-  WeakPersistent<AgentGroupScheduler> current_agent_group_scheduler_;
 
   std::optional<base::PlatformThread::RaiseThreadTypeLease>
       raise_thread_type_lease_;

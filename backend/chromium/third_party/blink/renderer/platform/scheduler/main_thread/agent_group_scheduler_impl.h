@@ -71,22 +71,6 @@ class PLATFORM_EXPORT AgentGroupSchedulerImpl : public AgentGroupScheduler {
   // Disassociate a page scheduler from this agent group scheduler.
   void RemovePageScheduler(PageSchedulerImpl* page_scheduler);
 
-  // Increments / decrements the number of visible frames for an agent. May
-  // schedule a policy update via `policy_updater`.
-  void IncrementVisibleFramesForAgent(
-      const base::UnguessableToken& agent_cluster_id,
-      PolicyUpdater& policy_updater);
-  void DecrementVisibleFramesForAgent(
-      const base::UnguessableToken& agent_cluster_id,
-      PolicyUpdater& policy_updater);
-
-  // Returns true iff there is at least one visible frame for
-  // `agent_cluster_id`.
-  bool IsAgentVisible(const base::UnguessableToken& agent_cluster_id) const;
-
-  // Update policy for all frames.
-  void UpdatePolicy();
-
  private:
   scoped_refptr<MainThreadTaskQueue> default_task_queue_;
   scoped_refptr<base::SingleThreadTaskRunner> default_task_runner_;
@@ -96,11 +80,6 @@ class PLATFORM_EXPORT AgentGroupSchedulerImpl : public AgentGroupScheduler {
       main_thread_scheduler_;  // Not owned.
   HeapHashSet<WeakMember<Agent>> agents_;
   HashSet<PageSchedulerImpl*> page_schedulers_;
-  std::map<base::UnguessableToken, int> num_visible_frames_per_agent_
-      ALLOW_DISCOURAGED_TYPE(
-          "There is no compelling reason to make base::UnguessableToken "
-          "compatible with blink::HashMap");
-  bool is_updating_policy_ = false;
 };
 
 }  // namespace scheduler

@@ -14,7 +14,6 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
-#include "base/message_loop/message_pump.h"
 #include "base/metrics/histogram.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
@@ -74,17 +73,6 @@ class LazyNow;
 
 namespace blink {
 namespace scheduler {
-
-// When within 500ms of a committed load, busy loop more aggressively.
-BASE_FEATURE(kBusyLoopAggressiveAfterCommittedLoad,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// When scrolling and the main thread is not expected to be blocking, decrease
-// its thread priority, so as not to contend with the actually display critical
-// threads.
-BASE_FEATURE(kLowerPriorityForCompositorGestures,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 
 using base::sequence_manager::TaskQueue;
 using base::sequence_manager::TaskTimeObserver;
@@ -175,27 +163,12 @@ perfetto::StaticString RenderingPrioritizationStateToString(
   }
 }
 
-// Treat "input handling" specially in V8.
-BASE_FEATURE(kInputHandlingModeFromUseCase, base::FEATURE_DISABLED_BY_DEFAULT);
-// Attempt to treat inputs as one longer window, instead of many shorter ones.
-BASE_FEATURE(kUseCaseLongerInputWindow, base::FEATURE_DISABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kUseCaseLongerInputWindowExtensionMs,
-                   &kUseCaseLongerInputWindow,
-                   "use_case_longer_input_window_extension_ms",
-                   base::Milliseconds(50));
-
-// Treat "loading" specially in V8.
-BASE_FEATURE(kLoadingModeFromRAILMode, base::FEATURE_ENABLED_BY_DEFAULT);
-
 }  // namespace
-
 
 MainThreadSchedulerImpl::MainThreadSchedulerImpl(
     std::unique_ptr<base::sequence_manager::SequenceManager> sequence_manager)
     : MainThreadSchedulerImpl(sequence_manager.get()) {
   owned_sequence_manager_ = std::move(sequence_manager);
-  MaybeSetBusyLoop();
 }
 
 MainThreadSchedulerImpl::MainThreadSchedulerImpl(
@@ -207,12 +180,8 @@ MainThreadSchedulerImpl::MainThreadSchedulerImpl(
               MainThreadTaskQueue::QueueType::kIdle)
               .SetPrioritisationType(MainThreadTaskQueue::QueueTraits::
                                          PrioritisationType::kBestEffort)
-              .SetCanBeDeferredForRendering(base::FeatureList::IsEnabled(
-                  features::kDeferRendererTasksAfterInput)))),
-      idle_queue_voter_(
-          base::FeatureList::IsEnabled(features::kDeferRendererTasksAfterInput)
-              ? idle_helper_queue_->CreateQueueEnabledVoter()
-              : nullptr),
+              .SetCanBeDeferredForRendering(true))),
+      idle_queue_voter_(idle_helper_queue_->CreateQueueEnabledVoter()),
       idle_helper_(&helper_,
                    this,
                    "MainThreadSchedulerIdlePeriod",
@@ -259,19 +228,13 @@ MainThreadSchedulerImpl::MainThreadSchedulerImpl(
           MainThreadTaskQueue::QueueType::kV8UserVisible)
           .SetPrioritisationType(
               MainThreadTaskQueue::QueueTraits::PrioritisationType::kLow)
-          .SetCanBeDeferredForRendering(base::FeatureList::IsEnabled(
-              features::kDeferRendererTasksAfterInput)));
+          .SetCanBeDeferredForRendering(true));
   v8_best_effort_task_queue_ = NewTaskQueue(
       MainThreadTaskQueue::QueueCreationParams(
           MainThreadTaskQueue::QueueType::kV8BestEffort)
           .SetPrioritisationType(
               MainThreadTaskQueue::QueueTraits::PrioritisationType::kBestEffort)
-          .SetCanBeDeferredForRendering(base::FeatureList::IsEnabled(
-              features::kDeferRendererTasksAfterInput)));
-  non_waking_task_queue_ =
-      NewTaskQueue(MainThreadTaskQueue::QueueCreationParams(
-                       MainThreadTaskQueue::QueueType::kNonWaking)
-                       .SetNonWaking(true));
+          .SetCanBeDeferredForRendering(true));
 
   v8_task_runner_ =
       v8_task_queue_->CreateTaskRunner(TaskType::kMainThreadTaskQueueV8);
@@ -281,8 +244,6 @@ MainThreadSchedulerImpl::MainThreadSchedulerImpl(
       TaskType::kMainThreadTaskQueueV8BestEffort);
   control_task_runner_ = helper_.ControlMainThreadTaskQueue()->CreateTaskRunner(
       TaskType::kMainThreadTaskQueueControl);
-  non_waking_task_runner_ = non_waking_task_queue_->CreateTaskRunner(
-      TaskType::kMainThreadTaskQueueNonWaking);
 
   // TaskQueueThrottler requires some task runners, then initialize
   // TaskQueueThrottler after task queues/runners are initialized.
@@ -333,14 +294,10 @@ MainThreadSchedulerImpl::~MainThreadSchedulerImpl() {
 }
 
 void MainThreadSchedulerImpl::MaybeUpdateThreadTypeLease() {
-  // Boost the main thread priority to kPresentation for performance, except:
-  // 1. (under kLowerPriorityForCompositorGestures) During compositor gestures
-  // (to avoid contending with the compositor).
-  // 2. When default thread type is explicitly requested (e.g. by WebRTC being
-  // in use).
-  if ((base::FeatureList::IsEnabled(kLowerPriorityForCompositorGestures) &&
-       main_thread_only().current_use_case == UseCase::kCompositorGesture) ||
-      default_thread_type_usage_count_ > 0) {
+  // Boost the main thread priority to kPresentation for performance, except
+  // when default thread type is explicitly requested (e.g. by WebRTC being in
+  // use).
+  if (default_thread_type_usage_count_ > 0) {
     raise_thread_type_lease_ = std::nullopt;
   } else if (!raise_thread_type_lease_) {
     raise_thread_type_lease_.emplace(base::ThreadType::kPresentation);
@@ -431,9 +388,7 @@ MainThreadSchedulerImpl::MainThreadOnly::MainThreadOnly(
       last_frame_time(now),
       agent_group_schedulers(
           MakeGarbageCollected<
-              GCedHeapHashSet<WeakMember<AgentGroupSchedulerImpl>>>()),
-      message_pump(
-          main_thread_scheduler_impl->sequence_manager_->GetMessagePump()) {}
+              GCedHeapHashSet<WeakMember<AgentGroupSchedulerImpl>>>()) {}
 
 MainThreadSchedulerImpl::MainThreadOnly::~MainThreadOnly() = default;
 
@@ -484,15 +439,6 @@ MainThreadSchedulerImpl::AnyThread::AnyThread(
           MakeNamedTrack("Scheduler.HaveSeenInputSinceNavigation", this),
           &main_thread_scheduler_impl->tracing_controller_,
           YesNoStateToString) {}
-
-MainThreadSchedulerImpl::SchedulingSettings::SchedulingSettings()
-    : mbi_override_task_runner_handle(
-          base::FeatureList::IsEnabled(kMbiOverrideTaskRunnerHandle)),
-      discrete_input_task_deferral_policy(
-          base::FeatureList::IsEnabled(features::kDeferRendererTasksAfterInput)
-              ? std::optional<features::TaskDeferralPolicy>(
-                    features::kTaskDeferralPolicyParam.Get())
-              : std::nullopt) {}
 
 MainThreadSchedulerImpl::AnyThread::~AnyThread() = default;
 
@@ -562,7 +508,6 @@ void MainThreadSchedulerImpl::Shutdown() {
   // from |idle_helper_| early-outs and doesn't do anything.
   helper_.Shutdown();
   idle_helper_.Shutdown();
-  main_thread_only().message_pump = nullptr;
   sequence_manager_ = nullptr;
   owned_sequence_manager_.reset();
   main_thread_only().rail_mode_observers.Clear();
@@ -1074,8 +1019,6 @@ void MainThreadSchedulerImpl::PerformMicrotaskCheckpoint() {
   // Perform a microtask checkpoint for each AgentSchedulingGroup. This
   // really should only be the ones that are not frozen but AgentSchedulingGroup
   // does not have that concept yet.
-  // TODO(dtapuska): Move this to EndAgentGroupSchedulerScope so that we only
-  // run the microtask checkpoint for a given AgentGroupScheduler.
   //
   // This code is performance sensitive so we do not wish to allocate
   // memory, use an inline vector of 10. 10 is an appropriate size as typically
@@ -1435,8 +1378,6 @@ void MainThreadSchedulerImpl::UpdatePolicyLocked(UpdateType update_type) {
     main_thread_only().current_policy_expiration_time = base::TimeTicks();
   }
 
-  MaybeSetBusyLoop();
-
   // Avoid prioritizing main thread compositing (e.g., rAF) if it is extremely
   // slow, because that can cause starvation in other task sources.
   main_thread_only().main_thread_compositing_is_fast =
@@ -1475,25 +1416,6 @@ void MainThreadSchedulerImpl::UpdatePolicyLocked(UpdateType update_type) {
   // (main_thread_compositing_is_fast) that may have been updated here.
   UpdateCompositorTaskQueuePriority();
 
-  if (base::FeatureList::IsEnabled(kInputHandlingModeFromUseCase)) {
-    if (isolate()) {
-      const bool was_input_handling = ComputeIsInputHandlingFromUseCase(
-          main_thread_only().current_policy.use_case);
-      const bool is_input_handling =
-          ComputeIsInputHandlingFromUseCase(new_policy.use_case);
-      if (was_input_handling && !is_input_handling) {
-        last_input_use_case_time_ = base::TimeTicks::Now();
-      }
-
-      isolate()->SetIsInputHandling(
-          is_input_handling ||
-          (base::FeatureList::IsEnabled(kUseCaseLongerInputWindow) &&
-           last_input_use_case_time_ +
-                   kUseCaseLongerInputWindowExtensionMs.Get() >=
-               base::TimeTicks::Now()));
-    }
-  }
-
   // TODO(alexclarke): Can we get rid of force update now?
   // talp: Can't get rid of this, as per-agent scheduling happens on top of the
   //  policy, based on agent states.
@@ -1506,9 +1428,7 @@ void MainThreadSchedulerImpl::UpdatePolicyLocked(UpdateType update_type) {
   // changed.
   if (new_policy.rail_mode != main_thread_only().current_policy.rail_mode) {
     if (isolate()) {
-      if (base::FeatureList::IsEnabled(kLoadingModeFromRAILMode)) {
-        isolate()->SetIsLoading(new_policy.rail_mode == RAILMode::kLoad);
-      }
+      isolate()->SetIsLoading(new_policy.rail_mode == RAILMode::kLoad);
     }
     for (auto& observer : main_thread_only().rail_mode_observers) {
       observer.OnRAILModeChanged(new_policy.rail_mode);
@@ -1532,22 +1452,6 @@ void MainThreadSchedulerImpl::IncreaseDefaultThreadTypeUsageCount() {
 void MainThreadSchedulerImpl::DecreaseDefaultThreadTypeUsageCount() {
   default_thread_type_usage_count_--;
   MaybeUpdateThreadTypeLease();
-}
-
-bool MainThreadSchedulerImpl::ComputeIsInputHandlingFromUseCase(
-    UseCase use_case) const {
-  switch (use_case) {
-    case UseCase::kDiscreteInputResponse:
-    case UseCase::kTouchstart:
-    case UseCase::kCompositorGesture:
-    case UseCase::kSynchronizedGesture:
-    case UseCase::kMainThreadGesture:
-    case UseCase::kMainThreadCustomInputHandling:
-      return true;
-    default:
-      return false;
-  }
-  NOTREACHED();
 }
 
 RAILMode MainThreadSchedulerImpl::ComputeCurrentRAILMode(
@@ -1594,13 +1498,10 @@ void MainThreadSchedulerImpl::UpdateStateForAllTaskQueues(
                          current_policy, should_update_priorities);
   }
 
-  if (base::FeatureList::IsEnabled(features::kDeferRendererTasksAfterInput)) {
-    // TODO(crbug.com/350540984): The `idle_helper_queue_` is not tracked in
-    // `task_runners_`, but should be added if this feature ships.
-    UpdateTaskQueueState(idle_helper_queue_.get(), idle_queue_voter_.get(),
-                         old_policy, current_policy,
-                         /*should_update_priority=*/false);
-  }
+  // `idle_helper_queue_` is not tracked in `task_runners_`.
+  UpdateTaskQueueState(idle_helper_queue_.get(), idle_queue_voter_.get(),
+                       old_policy, current_policy,
+                       /*should_update_priority=*/false);
 }
 
 void MainThreadSchedulerImpl::UpdateTaskQueueState(
@@ -1614,12 +1515,12 @@ void MainThreadSchedulerImpl::UpdateTaskQueueState(
 
   if (task_queue_enabled_voter) {
     task_queue_enabled_voter->SetVoteToEnable(
-        new_policy.IsQueueEnabled(task_queue, scheduling_settings()));
+        new_policy.IsQueueEnabled(task_queue));
   }
 
   // Make sure if there's no voter that the task queue is enabled.
   DCHECK(task_queue_enabled_voter ||
-         old_policy.IsQueueEnabled(task_queue, scheduling_settings()));
+         old_policy.IsQueueEnabled(task_queue));
 
   if (task_queue->GetPrioritisationType() ==
       MainThreadTaskQueue::QueueTraits::PrioritisationType::kCompositor) {
@@ -1658,8 +1559,6 @@ UseCase MainThreadSchedulerImpl::ComputeCurrentUseCase(
 
   if (time_left_in_discrete_gesture.is_positive() &&
       any_thread().awaiting_discrete_input_response) {
-    CHECK(
-        base::FeatureList::IsEnabled(features::kDeferRendererTasksAfterInput));
     *expected_use_case_duration = time_left_in_discrete_gesture;
     return UseCase::kDiscreteInputResponse;
   }
@@ -1855,8 +1754,7 @@ void MainThreadSchedulerImpl::WriteIntoTraceLocked(
 }
 
 bool MainThreadSchedulerImpl::Policy::IsQueueEnabled(
-    MainThreadTaskQueue* task_queue,
-    const SchedulingSettings& settings) const {
+    MainThreadTaskQueue* task_queue) const {
   if (should_pause_task_queues && task_queue->CanBePaused()) {
     return false;
   }
@@ -1870,35 +1768,9 @@ bool MainThreadSchedulerImpl::Policy::IsQueueEnabled(
     return false;
   }
 
-  if (base::FeatureList::IsEnabled(features::kDeferRendererTasksAfterInput)) {
-    if (use_case == UseCase::kDiscreteInputResponse &&
-        task_queue->CanBeDeferredForRendering()) {
-      std::optional<WebSchedulingPriority> priority =
-          task_queue->GetWebSchedulingPriority();
-      if (!priority) {
-        return false;
-      }
-      // Web scheduling task priority is dynamic, and the deferrability of
-      // background and user-blocking scheduler tasks depends on the specific
-      // policy.
-      CHECK(settings.discrete_input_task_deferral_policy);
-      switch (*settings.discrete_input_task_deferral_policy) {
-        case features::TaskDeferralPolicy::kMinimalTypes:
-          if (*priority == WebSchedulingPriority::kBackgroundPriority) {
-            return false;
-          }
-          break;
-        case features::TaskDeferralPolicy::kNonUserBlockingDeferrableTypes:
-        case features::TaskDeferralPolicy::kNonUserBlockingTypes:
-          if (*priority != WebSchedulingPriority::kUserBlockingPriority) {
-            return false;
-          }
-          break;
-        case features::TaskDeferralPolicy::kAllDeferrableTypes:
-        case features::TaskDeferralPolicy::kAllTypes:
-          return false;
-      }
-    }
+  if (use_case == UseCase::kDiscreteInputResponse &&
+      task_queue->CanBeDeferredForRendering()) {
+    return false;
   }
 
   return true;
@@ -1977,10 +1849,6 @@ void MainThreadSchedulerImpl::DidCommitProvisionalLoad(
   TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("renderer.scheduler"),
                "MainThreadSchedulerImpl::DidCommitProvisionalLoad");
   main_thread_only().has_navigated = true;
-  if (base::FeatureList::IsEnabled(kBusyLoopOnRendererMain) &&
-      base::FeatureList::IsEnabled(kBusyLoopAggressiveAfterCommittedLoad)) {
-    main_thread_only().last_committed_load_time = NowTicks();
-  }
 
   // If this either isn't a history inert commit or it's a reload then we must
   // reset the task cost estimators.
@@ -1997,9 +1865,7 @@ void MainThreadSchedulerImpl::DidCommitProvisionalLoad(
         isolate()) {
       // V8 was already informed that the load started, but now that the load is
       // committed, update the start timestamp.
-      if (base::FeatureList::IsEnabled(kLoadingModeFromRAILMode)) {
-        isolate()->SetIsLoading(true);
-      }
+      isolate()->SetIsLoading(true);
     }
   }
 }
@@ -2094,11 +1960,6 @@ MainThreadSchedulerImpl::V8BestEffortTaskRunner() {
   return v8_best_effort_task_runner_;
 }
 
-scoped_refptr<base::SingleThreadTaskRunner>
-MainThreadSchedulerImpl::NonWakingTaskRunner() {
-  return non_waking_task_runner_;
-}
-
 AgentGroupScheduler* MainThreadSchedulerImpl::CreateAgentGroupScheduler() {
   auto* agent_group_scheduler =
       MakeGarbageCollected<AgentGroupSchedulerImpl>(*this);
@@ -2119,11 +1980,6 @@ void MainThreadSchedulerImpl::RemoveAgentGroupScheduler(
   main_thread_only().agent_group_schedulers->erase(agent_group_scheduler);
 }
 
-AgentGroupScheduler* MainThreadSchedulerImpl::GetCurrentAgentGroupScheduler() {
-  helper_.CheckOnValidThread();
-  return current_agent_group_scheduler_;
-}
-
 void MainThreadSchedulerImpl::SetV8Isolate(v8::Isolate* isolate) {
   ThreadSchedulerBase::SetV8Isolate(isolate);
 }
@@ -2134,99 +1990,6 @@ v8::Isolate* MainThreadSchedulerImpl::Isolate() {
 
 base::TimeTicks MainThreadSchedulerImpl::MonotonicallyIncreasingVirtualTime() {
   return GetTickClock()->NowTicks();
-}
-
-void MainThreadSchedulerImpl::BeginAgentGroupSchedulerScope(
-    AgentGroupScheduler* next_agent_group_scheduler) {
-  scoped_refptr<base::SingleThreadTaskRunner> next_task_runner;
-  const char* trace_event_scope_name;
-  void* trace_event_scope_id;
-
-  if (next_agent_group_scheduler) {
-    // If the |next_agent_group_scheduler| is not null, it means that a
-    // per-AgentSchedulingGroup task is about to start. In this case, a
-    // per-AgentGroupScheduler scope starts.
-    next_task_runner = next_agent_group_scheduler->DefaultTaskRunner(),
-    trace_event_scope_name = "scheduler.agent_scope";
-    trace_event_scope_id = next_agent_group_scheduler;
-  } else {
-    // If the |next_agent_group_scheduler| is null, it means that a
-    // per-thread task is about to start. In this case, a per-thread scope
-    // starts.
-    next_task_runner = helper_.DefaultTaskRunner();
-    trace_event_scope_name = "scheduler.thread_scope";
-    trace_event_scope_id = this;
-  }
-
-  TRACE_EVENT_BEGIN(
-      TRACE_DISABLED_BY_DEFAULT("renderer.scheduler"),
-      perfetto::StaticString(trace_event_scope_name),
-      perfetto::Track(reinterpret_cast<uint64_t>(trace_event_scope_id)),
-      "agent_group_scheduler", static_cast<void*>(next_agent_group_scheduler));
-
-  AgentGroupScheduler* previous_agent_group_scheduler =
-      current_agent_group_scheduler_;
-  current_agent_group_scheduler_ = next_agent_group_scheduler;
-
-  scoped_refptr<base::SingleThreadTaskRunner> previous_task_runner =
-      base::SingleThreadTaskRunner::GetCurrentDefault();
-  std::unique_ptr<base::SingleThreadTaskRunner::CurrentDefaultHandle>
-      single_thread_task_runner_current_handle_override;
-  if (scheduling_settings().mbi_override_task_runner_handle &&
-      next_task_runner != previous_task_runner) {
-    // per-thread and per-AgentSchedulingGroup task runner allows nested
-    // runloop. `MainThreadSchedulerImpl` guarantees that
-    // `SingleThreadTaskRunner::GetCurrentDefault()` and
-    // `SequencedTaskRunner::GetCurrentDefault()` return a proper task runner
-    // even when a nested runloop is used. Because
-    // `MainThreadSchedulerImpl::OnTaskStarted()` always overrides
-    // STTR/STR::GetCurrentDefault() properly. So there is no concern about
-    // returning an unexpected task runner from STTR/STR::GetCurrentDefault() in
-    // this specific case.
-    single_thread_task_runner_current_handle_override =
-        std::unique_ptr<base::SingleThreadTaskRunner::CurrentDefaultHandle>(
-            new base::SingleThreadTaskRunner::CurrentDefaultHandle(
-                next_task_runner, base::SingleThreadTaskRunner::
-                                      CurrentDefaultHandle::MayAlreadyExist{}));
-  }
-
-  main_thread_only().agent_group_scheduler_scope_stack.emplace_back(
-      AgentGroupSchedulerScope{
-          std::move(single_thread_task_runner_current_handle_override),
-          previous_agent_group_scheduler, next_agent_group_scheduler,
-          std::move(previous_task_runner), std::move(next_task_runner),
-          trace_event_scope_name, trace_event_scope_id});
-}
-
-void MainThreadSchedulerImpl::EndAgentGroupSchedulerScope() {
-  AgentGroupSchedulerScope& agent_group_scheduler_scope =
-      main_thread_only().agent_group_scheduler_scope_stack.back();
-
-  if (scheduling_settings().mbi_override_task_runner_handle) {
-    DCHECK_EQ(base::SingleThreadTaskRunner::GetCurrentDefault(),
-              agent_group_scheduler_scope.current_task_runner);
-    DCHECK_EQ(base::SequencedTaskRunner::GetCurrentDefault(),
-              agent_group_scheduler_scope.current_task_runner);
-  }
-  agent_group_scheduler_scope
-      .single_thread_task_runner_current_handle_override = nullptr;
-  DCHECK_EQ(base::SingleThreadTaskRunner::GetCurrentDefault(),
-            agent_group_scheduler_scope.previous_task_runner);
-  DCHECK_EQ(base::SequencedTaskRunner::GetCurrentDefault(),
-            agent_group_scheduler_scope.previous_task_runner);
-
-  current_agent_group_scheduler_ =
-      agent_group_scheduler_scope.previous_agent_group_scheduler;
-
-  TRACE_EVENT_END(
-      TRACE_DISABLED_BY_DEFAULT("renderer.scheduler"),
-      perfetto::Track(reinterpret_cast<uint64_t>(
-          agent_group_scheduler_scope.trace_event_scope_id.get())),
-      "agent_group_scheduler",
-      static_cast<void*>(
-          agent_group_scheduler_scope.current_agent_group_scheduler));
-
-  main_thread_only().agent_group_scheduler_scope_stack.pop_back();
 }
 
 WebThreadScheduler* MainThreadSchedulerImpl::ToWebMainThreadScheduler() {
@@ -2294,9 +2057,8 @@ void MainThreadSchedulerImpl::RemovePageScheduler(
   UpdatePolicyLocked(UpdateType::kMayEarlyOutIfPolicyUnchanged);
 }
 
-void MainThreadSchedulerImpl::OnPageFrozen(
-    base::MemoryReductionTaskContext called_from) {
-  memory_purge_manager_.OnPageFrozen(called_from);
+void MainThreadSchedulerImpl::OnPageFrozen() {
+  memory_purge_manager_.OnPageFrozen();
   UpdatePolicy();
 }
 
@@ -2309,11 +2071,6 @@ void MainThreadSchedulerImpl::OnTaskStarted(
     MainThreadTaskQueue* queue,
     const base::sequence_manager::Task& task,
     const TaskQueue::TaskTiming& task_timing) {
-  if (scheduling_settings().mbi_override_task_runner_handle) {
-    BeginAgentGroupSchedulerScope(queue ? queue->GetAgentGroupScheduler()
-                                        : nullptr);
-  }
-
   main_thread_only().running_queues.push(queue);
   if (helper_.IsInNestedRunloop())
     return;
@@ -2351,10 +2108,6 @@ void MainThreadSchedulerImpl::OnTaskCompleted(
   // |kTaskSamplingRateForRecordingCPUTime|. So renderer main can piggy back on
   // that subsampling to record histograms without fear of oversampling.
   task_timing->RecordUmaOnCpuMetrics("RendererScheduler.RendererMain");
-
-  // The overriding TaskRunnerHandle scope ends here.
-  if (scheduling_settings().mbi_override_task_runner_handle)
-    EndAgentGroupSchedulerScope();
 
   if (helper_.IsInNestedRunloop())
     return;
@@ -2464,11 +2217,6 @@ UseCase MainThreadSchedulerImpl::current_use_case() const {
   return main_thread_only().current_use_case;
 }
 
-const MainThreadSchedulerImpl::SchedulingSettings&
-MainThreadSchedulerImpl::scheduling_settings() const {
-  return scheduling_settings_;
-}
-
 TaskPriority MainThreadSchedulerImpl::ComputeCompositorPriority() const {
   std::optional<TaskPriority> targeted_main_frame_priority =
       ComputeCompositorPriorityForMainFrame();
@@ -2528,8 +2276,7 @@ void MainThreadSchedulerImpl::MaybeUpdatePolicyOnTaskCompleted(
     needs_policy_update = true;
   }
 
-  if (base::FeatureList::IsEnabled(features::kDeferRendererTasksAfterInput) &&
-      queue) {
+  if (queue) {
     base::AutoLock lock(any_thread_lock_);
     // In web tests using non-threaded compositing, BeginMainFrame is scheduled
     // (eagarly) via a per-frame kInternalTest task runner, which is ignored
@@ -2551,10 +2298,6 @@ void MainThreadSchedulerImpl::MaybeUpdatePolicyOnTaskCompleted(
           task_timing.end_time());
       needs_policy_update = true;
     }
-  }
-
-  if (!main_thread_only().last_committed_load_time.is_null()) {
-    needs_policy_update = true;
   }
 
   RenderingPrioritizationState old_state =
@@ -2725,27 +2468,6 @@ void MainThreadSchedulerImpl::OnUrgentMessageProcessed() {
   CHECK_GT(prev_urgent_message_count, 0u);
 }
 
-void MainThreadSchedulerImpl::OnWebSchedulingTaskQueuePriorityChanged(
-    MainThreadTaskQueue* queue) {
-  if (!base::FeatureList::IsEnabled(features::kDeferRendererTasksAfterInput)) {
-    return;
-  }
-  CHECK(scheduling_settings().discrete_input_task_deferral_policy);
-  features::TaskDeferralPolicy policy =
-      *scheduling_settings().discrete_input_task_deferral_policy;
-  if (policy == features::TaskDeferralPolicy::kNonUserBlockingDeferrableTypes ||
-      policy == features::TaskDeferralPolicy::kNonUserBlockingTypes ||
-      policy == features::TaskDeferralPolicy::kMinimalTypes) {
-    CHECK(queue);
-    auto iter = task_runners_.find(queue);
-    CHECK(iter != task_runners_.end());
-    TaskQueue::QueueEnabledVoter* voter = iter->second.get();
-    CHECK(voter);
-    voter->SetVoteToEnable(main_thread_only().current_policy.IsQueueEnabled(
-        queue, scheduling_settings()));
-  }
-}
-
 const IdleHelper& MainThreadSchedulerImpl::GetIdleHelperForTesting() const {
   return idle_helper_;
 }
@@ -2772,49 +2494,6 @@ void MainThreadSchedulerImpl::OnWidgetSchedulerWillShutdown(
   if (no_widgets_expecting_frame) {
     idle_helper_.EnableLongIdlePeriod();
   }
-}
-
-void MainThreadSchedulerImpl::MaybeSetBusyLoop() {
-  // Offset the additional power consumption of busy-looping by only enabling
-  // this on devices with 120Hz displays.
-  if (!::features::IsEligibleForThrottleMainFrameTo60Hz() ||
-      !base::FeatureList::IsEnabled(kBusyLoopOnRendererMain)) {
-    return;
-  }
-
-  float& busy_loop_scale_factor = main_thread_only().busy_loop_scale_factor;
-  if (main_thread_only().renderer_backgrounded) {
-    busy_loop_scale_factor = 0.f;
-  } else if (main_thread_only().blocking_input_expected_soon ||
-             main_thread_only().current_use_case != UseCase::kNone) {
-    if (main_thread_only().current_use_case == UseCase::kCompositorGesture &&
-        base::FeatureList::IsEnabled(kBusyLoopLessWhenCompositorGesture)) {
-      busy_loop_scale_factor = 0.5f;
-    } else {
-      busy_loop_scale_factor = 1.f;
-    }
-  } else {
-    busy_loop_scale_factor = 0.5f;
-  }
-
-  // The ordering of conditionals and the resetting of
-  // `last_committed_load_time` are used to avoid adding calls to
-  // TimeTicks::Now() in the path of all tasks.
-  if (busy_loop_scale_factor != 0.f &&
-      !main_thread_only().last_committed_load_time.is_null()) {
-    if (NowTicks() - main_thread_only().last_committed_load_time <
-        base::Milliseconds(500)) {
-      busy_loop_scale_factor = 1.5;
-    } else {
-      main_thread_only().last_committed_load_time = base::TimeTicks();
-    }
-  }
-
-  base::MessagePump* message_pump = main_thread_only().message_pump;
-  if (!message_pump) {
-    return;
-  }
-  message_pump->SetBusyLoop(kBusyLoopTime.Get() * busy_loop_scale_factor);
 }
 
 }  // namespace scheduler
