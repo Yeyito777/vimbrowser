@@ -125,6 +125,60 @@ function strings(count) {
 }
 </script>"""
 
+# Work that the recording of Google's profile hardly touches: codecs, compression, ciphers,
+# sound, filters, markup and storage. A build that treats unseen code as cold shows it here.
+RARE = r"""<!doctype html><meta charset=utf-8><div id=box></div><script>
+const W=1024,H=768,box=document.getElementById('box');
+let seed=7;const rnd=n=>(seed=(seed*48271)%2147483647)%n;
+function drawing(width,height,shift){const c=new OffscreenCanvas(width,height),g=c.getContext('2d',{willReadFrequently:true});
+ g.fillStyle='#fff';g.fillRect(0,0,width,height);seed=7;
+ for(let i=0;i<400;i++){g.fillStyle=`hsl(${i*37+shift},70%,55%)`;g.beginPath();g.arc((rnd(width)+shift*3)%width,rnd(height),5+rnd(60),0,7);g.fill();}
+ g.fillStyle='#123';g.font='20px serif';for(let i=0;i<30;i++)g.fillText('The quick brown fox '+i,rnd(width),rnd(height));return c;}
+const bytes=n=>{const a=new Uint8Array(n);seed=11;for(let i=0;i<n;i++)a[i]=(rnd(64)+i%7*3)&255;return a;};
+const words=n=>{seed=13;const w='alpha beta gamma delta <b>bold</b> &amp; epsilon zeta theta iota kappa'.split(' ');let r='';while(r.length<n)r+=w[rnd(w.length)]+' ';return r;};
+const pump=(stream,data)=>new Response(new Blob([data]).stream().pipeThrough(stream)).arrayBuffer();
+async function image(type){const blob=await drawing(W,H,0).convertToBlob({type,quality:.8});
+ return[()=>drawn.convertToBlob({type,quality:.8}),async()=>{const b=await createImageBitmap(blob);b.close();}];}
+const drawn=drawing(W,H,0);
+async function video(codec){const chunks=[];let config;const size={width:640,height:480};
+ const frames=[...Array(30)].map((_,i)=>new VideoFrame(drawing(640,480,i),{timestamp:i*33333}));
+ const encode=async keep=>{const e=new VideoEncoder({output:(c,m)=>{if(keep){chunks.push(c);config??=m.decoderConfig;}},error:x=>{throw x;}});
+  e.configure({codec,...size,bitrate:2e6,framerate:30,latencyMode:'realtime',...(codec.startsWith('avc')?{avc:{format:'annexb'}}:{})});frames.forEach((f,i)=>e.encode(f,{keyFrame:!i}));await e.flush();e.close();};
+ await encode(true);
+ const decode=async()=>{let n=0;const d=new VideoDecoder({output:f=>{n++;f.close();},error:x=>{throw x;}});d.configure({...config,hardwareAcceleration:'prefer-software'});
+  for(const c of chunks)d.decode(c);await d.flush();d.close();if(n!=30)throw Error(codec+' '+n);};
+ return[()=>encode(false),decode];}
+async function sound(){const a=new OfflineAudioContext(2,44100*6,44100),o=a.createOscillator(),f=a.createBiquadFilter(),d=a.createDynamicsCompressor(),c=a.createConvolver(),p=a.createPanner();
+ o.type='sawtooth';p.panningModel='HRTF';p.positionX.value=2;const b=a.createBuffer(2,22050,44100);for(let k=0;k<2;k++){const x=b.getChannelData(k);for(let i=0;i<x.length;i++)x[i]=(rnd(200)/100-1)*(1-i/x.length);}
+ c.buffer=b;o.connect(f).connect(d).connect(c).connect(p).connect(a.destination);o.start();await a.startRendering();}
+const XSL='<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"><xsl:template match="/"><ul><xsl:for-each select="r/i[@k mod 3=1]"><xsl:sort select="@k" order="descending"/><li><xsl:value-of select="concat(@k,.)"/></li></xsl:for-each></ul></xsl:template></xsl:stylesheet>';
+async function cases(){const data=bytes(4e6),text=words(2e6),r={};
+ for(const t of['jpeg','png','webp']){[r['encode '+t],r['decode '+t]]=await image('image/'+t);}
+ for(const[n,c]of[['vp8','vp8'],['vp9','vp09.00.10.08'],['h264','avc1.42001f']]){[r['encode '+n],r['decode '+n]]=await video(c);}
+ r.sound=sound;
+ for(const f of['gzip','deflate-raw']){const packed=await pump(new CompressionStream(f),text);r['pack '+f]=()=>pump(new CompressionStream(f),text);r['unpack '+f]=()=>pump(new DecompressionStream(f),packed);}
+ const S=crypto.subtle,aes=await S.generateKey({name:'AES-GCM',length:256},false,['encrypt']),ec=await S.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']),rsa=await S.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},false,['sign']);
+ r.hash=async()=>{for(const h of['SHA-1','SHA-256','SHA-512'])await S.digest(h,data);};
+ r.cipher=async()=>{for(let i=0;i<8;i++)await S.encrypt({name:'AES-GCM',iv:new Uint8Array(12)},aes,data);};
+ r.sign=async()=>{for(let i=0;i<60;i++){await S.sign({name:'ECDSA',hash:'SHA-256'},ec.privateKey,data.subarray(0,64));await S.sign('RSASSA-PKCS1-v1_5',rsa.privateKey,data.subarray(0,64));}};
+ r.html=()=>{for(let i=0;i<4;i++)new DOMParser().parseFromString('<p>'+text.slice(0,4e5),'text/html');};
+ const xml='<r>'+[...Array(6000)].map((_,i)=>`<i k="${i}">v${i*7%100}</i>`).join('')+'</r>',xp=globalThis.XSLTProcessor&&new XSLTProcessor();
+ r.xml=()=>{const d=new DOMParser().parseFromString(xml,'text/xml');new XMLSerializer().serializeToString(d);d.evaluate('count(//i[@k>100 and contains(.,"3")])',d,null,1,null);if(xp){xp.reset?.();xp.importStylesheet(new DOMParser().parseFromString(XSL,'text/xml'));xp.transformToFragment(d,document);}};
+ r.unicode=()=>{const c=new Intl.Collator('de'),n=new Intl.NumberFormat('fr',{style:'currency',currency:'EUR'}),f=new Intl.DateTimeFormat('ja',{dateStyle:'full',timeStyle:'long'}),g=new Intl.Segmenter('th',{granularity:'word'});
+  const w=text.slice(0,6e4).split(' ');w.sort(c.compare);for(let i=0;i<4000;i++){n.format(i*1.37);f.format(i*1e8);}[...g.segment('สวัสดีชาวโลกยินดีต้อนรับ'.repeat(80))];text.slice(0,2e5).normalize('NFKD');new TextDecoder('shift_jis').decode(data.subarray(0,4e5));new TextDecoder('gb18030').decode(data.subarray(0,4e5));};
+ r.clone=()=>{for(let i=0;i<6;i++)structuredClone({a:[...Array(9000)].map((_,k)=>({k,s:'x'+k,d:new Date(k)})),m:new Map([...Array(3000)].map((_,k)=>[k,{k}]))});};
+ r.database=async()=>{const open=indexedDB.open('b');open.onupgradeneeded=()=>open.result.createObjectStore('s',{keyPath:'k'}).createIndex('v','v');const db=await new Promise((y,n)=>{open.onsuccess=()=>y(open.result);open.onerror=()=>n(open.error);});
+  const t=db.transaction('s','readwrite'),s=t.objectStore('s');s.clear();for(let i=0;i<1500;i++)s.put({k:i,v:i%50,x:'value '+i});await new Promise(y=>t.oncomplete=y);
+  await new Promise(y=>{const q=db.transaction('s').objectStore('s').index('v').getAll(IDBKeyRange.bound(10,40));q.onsuccess=y;});db.close();};
+ const g=new OffscreenCanvas(W,H).getContext('2d',{willReadFrequently:true});
+ r.filters=()=>{for(const f of['blur(6px)','drop-shadow(4px 4px 5px red)','hue-rotate(40deg) contrast(1.4) saturate(2)','sepia(1) brightness(.8)']){g.filter=f;g.drawImage(drawn,0,0);}g.filter='none';
+  for(const m of['multiply','luminosity','color-dodge','xor']){g.globalCompositeOperation=m;g.drawImage(drawn,5,5);}g.globalCompositeOperation='source-over';
+  const p=g.createConicGradient(1,W/2,H/2);p.addColorStop(0,'red');p.addColorStop(1,'#00f8');g.fillStyle=p;g.fillRect(0,0,W,H);g.setTransform(1,.2,.1,.9,3,4);g.imageSmoothingQuality='high';g.drawImage(drawn,0,0,W/3,H/3);g.resetTransform();g.getImageData(0,0,W,H);};
+ r.layout=()=>{box.innerHTML='<table>'+('<tr>'+'<td>cell text <b>bold</b>'.repeat(12)).repeat(150)+'</table><div style="columns:4;direction:rtl;hyphens:auto">'+words(3e4)+'</div><div style="writing-mode:vertical-rl;height:300px">漢字かな交じり文'.concat('漢字'.repeat(900),'</div><math><mfrac><msqrt><mi>x</mi></msqrt><mn>2</mn></mfrac></math>');box.offsetHeight;getSelection().selectAllChildren(box);getSelection().toString();getSelection().removeAllRanges();box.replaceChildren();};
+ return r;}
+async function rare(rounds){const all=await cases(),times={};for(const[name,run]of Object.entries(all)){await run();const t=[];for(let i=0;i<rounds;i++){const s=performance.now();await run();t.push(performance.now()-s);}times[name]=t.sort((a,b)=>a-b)[rounds>>1];}return times;}
+</script>"""
+
 
 class Files(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
@@ -135,7 +189,7 @@ class Files(http.server.SimpleHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        page = {"/paint": PAINT, "/strings": STRINGS}.get(self.path.split("?")[0])
+        page = {"/paint": PAINT, "/strings": STRINGS, "/rare": RARE}.get(self.path.split("?")[0])
         if page:
             data = page.encode()
             self.send_response(200)
@@ -274,6 +328,16 @@ def strings(binary, root, args):
             f"ns:{name}": value for name, value in times.items()}
 
 
+def rarely(binary, root, args):
+    with opened(binary, f"{root}/rare") as (browser, tab):
+        until(lambda: browser.js(tab, "typeof rare==='function'"), "the page of rare work", 30)
+        cpu = cpu_seconds(browser)
+        times = finish(browser, tab, "rare(7)", 300)
+        return {"ms": statistics.geometric_mean(times.values()),
+                "cpu_s": cpu_seconds(browser) - cpu} | {
+            f"ms:{name}": value for name, value in times.items()}
+
+
 def startup(binary, root, args):
     result = collections.defaultdict(list)
     for _ in range(5):
@@ -374,7 +438,8 @@ def record_pages(binary):
     print(f"kept {len(kept)} pages")
 
 
-SUITES = {"startup": startup, "paint": painting, "strings": strings, "pages": pages,
+SUITES = {"startup": startup, "paint": painting, "strings": strings, "rare": rarely,
+          "pages": pages,
           "speedometer": speedometer,
           "jetstream2": functools.partial(jetstream, 2),
           "jetstream3": functools.partial(jetstream, 3)}
