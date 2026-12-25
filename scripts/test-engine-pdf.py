@@ -408,8 +408,12 @@ def check_links(ipc, tab, base, scale, grab):
     placed("on load", "viewer.viewport_.setZoom(0.7)",
            "Math.abs(viewer.viewport_.getZoom() - 0.7) < 0.01")
     # Scrolling within the same pages moves the targets it already has.
-    js("""window.target = viewer.shadowRoot.querySelector(
-            '.vimbrowser-pdf-link-hint-target'); 0""", fid)
+    def settled():  # On a busy machine zooming may still have to rebuild them.
+        js("""window.target = viewer.shadowRoot.querySelector(
+                '.vimbrowser-pdf-link-hint-target'); 0""", fid)
+        time.sleep(0.5)
+        return js("window.target?.isConnected === true", fid)
+    wait(f"link targets stay {name}", settled)
     placed("after scrolling", "viewer.viewport_.scrollBy({x: 0, y: 10})",
            "viewer.viewport_.position.y >= 9")
     kept = js("window.target.isConnected", fid)
