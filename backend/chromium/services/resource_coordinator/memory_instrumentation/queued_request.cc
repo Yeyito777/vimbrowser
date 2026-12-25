@@ -4,23 +4,16 @@
 
 #include "services/resource_coordinator/memory_instrumentation/queued_request.h"
 
-#include "base/containers/to_vector.h"
-#include "services/resource_coordinator/public/cpp/memory_instrumentation/os_metrics.h"
-
 namespace memory_instrumentation {
 
 QueuedRequest::Args::Args(MemoryDumpType dump_type,
                           MemoryDumpLevelOfDetail level_of_detail,
                           MemoryDumpDeterminism determinism,
-                          const std::vector<std::string>& allocator_dump_names,
-                          bool add_to_trace,
                           base::ProcessId pid,
                           bool memory_footprint_only)
     : dump_type(dump_type),
       level_of_detail(level_of_detail),
       determinism(determinism),
-      allocator_dump_names(allocator_dump_names),
-      add_to_trace(add_to_trace),
       pid(pid),
       memory_footprint_only(memory_footprint_only) {}
 QueuedRequest::Args::Args(const Args& args) = default;
@@ -53,21 +46,5 @@ base::trace_event::MemoryDumpRequestArgs QueuedRequest::GetRequestArgs() {
   request_args.determinism = args.determinism;
   return request_args;
 }
-
-std::vector<mojom::MemDumpFlags> QueuedRequest::memory_dump_flags() const {
-  if (!args.memory_footprint_only) {
-    return base::ToVector(OSMetrics::MemDumpFlagSet::All());
-  }
-  return {};
-}
-
-QueuedVmRegionRequest::Response::Response() = default;
-QueuedVmRegionRequest::Response::~Response() = default;
-
-QueuedVmRegionRequest::QueuedVmRegionRequest(
-    uint64_t dump_guid,
-    mojom::HeapProfilerHelper::GetVmRegionsForHeapProfilerCallback callback)
-    : dump_guid(dump_guid), callback(std::move(callback)) {}
-QueuedVmRegionRequest::~QueuedVmRegionRequest() = default;
 
 }  // namespace memory_instrumentation
