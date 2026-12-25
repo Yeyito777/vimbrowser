@@ -21,12 +21,10 @@ class ProcessMemoryDump;
 namespace gpu {
 namespace raster {
 
-// Dumps memory usage from the |context| to |pmd|. A |tracing_guid| can be used
-// if these resources are referenced across processes for sharing across dumps.
+// Dumps memory usage from the |context| to |pmd|.
 RASTER_EXPORT void DumpGrMemoryStatistics(
     const GrDirectContext* context,
-    base::trace_event::ProcessMemoryDump* pmd,
-    std::optional<uint64_t> tracing_guid);
+    base::trace_event::ProcessMemoryDump* pmd);
 
 // Dumps a single"skia/grpu_resources/context_0x{&context}" entry with total
 // cache usage. Designed for background dumps.

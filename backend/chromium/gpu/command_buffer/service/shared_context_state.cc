@@ -638,7 +638,7 @@ bool SharedContextState::OnMemoryDump(
     if (background) {
       raster::DumpBackgroundGrMemoryStatistics(gr_context(), pmd);
     } else {
-      raster::DumpGrMemoryStatistics(gr_context(), pmd, std::nullopt);
+      raster::DumpGrMemoryStatistics(gr_context(), pmd);
     }
   }
 #if BUILDFLAG(SKIA_USE_DAWN)

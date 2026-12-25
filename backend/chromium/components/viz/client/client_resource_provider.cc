@@ -244,7 +244,7 @@ void ClientResourceProvider::RemoveImportedResource(ResourceId id) {
   }
 }
 
-void ClientResourceProvider::ReleaseAllExportedResources(bool lose) {
+void ClientResourceProvider::LoseAllExportedResources() {
   for (auto it = imported_resources_.begin();
        it != imported_resources_.end();) {
     ImportedResource& imported = it->second;
@@ -254,7 +254,7 @@ void ClientResourceProvider::ReleaseAllExportedResources(bool lose) {
       continue;
     }
     imported.exported_count = 0;
-    imported.returned_lost |= lose;
+    imported.returned_lost = true;
     if (!imported.marked_for_deletion) {
       // Was exported, but not removed by the client, so don't return it
       // yet.

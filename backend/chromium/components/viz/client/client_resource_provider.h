@@ -87,7 +87,7 @@ class VIZ_CLIENT_EXPORT ClientResourceProvider {
   // returns the resource. Calling this drops that exported state on all
   // resources allowing immediate release of them if they are removed via
   // RemoveImportedResource().
-  void ReleaseAllExportedResources(bool lose);
+  void LoseAllExportedResources();
 
   // Immediately runs the ReleaseCallback for all resources that have been
   // previously imported and removed, but not released yet. There should not be

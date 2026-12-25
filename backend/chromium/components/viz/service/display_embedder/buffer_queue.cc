@@ -13,12 +13,10 @@ namespace viz {
 
 BufferQueue::BufferQueue(SkiaOutputSurface* skia_output_surface,
                          gpu::SurfaceHandle surface_handle,
-                         size_t number_of_buffers,
-                         bool is_protected)
+                         size_t number_of_buffers)
     : skia_output_surface_(skia_output_surface),
       surface_handle_(surface_handle),
-      number_of_buffers_(number_of_buffers),
-      is_protected_(is_protected) {}
+      number_of_buffers_(number_of_buffers) {}
 
 BufferQueue::~BufferQueue() {
   FreeAllBuffers();
@@ -187,11 +185,9 @@ bool BufferQueue::SetBufferPurgeable(AllocatedBuffer& buffer, bool purgeable) {
 void BufferQueue::AllocateBuffers(size_t n) {
   DCHECK(format_);
 
-  const gpu::SharedImageUsageSet usage =
-      gpu::SHARED_IMAGE_USAGE_DISPLAY_READ |
-      gpu::SHARED_IMAGE_USAGE_DISPLAY_WRITE | gpu::SHARED_IMAGE_USAGE_SCANOUT |
-      (is_protected_ ? gpu::SHARED_IMAGE_USAGE_PROTECTED_VIDEO
-                     : gpu::SharedImageUsageSet());
+  const gpu::SharedImageUsageSet usage = gpu::SHARED_IMAGE_USAGE_DISPLAY_READ |
+                                         gpu::SHARED_IMAGE_USAGE_DISPLAY_WRITE |
+                                         gpu::SHARED_IMAGE_USAGE_SCANOUT;
 
   available_buffers_.reserve(available_buffers_.size() + n);
   for (size_t i = 0; i < n; ++i) {

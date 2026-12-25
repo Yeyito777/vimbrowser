@@ -44,10 +44,8 @@
 namespace viz {
 
 FrameSinkManagerImpl::InitParams::InitParams(
-    OutputSurfaceProviderImpl* output_surface_provider,
-    GmbVideoFramePoolContextProviderImpl* gmb_context_provider)
-    : output_surface_provider(output_surface_provider),
-      gmb_context_provider(gmb_context_provider) {}
+    OutputSurfaceProviderImpl* output_surface_provider)
+    : output_surface_provider(output_surface_provider) {}
 FrameSinkManagerImpl::InitParams::InitParams(InitParams&& other) = default;
 FrameSinkManagerImpl::InitParams::~InitParams() = default;
 FrameSinkManagerImpl::InitParams& FrameSinkManagerImpl::InitParams::operator=(
@@ -115,14 +113,13 @@ FrameSinkBundleImpl* FrameSinkManagerImpl::GetFrameSinkBundle(
 
 void FrameSinkManagerImpl::BindAndSetClient(
     mojo::PendingReceiver<mojom::FrameSinkManager> interface_receiver,
-    scoped_refptr<base::SingleThreadTaskRunner> task_runner,
     mojo::PendingRemote<mojom::FrameSinkManagerClient> client,
     SharedImageInterfaceProvider* shared_image_interface_provider) {
   DCHECK(!client_remote_);
   DCHECK(shared_image_interface_provider);
   shared_image_interface_provider_ = shared_image_interface_provider;
 
-  frame_sink_manager_receiver_.Bind(std::move(interface_receiver), task_runner);
+  frame_sink_manager_receiver_.Bind(std::move(interface_receiver));
   client_remote_.Bind(std::move(client));
 }
 

@@ -13,7 +13,6 @@
 #include "base/notreached.h"
 #include "build/build_config.h"
 #include "gpu/command_buffer/common/capabilities.h"
-#include "gpu/command_buffer/service/error_state.h"
 #include "gpu/command_buffer/service/feature_info.h"
 #include "gpu/command_buffer/service/logger.h"
 #include "ui/gl/gl_utils.h"
@@ -331,13 +330,10 @@ error::ContextLostReason GetContextLostReasonFromResetStatus(
   NOTREACHED();
 }
 
-bool GetCompressedTexSizeInBytes(const char* function_name,
-                                 GLsizei width,
+bool GetCompressedTexSizeInBytes(GLsizei width,
                                  GLsizei height,
-                                 GLsizei depth,
                                  GLenum format,
-                                 GLsizei* size_in_bytes,
-                                 ErrorState* error_state) {
+                                 GLsizei* size_in_bytes) {
   base::CheckedNumeric<GLsizei> bytes_required(0);
 
   switch (format) {
@@ -433,7 +429,6 @@ bool GetCompressedTexSizeInBytes(const char* function_name,
       bytes_required *=
           (height + kEACAndETC2BlockSize - 1) / kEACAndETC2BlockSize;
       bytes_required *= 8;
-      bytes_required *= depth;
       break;
     case GL_COMPRESSED_RG11_EAC:
     case GL_COMPRESSED_SIGNED_RG11_EAC:
@@ -444,7 +439,6 @@ bool GetCompressedTexSizeInBytes(const char* function_name,
       bytes_required *=
           (height + kEACAndETC2BlockSize - 1) / kEACAndETC2BlockSize;
       bytes_required *= 16;
-      bytes_required *= depth;
       break;
     case GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT:
     case GL_COMPRESSED_RGBA_BPTC_UNORM_EXT:
@@ -453,35 +447,24 @@ bool GetCompressedTexSizeInBytes(const char* function_name,
       bytes_required = (width + kBPTCBlockWidth - 1) / kBPTCBlockWidth;
       bytes_required *= (height + kBPTCBlockHeight - 1) / kBPTCBlockHeight;
       bytes_required *= 16;
-      bytes_required *= depth;
       break;
     case GL_COMPRESSED_RED_RGTC1_EXT:
     case GL_COMPRESSED_SIGNED_RED_RGTC1_EXT:
       bytes_required = (width + kRGTCBlockWidth - 1) / kRGTCBlockWidth;
       bytes_required *= (height + kRGTCBlockHeight - 1) / kRGTCBlockHeight;
       bytes_required *= 8;
-      bytes_required *= depth;
       break;
     case GL_COMPRESSED_RED_GREEN_RGTC2_EXT:
     case GL_COMPRESSED_SIGNED_RED_GREEN_RGTC2_EXT:
       bytes_required = (width + kRGTCBlockWidth - 1) / kRGTCBlockWidth;
       bytes_required *= (height + kRGTCBlockHeight - 1) / kRGTCBlockHeight;
       bytes_required *= 16;
-      bytes_required *= depth;
       break;
     default:
-      if (function_name && error_state) {
-        ERRORSTATE_SET_GL_ERROR_INVALID_ENUM(error_state, function_name, format,
-                                             "format");
-      }
       return false;
   }
 
   if (!bytes_required.IsValid()) {
-    if (function_name && error_state) {
-      ERRORSTATE_SET_GL_ERROR(error_state, GL_INVALID_VALUE, function_name,
-                              "invalid size");
-    }
     return false;
   }
 

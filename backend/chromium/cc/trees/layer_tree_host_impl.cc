@@ -2354,8 +2354,7 @@ viz::CompositorFrame LayerTreeHostImpl::GenerateCompositorFrame(
   // TODO(vmpstr): If the frame we would produce has animated checkerboarded
   // content, we should wait until an actual frame is produced before
   // destructively taking view transition requests.
-  for (auto& request : active_tree_->TakeViewTransitionRequests(
-           /*should_set_needs_update_draw_properties=*/true)) {
+  for (auto& request : active_tree_->TakeViewTransitionRequests()) {
     metadata.transition_directives.push_back(request->ConstructDirective(
         view_transition_element_map, display_color_spaces,
         request->delay_layer_tree_view_deletion()));
@@ -3442,7 +3441,7 @@ void LayerTreeHostImpl::ReleaseLayerTreeFrameSink() {
   // this assumption is violated, we may modify resources no longer considered
   // as exported while the display compositor is still making use of them,
   // leading to visual mistakes.
-  resource_provider_->ReleaseAllExportedResources(/*lose=*/true);
+  resource_provider_->LoseAllExportedResources();
 
   // We don't know if the next LayerTreeFrameSink will support GPU
   // rasterization. Make sure to clear the flag so that we force a

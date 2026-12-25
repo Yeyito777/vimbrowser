@@ -270,8 +270,7 @@ std::unique_ptr<ExternalVkImageBacking> ExternalVkImageBacking::CreateFromGMB(
     GrSurfaceOrigin surface_origin,
     SkAlphaType alpha_type,
     SharedImageUsageSet usage,
-    std::string debug_label,
-    std::optional<gfx::BufferUsage> buffer_usage) {
+    std::string debug_label) {
   // TOOD(hitawala): Move this size check to IsSupported.
   if (!IsSizeForBufferHandleValid(size, format)) {
     LOG(ERROR) << "Invalid image size " << size.ToString() << " for "
@@ -311,7 +310,7 @@ std::unique_ptr<ExternalVkImageBacking> ExternalVkImageBacking::CreateFromGMB(
       color_space, surface_origin, alpha_type, usage, std::move(debug_label),
       estimated_size, std::move(context_state), std::move(textures),
       command_pool, use_separate_gl_texture, enable_webgpu_on_vk_via_gl_interop,
-      std::move(handle), std::move(buffer_usage));
+      std::move(handle));
   backing->SetCleared();
   return backing;
 }
@@ -376,8 +375,7 @@ ExternalVkImageBacking::ExternalVkImageBacking(
     VulkanCommandPool* command_pool,
     bool use_separate_gl_texture,
     bool enable_webgpu_on_vk_via_gl_interop,
-    gfx::GpuMemoryBufferHandle handle,
-    std::optional<gfx::BufferUsage> buffer_usage)
+    gfx::GpuMemoryBufferHandle handle)
     : ClearTrackingSharedImageBacking(mailbox,
                                       format,
                                       size,
@@ -387,8 +385,7 @@ ExternalVkImageBacking::ExternalVkImageBacking(
                                       usage,
                                       std::move(debug_label),
                                       estimated_size_bytes,
-                                      /*is_thread_safe=*/false,
-                                      std::move(buffer_usage)),
+                                      /*is_thread_safe=*/false),
       context_state_(std::move(context_state)),
       vk_textures_(std::move(vk_textures)),
       command_pool_(command_pool),

@@ -445,10 +445,8 @@ class CC_EXPORT LayerTreeImpl {
   // Updates draw properties and render surface layer list, as well as tile
   // priorities. Returns false if it was unable to update.  Updating lcd
   // text may cause invalidations, so should only be done after a commit.
-  bool UpdateDrawProperties(
-      bool update_tiles,
-      bool update_image_animation_controller,
-      LayerImplList* output_update_layer_list_for_testing = nullptr);
+  bool UpdateDrawProperties(bool update_tiles,
+                            bool update_image_animation_controller);
 
   // Update picture layers' tiles. Return true if any layer's tile priority
   // is updated.
@@ -716,7 +714,7 @@ class CC_EXPORT LayerTreeImpl {
   // Returns all of the view transition requests stored so far, and empties
   // the internal list.
   std::vector<std::unique_ptr<ViewTransitionRequest>>
-  TakeViewTransitionRequests(bool should_set_needs_update_draw_properties);
+  TakeViewTransitionRequests();
 
   // Returns true if there are pending ViewTransition requests that need a draw.
   bool HasViewTransitionRequests() const;

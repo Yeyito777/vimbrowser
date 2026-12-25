@@ -70,10 +70,9 @@ void CC_EXPORT UpdatePageScaleFactor(PropertyTrees* property_trees,
                                      TransformNode* page_scale_node,
                                      float page_scale_factor);
 
-void CC_EXPORT CalculateDrawProperties(
-    LayerTreeImpl* layer_tree_impl,
-    RenderSurfaceList* output_render_surface_list,
-    LayerImplList* output_update_layer_list_for_testing = nullptr);
+void CC_EXPORT
+CalculateDrawProperties(LayerTreeImpl* layer_tree_impl,
+                        RenderSurfaceList* output_render_surface_list);
 
 bool CC_EXPORT LayerShouldBeSkippedForDrawPropertiesComputation(
     LayerImpl* layer,

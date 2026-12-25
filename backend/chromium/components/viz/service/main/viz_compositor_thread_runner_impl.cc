@@ -141,7 +141,7 @@ void VizCompositorThreadRunnerImpl::CreateFrameSinkManagerOnCompositorThread(
 
   frame_sink_manager_ = std::make_unique<FrameSinkManagerImpl>(init_params);
   frame_sink_manager_->BindAndSetClient(
-      std::move(params->frame_sink_manager), nullptr,
+      std::move(params->frame_sink_manager),
       std::move(params->frame_sink_manager_client),
       shared_image_interface_provider_.get());
 }

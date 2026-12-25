@@ -38,42 +38,19 @@ namespace gpu {
 namespace {
 using GraphiteTextureHolder = SkiaImageRepresentation::GraphiteTextureHolder;
 
-// Wrap the original release proc in a newer release proc that will release
-// the given GraphiteTextureHolder refs.
+// Returns a release proc that will release the given GraphiteTextureHolder
+// refs.
 std::tuple<SkImages::TextureReleaseProc, SkImages::ReleaseContext>
 CreateGraphiteSkImageReleaseProc(
-    SkImages::TextureReleaseProc texture_release_proc,
-    SkImages::ReleaseContext release_context,
     std::vector<scoped_refptr<GraphiteTextureHolder>> texture_holders) {
-  SkImages::TextureReleaseProc wrapped_release_proc;
-  SkImages::ReleaseContext wrapped_release_context;
-
-  // Keep the GraphiteTextureHolder refs until the wrapped_release_proc is
-  // called. This will keep the GraphiteTextureHolder alive until Graphite is
-  // done with the SkImage.
-  struct WrappedReleaseContext {
-    std::vector<scoped_refptr<GraphiteTextureHolder>> texture_holders;
-    SkImages::TextureReleaseProc original_release_proc;
-    SkImages::ReleaseContext original_context;
-  };
-
-  auto* wrapped_context_ptr = new WrappedReleaseContext;
-  wrapped_context_ptr->texture_holders = std::move(texture_holders);
-  wrapped_context_ptr->original_release_proc = texture_release_proc;
-  wrapped_context_ptr->original_context = release_context;
-
-  wrapped_release_proc = [](SkImages::ReleaseContext context) {
-    auto* wrapped_context = static_cast<WrappedReleaseContext*>(context);
-    if (wrapped_context->original_release_proc) {
-      wrapped_context->original_release_proc(wrapped_context->original_context);
-    }
-
-    delete wrapped_context;
-  };
-
-  wrapped_release_context = wrapped_context_ptr;
-
-  return {wrapped_release_proc, wrapped_release_context};
+  // Keep the GraphiteTextureHolder refs until the release proc is called. This
+  // will keep the GraphiteTextureHolder alive until Graphite is done with the
+  // SkImage.
+  using Holders = std::vector<scoped_refptr<GraphiteTextureHolder>>;
+  return {[](SkImages::ReleaseContext context) {
+            delete static_cast<Holders*>(context);
+          },
+          new Holders(std::move(texture_holders))};
 }
 }  // namespace
 
@@ -375,9 +352,7 @@ SkiaGaneshImageRepresentation::ScopedGaneshReadAccess::
 
 sk_sp<SkImage>
 SkiaGaneshImageRepresentation::ScopedGaneshReadAccess::CreateSkImage(
-    SharedContextState* context_state,
-    SkImages::TextureReleaseProc texture_release_proc,
-    SkImages::ReleaseContext release_context) {
+    SharedContextState* context_state) {
   auto format = representation()->format();
   auto surface_origin = representation()->surface_origin();
   auto sk_color_space =
@@ -390,8 +365,7 @@ SkiaGaneshImageRepresentation::ScopedGaneshReadAccess::CreateSkImage(
                           : viz::ToClosestSkColorType(format);
     return SkImages::BorrowTextureFrom(
         context_state->gr_context(), promise_image_texture()->backendTexture(),
-        surface_origin, color_type, alpha_type, sk_color_space,
-        texture_release_proc, release_context);
+        surface_origin, color_type, alpha_type, sk_color_space);
   } else {
     DCHECK_EQ(static_cast<int>(promise_image_textures_.size()),
               format.NumberOfPlanes());
@@ -413,17 +387,14 @@ SkiaGaneshImageRepresentation::ScopedGaneshReadAccess::CreateSkImage(
     GrYUVABackendTextures yuva_backend_textures(yuva_info, yuva_textures.data(),
                                                 surface_origin);
     return SkImages::TextureFromYUVATextures(
-        context_state->gr_context(), yuva_backend_textures, sk_color_space,
-        texture_release_proc, release_context);
+        context_state->gr_context(), yuva_backend_textures, sk_color_space);
   }
 }
 
 sk_sp<SkImage>
 SkiaGaneshImageRepresentation::ScopedGaneshReadAccess::CreateSkImageForPlane(
     int plane_index,
-    SharedContextState* context_state,
-    SkImages::TextureReleaseProc texture_release_proc,
-    SkImages::ReleaseContext release_context) {
+    SharedContextState* context_state) {
   auto format = representation()->format();
   DCHECK(format.is_multi_plane());
   DCHECK_EQ(static_cast<int>(promise_image_textures_.size()),
@@ -435,8 +406,7 @@ SkiaGaneshImageRepresentation::ScopedGaneshReadAccess::CreateSkImageForPlane(
   return SkImages::BorrowTextureFrom(
       context_state->gr_context(),
       promise_image_texture(plane_index)->backendTexture(), surface_origin,
-      color_type, alpha_type, /*sk_color_space=*/nullptr, texture_release_proc,
-      release_context);
+      color_type, alpha_type, /*sk_color_space=*/nullptr);
 }
 
 std::unique_ptr<SkiaImageRepresentation::ScopedReadAccess>
@@ -573,17 +543,14 @@ SkiaGraphiteImageRepresentation::ScopedGraphiteReadAccess::
 
 sk_sp<SkImage>
 SkiaGraphiteImageRepresentation::ScopedGraphiteReadAccess::CreateSkImage(
-    SharedContextState* context_state,
-    SkImages::TextureReleaseProc texture_release_proc,
-    SkImages::ReleaseContext release_context) {
+    SharedContextState* context_state) {
   auto format = representation()->format();
   auto sk_color_space =
       representation()->color_space().GetAsFullRangeRGB().ToSkColorSpace();
   auto* recorder = context_state->gpu_main_graphite_recorder();
 
-  auto [wrapped_release_proc, wrapped_release_context] =
-      CreateGraphiteSkImageReleaseProc(texture_release_proc, release_context,
-                                       graphite_texture_holders_);
+  auto [release_proc, release_context] =
+      CreateGraphiteSkImageReleaseProc(graphite_texture_holders_);
 
   if (format.is_single_plane() || format.PrefersExternalSampler()) {
     CHECK_EQ(static_cast<int>(graphite_texture_holders_.size()), 1);
@@ -596,7 +563,7 @@ SkiaGraphiteImageRepresentation::ScopedGraphiteReadAccess::CreateSkImage(
                       : skgpu::Origin::kBottomLeft;
     return SkImages::WrapTexture(recorder, graphite_texture(), color_type,
                                  alpha_type, sk_color_space, origin,
-                                 wrapped_release_proc, wrapped_release_context);
+                                 release_proc, release_context);
   } else {
     CHECK_EQ(static_cast<int>(graphite_texture_holders_.size()),
              format.NumberOfPlanes());
@@ -614,20 +581,16 @@ SkiaGraphiteImageRepresentation::ScopedGraphiteReadAccess::CreateSkImage(
     }
     skgpu::graphite::YUVABackendTextures yuva_backend_textures(
         yuva_info, backend_textures);
-    return SkImages::TextureFromYUVATextures(
-        recorder, yuva_backend_textures, sk_color_space, wrapped_release_proc,
-        wrapped_release_context);
+    return SkImages::TextureFromYUVATextures(recorder, yuva_backend_textures,
+                                             sk_color_space, release_proc,
+                                             release_context);
   }
 }
 
 sk_sp<SkImage> SkiaGraphiteImageRepresentation::ScopedGraphiteReadAccess::
-    CreateSkImageForPlane(int plane_index,
-                          SharedContextState* context_state,
-                          SkImages::TextureReleaseProc texture_release_proc,
-                          SkImages::ReleaseContext release_context) {
-  auto [wrapped_release_proc, wrapped_release_context] =
-      CreateGraphiteSkImageReleaseProc(texture_release_proc, release_context,
-                                       {graphite_texture_holder(plane_index)});
+    CreateSkImageForPlane(int plane_index, SharedContextState* context_state) {
+  auto [release_proc, release_context] =
+      CreateGraphiteSkImageReleaseProc({graphite_texture_holder(plane_index)});
   auto format = representation()->format();
   CHECK(format.is_multi_plane());
   CHECK_EQ(static_cast<int>(graphite_texture_holders_.size()),
@@ -636,8 +599,8 @@ sk_sp<SkImage> SkiaGraphiteImageRepresentation::ScopedGraphiteReadAccess::
   auto color_type = viz::ToClosestSkColorType(format, plane_index);
   return SkImages::WrapTexture(context_state->gpu_main_graphite_recorder(),
                                graphite_texture(plane_index), color_type,
-                               alpha_type, /*colorSpace=*/nullptr,
-                               wrapped_release_proc, wrapped_release_context);
+                               alpha_type, /*colorSpace=*/nullptr, release_proc,
+                               release_context);
 }
 
 std::unique_ptr<SkiaImageRepresentation::ScopedReadAccess>

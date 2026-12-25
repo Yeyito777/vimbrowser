@@ -158,8 +158,7 @@ void HostFrameSinkManager::SetFrameSinkDebugLabel(
 }
 
 void HostFrameSinkManager::CreateRootCompositorFrameSink(
-    mojom::RootCompositorFrameSinkParamsPtr params,
-    bool maybe_wait_on_destruction /*=true*/) {
+    mojom::RootCompositorFrameSinkParamsPtr params) {
   // Should only be used with an out-of-process display compositor.
   DCHECK(frame_sink_manager_remote_);
 
@@ -178,8 +177,7 @@ void HostFrameSinkManager::CreateRootCompositorFrameSink(
   data.has_created_compositor_frame_sink = true;
 
   // Only wait on destruction if using GPU compositing for the window.
-  data.wait_on_destruction =
-      maybe_wait_on_destruction && params->gpu_compositing;
+  data.wait_on_destruction = params->gpu_compositing;
 
   frame_sink_manager_remote_->CreateRootCompositorFrameSink(std::move(params));
   display_hit_test_query_[frame_sink_id] = std::make_unique<HitTestQuery>();

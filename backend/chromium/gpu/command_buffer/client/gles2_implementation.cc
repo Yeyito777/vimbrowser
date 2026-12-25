@@ -2651,7 +2651,6 @@ void GLES2Implementation::TexImage2D(GLenum target,
     if (mapped_alloc.valid()) {
       transfer_alloc.Discard();
 
-      mapped_alloc.SetFlushAfterRelease(true);
       shm_id = mapped_alloc.shm_id();
       shm_offset = mapped_alloc.offset();
       buffer_pointer = mapped_alloc.address();
@@ -2812,7 +2811,6 @@ void GLES2Implementation::TexImage3D(GLenum target,
     if (mapped_alloc.valid()) {
       transfer_alloc.Discard();
 
-      mapped_alloc.SetFlushAfterRelease(true);
       shm_id = mapped_alloc.shm_id();
       shm_offset = mapped_alloc.offset();
       buffer_pointer = mapped_alloc.address();

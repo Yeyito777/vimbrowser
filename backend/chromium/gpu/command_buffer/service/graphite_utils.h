@@ -37,19 +37,7 @@ bool GraphiteReadPixelsSync(GraphiteSharedContext* context,
                             SkImage* image,
                             const SkImageInfo& dst_info,
                             void* dst_pointer,
-                            size_t dst_bytes_per_row,
-                            int src_x,
-                            int src_y);
-
-GPU_GLES2_EXPORT
-bool GraphiteReadPixelsSync(GraphiteSharedContext* context,
-                            skgpu::graphite::Recorder* recorder,
-                            SkSurface* surface,
-                            const SkImageInfo& dst_info,
-                            void* dst_pointer,
-                            size_t dst_bytes_per_row,
-                            int src_x,
-                            int src_y);
+                            size_t dst_bytes_per_row);
 
 }  // namespace gpu
 
