@@ -44,7 +44,6 @@
 #include "gpu/config/gpu_switches.h"
 #include "gpu/config/gpu_util.h"
 #include "gpu/ipc/common/gpu_client_ids.h"
-#include "gpu/ipc/common/memory_stats.h"
 #include "gpu/ipc/service/gpu_channel.h"
 #include "gpu/ipc/service/gpu_channel_manager.h"
 #include "gpu/ipc/service/gpu_watchdog_thread.h"
@@ -326,21 +325,6 @@ void GpuServiceImpl::CreateVideoEncodeAcceleratorProvider(
 }
 #endif  // BUILDFLAG(IS_MAC)
 
-void GpuServiceImpl::GetVideoMemoryUsageStats(
-    GetVideoMemoryUsageStatsCallback callback) {
-  if (io_runner_->BelongsToCurrentThread()) {
-    auto wrap_callback = base::BindPostTask(io_runner_, std::move(callback));
-    main_runner_->PostTask(
-        FROM_HERE, base::BindOnce(&GpuServiceImpl::GetVideoMemoryUsageStats,
-                                  weak_ptr_, std::move(wrap_callback)));
-    return;
-  }
-  gpu::VideoMemoryUsageStats video_memory_usage_stats;
-  gpu_channel_manager_->GetVideoMemoryUsageStats(&video_memory_usage_stats);
-
-  std::move(callback).Run(video_memory_usage_stats);
-}
-
 void GpuServiceImpl::LoseAllContexts() {
   if (IsExiting())
     return;
@@ -563,42 +547,6 @@ void GpuServiceImpl::DestroyAllChannels() {
   gpu_channel_manager_->DestroyAllChannels();
 }
 
-void GpuServiceImpl::OnBackgroundCleanup() {
-  // Currently only called on Android.
-  NOTREACHED();
-}
-
-void GpuServiceImpl::OnBackgrounded() {
-  DCHECK(io_runner_->BelongsToCurrentThread());
-  if (watchdog_thread_)
-    watchdog_thread_->OnBackgrounded();
-
-  main_runner_->PostTask(
-      FROM_HERE,
-      base::BindOnce(&GpuServiceImpl::OnBackgroundedOnMainThread, weak_ptr_));
-}
-
-void GpuServiceImpl::OnBackgroundedOnMainThread() {
-  gpu_channel_manager_->OnApplicationBackgrounded();
-
-  base::allocator::PartitionAllocSupport::Get()->OnBackgrounded();
-}
-
-void GpuServiceImpl::OnForegrounded() {
-  DCHECK(io_runner_->BelongsToCurrentThread());
-  if (watchdog_thread_)
-    watchdog_thread_->OnForegrounded();
-
-  main_runner_->PostTask(
-      FROM_HERE,
-      base::BindOnce(&GpuServiceImpl::OnForegroundedOnMainThread, weak_ptr_));
-}
-
-void GpuServiceImpl::OnForegroundedOnMainThread() {
-  gpu_channel_manager_->OnApplicationForegounded();
-  base::allocator::PartitionAllocSupport::Get()->OnForegrounded();
-}
-
 #if BUILDFLAG(IS_APPLE)
 void GpuServiceImpl::BeginCATransaction() {
   DCHECK(io_runner_->BelongsToCurrentThread());
@@ -629,11 +577,6 @@ void GpuServiceImpl::Crash() {
 void GpuServiceImpl::Hang() {
   DCHECK(io_runner_->BelongsToCurrentThread());
   main_runner_->PostTask(FROM_HERE, base::BindOnce(&gl::Hang));
-}
-
-void GpuServiceImpl::ThrowJavaException() {
-  DCHECK(io_runner_->BelongsToCurrentThread());
-  NOTREACHED() << "Java exception not supported on this platform.";
 }
 
 gpu::Scheduler* GpuServiceImpl::GetGpuScheduler() {

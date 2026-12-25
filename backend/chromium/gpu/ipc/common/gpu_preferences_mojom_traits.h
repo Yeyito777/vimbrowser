@@ -185,12 +185,9 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuPreferencesDataView,
     out->enable_gpu_service_logging = prefs.enable_gpu_service_logging();
 
     out->ignore_gpu_blocklist = prefs.ignore_gpu_blocklist();
-    out->watchdog_starts_backgrounded = prefs.watchdog_starts_backgrounded();
     if (!prefs.ReadGrContextType(&out->gr_context_type)) {
       return false;
     }
-    out->enable_gpu_benchmarking_extension =
-        prefs.enable_gpu_benchmarking_extension();
     out->enable_webgpu = prefs.enable_webgpu();
     out->enable_unsafe_webgpu = prefs.enable_unsafe_webgpu();
     out->enable_webgpu_developer_features =
@@ -279,15 +276,8 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuPreferencesDataView,
   static bool ignore_gpu_blocklist(const gpu::GpuPreferences& prefs) {
     return prefs.ignore_gpu_blocklist;
   }
-  static bool watchdog_starts_backgrounded(const gpu::GpuPreferences& prefs) {
-    return prefs.watchdog_starts_backgrounded;
-  }
   static gpu::GrContextType gr_context_type(const gpu::GpuPreferences& prefs) {
     return prefs.gr_context_type;
-  }
-  static bool enable_gpu_benchmarking_extension(
-      const gpu::GpuPreferences& prefs) {
-    return prefs.enable_gpu_benchmarking_extension;
   }
   static bool enable_webgpu(const gpu::GpuPreferences& prefs) {
     return prefs.enable_webgpu;

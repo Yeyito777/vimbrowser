@@ -43,34 +43,13 @@ class GPU_IPC_SERVICE_EXPORT GpuWatchdogThread
       public gl::ProgressReporter {
  public:
   static std::unique_ptr<GpuWatchdogThread> Create(
-      bool start_backgrounded,
       bool software_rendering,
-      const std::string& thread_name);
-
-  // Use the existing GpuWatchdogThread to create a second one. This is used
-  // for DrDC thread only.
-  static std::unique_ptr<GpuWatchdogThread> Create(
-      bool start_backgrounded,
-      const GpuWatchdogThread* existing_watchdog,
-      const std::string& thread_name);
-
-  static std::unique_ptr<GpuWatchdogThread> Create(
-      bool start_backgrounded,
-      base::TimeDelta timeout,
-      int restart_factor,
-      bool test_mode,
       const std::string& thread_name);
 
   GpuWatchdogThread(const GpuWatchdogThread&) = delete;
   GpuWatchdogThread& operator=(const GpuWatchdogThread&) = delete;
 
   ~GpuWatchdogThread() override;
-
-  // Notifies the watchdog when Chrome is backgrounded / foregrounded. Should
-  // only be used if Chrome is completely backgrounded and not expected to
-  // render (all windows backgrounded and not producing frames).
-  void OnBackgrounded();
-  void OnForegrounded();
 
   // The watchdog starts armed to catch startup hangs, and needs to be disarmed
   // once init is complete, before executing tasks.
@@ -109,14 +88,11 @@ class GPU_IPC_SERVICE_EXPORT GpuWatchdogThread
 
  private:
   enum PauseResumeSource {
-    kAndroidBackgroundForeground = 0,
-    kPowerSuspendResume = 1,
-    kGeneralGpuFlow = 2,
+    kPowerSuspendResume,
+    kGeneralGpuFlow,
   };
 
   GpuWatchdogThread(base::TimeDelta timeout,
-                    int restart_factor,
-                    bool test_mode,
                     const std::string& thread_name);
   void AddPowerObserver();
   void RestartWatchdogTimeoutTask(PauseResumeSource source_of_request);
@@ -129,7 +105,6 @@ class GPU_IPC_SERVICE_EXPORT GpuWatchdogThread
   int ReadArmDisarmCounter();
   void OnWatchdogTimeout();
   bool SlowWatchdogThread();
-  bool WatchedThreadNeedsMoreThreadTime(bool no_gpu_hang_detected);
 
   // Do not change the function name. It is used for [GPU HANG] crash reports.
   void DeliberatelyTerminateToRecoverFromHang();
@@ -151,20 +126,12 @@ class GPU_IPC_SERVICE_EXPORT GpuWatchdogThread
   // Timeout on the watchdog thread to check if gpu hangs.
   base::TimeDelta watchdog_timeout_;
 
-  // The one-time watchdog timeout multiplier after the watchdog pauses and
-  // restarts.
-  const int watchdog_restart_factor_;
-
   // The time the gpu watchdog was created.
   base::TimeTicks watchdog_start_timeticks_;
 
   // The time the last OnSuspend and OnResume was called.
   base::TimeTicks power_suspend_timeticks_;
   base::TimeTicks power_resume_timeticks_;
-
-  // The time the last OnBackgrounded and OnForegrounded was called.
-  base::TimeTicks backgrounded_timeticks_;
-  base::TimeTicks foregrounded_timeticks_;
 
   // The time PauseWatchdog and ResumeWatchdog was called.
   base::TimeTicks watchdog_pause_timeticks_;
@@ -199,10 +166,6 @@ class GPU_IPC_SERVICE_EXPORT GpuWatchdogThread
   // The GPU process has started tearing down. Accessed only in the gpu process.
   bool in_gpu_process_teardown_ = false;
 
-  // Chrome is running on the background on Android. Gpu is probably very slow
-  // or stalled.
-  bool is_backgrounded_ = false;
-
   // The GPU watchdog is paused. The timeout task is temporarily stopped.
   bool is_paused_ = false;
 
@@ -212,21 +175,7 @@ class GPU_IPC_SERVICE_EXPORT GpuWatchdogThread
 
   // For the experiment and the debugging purpose
   size_t num_of_timeout_after_power_resume_ = 0;
-  size_t num_of_timeout_after_foregrounded_ = 0;
-  bool foregrounded_event_ = false;
   bool power_resumed_event_ = false;
-
-  // The watched thread name string used for UMA and crash key.
-  std::string watched_thread_name_str_uma_;
-
-  // The thread id string of the watched thread.
-  std::string watched_thread_id_str_;
-
-  // For gpu testing only.
-  const bool is_test_mode_;
-
-  // Set by the watchdog thread and Read by the test thread.
-  base::AtomicFlag test_result_timeout_and_gpu_hang_;
 
   SEQUENCE_CHECKER(watched_thread_sequence_checker_);
 

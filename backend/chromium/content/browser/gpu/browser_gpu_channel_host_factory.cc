@@ -14,7 +14,6 @@
 #include "base/synchronization/waitable_event.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/threading/thread_restrictions.h"
-#include "base/timer/timer.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
 #include "components/viz/host/gpu_host_impl.h"
@@ -78,7 +77,6 @@ class BrowserGpuChannelHostFactory::EstablishRequest
       uint64_t gpu_client_tracing_id,
       std::vector<gpu::GpuChannelEstablishedCallback> established_callbacks);
   ~EstablishRequest() {}
-  void RestartTimeout();
   // Note |sync| is only true if EstablishGpuChannelSync is being called. In
   // that case we make the sync mojo call since we're on the UI thread and
   // therefore can't wait for an async mojo reply on the same thread.
@@ -133,13 +131,6 @@ BrowserGpuChannelHostFactory::EstablishRequest::EstablishRequest(
 {
 }
 
-void BrowserGpuChannelHostFactory::EstablishRequest::RestartTimeout() {
-  BrowserGpuChannelHostFactory* factory =
-      BrowserGpuChannelHostFactory::instance();
-  if (factory)
-    factory->RestartTimeout();
-}
-
 void BrowserGpuChannelHostFactory::EstablishRequest::Establish(bool sync) {
   GpuProcessHost* host = GpuProcessHost::Get();
   if (!host) {
@@ -169,11 +160,6 @@ void BrowserGpuChannelHostFactory::EstablishRequest::OnEstablished(
       status == viz::GpuHostImpl::EstablishChannelStatus::kGpuHostInvalid) {
     DVLOG(1) << "Failed to create channel on existing GPU process. Trying to "
                 "restart GPU process.";
-    main_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(
-            &BrowserGpuChannelHostFactory::EstablishRequest::RestartTimeout,
-            this));
     // TODO(jam): can we ever enter this when it was a sync call?
     GetUIThreadTaskRunner({})->PostTask(
         FROM_HERE,
@@ -340,32 +326,12 @@ void BrowserGpuChannelHostFactory::EstablishGpuChannel(
     if (!request->finished())
       pending_request_ = std::move(request);
 
-    // Sync and timeouts aren't currently compatible, which is fine since sync
-    // isn't used on Android while timeouts are only used on Android.
-    if (!sync)
-      RestartTimeout();
-
     return;
   }
 
   DCHECK(gpu_channel_);
   for (auto& cb : callbacks)
     std::move(cb).Run(gpu_channel_);
-}
-
-// Ensures that any pending timeout is cancelled when we are backgrounded.
-// Restarts the timeout when we return to the foreground.
-void BrowserGpuChannelHostFactory::SetApplicationVisible(bool is_visible) {
-  DCHECK(BrowserThread::CurrentlyOn(BrowserThread::UI));
-  if (is_visible_ == is_visible)
-    return;
-
-  is_visible_ = is_visible;
-  if (is_visible_) {
-    RestartTimeout();
-  } else {
-    timeout_.Stop();
-  }
 }
 
 gpu::GpuChannelHost* BrowserGpuChannelHostFactory::GetGpuChannel() {
@@ -381,12 +347,6 @@ void BrowserGpuChannelHostFactory::GpuChannelEstablished(
   DCHECK(!pending_request_ || pending_request_ == request);
   gpu_channel_ = request->gpu_channel();
   pending_request_ = nullptr;
-  timeout_.Stop();
-}
-
-void BrowserGpuChannelHostFactory::RestartTimeout() {
-  DCHECK(BrowserThread::CurrentlyOn(BrowserThread::UI));
-// Only implement timeout on Android, which does not have a software fallback.
 }
 
 }  // namespace content

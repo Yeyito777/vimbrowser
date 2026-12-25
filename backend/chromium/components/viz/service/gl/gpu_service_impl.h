@@ -138,16 +138,10 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
           vea_provider_receiver) override;
 #endif  // BUILDFLAG(IS_MAC)
 
-  void GetVideoMemoryUsageStats(
-      GetVideoMemoryUsageStatsCallback callback) override;
-
   void LoadedBlob(const gpu::GpuDiskCacheHandle& handle,
                   const std::string& key,
                   const std::string& data) override;
   void DestroyAllChannels() override;
-  void OnBackgroundCleanup() override;
-  void OnBackgrounded() override;
-  void OnForegrounded() override;
 #if BUILDFLAG(IS_APPLE)
   void BeginCATransaction() override;
   void CommitCATransaction(CommitCATransactionCallback callback) override;
@@ -158,7 +152,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
 #endif
   void Crash() override;
   void Hang() override;
-  void ThrowJavaException() override;
 
   // gpu::GpuChannelManagerDelegate:
   void LoseAllContexts() override;
@@ -264,9 +257,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
   gpu::SharedImageManager* CreateSharedImageManager(
       bool supports_overlays = false);
   gpu::Scheduler* CreateScheduler(gpu::SyncPointManager* sync_point_manager);
-
-  void OnBackgroundedOnMainThread();
-  void OnForegroundedOnMainThread();
 
 
   // Update overlay info and HDR status on the GPU process and send the updated

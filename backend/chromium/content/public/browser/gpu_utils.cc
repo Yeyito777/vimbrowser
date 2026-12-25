@@ -57,9 +57,6 @@ const gpu::GpuPreferences GetGpuPreferencesFromCommandLine() {
       command_line->HasSwitch(switches::kGpuSandboxStartEarly);
 
 
-  gpu_preferences.enable_gpu_benchmarking_extension =
-      command_line->HasSwitch(switches::kEnableGpuBenchmarking);
-
   gpu_preferences.enable_native_gpu_memory_buffers =
       command_line->HasSwitch(switches::kEnableNativeGpuMemoryBuffers);
 

@@ -223,8 +223,7 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
   if (enable_watchdog && !delayed_watchdog_enable) {
     TRACE_EVENT("gpu,startup", "Create GpuWatchdog");
     watchdog_thread_ =
-        GpuWatchdogThread::Create(gpu_preferences_.watchdog_starts_backgrounded,
-                                  gl_use_swiftshader_, "GpuWatchdog");
+        GpuWatchdogThread::Create(gl_use_swiftshader_, "GpuWatchdog");
     watchdog_init.SetGpuWatchdogPtr(watchdog_thread_.get());
   }
 
@@ -356,7 +355,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
           watchdog_thread_ = nullptr;
           watchdog_init.SetGpuWatchdogPtr(nullptr);
           watchdog_thread_ = GpuWatchdogThread::Create(
-              gpu_preferences_.watchdog_starts_backgrounded,
               /*software_rendering=*/true, "GpuWatchdog");
           watchdog_init.SetGpuWatchdogPtr(watchdog_thread_.get());
         }
@@ -501,8 +499,7 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
     watchdog_thread_ = nullptr;
     watchdog_init.SetGpuWatchdogPtr(nullptr);
     watchdog_thread_ =
-        GpuWatchdogThread::Create(gpu_preferences_.watchdog_starts_backgrounded,
-                                  software_rendering, "GpuWatchdog");
+        GpuWatchdogThread::Create(software_rendering, "GpuWatchdog");
     watchdog_init.SetGpuWatchdogPtr(watchdog_thread_.get());
   }
 

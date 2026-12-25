@@ -723,28 +723,6 @@ void SharedContextState::PurgeMemory(
     transfer_cache_->PurgeMemory(memory_pressure_level);
 }
 
-// Reports to GpuServiceImpl::GetVideoMemoryUsageStats()
-uint64_t SharedContextState::GetMemoryUsage() {
-  size_t skia_size = 0;
-  if (gr_context_) {
-    gr_context_->getResourceCacheUsage(nullptr /* resourceCount */, &skia_size);
-#if BUILDFLAG(SKIA_USE_DAWN)
-  } else if (graphite_shared_context()) {
-    // NOTE: If `graphite_shared_context_` is null, then it was not
-    // successfully created and the GPU main recorder wasn't created either. If
-    // it is non-null, the recorder is guaranteed to be non-null as well. Add
-    // the image provider's size too since with Graphite that's owned by Chrome
-    // rather than Skia as in Ganesh.
-    const auto* image_provider = static_cast<const gpu::GraphiteImageProvider*>(
-        gpu_main_graphite_recorder_->clientImageProvider());
-    skia_size = gpu_main_graphite_recorder_->currentBudgetedBytes() +
-                image_provider->CurrentSizeInBytes() +
-                graphite_shared_context()->currentBudgetedBytes();
-#endif  // BUILDFLAG(SKIA_USE_DAWN)
-  }
-  return memory_tracker_->GetSize() + skia_size;
-}
-
 void SharedContextState::PessimisticallyResetGrContext() const {
   // Calling GrContext::resetContext() is very cheap, so we do it
   // pessimistically. We could dirty less state if skia state setting
