@@ -1069,10 +1069,6 @@ void EffectTree::UpdateOnlyDrawsVisibleContent(EffectNode* node,
       !node->view_transition_element_resource_id.IsValid();
   if (parent_node)
     node->only_draws_visible_content &= parent_node->only_draws_visible_content;
-  if (!node->backdrop_filters.IsEmpty()) {
-    node->only_draws_visible_content &=
-        !node->backdrop_filters.HasFilterOfType(FilterOperation::ZOOM);
-  }
 }
 
 void EffectTree::UpdateSurfaceContentsScale(EffectNode* effect_node) {

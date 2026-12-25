@@ -96,12 +96,8 @@ std::string PaintFilter::TypeToString(Type type) {
       return "kBlur";
     case Type::kDropShadow:
       return "kDropShadow";
-    case Type::kMagnifier:
-      return "kMagnifier";
     case Type::kCompose:
       return "kCompose";
-    case Type::kAlphaThreshold:
-      return "kAlphaThreshold";
     case Type::kXfermode:
       return "kXfermode";
     case Type::kArithmetic:
@@ -195,12 +191,8 @@ bool PaintFilter::EqualsForTesting(const PaintFilter& other) const {
       return AreEqualForTesting<BlurPaintFilter>(*this, other);
     case Type::kDropShadow:
       return AreEqualForTesting<DropShadowPaintFilter>(*this, other);
-    case Type::kMagnifier:
-      return AreEqualForTesting<MagnifierPaintFilter>(*this, other);
     case Type::kCompose:
       return AreEqualForTesting<ComposePaintFilter>(*this, other);
-    case Type::kAlphaThreshold:
-      return AreEqualForTesting<AlphaThresholdPaintFilter>(*this, other);
     case Type::kXfermode:
       return AreEqualForTesting<XfermodePaintFilter>(*this, other);
     case Type::kArithmetic:
@@ -429,52 +421,6 @@ bool DropShadowPaintFilter::EqualsForTesting(
          shadow_mode_ == other.shadow_mode_;
 }
 
-MagnifierPaintFilter::MagnifierPaintFilter(const SkRect& lens_bounds,
-                                           SkScalar zoom_amount,
-                                           SkScalar inset,
-                                           sk_sp<PaintFilter> input,
-                                           const CropRect* crop_rect)
-    : OneInputPaintFilter(kType, std::move(input), crop_rect),
-      lens_bounds_(lens_bounds),
-      zoom_amount_(zoom_amount),
-      inset_(inset) {
-  // Historically the Skia Magnifier filter always used nearest-neighbor
-  // sampling internally, when it was only used for the accessibility
-  // magnifier widgets (where NN was preferred and always had an integer zoom
-  // amount). However, when the zoom amount is not an integer NN severely
-  // degrades visual quality. If more refined control is required, the
-  // sampling mode can be exposed and plumbed up to FilterOperation.
-  SkFilterMode filter_mode = SkScalarIsInt(zoom_amount) ? SkFilterMode::kNearest
-                                                        : SkFilterMode::kLinear;
-  cached_sk_filter_ =
-      SkImageFilters::Magnifier(lens_bounds_, zoom_amount_, inset_, filter_mode,
-                                GetSkFilter(input_.get()), crop_rect);
-}
-
-MagnifierPaintFilter::~MagnifierPaintFilter() = default;
-
-size_t MagnifierPaintFilter::SerializedSize() const {
-  base::CheckedNumeric<size_t> total_size =
-      BaseSerializedSize() + PaintOpWriter::SerializedSize(lens_bounds_) +
-      PaintOpWriter::SerializedSize(zoom_amount_) +
-      PaintOpWriter::SerializedSize(inset_);
-  return total_size.ValueOrDefault(0u);
-}
-
-sk_sp<PaintFilter> MagnifierPaintFilter::SnapshotWithImagesInternal(
-    ImageProvider* image_provider) const {
-  return sk_make_sp<MagnifierPaintFilter>(lens_bounds_, zoom_amount_, inset_,
-                                          Snapshot(input_, image_provider),
-                                          GetCropRect());
-}
-
-bool MagnifierPaintFilter::EqualsForTesting(
-    const MagnifierPaintFilter& other) const {
-  return OneInputPaintFilter::EqualsForTesting(other) &&
-         lens_bounds_ == other.lens_bounds_ &&
-         zoom_amount_ == other.zoom_amount_ && inset_ == other.inset_;
-}
-
 ComposePaintFilter::ComposePaintFilter(sk_sp<PaintFilter> outer,
                                        sk_sp<PaintFilter> inner)
     : TwoInputPaintFilter(Type::kCompose, std::move(outer), std::move(inner)) {
@@ -497,69 +443,6 @@ sk_sp<PaintFilter> ComposePaintFilter::SnapshotWithImagesInternal(
 bool ComposePaintFilter::EqualsForTesting(
     const ComposePaintFilter& other) const {
   return TwoInputPaintFilter::EqualsForTesting(other);
-}
-
-AlphaThresholdPaintFilter::AlphaThresholdPaintFilter(const SkRegion& region,
-                                                     sk_sp<PaintFilter> input,
-                                                     const CropRect* crop_rect)
-    : OneInputPaintFilter(kType, std::move(input), crop_rect), region_(region) {
-  // Historically, Skia had a specialized AlphaThreshold effect that took an
-  // inner and outer alpha threshold. If a pixel inside the region had an alpha
-  // lower than the inner threshold, its opacity would be increased to that
-  // threshold. If a pixel outside the region had an alpha higher than the
-  // outer threshold, its opacity would be lowered to that threshold.
-  //
-  // The actual usage in chrome used an inner and outer threshold of 0, which
-  // has the equivalent behavior of leaving pixels inside the region unmodified,
-  // and clearing pixels outside the region to transparent black.
-
-  SkRect cull_rect = SkRect::Make(region.getBounds());
-  if (crop_rect) {
-    if (!cull_rect.intersect(*crop_rect)) {
-      cull_rect = SkRect::MakeEmpty();
-    }
-  }
-
-  if (region.isRect()) {
-    // `cull_rect` can entirely represent the threshold effect, so avoid
-    // producing a mask image that has to be blended against and just crop it.
-    // TODO(michaelludwig): Replace with a dedicated SkImageFilters::Crop once
-    // that has been made public, but Offset(0,0) is equivalent.
-    cached_sk_filter_ =
-        SkImageFilters::Offset(0, 0, GetSkFilter(input_.get()), cull_rect);
-  } else {
-    SkPictureRecorder recorder;
-    SkCanvas* canvas = recorder.beginRecording(cull_rect, nullptr);
-    canvas->clear(SK_ColorTRANSPARENT);
-    canvas->drawRegion(region, SkPaint(SkColors::kBlack));
-    sk_sp<SkPicture> shape_mask = recorder.finishRecordingAsPicture();
-    // kSrcIn multiplies the source (input_) by the dest's alpha (shape_mask)
-    cached_sk_filter_ = SkImageFilters::Blend(
-        SkBlendMode::kSrcIn,
-        /*dst=*/SkImageFilters::Picture(std::move(shape_mask)),
-        /*src=*/GetSkFilter(input_.get()), crop_rect);
-  }
-}
-
-AlphaThresholdPaintFilter::~AlphaThresholdPaintFilter() = default;
-
-size_t AlphaThresholdPaintFilter::SerializedSize() const {
-  size_t region_size = region_.writeToMemory(nullptr);
-  base::CheckedNumeric<size_t> total_size =
-      BaseSerializedSize() + PaintOpWriter::SerializedSizeOfBytes(region_size);
-  return total_size.ValueOrDefault(0u);
-}
-
-sk_sp<PaintFilter> AlphaThresholdPaintFilter::SnapshotWithImagesInternal(
-    ImageProvider* image_provider) const {
-  return sk_make_sp<AlphaThresholdPaintFilter>(
-      region_, Snapshot(input_, image_provider), GetCropRect());
-}
-
-bool AlphaThresholdPaintFilter::EqualsForTesting(
-    const AlphaThresholdPaintFilter& other) const {
-  return OneInputPaintFilter::EqualsForTesting(other) &&
-         region_ == other.region_;
 }
 
 XfermodePaintFilter::XfermodePaintFilter(SkBlendMode blend_mode,

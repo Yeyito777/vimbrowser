@@ -110,8 +110,7 @@ SkiaGraphiteDawnImageRepresentation::CreateBackendTextureHolders(
           gfx::SizeToSkISize(format().GetPlaneSize(plane_index, size()));
       skgpu::graphite::DawnTextureInfo plane_info = DawnBackendTextureInfo(
           format(), readonly, /*is_yuv_plane=*/true, plane_index, array_slice_,
-          /*mipmapped=*/false, supports_multiplanar_rendering,
-          supports_multiplanar_copy);
+          supports_multiplanar_rendering, supports_multiplanar_copy);
       backend_textures.emplace_back(skgpu::graphite::BackendTextures::MakeDawn(
           plane_size, plane_info, texture.Get()));
     }

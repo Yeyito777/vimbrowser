@@ -35,7 +35,6 @@
 #include "components/viz/common/frame_sinks/copy_output_request.h"
 #include "components/viz/common/frame_sinks/copy_output_result.h"
 #include "components/viz/common/view_transition_element_resource_id.h"
-#include "third_party/skia/include/core/SkImageFilter.h"
 #include "ui/gfx/geometry/rect_conversions.h"
 #include "ui/gfx/geometry/vector2d_conversions.h"
 
@@ -626,8 +625,9 @@ gfx::RectF Layer::EffectiveClipRect() const {
 
   // Layer needs to clip to its bounds as well apply a clip rect. Intersect the
   // two to get the effective clip.
-  if (masks_to_bounds() || mask_layer() || filters().HasFilterThatMovesPixels())
+  if (masks_to_bounds() || mask_layer()) {
     return gfx::IntersectRects(layer_bounds, clip_rect_f);
+  }
 
   // Clip rect is the only clip effecting the layer.
   return clip_rect_f;
@@ -651,49 +651,11 @@ void Layer::SetMaskLayer(scoped_refptr<PictureLayer> mask_layer) {
 
     mask_layer->EnsureLayerTreeInputs().position = gfx::PointF();
     mask_layer->SetIsDrawable(true);
-    mask_layer->SetBlendMode(SkBlendMode::kDstIn);
-    // This flag will be updated in PropertyTreeBuilder.
-    mask_layer->SetIsBackdropFilterMask(false);
+    mask_layer->EnsureLayerTreeInputs().blend_mode = SkBlendMode::kDstIn;
     AddChild(mask_layer);
   }
   inputs.mask_layer = mask_layer.get();
   SetSubtreePropertyChanged();
-}
-
-void Layer::SetFilters(const FilterOperations& filters) {
-  DCHECK(IsPropertyChangeAllowed());
-  auto& inputs = EnsureLayerTreeInputs();
-  if (inputs.filters == filters)
-    return;
-  inputs.filters = filters;
-  SetSubtreePropertyChanged();
-  SetPropertyTreesNeedRebuild();
-  SetNeedsCommit();
-}
-
-void Layer::SetBackdropFilters(const FilterOperations& filters) {
-  DCHECK(IsPropertyChangeAllowed());
-  auto& inputs = EnsureLayerTreeInputs();
-  if (inputs.backdrop_filters == filters)
-    return;
-  inputs.backdrop_filters = filters;
-
-  SetSubtreePropertyChanged();
-  SetPropertyTreesNeedRebuild();
-  SetNeedsCommit();
-}
-
-void Layer::SetBackdropFilterBounds(const SkPath& backdrop_filter_bounds) {
-  EnsureLayerTreeInputs().backdrop_filter_bounds = backdrop_filter_bounds;
-}
-
-void Layer::ClearBackdropFilterBounds() {
-  if (layer_tree_inputs())
-    layer_tree_inputs_.Write(*this)->backdrop_filter_bounds.reset();
-}
-
-void Layer::SetBackdropFilterQuality(const float quality) {
-  EnsureLayerTreeInputs().backdrop_filter_quality = quality;
 }
 
 void Layer::UpdateMaskFilterInfo(const gfx::RoundedCornersF* corner_radii,
@@ -798,58 +760,6 @@ float Layer::EffectiveOpacity() const {
 
 bool Layer::OpacityCanAnimateOnImplThread() const {
   return false;
-}
-
-void Layer::SetBlendMode(SkBlendMode blend_mode) {
-  DCHECK(IsPropertyChangeAllowed());
-  auto& inputs = EnsureLayerTreeInputs();
-  if (inputs.blend_mode == blend_mode)
-    return;
-
-  // Allowing only blend modes that are defined in the CSS Compositing standard,
-  // plus destination-in which is used to implement masks.
-  // http://dev.w3.org/fxtf/compositing-1/#blending
-  switch (blend_mode) {
-    case SkBlendMode::kSrcOver:
-    case SkBlendMode::kDstIn:
-    case SkBlendMode::kScreen:
-    case SkBlendMode::kOverlay:
-    case SkBlendMode::kDarken:
-    case SkBlendMode::kLighten:
-    case SkBlendMode::kColorDodge:
-    case SkBlendMode::kColorBurn:
-    case SkBlendMode::kHardLight:
-    case SkBlendMode::kSoftLight:
-    case SkBlendMode::kDifference:
-    case SkBlendMode::kExclusion:
-    case SkBlendMode::kMultiply:
-    case SkBlendMode::kHue:
-    case SkBlendMode::kSaturation:
-    case SkBlendMode::kColor:
-    case SkBlendMode::kLuminosity:
-      // supported blend modes
-      break;
-    case SkBlendMode::kClear:
-    case SkBlendMode::kSrc:
-    case SkBlendMode::kDst:
-    case SkBlendMode::kDstOver:
-    case SkBlendMode::kSrcIn:
-    case SkBlendMode::kSrcOut:
-    case SkBlendMode::kDstOut:
-    case SkBlendMode::kSrcATop:
-    case SkBlendMode::kDstATop:
-    case SkBlendMode::kXor:
-    case SkBlendMode::kPlus:
-    case SkBlendMode::kModulate:
-      // Porter Duff Compositing Operators are not yet supported
-      // http://dev.w3.org/fxtf/compositing-1/#porterduffcompositingoperators
-      NOTREACHED();
-  }
-
-  inputs.blend_mode = blend_mode;
-  SetNeedsCommit();
-  SetSubtreePropertyChanged();
-  SetPropertyTreesNeedRebuild();
 }
 
 void Layer::SetHitTestOpaqueness(HitTestOpaqueness opaqueness) {
@@ -979,37 +889,6 @@ void Layer::SetTransform(const gfx::Transform& transform) {
   }
 
   inputs.transform = transform;
-  SetNeedsCommit();
-}
-
-void Layer::SetTransformOrigin(const gfx::Point3F& transform_origin) {
-  DCHECK(IsPropertyChangeAllowed());
-  auto& inputs = EnsureLayerTreeInputs();
-  if (inputs.transform_origin == transform_origin)
-    return;
-  inputs.transform_origin = transform_origin;
-
-  if (!IsAttached())
-    return;
-
-  SetSubtreePropertyChanged();
-
-  if (has_transform_node()) {
-    TransformNode* transform_node =
-        layer_tree_host()->property_trees()->transform_tree_mutable().Node(
-            transform_tree_index_.Read(*this));
-    DCHECK_EQ(transform_tree_index(), transform_node->id);
-    transform_node->origin = transform_origin;
-    transform_node->needs_local_transform_update = true;
-    transform_node->SetTransformChanged(DamageReason::kUntracked);
-    layer_tree_host()
-        ->property_trees()
-        ->transform_tree_mutable()
-        .set_needs_update(true);
-  } else {
-    SetPropertyTreesNeedRebuild();
-  }
-
   SetNeedsCommit();
 }
 
@@ -1580,55 +1459,12 @@ bool Layer::IsUsingLayerLists() const {
 // Since this animation is also being run on the compositor thread, there
 // is no need to request a commit to push this value over, so the value is
 // set directly rather than by calling Set<Property>.
-void Layer::OnFilterAnimated(const FilterOperations& filters) {
-  EnsureLayerTreeInputs().filters = filters;
-}
-
-void Layer::OnBackdropFilterAnimated(const FilterOperations& backdrop_filters) {
-  EnsureLayerTreeInputs().backdrop_filters = backdrop_filters;
-}
-
 void Layer::OnOpacityAnimated(float opacity) {
   EnsureLayerTreeInputs().opacity = opacity;
 }
 
 void Layer::OnTransformAnimated(const gfx::Transform& transform) {
   EnsureLayerTreeInputs().transform = transform;
-}
-
-void Layer::SetTrilinearFiltering(bool trilinear_filtering) {
-  auto& inputs = EnsureLayerTreeInputs();
-  if (inputs.trilinear_filtering == trilinear_filtering)
-    return;
-  inputs.trilinear_filtering = trilinear_filtering;
-  // When true, makes a RenderSurface which makes an effect node.
-  SetPropertyTreesNeedRebuild();
-  // Adding a RenderSurface may change how things in the subtree appear, since
-  // it flattens transforms.
-  SetSubtreePropertyChanged();
-  SetNeedsCommit();
-}
-
-void Layer::IncrementMirrorCount() {
-  SetMirrorCount(mirror_count() + 1);
-}
-
-void Layer::DecrementMirrorCount() {
-  SetMirrorCount(mirror_count() - 1);
-}
-
-void Layer::SetMirrorCount(int mirror_count) {
-  auto& inputs = EnsureLayerTreeInputs();
-  if (inputs.mirror_count == mirror_count)
-    return;
-
-  DCHECK_LE(0, mirror_count);
-  bool was_mirrored = inputs.mirror_count > 0;
-  inputs.mirror_count = mirror_count;
-  bool is_mirrored = inputs.mirror_count > 0;
-  if (was_mirrored != is_mirrored)
-    SetPropertyTreesNeedRebuild();
-  SetNeedsPushProperties();
 }
 
 ElementListType Layer::GetElementTypeForAnimation() const {

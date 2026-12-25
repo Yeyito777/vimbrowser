@@ -42,8 +42,8 @@ enum SharedImageUsage : uint32_t {
   // CVPixelBuffer's IOSurface. Because of this backing, IOSurfaceIsInUse will
   // always return true.
   SHARED_IMAGE_USAGE_MACOS_VIDEO_TOOLBOX = 1 << 9,
-  // Image will be used with mipmap enabled.
-  SHARED_IMAGE_USAGE_MIPMAP = 1 << 10,
+  // 1 << 10 is no longer used.
+
   // Image will be used for CPU Writes by client. Normally write usage also
   // implies read. Hence adding ONLY tag to clarify that its write only in this
   // case.

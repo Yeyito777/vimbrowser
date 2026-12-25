@@ -14,6 +14,8 @@
 #include "cc/layers/layer.h"
 #include "cc/layers/recording_source.h"
 
+class SkPicture;
+
 namespace cc {
 
 class ContentLayerClient;

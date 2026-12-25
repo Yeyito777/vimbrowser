@@ -130,7 +130,7 @@ void PaintOpReader::ReadSimple(T* val) {
       base::bits::AlignUp(sizeof(T), PaintOpWriter::kDefaultAlignment);
 
   if (remaining_bytes_ < size)
-    SetInvalid(DeserializationError::kInsufficientRemainingBytes_ReadSimple);
+    SetInvalid();
 
   if (!valid_)
     return;
@@ -164,7 +164,7 @@ void PaintOpReader::ReadData(base::span<uint8_t> data) {
   }
 
   if (remaining_bytes_ < data.size()) {
-    SetInvalid(DeserializationError::kInsufficientRemainingBytes_ReadData);
+    SetInvalid();
     return;
   }
 
@@ -244,13 +244,13 @@ void PaintOpReader::Read(SkColor4f* color) {
   // is invalid.
   if (!std::isfinite(color->fR) || !std::isfinite(color->fG) ||
       !std::isfinite(color->fB) || !std::isfinite(color->fA)) {
-    SetInvalid(DeserializationError::kNonFiniteSkColor4f);
+    SetInvalid();
     return;
   }
 
   // Alpha outside [0, 1] is considered invalid.
   if (color->fA < 0.0f || 1.0f < color->fA) {
-    SetInvalid(DeserializationError::kInvalidSkColor4fAlpha);
+    SetInvalid();
     return;
   }
 }
@@ -274,7 +274,7 @@ void PaintOpReader::Read(SkPath* path) {
       return;
     case PaintCacheEntryState::kCached:
       if (!options_.paint_cache->GetPath(path_id, path)) {
-        SetInvalid(DeserializationError::kMissingPaintCachePathEntry);
+        SetInvalid();
       }
       return;
     case PaintCacheEntryState::kInlined:
@@ -282,10 +282,9 @@ void PaintOpReader::Read(SkPath* path) {
       size_t path_bytes = 0u;
       ReadSize(&path_bytes);
       if (path_bytes > remaining_bytes_)
-        SetInvalid(
-            DeserializationError::kInsufficientRemainingBytes_Read_SkPath);
+        SetInvalid();
       if (path_bytes == 0u)
-        SetInvalid(DeserializationError::kZeroSkPathBytes);
+        SetInvalid();
       if (!valid_)
         return;
 
@@ -295,7 +294,7 @@ void PaintOpReader::Read(SkPath* path) {
           SkPath::ReadFromMemory(scratch, path_bytes, &bytes_read);
 
       if (bytes_read == 0u || !deserialized_path) {
-        SetInvalid(DeserializationError::kSkPathReadFromMemoryFailure);
+        SetInvalid();
         return;
       }
 
@@ -330,7 +329,7 @@ void PaintOpReader::Read(PaintFlags* flags) {
     bool has_looper = false;
     Read(&has_looper);
     if (has_looper) {
-      SetInvalid(DeserializationError::kDrawLooperForbidden);
+      SetInvalid();
       return;
     }
   } else {
@@ -353,7 +352,7 @@ void PaintOpReader::Read(PaintImage* image) {
   Read(&serialized_type_int);
   if (serialized_type_int >
       static_cast<uint8_t>(PaintOp::SerializedImageType::kLastType)) {
-    SetInvalid(DeserializationError::kInvalidSerializedImageType);
+    SetInvalid();
     return;
   }
 
@@ -376,7 +375,7 @@ void PaintOpReader::Read(PaintImage* image) {
         // supported.
         if (static_cast<size_t>(SkColorTypeBytesPerPixel(color_type)) >
             PaintOpWriter::kDefaultAlignment) {
-          SetInvalid(DeserializationError::kReadImageFailure);
+          SetInvalid();
           return;
         }
         uint32_t width;
@@ -391,7 +390,7 @@ void PaintOpReader::Read(PaintImage* image) {
         SkImageInfo image_info =
             SkImageInfo::Make(width, height, color_type, kPremul_SkAlphaType);
         if (pixel_size < image_info.computeMinByteSize()) {
-          SetInvalid(DeserializationError::kInsufficientPixelData);
+          SetInvalid();
           return;
         }
         const volatile void* pixel_data = ExtractReadableMemory(pixel_size);
@@ -410,7 +409,7 @@ void PaintOpReader::Read(PaintImage* image) {
         return;
       case PaintOp::SerializedImageType::kTransferCacheEntry:
       case PaintOp::SerializedImageType::kMailbox:
-        SetInvalid(DeserializationError::kForbiddenSerializedImageType);
+        SetInvalid();
         return;
     }
 
@@ -419,14 +418,14 @@ void PaintOpReader::Read(PaintImage* image) {
 
   if (serialized_type == PaintOp::SerializedImageType::kMailbox) {
     if (!options_.shared_image_provider) {
-      SetInvalid(DeserializationError::kMissingSharedImageProvider);
+      SetInvalid();
       return;
     }
 
     gpu::Mailbox mailbox;
     Read(&mailbox);
     if (mailbox.IsZero()) {
-      SetInvalid(DeserializationError::kZeroMailbox);
+      SetInvalid();
       return;
     }
 
@@ -439,19 +438,18 @@ void PaintOpReader::Read(PaintImage* image) {
     if (error != SharedImageProvider::Error::kNoError) {
       switch (error) {
         case SharedImageProvider::Error::kNoAccess:
-          SetInvalid(DeserializationError::kSharedImageProviderNoAccess);
+          SetInvalid();
           break;
         case SharedImageProvider::Error::kSkImageCreationFailed:
-          SetInvalid(
-              DeserializationError::kSharedImageProviderSkImageCreationFailed);
+          SetInvalid();
           break;
         case SharedImageProvider::Error::kUnknownMailbox:
-          SetInvalid(DeserializationError::kSharedImageProviderUnknownMailbox);
+          SetInvalid();
           break;
         default:
           NOTREACHED();
       }
-      SetInvalid(DeserializationError::kSharedImageOpenFailure);
+      SetInvalid();
       return;
     }
     DCHECK(sk_image);
@@ -466,7 +464,7 @@ void PaintOpReader::Read(PaintImage* image) {
   }
 
   if (serialized_type != PaintOp::SerializedImageType::kTransferCacheEntry) {
-    SetInvalid(DeserializationError::kUnexpectedSerializedImageType);
+    SetInvalid();
     return;
   }
 
@@ -510,7 +508,7 @@ void PaintOpReader::Read(sk_sp<SkData>* data) {
   size_t bytes = 0;
   ReadSize(&bytes);
   if (remaining_bytes_ < bytes)
-    SetInvalid(DeserializationError::kInsufficientRemainingBytes_Read_SkData);
+    SetInvalid();
   if (!valid_)
     return;
 
@@ -541,7 +539,7 @@ void PaintOpReader::Read(sk_sp<SkColorSpace>* color_space) {
   *color_space = SkColorSpace::Deserialize(scratch, size);
   // If this had non-zero bytes, it should be a valid color space.
   if (!color_space)
-    SetInvalid(DeserializationError::kSkColorSpaceDeserializeFailure);
+    SetInvalid();
 
   DidRead(size);
 }
@@ -565,7 +563,7 @@ void PaintOpReader::Read(SkGainmapInfo* gainmap_info) {
       gainmap_info->fBaseImageType = SkGainmapInfo::BaseImageType::kHDR;
       break;
     default:
-      SetInvalid(DeserializationError::kSkGainmapInfoDeserializationFailure);
+      SetInvalid();
       break;
   }
   Read(&gainmap_info->fGainmapMathColorSpace);
@@ -582,7 +580,7 @@ void PaintOpReader::Read(sk_sp<sktext::gpu::Slug>* slug) {
   }
 
   if (remaining_bytes_ < data_bytes) {
-    SetInvalid(DeserializationError::kInsufficientRemainingBytes_Read_Slug);
+    SetInvalid();
     return;
   }
 
@@ -591,7 +589,7 @@ void PaintOpReader::Read(sk_sp<sktext::gpu::Slug>* slug) {
   DidRead(data_bytes);
 
   if (!*slug) {
-    SetInvalid(DeserializationError::kSlugDeserializeFailure);
+    SetInvalid();
     return;
   }
 }
@@ -642,12 +640,12 @@ void PaintOpReader::Read(sk_sp<PaintShader>* shader) {
   ReadSimple(&shader_type);
   // Avoid creating a shader if something is invalid.
   if (!valid_ || !IsValidPaintShaderType(shader_type)) {
-    SetInvalid(DeserializationError::kInvalidPaintShaderType);
+    SetInvalid();
     return;
   }
   if (enable_security_constraints_ &&
       shader_type == PaintShader::Type::kPaintRecord) {
-    SetInvalid(DeserializationError::kPaintRecordForbidden);
+    SetInvalid();
     return;
   }
 
@@ -661,7 +659,7 @@ void PaintOpReader::Read(sk_sp<PaintShader>* shader) {
   ReadSimple(&ref.fallback_color_);
   ReadSimple(&ref.scaling_behavior_);
   if (!IsValidPaintShaderScalingBehavior(ref.scaling_behavior_))
-    SetInvalid(DeserializationError::kInvalidPaintShaderScalingBehavior);
+    SetInvalid();
   bool has_local_matrix = false;
   Read(&has_local_matrix);
   if (has_local_matrix) {
@@ -682,12 +680,12 @@ void PaintOpReader::Read(sk_sp<PaintShader>* shader) {
   size_t shader_size = 0;
   if (has_record) {
     if (shader_type != PaintShader::Type::kPaintRecord) {
-      SetInvalid(DeserializationError::kUnexpectedPaintShaderType);
+      SetInvalid();
       return;
     }
     Read(&shader_id);
     if (shader_id == PaintShader::kInvalidRecordShaderId) {
-      SetInvalid(DeserializationError::kInvalidRecordShaderId);
+      SetInvalid();
       return;
     }
 
@@ -705,19 +703,16 @@ void PaintOpReader::Read(sk_sp<PaintShader>* shader) {
 
   // If there are too many colors, abort.
   if (colors_size > ref.colors_.max_size()) {
-    SetInvalid(
-        DeserializationError::kInvalidColorsSize_Read_PaintShader_ColorSize);
+    SetInvalid();
     return;
   }
   size_t colors_bytes;
   if (!base::CheckMul(colors_size, sizeof(decltype(ref.colors_)::value_type))
            .AssignIfValid(&colors_bytes)) {
-    SetInvalid(DeserializationError::
-                   kInsufficientRemainingBytes_Read_PaintShader_ColorSize);
+    SetInvalid();
   }
   if (colors_bytes > remaining_bytes_) {
-    SetInvalid(DeserializationError::
-                   kInsufficientRemainingBytes_Read_PaintShader_ColorBytes);
+    SetInvalid();
     return;
   }
   ReadVectorContent(colors_size, ref.colors_);
@@ -726,13 +721,12 @@ void PaintOpReader::Read(sk_sp<PaintShader>* shader) {
   ReadSize(&positions_size);
   // Positions are optional. If they exist, they have the same count as colors.
   if (positions_size > 0 && positions_size != colors_size) {
-    SetInvalid(DeserializationError::kInvalidPaintShaderPositionsSize);
+    SetInvalid();
     return;
   }
   size_t positions_bytes = positions_size * sizeof(SkScalar);
   if (positions_bytes > remaining_bytes_) {
-    SetInvalid(DeserializationError::
-                   kInsufficientRemainingBytes_Read_PaintShader_Positions);
+    SetInvalid();
     return;
   }
   ReadVectorContent(positions_size, ref.positions_);
@@ -740,7 +734,7 @@ void PaintOpReader::Read(sk_sp<PaintShader>* shader) {
   // We don't write the cached shader, so don't attempt to read it either.
 
   if (!(*shader)->IsValid()) {
-    SetInvalid(DeserializationError::kInvalidPaintShader);
+    SetInvalid();
     return;
   }
 
@@ -805,7 +799,7 @@ void PaintOpReader::Read(SkYUVColorSpace* yuv_color_space) {
   ReadSimple(&raw_yuv_color_space);
 
   if (raw_yuv_color_space > kLastEnum_SkYUVColorSpace) {
-    SetInvalid(DeserializationError::kInvalidSkYUVColorSpace);
+    SetInvalid();
     return;
   }
 
@@ -819,7 +813,7 @@ void PaintOpReader::Read(SkYUVAInfo::PlaneConfig* plane_config) {
 
   if (raw_plane_config >
       static_cast<uint32_t>(SkYUVAInfo::PlaneConfig::kLast)) {
-    SetInvalid(DeserializationError::kInvalidPlaneConfig);
+    SetInvalid();
     return;
   }
 
@@ -832,7 +826,7 @@ void PaintOpReader::Read(SkYUVAInfo::Subsampling* subsampling) {
   ReadSimple(&raw_subsampling);
 
   if (raw_subsampling > static_cast<uint32_t>(SkYUVAInfo::Subsampling::kLast)) {
-    SetInvalid(DeserializationError::kInvalidSubsampling);
+    SetInvalid();
     return;
   }
 
@@ -861,7 +855,7 @@ void PaintOpReader::Read(gfx::HDRMetadata* hdr_metadata) {
   }
   uint8_t* scratch = CopyScratchSpace(size);
   if (!gfx::mojom::HDRMetadata::Deserialize(scratch, size, hdr_metadata)) {
-    SetInvalid(DeserializationError::kHdrMetadataDeserializeFailure);
+    SetInvalid();
   }
   DidRead(size);
 }
@@ -915,14 +909,14 @@ void PaintOpReader::AlignMemory(size_t alignment) {
 
   size_t padding = base::bits::AlignUp(memory_, alignment) - memory_;
   if (padding > remaining_bytes_)
-    SetInvalid(DeserializationError::kInsufficientRemainingBytes_AlignMemory);
+    SetInvalid();
 
   UNSAFE_TODO(memory_ += padding);
   remaining_bytes_ -= padding;
 }
 
 // Don't inline this function so that crash reports can show the caller.
-NOINLINE void PaintOpReader::SetInvalid(DeserializationError error) {
+NOINLINE void PaintOpReader::SetInvalid() {
   if (valid_ && options_.crash_dump_on_failure &&
       base::RandIntInclusive(1, 10) == 1) {
     base::debug::DumpWithoutCrashing();
@@ -932,8 +926,7 @@ NOINLINE void PaintOpReader::SetInvalid(DeserializationError error) {
 
 const volatile void* PaintOpReader::ExtractReadableMemory(size_t bytes) {
   if (remaining_bytes_ < bytes)
-    SetInvalid(DeserializationError::
-                   kInsufficientRemainingBytes_ExtractReadableMemory);
+    SetInvalid();
   if (!valid_)
     return nullptr;
   if (bytes == 0)
@@ -1003,14 +996,8 @@ void PaintOpReader::Read(sk_sp<PaintFilter>* filter) {
     case PaintFilter::Type::kDropShadow:
       ReadDropShadowPaintFilter(filter, crop_rect);
       break;
-    case PaintFilter::Type::kMagnifier:
-      ReadMagnifierPaintFilter(filter, crop_rect);
-      break;
     case PaintFilter::Type::kCompose:
       ReadComposePaintFilter(filter, crop_rect);
-      break;
-    case PaintFilter::Type::kAlphaThreshold:
-      ReadAlphaThresholdPaintFilter(filter, crop_rect);
       break;
     case PaintFilter::Type::kXfermode:
       ReadXfermodePaintFilter(filter, crop_rect);
@@ -1123,25 +1110,6 @@ void PaintOpReader::ReadDropShadowPaintFilter(
       std::move(input), base::OptionalToPtr(crop_rect)));
 }
 
-void PaintOpReader::ReadMagnifierPaintFilter(
-    sk_sp<PaintFilter>* filter,
-    const std::optional<PaintFilter::CropRect>& crop_rect) {
-  SkRect lens_bounds = SkRect::MakeEmpty();
-  SkScalar zoom_amount = 1.f;
-  SkScalar inset = 0.f;
-  sk_sp<PaintFilter> input;
-
-  Read(&lens_bounds);
-  Read(&zoom_amount);
-  Read(&inset);
-  Read(&input);
-  if (!valid_)
-    return;
-  filter->reset(new MagnifierPaintFilter(lens_bounds, zoom_amount, inset,
-                                         std::move(input),
-                                         base::OptionalToPtr(crop_rect)));
-}
-
 void PaintOpReader::ReadComposePaintFilter(
     sk_sp<PaintFilter>* filter,
     const std::optional<PaintFilter::CropRect>& crop_rect) {
@@ -1153,20 +1121,6 @@ void PaintOpReader::ReadComposePaintFilter(
   if (!valid_)
     return;
   filter->reset(new ComposePaintFilter(std::move(outer), std::move(inner)));
-}
-
-void PaintOpReader::ReadAlphaThresholdPaintFilter(
-    sk_sp<PaintFilter>* filter,
-    const std::optional<PaintFilter::CropRect>& crop_rect) {
-  SkRegion region;
-  sk_sp<PaintFilter> input;
-
-  Read(&region);
-  Read(&input);
-  if (!valid_)
-    return;
-  filter->reset(new AlphaThresholdPaintFilter(region, std::move(input),
-                                              base::OptionalToPtr(crop_rect)));
 }
 
 void PaintOpReader::ReadXfermodePaintFilter(
@@ -1227,17 +1181,13 @@ void PaintOpReader::ReadMatrixConvolutionPaintFilter(
     return;
   }
   if (kernel_size.isEmpty()) {
-    SetInvalid(
-        DeserializationError::
-            kInsufficientRemainingBytes_ReadMatrixConvolutionPaintFilter);
+    SetInvalid();
     return;
   }
   auto size = static_cast<size_t>(kernel_size.width()) *
               static_cast<size_t>(kernel_size.height());
   if (size > remaining_bytes_) {
-    SetInvalid(
-        DeserializationError::
-            kInsufficientRemainingBytes_ReadMatrixConvolutionPaintFilter);
+    SetInvalid();
     return;
   }
   std::vector<SkScalar> kernel(size);
@@ -1285,7 +1235,7 @@ void PaintOpReader::ReadImagePaintFilter(
   PaintImage image;
   Read(&image);
   if (!image) {
-    SetInvalid(DeserializationError::kReadImageFailure);
+    SetInvalid();
     return;
   }
 
@@ -1321,13 +1271,13 @@ void PaintOpReader::ReadRecordPaintFilter(
   ReadSimple(&raster_scale);
   if (!std::isfinite(raster_scale.width()) || raster_scale.width() <= 0.f ||
       !std::isfinite(raster_scale.height()) || raster_scale.height() <= 0.f) {
-    SetInvalid(DeserializationError::kInvalidRasterScale);
+    SetInvalid();
     return;
   }
 
   ReadSimple(&scaling_behavior);
   if (!IsValidPaintShaderScalingBehavior(scaling_behavior)) {
-    SetInvalid(DeserializationError::kInvalidPaintShaderScalingBehavior);
+    SetInvalid();
     return;
   }
 
@@ -1335,7 +1285,7 @@ void PaintOpReader::ReadRecordPaintFilter(
   // raster_scale, since that is intended for kFixedScale
   if (scaling_behavior == PaintShader::ScalingBehavior::kRasterAtScale &&
       (raster_scale.width() != 1.f || raster_scale.height() != 1.f)) {
-    SetInvalid(DeserializationError::kInvalidRasterScale);
+    SetInvalid();
     return;
   }
 
@@ -1359,7 +1309,7 @@ void PaintOpReader::ReadMergePaintFilter(
   // maximum number of filters possible for the remaining data.
   const size_t max_filters = remaining_bytes_ / 4u;
   if (input_count > max_filters)
-    SetInvalid(DeserializationError::kPaintFilterHasTooManyInputs);
+    SetInvalid();
   if (!valid_)
     return;
   std::vector<sk_sp<PaintFilter>> inputs(input_count);
@@ -1575,7 +1525,7 @@ size_t PaintOpReader::Read(std::optional<PaintRecord>* record) {
     // Validate that the record was not serialized if security constraints are
     // enabled.
     if (size_bytes != 0) {
-      SetInvalid(DeserializationError::kPaintRecordForbidden);
+      SetInvalid();
       return 0;
     }
     *record = PaintRecord();
@@ -1585,38 +1535,19 @@ size_t PaintOpReader::Read(std::optional<PaintRecord>* record) {
   AlignMemory(BufferAlignment());
 
   if (size_bytes > remaining_bytes_)
-    SetInvalid(
-        DeserializationError::kInsufficientRemainingBytes_Read_PaintRecord);
+    SetInvalid();
   if (!valid_)
     return 0;
 
   sk_sp<PaintOpBuffer> buffer =
       PaintOpBuffer::MakeFromMemory(memory_, size_bytes, options_);
   if (!buffer) {
-    SetInvalid(DeserializationError::kPaintOpBufferMakeFromMemoryFailure);
+    SetInvalid();
     return 0;
   }
   *record = buffer->ReleaseAsRecord();
   DidRead(size_bytes);
   return size_bytes;
-}
-
-void PaintOpReader::Read(SkRegion* region) {
-  size_t region_bytes = 0;
-  ReadSize(&region_bytes);
-  if (region_bytes == 0)
-    SetInvalid(DeserializationError::kZeroRegionBytes);
-  if (region_bytes > remaining_bytes_)
-    SetInvalid(DeserializationError::kInsufficientRemainingBytes_Read_SkRegion);
-  if (!valid_)
-    return;
-  auto data = base::HeapArray<char>::Uninit(region_bytes);
-  ReadData(base::as_writable_byte_span(data));
-  if (!valid_)
-    return;
-  size_t result = region->readFromMemory(data.data(), data.size());
-  if (!result)
-    SetInvalid(DeserializationError::kSkRegionReadFromMemoryFailure);
 }
 
 inline void PaintOpReader::DidRead(size_t bytes_read) {

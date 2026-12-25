@@ -709,7 +709,7 @@ void SurfaceAggregator::EmitSurfaceContent(
         resolved_pass.remapped_id(), output_rect, output_rect,
         source.transform_to_root_target, root_content_color_usage_,
         source.has_transparent_background, source.cache_render_pass,
-        resolved_pass.aggregation().has_damage, source.generate_mipmap);
+        resolved_pass.aggregation().has_damage);
 
     copy_pass->is_from_surface_root_pass = resolved_pass.is_root();
 
@@ -838,9 +838,7 @@ void SurfaceAggregator::EmitSurfaceContent(
       quad->SetFilters(resolved_root_pass.render_pass().filters,
                        resolved_root_pass.render_pass().backdrop_filters,
                        resolved_root_pass.render_pass().backdrop_filter_bounds,
-                       /*filters_scale=*/gfx::Vector2dF(1.0f, 1.0f),
-                       /*filters_origin=*/gfx::PointF(),
-                       /*backdrop_filter_quality=*/1.0f);
+                       /*filters_scale=*/gfx::Vector2dF(1.0f, 1.0f));
     }
   }
 
@@ -1091,7 +1089,7 @@ void SurfaceAggregator::CopyPasses(ResolvedFrameData& resolved_frame) {
         resolved_pass.remapped_id(), source.output_rect, source.output_rect,
         source.transform_to_root_target, root_content_color_usage_,
         source.has_transparent_background, source.cache_render_pass,
-        resolved_pass.aggregation().has_damage, source.generate_mipmap);
+        resolved_pass.aggregation().has_damage);
 
     UpdatePersistentPassDataMergeState(resolved_pass, copy_pass.get(),
                                        /*is_merged_pass=*/false);

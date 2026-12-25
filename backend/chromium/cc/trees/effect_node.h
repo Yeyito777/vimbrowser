@@ -47,17 +47,13 @@ enum class RenderSurfaceReason : uint8_t {
   kClipPath,
   kClipAxisAlignment,
   kMask,
-  kTrilinearFiltering,
   kCache,
   kCopyRequest,
-  kMirrored,
   kSubtreeIsBeingCaptured,
   kViewTransitionParticipant,
   kGradientMask,
   k2DScaleTransformWithCompositedDescendants,
-  // This must be the last value because it's used in tracing code to know the
-  // number of reasons.
-  kTest,
+  kMaxValue = k2DScaleTransformWithCompositedDescendants,
 };
 
 CC_EXPORT const char* RenderSurfaceReasonToString(RenderSurfaceReason);
@@ -84,7 +80,6 @@ struct CC_EXPORT EffectNode {
   FilterOperations filters;
   FilterOperations backdrop_filters;
   std::optional<SkPath> backdrop_filter_bounds;
-  float backdrop_filter_quality = 1.f;
 
   // The element id corresponding to the mask to apply to the filtered backdrop
   // image.
@@ -145,7 +140,6 @@ struct CC_EXPORT EffectNode {
   // Whether the contents should continue to be visible when rotated such that
   // its back face is facing toward the camera. It's true by default.
   bool double_sided : 1 = true;
-  bool trilinear_filtering : 1 = false;
 
   // Whether the node will be drawn, as determined by the parent node, non-zero
   // opacity, or having copy requests causing a draw to be required.
@@ -154,10 +148,7 @@ struct CC_EXPORT EffectNode {
 
   // In most cases we only need to draw the visible part of any content
   // contributing to the effect. For copy request case, we would need to copy
-  // the entire content, and could not only draw the visible part. In the rare
-  // case of a backdrop zoom filter we need to take into consideration the
-  // content offscreen to make sure the backdrop zoom filter is applied with the
-  // correct center.
+  // the entire content, and could not only draw the visible part.
   bool only_draws_visible_content : 1 = true;
 
   // TODO(crbug.com/40461368): Delete this after implementation of

@@ -228,7 +228,6 @@ class CC_EXPORT RenderSurfaceImpl {
   LayerImpl* BackdropMaskLayer() const;
   gfx::Transform SurfaceScale() const;
 
-  bool TrilinearFiltering() const;
 
   bool HasCopyRequest() const;
 

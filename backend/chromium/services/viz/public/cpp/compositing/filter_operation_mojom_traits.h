@@ -24,8 +24,7 @@ struct StructTraits<viz::mojom::FilterOperationDataView, cc::FilterOperation> {
   static viz::mojom::FilterType type(const cc::FilterOperation& op);
 
   static float amount(const cc::FilterOperation& operation) {
-    if (operation.type() == cc::FilterOperation::ALPHA_THRESHOLD ||
-        operation.type() == cc::FilterOperation::COLOR_MATRIX ||
+    if (operation.type() == cc::FilterOperation::COLOR_MATRIX ||
         operation.type() == cc::FilterOperation::REFERENCE) {
       return 0.f;
     }
@@ -33,9 +32,9 @@ struct StructTraits<viz::mojom::FilterOperationDataView, cc::FilterOperation> {
   }
 
   static gfx::Point offset(const cc::FilterOperation& operation) {
-    if (operation.type() != cc::FilterOperation::DROP_SHADOW &&
-        operation.type() != cc::FilterOperation::OFFSET)
+    if (operation.type() != cc::FilterOperation::DROP_SHADOW) {
       return gfx::Point();
+    }
     return operation.offset();
   }
 
@@ -59,19 +58,6 @@ struct StructTraits<viz::mojom::FilterOperationDataView, cc::FilterOperation> {
     if (operation.type() != cc::FilterOperation::COLOR_MATRIX)
       return std::nullopt;
     return base::span(operation.matrix());
-  }
-
-  static base::span<const gfx::Rect> shape(
-      const cc::FilterOperation& operation) {
-    if (operation.type() != cc::FilterOperation::ALPHA_THRESHOLD)
-      return base::span<gfx::Rect>();
-    return operation.shape();
-  }
-
-  static int32_t zoom_inset(const cc::FilterOperation& operation) {
-    if (operation.type() != cc::FilterOperation::ZOOM)
-      return 0;
-    return operation.zoom_inset();
   }
 
   static SkTileMode blur_tile_mode(const cc::FilterOperation& operation) {

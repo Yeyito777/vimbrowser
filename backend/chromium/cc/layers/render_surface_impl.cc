@@ -143,10 +143,6 @@ std::optional<SkPath> RenderSurfaceImpl::BackdropFilterBounds() const {
   return OwningEffectNode()->backdrop_filter_bounds;
 }
 
-bool RenderSurfaceImpl::TrilinearFiltering() const {
-  return OwningEffectNode()->trilinear_filtering;
-}
-
 bool RenderSurfaceImpl::HasCopyRequest() const {
   return OwningEffectNode()->has_copy_request;
 }
@@ -502,7 +498,6 @@ RenderSurfaceImpl::CreateRenderPassCommon(viz::CompositorRenderPassId id,
   pass->filters = Filters();
   pass->backdrop_filters = BackdropFilters();
   pass->backdrop_filter_bounds = BackdropFilterBounds();
-  pass->generate_mipmap = TrilinearFiltering();
   // The subtree size may be slightly larger than our content rect during
   // some animations, so we clamp it here.
   pass->subtree_size = SubtreeSize();
@@ -625,12 +620,12 @@ void RenderSurfaceImpl::AppendQuads(const AppendQuadsContext& context,
               has_view_transition_capture_contributions()
           ? view_transition_capture_render_pass_id()
           : render_pass_id();
-  quad->SetAll(
-      shared_quad_state, output_rect, unoccluded_output_rect,
-      /*needs_blending=*/true, append_render_pass_id, mask_resource_id,
-      mask_uv_rect, mask_texture_size, surface_contents_scale, gfx::PointF(),
-      tex_coord_rect, !layer_tree_impl_->settings().enable_edge_anti_aliasing,
-      OwningEffectNode()->backdrop_filter_quality, intersects_damage_under_);
+  quad->SetAll(shared_quad_state, output_rect, unoccluded_output_rect,
+               /*needs_blending=*/true, append_render_pass_id, mask_resource_id,
+               mask_uv_rect, mask_texture_size, surface_contents_scale,
+               tex_coord_rect,
+               !layer_tree_impl_->settings().enable_edge_anti_aliasing,
+               intersects_damage_under_);
 }
 
 bool RenderSurfaceImpl::ShouldClip() const {

@@ -21,7 +21,6 @@
 #include "third_party/skia/include/core/SkImageFilter.h"
 #include "third_party/skia/include/core/SkPoint3.h"
 #include "third_party/skia/include/core/SkRefCnt.h"
-#include "third_party/skia/include/core/SkRegion.h"
 #include "third_party/skia/include/effects/SkImageFilters.h"
 #include "ui/gfx/display_color_spaces.h"
 
@@ -42,9 +41,7 @@ class CC_PAINT_EXPORT PaintFilter : public SkRefCnt {
     kColorFilter,
     kBlur,
     kDropShadow,
-    kMagnifier,
     kCompose,
-    kAlphaThreshold,
     kXfermode,
     kArithmetic,
     kMatrixConvolution,
@@ -285,33 +282,6 @@ class CC_PAINT_EXPORT DropShadowPaintFilter final : public OneInputPaintFilter {
   ShadowMode shadow_mode_;
 };
 
-class CC_PAINT_EXPORT MagnifierPaintFilter final : public OneInputPaintFilter {
- public:
-  static constexpr Type kType = Type::kMagnifier;
-  MagnifierPaintFilter(const SkRect& lens_bounds,
-                       SkScalar zoom_amount,
-                       SkScalar inset,
-                       sk_sp<PaintFilter> input,
-                       const CropRect* crop_rect = nullptr);
-  ~MagnifierPaintFilter() override;
-
-  const SkRect& lens_bounds() const { return lens_bounds_; }
-  SkScalar zoom_amount() const { return zoom_amount_; }
-  SkScalar inset() const { return inset_; }
-
-  size_t SerializedSize() const override;
-  bool EqualsForTesting(const MagnifierPaintFilter& other) const;
-
- protected:
-  sk_sp<PaintFilter> SnapshotWithImagesInternal(
-      ImageProvider* image_provider) const override;
-
- private:
-  SkRect lens_bounds_;
-  SkScalar zoom_amount_;
-  SkScalar inset_;
-};
-
 class CC_PAINT_EXPORT ComposePaintFilter final : public TwoInputPaintFilter {
  public:
   static constexpr Type kType = Type::kCompose;
@@ -327,28 +297,6 @@ class CC_PAINT_EXPORT ComposePaintFilter final : public TwoInputPaintFilter {
  protected:
   sk_sp<PaintFilter> SnapshotWithImagesInternal(
       ImageProvider* image_provider) const override;
-};
-
-class CC_PAINT_EXPORT AlphaThresholdPaintFilter final
-    : public OneInputPaintFilter {
- public:
-  static constexpr Type kType = Type::kAlphaThreshold;
-  AlphaThresholdPaintFilter(const SkRegion& region,
-                            sk_sp<PaintFilter> input,
-                            const CropRect* crop_rect = nullptr);
-  ~AlphaThresholdPaintFilter() override;
-
-  const SkRegion& region() const { return region_; }
-
-  size_t SerializedSize() const override;
-  bool EqualsForTesting(const AlphaThresholdPaintFilter& other) const;
-
- protected:
-  sk_sp<PaintFilter> SnapshotWithImagesInternal(
-      ImageProvider* image_provider) const override;
-
- private:
-  SkRegion region_;
 };
 
 class CC_PAINT_EXPORT XfermodePaintFilter final : public TwoInputPaintFilter {
