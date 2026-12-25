@@ -6,7 +6,6 @@
 #define CHROME_BROWSER_ENTERPRISE_DATA_PROTECTION_DATA_PROTECTION_CLIPBOARD_UTILS_H_
 
 #include "components/enterprise/buildflags/buildflags.h"
-#include "components/enterprise/common/files_scan_data.h"
 #include "content/public/browser/content_browser_client.h"
 #include "ui/base/clipboard/clipboard_buffer.h"
 #include "ui/base/clipboard/clipboard_metadata.h"
