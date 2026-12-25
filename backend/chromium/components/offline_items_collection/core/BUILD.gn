@@ -8,8 +8,6 @@ static_library("core") {
     "filtered_offline_item_observer.cc",
     "filtered_offline_item_observer.h",
     "launch_location.h",
-    "offline_content_aggregator.cc",
-    "offline_content_aggregator.h",
     "offline_content_provider.cc",
     "offline_content_provider.h",
     "offline_item.cc",

@@ -15,13 +15,6 @@ enum class SelectionAction {
   kActivate  // Focus and click the selected node (for links).
 };
 
-// An enum listing the possible actions to take on a find-in-page results in
-// the Find box when ending the find session.
-enum class ResultAction {
-  kClear,  // Clear search string, ordinal and match count.
-  kKeep,   // Leave the results untouched.
-};
-
 }  // namespace find_in_page
 
 #endif  // COMPONENTS_FIND_IN_PAGE_FIND_TYPES_H_

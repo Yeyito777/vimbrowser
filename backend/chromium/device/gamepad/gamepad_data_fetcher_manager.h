@@ -25,7 +25,6 @@ class DEVICE_GAMEPAD_EXPORT GamepadDataFetcherManager {
   static GamepadDataFetcherManager* GetInstance();
 
   void AddFactory(GamepadDataFetcherFactory* factory);
-  void RemoveSourceFactory(GamepadSource source);
 
   // Must be called on the providers polling thread
   void InitializeProvider(GamepadProvider* provider);

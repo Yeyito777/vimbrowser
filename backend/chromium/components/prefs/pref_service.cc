@@ -154,33 +154,6 @@ bool PrefService::HasPrefPath(std::string_view path) const {
   return pref && !pref->IsDefaultValue();
 }
 
-void PrefService::IteratePreferenceValues(
-    base::RepeatingCallback<void(const std::string& key,
-                                 const base::Value& value)> callback) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  for (const auto& it : *pref_registry_)
-    callback.Run(it.first, *GetPreferenceValue(it.first));
-}
-
-base::DictValue PrefService::GetPreferenceValues(
-    IncludeDefaults include_defaults) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  base::DictValue out;
-  for (const auto& it : *pref_registry_) {
-    if (include_defaults == INCLUDE_DEFAULTS) {
-      out.SetByDottedPath(it.first, GetPreferenceValue(it.first)->Clone());
-    } else {
-      const Preference* pref = FindPreference(it.first);
-      if (pref->IsDefaultValue()) {
-        continue;
-      }
-      out.SetByDottedPath(it.first, pref->GetValue()->Clone());
-    }
-  }
-  return out;
-}
-
 std::vector<PrefService::PreferenceValueAndStore>
 PrefService::GetPreferencesValueAndStore() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -233,27 +206,9 @@ PrefService::PrefInitializationStatus PrefService::GetInitializationStatus()
   }
 }
 
-PrefService::PrefInitializationStatus
-PrefService::GetAllPrefStoresInitializationStatus() const {
-  if (!pref_value_store_->IsInitializationComplete())
-    return INITIALIZATION_STATUS_WAITING;
-
-  return GetInitializationStatus();
-}
-
 bool PrefService::IsManagedPreference(std::string_view path) const {
   const Preference* pref = FindPreference(path);
   return pref && pref->IsManaged();
-}
-
-bool PrefService::IsPreferenceManagedByCustodian(std::string_view path) const {
-  const Preference* pref = FindPreference(path);
-  return pref && pref->IsManagedByCustodian();
-}
-
-bool PrefService::IsUserModifiablePreference(std::string_view path) const {
-  const Preference* pref = FindPreference(path);
-  return pref && pref->IsUserModifiable();
 }
 
 const base::Value& PrefService::GetValue(std::string_view path) const {
@@ -300,16 +255,6 @@ void PrefService::SetDefaultPrefValue(std::string_view path,
   pref_registry_->SetDefaultPrefValue(path, std::move(value));
 }
 
-const base::Value* PrefService::GetDefaultPrefValue(
-    std::string_view path) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // Lookup the preference in the default store.
-  const base::Value* value = nullptr;
-  bool has_value = pref_registry_->defaults()->GetValue(path, &value);
-  DCHECK(has_value) << "Default value missing for pref: " << path;
-  return value;
-}
-
 void PrefService::AddPrefObserver(std::string_view path, PrefObserver* obs) {
   pref_notifier_->AddPrefObserver(path, obs);
 }
@@ -334,11 +279,6 @@ void PrefService::ClearPref(std::string_view path) {
     NOTREACHED() << "Trying to clear an unregistered pref: " << path;
   }
   user_pref_store_->RemoveValue(path, GetWriteFlags(pref));
-}
-
-void PrefService::ClearPrefsWithPrefixSilently(std::string_view prefix) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  user_pref_store_->RemoveValuesByPrefixSilently(prefix);
 }
 
 void PrefService::OnStoreDeletionFromDisk() {
@@ -578,10 +518,6 @@ const base::Value* PrefService::Preference::GetRecommendedValue() const {
 
 bool PrefService::Preference::IsManaged() const {
   return pref_value_store()->PrefValueInManagedStore(name_);
-}
-
-bool PrefService::Preference::IsManagedByCustodian() const {
-  return pref_value_store()->PrefValueInSupervisedStore(name_);
 }
 
 bool PrefService::Preference::IsRecommended() const {

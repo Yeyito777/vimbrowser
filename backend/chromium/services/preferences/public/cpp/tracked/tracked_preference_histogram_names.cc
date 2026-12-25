@@ -25,7 +25,6 @@ const char kTrackedPrefHistogramResetViaHmacFallback[] =
     "Settings.TrackedPreferenceResetViaHmacFallback";
 const char kTrackedPrefHistogramResetEncrypted[] =
     "Settings.TrackedPreferenceResetEncrypted";
-const char kTrackedPrefRegistryValidationSuffix[] = "FromRegistry";
 
 const char kTrackedPrefHistogramWantedResetViaHmacFallback[] =
     "Settings.TrackedPreferenceWantedResetViaHmacFallback";

@@ -425,15 +425,6 @@ class URL_MATCHER_EXPORT URLMatcher {
   // times with a single condition set in each call.
   void AddConditionSets(const URLMatcherConditionSet::Vector& condition_sets);
 
-  // Removes the listed condition sets. All |condition_set_ids| must be
-  // currently registered. This function should be called with large batches
-  // of |condition_set_ids| at a time to improve performance.
-  void RemoveConditionSets(
-      const std::vector<base::MatcherStringPattern::ID>& condition_set_ids);
-
-  // Removes all unused condition sets from the ConditionFactory.
-  void ClearUnusedConditionSets();
-
   // Returns the IDs of all URLMatcherConditionSet that match to this |url|.
   std::set<base::MatcherStringPattern::ID> MatchURL(const GURL& url) const;
 

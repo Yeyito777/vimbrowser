@@ -70,12 +70,6 @@ class ZoomController : public content::WebContentsObserver {
     ZOOM_MODE_DISABLED,
   };
 
-  enum RelativeZoom {
-    ZOOM_BELOW_DEFAULT_ZOOM,
-    ZOOM_AT_DEFAULT_ZOOM,
-    ZOOM_ABOVE_DEFAULT_ZOOM
-  };
-
   struct ZoomChangedEventData {
     ZoomChangedEventData(content::WebContents* web_contents,
                          content::FrameTreeNodeId ftn_id,
@@ -143,13 +137,6 @@ class ZoomController : public content::WebContentsObserver {
         ->GetDefaultZoomLevel();
   }
 
-  // Convenience method to quickly check if the tab's at default zoom.
-  // Virtual for testing.
-  virtual bool IsAtDefaultZoom() const;
-
-  // Returns which image should be loaded for the current zoom level.
-  RelativeZoom GetZoomRelativeToDefault() const;
-
   const ZoomRequestClient* last_client() const { return last_client_.get(); }
 
   void AddObserver(ZoomObserver* observer);
@@ -165,10 +152,6 @@ class ZoomController : public content::WebContentsObserver {
   // Gets the current zoom level by querying HostZoomMap (if not in manual zoom
   // mode) or from the ZoomController local value otherwise.
   double GetZoomLevel() const;
-  // Calls GetZoomLevel() then converts the returned value to a percentage
-  // zoom factor.
-  // Virtual for testing.
-  virtual int GetZoomPercent() const;
 
   // Sets the zoom level through HostZoomMap.
   // Returns true on success.
@@ -183,8 +166,6 @@ class ZoomController : public content::WebContentsObserver {
   // Sets the zoom mode, which defines zoom behavior (see enum ZoomMode).
   void SetZoomMode(ZoomMode zoom_mode);
 
-  // Set and query whether or not the page scale factor is one.
-  void SetPageScaleFactorIsOneForTesting(bool is_one);
   bool PageScaleFactorIsOne() const;
 
   // content::WebContentsObserver overrides:
@@ -280,9 +261,6 @@ class ZoomController : public content::WebContentsObserver {
   // Whether the page scale factor was one the last time we notified our
   // observers of a change to PageScaleFactorIsOne.
   bool last_page_scale_factor_was_one_ = true;
-
-  // If set, this value is returned in PageScaleFactorIsOne.
-  std::optional<bool> page_scale_factor_is_one_for_testing_;
 };
 
 }  // namespace zoom

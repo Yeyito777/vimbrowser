@@ -77,15 +77,6 @@ class CrxDownloader : public base::RefCountedThreadSafe<CrxDownloader> {
   CrxDownloader(const CrxDownloader&) = delete;
   CrxDownloader& operator=(const CrxDownloader&) = delete;
 
-  // Starts the download. One instance of the class handles one download only.
-  // One instance of CrxDownloader can only be started once, otherwise the
-  // behavior is undefined. The callback gets invoked if the download can't
-  // be started. |expected_hash| represents the SHA256 cryptographic hash of
-  // the download payload, represented as a hexadecimal string. Returns a
-  // callback that can be run to cancel the download.
-  base::OnceClosure StartDownloadFromUrl(const GURL& url,
-                                         const std::string& expected_hash,
-                                         DownloadCallback download_callback);
   base::OnceClosure StartDownload(const std::vector<GURL>& urls,
                                   const std::string& expected_hash,
                                   DownloadCallback download_callback);

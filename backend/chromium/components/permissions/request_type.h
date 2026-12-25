@@ -71,12 +71,7 @@ enum class RequestType {
 // On desktop, we use a vector icon.
 typedef const gfx::VectorIcon& IconId;
 
-bool IsRequestablePermissionType(ContentSettingsType content_settings_type);
-
 std::optional<RequestType> ContentSettingsTypeToRequestTypeIfExists(
-    ContentSettingsType content_settings_type);
-
-RequestType ContentSettingsTypeToRequestType(
     ContentSettingsType content_settings_type);
 
 std::optional<ContentSettingsType> RequestTypeToContentSettingsType(
@@ -85,17 +80,8 @@ std::optional<ContentSettingsType> RequestTypeToContentSettingsType(
 // Returns whether confirmation chips can be displayed
 bool IsConfirmationChipSupported(RequestType for_request_type);
 
-// Returns the icon to display.
-IconId GetIconId(RequestType type);
-
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-// Returns the blocked icon to display.
-IconId GetBlockedIconId(RequestType type);
 #endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-
-// Returns a unique human-readable string that can be used in dictionaries that
-// are keyed by the RequestType.
-const char* PermissionKeyForRequestType(permissions::RequestType request_type);
 
 }  // namespace permissions
 

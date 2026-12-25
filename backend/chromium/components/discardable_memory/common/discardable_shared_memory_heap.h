@@ -28,9 +28,6 @@ class DiscardableSharedMemory;
 
 namespace discardable_memory {
 
-DISCARDABLE_MEMORY_EXPORT extern const base::Feature
-    kReleaseDiscardableFreeListPages;
-
 // Implements a heap of discardable shared memory. An array of free lists
 // is used to keep track of free blocks.
 class DISCARDABLE_MEMORY_EXPORT DiscardableSharedMemoryHeap {
@@ -53,8 +50,6 @@ class DISCARDABLE_MEMORY_EXPORT DiscardableSharedMemoryHeap {
 
     // The bytes of memory in `shared_memory()` that are covered by this Span.
     base::span<uint8_t> memory() const;
-
-    ScopedMemorySegment* GetScopedMemorySegmentForTesting() const;
 
    private:
     friend class DiscardableSharedMemoryHeap;

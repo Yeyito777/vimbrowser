@@ -91,8 +91,6 @@ class DictionaryValueUpdate {
   bool GetDictionaryWithoutPathExpansion(
       std::string_view key,
       std::unique_ptr<DictionaryValueUpdate>* out_value);
-  bool GetListWithoutPathExpansion(std::string_view key,
-                                   base::ListValue** out_value);
 
   // Removes the Value with the specified path from this dictionary (or one
   // of its child dictionaries, if the path is more than just a local key).
@@ -105,7 +103,6 @@ class DictionaryValueUpdate {
   bool RemoveWithoutPathExpansion(std::string_view key, base::Value* out_value);
 
   base::DictValue* AsDict();
-  const base::DictValue* AsConstDict() const;
 
  private:
   void RecordPath(std::string_view path);

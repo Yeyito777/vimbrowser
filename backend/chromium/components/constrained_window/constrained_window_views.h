@@ -50,13 +50,6 @@ views::Widget* ShowWebModalDialogViews(
     views::WidgetDelegate* dialog,
     content::WebContents* initiator_web_contents);
 
-// As above, but with an owned widget.
-// Please use tabs::TabDialogManager on desktop platforms.
-std::unique_ptr<views::Widget> ShowWebModalDialogViewsOwned(
-    views::WidgetDelegate* dialog,
-    content::WebContents* initiator_web_contents,
-    views::Widget::InitParams::Ownership expected_ownership);
-
 // Create a widget for |dialog| that is modal to |web_contents|.
 // The modal type of |dialog->GetModalType()| must be
 // ui::mojom::ModalType::kChild.
@@ -115,9 +108,6 @@ content::WebContents* GetTopLevelWebContents(
 // True if the platform supports global screen coordinates. This is typically
 // supported by most platforms except linux-wayland.
 bool SupportsGlobalScreenCoordinates();
-
-// True if the platform clips child widgets to their parent's viewport.
-bool PlatformClipsChildrenToViewport();
 
 }  // namespace constrained_window
 

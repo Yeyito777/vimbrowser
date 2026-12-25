@@ -79,10 +79,6 @@ class SecurityInterstitialTabHelper
   // any frame.
   bool IsDisplayingInterstitial() const;
 
-  // Whether this tab has a pending interstitial that is not yet committed, or
-  // it is currently displaying an interstitial in any frame.
-  bool HasPendingOrActiveInterstitial() const;
-
   // Whether an interstitial has been associated for |navigation_id|, but hasn't
   // committed yet. For checking if the interstitial has committed use
   // IsDisplayingInterstitial.
@@ -148,7 +144,6 @@ class SecurityInterstitialTabHelper
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   void ShowCertificateViewer() override;
 #endif
-
 
   // Keeps track of blocking documents for pending navigations that have
   // encountered certificate errors in this WebContents. This map is keyed by

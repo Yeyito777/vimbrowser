@@ -14,12 +14,9 @@
 #include "base/strings/stringprintf.h"
 #include "components/javascript_dialogs/app_modal_dialog_manager.h"
 #include "components/javascript_dialogs/tab_modal_dialog_view.h"
-#include "components/navigation_metrics/navigation_metrics.h"
 #include "content/public/browser/devtools_agent_host.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/render_frame_host.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "ui/gfx/text_elider.h"
 #include "url/origin.h"
 
@@ -35,38 +32,6 @@ AppModalDialogManager* GetAppModalDialogManager() {
 
 TabModalDialogManager::~TabModalDialogManager() {
   CloseDialog(DismissalCause::kTabHelperDestroyed, false, std::u16string());
-}
-
-void TabModalDialogManager::BrowserActiveStateChanged() {
-  if (delegate_->IsWebContentsForemost())
-    OnVisibilityChanged(content::Visibility::VISIBLE);
-  else
-    HandleTabSwitchAway(DismissalCause::kBrowserSwitched);
-}
-
-void TabModalDialogManager::CloseDialogWithReason(DismissalCause reason) {
-  CloseDialog(reason, false, std::u16string());
-}
-
-void TabModalDialogManager::SetDialogShownCallbackForTesting(
-    base::OnceClosure callback) {
-  dialog_shown_ = std::move(callback);
-}
-
-bool TabModalDialogManager::IsShowingDialogForTesting() const {
-  return !!dialog_;
-}
-
-void TabModalDialogManager::ClickDialogButtonForTesting(
-    bool accept,
-    const std::u16string& user_input) {
-  DCHECK(!!dialog_);
-  CloseDialog(DismissalCause::kDialogButtonClicked, accept, user_input);
-}
-
-void TabModalDialogManager::SetDialogDismissedCallbackForTesting(
-    DialogDismissedCallback callback) {
-  dialog_dismissed_ = std::move(callback);
 }
 
 void TabModalDialogManager::RunJavaScriptDialog(
@@ -205,9 +170,6 @@ void TabModalDialogManager::RunJavaScriptDialog(
   // and clicking the checkbox was the only way to escape a loop that the page
   // was doing, but now the user can just close the page.
   *did_suppress_message = false;
-
-  if (!dialog_shown_.is_null())
-    std::move(dialog_shown_).Run();
 }
 
 void TabModalDialogManager::RunBeforeUnloadDialog(
@@ -289,26 +251,6 @@ TabModalDialogManager::TabModalDialogManager(
       content::WebContentsUserData<TabModalDialogManager>(*web_contents),
       delegate_(std::move(delegate)) {}
 
-void TabModalDialogManager::LogDialogDismissalCause(DismissalCause cause) {
-  if (dialog_dismissed_)
-    std::move(dialog_dismissed_).Run(cause);
-
-  // Log to UKM.
-  //
-  // Note that this will return the outermost WebContents, not necessarily the
-  // WebContents that had the alert call in it. For 99.9999% of cases they're
-  // the same, but for instances like the <webview> tag in extensions and PDF
-  // files that alert they may differ.
-  ukm::SourceId source_id = WebContentsObserver::web_contents()
-                                ->GetPrimaryMainFrame()
-                                ->GetPageUkmSourceId();
-  if (source_id != ukm::kInvalidSourceId) {
-    ukm::builders::AbusiveExperienceHeuristic_JavaScriptDialog(source_id)
-        .SetDismissalCause(static_cast<int64_t>(cause))
-        .Record(ukm::UkmRecorder::Get());
-  }
-}
-
 void TabModalDialogManager::HandleTabSwitchAway(DismissalCause cause) {
   if (!dialog_ || content::DevToolsAgentHost::IsDebuggerAttached(
                       WebContentsObserver::web_contents())) {
@@ -332,8 +274,6 @@ void TabModalDialogManager::CloseDialog(DismissalCause cause,
                                         const std::u16string& user_input) {
   if (!dialog_ && !pending_dialog_)
     return;
-
-  LogDialogDismissalCause(cause);
 
   // CloseDialog() can be called two ways. It can be called from within
   // TabModalDialogManager, in which case the dialog needs to be closed.

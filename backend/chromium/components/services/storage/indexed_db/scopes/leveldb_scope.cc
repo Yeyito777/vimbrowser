@@ -329,15 +329,6 @@ void LevelDBScope::AddUndoDeleteTask(std::string key) {
   AddBufferedUndoTask();
 }
 
-void LevelDBScope::AddUndoDeleteRangeTask(std::string begin, std::string end) {
-  DCHECK(undo_task_buffer_.operation_case() ==
-         LevelDBScopesUndoTask::OPERATION_NOT_SET);
-  auto* const range = undo_task_buffer_.mutable_delete_range();
-  range->set_begin(std::move(begin));
-  range->set_end(std::move(end));
-  AddBufferedUndoTask();
-}
-
 void LevelDBScope::AddBufferedUndoTask() {
   undo_task_buffer_.SerializeToString(&value_buffer_);
   buffer_batch_.Put(

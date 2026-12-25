@@ -43,12 +43,6 @@ class COMPONENT_EXPORT(UNEXPORTABLE_KEYS) UnexportableKeyServiceImpl
 
   ~UnexportableKeyServiceImpl() override;
 
-  // Returns whether the current platform has a support for unexportable signing
-  // keys. If this returns false, all service methods will return
-  // `ServiceError::kNoKeyProvider`.
-  static bool IsUnexportableKeyProviderSupported(
-      crypto::UnexportableKeyProvider::Config config);
-
   // Returns whether the current platform has a support for stateful
   // unexportable signing keys. If this returns false, the service methods
   // requiring stateful keys will be no-ops and will return one of the following

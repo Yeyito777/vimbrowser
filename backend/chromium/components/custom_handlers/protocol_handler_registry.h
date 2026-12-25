@@ -101,30 +101,12 @@ class ProtocolHandlerRegistry : public KeyedService {
 
   void SetDelegateForTesting(std::unique_ptr<Delegate> delegate);
 
-  // Called when a site tries to register as a protocol handler. If the request
-  // can be handled silently by the registry - either to ignore the request
-  // or to update an existing handler - the request will succeed. If this
-  // function returns false the user needs to be prompted for confirmation.
-  bool SilentlyHandleRegisterHandlerRequest(const ProtocolHandler& handler);
-
   // Called when the user accepts the registration of a given protocol handler.
   void OnAcceptRegisterProtocolHandler(const ProtocolHandler& handler);
-
-  // Called when the user denies the registration of a given protocol handler.
-  void OnDenyRegisterProtocolHandler(const ProtocolHandler& handler);
 
   // Called when the user indicates that they don't want to be asked about the
   // given protocol handler again.
   void OnIgnoreRegisterProtocolHandler(const ProtocolHandler& handler);
-
-  // Removes all handlers that have the same origin and protocol as the given
-  // one and installs the given handler. Returns true if any protocol handlers
-  // were replaced.
-  bool AttemptReplace(const ProtocolHandler& handler);
-
-  // Returns a list of protocol handlers that can be replaced by the given
-  // handler.
-  ProtocolHandlerList GetReplacedHandlers(const ProtocolHandler& handler) const;
 
   // Clears the default for the provided protocol.
   void ClearDefault(const std::string& scheme);
@@ -137,13 +119,6 @@ class ProtocolHandlerRegistry : public KeyedService {
   // registry after creation, and prior to use.
   void InitProtocolSettings();
 
-  // Returns the offset in the list of handlers for a protocol of the default
-  // handler for that protocol.
-  int GetHandlerIndex(std::string_view scheme) const;
-
-  // Get the list of protocol handlers for the given scheme.
-  ProtocolHandlerList GetHandlersFor(std::string_view scheme) const;
-
   // Get a list of protocol handlers registered in [begin, end).
   // Does not include predefined or policy installed handlers.
   ProtocolHandlerList GetUserDefinedHandlers(base::Time begin,
@@ -155,18 +130,6 @@ class ProtocolHandlerRegistry : public KeyedService {
                                 base::Time end,
                                 bool save = false);
 
-  // Get the list of ignored protocol handlers.
-  ProtocolHandlerList GetIgnoredHandlers();
-
-  // Get all the handlers registered by extensions, or if passed as argument,
-  // the ones associated to an ExtendionId
-  ProtocolHandlerList GetExtensionProtocolHandlers(
-      std::optional<std::string> extension_id = std::nullopt);
-
-  // Yields a list of the protocols that have handlers registered in this
-  // registry.
-  void GetRegisteredProtocols(std::vector<std::string>* output) const;
-
   // Returns true if we allow websites to register handlers for the given
   // scheme.
   bool CanSchemeBeOverridden(std::string_view scheme) const;
@@ -174,22 +137,8 @@ class ProtocolHandlerRegistry : public KeyedService {
   // Returns true if an identical protocol handler has already been registered.
   bool IsRegistered(const ProtocolHandler& handler) const;
 
-  // Returns true if an identical protocol handler has already been registered
-  // by the user.
-  bool IsRegisteredByUser(const ProtocolHandler& handler);
-
-  // Returns true if the scheme has at least one handler that is registered by
-  // policy.
-  bool HasPolicyRegisteredHandler(std::string_view scheme);
-
   // Returns true if an identical protocol handler is being ignored.
   bool IsIgnored(const ProtocolHandler& handler) const;
-
-  // Returns true if an equivalent protocol handler has already been registered.
-  bool HasRegisteredEquivalent(const ProtocolHandler& handler) const;
-
-  // Returns true if an equivalent protocol handler is being ignored.
-  bool HasIgnoredEquivalent(const ProtocolHandler& handler) const;
 
   // Causes the given protocol handler to not be ignored anymore.
   void RemoveIgnoredHandler(const ProtocolHandler& handler, bool save = true);
@@ -197,18 +146,12 @@ class ProtocolHandlerRegistry : public KeyedService {
   // Returns true if the protocol has a default protocol handler.
   bool IsHandledProtocol(std::string_view scheme) const;
 
-  // Mark the scheme's default handler as confirmed by the user.
-  void ConfirmProtocolHandler(std::string_view scheme, bool save);
-
   // Returns true if the user has granted permission to use the scheme's default
   // handler.
   bool IsProtocolHandlerConfirmed(std::string_view scheme) const;
 
   // Removes the given protocol handler from the registry.
   void RemoveHandler(const ProtocolHandler& handler, bool save = true);
-
-  // Remove the default handler for the given protocol.
-  void RemoveDefaultHandler(std::string_view scheme);
 
   // Returns the default handler for this protocol, or an empty handler if none
   // exists.

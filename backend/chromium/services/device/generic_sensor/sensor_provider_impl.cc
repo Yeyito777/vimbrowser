@@ -274,14 +274,4 @@ void SensorProviderImpl::GetVirtualSensorInformation(
       std::move(sensor_information)));
 }
 
-size_t SensorProviderImpl::GetVirtualProviderCountForTesting() const {
-  return virtual_providers_.size();
-}
-
-const VirtualPlatformSensorProvider*
-SensorProviderImpl::GetLastVirtualSensorProviderForTesting() const {
-  CHECK_EQ(virtual_providers_.size(), 1U);
-  return virtual_providers_.begin()->second.get();
-}
-
 }  // namespace device

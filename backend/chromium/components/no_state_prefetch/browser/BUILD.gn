@@ -25,8 +25,6 @@ static_library("browser") {
     "no_state_prefetch_processor_impl.cc",
     "no_state_prefetch_processor_impl.h",
     "no_state_prefetch_processor_impl_delegate.h",
-    "no_state_prefetch_utils.cc",
-    "no_state_prefetch_utils.h",
   ]
 
   deps = [
@@ -37,7 +35,6 @@ static_library("browser") {
     "//components/no_state_prefetch/common:mojo_bindings",
     "//content/public/browser",
     "//net",
-    "//services/metrics/public/cpp:ukm_builders",
     "//ui/gfx/geometry",
     "//ui/gfx/image/mojom:mojom_traits",
     "//url",

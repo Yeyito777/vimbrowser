@@ -81,12 +81,6 @@ class POLICY_EXPORT PolicyErrorMap {
   // Returns true if there is any error for `policy`.
   bool HasError(const std::string& policy);
 
-  // Returns true if there is any fatal error (PolicyMap::MessageType::kError)
-  // for `policy`. Returns false if `policy` only has non-fatal errors
-  // (PolicyMap::MessageType::kInfo or PolicyMap::MessageType::kWarning) or no
-  // errors at all.
-  bool HasFatalError(const std::string& policy);
-
   // Returns all the error messages stored for `policy`, separated by a white
   // space. Returns an empty string if there are no errors for `policy`.
   std::u16string GetErrorMessages(const std::string& policy);

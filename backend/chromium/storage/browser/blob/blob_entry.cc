@@ -53,16 +53,6 @@ BlobEntry::BlobEntry(const std::string& content_type,
     : content_type_(content_type), content_disposition_(content_disposition) {}
 BlobEntry::~BlobEntry() = default;
 
-void BlobEntry::AppendSharedBlobItem(
-    scoped_refptr<ShareableBlobDataItem> item) {
-  DCHECK(item);
-  if (!items_.empty()) {
-    offsets_.push_back(size_);
-  }
-  size_ += item->item()->length();
-  items_.push_back(std::move(item));
-}
-
 void BlobEntry::SetSharedBlobItems(
     std::vector<scoped_refptr<ShareableBlobDataItem>> items) {
   DCHECK(items_.empty());

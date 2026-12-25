@@ -73,8 +73,6 @@ class ContentSettingsAgentImpl
   }
 
   RendererContentSettingRules* GetRendererContentSettingRules();
-  void SetRendererContentSettingRulesForTest(
-      const RendererContentSettingRules& rules);
 
  protected:
   // Allow this to be overridden by tests.

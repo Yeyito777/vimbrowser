@@ -142,21 +142,6 @@ bool PolicyErrorMap::HasError(const std::string& policy) {
   return std::ranges::contains(pending_, policy, &PendingError::policy_name);
 }
 
-bool PolicyErrorMap::HasFatalError(const std::string& policy) {
-  std::pair<std::string, PolicyMap::MessageType> fatal_error =
-      std::make_pair(policy, PolicyMap::MessageType::kError);
-  if (IsReady()) {
-    CheckReadyAndConvert();
-    return std::ranges::contains(
-        map_, fatal_error, [](const std::pair<std::string, Data>& entry) {
-          return std::make_pair(entry.first, entry.second.level);
-        });
-  }
-  return std::ranges::contains(pending_, fatal_error, [](const auto& entry) {
-    return std::make_pair(entry->policy_name(), entry->level());
-  });
-}
-
 std::u16string PolicyErrorMap::GetErrorMessages(const std::string& policy) {
   return GetErrorMessages(policy, PolicyMap::MessageType::kError);
 }

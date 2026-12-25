@@ -104,9 +104,6 @@ class SessionStorageImpl : public base::trace_event::MemoryDumpProvider,
 
   const base::FilePath& GetStoragePartitionDirectory() const;
 
-  void FlushAreaForTesting(const std::string& namespace_id,
-                           const blink::StorageKey& storage_key);
-
   // Access the underlying `AsyncDomStorageDatabase`. May be null if the
   // database is not yet open.
   AsyncDomStorageDatabase* GetDatabaseForTesting() { return database_.get(); }

@@ -70,10 +70,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerProxy
   virtual void RegisterClient(mojo::PendingRemote<mojom::QuotaClient> client,
                               QuotaClientType client_type);
 
-  // Constructs path where `bucket` data is persisted to disk for partitioned
-  // storage.
-  base::FilePath GetBucketPath(const BucketLocator& bucket);
-
   // Constructs path where `bucket` and `client_type` data is persisted to disk
   // for partitioned storage. NOTE: this will happily construct a path even for
   // incognito profiles. It is up to the caller to handle incognito cases

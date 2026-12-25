@@ -15,7 +15,6 @@
 #include "build/build_config.h"
 #include "components/captive_portal/core/captive_portal_detector.h"
 #include "components/captive_portal/core/captive_portal_metrics.h"
-#include "components/safe_browsing/core/common/safe_browsing_prefs.h"
 #include "components/security_interstitials/content/security_interstitial_controller_client.h"
 #include "components/security_interstitials/core/controller_client.h"
 #include "components/security_interstitials/core/metrics_helper.h"
@@ -29,7 +28,6 @@
 #include "net/base/network_interfaces.h"
 #include "net/ssl/ssl_info.h"
 #include "ui/base/l10n/l10n_util.h"
-
 
 // static
 const void* const CaptivePortalBlockingPage::kTypeForTesting =
@@ -63,18 +61,7 @@ const void* CaptivePortalBlockingPage::GetTypeForTesting() {
   return CaptivePortalBlockingPage::kTypeForTesting;
 }
 
-void CaptivePortalBlockingPage::OverrideWifiInfoForTesting(
-    bool is_wifi_connection,
-    const std::string& wifi_ssid) {
-  is_wifi_info_overridden_for_testing_ = true;
-  is_wifi_connection_for_testing_ = is_wifi_connection;
-  wifi_ssid_for_testing_ = wifi_ssid;
-}
-
 bool CaptivePortalBlockingPage::IsWifiConnection() const {
-  if (is_wifi_info_overridden_for_testing_)
-    return is_wifi_connection_for_testing_;
-
   // |net::NetworkChangeNotifier::GetConnectionType| isn't accurate on Linux
   // and Windows. See https://crbug.com/160537 for details.
   // TODO(meacer): Add heuristics to get a more accurate connection type on
@@ -84,9 +71,6 @@ bool CaptivePortalBlockingPage::IsWifiConnection() const {
 }
 
 std::string CaptivePortalBlockingPage::GetWiFiSSID() const {
-  if (is_wifi_info_overridden_for_testing_)
-    return wifi_ssid_for_testing_;
-
   // On Windows and Mac, |WiFiService| provides an easy to use API to get the
   // currently associated WiFi access point. |WiFiService| isn't available on
   // Linux so |net::GetWifiSSID| is used instead.

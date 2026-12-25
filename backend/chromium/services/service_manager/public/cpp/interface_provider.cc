@@ -42,12 +42,6 @@ void InterfaceProvider::Bind(
   }
 }
 
-void InterfaceProvider::SetConnectionLostClosure(
-    base::OnceClosure connection_lost_closure) {
-  interface_provider_.set_disconnect_handler(
-      std::move(connection_lost_closure));
-}
-
 base::WeakPtr<InterfaceProvider> InterfaceProvider::GetWeakPtr() {
   return weak_factory_.GetWeakPtr();
 }

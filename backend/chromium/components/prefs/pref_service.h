@@ -80,11 +80,6 @@ class COMPONENTS_PREFS_EXPORT PrefService {
     INITIALIZATION_STATUS_ERROR
   };
 
-  enum IncludeDefaults {
-    INCLUDE_DEFAULTS,
-    EXCLUDE_DEFAULTS,
-  };
-
   struct COMPONENTS_PREFS_EXPORT PreferenceValueAndStore {
     std::string name;
     base::Value value;
@@ -121,11 +116,6 @@ class COMPONENTS_PREFS_EXPORT PrefService {
     // Since managed prefs have the highest priority, this also indicates
     // whether the pref is actually being controlled by the policy setting.
     bool IsManaged() const;
-
-    // Returns true if the Preference is controlled by the custodian of the
-    // supervised user. Since a supervised user is not expected to have an admin
-    // policy, this is the controlling pref if set.
-    bool IsManagedByCustodian() const;
 
     // Returns true if the Preference's current value is one recommended by
     // admin policy. Note that this will be false if any other higher-priority
@@ -208,14 +198,6 @@ class COMPONENTS_PREFS_EXPORT PrefService {
   // and is managed.
   bool IsManagedPreference(std::string_view path) const;
 
-  // Returns true if the preference for the given preference name is available
-  // and is controlled by the parent/guardian of the child Account.
-  bool IsPreferenceManagedByCustodian(std::string_view path) const;
-
-  // Returns |true| if a preference with the given name is available and its
-  // value can be changed by the user.
-  bool IsUserModifiablePreference(std::string_view path) const;
-
   // Look up a preference.  Returns NULL if the preference is not
   // registered.
   const PrefService::Preference* FindPreference(std::string_view path) const;
@@ -245,9 +227,6 @@ class COMPONENTS_PREFS_EXPORT PrefService {
 
   // Removes a user pref and restores the pref to its default value.
   void ClearPref(std::string_view path);
-
-  // Removes user prefs that start with |prefix|.
-  void ClearPrefsWithPrefixSilently(std::string_view prefix);
 
   // If the path is valid (i.e., registered), update the pref value in the user
   // prefs.
@@ -295,32 +274,11 @@ class COMPONENTS_PREFS_EXPORT PrefService {
   // the effective value to change.
   void SetDefaultPrefValue(std::string_view path, base::Value value);
 
-  // Returns the default value of the given preference. |path| must point to a
-  // registered preference. In that case, will never return nullptr, so callers
-  // do not need to check this.
-  const base::Value* GetDefaultPrefValue(std::string_view path) const;
-
   // Returns true if a value has been set for the specified path.
   // NOTE: this is NOT the same as FindPreference. In particular
   // FindPreference returns whether RegisterXXX has been invoked, where as
   // this checks if a value exists for the path.
   bool HasPrefPath(std::string_view path) const;
-
-  // Issues a callback for every preference value. The preferences must not be
-  // mutated during iteration.
-  void IteratePreferenceValues(
-      base::RepeatingCallback<void(const std::string& key,
-                                   const base::Value& value)> callback) const;
-
-  // Returns a dictionary with effective preference values. This is an expensive
-  // operation which does a deep copy. Use only if you really need the results
-  // in a base::Value (for example, for JSON serialization). Otherwise use
-  // IteratePreferenceValues above to avoid the copies.
-  //
-  // If INCLUDE_DEFAULTS is requested, preferences set to their default values
-  // will be included. Otherwise, these will be omitted from the returned
-  // dictionary.
-  base::DictValue GetPreferenceValues(IncludeDefaults include_defaults) const;
 
   // Returns a map of the preference values by their path including prefs that
   // have their default value.
@@ -330,9 +288,6 @@ class COMPONENTS_PREFS_EXPORT PrefService {
 
   // Returns the initialization state, taking only user prefs into account.
   PrefInitializationStatus GetInitializationStatus() const;
-
-  // Returns the initialization state, taking all pref stores into account.
-  PrefInitializationStatus GetAllPrefStoresInitializationStatus() const;
 
   // Share defaults, command-line settings and policy with this profile.
   // All writes stay in memory except for explicitly allowlisted preferences.

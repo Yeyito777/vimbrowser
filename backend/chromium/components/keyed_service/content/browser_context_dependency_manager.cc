@@ -21,35 +21,13 @@ void BrowserContextDependencyManager::CreateBrowserContextServices(
   DoCreateBrowserContextServices(context, false);
 }
 
-void BrowserContextDependencyManager::CreateBrowserContextServicesForTest(
-    content::BrowserContext* context) {
-  DoCreateBrowserContextServices(context, true);
-}
-
 void BrowserContextDependencyManager::DoCreateBrowserContextServices(
     content::BrowserContext* context,
     bool is_testing_context) {
   TRACE_EVENT0(
       "browser",
       "BrowserContextDependencyManager::DoCreateBrowserContextServices");
-  create_services_callbacks_.Notify(context);
   DependencyManager::CreateContextServices(context, is_testing_context);
-}
-
-void BrowserContextDependencyManager::DestroyBrowserContextServices(
-    content::BrowserContext* context) {
-  DependencyManager::DestroyContextServices(context);
-}
-
-base::CallbackListSubscription
-BrowserContextDependencyManager::RegisterCreateServicesCallbackForTesting(
-    const CreateServicesCallback& callback) {
-  return create_services_callbacks_.Add(callback);
-}
-
-void BrowserContextDependencyManager::AssertBrowserContextWasntDestroyed(
-    content::BrowserContext* context) const {
-  DependencyManager::AssertContextWasntDestroyed(context);
 }
 
 void BrowserContextDependencyManager::MarkBrowserContextLive(

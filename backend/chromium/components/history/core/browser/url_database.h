@@ -187,9 +187,6 @@ class URLDatabase {
  protected:
   friend class VisitDatabase;
 
-  // See HISTORY_URL_ROW_FIELDS below.
-  static const char kURLRowFields[];
-
   // The number of fiends in kURLRowFields. If callers need additional
   // fields, they can add their 0-based index to this value to get the index of
   // fields following kURLRowFields.

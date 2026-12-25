@@ -14,9 +14,6 @@ constexpr double kEpsilon = 1e-8;
 // Required for conversion from Gauss to uT.
 constexpr double kMicroteslaInGauss = 100.0;
 
-// Required for conversion from Milligauss to Microtesla.
-constexpr double kMicroteslaInMilligauss = 0.1;
-
 }  // namespace device
 
 #endif  // SERVICES_DEVICE_GENERIC_SENSOR_GENERIC_SENSOR_CONSTS_H_

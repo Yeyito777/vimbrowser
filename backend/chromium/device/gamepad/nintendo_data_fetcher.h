@@ -94,10 +94,6 @@ class DEVICE_GAMEPAD_EXPORT NintendoDataFetcher : public GamepadDataFetcher,
   // mojom::HidManagerClient::GetDevicesAndSetClient callback.
   void OnGetDevices(std::vector<mojom::HidDeviceInfoPtr> device_infos);
 
-  // Return a pointer to the controller with HID device GUID matching |guid|, or
-  // nullptr if there is no match.
-  NintendoController* GetControllerFromGuid(const std::string& guid);
-
   // Return a pointer to the controller with source ID |source_id|, or nullptr
   // if there is no match.
   NintendoController* GetControllerFromSourceId(int source_id);

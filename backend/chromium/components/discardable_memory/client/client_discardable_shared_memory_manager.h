@@ -67,9 +67,6 @@ class DISCARDABLE_MEMORY_EXPORT ClientDiscardableSharedMemoryManager
                     base::trace_event::ProcessMemoryDump* pmd) override
       LOCKS_EXCLUDED(lock_);
 
-  // Purge all unlocked memory that was allocated by this manager.
-  void BackgroundPurge();
-
   // Change the state of this to either backgrounded or foregrounded. These
   // states should match the state that is found in |RenderThreadImpl|. We
   // initially set the state to backgrounded, since we may not know the state we
@@ -180,8 +177,6 @@ class DISCARDABLE_MEMORY_EXPORT ClientDiscardableSharedMemoryManager
 
   // This is only virtual for testing.
   virtual void DeletedDiscardableSharedMemory(int32_t id);
-  void MemoryUsageChanged(size_t new_bytes_allocated,
-                          size_t new_bytes_free) const;
 
   // Releases all unlocked memory that was last locked at least |min_age| ago.
   void PurgeUnlockedMemory(base::TimeDelta min_age) LOCKS_EXCLUDED(lock_);

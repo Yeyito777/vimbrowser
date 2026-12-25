@@ -45,10 +45,6 @@ class WebCacheManager : public content::RenderProcessHostCreationObserver,
   // Must be called between Add(process_id) and Remove(process_id).
   void ClearCacheForProcess(content::ChildProcessId process_id);
 
-  // Clears all in-memory caches when a tab is reloaded or the user navigates
-  // to a different website.
-  void ClearCacheOnNavigation();
-
   // content::RenderProcessHostCreationObserver:
   void OnRenderProcessHostCreated(
       content::RenderProcessHost* process_host) override;

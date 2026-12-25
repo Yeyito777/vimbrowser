@@ -348,30 +348,6 @@ bool StatefulSSLHostStateDelegate::IsHttpAllowedForAnyHost(
       is_nondefault_storage);
 }
 
-// TODO(jww): This will revoke all of the decisions in the browser context.
-// However, the networking stack actually keeps track of its own list of
-// exceptions per-HttpNetworkTransaction in the SSLConfig structure (see the
-// allowed_bad_certs Vector in net/ssl/ssl_config.h). This dual-tracking of
-// exceptions introduces a problem where the browser context can revoke a
-// certificate, but if a transaction reuses a cached version of the SSLConfig
-// (probably from a pooled socket), it may bypass the intestitial layer.
-//
-// Over time, the cached versions should expire and it should converge on
-// showing the interstitial. We probably need to introduce into the networking
-// stack a way revoke SSLConfig's allowed_bad_certs lists per socket.
-//
-// For now, RevokeUserAllowExceptionsHard is our solution for the rare case
-// where it is necessary to revoke the preferences immediately. It does so by
-// flushing idle sockets, thus it is a big hammer and should be wielded with
-// extreme caution as it can have a big, negative impact on network performance.
-void StatefulSSLHostStateDelegate::RevokeUserAllowExceptionsHard(
-    const std::string& host) {
-  RevokeUserAllowExceptions(host);
-  auto* network_context =
-      browser_context_->GetDefaultStoragePartition()->GetNetworkContext();
-  network_context->CloseIdleConnections(base::NullCallback());
-}
-
 bool StatefulSSLHostStateDelegate::
     HttpsFirstBalancedModeSuppressedForTesting() {
   return https_first_balanced_mode_suppressed_for_testing;

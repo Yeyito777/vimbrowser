@@ -52,10 +52,6 @@ struct InstallableData {
 
   ~InstallableData();
 
-  // Returns the first error if any one exist. Otherwise returns
-  // NO_ERROR_DETECTED.
-  InstallableStatusCode GetFirstError() const;
-
   // Contains all errors encountered during the InstallableManager::GetData
   // call. Empty if no errors were encountered.
   std::vector<InstallableStatusCode> errors;

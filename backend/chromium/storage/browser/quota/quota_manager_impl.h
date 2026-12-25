@@ -166,8 +166,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
   // it's allowed.
   static constexpr int64_t kTypicalBucketUsage = 20 * kMBytes;
 
-  static constexpr int kMinutesInMilliSeconds = 60 * 1000;
-
   QuotaManagerImpl(bool is_incognito,
                    const base::FilePath& profile_path,
                    scoped_refptr<base::SingleThreadTaskRunner> io_thread,
@@ -247,11 +245,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
   // Called by clients or webapps. Returns usage per host.
   void GetUsageInfo(GetUsageInfoCallback callback);
 
-  // Called by Web Apps (deprecated quota API).
-  // This method is declared as virtual to allow test code to override it.
-  void GetUsageAndQuotaForWebApps(const blink::StorageKey& storage_key,
-                                  UsageAndQuotaCallback callback);
-
   // Called by Web Apps (navigator.storage.estimate()).
   // Returns usage and real quota for sites with unlimited storage permission or
   // static quota otherwise. Returning static quota in the limited storage case
@@ -315,18 +308,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
   virtual void DeleteBucketData(const BucketLocator& bucket,
                                 QuotaClientTypes quota_client_types,
                                 StatusCallback callback);
-
-  // Deletes buckets with storage keys that match the specified host.
-  //
-  // `callback` is always called. If this QuotaManager gets destroyed during
-  // deletion, `callback` may be called with a kErrorAbort status.
-  // TODO(estade): Consider removing the status code from `callback` as it's
-  // unused outside of tests.
-  // TODO(crbug.com/40273188): DEPRECATED please prefer using
-  // `DeleteStorageKeyData`. This should be removed as part of
-  // `CookiesTreeModel` deprecation.
-  void DeleteHostData(const std::string& host,
-                      StatusCallback callback);
 
   // Deletes buckets of a particular blink::StorageKey.
   void DeleteStorageKeyData(const blink::StorageKey& storage_key,
@@ -401,8 +382,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
                                          base::Time end,
                                          GetBucketsCallback callback);
 
-  bool ResetUsageTracker();
-
   // Called when StoragePartition is initialized if embedder has an
   // implementation of StorageNotificationService.
   void SetStoragePressureCallback(
@@ -457,21 +436,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
   void SetEvictionDisabledForTesting(bool disable) {
     eviction_disabled_ = disable;
   }
-
-  // Testing support for handling corruption in the underlying database.
-  //
-  // Runs `corrupter` on the same sequence used to do database I/O,
-  // guaranteeing that no other database operation is performed at the same
-  // time. `corrupter` receives the path to the underlying SQLite database as an
-  // argument. The underlying SQLite database is closed while `corrupter` runs,
-  // and reopened afterwards.
-  //
-  // `callback` is called with QuotaError::kNone if the database was
-  // successfully reopened after `corrupter` was run, or with
-  // QuotaError::kDatabaseError otherwise.
-  void CorruptDatabaseForTesting(
-      base::OnceCallback<void(const base::FilePath&)> corrupter,
-      base::OnceCallback<void(QuotaError)> callback);
 
   void SetBootstrapDisabledForTesting(bool disable) {
     bootstrap_disabled_for_testing_ = disable;

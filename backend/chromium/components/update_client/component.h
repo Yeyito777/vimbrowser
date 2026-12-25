@@ -345,9 +345,6 @@ class Component {
   // True if the update check response for this component includes an update.
   bool is_update_available_ = false;
 
-  // The error reported by the update checker.
-  int update_check_error_ = 0;
-
   // The byte counts below are valid for the current url being fetched.
   // |total_bytes| is equal to the size of the CRX file and |downloaded_bytes|
   // represents how much has been downloaded up to that point. A value of -1

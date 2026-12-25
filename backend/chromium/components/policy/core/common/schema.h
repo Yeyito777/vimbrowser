@@ -70,8 +70,6 @@ enum SchemaOnErrorStrategy {
   SCHEMA_ALLOW_UNKNOWN_WITHOUT_WARNING,
 };
 
-// Schema validation options for Schema::ParseToDictAndValidate().
-constexpr int kSchemaOptionsNone = 0;
 constexpr int kSchemaOptionsIgnoreUnknownAttributes = 1 << 0;
 
 // String used to hide sensitive policy values.
@@ -168,13 +166,6 @@ class POLICY_EXPORT Schema {
                  PolicyErrorPath* out_error_path,
                  std::string* out_error,
                  bool* out_changed) const;
-
-  // Modifies |value| in place - masks values that have been marked as sensitive
-  // ("sensitiveValue": true) in this Schema. Note that |value| may not be
-  // schema-valid according to this Schema after this function returns - the
-  // masking is performed by replacing values with string values, so the value
-  // types may not correspond to this Schema anymore.
-  void MaskSensitiveValues(base::Value* value) const;
 
   // Used to iterate over the known properties of Type::DICT schemas.
   class POLICY_EXPORT Iterator {

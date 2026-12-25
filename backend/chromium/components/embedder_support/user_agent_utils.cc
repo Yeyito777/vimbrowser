@@ -31,11 +31,9 @@
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
 
-
 #if BUILDFLAG(IS_MAC)
 #include "base/mac/mac_util.h"
 #endif
-
 
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
 #include <sys/utsname.h>
@@ -46,7 +44,6 @@ constexpr char kUserAgentProductAndVersion[] = "user-agent-product";
 namespace embedder_support {
 
 namespace {
-
 
 const blink::UserAgentBrandList GetUserAgentBrandList(
     const std::string& major_version,
@@ -205,16 +202,6 @@ std::string GetUserAgent() {
   return base::StrCat({"Mozilla/5.0 (", kPlatform,
                        ") AppleWebKit/537.36 (KHTML, like Gecko) ", product,
                        " Safari/537.36"});
-}
-
-const blink::UserAgentBrandList GetUserAgentBrandMajorVersionList(
-    std::optional<blink::UserAgentBrandVersion> additional_brand_version) {
-  return GetUserAgentBrandMajorVersionListInternal(additional_brand_version);
-}
-
-const blink::UserAgentBrandList GetUserAgentBrandFullVersionList(
-    std::optional<blink::UserAgentBrandVersion> additional_brand_version) {
-  return GetUserAgentBrandFullVersionListInternal(additional_brand_version);
 }
 
 // Generate a pseudo-random permutation of the following brand/version pairs:
@@ -378,7 +365,6 @@ std::vector<std::string> GetFormFactorsClientHint(
   return form_factors;
 }
 
-
 // Return the CPU architecture in Windows/Mac/POSIX/Fuchsia and the empty string
 // on Android or if unknown.
 std::string GetCpuArchitecture() {
@@ -419,7 +405,6 @@ std::string BuildModelInfo() {
 
   return std::string();
 }
-
 
 bool IsWoW64() {
   return false;

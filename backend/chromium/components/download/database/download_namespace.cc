@@ -20,11 +20,4 @@ std::string DownloadNamespaceToString(DownloadNamespace download_namespace) {
   }
 }
 
-DownloadNamespace DownloadNamespaceFromString(
-    const std::string& namespace_string) {
-  if (namespace_string == kBrowserDownloadNamespace)
-    return DownloadNamespace::NAMESPACE_BROWSER_DOWNLOAD;
-  return DownloadNamespace::NAMESPACE_UNKNOWN;
-}
-
 }  // namespace download

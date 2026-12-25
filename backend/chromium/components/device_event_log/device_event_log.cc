@@ -25,8 +25,6 @@ DeviceEventLogImpl* g_device_event_log = nullptr;
 
 }  // namespace
 
-const LogLevel kDefaultLogLevel = LOG_LEVEL_EVENT;
-
 void Initialize(size_t max_entries) {
   CHECK(!g_device_event_log);
   if (max_entries == 0)
@@ -54,18 +52,6 @@ void AddEntry(const char* file,
   } else {
     DeviceEventLogImpl::SendToVLogOrErrorLog(file, line, type, level, event);
   }
-}
-
-void AddEntryWithDescription(const char* file,
-                             int line,
-                             LogType type,
-                             LogLevel level,
-                             const std::string& event,
-                             const std::string& desc) {
-  std::string event_with_desc = event;
-  if (!desc.empty())
-    event_with_desc += ": " + desc;
-  AddEntry(file, line, type, level, event_with_desc);
 }
 
 std::string GetAsString(StringOrder order,

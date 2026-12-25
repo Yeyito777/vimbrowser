@@ -60,10 +60,6 @@ class COMPONENTS_PREFS_EXPORT PrefServiceFactory {
     read_error_callback_ = std::move(read_error_callback);
   }
 
-  // Specifies to use an actual file-backed user pref store.
-  void SetUserPrefsFile(const base::FilePath& prefs_file,
-                        base::SequencedTaskRunner* task_runner);
-
   void set_async(bool async) {
     async_ = async;
   }

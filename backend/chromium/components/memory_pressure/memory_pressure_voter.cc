@@ -61,21 +61,6 @@ MemoryPressureVoteAggregator::CreateVoter() {
   return std::make_unique<MemoryPressureVoterImpl>(this);
 }
 
-void MemoryPressureVoteAggregator::OnVoteForTesting(
-    std::optional<base::MemoryPressureLevel> old_vote,
-    std::optional<base::MemoryPressureLevel> new_vote) {
-  OnVote(old_vote, new_vote);
-}
-
-void MemoryPressureVoteAggregator::NotifyListenersForTesting() {
-  NotifyListeners();
-}
-
-base::MemoryPressureLevel
-MemoryPressureVoteAggregator::EvaluateVotesForTesting() {
-  return EvaluateVotes();
-}
-
 void MemoryPressureVoteAggregator::OnVote(
     std::optional<base::MemoryPressureLevel> old_vote,
     std::optional<base::MemoryPressureLevel> new_vote) {
@@ -133,15 +118,6 @@ base::MemoryPressureLevel MemoryPressureVoteAggregator::EvaluateVotes() const {
     return base::MEMORY_PRESSURE_LEVEL_MODERATE;
   }
   return base::MEMORY_PRESSURE_LEVEL_NONE;
-}
-
-void MemoryPressureVoteAggregator::SetVotesForTesting(size_t none_votes,
-                                                      size_t moderate_votes,
-                                                      size_t critical_votes) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  votes_[0] = none_votes;
-  votes_[1] = moderate_votes;
-  votes_[2] = critical_votes;
 }
 
 }  // namespace memory_pressure

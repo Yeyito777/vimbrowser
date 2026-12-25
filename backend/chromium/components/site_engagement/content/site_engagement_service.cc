@@ -206,25 +206,11 @@ void SiteEngagementService::ClearServiceProvider(ServiceProvider* provider) {
 }
 
 // static
-double SiteEngagementService::GetMaxPoints() {
-  return SiteEngagementScore::kMaxPoints;
-}
-
-// static
 bool SiteEngagementService::IsEnabled() {
   const std::string group_name =
       base::FieldTrialList::FindFullName(kEngagementParams);
   return !base::StartsWith(group_name, "Disabled",
                            base::CompareCase::SENSITIVE);
-}
-
-// static
-double SiteEngagementService::GetScoreFromSettings(
-    HostContentSettingsMap* settings,
-    const GURL& origin) {
-  return SiteEngagementScore(base::DefaultClock::GetInstance(), origin,
-                             settings)
-      .GetTotalScore();
 }
 
 // static
@@ -299,18 +285,6 @@ std::vector<mojom::SiteEngagementDetails> SiteEngagementService::GetAllDetails(
       url_set, blink::mojom::EngagementLevel::NONE);
 }
 
-void SiteEngagementService::HandleNotificationInteraction(const GURL& url) {
-  if (!ShouldRecordEngagement(url))
-    return;
-
-  double old_score = GetScore(url);
-  AddPoints(url, SiteEngagementScore::GetNotificationInteractionPoints());
-
-  MaybeRecordMetrics();
-  OnEngagementEvent(nullptr /* web_contents */, url,
-                    EngagementType::kNotificationInteraction, old_score);
-}
-
 bool SiteEngagementService::IsBootstrapped() const {
   return GetTotalEngagementPoints() >=
          SiteEngagementScore::GetBootstrapPoints();
@@ -322,38 +296,6 @@ void SiteEngagementService::AddObserver(SiteEngagementObserver* observer) {
 
 void SiteEngagementService::RemoveObserver(SiteEngagementObserver* observer) {
   observer_list_.RemoveObserver(observer);
-}
-
-void SiteEngagementService::ResetBaseScoreForURL(const GURL& url,
-                                                 double score) {
-  SiteEngagementScore engagement_score = CreateEngagementScore(url);
-  engagement_score.Reset(score, clock_->Now());
-  engagement_score.Commit();
-}
-
-void SiteEngagementService::SetLastShortcutLaunchTime(
-    content::WebContents* web_contents,
-#if !BUILDFLAG(IS_ANDROID)
-    const webapps::AppId& app_id,
-#endif
-    const GURL& url) {
-  double old_score = GetScore(url);
-
-  SiteEngagementScore score = CreateEngagementScore(url);
-
-  base::Time now = clock_->Now();
-
-  score.set_last_shortcut_launch_time(now);
-  score.Commit();
-
-  std::optional<webapps::AppId> web_app_id;
-#if !BUILDFLAG(IS_ANDROID)
-  CHECK(!app_id.empty());
-  web_app_id = app_id;
-#endif
-
-  OnEngagementEvent(web_contents, url, EngagementType::kWebappShortcutLaunch,
-                    old_score, web_app_id);
 }
 
 double SiteEngagementService::GetScore(const GURL& url) const {
@@ -382,20 +324,7 @@ double SiteEngagementService::GetTotalEngagementPoints() const {
   return total_score;
 }
 
-void SiteEngagementService::AddPointsForTesting(const GURL& url,
-                                                double points) {
-  AddPoints(url, points);
-}
-
 #if BUILDFLAG(IS_ANDROID)
-SiteEngagementServiceAndroid* SiteEngagementService::GetAndroidService() const {
-  return android_service_.get();
-}
-
-void SiteEngagementService::SetAndroidService(
-    std::unique_ptr<SiteEngagementServiceAndroid> android_service) {
-  android_service_ = std::move(android_service);
-}
 #endif
 
 void SiteEngagementService::AddPoints(const GURL& url, double points) {

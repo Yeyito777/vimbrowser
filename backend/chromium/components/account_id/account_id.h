@@ -70,8 +70,6 @@ class COMPONENT_EXPORT(COMPONENTS_ACCOUNT_ID) AccountId {
   // You should make no assumptions on the format of this string.
   const std::string GetAccountIdKey() const;
 
-  void SetUserEmail(std::string_view email);
-
   static AccountId FromNonCanonicalEmail(std::string_view email,
                                          const GaiaId& gaia_id,
                                          AccountType account_type);

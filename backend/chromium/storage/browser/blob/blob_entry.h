@@ -109,8 +109,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) BlobEntry {
 
   ~BlobEntry();
 
-  // Appends the given shared blob data item to this object.
-  void AppendSharedBlobItem(scoped_refptr<ShareableBlobDataItem> item);
   void SetSharedBlobItems(
       std::vector<scoped_refptr<ShareableBlobDataItem>> items);
 

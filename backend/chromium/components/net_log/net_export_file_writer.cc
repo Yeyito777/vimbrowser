@@ -23,7 +23,6 @@
 #include "base/values.h"
 #include "build/build_config.h"
 
-
 #include "components/net_log/chrome_net_log.h"
 #include "services/network/public/mojom/network_context.mojom.h"
 
@@ -307,11 +306,6 @@ net::NetLogCaptureMode NetExportFileWriter::CaptureModeFromString(
   if (capture_mode_string == "LOG_BYTES")
     return net::NetLogCaptureMode::kEverything;
   NOTREACHED();
-}
-
-void NetExportFileWriter::SetDefaultLogBaseDirectoryGetterForTest(
-    const DirectoryGetter& getter) {
-  default_log_base_dir_getter_ = getter;
 }
 
 void NetExportFileWriter::NotifyStateObservers() {

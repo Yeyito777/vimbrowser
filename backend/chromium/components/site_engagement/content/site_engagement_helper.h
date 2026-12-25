@@ -30,10 +30,6 @@ class SiteEngagementService::Helper
     : public content::WebContentsObserver,
       public content::WebContentsUserData<SiteEngagementService::Helper> {
  public:
-  static void SetSecondsBetweenUserInputCheck(int seconds);
-  static void SetSecondsTrackingDelayAfterNavigation(int seconds);
-  static void SetSecondsTrackingDelayAfterShow(int seconds);
-
   ~Helper() override;
 
  private:
@@ -65,9 +61,6 @@ class SiteEngagementService::Helper
 
     // Returns true if the timer is currently running.
     bool IsTimerRunning();
-
-    // Set the timer object for testing.
-    void SetPauseTimerForTesting(std::unique_ptr<base::OneShotTimer> timer);
 
     SiteEngagementService::Helper* helper() { return helper_; }
 

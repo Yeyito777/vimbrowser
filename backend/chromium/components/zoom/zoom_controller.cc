@@ -152,23 +152,6 @@ content::RenderFrameHost* ZoomController::GetRenderFrameHost() const {
   return web_contents()->UnsafeFindFrameByFrameTreeNodeId(frame_tree_node_id_);
 }
 
-bool ZoomController::IsAtDefaultZoom() const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return blink::ZoomValuesEqual(GetZoomLevel(), GetDefaultZoomLevel());
-}
-
-ZoomController::RelativeZoom ZoomController::GetZoomRelativeToDefault() const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  double current_level = GetZoomLevel();
-  double default_level = GetDefaultZoomLevel();
-  if (blink::ZoomValuesEqual(current_level, default_level)) {
-    return ZOOM_AT_DEFAULT_ZOOM;
-  }
-  if (current_level > default_level)
-    return ZOOM_ABOVE_DEFAULT_ZOOM;
-  return ZOOM_BELOW_DEFAULT_ZOOM;
-}
-
 void ZoomController::AddObserver(ZoomObserver* observer) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   observers_.AddObserver(observer);
@@ -186,13 +169,6 @@ double ZoomController::GetZoomLevel() const {
                     : content::HostZoomMap::GetZoomLevel(
                           web_contents(), GetRenderFrameHost()->GetGlobalId());
   return result;
-}
-
-int ZoomController::GetZoomPercent() const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  double zoom_factor = blink::ZoomLevelToZoomFactor(GetZoomLevel());
-  // Round double for return.
-  return static_cast<int>(zoom_factor * 100 + 0.5);
 }
 
 bool ZoomController::SetZoomLevel(double zoom_level) {
@@ -538,21 +514,8 @@ void ZoomController::UpdateState(const std::string& host) {
   }
 }
 
-void ZoomController::SetPageScaleFactorIsOneForTesting(bool is_one) {
-  page_scale_factor_is_one_for_testing_ = is_one;
-
-  if (is_one != last_page_scale_factor_was_one_) {
-    // See OnPageScaleFactorChanged for why this is done.
-    UpdateState(std::string());
-    last_page_scale_factor_was_one_ = is_one;
-  }
-}
-
 bool ZoomController::PageScaleFactorIsOne() const {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (page_scale_factor_is_one_for_testing_.has_value())
-    return page_scale_factor_is_one_for_testing_.value();
-
   return web_contents()->GetPrimaryPage().IsPageScaleFactorOne();
 }
 

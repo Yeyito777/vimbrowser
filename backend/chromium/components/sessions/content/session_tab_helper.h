@@ -18,9 +18,6 @@ namespace sessions {
 class SESSIONS_EXPORT SessionTabHelper
     : public content::WebContentsUserData<SessionTabHelper> {
  public:
-  using WindowIdChangedCallbackList =
-      base::RepeatingCallbackList<void(SessionID id)>;
-
   SessionTabHelper(const SessionTabHelper&) = delete;
   SessionTabHelper& operator=(const SessionTabHelper&) = delete;
 
@@ -29,8 +26,6 @@ class SESSIONS_EXPORT SessionTabHelper
   // Returns the identifier for this tab.
   SessionID session_id() const { return session_id_; }
 
-  // Identifier of the window the tab is in.
-  void SetWindowID(SessionID id);
   SessionID window_id() const { return window_id_; }
 
   // If the specified WebContents has a SessionTabHelper (probably because it
@@ -51,14 +46,9 @@ class SESSIONS_EXPORT SessionTabHelper
   // WebContents has no SessionTabHelper.
   static SessionID IdForWindowContainingTab(const content::WebContents* tab);
 
-  base::CallbackListSubscription RegisterForWindowIdChanged(
-      WindowIdChangedCallbackList::CallbackType callback);
-
  private:
   friend class content::WebContentsUserData<SessionTabHelper>;
   explicit SessionTabHelper(content::WebContents* contents);
-
-  WindowIdChangedCallbackList window_id_changed_callbacks_;
 
   // Unique identifier of the tab. This id is only unique
   // within the current session, and is not guaranteed to be unique across

@@ -70,11 +70,6 @@ OriginTrialPolicyImpl::GetPublicKeys() const {
 }
 
 bool OriginTrialPolicyImpl::IsFeatureDisabled(std::string_view feature) const {
-  if (allow_only_deprecation_trials_) {
-    if (!blink::origin_trials::IsDeprecationTrial(feature)) {
-      return true;
-    }
-  }
   return disabled_features_.count(std::string(feature)) > 0;
 }
 
@@ -161,15 +156,6 @@ bool OriginTrialPolicyImpl::SetDisabledTokens(
   }
   disabled_tokens_.swap(new_disabled_tokens);
   return true;
-}
-
-void OriginTrialPolicyImpl::SetAllowOnlyDeprecationTrials(
-    bool allow_only_deprecation_trials) {
-  allow_only_deprecation_trials_ = allow_only_deprecation_trials;
-}
-
-bool OriginTrialPolicyImpl::GetAllowOnlyDeprecationTrials() const {
-  return allow_only_deprecation_trials_;
 }
 
 const std::set<std::string>*

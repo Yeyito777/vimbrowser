@@ -258,14 +258,6 @@ size_t ContentSettingsPref::GetNumExceptions() {
   return value_map_.size();
 }
 
-bool ContentSettingsPref::TryLockForTesting() const {
-  if (!value_map_.GetLock().Try()) {
-    return false;
-  }
-  value_map_.GetLock().Release();
-  return true;
-}
-
 void ContentSettingsPref::ReadContentSettingsFromPref() {
   // |ScopedDictionaryPrefUpdate| sends out notifications when destructed. This
   // construction order ensures |AutoLock| gets destroyed first and |lock_| is

@@ -109,26 +109,6 @@ SignedWebBundleId SignedWebBundleId::CreateForPublicKey(
   return SignedWebBundleId(Type::kEcdsaP256PublicKey, encoded_id);
 }
 
-// static
-SignedWebBundleId SignedWebBundleId::CreateForProxyMode(
-    base::span<const uint8_t, kProxyModeKeyLength> data) {
-  std::array<uint8_t, kProxyModeKeyLength + kTypeSuffixLength> decoded_id;
-  std::ranges::copy(data, decoded_id.begin());
-  std::ranges::copy(kTypeProxyMode, decoded_id.end() - kTypeSuffixLength);
-
-  auto encoded_id_uppercase = base32::Base32Encode(
-      decoded_id, base32::Base32EncodePolicy::OMIT_PADDING);
-  auto encoded_id = base::ToLowerASCII(encoded_id_uppercase);
-  return SignedWebBundleId(Type::kProxyMode, encoded_id);
-}
-
-// static
-SignedWebBundleId SignedWebBundleId::CreateRandomForProxyMode() {
-  std::array<uint8_t, kProxyModeKeyLength> random_bytes;
-  crypto::RandBytes(random_bytes);
-  return CreateForProxyMode(random_bytes);
-}
-
 SignedWebBundleId::SignedWebBundleId(Type type, std::string_view encoded_id)
     : type_(type), encoded_id_(encoded_id) {}
 

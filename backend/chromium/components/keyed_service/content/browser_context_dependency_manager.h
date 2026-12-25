@@ -25,10 +25,6 @@ class PrefRegistrySyncable;
 class KEYED_SERVICE_EXPORT BrowserContextDependencyManager
     : public DependencyManager {
  public:
-  using CreateServicesCallbackList =
-      base::RepeatingCallbackList<void(content::BrowserContext*)>;
-  using CreateServicesCallback = CreateServicesCallbackList::CallbackType;
-
   // Registers profile-specific preferences for all services via |registry|.
   // |context| should be the BrowserContext containing |registry| and is used as
   // a key to prevent multiple registrations on the same BrowserContext in
@@ -43,30 +39,6 @@ class KEYED_SERVICE_EXPORT BrowserContextDependencyManager
   // return true. This method also registers any service-related preferences
   // for non-incognito profiles.
   void CreateBrowserContextServices(content::BrowserContext* context);
-
-  // Similar to CreateBrowserContextServices(), except this is used for creating
-  // test BrowserContexts - these contexts will not create services for any
-  // BrowserContextKeyedServiceFactory that returns true from
-  // ServiceIsNULLWhileTesting().
-  void CreateBrowserContextServicesForTest(content::BrowserContext* context);
-
-  // Called by each BrowserContext to alert us that we should destroy services
-  // associated with it.
-  void DestroyBrowserContextServices(content::BrowserContext* context);
-
-  // Registers a |callback| that will be called just before executing
-  // CreateBrowserContextServices() or CreateBrowserContextServicesForTest().
-  // This can be useful in browser tests which wish to substitute test or mock
-  // builders for the keyed services.
-  [[nodiscard]] base::CallbackListSubscription
-  RegisterCreateServicesCallbackForTesting(
-      const CreateServicesCallback& callback);
-
-  // Runtime assertion called as a part of GetServiceForBrowserContext() to
-  // check if |context| is considered stale. This will NOTREACHED() or
-  // base::debug::DumpWithoutCrashing() depending on the DCHECK_IS_ON() value.
-  void AssertBrowserContextWasntDestroyed(
-      content::BrowserContext* context) const;
 
   // Marks |context| as live (i.e., not stale). This method can be called as a
   // safeguard against |AssertBrowserContextWasntDestroyed()| checks going off
@@ -92,10 +64,6 @@ class KEYED_SERVICE_EXPORT BrowserContextDependencyManager
 
   BrowserContextDependencyManager();
   ~BrowserContextDependencyManager() override;
-
-  // A list of callbacks to call just before executing
-  // CreateBrowserContextServices() or CreateBrowserContextServicesForTest().
-  CreateServicesCallbackList create_services_callbacks_;
 };
 
 #endif  // COMPONENTS_KEYED_SERVICE_CONTENT_BROWSER_CONTEXT_DEPENDENCY_MANAGER_H_

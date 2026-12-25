@@ -211,8 +211,6 @@ class COMPONENTS_PREFS_EXPORT JsonPrefStore final
   bool pending_lossy_write_;
   PrefReadError read_error_;
 
-  std::set<std::string> keys_need_empty_value_;
-
   bool has_pending_write_reply_ = true;
   base::OnceClosure on_next_successful_write_reply_;
 

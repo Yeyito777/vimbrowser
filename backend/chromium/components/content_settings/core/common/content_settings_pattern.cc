@@ -533,28 +533,6 @@ bool ContentSettingsPattern::IsNonWildcardDomainNonPortScheme(
 }
 
 // static
-ContentSettingsPattern ContentSettingsPattern::ToDomainWildcardPattern(
-    const ContentSettingsPattern& pattern) {
-  DCHECK(pattern.IsValid());
-  std::string registrable_domain =
-      net::registry_controlled_domains::GetDomainAndRegistry(
-          pattern.GetHost(),
-          net::registry_controlled_domains::INCLUDE_PRIVATE_REGISTRIES);
-
-  if (registrable_domain.empty()) {
-    return CreateBuilder()->Invalid()->Build();
-  }
-
-  return CreateBuilder()
-      ->WithHost(registrable_domain)
-      ->WithDomainWildcard()
-      ->WithSchemeWildcard()
-      ->WithPortWildcard()
-      ->WithPathWildcard()
-      ->Build();
-}
-
-// static
 ContentSettingsPattern ContentSettingsPattern::ToHostOnlyPattern(
     const ContentSettingsPattern& pattern) {
   DCHECK(pattern.IsValid());
@@ -653,11 +631,6 @@ bool ContentSettingsPattern::MatchesAllHosts() const {
   return parts_.has_domain_wildcard && parts_.host.empty();
 }
 
-bool ContentSettingsPattern::MatchesSingleOrigin() const {
-  return !parts_.is_scheme_wildcard && !parts_.has_domain_wildcard &&
-         !parts_.is_port_wildcard && !parts_.is_path_wildcard;
-}
-
 bool ContentSettingsPattern::HasDomainWildcard() const {
   return parts_.has_domain_wildcard && !parts_.host.empty();
 }
@@ -676,18 +649,6 @@ GURL ContentSettingsPattern::ToRepresentativeUrl() const {
     return url;
   }
   return GURL();
-}
-
-ContentSettingsPattern::SchemeType ContentSettingsPattern::GetSchemeType()
-    const {
-  if (parts_.is_scheme_wildcard)
-    return SCHEME_WILDCARD;
-
-  for (size_t i = 2; i < std::size(kSchemeNames); ++i) {
-    if (parts_.scheme == kSchemeNames[i])
-      return static_cast<SchemeType>(i);
-  }
-  return SCHEME_OTHER;
 }
 
 const std::string& ContentSettingsPattern::GetScheme() const {

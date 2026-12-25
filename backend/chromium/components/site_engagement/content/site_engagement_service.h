@@ -120,19 +120,8 @@ class SiteEngagementService : public KeyedService,
   // This method must be called on the UI thread.
   static SiteEngagementService* Get(content::BrowserContext* browser_context);
 
-  // Returns the maximum possible amount of engagement that a site can accrue.
-  static double GetMaxPoints();
-
   // Returns whether or not the site engagement service is enabled.
   static bool IsEnabled();
-
-  // Returns the score for |origin| based on |settings|. Can be called on any
-  // thread and does not cause any cleanup, decay, etc.
-  //
-  // Should only be used if you cannot create a SiteEngagementService (i.e. you
-  // cannot run on the UI thread).
-  static double GetScoreFromSettings(HostContentSettingsMap* settings,
-                                     const GURL& origin);
 
   // Retrieves all details for origins within `url_set` and with minimum total
   // engagement level greater than `minimum_engagement`. Can be called
@@ -169,26 +158,10 @@ class SiteEngagementService : public KeyedService,
   std::vector<mojom::SiteEngagementDetails> GetAllDetails(
       URLSets::Type url_set = URLSets::HTTP) const;
 
-  // Update the engagement score of |url| for a notification interaction.
-  void HandleNotificationInteraction(const GURL& url);
-
   // Returns whether the engagement service has enough data to make meaningful
   // decisions. Clients should avoid using engagement in their heuristic until
   // this is true.
   bool IsBootstrapped() const;
-
-  // Resets the base engagement for |url| to |score|, clearing daily limits. Any
-  // bonus engagement that |url| has acquired is not affected by this method, so
-  // the result of GetScore(|url|) may not be the same as |score|.
-  void ResetBaseScoreForURL(const GURL& url, double score);
-
-  // Update the last time |url| was opened from an installed shortcut (hosted in
-  // |web_contents|) to be clock_->Now().
-  void SetLastShortcutLaunchTime(content::WebContents* web_contents,
-#if !BUILDFLAG(IS_ANDROID)
-                                 const webapps::AppId& app_id,
-#endif
-                                 const GURL& url);
 
   // Returns the site engagement details for the specified |url|.
   mojom::SiteEngagementDetails GetDetails(const GURL& url) const;
@@ -196,9 +169,6 @@ class SiteEngagementService : public KeyedService,
   // Overridden from SiteEngagementScoreProvider.
   double GetScore(const GURL& url) const override;
   double GetTotalEngagementPoints() const override;
-
-  // Just forwards calls AddPoints.
-  void AddPointsForTesting(const GURL& url, double points);
 
   void SetClockForTesting(base::Clock* clock) { clock_ = clock; }
 
@@ -240,9 +210,6 @@ class SiteEngagementService : public KeyedService,
 #if BUILDFLAG(IS_ANDROID)
   // Shim class to expose the service to Java.
   friend class SiteEngagementServiceAndroid;
-  SiteEngagementServiceAndroid* GetAndroidService() const;
-  void SetAndroidService(
-      std::unique_ptr<SiteEngagementServiceAndroid> android_service);
 #endif
 
   // Adds the specified number of points to the given origin, respecting the
@@ -329,7 +296,6 @@ class SiteEngagementService : public KeyedService,
   raw_ptr<base::Clock> clock_;
 
 #if BUILDFLAG(IS_ANDROID)
-  std::unique_ptr<SiteEngagementServiceAndroid> android_service_;
 #endif
 
   // Metrics are recorded at non-incognito browser startup, and then

@@ -113,7 +113,6 @@ class POLICY_EXPORT PolicyServiceImpl
   std::vector<base::OnceClosure> refresh_callbacks_;
 
 #if BUILDFLAG(IS_ANDROID)
-  std::unique_ptr<android::PolicyServiceAndroid> policy_service_android_;
 #endif
 
   // Used to verify usage in correct sequence.

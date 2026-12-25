@@ -34,25 +34,17 @@ class KeepAliveRegistry {
 
   // Methods to query the state of the registry.
   bool IsKeepingAlive() const;
-  bool IsKeepingAliveOnlyByBrowserOrigin() const;
   bool IsRestartAllowed() const;
   bool IsOriginRegistered(KeepAliveOrigin origin) const;
 
   void AddObserver(KeepAliveStateObserver* observer);
   void RemoveObserver(KeepAliveStateObserver* observer);
 
-  // Returns whether restart would be allowed if all the keep alives for the
-  // provided |origins| were not registered.
-  bool WouldRestartWithout(const std::vector<KeepAliveOrigin>& origins) const;
-
   // True if shutdown is in progress. No new KeepAlive should be registered
   // while shutting down.
   bool IsShuttingDown() const;
   // Call when shutting down to ensure registering a new KeepAlive CHECKs.
   void SetIsShuttingDown(bool value = true);
-
-  // True if restarting is in progress.
-  bool IsRestarting() const;
 
   // Called when restarting is triggered.
   void SetRestarting();

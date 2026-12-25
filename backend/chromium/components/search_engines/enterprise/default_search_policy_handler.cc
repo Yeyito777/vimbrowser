@@ -290,20 +290,4 @@ bool DefaultSearchPolicyHandler::DefaultSearchURLIsValid(
   return IsSearchUrlTemplate(*url_string);
 }
 
-void DefaultSearchPolicyHandler::EnsureStringPrefExists(
-    PrefValueMap* prefs,
-    const std::string& path) {
-  std::string value;
-  if (!prefs->GetString(path, &value))
-    prefs->SetString(path, value);
-}
-
-void DefaultSearchPolicyHandler::EnsureListPrefExists(
-    PrefValueMap* prefs,
-    const std::string& path) {
-  base::Value* value;
-  if (!prefs->GetValue(path, &value) || !value->is_list())
-    prefs->SetValue(path, base::Value(base::Value::Type::LIST));
-}
-
 }  // namespace policy

@@ -60,13 +60,6 @@ class DEVICE_EVENT_LOG_EXPORT DeviceEventLogImpl {
                 LogLevel level,
                 const std::string& event);
 
-  void AddEntryWithTimestampForTesting(const char* file,
-                                       int file_line,
-                                       LogType log_type,
-                                       LogLevel log_level,
-                                       const std::string& event,
-                                       base::Time time);
-
   // Implements device_event_log::GetAsString.
   std::string GetAsString(StringOrder order,
                           const std::string& format,

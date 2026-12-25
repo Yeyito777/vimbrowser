@@ -52,11 +52,6 @@ class MultiSourceMemoryPressureMonitor
   void SetSystemEvaluator(
       std::unique_ptr<SystemMemoryPressureEvaluator> evaluator);
 
-  // Allows tests to override the call to
-  // `base::MemoryPressureListener::NotifyMemoryPressure` that is done whenever
-  // `OnNotifyListenersRequested` is invoked.
-  void SetDispatchCallbackForTesting(const DispatchCallback& callback);
-
   MemoryPressureVoteAggregator* aggregator_for_testing() {
     return &aggregator_;
   }

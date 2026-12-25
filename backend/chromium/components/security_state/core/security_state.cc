@@ -20,22 +20,6 @@ namespace security_state {
 
 namespace {
 
-std::string GetHistogramSuffixForSecurityLevel(
-    security_state::SecurityLevel level) {
-  switch (level) {
-    case SECURE:
-      return "SECURE";
-    case NONE:
-      return "NONE";
-    case WARNING:
-      return "WARNING";
-    case DANGEROUS:
-      return "DANGEROUS";
-    default:
-      return "OTHER";
-  }
-}
-
 std::string GetHistogramSuffixForSafetyTipStatus(
     security_state::SafetyTipStatus safety_tip_status) {
   switch (safety_tip_status) {
@@ -212,18 +196,8 @@ bool IsSchemeCryptographic(const GURL& url) {
   return url.is_valid() && url.SchemeIsCryptographic();
 }
 
-bool IsOriginLocalhostOrFile(const GURL& url) {
-  return url.is_valid() && (net::IsLocalhost(url) || url.SchemeIsFile());
-}
-
 bool IsSslCertificateValid(SecurityLevel security_level) {
   return security_level == SECURE;
-}
-
-std::string GetSecurityLevelHistogramName(
-    const std::string& prefix,
-    security_state::SecurityLevel level) {
-  return prefix + "." + GetHistogramSuffixForSecurityLevel(level);
 }
 
 std::string GetSafetyTipHistogramName(const std::string& prefix,

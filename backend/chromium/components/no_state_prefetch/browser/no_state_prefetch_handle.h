@@ -55,14 +55,7 @@ class NoStatePrefetchHandle : public NoStatePrefetchContents::Observer {
   // True if this prefetch is currently active.
   bool IsPrefetching() const;
 
-  // True if we started prefetch, and it has finished loading.
-  bool IsFinishedLoading() const;
-
   NoStatePrefetchContents* contents() const;
-
-  // Returns whether this NoStatePrefetchHandle represents the same prefetch as
-  // the other NoStatePrefetchHandle object specified.
-  bool RepresentingSamePrefetchAs(NoStatePrefetchHandle* other) const;
 
  private:
   friend class NoStatePrefetchManager;

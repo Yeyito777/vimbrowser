@@ -41,12 +41,6 @@ void BookmarkClientBase::Init(bookmarks::BookmarkModel* model) {
   model_observation_->Observe(model);
 }
 
-void BookmarkClientBase::AddSuggestedSaveLocationProvider(
-    SuggestedSaveLocationProvider* suggestion_provider) {
-  CHECK(suggestion_provider);
-  save_location_providers_.push_back(suggestion_provider);
-}
-
 void BookmarkClientBase::RemoveSuggestedSaveLocationProvider(
     SuggestedSaveLocationProvider* suggestion_provider) {
   auto it = std::ranges::find(save_location_providers_, suggestion_provider);

@@ -25,10 +25,6 @@ namespace update_client {
 
 struct CrxComponent;
 
-extern const char kArchAmd64[];
-extern const char kArchIntel[];
-extern const char kArchArm64[];
-
 // Defines a name-value pair that represents an installer attribute.
 // Installer attributes are component-specific metadata, which may be serialized
 // in an update check request.
@@ -72,11 +68,6 @@ bool IsValidInstallerAttribute(const InstallerAttribute& attr);
 
 // Removes the unsecure urls in the |urls| parameter.
 void RemoveUnsecureUrls(std::vector<GURL>* urls);
-
-// Adapter function for the old definitions of CrxInstaller::Install until the
-// component installer code is migrated to use a Result instead of bool.
-CrxInstaller::Result InstallFunctionWrapper(
-    base::OnceCallback<bool()> callback);
 
 // Deserializes the CRX manifest. The top level must be a dictionary.
 // Returns a base::DictValue object of type dictionary on success, or nullopt

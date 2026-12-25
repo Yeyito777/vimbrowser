@@ -15,7 +15,6 @@
 #include "build/build_config.h"
 #include "components/download/public/common/download_danger_type.h"
 #include "components/download/public/common/download_interrupt_reasons.h"
-#include "components/safe_browsing/buildflags.h"
 #include "net/http/http_content_disposition.h"
 #include "net/http/http_util.h"
 
@@ -28,38 +27,6 @@ const int kAllInterruptReasonCodes[] = {
 #define INTERRUPT_REASON(label, value) (value),
 #include "components/download/public/common/download_interrupt_reason_values.h"
 #undef INTERRUPT_REASON
-};
-
-// These values are based on net::HttpContentDisposition::ParseResult values.
-// Values other than HEADER_PRESENT and IS_VALID are only measured if |IS_VALID|
-// is true.
-enum ContentDispositionCountTypes {
-  // Count of downloads which had a Content-Disposition headers. The total
-  // number of downloads is measured by UNTHROTTLED_COUNT.
-  CONTENT_DISPOSITION_HEADER_PRESENT = 0,
-
-  // Either 'filename' or 'filename*' attributes were valid and
-  // yielded a non-empty filename.
-  CONTENT_DISPOSITION_IS_VALID,
-
-  // The following enum values correspond to
-  // net::HttpContentDisposition::ParseResult.
-  CONTENT_DISPOSITION_HAS_DISPOSITION_TYPE,
-  CONTENT_DISPOSITION_HAS_UNKNOWN_TYPE,
-
-  CONTENT_DISPOSITION_HAS_NAME,  // Obsolete; kept for UMA compatiblity.
-
-  CONTENT_DISPOSITION_HAS_FILENAME,
-  CONTENT_DISPOSITION_HAS_EXT_FILENAME,
-  CONTENT_DISPOSITION_HAS_NON_ASCII_STRINGS,
-  CONTENT_DISPOSITION_HAS_PERCENT_ENCODED_STRINGS,
-  CONTENT_DISPOSITION_HAS_RFC2047_ENCODED_STRINGS,
-
-  CONTENT_DISPOSITION_HAS_NAME_ONLY,  // Obsolete; kept for UMA compatiblity.
-
-  CONTENT_DISPOSITION_HAS_SINGLE_QUOTED_FILENAME,
-
-  CONTENT_DISPOSITION_LAST_ENTRY
 };
 
 // Helper method to calculate the bandwidth given the data length and time.

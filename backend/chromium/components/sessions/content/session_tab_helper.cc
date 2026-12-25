@@ -17,11 +17,6 @@ SessionTabHelper::SessionTabHelper(content::WebContents* contents)
 
 SessionTabHelper::~SessionTabHelper() = default;
 
-void SessionTabHelper::SetWindowID(SessionID id) {
-  window_id_ = id;
-  window_id_changed_callbacks_.Notify(id);
-}
-
 // static
 SessionID SessionTabHelper::IdForTab(const content::WebContents* tab) {
   const SessionTabHelper* session_tab_helper =
@@ -37,11 +32,6 @@ SessionID SessionTabHelper::IdForWindowContainingTab(
       tab ? SessionTabHelper::FromWebContents(tab) : nullptr;
   return session_tab_helper ? session_tab_helper->window_id()
                             : SessionID::InvalidValue();
-}
-
-base::CallbackListSubscription SessionTabHelper::RegisterForWindowIdChanged(
-    WindowIdChangedCallbackList::CallbackType callback) {
-  return window_id_changed_callbacks_.Add(std::move(callback));
 }
 
 WEB_CONTENTS_USER_DATA_KEY_IMPL(SessionTabHelper);

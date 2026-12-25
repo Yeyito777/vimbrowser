@@ -37,10 +37,6 @@ std::u16string CleanUpUrlForMatching(
     const GURL& gurl,
     base::OffsetAdjuster::Adjustments* adjustments);
 
-// Returns the lower-cased title, possibly truncated if the original title is
-// overly-long.
-std::u16string CleanUpTitleForMatching(const std::u16string& title);
-
 }  // namespace omnibox
 
 #endif  // COMPONENTS_OMNIBOX_COMMON_STRING_CLEANING_H_

@@ -120,9 +120,6 @@ class POLICY_EXPORT URLBlocklistManager {
   // Registers the preferences related to blocklisting in the given PrefService.
   static void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
 
-  void SetOverrideBlockListSource(
-      std::unique_ptr<BlocklistSource> blocklist_source);
-
   base::CallbackListSubscription AddObserver(base::RepeatingClosure callback);
 
  protected:
@@ -136,7 +133,6 @@ class POLICY_EXPORT URLBlocklistManager {
 
  private:
   std::unique_ptr<BlocklistSource> default_blocklist_source_;
-  std::unique_ptr<BlocklistSource> override_blocklist_source_;
 
   // Used to post tasks to a background thread.
   scoped_refptr<base::SequencedTaskRunner> background_task_runner_;

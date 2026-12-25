@@ -88,12 +88,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) SpecialStoragePolicy
   friend class base::RefCountedThreadSafe<SpecialStoragePolicy>;
   virtual ~SpecialStoragePolicy();
 
-  // Notify observes of specific policy changes. Note that all of these also
-  // implicitly invoke |NotifyPolicyChanged()|.
-  void NotifyGranted(const url::Origin& origin, int change_flags);
-  void NotifyRevoked(const url::Origin& origin, int change_flags);
-  void NotifyCleared();
-
   // Subclasses can call this for any policy changes which don't fit any of the
   // above notifications.
   void NotifyPolicyChanged();

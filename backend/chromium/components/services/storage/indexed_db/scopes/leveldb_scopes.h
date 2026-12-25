@@ -30,7 +30,6 @@ class PartitionedLockManager;
 class LevelDBScopes {
  public:
   using TearDownCallback = base::RepeatingCallback<void(leveldb::Status)>;
-  using EmptyRange = std::pair<std::string, std::string>;
 
   // |lock_manager| is expected to be alive during the lifetime of this class.
   // |tear_down_callback| will not be called after the destruction of this
@@ -76,7 +75,6 @@ class LevelDBScopes {
   enum class StartupCleanupType { kExecuteCleanupTasks, kIgnoreCleanupTasks };
   using StartupScopeToRevert = std::pair<int64_t, std::vector<PartitionedLock>>;
   using StartupScopeToCleanup = std::pair<int64_t, StartupCleanupType>;
-  using RecoveryLocksList = std::list<std::vector<PartitionedLock>>;
 
   void Rollback(int64_t scope_id, std::vector<PartitionedLock> locks);
 

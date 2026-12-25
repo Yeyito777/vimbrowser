@@ -29,10 +29,6 @@ namespace net {
 class SiteForCookies;
 }  // namespace net
 
-namespace tpcd::metadata {
-class Manager;
-}  // namespace tpcd::metadata
-
 namespace content_settings {
 
 // This enum is used in prefs, do not change values.
@@ -64,7 +60,6 @@ class CookieSettings
    public:
     virtual void OnThirdPartyCookieBlockingChanged(
         bool block_third_party_cookies) {}
-    virtual void OnMitigationsEnabledFor3pcdChanged(bool enable) {}
     virtual void OnCookieSettingChanged() {}
   };
 
@@ -81,46 +76,16 @@ class CookieSettings
       PrefService* prefs,
       bool is_incognito,
       ComputeFedCmSharingPermissionsCallback compute_fedcm_sharing_permissions,
-      tpcd::metadata::Manager* tpcd_metadata_manager,
       const char* extension_scheme = kDummyExtensionScheme);
 
   CookieSettings(const CookieSettings&) = delete;
   CookieSettings& operator=(const CookieSettings&) = delete;
-
-  // Returns the default content setting (CONTENT_SETTING_ALLOW,
-  // CONTENT_SETTING_BLOCK, or CONTENT_SETTING_SESSION_ONLY) for cookies. If
-  // |provider_id| is not nullptr, the id of the provider which provided the
-  // default setting is assigned to it.
-  //
-  // This may be called on any thread.
-  ContentSetting GetDefaultCookieSetting(
-      content_settings::ProviderType* provider_id = nullptr) const;
 
   // Returns all patterns with a non-default cookie setting, mapped to their
   // actual settings, in the precedence order of the setting rules.
   //
   // This may be called on any thread.
   ContentSettingsForOneType GetCookieSettings() const;
-
-  // Sets the default content setting (CONTENT_SETTING_ALLOW,
-  // CONTENT_SETTING_BLOCK, or CONTENT_SETTING_SESSION_ONLY) for cookies.
-  //
-  // This should only be called on the UI thread.
-  void SetDefaultCookieSetting(ContentSetting setting);
-
-  // Sets the cookie setting for the given url.
-  //
-  // This should only be called on the UI thread.
-  void SetCookieSetting(const GURL& primary_url, ContentSetting setting);
-
-  // Returns whether a cookie access is allowed for the `TPCD_METADATA_GRANTS`
-  // content settings type, scoped on the provided `url` and `first_party_url`.
-  // Also updates `out_info` with the `SettingInfo`.
-  //
-  // This may be called on any thread.
-  bool IsAllowedByTpcdMetadataGrant(const GURL& url,
-                                    const GURL& first_party_url,
-                                    SettingInfo* out_info = nullptr) const;
 
   // Sets the `TPCD_HEURISTICS_GRANTS` setting for the given (`url`,
   // `first_party_url`) pair, for the provided `ttl`. By default, the patterns
@@ -137,19 +102,6 @@ class CookieSettings
       base::TimeDelta ttl,
       bool use_schemeless_patterns = false);
 
-  // Represents the TTL of each User Bypass entries.
-  static constexpr base::TimeDelta kUserBypassEntriesTTL = base::Days(90);
-
-  // Sets the cookie setting to allow for the |first_party_url|.
-  void SetCookieSettingForUserBypass(const GURL& first_party_url);
-
-  ContentSettingsForOneType GetTpcdMetadataGrants() const;
-
-  // Resets the cookie setting for the given url.
-  //
-  // This should only be called on the UI thread.
-  void ResetCookieSetting(const GURL& primary_url);
-
   // Returns true if cookies are allowed for *most* third parties on |url|.
   // There might be rules allowing or blocking specific third parties from
   // accessing cookies.
@@ -159,39 +111,12 @@ class CookieSettings
       const GURL& first_party_url,
       content_settings::SettingInfo* info = nullptr) const;
 
-  // Sets the cookie setting for the site and third parties embedded in it.
-  //
-  // This should only be called on the UI thread.
-  void SetThirdPartyCookieSetting(const GURL& first_party_url,
-                                  ContentSetting setting);
-
-  // Resets the third party cookie setting for the given url. Resets both site-
-  // and origin-scoped exceptions since either one might be present.
-  // `SetCookieSettingForUserBypass()` and `SetThirdPartyCookieSetting()` create
-  // site- and origin-scoped exceptions respectively.
-  //
-  // This should only be called on the UI thread.
-  void ResetThirdPartyCookieSetting(const GURL& first_party_url);
-
   bool IsStoragePersistent(const GURL& origin) const;
 
   // Returns true if third party cookies should be blocked.
   //
   // This method may be called on any thread. Virtual for testing.
   bool ShouldBlockThirdPartyCookies() const;
-
-  // Returns true iff third party cookies deprecation mitigations should be
-  // allowed.
-  //
-  // NOTE: Most mitigations will also be individually gated behind dedicated
-  // feature flags.
-  //
-  // This method may be called on any thread. Virtual for testing.
-  bool MitigationsEnabledFor3pcd() const override;
-
-  // Returns true if there is an active storage access exception with
-  // |first_party_url| as the secondary pattern.
-  bool HasAnyFrameRequestedStorageAccess(const GURL& first_party_url) const;
 
   // content_settings::CookieSettingsBase:
   bool ShouldIgnoreSameSiteRestrictions(
@@ -221,10 +146,6 @@ class CookieSettings
   // Evaluates if third-party cookies are blocked. Should only be called
   // when the preference changes to update the internal state.
   bool ShouldBlockThirdPartyCookiesInternal() const;
-
-  // Evaluates whether third party cookies deprecation mitigations should be
-  // enabled.
-  bool MitigationsEnabledFor3pcdInternal() const;
 
   void OnCookiePreferencesChanged();
 
@@ -264,15 +185,10 @@ class CookieSettings
   std::unique_ptr<PrefChangeRegistrar> pref_change_registrar_;
   const bool is_incognito_;
 
-  // Not owned by `this` as the lifetime of `tpcd::metadata::Manager` (lives
-  // "forever" as a singleton) will exceed that of `this`.
-  raw_ptr<tpcd::metadata::Manager> tpcd_metadata_manager_;
-
   const char* extension_scheme_;  // Weak.
 
   mutable base::Lock lock_;
   bool block_third_party_cookies_ GUARDED_BY(lock_);
-  bool mitigations_enabled_for_3pcd_ GUARDED_BY(lock_);
 
   mutable base::Lock fedcm_sharing_permissions_lock_;
   HostIndexedContentSettings fedcm_sharing_permissions_

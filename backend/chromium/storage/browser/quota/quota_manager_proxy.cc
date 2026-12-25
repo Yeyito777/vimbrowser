@@ -69,10 +69,6 @@ QuotaManagerProxy::QuotaManagerProxy(
   DETACH_FROM_SEQUENCE(quota_manager_impl_sequence_checker_);
 }
 
-base::FilePath QuotaManagerProxy::GetBucketPath(const BucketLocator& bucket) {
-  return CreateBucketPath(profile_path_, bucket);
-}
-
 base::FilePath QuotaManagerProxy::GetClientBucketPath(
     const BucketLocator& bucket,
     QuotaClientType client_type) {

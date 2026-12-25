@@ -266,15 +266,6 @@ void MetricsHelper::RecordInterstitialShowDelay() {
   }
 }
 
-int MetricsHelper::NumVisits() {
-  return num_visits_;
-}
-
-void MetricsHelper::RecordExtraUserDecisionMetrics(Decision decision) {}
-
-void MetricsHelper::RecordExtraUserInteractionMetrics(Interaction interaction) {
-}
-
 void MetricsHelper::RecordExtraShutdownMetrics() {}
 
 void MetricsHelper::OnGotHistoryCount(

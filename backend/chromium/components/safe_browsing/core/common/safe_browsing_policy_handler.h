@@ -48,18 +48,6 @@ class SafeBrowsingPolicyHandler : public policy::ConfigurationPolicyHandler {
                            policy::PolicyErrorMap* errors) override;
   void ApplyPolicySettings(const policy::PolicyMap& policies,
                            PrefValueMap* prefs) override;
-
-  // Returns the current policy-set Safe Browsing protection level according to
-  // the values in |pref_service|. If no policy mandating Safe Browsing
-  // protection level is set, the default will be
-  // |ProtectionLevel::kStandardProtection|.
-  static ProtectionLevel GetSafeBrowsingProtectionLevel(
-      const PrefService* pref_service);
-
-  // Returns true if Safe Browsing protection level is set by an active policy
-  // in |pref_service|.
-  static bool IsSafeBrowsingProtectionLevelSetByPolicy(
-      const PrefService* pref_service);
 };
 
 }  // namespace safe_browsing

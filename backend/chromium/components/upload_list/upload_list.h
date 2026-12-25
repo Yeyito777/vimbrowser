@@ -88,18 +88,6 @@ class UploadList : public base::RefCountedThreadSafe<UploadList> {
              const base::Time& end,
              base::OnceClosure callback = base::OnceClosure());
 
-  // Clears any callback specified in Load().
-  void CancelLoadCallback();
-
-  // Asynchronously requests a user triggered upload.
-  void RequestSingleUploadAsync(const std::string& local_id);
-
-  // Populates |uploads| with the |max_count| most recent uploads,
-  // in reverse chronological order.
-  // Must be called only after a Load() callback has been received.
-  // The |UploadInfo| pointers are still owned by this |UploadList| instance.
-  std::vector<const UploadInfo*> GetUploads(size_t max_count) const;
-
  protected:
   virtual ~UploadList();
 

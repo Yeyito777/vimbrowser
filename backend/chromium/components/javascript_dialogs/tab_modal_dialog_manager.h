@@ -97,16 +97,6 @@ class TabModalDialogManager
 
   ~TabModalDialogManager() override;
 
-  void BrowserActiveStateChanged();
-  void CloseDialogWithReason(DismissalCause reason);
-
-  void SetDialogShownCallbackForTesting(base::OnceClosure callback);
-  bool IsShowingDialogForTesting() const;
-  void ClickDialogButtonForTesting(bool accept,
-                                   const std::u16string& user_input);
-  using DialogDismissedCallback = base::OnceCallback<void(DismissalCause)>;
-  void SetDialogDismissedCallbackForTesting(DialogDismissedCallback callback);
-
   // JavaScriptDialogManager:
   void RunJavaScriptDialog(content::WebContents* web_contents,
                            content::RenderFrameHost* render_frame_host,
@@ -136,9 +126,6 @@ class TabModalDialogManager
   TabModalDialogManager(
       content::WebContents* web_contents,
       std::unique_ptr<TabModalDialogManagerDelegate> delegate);
-
-  // Logs the cause of a dialog dismissal in UMA.
-  void LogDialogDismissalCause(DismissalCause cause);
 
   // Handles the case when the user switches away from a tab.
   void HandleTabSwitchAway(DismissalCause cause);
@@ -187,12 +174,6 @@ class TabModalDialogManager
   // |pending_dialog_| is non-null.
   content::JavaScriptDialogType dialog_type_ =
       content::JavaScriptDialogType::JAVASCRIPT_DIALOG_TYPE_ALERT;
-
-  // A closure to be fired when a dialog is shown. For testing only.
-  base::OnceClosure dialog_shown_;
-
-  // A closure to be fired when a dialog is dismissed. For testing only.
-  DialogDismissedCallback dialog_dismissed_;
 
   std::unique_ptr<TabModalDialogManagerDelegate> delegate_;
 

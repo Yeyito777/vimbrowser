@@ -17,7 +17,6 @@ namespace omnibox {
 namespace {
 // The maximum length of URL or title returned by the Cleanup functions.
 const size_t kCleanedUpUrlMaxLength = 1024u;
-const size_t kCleanedUpTitleMaxLength = 1024u;
 }  // namespace
 
 // Attempts to shorten a URL safely (i.e., by preventing the end of the URL from
@@ -51,10 +50,6 @@ std::u16string CleanUpUrlForMatching(
       base::UnescapeRule::SPACES | base::UnescapeRule::PATH_SEPARATORS |
           base::UnescapeRule::URL_SPECIAL_CHARS_EXCEPT_PATH_SEPARATORS,
       nullptr, nullptr, adjustments ? adjustments : &tmp_adjustments));
-}
-
-std::u16string CleanUpTitleForMatching(const std::u16string& title) {
-  return base::i18n::ToLower(title.substr(0u, kCleanedUpTitleMaxLength));
 }
 
 }  // namespace omnibox

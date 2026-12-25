@@ -339,18 +339,6 @@ std::set<GURL> PermissionDecisionAutoBlocker::GetEmbargoedOrigins(
   return origins;
 }
 
-int PermissionDecisionAutoBlocker::GetDismissCount(
-    const GURL& url,
-    ContentSettingsType permission) {
-  return GetActionCount(url, permission, kPromptDismissCountKey, settings_map_);
-}
-
-int PermissionDecisionAutoBlocker::GetIgnoreCount(
-    const GURL& url,
-    ContentSettingsType permission) {
-  return GetActionCount(url, permission, kPromptIgnoreCountKey, settings_map_);
-}
-
 bool PermissionDecisionAutoBlocker::RecordDismissAndEmbargo(
     const GURL& url,
     ContentSettingsType permission) {
@@ -435,12 +423,6 @@ void PermissionDecisionAutoBlocker::AddObserver(Observer* obs) {
 
 void PermissionDecisionAutoBlocker::RemoveObserver(Observer* obs) {
   observers_.RemoveObserver(obs);
-}
-
-// static
-const char*
-PermissionDecisionAutoBlocker::GetPromptDismissCountKeyForTesting() {
-  return kPromptDismissCountKey;
 }
 
 PermissionDecisionAutoBlocker::PermissionDecisionAutoBlocker(

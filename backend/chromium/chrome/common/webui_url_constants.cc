@@ -9,7 +9,6 @@
 
 #include "base/containers/fixed_flat_set.h"
 #include "build/build_config.h"
-#include "components/safe_browsing/core/common/web_ui_constants.h"
 #include "third_party/blink/public/common/chrome_debug_urls.h"
 
 namespace chrome {

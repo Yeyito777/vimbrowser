@@ -49,10 +49,6 @@ GeolocationImpl::~GeolocationImpl() {
   }
 }
 
-void GeolocationImpl::PauseUpdates() {
-  geolocation_subscription_ = {};
-}
-
 void GeolocationImpl::ResumeUpdates() {
   if (position_override_) {
     OnLocationUpdate(*position_override_);

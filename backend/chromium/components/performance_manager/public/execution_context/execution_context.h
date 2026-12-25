@@ -49,7 +49,6 @@ enum class ExecutionContextType {
 class ExecutionContext {
  public:
   using Observer = ExecutionContextObserver;
-  using ObserverDefaultImpl = ExecutionContextObserverDefaultImpl;
 
   // Syntactic sugar for converting from a node to the corresponding
   // ExecutionContext.

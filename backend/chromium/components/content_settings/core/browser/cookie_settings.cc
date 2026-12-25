@@ -28,10 +28,8 @@
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "components/prefs/pref_service.h"
-#include "components/tpcd/metadata/browser/manager.h"
 #include "net/base/schemeful_site.h"
 #include "net/cookies/cookie_setting_override.h"
-#include "net/cookies/cookie_util.h"
 #include "net/cookies/site_for_cookies.h"
 #include "url/gurl.h"
 #include "url/origin.h"
@@ -43,16 +41,11 @@ CookieSettings::CookieSettings(
     PrefService* prefs,
     bool is_incognito,
     ComputeFedCmSharingPermissionsCallback compute_fedcm_sharing_permissions,
-    tpcd::metadata::Manager* tpcd_metadata_manager,
     const char* extension_scheme)
     : host_content_settings_map_(host_content_settings_map),
       is_incognito_(is_incognito),
-      tpcd_metadata_manager_(tpcd_metadata_manager),
       extension_scheme_(extension_scheme),
-      block_third_party_cookies_(
-          net::cookie_util::IsForceThirdPartyCookieBlockingEnabled()),
-      mitigations_enabled_for_3pcd_(
-          net::cookie_util::IsForceThirdPartyCookieBlockingEnabled()),
+      block_third_party_cookies_(false),
       compute_fedcm_sharing_permissions_(compute_fedcm_sharing_permissions) {
   content_settings_observation_.Observe(host_content_settings_map_.get());
   pref_change_registrar_ = std::make_unique<PrefChangeRegistrar>();
@@ -63,12 +56,6 @@ CookieSettings::CookieSettings(
                           base::Unretained(this)));
   OnCookiePreferencesChanged();
   UpdateFedCmSharingPermissions();
-}
-
-ContentSetting CookieSettings::GetDefaultCookieSetting(
-    content_settings::ProviderType* provider_id) const {
-  return host_content_settings_map_->GetDefaultContentSetting(
-      ContentSettingsType::COOKIES, provider_id);
 }
 
 ContentSettingsForOneType CookieSettings::GetCookieSettings() const {
@@ -82,29 +69,6 @@ void CookieSettings::RegisterProfilePrefs(
       prefs::kCookieControlsMode,
       static_cast<int>(CookieControlsMode::kIncognitoOnly),
       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
-}
-
-void CookieSettings::SetDefaultCookieSetting(ContentSetting setting) {
-  DCHECK(IsValidSetting(setting));
-  host_content_settings_map_->SetDefaultContentSetting(
-      ContentSettingsType::COOKIES, setting);
-}
-
-void CookieSettings::SetCookieSetting(const GURL& primary_url,
-                                      ContentSetting setting) {
-  DCHECK(IsValidSetting(setting));
-  host_content_settings_map_->SetContentSettingDefaultScope(
-      primary_url, GURL(), ContentSettingsType::COOKIES, setting);
-}
-
-bool CookieSettings::IsAllowedByTpcdMetadataGrant(const GURL& url,
-                                                  const GURL& first_party_url,
-                                                  SettingInfo* out_info) const {
-  if (!tpcd_metadata_manager_) {
-    return false;
-  }
-
-  return tpcd_metadata_manager_->IsAllowed(url, first_party_url, out_info);
 }
 
 void CookieSettings::SetTemporaryCookieGrantForHeuristic(
@@ -151,31 +115,6 @@ void CookieSettings::SetTemporaryCookieGrantForHeuristic(
   }
 }
 
-void CookieSettings::SetCookieSettingForUserBypass(
-    const GURL& first_party_url) {
-  ContentSettingConstraints constraints;
-
-  // Only apply a lifetime outside incognito. In incognito, the duration is
-  // inherintly limited.
-  if (!is_incognito_) {
-    constraints.set_lifetime(base::Days(90));
-  }
-
-  constraints.set_session_model(mojom::SessionModel::DURABLE);
-
-  host_content_settings_map_->SetContentSettingCustomScope(
-      ContentSettingsPattern::Wildcard(),
-      ContentSettingsPattern::FromURLToSchemefulSitePattern(first_party_url),
-      ContentSettingsType::COOKIES, ContentSetting::CONTENT_SETTING_ALLOW,
-      constraints);
-}
-
-void CookieSettings::ResetCookieSetting(const GURL& primary_url) {
-  host_content_settings_map_->SetNarrowestContentSetting(
-      primary_url, GURL(), ContentSettingsType::COOKIES,
-      CONTENT_SETTING_DEFAULT);
-}
-
 // TODO(crbug.com/40247160): Update to take in CookieSettingOverrides.
 bool CookieSettings::IsThirdPartyAccessAllowed(
     const GURL& first_party_url,
@@ -187,35 +126,6 @@ bool CookieSettings::IsThirdPartyAccessAllowed(
                                     net::CookieSettingOverrides(), info));
 }
 
-void CookieSettings::SetThirdPartyCookieSetting(const GURL& first_party_url,
-                                                ContentSetting setting) {
-  DCHECK(IsValidSetting(setting));
-  host_content_settings_map_->SetContentSettingCustomScope(
-      ContentSettingsPattern::Wildcard(),
-      ContentSettingsPattern::FromURLNoWildcard(first_party_url),
-      ContentSettingsType::COOKIES, setting);
-}
-
-void CookieSettings::ResetThirdPartyCookieSetting(const GURL& first_party_url) {
-  // Standard third party cookie settings are, with the introduction of User
-  // Bypass, site scoped. There also may be an origin scoped exception either
-  // created manually, or through the previous UI. Resetting should support
-  // both of these.
-
-  auto pattern =
-      ContentSettingsPattern::FromURLToSchemefulSitePattern(first_party_url);
-
-  SettingInfo info;
-  host_content_settings_map_->GetContentSetting(
-      GURL(), first_party_url, ContentSettingsType::COOKIES, &info);
-  if (!info.secondary_pattern.HasDomainWildcard()) {
-    pattern = info.secondary_pattern;
-  }
-  host_content_settings_map_->SetContentSettingCustomScope(
-      ContentSettingsPattern::Wildcard(), pattern, ContentSettingsType::COOKIES,
-      CONTENT_SETTING_DEFAULT);
-}
-
 bool CookieSettings::IsStoragePersistent(const GURL& origin) const {
   // TODO(dgrogan): Don't use host_content_settings_map_ directly.
   // https://crbug.com/539538
@@ -223,30 +133,6 @@ bool CookieSettings::IsStoragePersistent(const GURL& origin) const {
       origin /*primary*/, origin /*secondary*/,
       ContentSettingsType::PERSISTENT_STORAGE);
   return setting == CONTENT_SETTING_ALLOW;
-}
-
-bool CookieSettings::HasAnyFrameRequestedStorageAccess(
-    const GURL& first_party_url) const {
-  ContentSettingsForOneType settings =
-      host_content_settings_map_->GetSettingsForOneType(
-          ContentSettingsType::STORAGE_ACCESS);
-  for (ContentSettingPatternSource source : settings) {
-    // Skip default exceptions.
-    if (source.primary_pattern.MatchesAllHosts() ||
-        source.secondary_pattern.MatchesAllHosts()) {
-      continue;
-    }
-    // Skip exceptions that doesn't match the secondary pattern.
-    if (!source.secondary_pattern.Matches(first_party_url)) {
-      continue;
-    }
-
-    // There is an active SAA exception created in the context of
-    // |first_party_url|.
-    return true;
-  }
-
-  return false;
 }
 
 bool CookieSettings::ShouldIgnoreSameSiteRestrictions(
@@ -288,12 +174,6 @@ ContentSetting CookieSettings::GetContentSetting(
     const GURL& secondary_url,
     ContentSettingsType content_type,
     content_settings::SettingInfo* info) const {
-  if (content_type == ContentSettingsType::TPCD_METADATA_GRANTS) {
-    return IsAllowedByTpcdMetadataGrant(primary_url, secondary_url, info)
-               ? CONTENT_SETTING_ALLOW
-               : CONTENT_SETTING_BLOCK;
-  }
-
   if (content_type == ContentSettingsType::FEDERATED_IDENTITY_SHARING) {
     return HasFedCmSharingPermission(primary_url, secondary_url)
                ? ContentSetting::CONTENT_SETTING_ALLOW
@@ -319,10 +199,6 @@ bool CookieSettings::ShouldBlockThirdPartyCookiesInternal() const {
   DCHECK(thread_checker_.CalledOnValidThread());
   DCHECK(pref_change_registrar_);
 
-  if (net::cookie_util::IsForceThirdPartyCookieBlockingEnabled()) {
-    return true;
-  }
-
   CookieControlsMode mode = static_cast<CookieControlsMode>(
       pref_change_registrar_->prefs()->GetInteger(prefs::kCookieControlsMode));
 
@@ -333,10 +209,6 @@ bool CookieSettings::ShouldBlockThirdPartyCookiesInternal() const {
     case CookieControlsMode::kOff:
       return is_incognito_;
   }
-}
-
-bool CookieSettings::MitigationsEnabledFor3pcdInternal() const {
-  return net::cookie_util::IsForceThirdPartyCookieBlockingEnabled();
 }
 
 void CookieSettings::OnContentSettingChanged(
@@ -389,11 +261,6 @@ bool CookieSettings::ShouldBlockThirdPartyCookies(
   return block_third_party_cookies_;
 }
 
-bool CookieSettings::MitigationsEnabledFor3pcd() const {
-  base::AutoLock auto_lock(lock_);
-  return mitigations_enabled_for_3pcd_;
-}
-
 void CookieSettings::UpdateFedCmSharingPermissions() {
   base::AutoLock lock(fedcm_sharing_permissions_lock_);
   ContentSettingsForOneType settings = compute_fedcm_sharing_permissions_.Run();
@@ -418,11 +285,6 @@ bool CookieSettings::HasFedCmSharingPermission(
 
   return entry && content_settings::ValueToContentSetting(
                       entry->second.value) == CONTENT_SETTING_ALLOW;
-}
-
-ContentSettingsForOneType CookieSettings::GetTpcdMetadataGrants() const {
-  return tpcd_metadata_manager_ ? tpcd_metadata_manager_->GetGrants()
-                                : ContentSettingsForOneType();
 }
 
 }  // namespace content_settings

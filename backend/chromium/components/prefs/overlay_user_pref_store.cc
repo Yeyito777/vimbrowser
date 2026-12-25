@@ -56,10 +56,6 @@ OverlayUserPrefStore::OverlayUserPrefStore(PersistentPrefStore* ephemeral,
       persistent_pref_store_observer_.get());
 }
 
-bool OverlayUserPrefStore::IsSetInOverlay(std::string_view key) const {
-  return ephemeral_user_pref_store_->GetValue(key, nullptr);
-}
-
 void OverlayUserPrefStore::AddObserver(PrefStore::Observer* observer) {
   observers_.AddObserver(observer);
 }

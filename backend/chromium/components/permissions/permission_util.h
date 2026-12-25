@@ -43,12 +43,6 @@ enum class PermissionAction {
   NUM,
 };
 
-enum PermissionPromptViewID {
-  VIEW_ID_PERMISSION_PROMPT_NONE = 0,
-  VIEW_ID_PERMISSION_PROMPT_EXTRA_TEXT,
-  VIEW_ID_PERMISSION_PROMPT_LINK,
-};
-
 // A utility class for permissions.
 class PermissionUtil {
  public:
@@ -78,11 +72,6 @@ class PermissionUtil {
   // acceptance rates data (notifications and geolocations have the lowest
   // acceptance data)
   static bool IsLowPriorityPermissionRequest(const PermissionRequest* request);
-
-  // Checks whether the given ContentSettingsType is a guard content setting,
-  // meaning it does not support allow setting and toggles between "ask" and
-  // "block" instead. This is primarily used for chooser-based permissions.
-  static bool IsGuardContentSetting(ContentSettingsType type);
 
   // Returns true if the permission for `type` can be granted for a short period
   // of time. This means the following:
