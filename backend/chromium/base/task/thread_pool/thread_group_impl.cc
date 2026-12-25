@@ -7,7 +7,6 @@
 #include <optional>
 #include <string_view>
 
-#include "base/metrics/histogram_macros.h"
 #include "base/sequence_token.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/common/checked_lock.h"

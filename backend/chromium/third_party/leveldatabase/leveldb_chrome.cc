@@ -17,7 +17,6 @@
 #include "base/format_macros.h"
 #include "base/functional/bind.h"
 #include "base/memory/memory_pressure_listener.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/strings/cstring_view.h"
 #include "base/strings/stringprintf.h"

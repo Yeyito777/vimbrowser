@@ -10,7 +10,6 @@
 #include <utility>
 #include <vector>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"

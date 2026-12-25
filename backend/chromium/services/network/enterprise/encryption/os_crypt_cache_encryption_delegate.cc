@@ -11,7 +11,6 @@
 #include "base/barrier_closure.h"
 #include "base/check_is_test.h"
 #include "base/functional/callback.h"
-#include "base/metrics/histogram_functions.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "net/base/net_errors.h"
 #include "services/network/enterprise/encryption/chunked_encryptor.h"

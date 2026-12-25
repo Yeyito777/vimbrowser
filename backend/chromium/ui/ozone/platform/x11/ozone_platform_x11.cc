@@ -10,7 +10,6 @@
 
 #include "base/command_line.h"
 #include "base/message_loop/message_pump_type.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/single_thread_task_runner.h"

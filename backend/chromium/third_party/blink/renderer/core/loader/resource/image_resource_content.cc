@@ -7,7 +7,6 @@
 #include <memory>
 
 #include "base/auto_reset.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "base/time/time.h"

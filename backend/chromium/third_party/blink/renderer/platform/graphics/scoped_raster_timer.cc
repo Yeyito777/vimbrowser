@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/platform/graphics/scoped_raster_timer.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "base/rand_util.h"
 #include "gpu/GLES2/gl2extchromium.h"
 

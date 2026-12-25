@@ -41,11 +41,6 @@ namespace webrtc {
 class ThreadWrapper : public base::CurrentThread::DestructionObserver,
                       public webrtc::Thread {
  public:
-  // A repeating callback whose TimeDelta argument indicates a duration sample.
-  // What the duration represents is contextual.
-  using SampledDurationCallback =
-      base::RepeatingCallback<void(base::TimeDelta)>;
-
   // Create ThreadWrapper for the current thread if it hasn't been created
   // yet. The thread wrapper is destroyed automatically when the current
   // MessageLoop is destroyed.
@@ -59,22 +54,6 @@ class ThreadWrapper : public base::CurrentThread::DestructionObserver,
   // Returns thread wrapper for the current thread or nullptr if it doesn't
   // exist.
   static ThreadWrapper* current();
-
-  // Sets task latency & duration sample callbacks intended to gather UMA
-  // statistics. Samples are acquired periodically every several seconds by
-  // ThreadWrapper. In this context,
-  // * task latency is defined as the duration between the moment a task is
-  //   scheduled from ThreadWrapper's task runner, and the moment
-  //   it begins running.
-  // * task duration is defined as the duration between the moment the
-  //   ThreadWrapper begins running a task and the moment it ends
-  //   executing it. It only measures durations of tasks posted to
-  //   webrtc::Thread.
-  // The passed callbacks are called in the ThreadWrapper's task runner
-  // context.
-  void SetLatencyAndTaskDurationCallbacks(
-      SampledDurationCallback task_latency_callback,
-      SampledDurationCallback task_duration_callback);
 
   ThreadWrapper(const ThreadWrapper&) = delete;
   ThreadWrapper& operator=(const ThreadWrapper&) = delete;
@@ -93,7 +72,6 @@ class ThreadWrapper : public base::CurrentThread::DestructionObserver,
 
  private:
   struct PendingSend;
-  class PostTaskLatencySampler;
 
   explicit ThreadWrapper(
       ::scoped_refptr<base::SingleThreadTaskRunner> task_runner);
@@ -117,13 +95,6 @@ class ThreadWrapper : public base::CurrentThread::DestructionObserver,
   void RunTaskQueueTask(absl::AnyInvocable<void() &&> task);
   void RunCoalescedTaskQueueTasks(base::TimeTicks scheduled_time);
 
-  // Called before a task runs, returns an opaque optional timestamp which
-  // should be passed into FinalizeRunTask.
-  std::optional<base::TimeTicks> PrepareRunTask();
-  // Called after a task has run. Move the return value of PrepareRunTask as
-  // |task_start_timestamp|.
-  void FinalizeRunTask(std::optional<base::TimeTicks> task_start_timestamp);
-
   const base::AutoReset<ThreadWrapper*> resetter_;
 
   // Task runner used to execute messages posted on this thread.
@@ -135,9 +106,6 @@ class ThreadWrapper : public base::CurrentThread::DestructionObserver,
   base::Lock lock_;
   std::list<raw_ptr<PendingSend, CtnExperimental>> pending_send_messages_;
   base::WaitableEvent pending_send_event_;
-  std::unique_ptr<PostTaskLatencySampler> latency_sampler_;
-  SampledDurationCallback task_latency_callback_;
-  SampledDurationCallback task_duration_callback_;
   // Low precision tasks are coalesced onto metronome ticks and stored in
   // `coalesced_tasks_` until they are ready to run.
   blink::CoalescedTasks coalesced_tasks_;

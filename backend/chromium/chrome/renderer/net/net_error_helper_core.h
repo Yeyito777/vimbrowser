@@ -163,11 +163,6 @@ class NetErrorHelperCore {
   std::unique_ptr<ErrorPageInfo> committed_error_page_info_;
 
   bool can_show_network_diagnostics_dialog_;
-
-  // This value is set only when a navigation has been initiated from
-  // the error page.  It is used to detect when such navigations result
-  // in errors.
-  Button navigation_from_button_;
 };
 
 #endif  // CHROME_RENDERER_NET_NET_ERROR_HELPER_CORE_H_

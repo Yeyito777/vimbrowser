@@ -256,10 +256,6 @@ class NET_EXPORT CookieMonster : public CookieStore {
   static bool CookieSorter(const CanonicalCookie* cc1,
                            const CanonicalCookie* cc2);
 
-  // Triggers immediate recording of stats that are typically reported
-  // periodically.
-  bool DoRecordPeriodicStatsForTesting() { return; }
-
  private:
   // For garbage collection constants.
   FRIEND_TEST_ALL_PREFIXES(CookieMonsterTest, TestHostGarbageCollection);

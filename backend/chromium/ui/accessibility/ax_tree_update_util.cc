@@ -4,7 +4,6 @@
 
 #include "ui/accessibility/ax_tree_update_util.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "ui/accessibility/ax_tree_update.h"
 
 namespace ui {

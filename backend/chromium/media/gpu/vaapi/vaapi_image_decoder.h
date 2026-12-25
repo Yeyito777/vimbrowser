@@ -28,8 +28,6 @@ class ScopedVASurface;
 class VaapiWrapper;
 
 enum class VaapiFunctions;
-using ReportErrorToUMACB = base::RepeatingCallback<void(VaapiFunctions)>;
-
 struct VAContextAndScopedVASurfaceDeleter {
   void operator()(ScopedVASurface* scoped_va_surface) const;
 };
@@ -71,7 +69,7 @@ class VaapiImageDecoder {
   // Initializes |vaapi_wrapper_| in kDecode mode with the appropriate VAAPI
   // profile and |error_uma_cb| for error reporting. When the VaapiImageDecoder
   // is already initialized, this is a no-op that returns true.
-  virtual bool Initialize(const ReportErrorToUMACB& error_uma_cb);
+  virtual bool Initialize();
 
   // Decodes a picture. It will fill VA-API parameters and call the
   // corresponding VA-API methods according to the image in |encoded_image|.

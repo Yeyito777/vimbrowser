@@ -7,7 +7,6 @@
 #include <tuple>
 
 #include "base/files/file_path.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 
 namespace history {

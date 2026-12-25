@@ -16,7 +16,6 @@
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/observer_list.h"
 #include "base/strings/string_util.h"
 #include "base/strings/sys_string_conversions.h"
@@ -861,11 +860,6 @@ void DownloadManagerImpl::DownloadRemoved(
 void DownloadManagerImpl::DownloadInterrupted(
     download::DownloadItemImpl* download) {
   WebContents* web_contents = DownloadItemUtils::GetWebContents(download);
-  if (!web_contents) {
-    download::RecordDownloadCountWithSource(
-        download::INTERRUPTED_WITHOUT_WEBCONTENTS,
-        download->GetDownloadSource());
-  }
 }
 
 bool DownloadManagerImpl::IsOffTheRecord() const {
@@ -961,9 +955,6 @@ void DownloadManagerImpl::DownloadUrl(
   if (delegate_)
     delegate_->SanitizeDownloadParameters(params.get());
 
-  download::RecordDownloadCountWithSource(
-      download::DownloadCountTypes::DOWNLOAD_TRIGGERED_COUNT,
-      params->download_source());
   BeginDownloadInternal(std::move(params), std::move(blob_url_loader_factory),
                         /*is_new_download=*/true,
                         /*serialized_embedder_download_data=*/std::string());

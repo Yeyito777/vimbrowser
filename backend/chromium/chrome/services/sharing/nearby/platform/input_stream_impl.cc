@@ -5,7 +5,6 @@
 #include "chrome/services/sharing/nearby/platform/input_stream_impl.h"
 
 #include "base/containers/span.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "mojo/public/c/system/data_pipe.h"
 

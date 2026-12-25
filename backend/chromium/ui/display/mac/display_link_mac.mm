@@ -4,7 +4,6 @@
 
 #include "ui/display/mac/display_link_mac.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "base/task/bind_post_task.h"
 #include "ui/display/mac/cv_display_link_mac.h"
 #include "ui/display/types/display_constants.h"

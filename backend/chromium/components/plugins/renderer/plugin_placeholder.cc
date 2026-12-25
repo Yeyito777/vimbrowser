@@ -4,7 +4,6 @@
 
 #include "components/plugins/renderer/plugin_placeholder.h"
 
-#include "base/metrics/user_metrics_action.h"
 #include "content/public/renderer/render_frame.h"
 #include "content/public/renderer/render_thread.h"
 #include "content/public/renderer/v8_value_converter.h"

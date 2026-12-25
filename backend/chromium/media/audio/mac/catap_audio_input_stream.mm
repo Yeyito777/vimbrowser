@@ -14,16 +14,15 @@
 
 #include <string_view>
 
+#include "base/compiler_specific.h"
+#include "base/containers/span.h"
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/process/process.h"
-#include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/strings/sys_string_conversions.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "media/audio/application_loopback_device_helper.h"
 #include "media/audio/mac/audio_loopback_input_mac.h"
@@ -611,12 +610,9 @@ void CatapAudioInputStreamSource::OnCatapSample(
     // ever happens, so this is just in case.
     capture_time = next_expected_capture_time_ ? *next_expected_capture_time_
                                                : base::TimeTicks::Now();
-    ++callbacks_with_missing_host_time_;
   } else {
     capture_time = base::TimeTicks::FromMachAbsoluteTime(input_time->mHostTime);
-    recovered_from_missing_host_time_ = callbacks_with_missing_host_time_ > 0;
   }
-  ++total_callbacks_;
   TRACE_EVENT1("audio", "CatapAudioInputStreamSource::OnCatapSample",
                "capture_time", capture_time);
 

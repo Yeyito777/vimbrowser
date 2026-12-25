@@ -32,8 +32,6 @@
 
 #include <memory>
 
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom-blink.h"
 #include "third_party/blink/public/mojom/frame/frame_owner_properties.mojom-blink.h"
@@ -357,11 +355,6 @@ void Frame::NotifyUserActivationInFrameTree(
 bool Frame::ConsumeTransientUserActivationInFrameTree() {
   bool was_active = user_activation_state_.IsActive();
   Frame& root = Tree().Top();
-
-  // To record UMA once per consumption, we arbitrarily picked the LocalFrame
-  // for root.
-  if (IsA<LocalFrame>(root))
-    {}
 
   for (Frame* node = &root; node; node = node->Tree().TraverseNext())
     node->user_activation_state_.ConsumeIfActive();

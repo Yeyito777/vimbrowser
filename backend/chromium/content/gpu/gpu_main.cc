@@ -17,8 +17,6 @@
 #include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
 #include "base/message_loop/message_pump_type.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/clamped_math.h"
 #include "base/process/current_process.h"
 #include "base/process/process_metrics.h"
@@ -246,7 +244,6 @@ int GpuMain(MainFunctionParams parameters) {
   }
 
   base::PlatformThread::SetName("CrGpuMain");
-  mojo::InterfaceEndpointClient::SetThreadNameSuffixForMetrics("GpuMain");
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
   // Thread type delegate of the process should be registered before
@@ -342,15 +339,6 @@ int GpuMain(MainFunctionParams parameters) {
       switches::kGpuProcess);
 
   base::HighResolutionTimerManager hi_res_timer_manager;
-
-  // Adds support of wall-time based TimerKeeper metrics for the main GPU thread
-  // when command-line flag is set. CrGpuMain will be used as suffix for each
-  // metric.
-  if (command_line.HasSwitch(switches::kEnableGpuMainTimeKeeperMetrics)) {
-    base::CurrentThread::Get()->EnableMessagePumpTimeKeeperMetrics(
-        "CrGpuMain",
-        /*wall_time_based_metrics_enabled_for_testing=*/true);
-  }
 
   DCHECK(tracing::IsTracingInitialized());
 

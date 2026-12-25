@@ -37,8 +37,6 @@
 #include "base/auto_reset.h"
 #include "base/feature_list.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/strings/strcat.h"
 #include "base/task/single_thread_task_runner.h"
@@ -64,7 +62,6 @@
 #include "third_party/blink/renderer/platform/bindings/script_forbidden_scope.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/heap/persistent.h"
-#include "third_party/blink/renderer/platform/instrumentation/histogram.h"
 #include "third_party/blink/renderer/platform/instrumentation/instance_counters.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/traced_value.h"
@@ -121,8 +118,6 @@ constexpr base::TimeDelta kKeepaliveLoadersTimeout = base::Seconds(30);
 static constexpr base::TimeDelta kUnusedPreloadTimeout = base::Seconds(3);
 
 static constexpr char kEarlyHintsInitiatorType[] = "early-hints";
-
-#define RESOURCE_HISTOGRAM_PREFIX "Blink.MemoryCache.RevalidationPolicy2."
 
 #define RESOURCE_TYPE_NAME(name) \
   case ResourceType::k##name: {  \
@@ -953,54 +948,6 @@ void ResourceFetcher::MakePreloadedResourceBlockIfNeeded(
   }
 }
 
-ResourceFetcher::RevalidationPolicyForMetrics
-ResourceFetcher::MapToPolicyForMetrics(RevalidationPolicy policy,
-                                       Resource* resource,
-                                       DeferPolicy defer_policy) {
-  switch (defer_policy) {
-    case DeferPolicy::kNoDefer:
-      break;
-    case DeferPolicy::kDefer:
-      if (!ResourceAlreadyLoadStarted(resource, policy)) {
-        return RevalidationPolicyForMetrics::kDefer;
-      }
-      break;
-  }
-  // A resource in memory cache but not yet loaded is a deferred resource
-  // created in previous loads.
-  if (policy == RevalidationPolicy::kUse && resource->StillNeedsLoad()) {
-    return RevalidationPolicyForMetrics::kPreviouslyDeferredLoad;
-  }
-  switch (policy) {
-    case RevalidationPolicy::kUse:
-      return RevalidationPolicyForMetrics::kUse;
-    case RevalidationPolicy::kRevalidate:
-      return RevalidationPolicyForMetrics::kRevalidate;
-    case RevalidationPolicy::kReload:
-      return RevalidationPolicyForMetrics::kReload;
-    case RevalidationPolicy::kLoad:
-      return RevalidationPolicyForMetrics::kLoad;
-  }
-}
-
-void ResourceFetcher::UpdateMemoryCacheStats(
-    Resource* resource,
-    RevalidationPolicyForMetrics policy,
-    const FetchParameters& params,
-    const ResourceFactory& factory,
-    bool is_static_data) const {
-  // Do not count static data or data not associated with the MemoryCache.
-  if (is_static_data || !IsMainThread()) {
-    return;
-  }
-
-  // Async (and defer) scripts may have more cache misses, track them
-  // separately. See https://crbug.com/1043679 for context.
-  if (params.Defer() != FetchParameters::DeferOption::kNoDefer &&
-      factory.GetType() == ResourceType::kScript) {
-  }
-}
-
 void ResourceFetcher::RemovePreload(Resource* resource) {
   auto it = preloads_.find(PreloadKey(resource->Url(), resource->GetType()));
   if (it == preloads_.end()) {
@@ -1207,10 +1154,6 @@ Resource* ResourceFetcher::RequestResource(FetchParameters& params,
       policy != RevalidationPolicy::kUse) {
     prepare_helper.UpgradeForLoaderIfNecessary(pauser);
   }
-
-  UpdateMemoryCacheStats(resource,
-                         MapToPolicyForMetrics(policy, resource, defer_policy),
-                         params, factory, is_static_data);
 
   switch (policy) {
     case RevalidationPolicy::kReload:

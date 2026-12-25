@@ -24,11 +24,6 @@ namespace blink {
 // coalesced onto metronome ticks but the tasks still need to execute in order.
 class RTC_EXPORT CoalescedTasks {
  public:
-  typedef base::RepeatingCallback<std::optional<base::TimeTicks>()>
-      PrepareRunTaskCallback;
-  typedef base::RepeatingCallback<void(std::optional<base::TimeTicks>)>
-      FinalizeRunTaskCallback;
-
   ~CoalescedTasks();
 
   // Queue a delayed tasks that can later be run with RunScheduledTasks().
@@ -42,13 +37,8 @@ class RTC_EXPORT CoalescedTasks {
                         base::TimeTicks scheduled_time);
   // Run all queued tasks up to and including `scheduled_time`. If multiple
   // tasks were queued onto the same `scheduled_time` they will execute in order
-  // of their `task_time`. Optionally, the prepare/finalize callbacks can be
-  // used to sample task run times by being called before/after each task.
-  void RunScheduledTasks(base::TimeTicks scheduled_time,
-                         PrepareRunTaskCallback prepare_run_task_callback =
-                             PrepareRunTaskCallback(),
-                         FinalizeRunTaskCallback finalize_run_task_callback =
-                             FinalizeRunTaskCallback());
+  // of their `task_time`.
+  void RunScheduledTasks(base::TimeTicks scheduled_time);
   // Clear the queue, deleting all tasks on the calling sequence without running
   // them.
   void Clear();

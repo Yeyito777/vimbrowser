@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_overlay_play_button_element.h"
 
 #include "third_party/blink/public/platform/platform.h"
-#include "third_party/blink/public/platform/user_metrics_action.h"
 #include "third_party/blink/public/strings/grit/blink_strings.h"
 #include "third_party/blink/renderer/core/dom/events/event.h"
 #include "third_party/blink/renderer/core/dom/shadow_root.h"
@@ -56,10 +55,6 @@ void MediaControlOverlayPlayButtonElement::UpdateDisplayType() {
                AtomicString(GetLocale().QueryString(state)));
 
   MediaControlInputElement::UpdateDisplayType();
-}
-
-const char* MediaControlOverlayPlayButtonElement::GetNameForHistograms() const {
-  return "PlayOverlayButton";
 }
 
 void MediaControlOverlayPlayButtonElement::MaybePlayPause() {

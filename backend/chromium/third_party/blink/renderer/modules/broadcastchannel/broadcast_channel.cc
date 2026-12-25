@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/modules/broadcastchannel/broadcast_channel.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
 #include "mojo/public/cpp/bindings/pending_associated_remote.h"

@@ -8,7 +8,6 @@
 
 #include "base/containers/span_reader.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_macros.h"
 #include "net/base/net_errors.h"
 #include "services/network/p2p/socket_tcp.h"
 #include "services/network/p2p/socket_udp.h"

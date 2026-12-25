@@ -4,8 +4,6 @@
 
 #include "ui/accessibility/ax_mode_histogram_logger.h"
 
-#include "base/metrics/histogram_functions.h"
-
 namespace ui {
 
 namespace {

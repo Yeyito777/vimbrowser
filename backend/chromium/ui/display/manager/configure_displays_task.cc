@@ -11,9 +11,6 @@
 #include "base/containers/flat_set.h"
 #include "base/functional/bind.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/sparse_histogram.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/string_number_conversions.h"
 #include "ui/display/manager/util/display_manager_util.h"
@@ -26,13 +23,6 @@
 namespace display {
 
 namespace {
-
-// The epsilon by which a refresh rate value may drift. For example:
-// 239.76Hz --> 240Hz. This value was chosen with the consideration of the
-// refresh rate value drifts presented in the "Video Formats—Video ID Code and
-// Aspect Ratios" table on p.40 of the CTA-861-G standard.
-constexpr float kRefreshRateEpsilon = 0.5f;
-
 // Consolidates the UMA name prefix creation to one location, since it is used
 // in many different call-sites.
 const std::string GetUmaNamePrefixForRequest(
@@ -118,36 +108,6 @@ void UpdateResolutionUma(const DisplayConfigureRequest& request,
   }
 }
 
-// A list of common refresh rates that are used to help fit approximate refresh
-// rate values into one of the common refresh rate bins.
-constexpr float kCommonDisplayRefreshRates[] = {
-    24.0, 25.0,  30.0,  45.0,  48.0,  50.0,  60.0, 75.0,
-    90.0, 100.0, 120.0, 144.0, 165.0, 200.0, 240.0};
-
-void UpdateRefreshRateUma(const DisplayConfigureRequest& request,
-                          const std::string& uma_name) {
-  // Display is powered off.
-  if (!request.mode)
-    return;
-
-  base::HistogramBase* histogram = base::SparseHistogram::FactoryGet(
-      uma_name, base::HistogramBase::kUmaTargetedHistogramFlag);
-
-  // Check if the refresh value is within an epsilon from one of the common
-  // refresh rate values.
-  for (float common_rate : kCommonDisplayRefreshRates) {
-    const bool is_within_epsilon = std::abs(request.mode->refresh_rate() -
-                                            common_rate) < kRefreshRateEpsilon;
-    if (is_within_epsilon) {
-      histogram->Add(common_rate);
-      return;
-    }
-  }
-
-  // Since this is not a common refresh rate value, report it as is.
-  histogram->Add(request.mode->refresh_rate());
-}
-
 void UpdateFinalStatusUma(
     const std::vector<RequestAndStatusList>& requests_and_statuses,
     ConfigureDisplaysTask::Status status) {
@@ -157,7 +117,6 @@ void UpdateFinalStatusUma(
     const std::string uma_name_prefix = GetUmaNamePrefixForRequest(*request);
     if (request_and_status.second) {
       UpdateResolutionUma(*request, uma_name_prefix + "Success.Resolution");
-      UpdateRefreshRateUma(*request, uma_name_prefix + "Success.RefreshRate");
     }
   }
 }

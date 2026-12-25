@@ -6,16 +6,12 @@
 
 #include <string>
 
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
 #include "net/base/io_buffer.h"
 #include "net/base/net_errors.h"
 #include "services/network/shared_dictionary/shared_dictionary_disk_cache.h"
 
 namespace network {
 namespace {
-
-constexpr char kHistogramPrefix[] = "Net.SharedDictionaryOnDisk.";
 
 }  // namespace
 

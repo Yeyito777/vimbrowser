@@ -4,7 +4,5 @@
 
 #include "chrome/services/sharing/nearby/platform/nearby_platform_metrics.h"
 
-#include "base/metrics/histogram_functions.h"
-
 namespace nearby::chrome::metrics {
 }  // namespace nearby::chrome::metrics

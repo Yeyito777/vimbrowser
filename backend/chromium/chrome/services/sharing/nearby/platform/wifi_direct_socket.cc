@@ -7,7 +7,6 @@
 #include <utility>
 
 #include "base/check.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/threading/thread_restrictions.h"
 #include "net/base/io_buffer.h"
 #include "net/socket/stream_socket.h"

@@ -9,7 +9,6 @@
 #include <optional>
 
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/strings/string_util.h"
 #include "third_party/skia/include/codec/SkPngRustDecoder.h"

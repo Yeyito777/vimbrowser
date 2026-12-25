@@ -33,8 +33,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "base/numerics/byte_conversions.h"
@@ -1497,9 +1495,6 @@ BackingStore::DoOpenAndVerify(BucketContext& bucket_context,
         base::StringPrintf("indexedDB-bucket-%" PRId64,
                            bucket_context.bucket_info().id.GetUnsafeValue()));
     if (!ldb_status.ok()) [[unlikely]] {
-      if (!ldb_status.IsNotFound()) {
-        ReportLevelDBError("WebCore.IndexedDB.LevelDBOpenErrors", ldb_status);
-      }
       return {nullptr, std::move(ldb_status), std::move(data_loss_info),
               is_disk_full};
     }

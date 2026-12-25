@@ -10,7 +10,6 @@
 
 #include "base/compiler_specific.h"
 #include "base/dcheck_is_on.h"
-#include "base/metrics/histogram_macros.h"
 #include "build/build_config.h"
 #include "device/vr/openxr/openxr_extension_handler_factories.h"
 #include "device/vr/openxr/openxr_extension_handler_factory.h"

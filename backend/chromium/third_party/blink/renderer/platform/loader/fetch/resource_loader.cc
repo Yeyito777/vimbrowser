@@ -39,8 +39,6 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/checked_math.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/unguessable_token.h"
@@ -259,13 +257,6 @@ void ResourceLoader::Trace(Visitor* visitor) const {
 
 void ResourceLoader::Start() {
   const ResourceRequestHead& request = resource_->GetResourceRequest();
-
-  if (request.GetKeepalive()) {
-    FetchUtils::LogFetchKeepAliveRequestMetric(
-        request.GetRequestContext(),
-        FetchUtils::FetchKeepAliveRequestState::kStarted,
-        fetcher_->GetProperties().IsDetached());
-  }
 
   if (!resource_->Url().ProtocolIsData()) {
     network_resource_request_ = CreateNetworkRequest(request, request_body_);
@@ -694,15 +685,6 @@ void ResourceLoader::DidReceiveResponse(
     std::optional<mojo_base::BigBuffer> cached_metadata) {
   DCHECK(!response.IsNull());
 
-  if (resource_->GetResourceRequest().GetKeepalive()) {
-    // Logs when a keepalive request succeeds. It does not matter whether the
-    // response is a multipart resource or not.
-    FetchUtils::LogFetchKeepAliveRequestMetric(
-        resource_->GetResourceRequest().GetRequestContext(),
-        FetchUtils::FetchKeepAliveRequestState::kSucceeded,
-        fetcher_->GetProperties().IsDetached());
-  }
-
   DidReceiveResponseInternal(response.ToResourceResponse(),
                              std::move(cached_metadata));
   if (!IsLoading()) {
@@ -1082,12 +1064,6 @@ void ResourceLoader::DidFail(const WebURLError& error,
 }
 
 void ResourceLoader::HandleError(const ResourceError& error) {
-  if (resource_->GetResourceRequest().GetKeepalive()) {
-    FetchUtils::LogFetchKeepAliveRequestMetric(
-        resource_->GetResourceRequest().GetRequestContext(),
-        FetchUtils::FetchKeepAliveRequestState::kFailed);
-  }
-
   if (error.CorsErrorStatus() &&
       error.CorsErrorStatus()
           ->has_authorization_covered_by_wildcard_on_preflight) {

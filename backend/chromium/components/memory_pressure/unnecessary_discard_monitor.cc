@@ -6,7 +6,6 @@
 
 #include "base/byte_count.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 
 namespace memory_pressure {
 namespace {

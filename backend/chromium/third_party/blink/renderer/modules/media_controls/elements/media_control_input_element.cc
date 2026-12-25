@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_input_element.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/strcat.h"
 #include "third_party/blink/renderer/core/css/css_property_names.h"
 #include "third_party/blink/renderer/core/css_value_keywords.h"
@@ -226,10 +225,6 @@ void MediaControlInputElement::UpdateShownState() {
 }
 
 void MediaControlInputElement::DefaultEventHandler(Event& event) {
-  if (!IsDisabled() && (event.type() == event_type_names::kClick ||
-                        event.type() == event_type_names::kGesturetap)) {
-  }
-
   // Unhover the element if the hover is triggered by a tap on
   // a touch screen device to avoid showing hover circle indefinitely.
   if (IsA<GestureEvent>(event) && IsHovered())

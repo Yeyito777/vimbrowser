@@ -1010,13 +1010,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // all the RenderFrameHosts for that FrameTreeNode.
   bool HasPendingCommitForCrossDocumentNavigation() const;
 
-  // Helper for recording metrics when another NavigationRequest is blocked by
-  // navigation queueing, i.e. because this NavigationRequest is in the process
-  // of committing a navigation in a kPendingCommit RenderFrameHost.
-  // `commit_attempt` should be true if the other NavigationRequest was also
-  // trying to commit a navigation.
-  void RecordMetricsForBlockedGetFrameHostAttempt(bool commit_attempt);
-
   // Return true if Unload() was called on the frame or one of its ancestors.
   // If true, this corresponds either to unload handlers running for this
   // RenderFrameHost (LifecycleStateImpl::kRunningUnloadHandlers) or when this
@@ -2456,10 +2449,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // last committed document.
   CookieChangeListener::CookieChangeInfo GetCookieChangeInfo();
 
-  // Records metrics on sudden termination handlers found in this frame and
-  // subframes.
-  void RecordNavigationSuddenTerminationHandlers();
-
   // Returns the devtools_navigation_token (see
   // NavigationRequest::devtools_navigation_token()) associated with the last
   // cross-document navigation in this RenderFrameHost. This is the same value
@@ -2496,14 +2485,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // boundary. A focus is only considered to cross a boundary if it is moving
   // into a fenced frame, not out of a fenced frame.
   bool TakingFocusWillCrossFencedBoundary(RenderFrameHostImpl* focused_rfh);
-
-  // Record back/forward cache disabling reason. When adding a disabling
-  // feature, you should normally call
-  // `OnBackForwardCacheDisablingFeatureUsed()` or
-  // `OnBackForwardCacheDisablingStickyFeatureUsed()`. Call this only when you
-  // don't want eviction to happen.
-  void RecordBackForwardCacheDisablingReason(
-      BackForwardCacheDisablingFeature feature);
 
   // If this RenderFrameHost is a local root (i.e., either the main frame or a
   // subframe in a different process than its parent), this returns the

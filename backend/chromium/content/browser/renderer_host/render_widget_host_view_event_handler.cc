@@ -5,8 +5,6 @@
 #include "content/browser/renderer_host/render_widget_host_view_event_handler.h"
 
 #include "base/command_line.h"
-#include "base/metrics/user_metrics.h"
-#include "base/metrics/user_metrics_action.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"

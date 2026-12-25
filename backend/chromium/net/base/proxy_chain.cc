@@ -119,29 +119,6 @@ std::string ProxyChain::ToDebugString() const {
   return debug_string;
 }
 
-std::string ProxyChain::GetHistogramSuffix() const {
-  auto scheme_to_string = [](ProxyServer::Scheme scheme) {
-    switch (scheme) {
-      case ProxyServer::SCHEME_INVALID:
-        return "INVALID";
-      case ProxyServer::SCHEME_HTTP:
-        return "HTTP";
-      case ProxyServer::SCHEME_SOCKS4:
-        return "SOCKS4";
-      case ProxyServer::SCHEME_SOCKS5:
-        return "SOCKS5";
-      case ProxyServer::SCHEME_HTTPS:
-        return "HTTPS";
-    }
-  };
-
-  if (is_direct()) {
-    return "Direct";
-  }
-
-  return scheme_to_string(First().scheme());
-}
-
 bool ProxyChain::IsValidInternal() const {
   return proxy_server_list_.has_value() &&
          (is_direct() || (is_single_proxy() && First().is_valid()));

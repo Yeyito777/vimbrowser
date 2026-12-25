@@ -12,7 +12,6 @@
 #include "base/containers/heap_array.h"
 #include "base/files/memory_mapped_file.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/task/thread_pool.h"

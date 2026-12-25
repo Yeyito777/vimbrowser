@@ -19,12 +19,8 @@
 #include "base/debug/dump_without_crashing.h"
 #include "base/feature_list.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
-#include "base/strings/strcat.h"
 #include "base/time/time.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/typed_macros.h"
 #include "base/types/expected.h"
 #include "base/unguessable_token.h"
@@ -1233,12 +1229,6 @@ void RenderFrameHostManager::DidCreateNavigationRequest(
             request->GetNavigationId(), request->IsInOutermostMainFrame()));
     if (result.has_value()) {
       DCHECK(result.value());
-    } else if (result.error() ==
-               GetFrameHostForNavigationFailed::kBlockedByPendingCommit) {
-      frame_tree_node_->render_manager()
-          ->speculative_frame_host()
-          ->RecordMetricsForBlockedGetFrameHostAttempt(
-              /* commit_attempt=*/false);
     }
   }
 }
@@ -1510,21 +1500,6 @@ RenderFrameHostManager::GetFrameHostForNavigation(
   if (request->ShouldQueueDueToExistingPendingCommitRFH()) {
     return base::unexpected(
         GetFrameHostForNavigationFailed::kBlockedByPendingCommit);
-  }
-
-  bool from_ad_click =
-      request->StartedWithTransientActivation() && request->StartedByAd();
-
-  // Record whether a speculative RFH previously created for this navigation
-  // (if any) will be wasted because we change the RFH associated with this
-  // navigation this time.
-  if (request->GetAssociatedRFHType() ==
-      NavigationRequest::AssociatedRenderFrameHostType::NONE) {
-  } else if (request->GetAssociatedRFHType() ==
-             NavigationRequest::AssociatedRenderFrameHostType::CURRENT) {
-  } else {
-    CHECK_EQ(request->GetAssociatedRFHType(),
-             NavigationRequest::AssociatedRenderFrameHostType::SPECULATIVE);
   }
 
   if (use_current_rfh) {

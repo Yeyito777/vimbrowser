@@ -95,20 +95,6 @@ class COMPONENT_EXPORT(EVDEV) TouchEventConverterEvdev
 
   std::ostream& DescribeForLog(std::ostream& os) const override;
 
-  static const char kHoldCountAtReleaseEventName[];
-  static const char kHoldCountAtCancelEventName[];
-  static const char kPalmFilterTimerEventName[];
-  static const char kPalmTouchCountEventName[];
-  static const char kRepeatedTouchCountEventName[];
-  static const char kTouchGapAfterStylusEventName[];
-  static const char kTouchGapBeforeStylusEventName[];
-  static const char kTouchTypeAfterStylusEventName[];
-  static const char kTouchTypeBeforeStylusEventName[];
-  static const char kTouchSessionCountEventName[];
-  static const char kTouchSessionLengthEventName[];
-  static const char kStylusSessionCountEventName[];
-  static const char kStylusSessionLengthEventName[];
-
  private:
   struct CancelledTouch {
     const base::TimeTicks cancel_timestamp;

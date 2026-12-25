@@ -7,7 +7,6 @@
 #include <utility>
 
 #include "base/containers/map_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/task/thread_pool.h"

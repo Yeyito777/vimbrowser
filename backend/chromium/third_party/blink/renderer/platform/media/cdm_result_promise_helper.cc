@@ -4,26 +4,9 @@
 
 #include "third_party/blink/renderer/platform/media/cdm_result_promise_helper.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 
 namespace blink {
-
-CdmResultForUMA ConvertCdmExceptionToResultForUMA(
-    media::CdmPromise::Exception exception_code) {
-  switch (exception_code) {
-    case media::CdmPromise::Exception::NOT_SUPPORTED_ERROR:
-      return NOT_SUPPORTED_ERROR;
-    case media::CdmPromise::Exception::INVALID_STATE_ERROR:
-      return INVALID_STATE_ERROR;
-    case media::CdmPromise::Exception::QUOTA_EXCEEDED_ERROR:
-      return QUOTA_EXCEEDED_ERROR;
-    case media::CdmPromise::Exception::TYPE_ERROR:
-      return TYPE_ERROR;
-  }
-  NOTREACHED();
-}
-
 WebContentDecryptionModuleException ConvertCdmException(
     media::CdmPromise::Exception exception_code) {
   switch (exception_code) {
@@ -60,13 +43,6 @@ WebEncryptedMediaKeyInformation::KeyStatus ConvertCdmKeyStatus(
       return WebEncryptedMediaKeyInformation::KeyStatus::kUsableInFuture;
   }
   NOTREACHED();
-}
-
-void ReportCdmResultUMA(const std::string& uma_name,
-                        uint32_t system_code,
-                        CdmResultForUMA result) {
-  if (uma_name.empty())
-    return;
 }
 
 }  // namespace blink

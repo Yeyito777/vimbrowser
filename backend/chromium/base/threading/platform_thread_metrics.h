@@ -14,7 +14,6 @@
 
 #include "base/base_export.h"
 #include "base/functional/callback_forward.h"
-#include "base/metrics/histogram.h"
 #include "base/synchronization/lock.h"
 #include "base/thread_annotations.h"
 #include "base/threading/platform_thread.h"

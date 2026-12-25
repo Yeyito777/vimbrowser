@@ -7,7 +7,6 @@
 #include <memory>
 
 #include "base/byte_size.h"
-#include "base/metrics/histogram_functions.h"
 #include "components/download/public/common/download_stats.h"
 #include "components/download/public/common/download_url_parameters.h"
 #include "components/download/public/common/download_utils.h"
@@ -86,9 +85,6 @@ DownloadResponseHandler::DownloadResponseHandler(
       completed_(false),
       require_safety_checks_(require_safety_checks),
       abort_reason_(DOWNLOAD_INTERRUPT_REASON_NONE) {
-  if (!is_parallel_request) {
-    RecordDownloadCountWithSource(UNTHROTTLED_COUNT, download_source);
-  }
   if (resource_request->request_initiator.has_value())
     request_initiator_ = resource_request->request_initiator;
 

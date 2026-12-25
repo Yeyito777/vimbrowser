@@ -31,8 +31,6 @@ static_library("common") {
     "scoped_rule.cc",
     "scoped_rule.h",
     "scoped_timers.h",
-    "time_measurements.cc",
-    "time_measurements.h",
     "unindexed_ruleset.cc",
     "unindexed_ruleset.h",
   ]

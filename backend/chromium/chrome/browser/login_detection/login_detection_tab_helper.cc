@@ -4,7 +4,6 @@
 
 #include "chrome/browser/login_detection/login_detection_tab_helper.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "chrome/browser/login_detection/login_detection_keyed_service.h"
 #include "chrome/browser/login_detection/login_detection_keyed_service_factory.h"
 #include "chrome/browser/login_detection/login_detection_prefs.h"

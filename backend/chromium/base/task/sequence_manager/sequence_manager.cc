@@ -132,12 +132,6 @@ SequenceManager::Settings::Builder::SetIsMainThread(bool is_main_thread_val) {
   return *this;
 }
 
-SequenceManager::Settings::Builder&
-SequenceManager::Settings::Builder::SetShouldReportLockMetrics(bool enable) {
-  settings_.should_report_lock_metrics = enable;
-  return *this;
-}
-
 #if DCHECK_IS_ON()
 
 SequenceManager::Settings::Builder&

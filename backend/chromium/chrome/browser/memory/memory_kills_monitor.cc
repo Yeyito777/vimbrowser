@@ -5,11 +5,9 @@
 #include "chrome/browser/memory/memory_kills_monitor.h"
 
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/threading/platform_thread.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/memory/memory_kills_histogram.h"
 #include "chrome/browser/memory/oom_kills_monitor.h"
 #include "content/public/browser/browser_thread.h"
 

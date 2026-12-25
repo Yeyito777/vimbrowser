@@ -7,7 +7,6 @@
 #include <string>
 
 #include "base/check.h"
-#include "base/metrics/histogram_functions.h"
 #include "third_party/leveldatabase/env_chromium.h"
 
 namespace content::indexed_db {
@@ -79,9 +78,6 @@ bool Status::IsIOError() const {
 
 bool Status::IsInvalidArgument() const {
   return type_ == Type::kInvalidArgument;
-}
-
-void Status::Log(std::string_view histogram_name) const {
 }
 
 std::string Status::ToString() const {

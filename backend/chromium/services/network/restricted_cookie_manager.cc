@@ -19,12 +19,10 @@
 #include "base/memory/read_only_shared_memory_region.h"
 #include "base/memory/structured_shared_memory.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/rand_util.h"
 #include "base/run_loop.h"
 #include "base/strings/string_util.h"
 #include "base/task/sequenced_task_runner.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "base/types/optional_util.h"
 #include "mojo/public/cpp/base/shared_memory_version.h"
@@ -544,15 +542,6 @@ void RestrictedCookieManager::CookieListToGetAllForUrlCallback(
     if (access_result.status.IsInclude()) {
       result.push_back(std::move(cookie_item));
     }
-  }
-
-  if (!result.empty() && IsPartitionedCookiesEnabled() &&
-      metrics_subsampler_.ShouldSample(net::kHistogramSampleProbability)) {
-    base::UmaHistogramCounts100(
-        "Net.RestrictedCookieManager.PartitionedCookiesInScript.Subsampled",
-        std::ranges::count_if(result, [](const net::CookieWithAccessResult& c) {
-          return c.cookie.IsPartitioned();
-        }));
   }
 
   UpdateSharedMemoryVersionInvalidationTimer(result);

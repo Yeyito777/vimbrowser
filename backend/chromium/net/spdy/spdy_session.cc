@@ -20,8 +20,6 @@
 #include "base/location.h"
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/rand_util.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
@@ -674,8 +672,6 @@ SpdySession::~SpdySession() {
   DCHECK(socket_);
   // With SPDY we can't recycle sockets.
   socket_->Disconnect();
-
-  RecordHistograms();
 
   net_log_.EndEvent(NetLogEventType::HTTP2_SESSION);
 }
@@ -2247,9 +2243,6 @@ void SpdySession::DeleteStream(std::unique_ptr<SpdyStream> stream, int status) {
   if (availability_state_ == STATE_AVAILABLE) {
     ProcessPendingStreamRequests();
   }
-}
-
-void SpdySession::RecordHistograms() {
 }
 
 void SpdySession::DcheckGoingAway() const {

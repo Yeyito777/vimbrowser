@@ -5,9 +5,9 @@
 #include "chrome/browser/ui/views/desktop_capture/desktop_media_permission_pane_view_mac.h"
 
 #include "base/apple/foundation_util.h"
+#include "base/functional/callback.h"
 #include "base/mac/launch_application.h"
 #include "base/mac/mac_util.h"
-#include "base/metrics/user_metrics.h"
 #include "base/task/thread_pool.h"
 #include "chrome/browser/ui/views/chrome_layout_provider.h"
 #include "chrome/grit/branded_strings.h"

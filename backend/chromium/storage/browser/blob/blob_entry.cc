@@ -5,7 +5,6 @@
 #include <utility>
 
 #include "base/functional/callback.h"
-#include "base/metrics/histogram.h"
 #include "storage/browser/blob/blob_data_handle.h"
 #include "storage/browser/blob/blob_data_item.h"
 #include "storage/browser/blob/blob_entry.h"

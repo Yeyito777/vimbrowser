@@ -6,7 +6,6 @@
 
 #include <cmath>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/time/time.h"

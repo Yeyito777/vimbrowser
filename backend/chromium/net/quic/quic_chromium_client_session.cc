@@ -18,16 +18,12 @@
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/sparse_histogram.h"
 #include "base/no_destructor.h"
 #include "base/numerics/checked_math.h"
 #include "base/observer_list.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_view_util.h"
-#include "base/strings/stringprintf.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/tick_clock.h"
@@ -1306,44 +1302,6 @@ void QuicChromiumClientSession::OnConnectionClosed(
 
   const quic::QuicErrorCode error = frame.quic_error_code;
   const std::string& error_details = frame.error_details;
-
-  if (source == quic::ConnectionCloseSource::FROM_SELF &&
-      error == quic::QUIC_NETWORK_IDLE_TIMEOUT && ShouldKeepConnectionAlive()) {
-    quic::QuicStreamCount streams_waiting_to_write = 0;
-    PerformActionOnActiveStreams(
-        [&streams_waiting_to_write](quic::QuicStream* stream) {
-          if (stream->HasBufferedData()) {
-            ++streams_waiting_to_write;
-          }
-          return true;
-        });
-  }
-
-  if (source == quic::ConnectionCloseSource::FROM_PEER) {
-    if (error == quic::QUIC_PUBLIC_RESET) {
-      const quic::QuicTime handshake_completion_time =
-          connection()->GetStats().handshake_completion_time;
-    }
-    if (OneRttKeysAvailable()) {
-      base::HistogramBase* histogram = base::SparseHistogram::FactoryGet(
-          "Net.QuicSession.StreamCloseErrorCodeServer.HandshakeConfirmed",
-          base::HistogramBase::kUmaTargetedHistogramFlag);
-      size_t num_streams = GetNumActiveStreams();
-      if (num_streams > 0) {
-        histogram->AddCount(error, num_streams);
-      }
-    }
-  } else {
-    if (OneRttKeysAvailable()) {
-      base::HistogramBase* histogram = base::SparseHistogram::FactoryGet(
-          "Net.QuicSession.StreamCloseErrorCodeClient.HandshakeConfirmed",
-          base::HistogramBase::kUmaTargetedHistogramFlag);
-      size_t num_streams = GetNumActiveStreams();
-      if (num_streams > 0) {
-        histogram->AddCount(error, num_streams);
-      }
-    }
-  }
 
   if (OneRttKeysAvailable()) {
     // KeyUpdates are used in TLS, but we no longer support pre-TLS QUIC.

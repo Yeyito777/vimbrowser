@@ -16,7 +16,6 @@
 #include "base/files/file_util.h"
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/native_library.h"
 #include "base/values.h"
 #include "base/version.h"

@@ -19,7 +19,6 @@
 #include "base/lazy_instance.h"
 #include "base/logging.h"
 #include "base/mac/mac_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/threading/thread_id_name_manager.h"
 #include "build/blink_buildflags.h"
 #include "build/build_config.h"

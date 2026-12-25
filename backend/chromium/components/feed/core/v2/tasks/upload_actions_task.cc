@@ -7,7 +7,6 @@
 #include <memory>
 #include <vector>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/time/time.h"
 #include "components/feed/core/proto/v2/store.pb.h"
 #include "components/feed/core/proto/v2/wire/action_surface.pb.h"

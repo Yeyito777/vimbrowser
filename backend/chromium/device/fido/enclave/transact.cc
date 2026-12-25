@@ -11,7 +11,6 @@
 #include "base/location.h"
 #include "base/memory/ref_counted.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/timer/timer.h"
 #include "components/cbor/diagnostic_writer.h"
 #include "components/cbor/reader.h"

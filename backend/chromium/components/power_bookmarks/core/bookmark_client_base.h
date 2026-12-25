@@ -28,8 +28,6 @@ class BookmarkNode;
 
 namespace power_bookmarks {
 
-extern const char kSaveLocationStateHistogramBase[];
-
 // The amount of time between a save to a suggested folder and a move out of
 // that folder that the suggested folder will be considered rejected.
 extern const base::TimeDelta kRejectionCoolOffTime;

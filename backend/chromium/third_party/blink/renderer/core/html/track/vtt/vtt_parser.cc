@@ -30,7 +30,6 @@
 
 #include "third_party/blink/renderer/core/html/track/vtt/vtt_parser.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "third_party/blink/renderer/core/css/parser/css_parser.h"
 #include "third_party/blink/renderer/core/css/parser/css_parser_context.h"
 #include "third_party/blink/renderer/core/css/style_sheet_contents.h"

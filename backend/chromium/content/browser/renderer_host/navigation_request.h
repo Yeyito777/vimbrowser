@@ -1056,12 +1056,6 @@ class CONTENT_EXPORT NavigationRequest
     resume_commit_closure_ = std::move(closure);
   }
 
-  // Records metrics for `GetFrameHostForNavigation()` attempts that failed due
-  // to this `NavigationRequest` being in the pending commit state.
-  // `commit_attempt` should be true if `GetFrameHostForNavigation()` failed
-  // when trying to get a RenderFrameHost when committing a navigation.
-  void RecordMetricsForBlockedGetFrameHostAttempt(bool commit_attempt);
-
   // Creates a WebUI object for this navigation and saves it in `web_ui_`. Later
   // on, the WebUI created will be moved to `frame_host` (if `frame_host` is
   // null, it means a RenderFrameHost has not been picked for the navigation).
@@ -2338,9 +2332,6 @@ class CONTENT_EXPORT NavigationRequest
   // activation commits (after ReadyToCommitNavigation), since no commit IPC is
   // sent to the renderer process.
   base::TimeTicks page_activation_commit_time_;
-
-  // Set in ReadyToCommitNavigation.
-  bool is_same_process_ = true;
 
   // If set to a value other than NONE, starting the navigation will immediately
   // result in an error page with |net_error_| as the network error and

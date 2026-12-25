@@ -33,11 +33,6 @@
 #include "base/files/scoped_file.h"
 #include "base/logging.h"
 #include "base/logging/logging_settings.h"
-// Vimbrowser keeps local histograms but does not ship a persistent metrics
-// allocator. Crash collection and the report database are independent.
-#if __has_include("base/metrics/persistent_histogram_allocator.h")
-#include "base/metrics/persistent_histogram_allocator.h"
-#endif
 #include "base/scoped_generic.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/stringprintf.h"
@@ -906,19 +901,6 @@ int HandlerMain(int argc,
 #elif BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
   ExceptionHandlerServer exception_handler_server;
 #endif  // BUILDFLAG(IS_APPLE)
-
-#if __has_include("base/metrics/persistent_histogram_allocator.h")
-  base::GlobalHistogramAllocator* histogram_allocator = nullptr;
-  if (!options.metrics_dir.empty()) {
-    static constexpr char kMetricsName[] = "CrashpadMetrics";
-    constexpr size_t kMetricsFileSize = 1 << 20;
-    if (base::GlobalHistogramAllocator::CreateWithActiveFileInDir(
-            options.metrics_dir, kMetricsFileSize, 0, kMetricsName)) {
-      histogram_allocator = base::GlobalHistogramAllocator::Get();
-      histogram_allocator->CreateTrackingHistograms(kMetricsName);
-    }
-  }
-#endif
 
   Metrics::HandlerLifetimeMilestone(Metrics::LifetimeMilestone::kStarted);
 

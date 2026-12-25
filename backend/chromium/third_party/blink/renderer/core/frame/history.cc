@@ -27,7 +27,6 @@
 
 #include <optional>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/time/time.h"
 #include "third_party/blink/public/common/scheduler/task_attribution_id.h"
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-shared.h"

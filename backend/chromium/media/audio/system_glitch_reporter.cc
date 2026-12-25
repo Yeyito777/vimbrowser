@@ -4,7 +4,6 @@
 
 #include "media/audio/system_glitch_reporter.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/trace_event/trace_event.h"
 
 namespace media {

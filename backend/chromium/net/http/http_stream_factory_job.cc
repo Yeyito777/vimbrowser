@@ -12,9 +12,7 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/location.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
@@ -515,9 +513,6 @@ void HttpStreamFactory::Job::RunLoop(int result) {
   // Stop watching for new SpdySessions, to avoid receiving a new SPDY session
   // while doing anything other than waiting to establish a connection.
   spdy_session_request_.reset();
-
-  // Record histograms which are required for the end of session creation.
-  RecordCompletionHistograms(result);
 
   if ((job_type_ == PRECONNECT) || (job_type_ == PRECONNECT_DNS_ALPN_H3)) {
     TaskRunner(priority_)->PostTask(
@@ -1218,16 +1213,6 @@ bool HttpStreamFactory::Job::ShouldThrottleConnectForSpdy() const {
   // Only throttle the request if the server is believed to support H2.
   return session_->http_server_properties()->GetSupportsSpdy(
       SchemeHostPortForSupportsSpdy(), request_info_.network_anonymization_key);
-}
-
-void HttpStreamFactory::Job::RecordCompletionHistograms(int result) {
-  bool is_session_reuse = using_quic_ ? using_existing_quic_session_
-                                      : existing_spdy_session_ != nullptr;
-  // We only record session creation which succeeded and the ones that we
-  // created a new session.
-  if (result != OK || is_session_reuse) {
-    return;
-  }
 }
 
 }  // namespace net

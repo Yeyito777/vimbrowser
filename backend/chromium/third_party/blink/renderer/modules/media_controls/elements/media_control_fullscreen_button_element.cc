@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_fullscreen_button_element.h"
 
 #include "third_party/blink/public/platform/platform.h"
-#include "third_party/blink/public/platform/user_metrics_action.h"
 #include "third_party/blink/public/strings/grit/blink_strings.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/dom/events/event.h"
@@ -55,10 +54,6 @@ bool MediaControlFullscreenButtonElement::HasOverflowButton() const {
 
 bool MediaControlFullscreenButtonElement::IsControlPanelButton() const {
   return true;
-}
-
-const char* MediaControlFullscreenButtonElement::GetNameForHistograms() const {
-  return IsOverflowElement() ? "FullscreenOverflowButton" : "FullscreenButton";
 }
 
 void MediaControlFullscreenButtonElement::DefaultEventHandler(Event& event) {

@@ -7,7 +7,6 @@
 #include <stddef.h>
 
 #include "base/check.h"
-#include "base/metrics/histogram_functions.h"
 
 namespace gcm {
 

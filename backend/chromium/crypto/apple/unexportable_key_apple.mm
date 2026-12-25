@@ -31,10 +31,8 @@
 #include "base/logging.h"
 #include "base/memory/raw_span.h"
 #include "base/memory/scoped_policy.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notimplemented.h"
 #include "base/numerics/safe_conversions.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_view_util.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/threading/scoped_blocking_call.h"
@@ -47,7 +45,6 @@
 #include "crypto/apple/unexportable_key_apple.h"
 #include "crypto/keypair.h"
 #include "crypto/signature_verifier.h"
-#include "crypto/unexportable_key_metrics.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_set.h"
 
 using base::apple::CFToNSPtrCast;
@@ -61,30 +58,6 @@ namespace {
 // claims this should be a user-visible label, but there does not exist any UI
 // that shows this value. Therefore, it is left untranslated.
 constexpr char kAttrLabel[] = "Chromium unexportable key";
-
-// Logs `status` to an error histogram capturing that `operation` failed for a
-// key backed by Secure Enclave.
-void LogKeychainOperationError(TPMOperation operation, OSStatus status) {
-// Will be removed upon expiration
-#if BUILDFLAG(IS_MAC)
-  static constexpr char kKeyErrorStatusHistogramFormatMacPrefix[] =
-      "Crypto.SecureEnclaveOperation.Mac.";
-  static constexpr char kKeyErrorStatusHistogramFormatMacSuffix[] = ".Error";
-#endif  // BUILDFLAG(IS_MAC)
-  static constexpr char kKeyErrorStatusHistogramFormatPrefix[] =
-      "Crypto.SecureEnclaveOperation.Apple.";
-  static constexpr char kKeyErrorStatusHistogramFormatSuffix[] = ".Error";
-}
-
-// Logs `error` to an error histogram capturing that `operation` failed for a
-// key backed by Secure Enclave. Defaults to `errSecCoreFoundationUnknown` if
-// `error` is missing.
-void LogKeychainOperationError(
-    TPMOperation operation,
-    base::apple::ScopedCFTypeRef<CFErrorRef>& error) {
-  LogKeychainOperationError(operation, error ? CFErrorGetCode(error.get())
-                                             : errSecCoreFoundationUnknown);
-}
 
 // Helper to extract the application tag from a dictionary of key attributes.
 std::string GetApplicationTag(CFDictionaryRef key_attributes) {
@@ -221,7 +194,6 @@ bool DeleteKey(CFDictionaryRef key_attributes) {
   if (OSStatus status = crypto::apple::KeychainV2::GetInstance().ItemDelete(
           NSToCFPtrCast(delete_query));
       status != errSecSuccess) {
-    LogKeychainOperationError(TPMOperation::kKeyDeletion, status);
     return false;
   }
 
@@ -308,7 +280,6 @@ class UnexportableSigningKeyApple : public StatefulUnexportableSigningKey {
             error.InitializeInto()));
     if (!signature) {
       LOG(ERROR) << "Error signing with key: " << error.get();
-      LogKeychainOperationError(TPMOperation::kMessageSigning, error);
       return std::nullopt;
     }
     return base::ToVector(base::apple::CFDataToSpan(signature.get()));
@@ -448,7 +419,6 @@ UnexportableKeyProviderApple::GenerateSigningKeySlowly(
           NSToCFPtrCast(attributes), error.InitializeInto()));
   if (!private_key) {
     LOG(ERROR) << "Could not create private key: " << error.get();
-    LogKeychainOperationError(TPMOperation::kNewKeyCreation, error);
     return nullptr;
   }
   base::apple::ScopedCFTypeRef<CFDictionaryRef> key_metadata =
@@ -478,14 +448,11 @@ UnexportableKeyProviderApple::FromWrappedSigningKeySlowly(
           .wrapped_key = wrapped_key,
           .lacontext = lacontext,
       }),
-      [](OSStatus status) {
-        LogKeychainOperationError(TPMOperation::kWrappedKeyExport, status);
+      [](OSStatus) {
         return nullptr;
       });
 
   if (key_dicts.empty()) {
-    LogKeychainOperationError(TPMOperation::kWrappedKeyExport,
-                              errSecItemNotFound);
     return nullptr;
   }
 
@@ -516,7 +483,6 @@ UnexportableKeyProviderApple::FromWrappedSigningKeySlowly(
           NSToCFPtrCast(key_attributes),
           /*result=*/nil);
       status != errSecSuccess) {
-    LogKeychainOperationError(TPMOperation::kWrappedKeyExport, status);
     return nullptr;
   }
 
@@ -565,8 +531,7 @@ std::optional<size_t> UnexportableKeyProviderApple::DeleteWrappedKeysSlowly(
           .application_tag_prefix =
               base::SysNSStringToUTF8(objc_storage_->application_tag_),
       }),
-      [](OSStatus status) {
-        LogKeychainOperationError(TPMOperation::kKeyDeletion, status);
+      [](OSStatus) {
         return std::nullopt;
       });
 
@@ -595,8 +560,7 @@ std::optional<size_t> UnexportableKeyProviderApple::DeleteSigningKeysSlowly(
           .application_tag_prefix =
               base::SysNSStringToUTF8(objc_storage_->application_tag_),
       }),
-      [](OSStatus status) {
-        LogKeychainOperationError(TPMOperation::kKeyDeletion, status);
+      [](OSStatus) {
         return std::nullopt;
       });
 
@@ -629,8 +593,7 @@ UnexportableKeyProviderApple::DeleteAllSigningKeysSlowly() {
           .access_group = objc_storage_->keychain_access_group_,
           .application_tag_prefix = application_tag_prefix,
       }),
-      [](OSStatus status) {
-        LogKeychainOperationError(TPMOperation::kKeyDeletion, status);
+      [](OSStatus) {
         return std::nullopt;
       });
 

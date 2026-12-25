@@ -4,8 +4,6 @@
 
 #include "ui/events/ozone/evdev/input_device_factory_evdev_metrics.h"
 
-#include "base/metrics/histogram_functions.h"
-
 namespace ui {
 void InputDeviceFactoryEvdevMetrics::OnDeviceAttach(
     const EventConverterEvdev* converter) {

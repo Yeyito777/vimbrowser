@@ -25,7 +25,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
@@ -1082,30 +1081,4 @@ std::ostream& TouchEventConverterEvdev::DescribeForLog(std::ostream& os) const {
   return EventConverterEvdev::DescribeForLog(os);
 }
 
-const char TouchEventConverterEvdev::kHoldCountAtReleaseEventName[] =
-    "Ozone.TouchEventConverterEvdev.HoldCountAtRelease";
-const char TouchEventConverterEvdev::kHoldCountAtCancelEventName[] =
-    "Ozone.TouchEventConverterEvdev.HoldCountAtCancel";
-const char TouchEventConverterEvdev::kPalmFilterTimerEventName[] =
-    "Ozone.TouchEventConverterEvdev.PalmDetectionFilterTime";
-const char TouchEventConverterEvdev::kPalmTouchCountEventName[] =
-    "Ozone.TouchEventConverterEvdev.PalmTouchCount";
-const char TouchEventConverterEvdev::kRepeatedTouchCountEventName[] =
-    "Ozone.TouchEventConverterEvdev.RepeatedTouchCount";
-const char TouchEventConverterEvdev::kTouchGapAfterStylusEventName[] =
-    "Ozone.TouchEventConverterEvdev.TouchGapAfterStylus";
-const char TouchEventConverterEvdev::kTouchGapBeforeStylusEventName[] =
-    "Ozone.TouchEventConverterEvdev.TouchGapBeforeStylus";
-const char TouchEventConverterEvdev::kTouchTypeAfterStylusEventName[] =
-    "Ozone.TouchEventConverterEvdev.TouchTypeAfterStylus";
-const char TouchEventConverterEvdev::kTouchTypeBeforeStylusEventName[] =
-    "Ozone.TouchEventConverterEvdev.TouchTypeBeforeStylus";
-const char TouchEventConverterEvdev::kTouchSessionCountEventName[] =
-    "Ozone.TouchEventConverterEvdev.TouchSessionCount";
-const char TouchEventConverterEvdev::kTouchSessionLengthEventName[] =
-    "Ozone.TouchEventConverterEvdev.TouchSessionLength";
-const char TouchEventConverterEvdev::kStylusSessionCountEventName[] =
-    "Ozone.TouchEventConverterEvdev.StylusSessionCount";
-const char TouchEventConverterEvdev::kStylusSessionLengthEventName[] =
-    "Ozone.TouchEventConverterEvdev.StylusSessionLength";
 }  // namespace ui

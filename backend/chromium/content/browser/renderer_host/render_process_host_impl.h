@@ -517,50 +517,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   };
   // LINT.ThenChange(//tools/metrics/histograms/metadata/browser/histograms.xml:SpareProcessMaybeTakeAction)
 
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  //
-  // LINT.IfChange(RenderProcessHostDelayShutdownReason)
-  enum class DelayShutdownReason {
-    kNoDelay = 0,
-    // There are active or pending views other than the ones shutting down.
-    kOtherActiveOrPendingViews = 1,
-    // Single process mode never shuts down the renderer.
-    kSingleProcess = 2,
-    // There is unload handler.
-    // kUnload = 4, // no longer used, replaced with values 12-16
-    // Render process hasn't started or is probably crashed.
-    kNoProcess = 3,
-    // There is pending fetch keepalive request.
-    kFetchKeepAlive = 5,
-    // There is worker.
-    kWorker = 6,
-    // The process is pending to reuse.
-    kPendingReuse = 7,
-    // The process is requested to delay shutdown.
-    kShutdownDelay = 8,
-    // Has listeners.
-    kListener = 9,
-    // Delays until all observer callbacks completed.
-    kObserver = 10,
-    // There are NavigationStateKeepAlive objects in this process.
-    kNavigationStateKeepAlive = 11,
-    // Fast shutdown disallowed at the process level (as of Aug 2025, this was
-    // only done by blink::BlobBytesProvider).
-    kFastShutdownDisallowedProcessLevel = 12,
-    // Has a beforeunload handler
-    kBeforeUnloadHandler = 13,
-    // Has an unload handler
-    kUnloadHandler = 14,
-    // Has a pagehide handler
-    kPageHideHandler = 15,
-    // Has a visibilitychange handler
-    kVisibilityChangeHandler = 16,
-
-    kMaxValue = kVisibilityChangeHandler,
-  };
-  // LINT.ThenChange(//tools/metrics/histograms/metadata/browser/histograms.xml:RenderProcessHostDelayShutdownReason)
-
   // Gets the platform-specific limit. Used by GetMaxRendererProcessCount().
   static size_t GetPlatformMaxRendererProcessCount();
 
@@ -880,7 +836,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
 
   // mojom::RendererHost
   void SuddenTerminationAllowedChanged(bool enabled) override;
-  void RecordUserMetricsAction(const std::string& action) override;
 
   void CreateEmbeddedFrameSinkProvider(
       mojo::PendingReceiver<blink::mojom::EmbeddedFrameSinkProvider> receiver);

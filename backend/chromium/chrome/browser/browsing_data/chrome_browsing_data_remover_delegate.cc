@@ -23,11 +23,7 @@
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
 #include "base/location.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/user_metrics.h"
 #include "base/notimplemented.h"
-#include "base/strings/strcat.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/thread_pool.h"
 #include "base/time/time.h"
@@ -104,7 +100,6 @@
 
 
 
-using base::UserMetricsAction;
 using content::BrowserContext;
 using content::BrowserThread;
 using content::BrowsingDataFilterBuilder;
@@ -112,9 +107,6 @@ using content::BrowsingDataFilterBuilder;
 namespace constants = chrome_browsing_data_remover;
 
 namespace {
-
-// Timeout after which the histogram for slow tasks is recorded.
-const base::TimeDelta kSlowTaskTimeout = base::Seconds(180);
 
 // Returned by ChromeBrowsingDataRemoverDelegate::GetOriginTypeMatcher().
 bool DoesOriginMatchEmbedderMask(uint64_t origin_type_mask,
@@ -170,14 +162,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
         filter_builder->MatchesAllOriginsAndDomains());
   TRACE_EVENT0("browsing_data",
                "ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData");
-
-  // To detect tasks that are causing slow deletions, record running sub tasks
-  // after a delay.
-  slow_pending_tasks_closure_.Reset(base::BindOnce(
-      &ChromeBrowsingDataRemoverDelegate::RecordUnfinishedSubTasks,
-      weak_ptr_factory_.GetWeakPtr()));
-  content::GetUIThreadTaskRunner({})->PostDelayedTask(
-      FROM_HERE, slow_pending_tasks_closure_.callback(), kSlowTaskTimeout);
 
   // Embedder-defined DOM-accessible storage currently contains only
   // one datatype, which is the persistent storage permission.
@@ -775,70 +759,8 @@ void ChromeBrowsingDataRemoverDelegate::OnTaskComplete(
   if (!pending_sub_tasks_.empty())
     return;
 
-  slow_pending_tasks_closure_.Cancel();
-
   DCHECK(!callback_.is_null());
   std::move(callback_).Run(failed_data_types_);
-}
-
-const char* ChromeBrowsingDataRemoverDelegate::GetHistogramSuffix(
-    TracingDataType task) {
-  switch (task) {
-    case TracingDataType::kSynchronous:
-      return "Synchronous";
-    case TracingDataType::kHistory:
-      return "History";
-    case TracingDataType::kAutofillData:
-      return "AutofillData";
-    case TracingDataType::kAutofillOrigins:
-      return "AutofillOrigins";
-    case TracingDataType::kWebrtcLogs:
-      return "WebrtcLogs";
-    case TracingDataType::kVideoDecodeHistory:
-      return "VideoDecodeHistory";
-    case TracingDataType::kCookies:
-      return "Cookies";
-    case TracingDataType::kPasswords:
-      return "Passwords";
-    case TracingDataType::kHttpAuthCache:
-      return "HttpAuthCache";
-    case TracingDataType::kDisableAutoSigninForProfilePasswords:
-      return "DisableAutoSigninForProfilePasswords";
-    case TracingDataType::kDisableAutoSigninForAccountPasswords:
-      return "DisableAutoSigninForAccountPasswords";
-    case TracingDataType::kPasswordsStatistics:
-      return "PasswordsStatistics";
-    case TracingDataType::kReportingCache:
-      return "ReportingCache";
-    case TracingDataType::kNetworkErrorLogging:
-      return "NetworkErrorLogging";
-    case TracingDataType::kOfflinePages:
-      return "OfflinePages";
-    case TracingDataType::kWebrtcEventLogs:
-      return "WebrtcEventLogs";
-    case TracingDataType::kCdmLicenses:
-      return "CdmLicenses";
-    case TracingDataType::kHostCache:
-      return "HostCache";
-    case TracingDataType::kTpmAttestationKeys:
-      return "TpmAttestationKeys";
-    case TracingDataType::kUserDataSnapshot:
-      return "UserDataSnapshot";
-    case TracingDataType::kAccountPasswords:
-      return "AccountPasswords";
-    case TracingDataType::kAccountPasswordsSynced:
-      return "AccountPasswordsSynced";
-    case TracingDataType::kFaviconCacheExpiration:
-      return "FaviconCacheExpiration";
-    case TracingDataType::kSecurePaymentConfirmationCredentials:
-      return "SecurePaymentConfirmationCredentials";
-    case TracingDataType::kWebAuthnCredentials:
-      return "WebAuthnCredentials";
-    case TracingDataType::kWebrtcVideoPerfHistory:
-      return "WebrtcVideoPerfHistory";
-    case TracingDataType::kMediaDeviceSalts:
-      return "MediaDeviceSalts";
-  }
 }
 
 void ChromeBrowsingDataRemoverDelegate::OnStartRemoving() {
@@ -883,10 +805,6 @@ ChromeBrowsingDataRemoverDelegate::CreateTaskCompletionClosureForMojo(
                      weak_ptr_factory_.GetWeakPtr(), data_type,
                      /*data_type_mask=*/0, base::TimeTicks::Now(),
                      /*success=*/true));
-}
-
-void ChromeBrowsingDataRemoverDelegate::RecordUnfinishedSubTasks() {
-  DCHECK(!pending_sub_tasks_.empty());
 }
 
 

@@ -353,27 +353,6 @@ class CONTENT_EXPORT KeepAliveURLLoader
   FRIEND_TEST_ALL_PREFIXES(KeepAliveURLLoaderServiceRetryTest,
                            FailedMaxAttemptWillForwardLastError);
 
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  //
-  // Must remain in sync with FetchKeepAliveRequestMetricType in
-  // tools/metrics/histograms/enums.xml.
-  // LINT.IfChange
-  enum class FetchKeepAliveRequestMetricType {
-    kFetch = 0,
-    kBeacon = 1,  // not used here.
-    kPing = 2,
-    kReporting = 3,
-    kAttribution = 4,  // not used here.
-    kBackgroundFetchIcon = 5,
-    kMaxValue = kBackgroundFetchIcon,
-  };
-  // LINT.ThenChange(//third_party/blink/renderer/platform/loader/fetch/fetch_utils.cc)
-  // Logs in-browser keepalive request related metrics.
-  // Note that fetchLater requests will be skipped by this method.
-  // https://docs.google.com/document/d/15MHmkf_SN2S9WYra060yEChgjs3pgZW--aHUuiG8Y1Q/edit
-  void LogFetchKeepAliveRequestMetric(std::string_view request_state_name);
-
   // The ID to identify the request being loaded by this loader. Note that this
   // is initially assigned a value at construction time, but might be assigned a
   // new value if the request failed and gets retried.

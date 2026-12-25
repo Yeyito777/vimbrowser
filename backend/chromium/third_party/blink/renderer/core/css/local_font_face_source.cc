@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/core/css/local_font_face_source.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "build/build_config.h"
 #include "third_party/blink/renderer/core/css/css_custom_font_data.h"
 #include "third_party/blink/renderer/core/css/css_font_face.h"

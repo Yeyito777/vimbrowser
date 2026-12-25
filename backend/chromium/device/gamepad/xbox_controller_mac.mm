@@ -29,7 +29,6 @@
 #include "base/functional/callback_helpers.h"
 #include "base/location.h"
 #include "base/mac/scoped_ioobject.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/sequenced_task_runner.h"
 #include "device/gamepad/gamepad_uma.h"
 

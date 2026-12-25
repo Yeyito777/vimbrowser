@@ -35,7 +35,6 @@ class MediaControlVolumeSliderElement final : public MediaControlSliderElement {
   void Trace(Visitor*) const override;
 
  protected:
-  const char* GetNameForHistograms() const override;
 
  private:
   class WheelEventListener;

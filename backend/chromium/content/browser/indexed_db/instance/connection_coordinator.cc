@@ -20,14 +20,9 @@
 #include "base/functional/callback_helpers.h"
 #include "base/functional/callback_tags.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_base.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
-#include "base/rand_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/time/time.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "components/services/storage/indexed_db/locks/partitioned_lock.h"
 #include "components/services/storage/indexed_db/locks/partitioned_lock_manager.h"
@@ -227,7 +222,6 @@ class ConnectionCoordinator::OpenRequest
   }
 
   void InitDatabase(bool has_connections) {
-    base::ElapsedTimer timer;
     Status open_status = db_->OpenInternal();
     if (!open_status.ok()) {
       std::u16string message;
@@ -245,11 +239,6 @@ class ConnectionCoordinator::OpenRequest
       return;
     }
 
-    LogDuration(synchronous_duration_ += timer.Elapsed(),
-                db_->version() == IndexedDBDatabaseMetadata::NO_VERSION
-                    ? "IndexedDB.BackendDuration.CreateDatabase"
-                    : "IndexedDB.BackendDuration.OpenDatabase",
-                bucket_context_handle_->GetHistogramSuffix());
     ContinueOpening(has_connections);
   }
 
@@ -478,7 +467,6 @@ class ConnectionCoordinator::DeleteRequest
   DeleteRequest& operator=(const DeleteRequest&) = delete;
 
   void Perform(bool has_connections) override {
-    ScopedTimeAccumulator accumulator(synchronous_duration_);
     // Since `state_` is checked after the call to `Perform()`, temporarily make
     // `tasks_available_callback_` a no-op.
     base::AutoReset suspend_callback(&tasks_available_callback_,
@@ -515,7 +503,6 @@ class ConnectionCoordinator::DeleteRequest
   }
 
   void InitDatabase(bool has_connections) {
-    ScopedTimeAccumulator accumulator(synchronous_duration_);
     base::ScopedClosureRunner scoped_tasks_available(tasks_available_callback_);
     Status open_status = db_->OpenInternal();
     if (!open_status.ok()) {
@@ -550,7 +537,6 @@ class ConnectionCoordinator::DeleteRequest
   }
 
   void DoDelete() {
-    base::ElapsedTimer timer;
     state_ = RequestState::kPendingTransactionComplete;
     StatusOr<int64_t> old_version = db_->DeleteDatabase(
         std::move(lock_receiver_.locks), std::move(on_database_deleted_));
@@ -559,9 +545,6 @@ class ConnectionCoordinator::DeleteRequest
     if (old_version.has_value()) {
       TakeFactoryClient()->DeleteSuccess(old_version.value());
       state_ = RequestState::kDone;
-      LogDuration(synchronous_duration_ += timer.Elapsed(),
-                  "IndexedDB.BackendDuration.DeleteDatabase",
-                  bucket_context_handle_->GetHistogramSuffix());
     } else {
       // TODO(jsbell): Consider including sanitized leveldb status
       // message.

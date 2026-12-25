@@ -24,7 +24,6 @@
 #include "net/disk_cache/simple/simple_backend_impl.h"
 #include "net/disk_cache/simple/simple_entry_format.h"
 #include "net/disk_cache/simple/simple_file_enumerator.h"
-#include "net/disk_cache/simple/simple_histogram_macros.h"
 #include "net/disk_cache/simple/simple_index.h"
 #include "net/disk_cache/simple/simple_synchronous_entry.h"
 #include "net/disk_cache/simple/simple_util.h"
@@ -370,13 +369,6 @@ void SimpleIndexFile::SyncLoadIndexEntries(
   const bool index_file_existed = file_operations->PathExists(index_file_path);
   if (out_result->did_load) {
     if (cache_last_modified <= last_cache_seen_by_index) {
-      base::Time latest_dir_mtime;
-      if (auto info = file_operations->GetFileInfo(cache_directory)) {
-        latest_dir_mtime = info->last_modified;
-      }
-      if (LegacyIsIndexFileStale(file_operations.get(), latest_dir_mtime,
-                                 index_file_path)) {
-      }
       out_result->init_method = SimpleIndex::INITIALIZE_METHOD_LOADED;
       return;
     }
@@ -547,17 +539,6 @@ void SimpleIndexFile::SyncRestoreFromDisk(
   // When we restore from disk we write the merged index file to disk right
   // away, this might save us from having to restore again next time.
   out_result->flush_required = true;
-}
-
-// static
-bool SimpleIndexFile::LegacyIsIndexFileStale(
-    BackendFileOperations* file_operations,
-    base::Time cache_last_modified,
-    const base::FilePath& index_file_path) {
-  if (auto info = file_operations->GetFileInfo(index_file_path)) {
-    return info->last_modified < cache_last_modified;
-  }
-  return true;
 }
 
 }  // namespace disk_cache

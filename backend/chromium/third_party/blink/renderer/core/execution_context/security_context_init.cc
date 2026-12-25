@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <optional>
 
-#include "base/metrics/histogram_macros.h"
 #include "services/network/public/cpp/permissions_policy/fenced_frame_permissions_policies.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy.h"
 #include "services/network/public/cpp/web_sandbox_flags.h"

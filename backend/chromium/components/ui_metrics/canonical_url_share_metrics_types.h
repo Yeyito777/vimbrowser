@@ -6,8 +6,6 @@
 #define COMPONENTS_UI_METRICS_CANONICAL_URL_SHARE_METRICS_TYPES_H_
 
 namespace ui_metrics {
-// The histogram key to report the result of the Canonical URL retrieval.
-const char kCanonicalURLResultHistogram[] = "Mobile.CanonicalURLResult";
 
 // Used to report the result of the retrieval of the Canonical URL.
 // GENERATED_JAVA_ENUM_PACKAGE: org.chromium.components.ui_metrics

@@ -10,7 +10,6 @@
 #include <string>
 
 #include "base/functional/callback.h"
-#include "base/time/time.h"
 #include "media/base/cdm_promise.h"
 #include "third_party/blink/public/platform/web_content_decryption_module_result.h"
 #include "third_party/blink/renderer/platform/platform_export.h"
@@ -47,8 +46,6 @@ class PLATFORM_EXPORT NewSessionCdmResultPromise
     : public media::CdmPromiseTemplate<std::string> {
  public:
   NewSessionCdmResultPromise(const WebContentDecryptionModuleResult& result,
-                             const std::string& key_system_uma_prefix,
-                             const std::string& uma_name,
                              SessionInitializedCB new_session_created_cb,
                              Vector<SessionInitStatus> expected_statuses);
   NewSessionCdmResultPromise(const NewSessionCdmResultPromise&) = delete;
@@ -65,18 +62,11 @@ class PLATFORM_EXPORT NewSessionCdmResultPromise
  private:
   WebContentDecryptionModuleResult web_cdm_result_;
 
-  // UMA prefix and name to report result and time to.
-  std::string key_system_uma_prefix_;
-  std::string uma_name_;
-
   // Called on resolve() to convert the session ID into a SessionInitStatus to
   // be reported to blink. Returned status must be in |expected_statuses_| or
   // else the promise will be rejected.
   SessionInitializedCB new_session_created_cb_;
   Vector<SessionInitStatus> expected_statuses_;
-
-  // Time when |this| is created.
-  base::TimeTicks creation_time_;
 };
 
 }  // namespace blink

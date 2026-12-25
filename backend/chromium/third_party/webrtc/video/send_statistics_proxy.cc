@@ -235,56 +235,6 @@ void SendStatisticsProxy::UmaSamplesContainer::RemoveOld(int64_t now_ms) {
   }
 }
 
-void SendStatisticsProxy::UmaSamplesContainer::LogPsnrValues(
-    const PsnrCounters& psnr_counters,
-    std::optional<int> spatial_id) {
-  constexpr int kPsnrScalingFactor = 10;
-  constexpr int kPsnrMin = 1;
-  constexpr int kPsnrMax = 1000;
-  constexpr int kPsnrBucketCount = 1000;
-
-  if (spatial_id.has_value()) {
-    RTC_CHECK_GE(*spatial_id, 0);
-    RTC_CHECK_LT(*spatial_id, kMaxSpatialLayers);
-  }
-
-  char buffer[100];
-  webrtc::SimpleStringBuilder ssb(buffer);
-  ssb << uma_prefix_ << "Psnr";
-  if (spatial_id.has_value()) {
-    ssb << ".S" << *spatial_id;
-  }
-  ssb << ".X";
-  std::string uma_name = ssb.str();
-
-  std::optional<float> psnr_y =
-      psnr_counters.psnr_y.Avg(kMinRequiredPsnrSamples);
-  if (psnr_y.has_value()) {
-    uma_name.back() = 'Y';
-    metrics::HistogramAdd(metrics::HistogramFactoryGetCountsLinear(
-                              uma_name, kPsnrMin, kPsnrMax, kPsnrBucketCount),
-                          psnr_y.value() * kPsnrScalingFactor);
-  }
-
-  std::optional<float> psnr_u =
-      psnr_counters.psnr_u.Avg(kMinRequiredPsnrSamples);
-  if (psnr_u.has_value()) {
-    uma_name.back() = 'U';
-    metrics::HistogramAdd(metrics::HistogramFactoryGetCountsLinear(
-                              uma_name, kPsnrMin, kPsnrMax, kPsnrBucketCount),
-                          psnr_u.value() * kPsnrScalingFactor);
-  }
-
-  std::optional<float> psnr_v =
-      psnr_counters.psnr_v.Avg(kMinRequiredPsnrSamples);
-  if (psnr_v.has_value()) {
-    uma_name.back() = 'V';
-    metrics::HistogramAdd(metrics::HistogramFactoryGetCountsLinear(
-                              uma_name, kPsnrMin, kPsnrMax, kPsnrBucketCount),
-                          psnr_v.value() * kPsnrScalingFactor);
-  }
-}
-
 bool SendStatisticsProxy::UmaSamplesContainer::InsertEncodedFrame(
     const EncodedImage& encoded_frame,
     int simulcast_idx) {
@@ -550,12 +500,6 @@ void SendStatisticsProxy::UmaSamplesContainer::UpdateHistograms(
             << "QP stats not recorded for H265 spatial idx " << spatial_idx;
       }
     }
-  }
-
-  for (const auto& [spatial_idx, psnr_counter] : psnr_counters_) {
-    LogPsnrValues(psnr_counter, spatial_idx == -1
-                                    ? std::nullopt
-                                    : std::optional<int>(spatial_idx));
   }
 
   if (first_rtp_stats_time_ms_ != -1) {
@@ -992,11 +936,6 @@ void SendStatisticsProxy::OnSendEncodedImage(
     stats->psnr_sum.u += psnr->u;
     stats->psnr_sum.v += psnr->v;
     stats->psnr_measurements += 1;
-
-    int spatial_idx = (rtp_config_.ssrcs.size() == 1) ? -1 : simulcast_idx;
-    uma_container_->psnr_counters_[spatial_idx].psnr_y.Add(psnr->y);
-    uma_container_->psnr_counters_[spatial_idx].psnr_u.Add(psnr->u);
-    uma_container_->psnr_counters_[spatial_idx].psnr_v.Add(psnr->v);
   }
 
   // If any of the simulcast streams have a huge frame, it should be counted
@@ -1497,18 +1436,6 @@ int SendStatisticsProxy::BoolSampleCounter::Fraction(
   if (num_samples < min_required_samples || num_samples == 0)
     return -1;
   return static_cast<int>((sum * multiplier / num_samples) + 0.5f);
-}
-
-void SendStatisticsProxy::FloatSampleCounter::Add(float sample) {
-  sum_ += sample;
-  ++num_samples_;
-}
-
-std::optional<float> SendStatisticsProxy::FloatSampleCounter::Avg(
-    int64_t min_required_samples) const {
-  if (num_samples_ < min_required_samples || num_samples_ == 0)
-    return std::nullopt;
-  return static_cast<float>(sum_ / num_samples_);
 }
 
 SendStatisticsProxy::MaskedAdaptationCounts

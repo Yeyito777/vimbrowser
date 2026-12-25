@@ -5,7 +5,6 @@
 #include "chrome/browser/memory/oom_kills_monitor.h"
 
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/process/process_metrics.h"
 #include "chrome/common/pref_names.h"
@@ -15,12 +14,6 @@
 #include "content/public/browser/browser_thread.h"
 
 namespace memory {
-
-const char OOMKillsMonitor::kOOMKillsCountHistogramName[] =
-    "Memory.OOMKills.Count";
-
-const char OOMKillsMonitor::kOOMKillsDailyHistogramName[] =
-    "Memory.OOMKills.Daily";
 
 namespace {
 // The interval at which the DailyEvent::CheckInterval function should be

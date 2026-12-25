@@ -499,10 +499,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   void DidCommitNavigation();
   void RecordConsoleMessagesForCommit();
 
-  // Use to record UMA metrics on the matches between the Content-Language
-  // response header value and the Accept-Language request header values.
-  void RecordAcceptLanguageAndContentLanguageMetric();
-
   void CreateParserPostCommit();
 
   void CommitSameDocumentNavigationInternal(

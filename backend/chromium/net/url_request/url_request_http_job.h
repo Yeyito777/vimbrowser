@@ -173,7 +173,6 @@ class NET_EXPORT_PRIVATE URLRequestHttpJob : public URLRequestJob {
   void MaybeStartTransactionInternal(int result);
   void StartTransactionInternal();
 
-  void RecordCompletionHistograms(CompletionCause reason);
   void DoneWithRequest(CompletionCause reason);
 
   // Callback functions for Cookie Monster
@@ -241,7 +240,6 @@ class NET_EXPORT_PRIVATE URLRequestHttpJob : public URLRequestJob {
   bool done_ = false;
 
   // The start time for the job, ignoring re-starts.
-  base::TimeTicks start_time_;
 
   // When the transaction finished reading the request headers.
   base::TimeTicks receive_headers_end_;

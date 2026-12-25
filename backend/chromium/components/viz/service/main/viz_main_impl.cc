@@ -39,11 +39,6 @@ std::unique_ptr<base::Thread> CreateAndStartIOThread() {
   thread_options.thread_type = base::ThreadType::kPresentation;
   auto io_thread = std::make_unique<base::Thread>("GpuIOThread");
   CHECK(io_thread->StartWithOptions(std::move(thread_options)));
-
-  io_thread->task_runner()->PostTask(
-      FROM_HERE, base::BindOnce([]() {
-        mojo::InterfaceEndpointClient::SetThreadNameSuffixForMetrics("GpuIO");
-      }));
   return io_thread;
 }
 

@@ -9,7 +9,6 @@
 
 #include "base/compiler_specific.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/synchronization/lock.h"
 #include "build/build_config.h"
 #include "media/base/audio_bus.h"

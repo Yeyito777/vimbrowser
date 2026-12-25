@@ -84,15 +84,6 @@ class USER_MANAGER_EXPORT UserManagerImpl : public UserManager {
 
   ~UserManagerImpl() override;
 
-  // Histogram for tracking the number of deprecated legacy supervised user
-  // cryptohomes remaining in the wild.
-  static const char kLegacySupervisedUsersHistogramName[];
-
-  // Histogram for tracking the number of deprecated ARC kiosk user
-  // cryptohomes remaining in the wild.
-  // TODO(b/355590943): clean up once there is no ARC kiosk records.
-  static const char kDeprecatedArcKioskUsersHistogramName[];
-
   // UserManager implementation:
   void Shutdown() override;
   const UserList& GetPersistedUsers() const override;

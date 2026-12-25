@@ -4,8 +4,6 @@
 
 #include "components/security_interstitials/content/captive_portal_metrics_recorder.h"
 
-#include "base/metrics/histogram_macros.h"
-
 namespace {
 }  // namespace
 

@@ -9,14 +9,11 @@
 #include <algorithm>
 #include <functional>
 
-#include "base/metrics/user_metrics.h"
 #include "components/zoom/page_zoom_constants.h"
 #include "components/zoom/zoom_controller.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/page_zoom.h"
 #include "third_party/blink/public/common/page/page_zoom.h"
-
-using base::UserMetricsAction;
 
 namespace {
 

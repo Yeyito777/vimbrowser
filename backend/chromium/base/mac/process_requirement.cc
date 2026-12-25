@@ -25,7 +25,6 @@
 #include "base/mac/code_signature_spi.h"
 #include "base/mac/info_plist_data.h"
 #include "base/mac/mac_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "base/strings/strcat.h"
@@ -558,48 +557,6 @@ bool ProcessRequirement::ValidateProcess(
   }
 
   return true;
-}
-
-// static
-void ProcessRequirement::MaybeGatherMetrics() {
-  base::ThreadPool::PostTask(
-      FROM_HERE,
-      {base::MayBlock(), base::TaskPriority::BEST_EFFORT,
-       base::TaskShutdownBehavior::CONTINUE_ON_SHUTDOWN},
-      base::BindOnce(&ProcessRequirement::GatherMetrics));
-}
-
-namespace {
-template <typename T>
-std::string StringForCrashKey(const base::expected<T, int>& value) {
-  if (value.has_value()) {
-    if constexpr (std::is_same_v<T, std::string>) {
-      return value.value();
-    } else {
-      return NumberToString(static_cast<uint64_t>(value.value()));
-    }
-  }
-  return "error: " + NumberToString(value.error());
-}
-
-}  // namespace
-
-// static
-void ProcessRequirement::GatherMetrics() {
-  auto validation_category = ValidationCategoryOfCurrentProcess();
-  auto fallback_validation_category =
-      FallbackValidationCategoryOfCurrentProcess();
-
-  std::optional<ProcessRequirement> requirement;
-  {
-    requirement =
-        Builder().SignedWithSameIdentity().CheckDynamicValidityOnly().Build();
-  }
-
-  if (requirement) {
-    bool result = requirement->ValidateProcess(
-        AuditTokenForCurrentProcess(), OuterBundleCachedInfoPlistData());
-  }
 }
 
 }  // namespace base::mac

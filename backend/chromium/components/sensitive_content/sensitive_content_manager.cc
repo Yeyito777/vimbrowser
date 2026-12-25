@@ -5,8 +5,6 @@
 #include "components/sensitive_content/sensitive_content_manager.h"
 
 #include "base/check_deref.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
 #include "components/autofill/content/browser/content_autofill_client.h"
 #include "components/autofill/core/browser/autofill_field.h"
 #include "components/autofill/core/browser/field_types.h"
@@ -103,8 +101,7 @@ void SensitiveContentManager::OnFieldTypesDetermined(
       }
     }
 
-    if (UpdateContentSensitivity() && last_content_was_sensitive_) {
-    }
+    UpdateContentSensitivity();
   }
 }
 

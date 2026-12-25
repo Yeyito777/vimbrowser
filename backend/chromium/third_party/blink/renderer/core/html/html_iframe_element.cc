@@ -24,7 +24,6 @@
 
 #include "third_party/blink/renderer/core/html/html_iframe_element.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
 #include "services/network/public/cpp/web_sandbox_flags.h"

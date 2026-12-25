@@ -6,9 +6,11 @@
 
 #include <array>
 
-#include "base/metrics/histogram_functions.h"
+#include "base/check.h"
+#include "base/check_op.h"
 #include "base/task/bind_post_task.h"
 #import "base/task/single_thread_task_runner.h"
+#include "base/time/time.h"
 #include "content/public/common/content_features.h"
 
 namespace content {

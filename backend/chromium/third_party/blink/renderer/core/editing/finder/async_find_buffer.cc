@@ -4,7 +4,6 @@
 #include "third_party/blink/renderer/core/editing/finder/async_find_buffer.h"
 
 #include "base/auto_reset.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/single_thread_task_runner.h"
 #include "third_party/blink/renderer/core/editing/ephemeral_range.h"
 #include "third_party/blink/renderer/core/editing/finder/find_buffer.h"

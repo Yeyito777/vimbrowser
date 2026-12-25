@@ -27,7 +27,6 @@
 #include <utility>
 
 #include "base/command_line.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
 #include "third_party/blink/public/common/features.h"

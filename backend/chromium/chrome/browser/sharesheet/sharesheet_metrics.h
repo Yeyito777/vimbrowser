@@ -13,15 +13,6 @@
 
 namespace sharesheet {
 
-extern const char kSharesheetUserActionResultHistogram[];
-extern const char kSharesheetAppCountAllResultHistogram[];
-extern const char kSharesheetAppCountArcResultHistogram[];
-extern const char kSharesheetAppCountWebResultHistogram[];
-extern const char kSharesheetLaunchSourceResultHistogram[];
-extern const char kSharesheetFileCountResultHistogram[];
-extern const char kSharesheetMimeTypeResultHistogram[];
-extern const char kSharesheetCopyToClipboardMimeTypeResultHistogram[];
-
 class SharesheetMetrics {
  public:
   // The action taken by a user after the sharesheet is invoked.

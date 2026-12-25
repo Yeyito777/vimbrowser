@@ -9,7 +9,6 @@
 #include "ash/constants/ash_switches.h"
 #include "base/containers/ring_buffer.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/syslog_logging.h"
 
 namespace ui {

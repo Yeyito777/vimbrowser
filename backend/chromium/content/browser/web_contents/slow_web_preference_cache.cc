@@ -5,7 +5,6 @@
 #include "content/browser/web_contents/slow_web_preference_cache.h"
 
 #include "base/command_line.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/trace_event/optional_trace_event.h"
 #include "build/blink_buildflags.h"

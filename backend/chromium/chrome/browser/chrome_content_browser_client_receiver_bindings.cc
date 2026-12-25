@@ -5,7 +5,6 @@
 // This file exposes services from the browser to child processes.
 
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"

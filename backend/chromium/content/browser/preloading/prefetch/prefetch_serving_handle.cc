@@ -4,7 +4,6 @@
 
 #include "content/browser/preloading/prefetch/prefetch_serving_handle.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/time/time.h"
 #include "content/browser/preloading/prefetch/prefetch_container.h"

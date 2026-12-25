@@ -9,7 +9,6 @@
 #include "base/json/json_reader.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram.h"
 #include "base/strings/string_util.h"
 #include "third_party/leveldatabase/env_chromium.h"
 #include "third_party/leveldatabase/src/include/leveldb/iterator.h"
@@ -61,19 +60,11 @@ leveldb::Status DeleteValue(leveldb::DB* db, const std::string& key) {
 
 LazyLevelDb::LazyLevelDb(const std::string& uma_client_name,
                          const base::FilePath& path)
-    : db_path_(path) {
+    : db_path_(path), dump_name_("Extensions.Database.Open." + uma_client_name) {
   open_options_.create_if_missing = true;
   open_options_.paranoid_checks = true;
 
   read_options_.verify_checksums = true;
-
-  // TODO(crbug.com/40189032): Remove reference to extensions.
-  // Used in lieu of UMA_HISTOGRAM_ENUMERATION because the histogram name is
-  // not a constant.
-  open_histogram_ = base::LinearHistogram::FactoryGet(
-      "Extensions.Database.Open." + uma_client_name, 1,
-      leveldb_env::LEVELDB_STATUS_MAX, leveldb_env::LEVELDB_STATUS_MAX + 1,
-      base::Histogram::kUmaTargetedHistogramFlag);
 }
 
 LazyLevelDb::~LazyLevelDb() = default;
@@ -187,7 +178,6 @@ ValueStore::Status LazyLevelDb::EnsureDbIsOpen() {
 
   leveldb::Status ldb_status =
       leveldb_env::OpenDB(open_options_, db_path_.AsUTF8Unsafe(), &db_);
-  open_histogram_->Add(leveldb_env::GetLevelDBStatusUMAValue(ldb_status));
   ValueStore::Status status = ToValueStoreError(ldb_status);
   if (ldb_status.IsCorruption()) {
     status.restore_status = FixCorruption(nullptr);

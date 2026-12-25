@@ -17,7 +17,6 @@
 #include "base/files/file.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_math.h"
 #include "base/pickle.h"
 #include "base/sequence_checker.h"

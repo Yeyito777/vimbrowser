@@ -4,7 +4,6 @@
 
 #include "chrome/browser/nearby_sharing/nearby_share_settings.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/values.h"
 #include "chrome/browser/nearby_sharing/common/nearby_share_features.h"
 #include "chrome/browser/nearby_sharing/common/nearby_share_prefs.h"

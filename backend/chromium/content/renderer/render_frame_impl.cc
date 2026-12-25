@@ -34,8 +34,6 @@
 #include "base/memory/weak_ptr.h"
 #include "base/metrics/field_trial.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/observer_list.h"
 #include "base/process/process.h"
@@ -146,7 +144,6 @@
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/input/web_keyboard_event.h"
 #include "third_party/blink/public/common/loader/loader_constants.h"
-#include "third_party/blink/public/common/loader/record_load_histograms.h"
 #include "third_party/blink/public/common/loader/resource_type_util.h"
 #include "third_party/blink/public/common/loader/url_loader_throttle.h"
 #include "third_party/blink/public/common/navigation/navigation_params.h"
@@ -4377,14 +4374,6 @@ void RenderFrameImpl::UpdateStateForCommit(
     ui::PageTransition transition,
     NavigationState* navigation_state) {
   UpdateNavigationHistory(commit_type, navigation_state);
-
-  if (!frame_->Parent()) {  // Only for top frames.
-    RenderThreadImpl* render_thread_impl = RenderThreadImpl::current();
-    if (render_thread_impl) {  // Can be NULL in tests.
-      render_thread_impl->histogram_customizer()->RenderViewNavigatedToHost(
-          GetLoadingUrl().GetHost(), blink::WebView::GetWebViewCount());
-    }
-  }
 
   if (IsLocalRoot()) {
     // This forces zoom factor to be propagated to the blink core frame.

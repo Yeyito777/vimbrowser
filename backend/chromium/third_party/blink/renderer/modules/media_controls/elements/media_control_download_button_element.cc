@@ -6,7 +6,6 @@
 
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink.h"
 #include "third_party/blink/public/platform/platform.h"
-#include "third_party/blink/public/platform/user_metrics_action.h"
 #include "third_party/blink/public/strings/grit/blink_strings.h"
 #include "third_party/blink/public/web/web_local_frame.h"
 #include "third_party/blink/renderer/core/dom/document.h"
@@ -75,10 +74,6 @@ bool MediaControlDownloadButtonElement::IsControlPanelButton() const {
 
 void MediaControlDownloadButtonElement::Trace(Visitor* visitor) const {
   MediaControlInputElement::Trace(visitor);
-}
-
-const char* MediaControlDownloadButtonElement::GetNameForHistograms() const {
-  return IsOverflowElement() ? "DownloadOverflowButton" : "DownloadButton";
 }
 
 void MediaControlDownloadButtonElement::DefaultEventHandler(Event& event) {

@@ -7,7 +7,6 @@
 #import <AppKit/AppKit.h>
 
 #include "base/apple/foundation_util.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/time/time.h"
 #include "chrome/browser/browser_process.h"
 #include "services/device/public/cpp/geolocation/system_geolocation_source_apple.h"

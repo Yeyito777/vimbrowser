@@ -16,7 +16,6 @@
 #include "base/functional/bind.h"
 #include "base/i18n/message_formatter.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/utf_string_conversions.h"
 #include "chrome/browser/media/webrtc/capture_policy_utils.h"
 #include "chrome/browser/media/webrtc/multi_capture/multi_capture_data_service.h"

@@ -5,7 +5,6 @@
 #include "chrome/browser/ui/views/desktop_capture/share_this_tab_dialog_views.h"
 
 #include "base/command_line.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/time/time.h"
 #include "base/types/expected.h"
 #include "build/build_config.h"

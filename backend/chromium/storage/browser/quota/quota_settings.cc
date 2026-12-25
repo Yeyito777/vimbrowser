@@ -19,7 +19,6 @@
 #include "base/threading/scoped_blocking_call.h"
 #include "build/build_config.h"
 #include "storage/browser/quota/quota_device_info_helper.h"
-#include "storage/browser/quota/quota_macros.h"
 
 namespace storage {
 

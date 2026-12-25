@@ -459,20 +459,6 @@ class PLATFORM_EXPORT ResourceFetcher
     kLoad,
     kMaxValue = kLoad,
   };
-  // The Blink.MemoryCache.RevalationPolicy UMA uses the following enum
-  // rather than RevalidationPolicy to record the deferred resources in
-  // the resource fetcher.
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  enum class RevalidationPolicyForMetrics {
-    kUse,
-    kRevalidate,
-    kReload,
-    kLoad,
-    kDefer,
-    kPreviouslyDeferredLoad,
-    kMaxValue = kPreviouslyDeferredLoad,
-  };
 
   // Friends required for accessing RevalidationPolicyForMetrics
   FRIEND_TEST(ImageResourceCounterTest, RevalidationPolicyMetrics);
@@ -513,16 +499,6 @@ class PLATFORM_EXPORT ResourceFetcher
   static bool ResourceAlreadyLoadStarted(Resource*, RevalidationPolicy);
 
   void ResourceTimingReportTimerFired(TimerBase*);
-
-  static RevalidationPolicyForMetrics MapToPolicyForMetrics(RevalidationPolicy,
-                                                            Resource*,
-                                                            DeferPolicy);
-
-  void UpdateMemoryCacheStats(Resource*,
-                              RevalidationPolicyForMetrics,
-                              const FetchParameters&,
-                              const ResourceFactory&,
-                              bool is_static_data) const;
 
   void ScheduleStaleRevalidate(Resource* stale_resource);
   void RevalidateStaleResource(Resource* stale_resource);

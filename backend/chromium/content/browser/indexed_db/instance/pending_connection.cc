@@ -8,7 +8,6 @@
 #include <cstdint>
 #include <utility>
 
-#include "base/metrics/histogram_functions.h"
 #include "content/browser/indexed_db/instance/database_callbacks.h"
 
 namespace content::indexed_db {

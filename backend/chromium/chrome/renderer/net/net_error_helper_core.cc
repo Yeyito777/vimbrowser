@@ -56,28 +56,13 @@ struct NetErrorHelperCore::ErrorPageInfo {
 NetErrorHelperCore::NetErrorHelperCore(Delegate* delegate)
     : delegate_(delegate),
       last_probe_status_(error_page::DNS_PROBE_POSSIBLE),
-      can_show_network_diagnostics_dialog_(false),
-      navigation_from_button_(NO_BUTTON) {}
+      can_show_network_diagnostics_dialog_(false) {}
 
 NetErrorHelperCore::~NetErrorHelperCore() = default;
 
 void NetErrorHelperCore::OnCommitLoad(FrameType frame_type, const GURL& url) {
   if (frame_type != MAIN_FRAME)
     return;
-
-  // Track if an error occurred due to a page button press.
-  // This isn't perfect; if (for instance), the server is slow responding
-  // to a request generated from the page reload button, and the user hits
-  // the browser reload button, this code will still believe the
-  // result is from the page reload button.
-  if (committed_error_page_info_ && pending_error_page_info_ &&
-      navigation_from_button_ != NO_BUTTON &&
-      committed_error_page_info_->error.url() ==
-          pending_error_page_info_->error.url()) {
-    DCHECK(navigation_from_button_ == RELOAD_BUTTON);
-    RecordEvent(error_page::NETWORK_ERROR_PAGE_RELOAD_BUTTON_ERROR);
-  }
-  navigation_from_button_ = NO_BUTTON;
 
   committed_error_page_info_ = std::move(pending_error_page_info_);
 }
@@ -86,12 +71,6 @@ void NetErrorHelperCore::ErrorPageLoadedWithFinalErrorCode() {
   ErrorPageInfo* page_info = committed_error_page_info_.get();
   DCHECK(page_info);
   error_page::Error updated_error = GetUpdatedError(*page_info);
-
-  if (page_info->page_state.is_offline_error)
-    RecordEvent(error_page::NETWORK_ERROR_PAGE_OFFLINE_ERROR_SHOWN);
-
-  if (page_info->page_state.reload_button_shown)
-    RecordEvent(error_page::NETWORK_ERROR_PAGE_RELOAD_BUTTON_SHOWN);
 }
 
 void NetErrorHelperCore::OnFinishLoad(FrameType frame_type) {
@@ -102,8 +81,6 @@ void NetErrorHelperCore::OnFinishLoad(FrameType frame_type) {
     return;
 
   committed_error_page_info_->is_finished_loading = true;
-
-  RecordEvent(error_page::NETWORK_ERROR_PAGE_SHOWN);
   delegate_->EnablePageHelperFunctions();
 
   DVLOG(1) << "Error page finished loading; sending saved status.";
@@ -231,20 +208,15 @@ void NetErrorHelperCore::ExecuteButtonPress(Button button) {
 
   switch (button) {
     case RELOAD_BUTTON:
-      RecordEvent(error_page::NETWORK_ERROR_PAGE_RELOAD_BUTTON_CLICKED);
-      navigation_from_button_ = RELOAD_BUTTON;
       Reload();
       return;
     case MORE_BUTTON:
       // Visual effects on page are handled in Javascript code.
-      RecordEvent(error_page::NETWORK_ERROR_PAGE_MORE_BUTTON_CLICKED);
       return;
     case EASTER_EGG:
-      RecordEvent(error_page::NETWORK_ERROR_EASTER_EGG_ACTIVATED);
       delegate_->RequestEasterEggHighScore();
       return;
     case DIAGNOSE_ERROR:
-      RecordEvent(error_page::NETWORK_ERROR_DIAGNOSE_BUTTON_CLICKED);
       delegate_->DiagnoseError(committed_error_page_info_->error.url());
       return;
     case NO_BUTTON:

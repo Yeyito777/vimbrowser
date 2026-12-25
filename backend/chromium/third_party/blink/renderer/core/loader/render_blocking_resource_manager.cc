@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/core/loader/render_blocking_resource_manager.h"
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/core/css/font_face.h"
 #include "third_party/blink/renderer/core/dom/document.h"

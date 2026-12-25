@@ -7,7 +7,6 @@
 #include <memory>
 #include <utility>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/observer_list.h"
 #include "build/build_config.h"
 #include "components/system_media_controls/system_media_controls.h"

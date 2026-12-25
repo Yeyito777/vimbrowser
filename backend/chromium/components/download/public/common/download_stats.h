@@ -142,11 +142,6 @@ enum DownloadCountTypes {
   DOWNLOAD_COUNT_TYPES_LAST_ENTRY
 };
 
-// Record download count with download source.
-COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadCountWithSource(
-    DownloadCountTypes type,
-    DownloadSource download_source);
-
 // Record metrics when a new download is started.
 COMPONENTS_DOWNLOAD_EXPORT void RecordNewDownloadStarted(
     net::NetworkChangeNotifier::ConnectionType connection_type,
@@ -158,19 +153,6 @@ COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadInterrupted(
     int64_t received,
     int64_t total,
     DownloadSource download_source);
-
-// Record the result of a download file rename.
-COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadFileRenameResultAfterRetry(
-    base::TimeDelta time_since_first_failure,
-    DownloadInterruptReason interrupt_reason);
-
-COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadConnectionSecurity(
-    const GURL& download_url,
-    const std::vector<GURL>& url_chain);
-
-// Records the interrupt reason that causes download to restart.
-COMPONENTS_DOWNLOAD_EXPORT void RecordResumptionStrongValidators(
-    DownloadInterruptReason reason);
 
 }  // namespace download
 

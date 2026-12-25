@@ -23,15 +23,11 @@
 #include "base/location.h"
 #include "base/memory/ptr_util.h"
 #include "base/metrics/field_trial.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
-#include "base/rand_util.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
-#include "base/strings/stringprintf.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
@@ -55,7 +51,6 @@
 #include "net/base/url_util.h"
 #include "net/cert/cert_status_flags.h"
 #include "net/cert/ct_policy_status.h"
-#include "net/cert/known_roots.h"
 #include "net/cookies/canonical_cookie.h"
 #include "net/cookies/cookie_access_delegate.h"
 #include "net/cookies/cookie_constants.h"
@@ -169,27 +164,6 @@ base::DictValue CookieInclusionStatusNetLogParams(
   }
   dict.Set("partition_key", std::move(partition_key_str));
   return dict;
-}
-
-// Records details about the most-specific trust anchor in |spki_hashes|,
-// which is expected to be ordered with the leaf cert first and the root cert
-// last. This complements the per-verification histogram
-// Net.Certificate.TrustAnchor.Verify
-void LogTrustAnchor(const std::vector<SHA256HashValue>& spki_hashes) {
-  // Don't record metrics if there are no hashes; this is true if the HTTP
-  // load did not come from an active network connection, such as the disk
-  // cache or a synthesized response.
-  if (spki_hashes.empty()) {
-    return;
-  }
-
-  int32_t id = 0;
-  for (const auto& hash : spki_hashes) {
-    id = GetNetTrustAnchorHistogramIdForSPKI(hash);
-    if (id != 0) {
-      break;
-    }
-  }
 }
 
 CookieOptions CreateCookieOptions(
@@ -651,7 +625,6 @@ void URLRequestHttpJob::StartTransactionInternal() {
           base::BindOnce(&URLRequestHttpJob::OnStartCompleted,
                          base::Unretained(this)),
           request_->net_log());
-      start_time_ = base::TimeTicks::Now();
     }
   }
 
@@ -1010,13 +983,6 @@ void URLRequestHttpJob::OnStartCompleted(int result) {
   receive_headers_end_ = base::TimeTicks::Now();
 
   const URLRequestContext* context = request_->context();
-
-  if (transaction_ && transaction_->GetResponseInfo()) {
-    const SSLInfo& ssl_info = transaction_->GetResponseInfo()->ssl_info;
-    if (!IsCertificateError(result)) {
-      LogTrustAnchor(ssl_info.public_key_hashes);
-    }
-  }
 
   if (transaction_ && transaction_->GetResponseInfo()) {
     SetProxyChain(transaction_->GetResponseInfo()->proxy_chain);
@@ -1653,14 +1619,6 @@ void URLRequestHttpJob::SetResponseHeadersCallback(
   response_headers_callback_ = std::move(callback);
 }
 
-void URLRequestHttpJob::RecordCompletionHistograms(CompletionCause reason) {
-  if (start_time_.is_null()) {
-    return;
-  }
-
-  start_time_ = base::TimeTicks();
-}
-
 void URLRequestHttpJob::DoneWithRequest(CompletionCause reason) {
   if (done_) {
     return;
@@ -1674,7 +1632,6 @@ void URLRequestHttpJob::DoneWithRequest(CompletionCause reason) {
     network_quality_estimator->NotifyRequestCompleted(*request());
   }
 
-  RecordCompletionHistograms(reason);
   request()->set_received_response_content_length(prefilter_bytes_read());
 }
 

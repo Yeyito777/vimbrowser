@@ -69,15 +69,7 @@ void ChromePopupNavigationDelegate::OnPopupBlocked(
     is_created = popup_blocked_message_delegate->ShowMessage(
         total_popups_blocked_on_page,
         HostContentSettingsMapFactory::GetForProfile(
-            web_contents->GetBrowserContext()),
-        base::BindOnce(
-            &content_settings::RecordPopupsAction,
-            content_settings::POPUPS_ACTION_CLICKED_ALWAYS_SHOW_ON_MOBILE));
-  }
-
-  if (is_created) {
-    content_settings::RecordPopupsAction(
-        content_settings::POPUPS_ACTION_DISPLAYED_INFOBAR_ON_MOBILE);
+            web_contents->GetBrowserContext()), base::DoNothing());
   }
 #endif
 }

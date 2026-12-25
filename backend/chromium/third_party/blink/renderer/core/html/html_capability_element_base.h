@@ -18,7 +18,6 @@
 #include "third_party/blink/renderer/core/dom/events/event_target.h"
 #include "third_party/blink/renderer/core/frame/cached_permission_status.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
-#include "third_party/blink/renderer/core/html/html_capability_element_metrics_util.h"
 #include "third_party/blink/renderer/core/html/html_div_element.h"
 #include "third_party/blink/renderer/core/html/html_element.h"
 #include "third_party/blink/renderer/core/html/html_permission_icon_element.h"
@@ -337,11 +336,6 @@ class CORE_EXPORT HTMLCapabilityElementBase
   // Translates `DisableReason` into strings, primarily used for logging
   // console messages.
   static String DisableReasonToString(DisableReason reason);
-
-  // Translates `DisableReason` into `UserInteractionDeniedReason`, primarily
-  // used for metrics.
-  static UserInteractionDeniedReason DisableReasonToUserInteractionDeniedReason(
-      DisableReason reason);
 
   // Translates `DisableReason` into strings, which will be represented in
   // `invalidReason` attr.

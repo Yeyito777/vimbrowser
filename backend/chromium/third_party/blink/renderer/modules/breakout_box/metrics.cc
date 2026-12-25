@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 
 #include "third_party/blink/renderer/modules/breakout_box/metrics.h"
-#include "base/metrics/histogram_functions.h"
 
 namespace blink {
 }  // namespace blink

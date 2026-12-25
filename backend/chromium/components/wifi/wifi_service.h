@@ -131,7 +131,6 @@ class WIFI_EXPORT WiFiService {
   // Error constants.
   static const char kErrorAssociateToNetwork[];
   static const char kErrorInvalidData[];
-  static const char kErrorNotConfigured[];
   static const char kErrorNotConnected[];
   static const char kErrorNotFound[];
   static const char kErrorNotImplemented[];

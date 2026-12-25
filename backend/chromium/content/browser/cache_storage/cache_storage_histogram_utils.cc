@@ -6,10 +6,6 @@
 
 #include <string_view>
 
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/strings/strcat.h"
-
 namespace content {
 
 blink::mojom::CacheStorageError MakeErrorStorage(ErrorStorageType type) {

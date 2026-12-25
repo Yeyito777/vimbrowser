@@ -6,8 +6,6 @@
 
 #include <cstddef>
 
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
 #include "base/time/time.h"
 
 namespace update_client::metrics {

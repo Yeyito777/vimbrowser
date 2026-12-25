@@ -6,8 +6,6 @@
 
 #include <string>
 
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_util.h"
 #include "components/policy/core/common/policy_map.h"
 #include "components/policy/policy_constants.h"
@@ -135,12 +133,10 @@ bool FilterSensitiveExtensionSettings(PolicyMap::Entry* map_entry) {
 
 void FilterSensitivePolicies(PolicyMap* policy) {
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_FUCHSIA)
-  if (FilterSensitiveExtensionsInstallForcelist(
-          policy->GetMutable(key::kExtensionInstallForcelist))) {
-  }
-  if (FilterSensitiveExtensionSettings(
-          policy->GetMutable(key::kExtensionSettings))) {
-  }
+  FilterSensitiveExtensionsInstallForcelist(
+          policy->GetMutable(key::kExtensionInstallForcelist));
+  FilterSensitiveExtensionSettings(
+          policy->GetMutable(key::kExtensionSettings));
 #endif
   for (const char* sensitive_policy : GetSensitivePolicies()) {
     if (policy->Get(sensitive_policy)) {

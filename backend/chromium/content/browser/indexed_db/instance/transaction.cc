@@ -20,13 +20,10 @@
 #include "base/location.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/not_fatal_until.h"
 #include "base/notreached.h"
-#include "base/strings/strcat.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/time/time.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "base/types/expected_macros.h"
 #include "base/unguessable_token.h"
@@ -724,9 +721,6 @@ void Transaction::BlobWriteComplete(base::TimeTicks start_time, Status result) {
   }
   CHECK_EQ(state_, COMMITTING);
 
-  LogStatus(result, "IndexedDB.BackingStore.WriteBlobs",
-            bucket_context_->GetHistogramSuffix());
-
   if (!result.ok()) {
     Status status = Abort(
         DatabaseError(blink::mojom::IDBException::kDataError,
@@ -738,9 +732,6 @@ void Transaction::BlobWriteComplete(base::TimeTicks start_time, Status result) {
     return;
   }
 
-  LogDuration(base::TimeTicks::Now() - start_time,
-              "IndexedDB.BackendDuration.WriteBlobs",
-              bucket_context_->GetHistogramSuffix());
   ScheduleTask(
       /*operation_name_for_metrics=*/{},
       base::IgnoreArgs<Transaction*>(base::BindOnce(
@@ -792,17 +783,12 @@ Status Transaction::DoPendingCommit() {
   }
 
   // CommitPhaseOne will not call the callback if there are no blobs to write.
-  base::ElapsedTimer timer;
   ASSIGN_OR_RETURN(
       bool async_work_in_progress,
-      LOG_RESULT(
-          backing_store_transaction_->CommitPhaseOne(
+      backing_store_transaction_->CommitPhaseOne(
               /*blob_write_callback=*/
               base::BindOnce(&Transaction::BlobWriteComplete,
-                             ptr_factory_.GetWeakPtr(), base::TimeTicks::Now())),
-          "IndexedDB.BackingStore.CommitPhaseOne",
-          bucket_context_->GetHistogramSuffix()));
-  commit_synchronous_duration_ = timer.Elapsed();
+                             ptr_factory_.GetWeakPtr(), base::TimeTicks::Now())));
   if (async_work_in_progress) {
     return Status::OK();
   }
@@ -824,17 +810,7 @@ Status Transaction::CommitPhaseTwo() {
   if (!used_) {
     committed = true;
   } else {
-    base::ElapsedTimer timer;
-    s = LogStatus(backing_store_transaction_->CommitPhaseTwo(),
-                  "IndexedDB.BackingStore.CommitPhaseTwo",
-                  bucket_context_->GetHistogramSuffix());
-    commit_synchronous_duration_ += timer.Elapsed();
-
-    if (s.ok()) {
-      LogDuration(commit_synchronous_duration_,
-                  "IndexedDB.BackendDuration.CommitTransaction",
-                  bucket_context_->GetHistogramSuffix());
-    }
+    s = backing_store_transaction_->CommitPhaseTwo();
 
     committed = s.ok();
   }
@@ -896,13 +872,7 @@ Status Transaction::RunTasks() {
   }
 
   if (!backing_store_transaction_begun_) {
-    base::ElapsedTimer timer;
-    IDB_RETURN_IF_ERROR(LogStatus(
-        backing_store_transaction_->Begin(std::move(locks_receiver_.locks)),
-        "IndexedDB.BackingStore.BeginTransaction",
-        bucket_context_->GetHistogramSuffix()));
-    LogDuration(timer.Elapsed(), "IndexedDB.BackendDuration.BeginTransaction",
-                bucket_context_->GetHistogramSuffix());
+    IDB_RETURN_IF_ERROR(backing_store_transaction_->Begin(std::move(locks_receiver_.locks)));
     backing_store_transaction_begun_ = true;
   }
 
@@ -923,28 +893,13 @@ Status Transaction::RunTasks() {
   TaskQueue* task_queue =
       run_preemptive_queue ? &preemptive_task_queue_ : &task_queue_;
   while (!task_queue->empty() && state_ != FINISHED) {
-    base::ElapsedTimer timer;
     CHECK(state_ == STARTED || state_ == COMMITTING) << state_;
     Task task = std::move(task_queue->front());
     task_queue->pop();
     Status result =
         task.verify ? std::move(task.verify).Run(*this) : Status::OK();
     if (result.ok()) {
-      // The operation may invalidate the bucket context handle.
-      std::string_view histogram_suffix = bucket_context_->GetHistogramSuffix();
       result = std::move(task.operation).Run(this);
-      if (!task.operation_name_for_metrics.empty()) {
-        LogStatus(result,
-                  base::StrCat({"IndexedDB.BackingStore.",
-                                task.operation_name_for_metrics}),
-                  histogram_suffix);
-        if (result.ok()) {
-          LogDuration(timer.Elapsed(),
-                      base::StrCat({"IndexedDB.BackendDuration.",
-                                    task.operation_name_for_metrics}),
-                      histogram_suffix);
-        }
-      }
     }
     if (weak_this && !run_preemptive_queue) {
       CHECK(diagnostics_.tasks_completed < diagnostics_.tasks_scheduled);

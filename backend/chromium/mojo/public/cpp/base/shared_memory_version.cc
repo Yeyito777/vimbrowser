@@ -10,7 +10,6 @@
 #include "base/logging.h"
 #include "base/memory/read_only_shared_memory_region.h"
 #include "base/memory/structured_shared_memory.h"
-#include "base/metrics/histogram_functions.h"
 
 namespace mojo {
 

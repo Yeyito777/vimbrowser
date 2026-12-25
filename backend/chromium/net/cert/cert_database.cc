@@ -4,7 +4,6 @@
 
 #include "net/cert/cert_database.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/observer_list_threadsafe.h"
 #include "build/build_config.h"
 #include "net/log/net_log.h"

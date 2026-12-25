@@ -14,8 +14,6 @@
 
 #include "base/files/file_util.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/rand_util.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "components/history/core/browser/history_types.h"
@@ -150,84 +148,6 @@ sql::InitStatus HistoryDatabase::Init(const base::FilePath& history_name) {
   if (!committer.Commit())
     return LogInitFailure(InitStep::COMMIT);
   return sql::INIT_OK;
-}
-
-void HistoryDatabase::ComputeDatabaseMetrics(
-    const base::FilePath& history_name) {
-  std::optional<int64_t> file_size = base::GetFileSize(history_name);
-  if (!file_size.has_value()) {
-    return;
-  }
-
-  sql::Statement url_count(db_.GetUniqueStatement("SELECT count(*) FROM urls"));
-  if (!url_count.Step()) {
-    return;
-  }
-
-  sql::Statement visit_count(db_.GetUniqueStatement(
-      "SELECT count(*) FROM visits"));
-  if (!visit_count.Step()) {
-    return;
-  }
-
-  sql::Statement visited_link_count(
-      db_.GetUniqueStatement("SELECT count(*) FROM visited_links"));
-  if (!visited_link_count.Step()) {
-    return;
-  }
-
-  // Compute metrics about foreign visits (i.e. visits coming from other
-  // devices) in the DB.
-  sql::Statement foreign_visits_sql(db_.GetUniqueStatement(
-      "SELECT from_visit, opener_visit, originator_cache_guid, "
-      "originator_visit_id, originator_from_visit, originator_opener_visit "
-      "FROM visits WHERE originator_cache_guid IS NOT NULL AND "
-      "originator_cache_guid != ''"));
-
-  while (foreign_visits_sql.Step()) {
-    VisitID from_visit = foreign_visits_sql.ColumnInt64(0);
-    VisitID opener_visit = foreign_visits_sql.ColumnInt64(1);
-    std::string originator_cache_guid = foreign_visits_sql.ColumnString(2);
-    VisitID originator_from_visit = foreign_visits_sql.ColumnInt64(4);
-    VisitID originator_opener_visit = foreign_visits_sql.ColumnInt64(5);
-
-    bool missing_from_visit = (from_visit == 0 && originator_from_visit != 0);
-    bool missing_opener_visit =
-        (opener_visit == 0 && originator_opener_visit != 0);
-    if (missing_from_visit || missing_opener_visit) {
-      // Found a visit that's missing the local from/opener_visit values.
-      // Check if a matching referrer/opener visits actually exist in the DB.
-      sql::Statement matching_visit(db_.GetCachedStatement(
-          SQL_FROM_HERE,
-          "SELECT id FROM visits WHERE originator_cache_guid=? AND "
-          "originator_visit_id=?"));
-      if (missing_from_visit) {
-        matching_visit.BindString(0, originator_cache_guid);
-        matching_visit.BindInt64(1, originator_from_visit);
-        matching_visit.Step();
-        matching_visit.Reset(/*clear_bound_vars=*/true);
-      }
-      if (missing_opener_visit) {
-        matching_visit.BindString(0, originator_cache_guid);
-        matching_visit.BindInt64(1, originator_opener_visit);
-        matching_visit.Step();
-      }
-    }
-  }
-
-  // Compute the advanced metrics even less often, pending timing data showing
-  // that's not necessary.
-  if (base::RandIntInclusive(1, 3) == 3) {
-    // Collect all URLs visited within the last month.
-    base::Time one_month_ago = base::Time::Now() - base::Days(30);
-    sql::Statement url_sql(db_.GetUniqueStatement(
-        "SELECT url, last_visit_time FROM urls WHERE last_visit_time > ?"));
-    url_sql.BindTime(0, one_month_ago);
-
-    while (url_sql.Step()) {
-      GURL url(url_sql.ColumnStringView(0));
-    }
-  }
 }
 
 void HistoryDatabase::BeginExclusiveMode() {

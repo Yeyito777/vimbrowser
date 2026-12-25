@@ -151,10 +151,6 @@ class CONTENT_EXPORT BucketContext
       const storage::BucketLocator& bucket_locator,
       const base::FilePath& data_path);
 
-  // Returns the suffix to append to histogram names based on the backing store
-  // type. `CHECK`s that the backing store exists.
-  std::string_view GetHistogramSuffix() const;
-
   void QueueRunTasks();
 
   // Closes the bucket context, i.e. closes the backing store and closes Mojo
@@ -199,7 +195,7 @@ class CONTENT_EXPORT BucketContext
     return bucket_info_.ToBucketLocator();
   }
   BackingStore* backing_store() {
-    return backing_store_ ? std::get<0>(*backing_store_).get() : nullptr;
+    return backing_store_.get();
   }
   PartitionedLockManager& lock_manager() { return *lock_manager_; }
   const PartitionedLockManager& lock_manager() const { return *lock_manager_; }
@@ -361,10 +357,8 @@ class CONTENT_EXPORT BucketContext
   ClosingState closing_stage_ = ClosingState::kNotClosing;
   base::OneShotTimer close_timer_;
   std::unique_ptr<PartitionedLockManager> lock_manager_;
-  // <BackingStore, histogram_suffix>. Set only after a successful
-  // call to `InitBackingStore()`.
-  std::optional<std::tuple<std::unique_ptr<BackingStore>, std::string_view>>
-      backing_store_;
+  // Set only after a successful call to `InitBackingStore()`.
+  std::unique_ptr<BackingStore> backing_store_;
   scoped_refptr<storage::QuotaManagerProxy> quota_manager_proxy_;
 
   // Databases in the backing store which are already loaded/represented by

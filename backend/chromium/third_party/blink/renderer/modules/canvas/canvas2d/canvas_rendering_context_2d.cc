@@ -47,8 +47,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/values_equivalent.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/trace_event/trace_event.h"
 #include "cc/layers/texture_layer.h"  // IWYU pragma: keep (https://github.com/clangd/clangd/issues/2044)
 #include "cc/paint/paint_canvas.h"
@@ -78,7 +76,6 @@
 #include "third_party/blink/renderer/core/geometry/dom_rect_read_only.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_context_creation_attributes_core.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_font_cache.h"
-#include "third_party/blink/renderer/core/html/canvas/canvas_performance_monitor.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_rendering_context.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_rendering_context_host.h"
 #include "third_party/blink/renderer/core/layout/geometry/physical_rect.h"
@@ -479,13 +476,12 @@ MemoryManagedPaintRecorder* CanvasRenderingContext2D::Recorder() {
 }
 
 void CanvasRenderingContext2D::WillDraw(
-    const SkIRect& dirty_rect,
-    CanvasPerformanceMonitor::DrawType draw_type) {
+    const SkIRect& dirty_rect) {
   if (ShouldAntialias()) {
     SkIRect inflated_dirty_rect = dirty_rect.makeOutset(1, 1);
-    CanvasRenderingContext::DidDraw(inflated_dirty_rect, draw_type);
+    CanvasRenderingContext::DidDraw(inflated_dirty_rect);
   } else {
-    CanvasRenderingContext::DidDraw(dirty_rect, draw_type);
+    CanvasRenderingContext::DidDraw(dirty_rect);
   }
 
   if (!canvas()) {
@@ -924,7 +920,7 @@ void CanvasRenderingContext2D::DrawFocusRing(const Path& path,
   if (!ComputeDirtyRect(path.StrokeBoundingRect(stroke_data), &dirty_rect))
     return;
 
-  DidDraw(dirty_rect, CanvasPerformanceMonitor::DrawType::kPath);
+  DidDraw(dirty_rect);
 }
 
 void CanvasRenderingContext2D::UpdateElementAccessibility(const Path& path,

@@ -6,10 +6,7 @@
 
 #include <string>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/sequence_checker.h"
-#include "base/strings/strcat.h"
-#include "base/strings/string_number_conversions.h"
 #include "components/services/storage/public/cpp/buckets/bucket_id.h"
 #include "components/services/storage/public/cpp/buckets/constants.h"
 #include "sql/database.h"

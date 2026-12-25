@@ -6,7 +6,6 @@
 
 #include <variant>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/unguessable_token.h"
 #include "components/web_package/web_bundle_utils.h"
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-blink.h"

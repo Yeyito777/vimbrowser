@@ -151,8 +151,6 @@ class BASE_EXPORT SequenceManager {
     // base::SingleThreadTaskRunner::GetMainThreadDefault().
     bool is_main_thread = false;
 
-    bool should_report_lock_metrics = false;
-
 #if DCHECK_IS_ON()
     // If not zero this seeds a PRNG used by the task selection logic to choose
     // a random TaskQueue for a given priority rather than the TaskQueue with
@@ -273,9 +271,6 @@ class BASE_EXPORT SequenceManager::Settings::Builder {
   Builder& SetPrioritySettings(PrioritySettings settings);
 
   Builder& SetIsMainThread(bool is_main_thread);
-
-  // Whether lock contention metrics should be reported to UMA.
-  Builder& SetShouldReportLockMetrics(bool enable);
 
 #if DCHECK_IS_ON()
   // If not zero this seeds a PRNG used by the task selection logic to choose a

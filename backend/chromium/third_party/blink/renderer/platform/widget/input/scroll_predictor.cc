@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/platform/widget/input/scroll_predictor.h"
 
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/common/task_annotator.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/trace_id_helper.h"

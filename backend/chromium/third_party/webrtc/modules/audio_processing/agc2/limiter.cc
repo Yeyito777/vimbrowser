@@ -91,9 +91,8 @@ void ScaleSamples(MonoView<const float> per_sample_scaling_factors,
 }  // namespace
 
 Limiter::Limiter(ApmDataDumper* apm_data_dumper,
-                 size_t samples_per_channel,
-                 absl::string_view histogram_name)
-    : interp_gain_curve_(apm_data_dumper, histogram_name),
+                 size_t samples_per_channel)
+    : interp_gain_curve_(apm_data_dumper),
       level_estimator_(samples_per_channel, apm_data_dumper),
       apm_data_dumper_(apm_data_dumper) {
   RTC_DCHECK_LE(samples_per_channel, kMaximalNumberOfSamplesPerChannel);

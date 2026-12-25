@@ -5,7 +5,6 @@
 #include "services/network/local_network_access_checker.h"
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "net/base/transport_info.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/ip_address_space_util.h"

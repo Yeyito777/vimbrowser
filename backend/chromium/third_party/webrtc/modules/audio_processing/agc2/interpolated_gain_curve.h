@@ -15,10 +15,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "absl/strings/string_view.h"
 #include "modules/audio_processing/agc2/agc2_common.h"
 #include "rtc_base/gtest_prod_util.h"
-#include "system_wrappers/include/metrics.h"
 
 namespace webrtc {
 
@@ -61,8 +59,7 @@ class InterpolatedGainCurve {
     int64_t region_duration_frames = 0;
   };
 
-  InterpolatedGainCurve(ApmDataDumper* apm_data_dumper,
-                        absl::string_view histogram_name_prefix);
+  explicit InterpolatedGainCurve(ApmDataDumper* apm_data_dumper);
   ~InterpolatedGainCurve();
 
   InterpolatedGainCurve(const InterpolatedGainCurve&) = delete;
@@ -81,22 +78,6 @@ class InterpolatedGainCurve {
   // ComputeInterpolatedGainCurve.
   FRIEND_TEST_ALL_PREFIXES(GainController2InterpolatedGainCurve,
                            CheckApproximationParams);
-
-  struct RegionLogger {
-    metrics::Histogram* identity_histogram;
-    metrics::Histogram* knee_histogram;
-    metrics::Histogram* limiter_histogram;
-    metrics::Histogram* saturation_histogram;
-
-    RegionLogger(absl::string_view identity_histogram_name,
-                 absl::string_view knee_histogram_name,
-                 absl::string_view limiter_histogram_name,
-                 absl::string_view saturation_histogram_name);
-
-    ~RegionLogger();
-
-    void LogRegionStats(const InterpolatedGainCurve::Stats& stats) const;
-  } region_logger_;
 
   void UpdateStats(float input_level) const;
 

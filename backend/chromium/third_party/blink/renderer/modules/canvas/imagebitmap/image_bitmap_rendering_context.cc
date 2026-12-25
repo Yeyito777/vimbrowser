@@ -6,7 +6,6 @@
 
 #include <utility>
 
-#include "base/metrics/histogram_functions.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_union_htmlcanvaselement_offscreencanvas.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_union_offscreen_rendering_context.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_union_rendering_context.h"
@@ -107,7 +106,7 @@ void ImageBitmapRenderingContext::SetImage(ImageBitmap* image_bitmap) {
     ResetInternalBitmapToBlackTransparent(Host()->width(), Host()->height());
   }
 
-  DidDraw(CanvasPerformanceMonitor::DrawType::kOther);
+  DidDraw();
 
   if (image_bitmap) {
     image_bitmap->close();

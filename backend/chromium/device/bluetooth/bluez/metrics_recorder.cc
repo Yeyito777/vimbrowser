@@ -4,8 +4,6 @@
 
 #include "device/bluetooth/bluez/metrics_recorder.h"
 
-#include "base/metrics/histogram_functions.h"
-
 namespace bluetooth {
 namespace {
 

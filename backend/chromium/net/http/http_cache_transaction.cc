@@ -30,8 +30,6 @@
 #include "base/location.h"
 #include "base/memory/raw_ptr_exclusion.h"
 #include "base/memory/stack_allocated.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/pickle.h"
 #include "base/strings/string_util.h"  // For EqualsCaseInsensitiveASCII.
 #include "base/task/single_thread_task_runner.h"
@@ -117,12 +115,7 @@ const scoped_refptr<base::SingleThreadTaskRunner>& TaskRunner(
 
 }  // namespace
 
-#define CACHE_STATUS_HISTOGRAMS(type)                                      \
-  UMA_HISTOGRAM_ENUMERATION("HttpCache.Pattern" type, cache_entry_status_, \
-                            CacheEntryStatus::ENTRY_MAX)
 
-#define IS_NO_STORE_HISTOGRAMS(type, is_no_store) \
-  base::UmaHistogramBoolean("HttpCache.IsNoStore" type, is_no_store)
 
 //-----------------------------------------------------------------------------
 
@@ -143,7 +136,6 @@ HttpCache::Transaction::~Transaction() {
     net_log_.EndEvent(
         NetLogEventType::HTTP_CACHE_USING_NO_VARY_SEARCH_CACHE_URL);
   }
-  RecordHistograms();
 
   // We may have to issue another IO, but we should never invoke the callback_
   // after this point.
@@ -3713,7 +3705,6 @@ void HttpCache::Transaction::UpdateCacheEntryStatusToOther(
   if (cache_entry_status_ == CacheEntryStatus::ENTRY_OTHER) {
     return;
   }
-  other_status_reason_ = reason;
   UpdateCacheEntryStatus(CacheEntryStatus::ENTRY_OTHER);
 }
 
@@ -3724,148 +3715,6 @@ void HttpCache::Transaction::SyncCacheEntryStatusToResponse() {
   response_.cache_entry_status = cache_entry_status_;
   if (auth_response_.headers.get()) {
     auth_response_.cache_entry_status = cache_entry_status_;
-  }
-}
-
-void HttpCache::Transaction::RecordHistograms() {
-  DCHECK(!recorded_histograms_);
-  recorded_histograms_ = true;
-
-  if (CacheEntryStatus::ENTRY_UNDEFINED == cache_entry_status_) {
-    return;
-  }
-
-  if (!cache_.get() || !cache_->GetCurrentBackend() ||
-      cache_->GetCurrentBackend()->GetCacheType() != DISK_CACHE ||
-      cache_->mode() != NORMAL || method_ != "GET") {
-    return;
-  }
-
-  bool is_third_party = false;
-
-  // Given that cache_entry_status_ is not ENTRY_UNDEFINED, the request must
-  // have started and so request_ should exist.
-  DCHECK(request_);
-  if (request_->possibly_top_frame_origin) {
-    is_third_party =
-        !request_->possibly_top_frame_origin->IsSameOriginWith(request_->url);
-  }
-
-  std::string mime_type;
-  HttpResponseHeaders* response_headers = GetResponseInfo()->headers.get();
-  const bool is_no_store = response_headers && response_headers->HasHeaderValue(
-                                                   "cache-control", "no-store");
-  bool is_html = false;
-  const bool is_main_frame = effective_load_flags_ & LOAD_MAIN_FRAME_DEPRECATED;
-  if (response_headers && response_headers->GetMimeType(&mime_type)) {
-    // Record the cache pattern by resource type. The type is inferred by
-    // response header mime type, which could be incorrect, so this is just an
-    // estimate.
-    is_html = (mime_type == "text/html");
-    if (is_html && is_main_frame) {
-      CACHE_STATUS_HISTOGRAMS(".MainFrameHTML");
-      IS_NO_STORE_HISTOGRAMS(".MainFrameHTML", is_no_store);
-    } else if (is_html) {
-      CACHE_STATUS_HISTOGRAMS(".NonMainFrameHTML");
-    } else if (mime_type == "text/css") {
-      if (is_third_party) {
-        CACHE_STATUS_HISTOGRAMS(".CSSThirdParty");
-      }
-      CACHE_STATUS_HISTOGRAMS(".CSS");
-    } else if (mime_type.starts_with("image/")) {
-      std::optional<base::ByteCount> content_length =
-          response_headers->GetContentLength();
-      if (content_length) {
-        if (content_length->InBytes() >= 0 && content_length->InBytes() < 100) {
-          CACHE_STATUS_HISTOGRAMS(".TinyImage");
-        } else if (content_length->InBytes() >= 100) {
-          CACHE_STATUS_HISTOGRAMS(".NonTinyImage");
-        }
-      }
-      CACHE_STATUS_HISTOGRAMS(".Image");
-    } else if (mime_type.ends_with("javascript") ||
-               mime_type.ends_with("ecmascript")) {
-      if (is_third_party) {
-        CACHE_STATUS_HISTOGRAMS(".JavaScriptThirdParty");
-      }
-      CACHE_STATUS_HISTOGRAMS(".JavaScript");
-    } else if (mime_type.find("font") != std::string::npos) {
-      if (is_third_party) {
-        CACHE_STATUS_HISTOGRAMS(".FontThirdParty");
-      }
-      CACHE_STATUS_HISTOGRAMS(".Font");
-    } else if (mime_type.starts_with("audio/")) {
-      CACHE_STATUS_HISTOGRAMS(".Audio");
-    } else if (mime_type.starts_with("video/")) {
-      CACHE_STATUS_HISTOGRAMS(".Video");
-    }
-  }
-
-  CACHE_STATUS_HISTOGRAMS("");
-  IS_NO_STORE_HISTOGRAMS("", is_no_store);
-
-  const bool did_send_request = !send_request_since_.is_null();
-
-  if (no_vary_search_use_result_ == NoVarySearchUseResult::kUsed &&
-      did_send_request) {
-    no_vary_search_use_result_ =
-        cache_entry_status_ == CacheEntryStatus::ENTRY_VALIDATED
-            ? NoVarySearchUseResult::kValidated
-            : NoVarySearchUseResult::kUpdated;
-  }
-
-  if (cache_entry_status_ == CacheEntryStatus::ENTRY_OTHER) {
-    CHECK_NE(other_status_reason_, OtherStatusReason::kNoReason);
-
-    return;
-  }
-
-  DCHECK(!range_requested_) << "Cache entry status " << cache_entry_status_;
-  DCHECK(!first_cache_access_since_.is_null());
-
-  // It's not clear why `did_send_request` can be true when status is
-  // ENTRY_USED. See https://crbug.com/1409150.
-  // TODO(ricea): Maybe remove ENTRY_USED from the `did_send_request` true
-  // branch once that issue is resolved.
-  DCHECK(
-      (did_send_request &&
-       (cache_entry_status_ == CacheEntryStatus::ENTRY_NOT_IN_CACHE ||
-        cache_entry_status_ == CacheEntryStatus::ENTRY_VALIDATED ||
-        cache_entry_status_ == CacheEntryStatus::ENTRY_UPDATED ||
-        cache_entry_status_ == CacheEntryStatus::ENTRY_CANT_CONDITIONALIZE ||
-        cache_entry_status_ == CacheEntryStatus::ENTRY_USED)) ||
-      (!did_send_request &&
-       (cache_entry_status_ == CacheEntryStatus::ENTRY_USED ||
-        cache_entry_status_ == CacheEntryStatus::ENTRY_CANT_CONDITIONALIZE)));
-
-
-  if (!did_send_request) {
-    return;
-  }
-
-  // TODO(gavinp): Remove or minimize these histograms, particularly the ones
-  // below this comment after we have received initial data.
-  switch (cache_entry_status_) {
-    case CacheEntryStatus::ENTRY_CANT_CONDITIONALIZE: {
-      break;
-    }
-    case CacheEntryStatus::ENTRY_NOT_IN_CACHE: {
-      break;
-    }
-    case CacheEntryStatus::ENTRY_VALIDATED: {
-      break;
-    }
-    case CacheEntryStatus::ENTRY_UPDATED: {
-      break;
-    }
-    default:
-      // STATUS_UNDEFINED and STATUS_OTHER are explicitly handled earlier in
-      // the function so shouldn't reach here. STATUS_MAX should never be set.
-      // Originally it was asserted that STATUS_USED couldn't happen here, but
-      // it turns out that it can. We don't have histograms for it, so just
-      // ignore it.
-      DCHECK_EQ(cache_entry_status_, CacheEntryStatus::ENTRY_USED);
-      break;
   }
 }
 
@@ -4093,10 +3942,6 @@ std::string_view HttpCache::Transaction::NoVarySearchUseResultToString(
       return "IncompleteBody";
     case kCouldntConditionalize:
       return "CouldntConditionalize";
-    case kValidated:
-      return "Validated";
-    case kUpdated:
-      return "Updated";
     case kCacheLockTimeout:
       return "CacheLockTimeout";
   }

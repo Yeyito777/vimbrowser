@@ -7,7 +7,6 @@
 #include <memory>
 #include <vector>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/types/to_address.h"
 #include "media/base/audio_codecs.h"
 #include "media/base/audio_decoder.h"

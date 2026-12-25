@@ -8,8 +8,6 @@
 
 #include "base/containers/flat_tree.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/observer_list.h"
 #include "base/values.h"
 #include "net/base/features.h"

@@ -4,42 +4,7 @@
 
 #include "components/security_interstitials/core/https_only_mode_metrics.h"
 
-#include "base/metrics/histogram_functions.h"
-
 namespace security_interstitials::https_only_mode {
-
-const char kEventHistogram[] = "Security.HttpsFirstMode.NavigationEvent";
-const char kEventHistogramWithEngagementHeuristic[] =
-    "Security.HttpsFirstModeWithEngagementHeuristic.NavigationEvent";
-
-const char kNavigationRequestSecurityLevelHistogram[] =
-    "Security.NavigationRequestSecurityLevel";
-
-const char kSiteEngagementHeuristicStateHistogram[] =
-    "Security.HttpsFirstModeWithEngagementHeuristic.State";
-
-const char kSiteEngagementHeuristicHostCountHistogram[] =
-    "Security.HttpsFirstModeWithEngagementHeuristic.HostCount";
-
-const char kSiteEngagementHeuristicAccumulatedHostCountHistogram[] =
-    "Security.HttpsFirstModeWithEngagementHeuristic.AccumulatedHostCount";
-
-const char kSiteEngagementHeuristicEnforcementDurationHistogram[] =
-    "Security.HttpsFirstModeWithEngagementHeuristic.Duration";
-
-const char kInterstitialReasonHistogram[] =
-    "Security.HttpsFirstMode.InterstitialReason";
-
-// TODO(crbug.com/40248833): Rename these metrics now that they apply to both
-// HTTPS-First Mode and HTTPS Upgrades.
-void RecordHttpsFirstModeNavigation(
-    Event event,
-    const HttpInterstitialState& interstitial_state) {
-}
-
-void RecordNavigationRequestSecurityLevel(
-    NavigationRequestSecurityLevel level) {
-}
 
 InterstitialReason GetInterstitialReason(
     const HttpInterstitialState& interstitial_state) {

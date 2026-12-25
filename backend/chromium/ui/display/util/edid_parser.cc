@@ -16,7 +16,6 @@
 #include "base/containers/span.h"
 #include "base/hash/hash.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/byte_conversions.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"

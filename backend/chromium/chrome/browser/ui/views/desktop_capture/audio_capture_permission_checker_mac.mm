@@ -5,7 +5,6 @@
 #include "chrome/browser/ui/views/desktop_capture/audio_capture_permission_checker_mac.h"
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "content/public/browser/audio_service.h"
 #include "content/public/browser/browser_thread.h"
 #include "media/audio/audio_device_description.h"

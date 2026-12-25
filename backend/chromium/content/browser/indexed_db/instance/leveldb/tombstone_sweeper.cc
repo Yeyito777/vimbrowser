@@ -7,7 +7,6 @@
 #include <string>
 #include <string_view>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/rand_util.h"
 #include "base/strings/string_number_conversions.h"
 #include "components/services/storage/indexed_db/scopes/varint_coding.h"

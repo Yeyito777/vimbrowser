@@ -9,7 +9,6 @@
 #include "base/containers/span.h"
 #include "base/debug/crash_logging.h"
 #include "base/functional/callback.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/stringprintf.h"

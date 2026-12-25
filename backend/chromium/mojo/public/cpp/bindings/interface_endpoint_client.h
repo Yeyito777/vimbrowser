@@ -206,10 +206,6 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) InterfaceEndpointClient
                               : base::span<const uint32_t>();
   }
 
-  // If adding a new call to this function, be sure to update the list of
-  // suffixes in histograms.xml
-  static void SetThreadNameSuffixForMetrics(std::string thread_name);
-
  private:
   struct AsyncReplies;
   struct SyncWait;

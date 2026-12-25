@@ -23,11 +23,8 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
-#include "base/rand_util.h"
 #include "base/strings/escape.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/sequenced_task_runner.h"
@@ -759,13 +756,6 @@ void HistoryBackend::InitImpl(
   // be created. Generally, this shouldn't happen since the favicon and main
   // database versions should be in sync. We'll just continue without favicons
   // in this case or any other error.
-
-  // Generate the history and favicon database metrics only after performing
-  // any migration work.
-  if (base::RandIntInclusive(1, 100) == 50) {
-    // Only do this computation sometimes since it can be expensive.
-    db_->ComputeDatabaseMetrics(history_name);
-  }
 
   favicon::FaviconDatabase* favicon_db_ptr =
       favicon_backend_ ? favicon_backend_->db() : nullptr;

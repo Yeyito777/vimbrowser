@@ -5,7 +5,6 @@
 #include "content/browser/preloading/prefetch/prefetch_response_reader.h"
 
 #include "base/debug/alias.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "base/state_transitions.h"

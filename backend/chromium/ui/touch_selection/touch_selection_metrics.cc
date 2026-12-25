@@ -4,7 +4,6 @@
 
 #include "ui/touch_selection/touch_selection_metrics.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "ui/touch_selection/touch_editing_controller.h"
 
 namespace ui {

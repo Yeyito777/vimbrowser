@@ -263,7 +263,6 @@ AudioProcessor::AudioProcessor(
       output_format_(output_format),
       deliver_processed_audio_callback_(
           std::move(deliver_processed_audio_callback)),
-      audio_delay_stats_reporter_(kBuffersPerSecond),
       playout_fifo_(
           // Unretained is safe, since the callback is always called
           // synchronously within the AudioProcessor.

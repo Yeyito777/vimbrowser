@@ -6,7 +6,6 @@
 
 #include <algorithm>
 
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "components/pdf/common/constants.h"
 #include "url/gurl.h"

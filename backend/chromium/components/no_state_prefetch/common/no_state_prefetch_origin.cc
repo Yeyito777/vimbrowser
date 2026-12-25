@@ -6,7 +6,7 @@
 
 #include <array>
 
-#include "base/metrics/histogram_macros.h"
+#include "base/check.h"
 
 namespace prerender {
 

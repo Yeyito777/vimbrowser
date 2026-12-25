@@ -33,7 +33,6 @@
 #include "base/atomic_sequence_num.h"
 #include "base/byte_size.h"
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/frame/lifecycle.mojom-blink.h"
 #include "third_party/blink/public/mojom/indexeddb/indexeddb.mojom-blink.h"

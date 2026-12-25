@@ -17,8 +17,6 @@
 #include "base/debug/dump_without_crashing.h"
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/user_metrics_action.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "base/process/current_process.h"
@@ -137,7 +135,6 @@
 #endif
 
 using base::ASCIIToUTF16;
-using base::UserMetricsAction;
 using blink::WebCache;
 using blink::WebConsoleMessage;
 using blink::WebDocument;

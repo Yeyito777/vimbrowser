@@ -124,7 +124,7 @@ void InterleaveToAudioFrame(DeinterleavedView<float> deinterleaved,
 
 FrameCombiner::FrameCombiner(bool use_limiter)
     : data_dumper_(new ApmDataDumper(0)),
-      limiter_(data_dumper_.get(), kMaximumChannelSize, "AudioMixer"),
+      limiter_(data_dumper_.get(), kMaximumChannelSize),
       use_limiter_(use_limiter) {
   static_assert(kMaximumChannelSize * kMaximumNumberOfChannels <=
                     AudioFrame::kMaxDataSizeSamples,

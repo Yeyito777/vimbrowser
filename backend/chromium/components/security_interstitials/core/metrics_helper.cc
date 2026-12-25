@@ -8,16 +8,9 @@
 #include <utility>
 
 #include "base/functional/bind.h"
-#include "base/metrics/histogram.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/user_metrics.h"
-#include "base/metrics/user_metrics_action.h"
 #include "base/time/time.h"
 #include "components/history/core/browser/history_service.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
-
-using base::RecordAction;
-using base::UserMetricsAction;
 
 namespace security_interstitials {
 

@@ -8,7 +8,6 @@
 #include <unordered_map>
 #include <utility>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/strings/string_util.h"
 #include "base/strings/to_string.h"
@@ -27,10 +26,6 @@
 namespace blink {
 
 namespace {
-
-// Used to name UMAs in Reporter.
-const char kKeySystemSupportUMAPrefix[] =
-    "Media.EME.RequestMediaKeySystemAccess.";
 
 std::string ConvertCreateCdmStatusToString(media::CreateCdmStatus status) {
   switch (status) {
@@ -87,124 +82,6 @@ void CompleteWebContentDecryptionModuleResult(
 
 }  // namespace
 
-struct UMAReportStatus {
-  bool is_request_reported = false;
-  bool is_result_reported = false;
-  base::TimeTicks request_start_time;
-};
-
-// Report usage of key system to UMA. There are 2 different UMAs logged:
-// 1. The resolve time of the key system.
-// 2. The reject time of the key system.
-// At most one of each will be reported at most once per process.
-class PerProcessReporter {
- public:
-  explicit PerProcessReporter(const std::string& key_system_for_uma)
-      : uma_name_(kKeySystemSupportUMAPrefix + key_system_for_uma) {}
-  ~PerProcessReporter() = default;
-
-  void ReportRequested() {
-    if (report_status_.is_request_reported) {
-      return;
-    }
-
-    report_status_.is_request_reported = true;
-    report_status_.request_start_time = base::TimeTicks::Now();
-  }
-
-  void ReportResolveTime() {
-    DCHECK(report_status_.is_request_reported);
-    if (report_status_.is_result_reported) {
-      return;
-    }
-
-    report_status_.is_result_reported = true;
-  }
-
-  void ReportRejectTime() {
-    if (report_status_.is_result_reported) {
-      return;
-    }
-
-    report_status_.is_result_reported = true;
-  }
-
- private:
-  const std::string uma_name_;
-  UMAReportStatus report_status_;
-};
-
-using PerProcessReporterMap =
-    std::unordered_map<std::string, std::unique_ptr<PerProcessReporter>>;
-
-PerProcessReporterMap& GetPerProcessReporterMap() {
-  static base::NoDestructor<PerProcessReporterMap> per_process_reporters_map;
-  return *per_process_reporters_map;
-}
-
-static PerProcessReporter* GetPerProcessReporter(const WebString& key_system) {
-  // Assumes that empty will not be found by GetKeySystemNameForUMA().
-  std::string key_system_ascii;
-  if (key_system.ContainsOnlyASCII()) {
-    key_system_ascii = key_system.Ascii();
-  }
-
-  std::string uma_name = media::GetKeySystemNameForUMA(key_system_ascii);
-
-  std::unique_ptr<PerProcessReporter>& reporter =
-      GetPerProcessReporterMap()[uma_name];
-
-  if (!reporter) {
-    reporter = std::make_unique<PerProcessReporter>(uma_name);
-  }
-
-  return reporter.get();
-}
-
-// Report usage of key system to UMA. There are 2 different counts logged:
-// 1. The key system is requested.
-// 2. The requested key system and options are supported.
-// Each stat is only reported once per renderer frame per key system.
-// Note that WebEncryptedMediaClientImpl is only created once by each
-// renderer frame.
-class WebEncryptedMediaClientImpl::Reporter {
- public:
-  enum KeySystemSupportStatus {
-    KEY_SYSTEM_REQUESTED = 0,
-    KEY_SYSTEM_SUPPORTED = 1,
-    KEY_SYSTEM_SUPPORT_STATUS_COUNT
-  };
-
-  explicit Reporter(const std::string& key_system_for_uma)
-      : uma_name_(kKeySystemSupportUMAPrefix + key_system_for_uma),
-        is_request_reported_(false),
-        is_support_reported_(false) {}
-  ~Reporter() = default;
-
-  void ReportRequested() {
-    if (is_request_reported_)
-      return;
-    Report(KEY_SYSTEM_REQUESTED);
-    is_request_reported_ = true;
-  }
-
-  void ReportSupported() {
-    DCHECK(is_request_reported_);
-    if (is_support_reported_)
-      return;
-    Report(KEY_SYSTEM_SUPPORTED);
-    is_support_reported_ = true;
-  }
-
- private:
-  void Report(KeySystemSupportStatus status) {
-  }
-
-  const std::string uma_name_;
-  bool is_request_reported_;
-  bool is_support_reported_;
-};
-
 WebEncryptedMediaClientImpl::WebEncryptedMediaClientImpl(
     media::KeySystems* key_systems,
     media::CdmFactory* cdm_factory,
@@ -223,10 +100,6 @@ WebEncryptedMediaClientImpl::~WebEncryptedMediaClientImpl() = default;
 
 void WebEncryptedMediaClientImpl::RequestMediaKeySystemAccess(
     WebEncryptedMediaRequest request) {
-  GetReporter(request.KeySystem())->ReportRequested();
-
-  GetPerProcessReporter(request.KeySystem())->ReportRequested();
-
   pending_requests_.push_back(std::move(request));
   key_systems_->UpdateIfNeeded(
       blink::BindOnce(&WebEncryptedMediaClientImpl::OnKeySystemsUpdated,
@@ -272,17 +145,12 @@ void WebEncryptedMediaClientImpl::OnConfigSelected(
     case KeySystemConfigSelector::Status::kUnsupportedKeySystem:
     case KeySystemConfigSelector::Status::kUnsupportedConfigs:
       request.RequestNotSupported(kUnsupportedKeySystemOrConfigMessage);
-      GetPerProcessReporter(request.KeySystem())->ReportRejectTime();
       return;
     case KeySystemConfigSelector::Status::kSupported:
       break;  // Handled below.
   }
 
-  // Use the requested key system to match what's reported in
-  // RequestMediaKeySystemAccess().
   DCHECK_EQ(status, KeySystemConfigSelector::Status::kSupported);
-  GetReporter(request.KeySystem())->ReportSupported();
-  GetPerProcessReporter(request.KeySystem())->ReportResolveTime();
 
   // If the frame is closed while the permission prompt is displayed,
   // the permission prompt is dismissed and this may result in the
@@ -301,18 +169,4 @@ void WebEncryptedMediaClientImpl::OnConfigSelected(
       weak_factory_.GetWeakPtr()));
 }
 
-WebEncryptedMediaClientImpl::Reporter* WebEncryptedMediaClientImpl::GetReporter(
-    const WebString& key_system) {
-  // Assumes that empty will not be found by GetKeySystemNameForUMA().
-  std::string key_system_ascii;
-  if (key_system.ContainsOnlyASCII())
-    key_system_ascii = key_system.Ascii();
-
-  // Return a per-frame singleton so that UMA reports will be once-per-frame.
-  std::string uma_name = media::GetKeySystemNameForUMA(key_system_ascii);
-  std::unique_ptr<Reporter>& reporter = reporters_[uma_name];
-  if (!reporter)
-    reporter = std::make_unique<Reporter>(uma_name);
-  return reporter.get();
-}
 }  // namespace blink

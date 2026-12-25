@@ -27,7 +27,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/message_loop/message_pump.h"
 #include "base/metrics/field_trial.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/posix/global_descriptors.h"
 #include "base/power_monitor/power_monitor.h"
 #include "base/process/process.h"
@@ -643,15 +642,6 @@ void ChildThreadImpl::OnChannelError() {
   // stop its message loop. Otherwise, QuitWhenIdle could race Thread::Stop.
   if (!IsInBrowserProcess())
     quit_closure_.Run();
-}
-
-
-void ChildThreadImpl::RecordAction(const base::UserMetricsAction& action) {
-  NOTREACHED();
-}
-
-void ChildThreadImpl::RecordComputedAction(const std::string& action) {
-  NOTREACHED();
 }
 
 void ChildThreadImpl::BindHostReceiver(mojo::GenericPendingReceiver receiver) {

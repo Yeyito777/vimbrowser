@@ -7,7 +7,6 @@
 #include <limits>
 
 #include "base/containers/span_writer.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/checked_math.h"
 #include "base/strings/string_view_util.h"
 #include "net/base/hash_value.h"

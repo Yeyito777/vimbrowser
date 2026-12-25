@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/platform/loader/fetch/stale_revalidation_resource_client.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "third_party/blink/renderer/platform/loader/fetch/memory_cache.h"
 
 namespace blink {

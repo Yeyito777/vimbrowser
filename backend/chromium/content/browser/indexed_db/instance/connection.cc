@@ -21,10 +21,8 @@
 #include "base/feature_list.h"
 #include "base/functional/callback.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/not_fatal_until.h"
 #include "base/stl_util.h"
-#include "base/strings/strcat.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "base/unguessable_token.h"
@@ -214,9 +212,6 @@ void Connection::DisallowInactiveClient(
       client_keep_active_remotes_[reason_index].BindNewPipeAndPassReceiver(),
       std::move(callback));
 
-  // TODO(381086791): Remove this histogram when the regression is fixed.
-  static constexpr char kClientKeepActiveRemotesCount[] =
-      "IndexedDB.ClientKeepActiveRemotesCount";
   size_t remotes_count = 0u;
   for (const auto& remote : client_keep_active_remotes_) {
     remotes_count += remote.is_bound() ? 1u : 0u;

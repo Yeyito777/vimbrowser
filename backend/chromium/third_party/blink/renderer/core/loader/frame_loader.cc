@@ -40,7 +40,6 @@
 #include <utility>
 
 #include "base/auto_reset.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/strings/strcat.h"
 #include "base/time/time.h"

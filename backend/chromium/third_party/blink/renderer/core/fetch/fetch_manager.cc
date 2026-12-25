@@ -14,7 +14,6 @@
 
 #include "base/check.h"
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/strcat.h"
 #include "base/task/single_thread_task_runner.h"
@@ -638,11 +637,6 @@ bool FetchManager::Loader::WillFollowRedirect(
 void FetchManager::Loader::DidReceiveResponse(
     uint64_t,
     const ResourceResponse& response) {
-  // Record the blob fetch request status.
-  if (GetFetchRequestData() &&
-      GetFetchRequestData()->Url().ProtocolIs("blob")) {
-  }
-
   // Verify that we're dealing with the URL we expect (which could be an
   // HTTPS-upgraded variant of `url_list_.back()`.
   DCHECK(
@@ -783,11 +777,6 @@ void FetchManager::Loader::DidFinishLoading(uint64_t) {
 
 void FetchManager::Loader::DidFail(uint64_t identifier,
                                    const ResourceError& error) {
-  // Record the failures for blob fetch request.
-  if (GetFetchRequestData() &&
-      GetFetchRequestData()->Url().ProtocolIs("blob")) {
-  }
-
   std::optional<base::UnguessableToken> issue_id;
   std::optional<String> issue_summary;
   if (const auto& cors_error_status = error.CorsErrorStatus()) {
@@ -1134,11 +1123,6 @@ void FetchLoaderBase::PerformHTTPFetch(ExceptionState& exception_state) {
             std::move(factory_clone));
   }
 
-  if (fetch_request_data_->Keepalive() && !request.IsFetchLaterAPI()) {
-    FetchUtils::LogFetchKeepAliveRequestMetric(
-        request.GetRequestContext(),
-        FetchUtils::FetchKeepAliveRequestState::kTotal);
-  }
   CreateLoader(std::move(request), resource_loader_options);
 }
 

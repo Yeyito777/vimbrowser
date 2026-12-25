@@ -9,8 +9,6 @@
 #include <set>
 #include <string_view>
 
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_tokenizer.h"
 #include "components/language/core/browser/url_language_histogram.h"
 

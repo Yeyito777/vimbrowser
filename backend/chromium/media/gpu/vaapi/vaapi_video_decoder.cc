@@ -12,7 +12,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/not_fatal_until.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/bind_post_task.h"
@@ -192,9 +191,7 @@ void VaapiVideoDecoder::Initialize(const VideoDecoderConfig& config,
   const VideoCodecProfile profile = config.profile();
   if (!IsConfiguredForTesting()) {
     auto vaapi_wrapper_or_error = VaapiWrapper::CreateForVideoCodec(
-        VaapiWrapper::kDecode, profile,
-        base::BindRepeating(&ReportVaapiErrorToUMA,
-                            "Media.VaapiVideoDecoder.VAAPIError"));
+        VaapiWrapper::kDecode, profile);
     if (!vaapi_wrapper_or_error.has_value()) {
       SetErrorState(base::StringPrintf(
           "failed initializing VaapiWrapper for profile %s, ",
@@ -511,9 +508,7 @@ void VaapiVideoDecoder::ApplyResolutionChange() {
     profile_ = decoder_->GetProfile();
     auto new_vaapi_wrapper =
         VaapiWrapper::CreateForVideoCodec(
-            VaapiWrapper::kDecode, profile_,
-            base::BindRepeating(&ReportVaapiErrorToUMA,
-                                "Media.VaapiVideoDecoder.VAAPIError"))
+            VaapiWrapper::kDecode, profile_)
             .value_or(nullptr);
     if (!new_vaapi_wrapper.get()) {
       SetErrorState("failed (re)creating VaapiWrapper");

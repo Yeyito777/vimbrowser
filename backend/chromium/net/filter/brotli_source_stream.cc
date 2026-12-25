@@ -11,7 +11,6 @@
 
 #include "base/check_op.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_macros.h"
 #include "net/base/io_buffer.h"
 #include "net/filter/source_stream_type.h"
 #include "third_party/brotli/include/brotli/decode.h"

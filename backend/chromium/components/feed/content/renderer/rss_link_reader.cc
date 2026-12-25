@@ -6,7 +6,6 @@
 
 #include <string>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_util.h"
 #include "base/time/time.h"
 #include "components/feed/mojom/rss_link_reader.mojom.h"

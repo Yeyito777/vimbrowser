@@ -10,9 +10,7 @@
 #include "base/debug/dump_without_crashing.h"
 #include "base/files/file_path.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/pickle.h"
-#include "base/strings/strcat.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/types/expected_macros.h"
 #include "net/base/network_isolation_key.h"
@@ -27,8 +25,6 @@ namespace net {
 namespace {
 
 constexpr char kHistogramTag[] = "SharedDictionary";
-
-constexpr char kHistogramPrefix[] = "Net.SharedDictionaryStore.";
 
 constexpr char kTableName[] = "dictionaries";
 
@@ -160,21 +156,6 @@ base::OnceCallback<void(ResultType)> WrapCallbackWithWeakPtrCheck(
       std::move(weak_ptr), std::move(callback));
 }
 
-void RecordErrorHistogram(const char* method_name,
-                          SQLitePersistentSharedDictionaryStore::Error error) {
-}
-
-template <typename ResultType>
-void RecordErrorHistogram(
-    const char* method_name,
-    base::expected<ResultType, SQLitePersistentSharedDictionaryStore::Error>
-        result) {
-  RecordErrorHistogram(method_name,
-                       result.has_value()
-                           ? SQLitePersistentSharedDictionaryStore::Error::kOk
-                           : result.error());
-}
-
 }  // namespace
 
 SQLitePersistentSharedDictionaryStore::RegisterDictionaryResult::
@@ -235,7 +216,6 @@ class SQLitePersistentSharedDictionaryStore::Backend
                base::OnceCallback<void(ResultType)> callback,                 \
                Args&&... args) {                                              \
               auto result = backend->Name##Impl(std::forward<Args>(args)...); \
-              RecordErrorHistogram(#Name, result);                            \
               backend->PostClientTask(                                        \
                   FROM_HERE,                                                  \
                   base::BindOnce(std::move(callback), std::move(result)));    \

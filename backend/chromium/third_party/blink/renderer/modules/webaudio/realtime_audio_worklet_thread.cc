@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/modules/webaudio/realtime_audio_worklet_thread.h"
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/core/workers/global_scope_creation_params.h"
 #include "third_party/blink/renderer/modules/webaudio/audio_worklet_global_scope.h"

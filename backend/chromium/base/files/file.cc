@@ -9,7 +9,6 @@
 #include "base/check_op.h"
 #include "base/files/file_path.h"
 #include "base/files/file_tracing.h"
-#include "base/metrics/histogram.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/timer/elapsed_timer.h"

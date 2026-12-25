@@ -16,7 +16,6 @@
 #include "base/location.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/numerics/checked_math.h"
 #include "base/numerics/safe_conversions.h"
@@ -44,7 +43,6 @@
 #include "third_party/blink/renderer/core/event_type_names.h"
 #include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_font_cache.h"
-#include "third_party/blink/renderer/core/html/canvas/canvas_performance_monitor.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_rendering_context.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_rendering_context_host.h"
 #include "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
@@ -563,16 +561,14 @@ void BaseRenderingContext2D::putImageData(ImageData* data,
 
     PutByteArray(converted_bitmap.pixmap(), source_rect, dest_offset);
     if (GetPaintCanvas()) {
-      WillDraw(gfx::RectToSkIRect(dest_rect),
-               CanvasPerformanceMonitor::DrawType::kImageData);
+      WillDraw(gfx::RectToSkIRect(dest_rect));
     }
     return;
   }
 
   PutByteArray(data_pixmap, source_rect, dest_offset);
   if (GetPaintCanvas()) {
-    WillDraw(gfx::RectToSkIRect(dest_rect),
-             CanvasPerformanceMonitor::DrawType::kImageData);
+    WillDraw(gfx::RectToSkIRect(dest_rect));
   }
 }
 
@@ -1060,8 +1056,7 @@ void BaseRenderingContext2D::DrawTextInternal(
                                          Font::kUseFallbackIfFontNotReady, *c,
                                          location, *flags);
       },
-      NoOverdraw, bounds, paint_type, CanvasRenderingContext2DState::kNoImage,
-      CanvasPerformanceMonitor::DrawType::kText);
+      NoOverdraw, bounds, paint_type, CanvasRenderingContext2DState::kNoImage);
 
   if (use_max_width) {
     // Make sure that `paint_canvas` is still valid and active. Calling `Draw`

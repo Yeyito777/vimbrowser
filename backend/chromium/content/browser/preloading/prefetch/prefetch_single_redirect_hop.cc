@@ -6,7 +6,6 @@
 
 #include "base/barrier_closure.h"
 #include "base/check_is_test.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/time/time.h"
 #include "content/browser/preloading/prefetch/prefetch_container.h"
 #include "content/browser/preloading/prefetch/prefetch_cookie_listener.h"

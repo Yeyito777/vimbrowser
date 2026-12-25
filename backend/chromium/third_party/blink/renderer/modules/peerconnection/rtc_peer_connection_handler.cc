@@ -18,8 +18,6 @@
 #include "base/location.h"
 #include "base/logging.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/task/sequenced_task_runner.h"
@@ -87,11 +85,6 @@ using webrtc::PeerConnectionObserver;
 namespace blink {
 
 namespace {
-
-// Used to back histogram value of "WebRTC.PeerConnection.RtcpMux",
-// so treat as append-only.
-enum class RtcpMux { kDisabled, kEnabled, kNoMedia, kMax };
-
 RTCSessionDescriptionPlatform* CreateWebKitSessionDescription(
     const std::string& sdp,
     const std::string& type) {
@@ -1063,10 +1056,6 @@ void RTCPeerConnectionHandler::SetLocalDescription(
   if (!first_local_description_ && IsOfferOrAnswer(native_desc)) {
     first_local_description_ =
         std::make_unique<FirstSessionDescription>(native_desc);
-    if (first_remote_description_) {
-      ReportFirstSessionDescriptions(*first_local_description_,
-                                     *first_remote_description_);
-    }
   }
 
   scoped_refptr<WebRtcSetDescriptionObserverImpl> content_observer =
@@ -1140,10 +1129,6 @@ void RTCPeerConnectionHandler::SetRemoteDescription(
   if (!first_remote_description_ && IsOfferOrAnswer(native_desc)) {
     first_remote_description_ =
         std::make_unique<FirstSessionDescription>(native_desc);
-    if (first_local_description_) {
-      ReportFirstSessionDescriptions(*first_local_description_,
-                                     *first_remote_description_);
-    }
   }
 
   scoped_refptr<WebRtcSetDescriptionObserverImpl> content_observer =
@@ -2037,20 +2022,6 @@ RTCPeerConnectionHandler::FirstSessionDescription::FirstSessionDescription(
       rtcp_mux = rtcp_mux || mdesc->rtcp_mux();
     }
   }
-}
-
-void RTCPeerConnectionHandler::ReportFirstSessionDescriptions(
-    const FirstSessionDescription& local,
-    const FirstSessionDescription& remote) {
-  RtcpMux rtcp_mux = RtcpMux::kEnabled;
-  if ((!local.audio && !local.video) || (!remote.audio && !remote.video)) {
-    rtcp_mux = RtcpMux::kNoMedia;
-  } else if (!local.rtcp_mux || !remote.rtcp_mux) {
-    rtcp_mux = RtcpMux::kDisabled;
-  }
-
-  // TODO(pthatcher): Reports stats about whether we have audio and
-  // video or not.
 }
 
 Vector<std::unique_ptr<blink::RTCRtpSenderImpl>>::iterator

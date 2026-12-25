@@ -5,8 +5,6 @@
 #include "third_party/blink/renderer/core/fragment_directive/text_fragment_anchor_metrics.h"
 
 #include "base/check.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
 #include "base/time/default_tick_clock.h"
 #include "base/trace_event/trace_event.h"
 #include "components/shared_highlighting/core/common/shared_highlighting_metrics.h"

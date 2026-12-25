@@ -7,7 +7,6 @@
 #include <algorithm>
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "net/http/http_request_headers.h"

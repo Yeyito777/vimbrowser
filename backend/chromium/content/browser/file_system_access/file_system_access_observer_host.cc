@@ -9,7 +9,6 @@
 #include <variant>
 
 #include "base/files/file_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/thread_pool.h"
 #include "build/build_config.h"
 #include "content/browser/file_system_access/file_system_access_directory_handle_impl.h"

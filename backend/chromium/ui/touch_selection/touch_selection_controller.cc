@@ -8,7 +8,6 @@
 
 #include "base/auto_reset.h"
 #include "base/check_op.h"
-#include "base/metrics/user_metrics.h"
 #include "base/notreached.h"
 #include "ui/touch_selection/touch_selection_metrics.h"
 

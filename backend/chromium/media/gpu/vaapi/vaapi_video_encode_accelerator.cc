@@ -335,9 +335,7 @@ void VaapiVideoEncodeAccelerator::InitializeTask(const Config& config) {
 
     vaapi_wrapper_ =
         VaapiWrapper::CreateForVideoCodec(
-            mode, config.output_profile,
-            base::BindRepeating(&ReportVaapiErrorToUMA,
-                                "Media.VaapiVideoEncodeAccelerator.VAAPIError"))
+            mode, config.output_profile)
             .value_or(nullptr);
 
     if (!vaapi_wrapper_) {
@@ -804,10 +802,7 @@ VaapiVideoEncodeAccelerator::CreateVppVaapiWrapper() {
   DCHECK(!vpp_vaapi_wrapper_);
   auto vpp_vaapi_wrapper =
       VaapiWrapper::Create(
-          VaapiWrapper::kVideoProcess, VAProfileNone,
-          base::BindRepeating(
-              &ReportVaapiErrorToUMA,
-              "Media.VaapiVideoEncodeAccelerator.Vpp.VAAPIError"))
+          VaapiWrapper::kVideoProcess, VAProfileNone)
           .value_or(nullptr);
   if (!vpp_vaapi_wrapper) {
     NotifyError({EncoderStatus::Codes::kEncoderUnsupportedConfig,

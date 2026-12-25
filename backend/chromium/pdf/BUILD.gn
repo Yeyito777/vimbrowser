@@ -51,8 +51,6 @@ if (enable_pdf) {
       "input_utils.h",
       "message_util.cc",
       "message_util.h",
-      "metrics_handler.cc",
-      "metrics_handler.h",
       "page_orientation.cc",
       "page_orientation.h",
       "page_rotation.h",

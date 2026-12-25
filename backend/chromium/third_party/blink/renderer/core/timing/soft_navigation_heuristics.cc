@@ -10,7 +10,6 @@
 
 #include "base/containers/adapters.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/not_fatal_until.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/trace_event/trace_event.h"
@@ -41,40 +40,10 @@
 namespace blink {
 
 namespace {
-// LINT.ThenChange(/tools/metrics/histograms/enums.xml:SoftNavigationOutcome)
-
-void OnSoftNavigationContextWasExhausted(const SoftNavigationContext& context,
-                                         uint64_t viewport_area,
-                                         uint64_t required_paint_area) {
+void OnSoftNavigationContextWasExhausted(const SoftNavigationContext& context) {
   TRACE_EVENT_INSTANT(
       "loading", "SoftNavigationHeuristics::SoftNavigationContextWasExhausted",
       perfetto::Track::FromPointer(&context), "context", context);
-
-  // Don't bother to log if the URL was never set.  That means it was just a
-  // normal interaction.
-  if (!context.HasUrl()) {
-    uint64_t total_paint_area = context.PaintedArea();
-
-    // viewport_area is guaranteed to be >= 1.
-    uint64_t points_val = (total_paint_area * 10000ULL) / viewport_area;
-    return;
-  }
-
-  // TODO(crbug.com/351826232): Consider differentiating contexts that were
-  // cleaned up before page was unloaded vs cleaned up because of page unload.
-
-  if (context.HasNavigationId()) {
-    uint64_t total_paint_area = context.PaintedArea();
-
-    // viewport_area is guaranteed to be >= 1.
-    uint64_t points_val = (total_paint_area * 10000ULL) / viewport_area;
-  } else if (!context.HasDomModification()) {
-  } else if (!context.SatisfiesSoftNavPaintCriteria(required_paint_area)) {
-    uint64_t total_paint_area = context.PaintedArea();
-
-    // viewport_area is guaranteed to be >= 1.
-    uint64_t points_val = (total_paint_area * 10000ULL) / viewport_area;
-  }
 }
 
 SoftNavigationHeuristics* GetHeuristicsForNodeIfShouldTrack(const Node& node) {
@@ -143,11 +112,8 @@ SoftNavigationHeuristics* SoftNavigationHeuristics::CreateIfNeeded(
 void SoftNavigationHeuristics::Shutdown() {
   task_attribution_tracker_ = nullptr;
 
-  const auto viewport_area = CalculateViewportArea();
-  const auto required_paint_area = CalculateRequiredPaintArea();
   for (const auto& context : interaction_id_to_context_.Values()) {
-    OnSoftNavigationContextWasExhausted(*context, viewport_area,
-                                        required_paint_area);
+    OnSoftNavigationContextWasExhausted(*context);
     context->Shutdown();
   }
 
@@ -418,8 +384,7 @@ void SoftNavigationHeuristics::OnContextDisposed(
     SoftNavigationContext* context) {
   // This is only called if the context wasn't explicitly shut down, in which
   // case we want to record metrics for it.
-  OnSoftNavigationContextWasExhausted(*context, CalculateViewportArea(),
-                                      CalculateRequiredPaintArea());
+  OnSoftNavigationContextWasExhausted(*context);
 }
 
 std::optional<scheduler::TaskAttributionTracker::TaskScope>

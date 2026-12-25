@@ -21,11 +21,6 @@
 
 namespace lookalikes {
 
-// Name of the histograms recorded by the interstitial for lookalike match
-// types.
-extern const char kInterstitialHistogramName[];
-extern const char kIncognitoInterstitialHistogramName[];
-
 // Register applicable preferences with the provided registry.
 void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
 

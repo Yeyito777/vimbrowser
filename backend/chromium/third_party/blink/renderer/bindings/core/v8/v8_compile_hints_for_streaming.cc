@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/v8_compile_hints_for_streaming.h"
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/page/v8_compile_hints_histograms.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_local_compile_hints_consumer.h"

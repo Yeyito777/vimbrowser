@@ -790,18 +790,6 @@ bool SpeculationRuleSet::HasWarnings() const {
   return !warning_messages_.empty();
 }
 
-bool SpeculationRuleSet::ShouldReportUMAForError() const {
-  // We report UMAs only if entire parse failed.
-  switch (error_type_) {
-    case SpeculationRuleSetErrorType::kSourceIsNotJsonObject:
-    case SpeculationRuleSetErrorType::kInvalidRulesetLevelTag:
-      return true;
-    case SpeculationRuleSetErrorType::kNoError:
-    case SpeculationRuleSetErrorType::kInvalidRulesSkipped:
-      return false;
-  }
-}
-
 // static
 mojom::blink::SpeculationTargetHint
 SpeculationRuleSet::SpeculationTargetHintFromString(

@@ -24,7 +24,6 @@
 #include "components/webapps/isolated_web_apps/scheme.h"
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/checked_math.h"
 #include "base/task/sequenced_task_runner.h"
 #include "chrome/browser/picture_in_picture/picture_in_picture_occlusion_tracker.h"
@@ -123,8 +122,6 @@ PictureInPictureWindowManager::EnterVideoPictureInPicture(
     CreateWindowInternal(web_contents);
   }
 
-  MaybeRecordPictureInPictureChanged(true);
-
   return content::PictureInPictureResult::kSuccess;
 }
 
@@ -146,8 +143,6 @@ bool PictureInPictureWindowManager::ExitPictureInPictureViaWindowUi(
       break;
   }
 
-  MaybeRecordPictureInPictureChanged(false);
-
   return true;
 }
 
@@ -156,8 +151,6 @@ bool PictureInPictureWindowManager::ExitPictureInPicture() {
     CloseWindowInternal();
     return true;
   }
-
-  MaybeRecordPictureInPictureChanged(false);
 
   return false;
 }
@@ -462,8 +455,6 @@ void PictureInPictureWindowManager::CloseWindowInternal() {
   }
 
   opener_display_.reset();
-
-  MaybeRecordPictureInPictureChanged(false);
 }
 
 #if BUILDFLAG(IS_MAC)
@@ -547,19 +538,6 @@ void PictureInPictureWindowManager::OnScopedTuckPictureInPictureDestroyed(
 
 bool PictureInPictureWindowManager::IsPictureInPictureForceTucked() const {
   return number_of_existing_scoped_tuck_picture_in_pictures_ > 0;
-}
-
-void PictureInPictureWindowManager::MaybeRecordPictureInPictureChanged(
-    bool is_picture_in_picture) {
-  if (!uma_helper_) {
-    uma_helper_ = std::make_unique<PictureInPictureWindowManagerUmaHelper>();
-  }
-
-  uma_helper_->MaybeRecordPictureInPictureChanged(is_picture_in_picture);
-
-  if (!is_picture_in_picture) {
-    uma_helper_.reset();
-  }
 }
 
 PictureInPictureWindowManager::PictureInPictureWindowManager() = default;

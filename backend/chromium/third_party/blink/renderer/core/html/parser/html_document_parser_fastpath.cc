@@ -11,9 +11,7 @@
 
 #include "base/check.h"
 #include "base/containers/span.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "third_party/blink/renderer/core/dom/attribute.h"
 #include "third_party/blink/renderer/core/dom/document_fragment.h"

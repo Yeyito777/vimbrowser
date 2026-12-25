@@ -63,8 +63,7 @@ const MemoryManagedPaintCanvas* PaintRenderingContext2D::GetPaintCanvas()
   return &paint_recorder_.getRecordingCanvas();
 }
 
-void PaintRenderingContext2D::WillDraw(const SkIRect&,
-                                       CanvasPerformanceMonitor::DrawType) {}
+void PaintRenderingContext2D::WillDraw(const SkIRect&) {}
 
 sk_sp<PaintFilter> PaintRenderingContext2D::StateGetFilter() {
   return GetState().GetFilterForOffscreenCanvas(container_size_, this);

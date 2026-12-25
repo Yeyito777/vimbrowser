@@ -17,8 +17,6 @@
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/not_fatal_until.h"
 #include "base/numerics/clamped_math.h"
 #include "base/numerics/safe_conversions.h"
@@ -147,20 +145,6 @@ void* GetCdmHost(int host_interface_version, void* user_data) {
     // nullptr.
     default:
       return nullptr;
-  }
-}
-
-void ReportDecoderBypassBlockCountUMA(uint64_t bypass_count,
-                                      uint64_t total_frames) {
-  int report_result = 0;
-
-  if (bypass_count > 0u && total_frames > 0u) {
-    double ratio = (bypass_count * 100.0) / total_frames;
-    report_result = base::ClampRound<int>(ratio);
-    if (report_result == 0) {
-      // As at least 1 bypass was recorded, make sure we don't record 0.
-      report_result = 1;
-    }
   }
 }
 
@@ -1009,13 +993,7 @@ void CdmAdapter::RequestStorageId(uint32_t version) {
                                        weak_factory_.GetWeakPtr()));
 }
 
-void CdmAdapter::ReportMetrics(cdm::MetricName metric_name, uint64_t value) {
-  // Retain the CDM host ABI and local decoder diagnostics, without collecting
-  // user-keyed session or certificate metadata.
-  if (metric_name == cdm::kDecoderBypassBlockCount) {
-    ReportDecoderBypassBlockCountUMA(value, frames_processed_);
-  }
-}
+void CdmAdapter::ReportMetrics(cdm::MetricName metric_name, uint64_t value) {}
 
 void CdmAdapter::OnStorageIdObtained(uint32_t version,
                                      const std::vector<uint8_t>& storage_id) {

@@ -13,7 +13,6 @@
 #include "base/check_op.h"
 #include "base/containers/flat_map.h"
 #include "base/containers/span.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/time/time.h"
 #include "pdf/accessibility_structs.h"
 #include "pdf/page_character_index.h"

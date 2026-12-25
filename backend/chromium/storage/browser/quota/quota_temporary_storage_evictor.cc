@@ -12,7 +12,6 @@
 #include "base/byte_count.h"
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "storage/browser/quota/quota_manager_impl.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "third_party/blink/public/mojom/quota/quota_types.mojom.h"
@@ -21,7 +20,6 @@
 namespace {
 constexpr double kUsageRatioToStartEviction = 0.7;
 constexpr int kThresholdOfErrorsToStopEviction = 5;
-constexpr base::TimeDelta kHistogramReportInterval = base::Minutes(60);
 constexpr double kDiskSpaceShortageAllowanceRatio = 0.5;
 
 }  // namespace
@@ -39,19 +37,11 @@ QuotaTemporaryStorageEvictor::~QuotaTemporaryStorageEvictor() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 }
 
-void QuotaTemporaryStorageEvictor::ReportPerHourHistogram() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  Statistics stats_in_hour(statistics_);
-  stats_in_hour.subtract_assign(previous_statistics_);
-  previous_statistics_ = statistics_;
-}
-
 void QuotaTemporaryStorageEvictor::OnEvictionRoundStarted() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (round_statistics_.in_round)
     return;
   round_statistics_.in_round = true;
-  round_statistics_.start_time = base::Time::Now();
   ++statistics_.num_eviction_rounds;
 }
 
@@ -89,12 +79,6 @@ void QuotaTemporaryStorageEvictor::Start() {
 
   base::AutoReset<bool> auto_reset(&timer_disabled_for_testing_, false);
   StartEvictionTimerWithDelay(base::TimeDelta());
-
-  if (histogram_timer_.IsRunning())
-    return;
-
-  histogram_timer_.Start(FROM_HERE, kHistogramReportInterval, this,
-                         &QuotaTemporaryStorageEvictor::ReportPerHourHistogram);
 }
 
 void QuotaTemporaryStorageEvictor::StartEvictionTimerWithDelay(
@@ -152,10 +136,6 @@ void QuotaTemporaryStorageEvictor::OnGotEvictionRoundInfo(
   if (current_usage < static_cast<int64_t>(diskspace_shortage *
                                            kDiskSpaceShortageAllowanceRatio)) {
     diskspace_shortage = 0;
-  }
-
-  if (!round_statistics_.is_initialized) {
-    round_statistics_.is_initialized = true;
   }
 
   int64_t amount_to_evict = std::max(usage_overage, diskspace_shortage);

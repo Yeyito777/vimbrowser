@@ -16,7 +16,6 @@
 #include "base/check_op.h"
 #include "base/files/file_path.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/sequence_checker.h"
 #include "base/version.h"
 #include "content/browser/first_party_sets/first_party_set_parser.h"

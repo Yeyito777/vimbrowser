@@ -24,7 +24,6 @@ class MediaControlOverflowMenuButtonElement final
   bool IsControlPanelButton() const final;
 
  protected:
-  const char* GetNameForHistograms() const override;
 
  private:
   void DefaultEventHandler(Event&) override;

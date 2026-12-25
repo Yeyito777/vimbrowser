@@ -33,8 +33,6 @@
 #include "base/compiler_specific.h"
 #include "base/feature_list.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/numerics/checked_math.h"
 #include "base/synchronization/lock.h"
@@ -1351,8 +1349,7 @@ void WebGLRenderingContextBase::DestroyContext() {
 }
 
 void WebGLRenderingContextBase::MarkContextChanged(
-    ContentChangeType change_type,
-    CanvasPerformanceMonitor::DrawType draw_type) {
+    ContentChangeType change_type) {
   if (isContextLost())
     return;
 
@@ -1372,7 +1369,7 @@ void WebGLRenderingContextBase::MarkContextChanged(
 
   if (Host()->IsOffscreenCanvas()) {
     marked_canvas_dirty_ = true;
-    DidDraw(draw_type);
+    DidDraw();
     return;
   }
 
@@ -1383,7 +1380,7 @@ void WebGLRenderingContextBase::MarkContextChanged(
     marked_canvas_dirty_ = true;
     if (auto* cc_layer = CcLayer())
       cc_layer->SetNeedsDisplay();
-    DidDraw(draw_type);
+    DidDraw();
   }
 }
 
@@ -2493,8 +2490,7 @@ void WebGLRenderingContextBase::clear(GLbitfield mask) {
     }
     ContextGL()->Clear(mask);
   }
-  MarkContextChanged(kCanvasChanged,
-                     CanvasPerformanceMonitor::DrawType::kOther);
+  MarkContextChanged(kCanvasChanged);
 }
 
 void WebGLRenderingContextBase::clearColor(GLfloat r,
@@ -3012,7 +3008,7 @@ void WebGLRenderingContextBase::drawArrays(GLenum mode,
   if (!ValidateDrawArrays("drawArrays"))
     return;
 
-  DrawWrapper("drawArrays", CanvasPerformanceMonitor::DrawType::kDrawArrays,
+  DrawWrapper("drawArrays",
               [&]() { ContextGL()->DrawArrays(mode, first, count); });
 }
 
@@ -3023,7 +3019,7 @@ void WebGLRenderingContextBase::drawElements(GLenum mode,
   if (!ValidateDrawElements("drawElements", type, offset))
     return;
 
-  DrawWrapper("drawElements", CanvasPerformanceMonitor::DrawType::kDrawElements,
+  DrawWrapper("drawElements",
               [&]() {
                 ContextGL()->DrawElements(
                     mode, count, type,
@@ -3038,8 +3034,7 @@ void WebGLRenderingContextBase::DrawArraysInstancedANGLE(GLenum mode,
   if (!ValidateDrawArrays("drawArraysInstancedANGLE"))
     return;
 
-  DrawWrapper("drawArraysInstancedANGLE",
-              CanvasPerformanceMonitor::DrawType::kDrawArrays, [&]() {
+  DrawWrapper("drawArraysInstancedANGLE", [&]() {
                 ContextGL()->DrawArraysInstancedANGLE(mode, first, count,
                                                       primcount);
               });
@@ -3053,8 +3048,7 @@ void WebGLRenderingContextBase::DrawElementsInstancedANGLE(GLenum mode,
   if (!ValidateDrawElements("drawElementsInstancedANGLE", type, offset))
     return;
 
-  DrawWrapper("drawElementsInstancedANGLE",
-              CanvasPerformanceMonitor::DrawType::kDrawElements, [&]() {
+  DrawWrapper("drawElementsInstancedANGLE", [&]() {
                 ContextGL()->DrawElementsInstancedANGLE(
                     mode, count, type,
                     reinterpret_cast<void*>(static_cast<intptr_t>(offset)),
@@ -8264,10 +8258,9 @@ bool WebGLRenderingContextBase::ValidateDrawElements(const char* function_name,
   return true;
 }
 
-void WebGLRenderingContextBase::OnBeforeDrawCall(
-    CanvasPerformanceMonitor::DrawType draw_type) {
+void WebGLRenderingContextBase::OnBeforeDrawCall() {
   ClearIfComposited(kClearCallerDrawOrClear);
-  MarkContextChanged(kCanvasChanged, draw_type);
+  MarkContextChanged(kCanvasChanged);
 }
 
 void WebGLRenderingContextBase::DispatchContextLostEvent(TimerBase*) {
@@ -8364,8 +8357,7 @@ void WebGLRenderingContextBase::MaybeRestoreContext(TimerBase*) {
 
   SetupFlags();
   InitializeNewContext();
-  MarkContextChanged(kCanvasContextChanged,
-                     CanvasPerformanceMonitor::DrawType::kOther);
+  MarkContextChanged(kCanvasContextChanged);
   if (canvas()) {
     // The cc::Layer associated with this WebGL rendering context has
     // changed, so tell the canvas that a compositing update is

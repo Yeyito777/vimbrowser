@@ -19,9 +19,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/task/common/task_annotator.h"
 #include "base/trace_event/trace_event.h"
@@ -109,7 +106,6 @@
 #include "services/network/public/mojom/network_service.mojom.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/loader/mime_sniffing_throttle.h"
-#include "third_party/blink/public/common/loader/record_load_histograms.h"
 #include "third_party/blink/public/common/loader/throttling_url_loader.h"
 #include "third_party/blink/public/common/mime_util/mime_util.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
@@ -504,18 +500,6 @@ std::unique_ptr<network::ResourceRequest> CreateResourceRequestForNavigation(
 NavigationURLLoaderImpl::~NavigationURLLoaderImpl() {
   TRACE_EVENT("navigation", "NavigationURLLoaderImpl::~NavigationURLLoaderImpl",
               perfetto::TerminatingFlow::FromPointer(this));
-  // If neither OnCompleted nor OnReceivedResponse has been invoked, the
-  // request was canceled before receiving a response, so log a cancellation.
-  // Results after receiving a non-error response are logged in the renderer,
-  // if the request is passed to one. If it's a download, or not passed to a
-  // renderer for some other reason, results will not be logged for the
-  // request. The net::OK check may not be necessary - the case where OK is
-  // received without receiving any headers looks broken, anyways.
-  if (!received_response_ && (!status_ || status_->error_code != net::OK)) {
-    blink::RecordLoadHistograms(
-        url::Origin::Create(url_), resource_request_->destination,
-        status_ ? status_->error_code : net::ERR_ABORTED);
-  }
 }
 
 void NavigationURLLoaderImpl::Start() {

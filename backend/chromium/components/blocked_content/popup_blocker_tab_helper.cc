@@ -7,7 +7,6 @@
 #include <iterator>
 #include <string>
 
-#include "base/metrics/histogram_macros.h"
 #include "build/build_config.h"
 #include "components/back_forward_cache/back_forward_cache_disable.h"
 #include "components/blocked_content/popup_navigation_delegate.h"

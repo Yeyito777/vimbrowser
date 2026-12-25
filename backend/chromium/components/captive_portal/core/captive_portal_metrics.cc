@@ -4,7 +4,5 @@
 
 #include "components/captive_portal/core/captive_portal_metrics.h"
 
-#include "base/metrics/histogram_macros.h"
-
 namespace captive_portal {
 }  // namespace captive_portal

@@ -151,7 +151,6 @@ class PLATFORM_EXPORT ParkableStringManager
                                   base::TimeDelta disk_elapsed);
 
   void ParkAll(ParkableStringImpl::ParkingMode mode);
-  void RecordStatisticsAfter5Minutes() const;
   void AgeStringsAndPark(base::MemoryReductionTaskContext context);
   void ScheduleAgingTaskIfNeeded();
 
@@ -204,7 +203,6 @@ class PLATFORM_EXPORT ParkableStringManager
   bool backgrounded_ = false;
   RAILMode rail_mode_ = RAILMode::kDefault;
   bool has_pending_aging_task_ = false;
-  bool has_posted_unparking_time_accounting_task_ = false;
   base::TimeDelta total_disk_read_time_;
   base::TimeDelta total_disk_write_time_;
 

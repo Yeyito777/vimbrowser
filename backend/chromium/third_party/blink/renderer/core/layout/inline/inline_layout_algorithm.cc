@@ -8,7 +8,6 @@
 
 #include "base/compiler_specific.h"
 #include "base/containers/adapters.h"
-#include "base/metrics/histogram_macros.h"
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-shared.h"
 #include "third_party/blink/renderer/core/css/resolver/style_resolver.h"
 #include "third_party/blink/renderer/core/html/forms/html_input_element.h"

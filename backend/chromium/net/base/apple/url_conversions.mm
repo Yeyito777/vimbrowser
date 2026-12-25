@@ -7,7 +7,6 @@
 #import <Foundation/Foundation.h>
 
 #include "base/containers/fixed_flat_map.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/escape.h"
 #include "base/strings/sys_string_conversions.h"
 #include "net/base/features.h"

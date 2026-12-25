@@ -69,8 +69,7 @@ void WebGLDrawInstancedBaseVertexBaseInstance::
     return;
 
   scoped.Context()->DrawWrapper(
-      "drawArraysInstancedBaseInstanceWEBGL",
-      CanvasPerformanceMonitor::DrawType::kDrawArrays, [&]() {
+      "drawArraysInstancedBaseInstanceWEBGL", [&]() {
         scoped.Context()->ContextGL()->DrawArraysInstancedBaseInstanceANGLE(
             mode, first, count, instance_count, baseinstance);
       });
@@ -89,8 +88,7 @@ void WebGLDrawInstancedBaseVertexBaseInstance::
     return;
 
   scoped.Context()->DrawWrapper(
-      "drawElementsInstancedBaseVertexBaseInstanceWEBGL",
-      CanvasPerformanceMonitor::DrawType::kDrawElements, [&]() {
+      "drawElementsInstancedBaseVertexBaseInstanceWEBGL", [&]() {
         scoped.Context()
             ->ContextGL()
             ->DrawElementsInstancedBaseVertexBaseInstanceANGLE(

@@ -23,8 +23,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/metrics/field_trial.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/path_service.h"
 #include "base/rand_util.h"
 #include "base/strings/string_util.h"
@@ -88,7 +86,6 @@ namespace content {
 namespace {
 // Send UMA histograms about the enabled features and GPU properties.
 void UpdateFeatureStats(const gpu::GpuFeatureInfo& gpu_feature_info) {
-  constexpr char kGpuBlocklistHistogram[] = "GPU.BlocklistEntriesApplied";
 
   // Update applied entry stats.
   std::unique_ptr<gpu::GpuBlocklist> blocklist(gpu::GpuBlocklist::Create());
@@ -209,15 +206,6 @@ GpuDataManagerImplPrivate::GpuDataManagerImplPrivate(GpuDataManagerImpl* owner)
 }
 
 GpuDataManagerImplPrivate::~GpuDataManagerImplPrivate() = default;
-
-void GpuDataManagerImplPrivate::StartUmaTimer() {
-  // Do not change kTimerInterval without also changing the UMA histogram name,
-  // as histogram data from before/after the change will not be comparable.
-  constexpr base::TimeDelta kTimerInterval = base::Minutes(5);
-  compositing_mode_timer_.Start(
-      FROM_HERE, kTimerInterval, this,
-      &GpuDataManagerImplPrivate::RecordCompositingMode);
-}
 
 void GpuDataManagerImplPrivate::InitializeGpuModes() {
   DCHECK_EQ(gpu::GpuMode::UNKNOWN, gpu_mode_);
@@ -938,9 +926,6 @@ void GpuDataManagerImplPrivate::FallBackToNextGpuModeDueToCrash() {
     FallBackToNextGpuMode();
     DCHECK_NE(gpu_mode_, gpu::GpuMode::SOFTWARE_GL);
   }
-}
-
-void GpuDataManagerImplPrivate::RecordCompositingMode() {
 }
 
 #if BUILDFLAG(IS_LINUX)

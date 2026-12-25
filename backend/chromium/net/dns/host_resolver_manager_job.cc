@@ -16,9 +16,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/safe_ref.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/strings/strcat.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/time/time.h"
 #include "net/base/address_family.h"
@@ -511,9 +508,6 @@ void HostResolverManager::Job::AddRequestCommon(
       NetLogEventType::HOST_RESOLVER_MANAGER_JOB_REQUEST_ATTACH, [&] {
         return NetLogJobAttachParams(request_net_log.source(), priority());
       });
-  if (!is_speculative) {
-    had_non_speculative_request_ = true;
-  }
 }
 
 void HostResolverManager::Job::CancelRequestCommon(
@@ -835,44 +829,6 @@ void HostResolverManager::Job::OnNat64TaskComplete(
   CompleteRequestsWithoutCache(legacy_results, TaskType::NAT64);
 }
 
-void HostResolverManager::Job::RecordJobHistograms(
-    const HostCache::Entry& results,
-    std::optional<TaskType> task_type) {
-  int error = results.error();
-  // Used in UMA_HISTOGRAM_ENUMERATION. Do not renumber entries or reuse
-  // deprecated values.
-  enum Category {
-    RESOLVE_SUCCESS = 0,
-    RESOLVE_FAIL = 1,
-    RESOLVE_SPECULATIVE_SUCCESS = 2,
-    RESOLVE_SPECULATIVE_FAIL = 3,
-    RESOLVE_ABORT = 4,
-    RESOLVE_SPECULATIVE_ABORT = 5,
-    RESOLVE_MAX,  // Bounding value.
-  };
-  Category category = RESOLVE_MAX;  // Illegal value for later DCHECK only.
-
-  if (error == OK) {
-    if (had_non_speculative_request_) {
-      category = RESOLVE_SUCCESS;
-    } else {
-      category = RESOLVE_SPECULATIVE_SUCCESS;
-    }
-  } else if (error == ERR_NETWORK_CHANGED ||
-             error == ERR_HOST_RESOLVER_QUEUE_TOO_LARGE) {
-    category = had_non_speculative_request_ ? RESOLVE_ABORT
-                                            : RESOLVE_SPECULATIVE_ABORT;
-  } else {
-    if (had_non_speculative_request_) {
-      category = RESOLVE_FAIL;
-    } else {
-      category = RESOLVE_SPECULATIVE_FAIL;
-    }
-  }
-  DCHECK_LT(static_cast<int>(category),
-            static_cast<int>(RESOLVE_MAX));  // Be sure it was set.
-}
-
 void HostResolverManager::Job::MaybeCacheResult(const HostCache::Entry& results,
                                                 base::TimeDelta ttl,
                                                 bool secure) {
@@ -916,8 +872,6 @@ void HostResolverManager::Job::CompleteRequests(
   if (allow_cache) {
     MaybeCacheResult(results, ttl, secure);
   }
-
-  RecordJobHistograms(results, task_type);
 
   // Complete all of the requests that were attached to the job and
   // detach them.

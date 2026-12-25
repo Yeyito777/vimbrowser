@@ -13,9 +13,6 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/user_metrics.h"
-#include "base/strings/strcat.h"
 #include "base/types/expected.h"
 #include "build/build_config.h"
 #include "chrome/browser/media/webrtc/desktop_media_list.h"
@@ -556,10 +553,6 @@ void DesktopMediaPickerDialogView::ConfigureUIForNewPane(int index) {
   if (audio_requested_ && category.audio_offered) {
     category.pane->SetAudioSharingApprovedByUser(category.audio_checked);
   }
-#if BUILDFLAG(IS_MAC)
-  if (category.pane->IsPermissionPaneVisible()) {
-  }
-#endif
 }
 
 void DesktopMediaPickerDialogView::StoreAudioCheckboxState() {

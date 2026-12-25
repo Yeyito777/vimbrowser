@@ -39,10 +39,6 @@
 #include "base/memory/structured_shared_memory.h"
 #include "base/memory/unsafe_shared_memory_region.h"
 #include "base/message_loop/message_pump_type.h"
-#include "base/metrics/histogram_base.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/user_metrics.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
@@ -107,7 +103,6 @@
 #include "content/browser/quota/quota_context.h"
 #include "content/browser/renderer_host/embedded_frame_sink_provider_impl.h"
 #include "content/browser/renderer_host/indexed_db_client_state_checker_factory.h"
-#include "content/browser/renderer_host/recently_destroyed_hosts.h"
 #include "content/browser/renderer_host/render_frame_host_delegate.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/renderer_host/render_message_filter.h"
@@ -2944,7 +2939,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kDisableBreakpad,
       switches::kDisableFrameRateLimit,
       switches::kDisableGpuMemoryBufferVideoFrames,
-      switches::kDisableHistogramCustomizer,
       switches::kDisableLCDText,
       switches::kDisableBackgroundMediaSuspend,
       switches::kDisableOriginTrialControlledBlinkFeatures,
@@ -3225,21 +3219,15 @@ bool RenderProcessHostImpl::FastShutdownIfPossible(
       return false;
     }
 
-    constexpr struct {
-      blink::mojom::SuddenTerminationDisablerType type;
-    } kDisablers[] = {
-        {blink::mojom::SuddenTerminationDisablerType::kBeforeUnloadHandler,
-         DelayShutdownReason::kBeforeUnloadHandler},
-        {blink::mojom::SuddenTerminationDisablerType::kUnloadHandler,
-         DelayShutdownReason::kUnloadHandler},
-        {blink::mojom::SuddenTerminationDisablerType::kPageHideHandler,
-         DelayShutdownReason::kPageHideHandler},
-        {blink::mojom::SuddenTerminationDisablerType::kVisibilityChangeHandler,
-         DelayShutdownReason::kVisibilityChangeHandler},
+    constexpr blink::mojom::SuddenTerminationDisablerType kDisablers[] = {
+        blink::mojom::SuddenTerminationDisablerType::kBeforeUnloadHandler,
+        blink::mojom::SuddenTerminationDisablerType::kUnloadHandler,
+        blink::mojom::SuddenTerminationDisablerType::kPageHideHandler,
+        blink::mojom::SuddenTerminationDisablerType::kVisibilityChangeHandler,
     };
 
-    for (const auto& disabler : kDisablers) {
-      if (HasSuddenTerminationDisabler(disabler.type)) {
+    for (const auto disabler : kDisablers) {
+      if (HasSuddenTerminationDisabler(disabler)) {
         return false;
       }
     }
@@ -3567,8 +3555,6 @@ void RenderProcessHostImpl::Cleanup() {
   for (auto& observer : observers_)
     observer.RenderProcessHostDestroyed(this);
 
-  RecentlyDestroyedHosts::Add(this, time_spent_running_unload_handlers_,
-                              browser_context_);
   // Remove this host from the delayed-shutdown tracker if present, as the
   // shutdown delay has now been cancelled.
   StopTrackingProcessForShutdownDelay();
@@ -4465,9 +4451,6 @@ void RenderProcessHost::PostTaskWhenProcessIsReady(base::OnceClosure task) {
 
 void RenderProcessHostImpl::SuddenTerminationAllowedChanged(bool allowed) {
   SetSuddenTerminationAllowed(allowed);
-}
-
-void RenderProcessHostImpl::RecordUserMetricsAction(const std::string& action) {
 }
 
 

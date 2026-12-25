@@ -23,7 +23,6 @@
 #include "third_party/blink/renderer/bindings/modules/v8/v8_canvas_fill_rule.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_image_smoothing_quality.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_typedefs.h"
-#include "third_party/blink/renderer/core/html/canvas/canvas_performance_monitor.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_rendering_context.h"
 #include "third_party/blink/renderer/core/typed_arrays/dom_typed_array.h"
 #include "third_party/blink/renderer/modules/canvas/canvas2d/cached_color.h"
@@ -414,8 +413,7 @@ class MODULES_EXPORT Canvas2DRecorderContext : public CanvasPath {
             const DrawCoversClipBoundsFunc&,
             const gfx::RectF& bounds,
             CanvasRenderingContext2DState::PaintType,
-            CanvasRenderingContext2DState::ImageType,
-            CanvasPerformanceMonitor::DrawType);
+            CanvasRenderingContext2DState::ImageType);
 
   void InflateStrokeRect(gfx::RectF&) const;
 
@@ -471,8 +469,7 @@ class MODULES_EXPORT Canvas2DRecorderContext : public CanvasPath {
 
   // Called when about to draw. When this is called GetPaintCanvas() has already
   // been called and returned a non-null value.
-  virtual void WillDraw(const SkIRect& dirty_rect,
-                        CanvasPerformanceMonitor::DrawType) = 0;
+  virtual void WillDraw(const SkIRect& dirty_rect) = 0;
 
   virtual sk_sp<PaintFilter> StateGetFilter() = 0;
 
@@ -569,8 +566,7 @@ class MODULES_EXPORT Canvas2DRecorderContext : public CanvasPath {
                     const gfx::RectF& bounds,
                     CanvasRenderingContext2DState::PaintType,
                     CanvasRenderingContext2DState::ImageType,
-                    const SkIRect& clip_bounds,
-                    CanvasPerformanceMonitor::DrawType);
+                    const SkIRect& clip_bounds);
 
   void DrawPathInternal(const CanvasPath&,
                         CanvasRenderingContext2DState::PaintType,
@@ -765,8 +761,7 @@ void Canvas2DRecorderContext::DrawInternal(
     const gfx::RectF& bounds,
     CanvasRenderingContext2DState::PaintType paint_type,
     CanvasRenderingContext2DState::ImageType image_type,
-    const SkIRect& clip_bounds,
-    CanvasPerformanceMonitor::DrawType draw_type) {
+    const SkIRect& clip_bounds) {
   if (!paint_canvas) [[unlikely]] {
     // This is the async draw case.
     paint_canvas = GetPaintCanvas();
@@ -777,7 +772,7 @@ void Canvas2DRecorderContext::DrawInternal(
   const CanvasRenderingContext2DState& state = GetState();
   SkBlendMode global_composite = state.GlobalComposite();
   if (ShouldUseCompositedDraw(paint_type, image_type)) {
-    WillDraw(clip_bounds, draw_type);
+    WillDraw(clip_bounds);
     CompositedDraw(draw_func, paint_canvas, paint_type, image_type);
     ResetAlphaIfNeeded(paint_canvas, global_composite);
   } else if (global_composite == SkBlendMode::kSrc) {
@@ -785,7 +780,7 @@ void Canvas2DRecorderContext::DrawInternal(
     paint_canvas->clear(HasAlpha() ? SkColors::kTransparent : SkColors::kBlack);
     const cc::PaintFlags* flags =
         state.GetFlags(paint_type, kDrawForegroundOnly, image_type);
-    WillDraw(clip_bounds, draw_type);
+    WillDraw(clip_bounds);
     draw_func(paint_canvas, flags);
     ResetAlphaIfNeeded(paint_canvas, global_composite, &bounds);
   } else {
@@ -801,7 +796,7 @@ void Canvas2DRecorderContext::DrawInternal(
           CheckOverdraw(flags, image_type, CurrentOverdrawOp);
         }
       }
-      WillDraw(dirty_rect, draw_type);
+      WillDraw(dirty_rect);
       draw_func(paint_canvas, flags);
       ResetAlphaIfNeeded(paint_canvas, global_composite, &bounds);
     }
@@ -822,8 +817,7 @@ void Canvas2DRecorderContext::Draw(
     const DrawCoversClipBoundsFunc& draw_covers_clip_bounds,
     const gfx::RectF& bounds,
     CanvasRenderingContext2DState::PaintType paint_type,
-    CanvasRenderingContext2DState::ImageType image_type,
-    CanvasPerformanceMonitor::DrawType draw_type) {
+    CanvasRenderingContext2DState::ImageType image_type) {
   if (!IsTransformInvertible()) [[unlikely]] {
     return;
   }
@@ -838,11 +832,11 @@ void Canvas2DRecorderContext::Draw(
     // Resolving a filter requires allocating garbage-collected objects.
     DrawInternal<CurrentOverdrawOp, DrawFunc, DrawCoversClipBoundsFunc>(
         nullptr, draw_func, draw_covers_clip_bounds, bounds, paint_type,
-        image_type, clip_bounds, draw_type);
+        image_type, clip_bounds);
   } else {
     DrawInternal<CurrentOverdrawOp, DrawFunc, DrawCoversClipBoundsFunc>(
         paint_canvas, draw_func, draw_covers_clip_bounds, bounds, paint_type,
-        image_type, clip_bounds, draw_type);
+        image_type, clip_bounds);
   }
 }
 

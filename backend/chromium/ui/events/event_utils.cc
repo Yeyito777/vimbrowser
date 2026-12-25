@@ -11,7 +11,6 @@
 #include <vector>
 
 #include "base/check.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_id_helper.h"
@@ -105,12 +104,8 @@ void ComputeEventLatencyOS(EventType type,
       "Event.Latency.OS2.KEY_PRESSED";
   static constexpr char kMousePressedEventName[] =
       "Event.Latency.OS2.MOUSE_PRESSED";
-  static constexpr char kMouseWheelEventName[] =
-      "Event.Latency.OS2.MOUSE_WHEEL";
   static constexpr char kTouchCancelledEventName[] =
       "Event.Latency.OS2.TOUCH_CANCELLED";
-  static constexpr char kTouchMovedEventName[] =
-      "Event.Latency.OS2.TOUCH_MOVED";
   static constexpr char kTouchPressedEventName[] =
       "Event.Latency.OS2.TOUCH_PRESSED";
   static constexpr char kTouchReleasedEventName[] =

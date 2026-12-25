@@ -4,8 +4,6 @@
 
 #include "third_party/blink/renderer/core/fragment_directive/text_fragment_selector_generator.h"
 
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/time/default_tick_clock.h"
 #include "third_party/abseil-cpp/absl/base/macros.h"
 #include "third_party/blink/public/platform/browser_interface_broker_proxy.h"

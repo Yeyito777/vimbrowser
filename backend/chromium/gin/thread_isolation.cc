@@ -15,7 +15,6 @@
 #include "base/check_op.h"
 #include "base/compiler_specific.h"
 #include "base/memory/page_size.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "partition_alloc/thread_isolation/alignment.h"
 

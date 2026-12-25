@@ -57,10 +57,7 @@
 #include "base/format_macros.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/rand_util.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
@@ -328,11 +325,9 @@ std::unique_ptr<CanonicalCookie> CanonicalCookie::Create(
         CookieInclusionStatus::ExclusionReason::EXCLUDE_INVALID_PARTITIONED);
   }
 
-  // Collect metrics on whether usage of the Partitioned attribute is correct.
-  // Do not include implicit nonce-based partitioned cookies in these metrics.
+  // Only nonce-based partitioned cookies are implicit.
   bool partition_has_nonce = CookiePartitionKey::HasNonce(cookie_partition_key);
-  if (parsed_cookie.IsPartitioned()) {
-  } else if (!partition_has_nonce) {
+  if (!parsed_cookie.IsPartitioned() && !partition_has_nonce) {
     cookie_partition_key = std::nullopt;
   }
 

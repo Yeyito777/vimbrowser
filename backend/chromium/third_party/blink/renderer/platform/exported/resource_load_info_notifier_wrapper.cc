@@ -5,7 +5,6 @@
 #include "third_party/blink/public/platform/resource_load_info_notifier_wrapper.h"
 
 #include "base/byte_count.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 #include "net/base/ip_endpoint.h"
@@ -15,7 +14,6 @@
 #include "services/network/public/mojom/fetch_api.mojom.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
 #include "third_party/blink/public/common/loader/network_utils.h"
-#include "third_party/blink/public/common/loader/record_load_histograms.h"
 #include "third_party/blink/public/common/loader/resource_type_util.h"
 #include "third_party/blink/public/mojom/loader/resource_load_info_notifier.mojom-blink.h"
 #include "third_party/blink/public/platform/weak_wrapper_resource_load_info_notifier.h"
@@ -161,9 +159,6 @@ void ResourceLoadInfoNotifierWrapper::NotifyResponseStarted(
 void ResourceLoadInfoNotifierWrapper::NotifyResourceLoadCompleted(
     const network::URLLoaderCompletionStatus& status) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  RecordLoadHistograms(url::Origin::Create(resource_load_info_->final_url),
-                       resource_load_info_->request_destination,
-                       status.error_code);
 
   resource_load_info_->was_cached = status.exists_in_cache;
   resource_load_info_->net_error = status.error_code;
@@ -190,8 +185,6 @@ void ResourceLoadInfoNotifierWrapper::NotifyResourceLoadCompleted(
 void ResourceLoadInfoNotifierWrapper::NotifyResourceLoadCanceled(
     int net_error) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  RecordLoadHistograms(url::Origin::Create(resource_load_info_->final_url),
-                       resource_load_info_->request_destination, net_error);
 }
 
 }  // namespace blink

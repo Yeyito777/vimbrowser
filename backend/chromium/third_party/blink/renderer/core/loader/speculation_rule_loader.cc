@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/core/loader/speculation_rule_loader.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "services/network/public/cpp/header_util.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/inspector/console_message.h"

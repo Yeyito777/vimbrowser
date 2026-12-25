@@ -23,7 +23,6 @@ CompositorThread::~CompositorThread() {
 void CompositorThread::InitializeThreadName() {
   DCHECK(GetTaskRunner()->RunsTasksInCurrentSequence());
 
-  mojo::InterfaceEndpointClient::SetThreadNameSuffixForMetrics("Compositor");
 #if BUILDFLAG(IS_ANDROID)
   base::PlatformThreadPriorityMonitor::Get().RegisterCurrentThread(
       "Compositor");

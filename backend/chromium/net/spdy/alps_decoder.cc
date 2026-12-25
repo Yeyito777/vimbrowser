@@ -7,7 +7,6 @@
 #include <string_view>
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "net/base/features.h"
 
 namespace net {

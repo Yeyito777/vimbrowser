@@ -29,10 +29,6 @@
 #include "base/message_loop/message_pump.h"
 #include "base/message_loop/message_pump_type.h"
 #include "base/metrics/field_trial.h"
-#include "base/metrics/histogram.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/histogram_macros_local.h"
 #include "base/observer_list.h"
 #include "base/path_service.h"
 #include "base/process/process.h"
@@ -125,7 +121,6 @@
 #include "mojo/public/cpp/system/message_pipe.h"
 #include "net/base/net_errors.h"
 #include "net/base/port_util.h"
-#include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "net/base/url_util.h"
 #include "services/network/public/cpp/network_switches.h"
 #include "services/service_manager/public/cpp/interface_provider.h"
@@ -258,106 +253,6 @@ bool IsBackgrounded(std::optional<base::Process::Priority> process_priority) {
 }
 
 }  // namespace
-
-RenderThreadImpl::HistogramCustomizer::HistogramCustomizer() {
-  custom_histograms_.insert("V8.MemoryHeapSampleTotalCommitted");
-}
-
-RenderThreadImpl::HistogramCustomizer::~HistogramCustomizer() {}
-
-void RenderThreadImpl::HistogramCustomizer::RenderViewNavigatedToHost(
-    const std::string& host,
-    size_t view_count) {
-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kDisableHistogramCustomizer)) {
-    return;
-  }
-  // Check if all RenderViews are displaying a page from the same host. If there
-  // is only one RenderView, the common host is this view's host. If there are
-  // many, check if this one shares the common host of the other
-  // RenderViews. It's ok to not detect some cases where the RenderViews share a
-  // common host. This information is only used for producing custom histograms.
-  if (view_count == 1)
-    SetCommonHost(host);
-  else if (host != common_host_)
-    SetCommonHost(std::string());
-}
-
-std::string RenderThreadImpl::HistogramCustomizer::ConvertToCustomHistogramName(
-    const char* histogram_name) const {
-  std::string name(histogram_name);
-  if (!common_host_histogram_suffix_.empty() &&
-      custom_histograms_.contains(name)) {
-    name += common_host_histogram_suffix_;
-  }
-  return name;
-}
-
-void RenderThreadImpl::HistogramCustomizer::SetCommonHost(
-    const std::string& host) {
-  if (host != common_host_) {
-    common_host_ = host;
-    common_host_histogram_suffix_ = HostToCustomHistogramSuffix(host);
-  }
-}
-
-std::string RenderThreadImpl::HistogramCustomizer::HostToCustomHistogramSuffix(
-    const std::string& host) {
-  if (host == "mail.google.com")
-    return ".gmail";
-  if (host == "docs.google.com" || host == "drive.google.com")
-    return ".docs";
-  if (host == "plus.google.com")
-    return ".plus";
-  if (host == "inbox.google.com")
-    return ".inbox";
-  if (host == "calendar.google.com")
-    return ".calendar";
-  if (host == "www.youtube.com")
-    return ".youtube";
-  if (IsAlexaTop10NonGoogleSite(host))
-    return ".top10";
-
-  return std::string();
-}
-
-bool RenderThreadImpl::HistogramCustomizer::IsAlexaTop10NonGoogleSite(
-    const std::string& host) {
-  // The Top10 sites have different TLD and/or subdomains depending on the
-  // localization.
-  if (host == "sina.com.cn")
-    return true;
-
-  std::string sanitized_host =
-      net::registry_controlled_domains::GetDomainAndRegistry(
-          host, net::registry_controlled_domains::INCLUDE_PRIVATE_REGISTRIES);
-
-  if (sanitized_host == "facebook.com")
-    return true;
-  if (sanitized_host == "baidu.com")
-    return true;
-  if (sanitized_host == "qq.com")
-    return true;
-  if (sanitized_host == "twitter.com")
-    return true;
-  if (sanitized_host == "taobao.com")
-    return true;
-  if (sanitized_host == "live.com")
-    return true;
-
-  if (!sanitized_host.empty()) {
-    std::vector<std::string_view> host_tokens = base::SplitStringPiece(
-        sanitized_host, ".", base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY);
-
-    if (host_tokens.size() >= 2) {
-      if ((host_tokens[0] == "yahoo") || (host_tokens[0] == "amazon") ||
-          (host_tokens[0] == "wikipedia")) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
 
 // static
 RenderThreadImpl* RenderThreadImpl::current() {
@@ -778,14 +673,6 @@ void RenderThreadImpl::RegisterSchemes() {
   // googlechrome:
   WebString google_chrome_scheme(WebString::FromASCII(kGoogleChromeScheme));
   WebSecurityPolicy::RegisterURLSchemeAsDisplayIsolated(google_chrome_scheme);
-}
-
-void RenderThreadImpl::RecordAction(const base::UserMetricsAction& action) {
-  GetRendererHost()->RecordUserMetricsAction(action.str_);
-}
-
-void RenderThreadImpl::RecordComputedAction(const std::string& action) {
-  GetRendererHost()->RecordUserMetricsAction(action);
 }
 
 int RenderThreadImpl::PostTaskToAllWebWorkers(base::RepeatingClosure closure) {

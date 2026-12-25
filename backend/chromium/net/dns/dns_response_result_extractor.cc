@@ -21,7 +21,6 @@
 #include "base/check.h"
 #include "base/containers/to_vector.h"
 #include "base/dcheck_is_on.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/numerics/checked_math.h"
 #include "base/numerics/ostream_operators.h"

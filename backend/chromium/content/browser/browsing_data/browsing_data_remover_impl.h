@@ -124,10 +124,6 @@ class CONTENT_EXPORT BrowsingDataRemoverImpl
   };
   // LINT.ThenChange(//tools/metrics/histograms/metadata/history/enums.xml:BrowsingDataRemoverTasks)
 
-  // Returns the suffix for the History.ClearBrowsingData.Duration.Task.{Task}
-  // histogram
-  const char* GetHistogramSuffix(TracingDataType task);
-
   // Represents a single removal task. Contains all parameters needed to execute
   // it and a pointer to the observer that added it. CONTENT_EXPORTed to be
   // visible in tests.
@@ -199,9 +195,6 @@ class CONTENT_EXPORT BrowsingDataRemoverImpl
   base::OnceClosure CreateTaskCompletionClosureForMojo(
       TracingDataType data_type);
 
-  // Records unfinished tasks from |pending_sub_tasks_| after a delay.
-  void RecordUnfinishedSubTasks();
-
   StoragePartition* GetStoragePartition(
       std::optional<StoragePartitionConfig> storage_partition_config);
 
@@ -253,10 +246,6 @@ class CONTENT_EXPORT BrowsingDataRemoverImpl
   std::set<TracingDataType> pending_sub_tasks_;
 
   uint64_t failed_data_types_ = 0;
-
-  // Fires after some time to track slow tasks. Cancelled when all tasks
-  // are finished.
-  base::CancelableOnceClosure slow_pending_tasks_closure_;
 
   // Observers of the global state and individual tasks.
   base::ObserverList<Observer, true>::Unchecked observer_list_;

@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_timeline_element.h"
 
 #include "third_party/blink/public/platform/platform.h"
-#include "third_party/blink/public/platform/user_metrics_action.h"
 #include "third_party/blink/renderer/core/dom/events/event.h"
 #include "third_party/blink/renderer/core/dom/shadow_root.h"
 #include "third_party/blink/renderer/core/events/gesture_event.h"
@@ -126,10 +125,6 @@ void MediaControlTimelineElement::SetDuration(double duration) {
   RenderBarSegments();
 }
 
-const char* MediaControlTimelineElement::GetNameForHistograms() const {
-  return "TimelineSlider";
-}
-
 void MediaControlTimelineElement::DefaultEventHandler(Event& event) {
   if (!isConnected() || !GetDocument().IsActive() || controls_hidden_)
     return;
@@ -148,10 +143,6 @@ void MediaControlTimelineElement::DefaultEventHandler(Event& event) {
     UpdateAria();
 
   MediaControlInputElement::DefaultEventHandler(event);
-
-  if (IsA<MouseEvent>(event) || IsA<KeyboardEvent>(event) ||
-      IsA<GestureEvent>(event) || IsA<PointerEvent>(event)) {
-  }
 
   // Update the value based on the touchmove event.
   if (is_touching_ && event.type() == event_type_names::kTouchmove) {

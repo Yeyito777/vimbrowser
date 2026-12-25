@@ -10,9 +10,7 @@
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
 #include "base/memory/ref_counted.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/pattern.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
 #include "base/time/time.h"
@@ -114,8 +112,7 @@ SharedDictionaryStorageOnDisk::GetDictionarySync(
           if (!self) {
             return;
           }
-          if (self->GetDictionarySyncInternal(url, destination)) {
-          }
+          self->GetDictionarySyncInternal(url, destination);
         },
         weak_factory_.GetWeakPtr(), url, destination));
   }

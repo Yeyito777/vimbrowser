@@ -14,11 +14,8 @@
 #include "base/memory/ptr_util.h"
 #include "base/memory/stack_allocated.h"
 #include "base/message_loop/message_pump.h"
-#include "base/metrics/histogram.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/strcat.h"
 #include "base/synchronization/lock.h"
-#include "base/synchronization/lock_metrics_recorder.h"
 #include "base/task/sequence_manager/tasks.h"
 #include "base/time/tick_clock.h"
 #include "base/time/time.h"
@@ -47,9 +44,6 @@ ThreadControllerWithMessagePumpImpl::ThreadControllerWithMessagePumpImpl(
       work_deduplicator_(associated_thread_),
       can_run_tasks_by_batches_(settings.can_run_tasks_by_batches),
       is_main_thread_(settings.is_main_thread) {
-  if (settings.should_report_lock_metrics) {
-    LockMetricsRecorder::Get()->SetTargetCurrentThread();
-  }
 }
 
 ThreadControllerWithMessagePumpImpl::ThreadControllerWithMessagePumpImpl(
@@ -353,7 +347,7 @@ std::optional<WakeUp> ThreadControllerWithMessagePumpImpl::DoWorkImpl(
     // it's covered in tracing and hang reports. This is particularly
     // important when SelectNextTask() finds no work immediately after a
     // wakeup, otherwise the power-inefficient wakeup is invisible in
-    // tracing. OnApplicationTaskSelected() assumes this ordering as well.
+    // tracing.
     OnBeginWorkItemImpl(lazy_now_select_task);
     int run_depth = static_cast<int>(run_level_tracker_.num_run_levels());
 
@@ -365,11 +359,6 @@ std::optional<WakeUp> ThreadControllerWithMessagePumpImpl::DoWorkImpl(
         main_thread_only().task_source->SelectNextTask(lazy_now_select_task,
                                                        select_task_option);
     LazyNow lazy_now_task_selected(time_source_);
-    run_level_tracker_.OnApplicationTaskSelected(
-        (selected_task && selected_task->task.delayed_run_time.is_null())
-            ? selected_task->task.queue_time
-            : TimeTicks(),
-        lazy_now_task_selected);
     if (!selected_task) {
       OnEndWorkItemImpl(lazy_now_task_selected, run_depth);
       break;
@@ -480,9 +469,6 @@ void ThreadControllerWithMessagePumpImpl::DoIdleWork() {
   // of the "ThreadController active" trace event emitted from
   // `run_level_tracker_.OnIdle()`.
   TRACE_EVENT0("sequence_manager", "SequenceManager::DoIdleWork");
-
-
-  LockMetricsRecorder::Get()->ReportLockAcquisitionTimes();
 
   if (main_thread_only().task_source->OnIdle()) {
     work_id_provider_->IncrementWorkId();

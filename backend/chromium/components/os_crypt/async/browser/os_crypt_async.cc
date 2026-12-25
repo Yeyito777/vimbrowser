@@ -12,7 +12,6 @@
 #include "base/check_op.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/sequence_checker.h"
 #include "base/types/expected.h"
 #include "components/os_crypt/async/browser/key_provider.h"

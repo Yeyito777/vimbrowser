@@ -10,12 +10,10 @@
 #include <variant>
 
 #include "base/json/json_writer.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/stringprintf.h"
 #include "base/time/time.h"
-#include "base/timer/elapsed_timer.h"
 #include "services/network/public/cpp/request_destination.h"
 #include "services/network/public/cpp/request_mode.h"
 #include "third_party/blink/public/common/service_worker/service_worker_router_rule.h"
@@ -34,9 +32,6 @@ class ConditionObject;
 
 base::Value ConditionToValue(
     const blink::ServiceWorkerRouterCondition& condition);
-
-void RecordSetupError(ServiceWorkerRouterEvaluatorErrorEnums e) {
-}
 
 // TODO(crbug.com/40241479): consolidate code with blink::url_pattern.
 //
@@ -217,7 +212,6 @@ bool IsValidSources(
     const std::vector<blink::ServiceWorkerRouterSource>& sources) {
   if (sources.empty()) {
     // At least a source must exist.
-    RecordSetupError(ServiceWorkerRouterEvaluatorErrorEnums::kEmptySource);
     return false;
   }
   // TODO(crbug.com/40241479): support other sources in the future.
@@ -226,37 +220,27 @@ bool IsValidSources(
     switch (s.type) {
       case network::mojom::ServiceWorkerRouterSourceType::kNetwork:
         if (!s.network_source) {
-          RecordSetupError(
-              ServiceWorkerRouterEvaluatorErrorEnums::kInvalidSource);
           return false;
         }
         break;
       case network::mojom::ServiceWorkerRouterSourceType::
           kRaceNetworkAndFetchEvent:
         if (!s.race_network_and_fetch_event_source) {
-          RecordSetupError(
-              ServiceWorkerRouterEvaluatorErrorEnums::kInvalidSource);
           return false;
         }
         break;
       case network::mojom::ServiceWorkerRouterSourceType::kFetchEvent:
         if (!s.fetch_event_source) {
-          RecordSetupError(
-              ServiceWorkerRouterEvaluatorErrorEnums::kInvalidSource);
           return false;
         }
         break;
       case network::mojom::ServiceWorkerRouterSourceType::kCache:
         if (!s.cache_source) {
-          RecordSetupError(
-              ServiceWorkerRouterEvaluatorErrorEnums::kInvalidSource);
           return false;
         }
         break;
       case network::mojom::ServiceWorkerRouterSourceType::kRaceNetworkAndCache:
         if (!s.race_network_and_cache_source) {
-          RecordSetupError(
-              ServiceWorkerRouterEvaluatorErrorEnums::kInvalidSource);
           return false;
         }
         break;
@@ -388,7 +372,6 @@ ServiceWorkerRouterEvaluatorErrorEnums BaseCondition::Set(
     const blink::ServiceWorkerRouterCondition& condition) {
   if (condition.IsEmpty()) {
     // At least one condition must be set.
-    RecordSetupError(ServiceWorkerRouterEvaluatorErrorEnums::kEmptyCondition);
     return ServiceWorkerRouterEvaluatorErrorEnums::kEmptyCondition;
   }
   const auto& [url_pattern, request, running_status, or_condition,
@@ -411,7 +394,6 @@ ServiceWorkerRouterEvaluatorErrorEnums BaseCondition::Set(
     auto regex = ConvertToRegex(*url_pattern, type);                         \
     type_name##_pattern_ = std::make_unique<RE2>(regex, options);            \
     if (!type_name##_pattern_->ok()) {                                       \
-      RecordSetupError(ServiceWorkerRouterEvaluatorErrorEnums::kParseError); \
       return ServiceWorkerRouterEvaluatorErrorEnums::kParseError;            \
     }                                                                        \
   } while (0)
@@ -539,8 +521,6 @@ class ConditionObject {
   ServiceWorkerRouterEvaluatorErrorEnums Set(
       const blink::ServiceWorkerRouterCondition& condition) {
     if (!condition.IsValid()) {
-      RecordSetupError(
-          ServiceWorkerRouterEvaluatorErrorEnums::kInvalidCondition);
       return ServiceWorkerRouterEvaluatorErrorEnums::kInvalidCondition;
     }
 
@@ -651,8 +631,6 @@ class ServiceWorkerRouterEvaluator::RouterRule {
       std::uint32_t id) {
     if (ExceedsMaxConditionDepth(rule.condition)) {
       // Too many recursion in the condition.
-      RecordSetupError(
-          ServiceWorkerRouterEvaluatorErrorEnums::kExceedMaxConditionDepth);
       return ServiceWorkerRouterEvaluatorErrorEnums::kExceedMaxConditionDepth;
     }
     id_ = id;
@@ -707,8 +685,6 @@ ServiceWorkerRouterEvaluator::~ServiceWorkerRouterEvaluator() = default;
 
 void ServiceWorkerRouterEvaluator::Compile() {
   if (rules_.rules.size() >= blink::kServiceWorkerMaxRouterSize) {
-    RecordSetupError(
-        ServiceWorkerRouterEvaluatorErrorEnums::kExceedMaxRouterSize);
     invalid_error_code_ =
         ServiceWorkerRouterEvaluatorErrorEnums::kExceedMaxRouterSize;
     return;
@@ -737,7 +713,6 @@ void ServiceWorkerRouterEvaluator::Compile() {
     }
     compiled_rules_.emplace_back(std::move(rule));
   }
-  RecordSetupError(ServiceWorkerRouterEvaluatorErrorEnums::kNoError);
   is_valid_ = true;
 }
 

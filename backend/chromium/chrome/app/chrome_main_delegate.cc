@@ -22,7 +22,6 @@
 #include "base/i18n/rtl.h"
 #include "base/immediate_crash.h"
 #include "base/lazy_instance.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/path_service.h"
 #include "base/process/memory.h"
@@ -377,12 +376,6 @@ void InitLogging(const std::string& process_type) {
 ChromeMainDelegate::ChromeMainDelegate() = default;
 
 ChromeMainDelegate::~ChromeMainDelegate() {
-  std::string process_type =
-      base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
-          switches::kProcessType);
-  const bool is_browser_process = process_type.empty();
-  if (is_browser_process)
-    browser_shutdown::RecordShutdownMetrics();
 }
 
 std::optional<int> ChromeMainDelegate::PostEarlyInitialization(

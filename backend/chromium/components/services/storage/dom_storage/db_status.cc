@@ -6,9 +6,6 @@
 
 #include <string>
 
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
-
 namespace storage {
 
 DbStatus::DbStatus() : type_(Type::kOk), msg_("OK") {}

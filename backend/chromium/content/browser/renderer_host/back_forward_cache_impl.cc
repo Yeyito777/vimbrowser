@@ -17,9 +17,7 @@
 #include "base/functional/bind.h"
 #include "base/memory/weak_ptr.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/rand_util.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
@@ -765,15 +763,6 @@ void BackForwardCacheImpl::NotRestoredReasonBuilder::
                     GetDisallowedForCacheControlNoStoreFeatures())
            .empty()) {
     banned_features.Put(
-        WebSchedulerTrackedFeature::kMainResourceHasCacheControlNoStore);
-    // Record the feature usage in `rfh`. This is needed because all
-    // `banned_features` have to be recorded in `rfh` so that the blocking
-    // details are also recorded.
-    // Call `RecordBackForwardCacheDisablingReason()` instead of
-    // `OnBackForwardCacheDisablingStickyFeatureUsed()` so that it won't
-    // accidentally trigger eviction of rfh, which would otherwise be a
-    // confusing side effect of this function.
-    rfh->RecordBackForwardCacheDisablingReason(
         WebSchedulerTrackedFeature::kMainResourceHasCacheControlNoStore);
   }
   if (!banned_features.empty()) {

@@ -13,7 +13,6 @@
 #include "base/compiler_specific.h"
 #include "base/feature_list.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/stringprintf.h"
 #include "base/time/time.h"
 #include "base/timer/timer.h"
@@ -315,7 +314,6 @@ void GestureInterpreterLibevdevCros::OnGestureReady(const Gesture* gesture) {
       OnGesturePinch(gesture, &gesture->details.pinch);
       break;
     case kGestureTypeMetrics:
-      OnGestureMetrics(gesture, &gesture->details.metrics);
       break;
     default:
       LOG(WARNING) << base::StringPrintf("Unrecognized gesture type (%u)",
@@ -530,17 +528,6 @@ void GestureInterpreterLibevdevCros::OnGesturePinch(const Gesture* gesture,
   dispatcher_->DispatchPinchEvent(
       PinchEventParams(id_, type, cursor_->GetLocation(), pinch->dz,
                        StimeToTimeTicks(gesture->end_time)));
-}
-
-void GestureInterpreterLibevdevCros::OnGestureMetrics(
-    const Gesture* gesture,
-    const GestureMetrics* metrics) {
-  DVLOG(3) << base::StringPrintf("Gesture Metrics: [%f, %f] type=%d",
-                                 metrics->data[0],
-                                 metrics->data[1],
-                                 metrics->type);
-
-  // TODO(spang): Hook up metrics.
 }
 
 void GestureInterpreterLibevdevCros::DispatchChangedMouseButtons(

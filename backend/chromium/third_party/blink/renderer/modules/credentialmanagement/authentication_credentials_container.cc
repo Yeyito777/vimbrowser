@@ -8,7 +8,6 @@
 #include <optional>
 #include <utility>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "build/build_config.h"
 #include "mojo/public/mojom/base/values.mojom-blink.h"

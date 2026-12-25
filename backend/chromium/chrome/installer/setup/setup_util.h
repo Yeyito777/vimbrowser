@@ -34,8 +34,6 @@ namespace installer {
 class InstallerState;
 class InitialPreferences;
 
-extern const char kUnPackStatusMetricsName[];
-
 // Find the version of Chrome from an install source directory.
 // Chrome_path should contain at least one version folder.
 // Returns the maximum version found or nullptr if no version is found.

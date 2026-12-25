@@ -36,9 +36,6 @@
 #include "base/feature_list.h"
 #include "base/functional/callback_helpers.h"
 #include "base/location.h"
-#include "base/metrics/histogram.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/numerics/checked_math.h"
 #include "base/numerics/clamped_math.h"
@@ -224,20 +221,6 @@ void ReleaseCanvasResource(CanvasResource::ReleaseCallback callback,
                            const gpu::SyncToken& sync_token,
                            bool is_lost) {
   std::move(callback).Run(std::move(canvas_resource), sync_token, is_lost);
-}
-
-void UmaHistogramCompressionRatio(
-    std::string_view histogram_name,
-    const String& data_url,
-    const CanvasContextCreationAttributesCore& canvas_attrs,
-    const gfx::Size& image_size) {
-  constexpr int32_t kPrefixSize =
-      std::string_view("data:image/png;base64,").size();
-  base::ClampedNumeric<int32_t> size_of_data_uri = data_url.length();
-  if (size_of_data_uri <= kPrefixSize) {
-    // Don't log UMA after an encoding failure.
-    return;
-  }
 }
 
 }  // namespace

@@ -17,15 +17,13 @@
 #include "base/apple/scoped_cftyperef.h"
 #include "base/callback_list.h"
 #include "base/containers/flat_map.h"
+#include "base/containers/span.h"
 #include "base/containers/to_vector.h"
 #include "base/functional/bind.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/numerics/safe_conversions.h"
-#include "base/strings/strcat.h"
 #include "base/synchronization/lock.h"
-#include "base/timer/elapsed_timer.h"
 #include "crypto/apple/security_framework_lock.h"
 #include "crypto/hash.h"
 #include "net/base/features.h"
@@ -424,7 +422,6 @@ class TrustDomainCacheFullCerts {
   }
 
  private:
-
   const SecTrustSettingsDomain domain_;
   const CFStringRef policy_oid_;
   base::flat_map<SHA256HashValue, TrustStatusDetails> trust_status_cache_;
@@ -702,8 +699,6 @@ class TrustStoreMac::TrustImplDomainCacheFullCerts
   void InitializeIntermediatesCache() EXCLUSIVE_LOCKS_REQUIRED(cache_lock_) {
     cache_lock_.AssertAcquired();
 
-    base::ElapsedTimer timer;
-
     intermediates_cert_issuer_source_.Clear();
 
     base::apple::ScopedCFTypeRef<CFMutableDictionaryRef> query(
@@ -734,12 +729,10 @@ class TrustStoreMac::TrustImplDomainCacheFullCerts
     OSStatus err =
         SecItemCopyMatching(query.get(), matching_items.InitializeInto());
     if (err == errSecItemNotFound) {
-      RecordCachedIntermediatesHistograms(0, timer.Elapsed());
       // No matches found.
       return;
     }
     if (err) {
-      RecordCachedIntermediatesHistograms(0, timer.Elapsed());
       OSSTATUS_LOG(ERROR, err) << "SecItemCopyMatching error";
       return;
     }
@@ -782,14 +775,6 @@ class TrustStoreMac::TrustImplDomainCacheFullCerts
       }
       intermediates_cert_issuer_source_.AddCert(std::move(parsed_cert));
     }
-    RecordCachedIntermediatesHistograms(CFArrayGetCount(matching_items_array),
-                                        timer.Elapsed());
-  }
-
-  void RecordCachedIntermediatesHistograms(CFIndex total_cert_count,
-                                           base::TimeDelta cache_init_time)
-      const EXCLUSIVE_LOCKS_REQUIRED(cache_lock_) {
-    cache_lock_.AssertAcquired();
   }
 
   const std::unique_ptr<KeychainTrustObserver, base::OnTaskRunnerDeleter>
@@ -887,8 +872,6 @@ class TrustStoreMac::TrustImplKeychainCacheFullCerts
       return;
     keychain_iteration_ = keychain_iteration;
 
-    base::ElapsedTimer timer;
-
     trust_status_cache_.clear();
     cert_issuer_source_.Clear();
 
@@ -920,12 +903,10 @@ class TrustStoreMac::TrustImplKeychainCacheFullCerts
     OSStatus err =
         SecItemCopyMatching(query.get(), matching_items.InitializeInto());
     if (err == errSecItemNotFound) {
-      RecordHistograms(0, timer.Elapsed());
       // No matches found.
       return;
     }
     if (err) {
-      RecordHistograms(0, timer.Elapsed());
       OSSTATUS_LOG(ERROR, err) << "SecItemCopyMatching error";
       return;
     }
@@ -975,13 +956,6 @@ class TrustStoreMac::TrustImplKeychainCacheFullCerts
     }
     trust_status_cache_ = base::flat_map<SHA256HashValue, TrustStatus>(
         std::move(trust_status_vector));
-    RecordHistograms(CFArrayGetCount(matching_items_array), timer.Elapsed());
-  }
-
-  void RecordHistograms(CFIndex total_cert_count,
-                        base::TimeDelta init_time) const
-      EXCLUSIVE_LOCKS_REQUIRED(cache_lock_) {
-    cache_lock_.AssertAcquired();
   }
 
   const std::unique_ptr<KeychainTrustOrCertsObserver, base::OnTaskRunnerDeleter>

@@ -33,7 +33,6 @@
 
 #include <type_traits>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/stringprintf.h"
 #include "media/base/media_switches.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
@@ -64,16 +63,6 @@ using mojom::blink::MediaStreamType;
 using Result = mojom::blink::MediaStreamRequestResult;
 
 namespace {
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class GetDisplayMediaSystemWindowOrExcludeConstraint {
-  kNotSpecified = 0,
-  kSystem = 1,
-  kWindow = 2,
-  kExclude = 3,
-  kMaxValue = kExclude
-};
-
 template <typename NumericConstraint>
 bool SetUsesNumericConstraint(
     const MediaTrackConstraintSetPlatform& set,
@@ -260,27 +249,6 @@ void CountVideoConstraintUses(ExecutionContext* context,
   }
 }
 
-void RecordGetDisplayMediaSystemWindowOrExcludeConstraintUma(
-    std::optional<V8DisplayMediaSystemWindowOrExclude::Enum>
-        system_window_or_exclude,
-    const std::string& histogram_name) {
-  GetDisplayMediaSystemWindowOrExcludeConstraint value =
-      GetDisplayMediaSystemWindowOrExcludeConstraint::kNotSpecified;
-  if (system_window_or_exclude.has_value()) {
-    switch (system_window_or_exclude.value()) {
-      case V8DisplayMediaSystemWindowOrExclude::Enum::kExclude:
-        value = GetDisplayMediaSystemWindowOrExcludeConstraint::kExclude;
-        break;
-      case V8DisplayMediaSystemWindowOrExclude::Enum::kWindow:
-        value = GetDisplayMediaSystemWindowOrExcludeConstraint::kWindow;
-        break;
-      case V8DisplayMediaSystemWindowOrExclude::Enum::kSystem:
-        value = GetDisplayMediaSystemWindowOrExcludeConstraint::kSystem;
-        break;
-    }
-  }
-}
-
 MediaConstraints ParseOptions(
     ExecutionContext* execution_context,
     const V8UnionBooleanOrMediaTrackConstraints* options,
@@ -454,9 +422,6 @@ UserMediaRequest* UserMediaRequest::Create(
     if (options->hasWindowAudio()) {
       window_audio_preference = options->windowAudio().AsEnum();
     }
-    RecordGetDisplayMediaSystemWindowOrExcludeConstraintUma(
-        window_audio_preference,
-        "Media.GetDisplayMedia.Constraints.WindowAudio");
   }
   if (media_type == UserMediaRequestType::kDisplayMedia) {
     std::optional<V8DisplayMediaIncludeOrExclude::Enum> include_or_exclude;

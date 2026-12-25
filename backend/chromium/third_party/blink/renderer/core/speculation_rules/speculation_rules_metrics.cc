@@ -4,7 +4,5 @@
 
 #include "third_party/blink/renderer/core/speculation_rules/speculation_rules_metrics.h"
 
-#include "base/metrics/histogram_macros.h"
-
 namespace blink {
 }  // namespace blink

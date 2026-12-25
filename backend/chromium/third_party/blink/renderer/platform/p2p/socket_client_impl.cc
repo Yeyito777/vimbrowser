@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/platform/p2p/socket_client_impl.h"
 
 #include "base/location.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/time/time.h"
 #include "base/trace_event/common/trace_event_common.h"
 #include "base/trace_event/trace_event.h"

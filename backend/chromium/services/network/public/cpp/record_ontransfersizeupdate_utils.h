@@ -5,8 +5,6 @@
 #ifndef SERVICES_NETWORK_PUBLIC_CPP_RECORD_ONTRANSFERSIZEUPDATE_UTILS_H_
 #define SERVICES_NETWORK_PUBLIC_CPP_RECORD_ONTRANSFERSIZEUPDATE_UTILS_H_
 
-#include "base/metrics/histogram_macros.h"
-
 namespace network {
 
 enum class OnTransferSizeUpdatedFrom {

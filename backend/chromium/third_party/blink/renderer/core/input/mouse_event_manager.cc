@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/core/input/mouse_event_manager.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "build/build_config.h"
 #include "third_party/blink/public/platform/web_input_event_result.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_drag_event_init.h"

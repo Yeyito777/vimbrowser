@@ -13,13 +13,9 @@
 #include "base/containers/flat_set.h"
 #include "base/containers/span.h"
 #include "base/memory/raw_span.h"
-#include "base/metrics/histogram.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
-#include "base/strings/stringprintf.h"
 #include "base/threading/scoped_blocking_call.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
@@ -38,7 +34,6 @@
 #include "net/cert/crl_set.h"
 #include "net/cert/internal/revocation_checker.h"
 #include "net/cert/internal/system_trust_store.h"
-#include "net/cert/known_roots.h"
 #include "net/cert/x509_certificate.h"
 #include "net/cert/x509_certificate_net_log_param.h"
 #include "net/cert/x509_util.h"
@@ -68,65 +63,6 @@ namespace net {
 
 namespace {
 
-// Constants used to build histogram names
-const char kLeafCert[] = "Leaf";
-const char kIntermediateCert[] = "Intermediate";
-const char kRootCert[] = "Root";
-
-// Histogram buckets for RSA key sizes, as well as unknown key types. RSA key
-// sizes < 1024 bits should cause errors, while key sizes > 16K are not
-// supported by BoringSSL.
-const int kRsaKeySizes[] = {512,  768,  1024, 1536, 2048,
-                            3072, 4096, 8192, 16384};
-// Histogram buckets for ECDSA key sizes. The list was historically based upon
-// FIPS 186-4 approved curves, but most are impossible. BoringSSL will only ever
-// return P-224, P-256, P-384, or P-521, and the verifier will reject P-224.
-const int kEcdsaKeySizes[] = {163, 192, 224, 233, 256, 283, 384, 409, 521, 571};
-
-const char* CertTypeToString(X509Certificate::PublicKeyType cert_type) {
-  switch (cert_type) {
-    case X509Certificate::kPublicKeyTypeUnknown:
-      return "Unknown";
-    case X509Certificate::kPublicKeyTypeRSA:
-      return "RSA";
-    case X509Certificate::kPublicKeyTypeECDSA:
-      return "ECDSA";
-  }
-  NOTREACHED();
-}
-
-void RecordPublicKeyHistogram(const char* chain_position,
-                              bool baseline_keysize_applies,
-                              size_t size_bits,
-                              X509Certificate::PublicKeyType cert_type) {
-  std::string histogram_name =
-      base::StringPrintf("CertificateType2.%s.%s.%s",
-                         baseline_keysize_applies ? "BR" : "NonBR",
-                         chain_position,
-                         CertTypeToString(cert_type));
-  // Do not use UMA_HISTOGRAM_... macros here, as it caches the Histogram
-  // instance and thus only works if |histogram_name| is constant.
-  base::HistogramBase* counter = nullptr;
-
-  // Histogram buckets are contingent upon the underlying algorithm being used.
-  switch (cert_type) {
-    case X509Certificate::kPublicKeyTypeECDSA:
-      counter = base::CustomHistogram::FactoryGet(
-          histogram_name,
-          base::CustomHistogram::ArrayToCustomEnumRanges(kEcdsaKeySizes),
-          base::HistogramBase::kUmaTargetedHistogramFlag);
-      break;
-    case X509Certificate::kPublicKeyTypeRSA:
-    case X509Certificate::kPublicKeyTypeUnknown:
-      counter = base::CustomHistogram::FactoryGet(
-          histogram_name,
-          base::CustomHistogram::ArrayToCustomEnumRanges(kRsaKeySizes),
-          base::HistogramBase::kUmaTargetedHistogramFlag);
-      break;
-  }
-  counter->Add(size_bits);
-}
-
 // Returns true if |type| is |kPublicKeyTypeRSA| and if |size_bits| is < 1024.
 // Note that this means there may be false negatives: keys for other algorithms
 // and which are weak will pass this test.
@@ -139,48 +75,18 @@ bool IsWeakKey(X509Certificate::PublicKeyType type, size_t size_bits) {
   }
 }
 
-// Returns true if |cert| contains a known-weak key. Additionally, histograms
-// the observed keys for future tightening of the definition of what
-// constitutes a weak key.
-bool ExaminePublicKeys(const scoped_refptr<X509Certificate>& cert,
-                       bool should_histogram) {
-  // The effective date of the CA/Browser Forum's Baseline Requirements -
-  // 2012-07-01 00:00:00 UTC.
-  const base::Time kBaselineEffectiveDate =
-      base::Time::FromInternalValue(INT64_C(12985574400000000));
-  // The effective date of the key size requirements from Appendix A, v1.1.5
-  // 2014-01-01 00:00:00 UTC.
-  const base::Time kBaselineKeysizeEffectiveDate =
-      base::Time::FromInternalValue(INT64_C(13033008000000000));
-
-  size_t size_bits = 0;
-  X509Certificate::PublicKeyType type = X509Certificate::kPublicKeyTypeUnknown;
-  bool weak_key = false;
-  bool baseline_keysize_applies =
-      cert->valid_start() >= kBaselineEffectiveDate &&
-      cert->valid_expiry() >= kBaselineKeysizeEffectiveDate;
-
-  const std::vector<bssl::UniquePtr<CRYPTO_BUFFER>>& certs =
-      cert->cert_buffers();
-  for (size_t i = 0; i < certs.size(); ++i) {
-    X509Certificate::GetPublicKeyInfo(certs[i].get(), &size_bits, &type);
-    if (should_histogram) {
-      const char* chain_position;
-      if (i == 0) {
-        chain_position = kLeafCert;
-      } else if (i < certs.size() - 1) {
-        chain_position = kIntermediateCert;
-      } else {
-        chain_position = kRootCert;
-      }
-      RecordPublicKeyHistogram(chain_position, baseline_keysize_applies,
-                               size_bits, type);
+// Returns true if |cert| contains a known-weak key.
+bool ExaminePublicKeys(const scoped_refptr<X509Certificate>& cert) {
+  for (const auto& buffer : cert->cert_buffers()) {
+    size_t size_bits = 0;
+    X509Certificate::PublicKeyType type =
+        X509Certificate::kPublicKeyTypeUnknown;
+    X509Certificate::GetPublicKeyInfo(buffer.get(), &size_bits, &type);
+    if (IsWeakKey(type, size_bits)) {
+      return true;
     }
-    if (!weak_key && IsWeakKey(type, size_bits))
-      weak_key = true;
   }
-
-  return weak_key;
+  return false;
 }
 
 void BestEffortCheckOCSP(const std::string& raw_response,
@@ -215,34 +121,6 @@ void BestEffortCheckOCSP(const std::string& raw_response,
   verify_result->revocation_status = bssl::CheckOCSP(
       raw_response, cert_der, issuer_der, base::Time::Now().ToTimeT(),
       kMaxRevocationLeafUpdateAge.InSeconds(), &verify_result->response_status);
-}
-
-// Records details about the most-specific trust anchor in |hashes|, which is
-// expected to be ordered with the leaf cert first and the root cert last.
-// "Most-specific" refers to the case that it is not uncommon to have multiple
-// potential trust anchors present in a chain, depending on the client trust
-// store. For example, '1999-Root' cross-signing '2005-Root' cross-signing
-// '2012-Root' cross-signing '2017-Root', then followed by intermediate and
-// leaf. For purposes of assessing impact of, say, removing 1999-Root, while
-// including 2017-Root as a trust anchor, then the validation should be
-// counted as 2017-Root, rather than 1999-Root.
-//
-// This also accounts for situations in which a new CA is introduced, and
-// has been cross-signed by an existing CA. Assessing impact should use the
-// most-specific trust anchor, when possible.
-//
-// This also histograms for divergence between the root store and
-// |spki_hashes| - that is, situations in which the OS methods of detecting
-// a known root flag a certificate as known, but its hash is not known as part
-// of the built-in list.
-void RecordTrustAnchorHistogram(const std::vector<SHA256HashValue>& spki_hashes,
-                                bool is_issued_by_known_root) {
-  int32_t id = 0;
-  for (const auto& hash : spki_hashes) {
-    id = GetNetTrustAnchorHistogramIdForSPKI(hash);
-    if (id != 0)
-      break;
-  }
 }
 
 // Inspects the signature algorithms in a single certificate |cert|.
@@ -479,8 +357,7 @@ int CertVerifyProc::Verify(X509Certificate* cert,
   }
 
   // Check for weak keys in the entire verified chain.
-  bool weak_key = ExaminePublicKeys(verify_result->verified_cert,
-                                    verify_result->is_issued_by_known_root);
+  bool weak_key = ExaminePublicKeys(verify_result->verified_cert);
 
   if (weak_key) {
     verify_result->cert_status |= CERT_STATUS_WEAK_KEY;
@@ -514,12 +391,6 @@ int CertVerifyProc::Verify(X509Certificate* cert,
       rv = MapCertStatusToNetError(verify_result->cert_status);
     }
 #endif  // !BUILDFLAG(CRONET_BUILD)
-  }
-
-  // Record a histogram for per-verification usage of root certs.
-  if (rv == OK) {
-    RecordTrustAnchorHistogram(verify_result->public_key_hashes,
-                               verify_result->is_issued_by_known_root);
   }
 
   net_log.EndEvent(NetLogEventType::CERT_VERIFY_PROC,

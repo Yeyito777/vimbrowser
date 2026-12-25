@@ -46,9 +46,7 @@ CoalescedTasks::~CoalescedTasks() {
 }
 
 void CoalescedTasks::RunScheduledTasks(
-    base::TimeTicks scheduled_time,
-    PrepareRunTaskCallback prepare_run_task_callback,
-    FinalizeRunTaskCallback finalize_run_task_callback) {
+    base::TimeTicks scheduled_time) {
   std::vector<absl::AnyInvocable<void() &&>> ready_tasks;
   {
     base::AutoLock auto_lock(lock_);
@@ -70,16 +68,7 @@ void CoalescedTasks::RunScheduledTasks(
   }
   // Run ready tasks.
   for (auto& ready_task : ready_tasks) {
-    std::optional<base::TimeTicks> task_start_timestamp;
-    if (prepare_run_task_callback) {
-      task_start_timestamp = prepare_run_task_callback.Run();
-    }
-
     std::move(ready_task)();
-
-    if (finalize_run_task_callback) {
-      finalize_run_task_callback.Run(std::move(task_start_timestamp));
-    }
   }
 }
 

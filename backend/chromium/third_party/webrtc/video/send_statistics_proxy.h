@@ -60,7 +60,6 @@ class SendStatisticsProxy : public VideoStreamEncoderObserver,
   // Number of required samples to be collected before a metric is added
   // to a rtc histogram.
   static const int kMinRequiredMetricsSamples = 200;
-  static const int kMinRequiredPsnrSamples = 5;
 
   SendStatisticsProxy(Clock* clock,
                       const VideoSendStream::Config& config,
@@ -164,17 +163,6 @@ class SendStatisticsProxy : public VideoStreamEncoderObserver,
     int64_t sum;
     int64_t num_samples;
   };
-  class FloatSampleCounter {
-   public:
-    FloatSampleCounter() : sum_(0), num_samples_(0) {}
-    ~FloatSampleCounter() {}
-    void Add(float sample);
-    std::optional<float> Avg(int64_t min_required_samples) const;
-
-   private:
-    double sum_;
-    int64_t num_samples_;
-  };
   struct TargetRateUpdates {
     TargetRateUpdates()
         : pause_resume_events(0), last_paused_or_resumed(false), last_ms(-1) {}
@@ -199,11 +187,6 @@ class SendStatisticsProxy : public VideoStreamEncoderObserver,
   struct AdaptChanges {
     int down = 0;
     int up = 0;
-  };
-  struct PsnrCounters {
-    FloatSampleCounter psnr_y;
-    FloatSampleCounter psnr_u;
-    FloatSampleCounter psnr_v;
   };
 
   // Map holding encoded frames (mapped by timestamp).
@@ -340,9 +323,6 @@ class SendStatisticsProxy : public VideoStreamEncoderObserver,
                             int simulcast_idx);
     void RemoveOld(int64_t now_ms);
 
-    void LogPsnrValues(const PsnrCounters& psnr_counters,
-                       std::optional<int> spatial_id);
-
     const std::string uma_prefix_;
     Clock* const clock_;
     SampleCounter input_width_counter_;
@@ -382,8 +362,6 @@ class SendStatisticsProxy : public VideoStreamEncoderObserver,
 
     std::map<int, QpCounters>
         qp_counters_;  // QP counters mapped by spatial idx.
-    std::map<int, PsnrCounters>
-        psnr_counters_;  // PSNR counters mapped by spatial idx.
   };
 
   std::unique_ptr<UmaSamplesContainer> uma_container_ RTC_GUARDED_BY(mutex_);

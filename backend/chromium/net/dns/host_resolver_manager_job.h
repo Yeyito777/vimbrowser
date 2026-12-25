@@ -231,9 +231,6 @@ class HostResolverManager::Job : public PrioritizedDispatcher::Job,
   void StartNat64Task();
   void OnNat64TaskComplete(std::unique_ptr<HostResolverInternalResult> result);
 
-  void RecordJobHistograms(const HostCache::Entry& results,
-                           std::optional<TaskType> task_type);
-
   void MaybeCacheResult(const HostCache::Entry& results,
                         base::TimeDelta ttl,
                         bool secure);
@@ -292,8 +289,6 @@ class HostResolverManager::Job : public PrioritizedDispatcher::Job,
 
   // Tracks the highest priority across |requests_|.
   PriorityTracker priority_tracker_;
-
-  bool had_non_speculative_request_ = false;
 
   // Number of slots occupied by this Job in |dispatcher_|. Should be 0 when
   // the job is not registered with any dispatcher.

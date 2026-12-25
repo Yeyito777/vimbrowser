@@ -27,8 +27,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/not_fatal_until.h"
 #include "base/numerics/clamped_math.h"
 #include "base/numerics/safe_conversions.h"
@@ -58,7 +56,6 @@
 #include "storage/browser/quota/quota_availability.h"
 #include "storage/browser/quota/quota_callbacks.h"
 #include "storage/browser/quota/quota_client_type.h"
-#include "storage/browser/quota/quota_macros.h"
 #include "storage/browser/quota/quota_manager_observer.mojom.h"
 #include "storage/browser/quota/quota_manager_proxy.h"
 #include "storage/browser/quota/quota_override_handle.h"
@@ -77,7 +74,6 @@ using ::blink::StorageKey;
 namespace storage {
 
 namespace {
-constexpr int64_t kReportHistogramInterval = 60 * 60 * 1000;  // 1 hour
 
 // Take action on write errors if there is <= 2% disk space
 // available.
@@ -1734,12 +1730,6 @@ void QuotaManagerImpl::EnsureDatabaseOpened() {
   usage_tracker_ = std::make_unique<UsageTracker>(
       this, client_types_, special_storage_policy_.get());
 
-  if (!is_incognito_) {
-    histogram_timer_.Start(FROM_HERE,
-                           base::Milliseconds(kReportHistogramInterval), this,
-                           &QuotaManagerImpl::ReportHistogram);
-  }
-
   if (bootstrap_disabled_for_testing_) {
     return;
   }
@@ -2297,61 +2287,6 @@ std::optional<int64_t> QuotaManagerImpl::GetQuotaOverrideForStorageKey(
     return std::nullopt;
   }
   return devtools_overrides_[storage_key].quota_size;
-}
-
-void QuotaManagerImpl::ReportHistogram() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(!is_incognito_, base::NotFatalUntil::M148);
-
-  GetGlobalUsage(
-      base::BindOnce(&QuotaManagerImpl::DidGetGlobalUsageForHistogram,
-                     weak_factory_.GetWeakPtr()));
-}
-
-void QuotaManagerImpl::DidGetGlobalUsageForHistogram(int64_t usage,
-                                                     int64_t unlimited_usage) {
-  CHECK_GE(usage, -1, base::NotFatalUntil::M148);
-  CHECK_GE(unlimited_usage, -1, base::NotFatalUntil::M148);
-
-  GetStorageCapacity(
-      base::BindOnce(&QuotaManagerImpl::DidGetStorageCapacityForHistogram,
-                     weak_factory_.GetWeakPtr(), usage));
-}
-
-void QuotaManagerImpl::DidGetStorageCapacityForHistogram(
-    int64_t usage,
-    int64_t total_space,
-    int64_t available_space) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK_GE(usage, -1, base::NotFatalUntil::M148);
-  CHECK_GE(total_space, 0, base::NotFatalUntil::M148);
-  CHECK_GE(available_space, 0, base::NotFatalUntil::M148);
-
-  // We DumpBucketTable last to ensure the trackers caches are loaded.
-  DumpBucketTable(
-      base::BindOnce(&QuotaManagerImpl::DidDumpBucketTableForHistogram,
-                     weak_factory_.GetWeakPtr()));
-}
-
-void QuotaManagerImpl::DidDumpBucketTableForHistogram(
-    BucketTableEntries entries) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  std::map<StorageKey, int64_t> usage_map =
-      GetUsageTracker()->GetCachedStorageKeysUsage();
-  for (const auto& info : entries) {
-    std::optional<StorageKey> storage_key =
-        StorageKey::Deserialize(info->storage_key);
-    if (!storage_key.has_value()) {
-      continue;
-    }
-    auto it = usage_map.find(*storage_key);
-    if (it == usage_map.end() || it->second == 0) {
-      continue;
-    }
-
-    int64_t kilobytes = std::max(it->second / int64_t{1024}, int64_t{1});
-  }
 }
 
 std::set<BucketId> QuotaManagerImpl::GetEvictionBucketExceptions() {

@@ -4,8 +4,6 @@
 
 #include "third_party/blink/renderer/platform/fonts/font_performance.h"
 
-#include "base/metrics/histogram_macros.h"
-
 namespace blink {
 
 base::TimeDelta FontPerformance::primary_font_;

@@ -6,8 +6,6 @@
 
 #include "base/functional/bind.h"
 #include "base/location.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
@@ -16,7 +14,6 @@ namespace midi {
 
 namespace {
 
-using Sample32 = base::HistogramBase::Sample32;
 using midi::mojom::PortState;
 using midi::mojom::Result;
 

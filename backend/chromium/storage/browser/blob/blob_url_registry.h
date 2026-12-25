@@ -107,8 +107,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) BlobUrlRegistry {
   // doesn't exist.
   mojo::PendingRemote<blink::mojom::Blob> GetBlobFromUrl(const GURL& url);
 
-  size_t url_count() const { return url_to_data_.size(); }
-
   void AddTokenMapping(const base::UnguessableToken& token,
                        const GURL& url,
                        mojo::PendingRemote<blink::mojom::Blob> blob);

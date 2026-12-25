@@ -13,8 +13,6 @@
 #include "base/memory/discardable_memory.h"
 #include "base/memory/discardable_shared_memory.h"
 #include "base/memory/page_size.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/process/memory.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/system/sys_info.h"

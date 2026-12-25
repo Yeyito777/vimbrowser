@@ -4,7 +4,6 @@
 
 #include "google_apis/gcm/engine/gcm_registration_request_handler.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "google_apis/gcm/base/gcm_util.h"
 
 namespace gcm {

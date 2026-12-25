@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/modules/storage_access/document_storage_access.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "net/storage_access_api/status.h"
 #include "third_party/blink/public/mojom/permissions/permission.mojom-blink.h"
 #include "third_party/blink/public/mojom/permissions/permission_status.mojom-blink-forward.h"

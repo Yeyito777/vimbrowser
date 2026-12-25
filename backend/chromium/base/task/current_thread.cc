@@ -72,13 +72,6 @@ bool CurrentThread::IsIdleForTesting() {
   return current_->IsIdleForTesting();
 }
 
-void CurrentThread::EnableMessagePumpTimeKeeperMetrics(
-    const char* thread_name,
-    bool wall_time_based_metrics_enabled_for_testing) {
-  return current_->EnableMessagePumpTimeKeeperMetrics(
-      thread_name, wall_time_based_metrics_enabled_for_testing);
-}
-
 IOWatcher* CurrentThread::GetIOWatcher() {
   DCHECK(current_->IsBoundToCurrentThread());
   return current_->GetMessagePump()->GetIOWatcher();

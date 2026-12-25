@@ -128,13 +128,7 @@ class NET_EXPORT_PRIVATE QuicConnectionLogger
       const CertVerifyResult& result,
       const std::vector<std::vector<uint8_t>>& server_tais);
 
-  // Returns connection's overall packet loss rate in fraction.
-  float ReceivedPacketLossRate() const;
-
  private:
-  // For connections longer than 21 received packets, this call will calculate
-  // the overall packet loss rate, and record it into a histogram.
-  void RecordAggregatePacketLossRate() const;
 
   raw_ptr<quic::QuicSession> session_;  // Unowned.
   // The last packet number received.

@@ -10,8 +10,6 @@
 #include "base/containers/enum_set.h"
 #include "base/containers/to_vector.h"
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
 #include "net/base/elements_upload_data_stream.h"
 #include "net/base/upload_bytes_element_reader.h"

@@ -4,8 +4,6 @@
 
 #include "ui/base/clipboard/clipboard_metrics.h"
 
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 
 
 namespace ui {

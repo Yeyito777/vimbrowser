@@ -15,13 +15,6 @@ class WebUI;
 
 namespace webui {
 
-// Name of histogram that WebUI URLs are logged to when the WebUI object is
-// created.
-extern const char kWebUICreatedForUrl[];
-
-// Name of histogram that WebUI URLs are logged to when the WebUI is shown.
-extern const char kWebUIShownUrl[];
-
 // Called when a WebUI object is created. Only internal (e.g. chrome://) URLs
 // are logged. Returns whether the URL was actually logged. This is used to
 // collect WebUI usage data.

@@ -96,7 +96,6 @@ class COMPONENT_EXPORT(EVDEV) GestureInterpreterLibevdevCros
   void OnGestureFourFingerSwipeLift(const Gesture* gesture,
                                     const GestureFourFingerSwipeLift* swipe);
   void OnGesturePinch(const Gesture* gesture, const GesturePinch* pinch);
-  void OnGestureMetrics(const Gesture* gesture, const GestureMetrics* metrics);
 
   void DispatchChangedMouseButtons(unsigned int changed_buttons,
                                    bool down,

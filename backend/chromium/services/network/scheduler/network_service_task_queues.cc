@@ -6,10 +6,8 @@
 
 #include "base/feature_list.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/rand_util.h"
-#include "base/strings/strcat.h"
 #include "base/task/sequence_manager/sequence_manager.h"
 #include "base/trace_event/trace_event.h"
 #include "net/base/request_priority.h"

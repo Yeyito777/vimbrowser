@@ -4,8 +4,6 @@
 
 #include "device/fido/enclave/metrics.h"
 
-#include "base/metrics/histogram_functions.h"
-
 namespace device::enclave {
 
 void RecordEvent(Event event) {

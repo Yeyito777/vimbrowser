@@ -6,8 +6,6 @@
 
 #include <type_traits>
 
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "device/gamepad/gamepad_id_list.h"
 
 namespace device {

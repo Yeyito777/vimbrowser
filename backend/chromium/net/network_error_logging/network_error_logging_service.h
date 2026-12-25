@@ -196,8 +196,6 @@ class NET_EXPORT NetworkErrorLoggingService {
   // Maximum number of NEL policies to store before evicting.
   static const size_t kMaxPolicies;
 
-  static const char kSignedExchangeRequestOutcomeHistogram[];
-
   // Used for histogramming Signed Exchange request outcomes only. Previously,
   // the outcome of all requests would be histogrammed, but this was removed in
   // crbug.com/1007122 because the histogram was very large and not very useful.

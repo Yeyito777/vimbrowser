@@ -38,12 +38,6 @@ bool MediaControlPlaybackSpeedButtonElement::HasOverflowButton() const {
   return true;
 }
 
-const char* MediaControlPlaybackSpeedButtonElement::GetNameForHistograms()
-    const {
-  return IsOverflowElement() ? "PlaybackSpeedOverflowButton"
-                             : "PlaybackSpeedButton";
-}
-
 void MediaControlPlaybackSpeedButtonElement::DefaultEventHandler(Event& event) {
   if (event.type() == event_type_names::kClick ||
       event.type() == event_type_names::kGesturetap) {

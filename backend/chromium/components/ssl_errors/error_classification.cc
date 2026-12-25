@@ -11,7 +11,6 @@
 
 #include "base/build_time.h"
 #include "base/lazy_instance.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/levenshtein_distance.h"
 #include "base/strings/string_split.h"
 #include "base/strings/utf_string_conversions.h"

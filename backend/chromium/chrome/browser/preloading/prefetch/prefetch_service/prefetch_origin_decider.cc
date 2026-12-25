@@ -9,7 +9,6 @@
 
 #include "base/json/values_util.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/time/time.h"
 #include "chrome/browser/prefetch/pref_names.h"
 #include "components/prefs/pref_registry_simple.h"

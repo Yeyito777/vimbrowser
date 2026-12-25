@@ -23,7 +23,6 @@
 #include "chrome/browser/devtools/devtools_file_system_indexer.h"
 #include "chrome/browser/devtools/devtools_settings.h"
 #include "chrome/browser/devtools/devtools_targets_ui.h"
-#include "chrome/browser/devtools/visual_logging.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "content/public/browser/devtools_agent_host.h"
 #include "content/public/browser/devtools_frontend_host.h"
@@ -194,31 +193,8 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
   void OpenNodeFrontend() override;
   void DispatchProtocolMessageFromDevToolsFrontend(
       const std::string& message) override;
-  void RecordCountHistogram(const std::string& name,
-                            int sample,
-                            int min,
-                            int exclusive_max,
-                            int buckets) override;
-  void RecordEnumeratedHistogram(const std::string& name,
-                                 int sample,
-                                 int boundary_value) override;
-  void RecordPerformanceHistogram(const std::string& name,
-                                  double duration) override;
-  void RecordPerformanceHistogramMedium(const std::string& name,
-                                        double duration) override;
-  void RecordUserMetricsAction(const std::string& name) override;
-  void RecordImpression(const ImpressionEvent& event) override;
-  void RecordResize(const ResizeEvent& event) override;
-  void RecordClick(const ClickEvent& event) override;
-  void RecordHover(const HoverEvent& event) override;
-  void RecordDrag(const DragEvent& event) override;
-  void RecordChange(const ChangeEvent& event) override;
-  void RecordKeyDown(const KeyDownEvent& event) override;
-  void RecordSettingAccess(const SettingAccessEvent& event) override;
-  void RecordFunctionCall(const FunctionCallEvent& event) override;
   void RegisterPreference(const std::string& name,
                           const RegisterOptions& options) override;
-  void RecordNewBadgeUsage(const std::string& feature_name) override;
   void GetPreferences(DispatchCallback callback) override;
   void GetPreference(DispatchCallback callback,
                      const std::string& name) override;
@@ -290,7 +266,6 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
   void ShowDirectoryPermissionDialog(
       const std::string& directory_path,
       base::OnceCallback<void(bool)> callback);
-  void MaybeStartLogging();
 
   static DevToolsUIBindingsList& GetDevToolsUIBindings();
 

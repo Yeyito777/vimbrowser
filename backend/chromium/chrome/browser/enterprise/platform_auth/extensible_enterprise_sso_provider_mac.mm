@@ -11,7 +11,6 @@
 #import <vector>
 
 #import "base/functional/callback.h"
-#import "base/metrics/histogram_functions.h"
 #import "base/strings/strcat.h"
 #import "base/strings/sys_string_conversions.h"
 #import "base/task/bind_post_task.h"
@@ -20,6 +19,8 @@
 #import "chrome/browser/enterprise/platform_auth/extensible_enterprise_sso_policy_handler.h"
 #import "chrome/common/pref_names.h"
 #import "base/logging.h"
+#include "base/time/time.h"
+#include "base/values.h"
 #import "components/prefs/pref_service.h"
 #import "net/base/apple/http_response_headers_util.h"
 #import "net/base/apple/url_conversions.h"

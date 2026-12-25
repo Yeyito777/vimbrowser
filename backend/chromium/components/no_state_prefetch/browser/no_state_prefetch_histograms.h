@@ -39,9 +39,6 @@ class NoStatePrefetchHistograms {
   // of the prefetch.
   static std::string GetHistogramPrefix(Origin origin);
 
-  // Record a final status of a prefetched page in a histogram.
-  void RecordFinalStatus(Origin origin, FinalStatus final_status) const;
-
  private:
   THREAD_CHECKER(thread_checker_);
 };

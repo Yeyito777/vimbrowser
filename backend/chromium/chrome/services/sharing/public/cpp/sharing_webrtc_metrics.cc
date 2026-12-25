@@ -4,7 +4,6 @@
 
 #include "chrome/services/sharing/public/cpp/sharing_webrtc_metrics.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_util.h"
 
 namespace {

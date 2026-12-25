@@ -12,7 +12,6 @@
 #include "base/containers/flat_set.h"
 #include "base/containers/unique_ptr_adapters.h"
 #include "base/memory/raw_ptr.h"
-#include "base/rand_util.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/receiver_set.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
@@ -196,8 +195,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoaderFactory final
   scoped_refptr<SharedDictionaryStorage> shared_dictionary_storage_;
 
   static bool allow_external_preflights_for_testing_;
-
-  base::MetricsSubSampler metrics_subsampler_;
 
   mojo::ReceiverSet<mojom::URLLoaderFactory> receivers_;
 };

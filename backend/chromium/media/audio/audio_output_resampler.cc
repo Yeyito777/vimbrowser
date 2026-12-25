@@ -17,7 +17,6 @@
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/not_fatal_until.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/task/single_thread_task_runner.h"
@@ -182,13 +181,6 @@ bool AudioOutputResampler::OpenStream() {
     DCHECK(callbacks_.empty());
     dispatcher_ = MakeDispatcher(device_id_, output_params_);
   }
-
-  constexpr char kFallbackHistogramName[] =
-      "Media.FallbackToHighLatencyAudioPath2";
-  constexpr char kOpenLowLatencyHistogramName[] =
-      "Media.AudioOutputResampler.OpenLowLatencyStream2";
-  constexpr char kOpenLowLatencyOffloadHistogramName[] =
-      "Media.AudioOutputResampler.OpenLowLatencyStream2.Offload";
 
   if (dispatcher_->OpenStream()) {
     return true;

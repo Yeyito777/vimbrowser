@@ -41,12 +41,6 @@ class OOMKillsMonitor {
   // OOM kills in a day, OOMKillsCount logs 1 to the 0, 1, 2, 3, ...., 100
   // buckets, and OOMKillsDaily logs 1 to the 100 bucket.
 
-  // OOM kills count histogram name.
-  static const char kOOMKillsCountHistogramName[];
-
-  // Daily OOM kills histogram name.
-  static const char kOOMKillsDailyHistogramName[];
-
   // Stops timers to avoid unexpected timer fire in test.
   void StopTimersForTesting();
 

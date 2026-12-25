@@ -157,9 +157,6 @@ class NoStatePrefetchManager : public content::RenderProcessHostObserver,
   // Intended to be used when clearing the cache or history.
   void ClearData(int clear_flags);
 
-  // Record a final status of a prerendered page in a histogram.
-  void RecordFinalStatus(Origin origin, FinalStatus final_status) const;
-
   const NoStatePrefetchConfig& config() const { return config_; }
   NoStatePrefetchConfig& mutable_config() { return config_; }
 

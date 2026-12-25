@@ -4,7 +4,6 @@
 
 #include "chrome/services/sharing/nearby/platform/wifi_direct_server_socket.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/threading/thread_restrictions.h"
 #include "chrome/services/sharing/nearby/platform/wifi_direct_socket.h"
 #include "net/socket/tcp_client_socket.h"

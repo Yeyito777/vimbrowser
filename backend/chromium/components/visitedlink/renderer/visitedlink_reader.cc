@@ -10,7 +10,6 @@
 #include "base/check.h"
 #include "base/compiler_specific.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "third_party/blink/public/web/web_view.h"
 
 using blink::WebView;

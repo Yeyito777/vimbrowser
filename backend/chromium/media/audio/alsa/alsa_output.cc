@@ -44,7 +44,6 @@
 #include "base/logging.h"
 #include "base/memory/free_deleter.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_view_util.h"
 #include "base/task/delay_policy.h"
 #include "base/task/single_thread_task_runner.h"

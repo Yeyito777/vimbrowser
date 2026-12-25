@@ -7,7 +7,6 @@
 #include <optional>
 
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_util.h"
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
@@ -213,10 +212,6 @@ void InProgressDownloadManager::DownloadUrl(
     std::unique_ptr<DownloadUrlParameters> params) {
   if (!CanDownload(params.get()))
     return;
-
-  download::RecordDownloadCountWithSource(
-      download::DownloadCountTypes::DOWNLOAD_TRIGGERED_COUNT,
-      params->download_source());
 
   // Start the new download, the download should be saved to the file path
   // specifcied in the |params|.

@@ -6,8 +6,6 @@
 
 #include <string_view>
 
-#include "base/metrics/histogram_macros.h"
-
 namespace {
 constexpr char kTimeSpentRedactingHistogram[] =
     "Feedback.RedactionTool.TimeSpentRedacting";

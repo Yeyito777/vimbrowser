@@ -4,7 +4,5 @@
 
 #include "ui/base/accelerators/media_keys_util.h"
 
-#include "base/metrics/histogram_macros.h"
-
 namespace ui {
 }  // namespace ui

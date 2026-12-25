@@ -33,7 +33,6 @@
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/escape.h"
-#include "base/strings/strcat.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/thread_annotations.h"
@@ -53,7 +52,6 @@
 #include "pdf/loader/result_codes.h"
 #include "pdf/loader/url_loader.h"
 #include "pdf/message_util.h"
-#include "pdf/metrics_handler.h"
 #include "pdf/mojom/pdf.mojom.h"
 #include "pdf/paint_manager.h"
 #include "pdf/paint_ready_rect.h"
@@ -322,7 +320,6 @@ bool PdfViewWebPlugin::InitializeCommon() {
                                           weak_factory_.GetWeakPtr()));
   url_ = params->original_url;
 
-  metrics_handler_ = std::make_unique<MetricsHandler>();
   return true;
 }
 
@@ -947,8 +944,6 @@ void PdfViewWebPlugin::DocumentLoadComplete() {
   // Clear the focus state for on-screen keyboards.
   FormFieldFocusChange(PDFiumEngineClient::FocusFieldType::kNoFocus);
 
-  RecordDocumentMetrics();
-
   SendBookmarks();
   SendMetadata();
 
@@ -980,9 +975,6 @@ void PdfViewWebPlugin::DocumentLoadFailed() {
 void PdfViewWebPlugin::DocumentHasUnsupportedFeature(
     const std::string& feature) {
   DCHECK(!feature.empty());
-  std::string metric = base::StrCat({"PDF_Unsupported_", feature});
-  if (unsupported_features_reported_.insert(metric).second) {
-  }
 }
 
 void PdfViewWebPlugin::DocumentLoadProgress(uint32_t available,
@@ -2114,15 +2106,6 @@ void PdfViewWebPlugin::HandleImeCommit(const blink::WebString& text) {
 
 void PdfViewWebPlugin::ResetRecentlySentFindUpdate() {
   recently_sent_find_update_ = false;
-}
-
-void PdfViewWebPlugin::RecordDocumentMetrics() {
-  if (!metrics_handler_) {
-    return;
-  }
-
-  metrics_handler_->RecordDocumentMetrics(engine_->GetDocumentMetadata());
-
 }
 
 void PdfViewWebPlugin::SendBookmarks() {

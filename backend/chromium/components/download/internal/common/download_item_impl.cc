@@ -35,8 +35,6 @@
 #include "base/functional/callback_helpers.h"
 #include "base/json/string_escape.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/observer_list.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
@@ -1355,19 +1353,6 @@ void DownloadItemImpl::OnAllDataSaved(
                         // the download and don't expect to receive any more
                         // data.
 
-  if (received_bytes_at_length_mismatch_ > 0) {
-    if (total_bytes > received_bytes_at_length_mismatch_) {
-      RecordDownloadCountWithSource(
-          MORE_BYTES_RECEIVED_AFTER_CONTENT_LENGTH_MISMATCH_COUNT,
-          download_source_);
-    } else if (total_bytes == received_bytes_at_length_mismatch_) {
-      RecordDownloadCountWithSource(
-          NO_BYTES_RECEIVED_AFTER_CONTENT_LENGTH_MISMATCH_COUNT,
-          download_source_);
-    } else {
-      // This could happen if the content changes on the server.
-    }
-  }
   DVLOG(20) << __func__ << "() download=" << DebugString(true);
   UpdateObservers();
 }
@@ -1501,7 +1486,6 @@ void DownloadItemImpl::Start(
                          << DownloadInterruptReasonToString(last_reason_)
                          << ", state: " << DebugDownloadStateString(state_);
   DVLOG(20) << __func__ << "() this=" << DebugString(true);
-  RecordDownloadCountWithSource(START_COUNT, download_source_);
 
   download_file_ = std::move(file);
   job_ =
@@ -1558,11 +1542,6 @@ void DownloadItemImpl::Start(
   if (state_ == INITIAL_INTERNAL) {
     RecordNewDownloadStarted(net::NetworkChangeNotifier::GetConnectionType(),
                              download_source_);
-
-    if (!delegate_->IsOffTheRecord()) {
-      RecordDownloadCountWithSource(NEW_DOWNLOAD_COUNT_NORMAL_PROFILE,
-                                    download_source_);
-    }
   }
 
   // Successful download start.
@@ -1612,8 +1591,6 @@ void DownloadItemImpl::DetermineDownloadTarget() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   DVLOG(20) << __func__ << "() " << DebugString(true);
 
-  RecordDownloadCountWithSource(DETERMINE_DOWNLOAD_TARGET_COUNT,
-                                download_source_);
   delegate_->DetermineDownloadTarget(
       this, base::BindOnce(&DownloadItemImpl::OnDownloadTargetDetermined,
                            weak_ptr_factory_.GetWeakPtr()));
@@ -1635,9 +1612,6 @@ void DownloadItemImpl::OnDownloadTargetDetermined(
             << " interrupt_reason:"
             << DownloadInterruptReasonToString(target_info.interrupt_reason)
             << " this:" << DebugString(true);
-
-  RecordDownloadCountWithSource(DOWNLOAD_TARGET_DETERMINED_COUNT,
-                                download_source_);
 
   if (IsCancellation(target_info.interrupt_reason) ||
       target_info.target_path.empty()) {
@@ -1921,11 +1895,6 @@ void DownloadItemImpl::Completed() {
   destination_info_.end_time = base::Time::Now();
   TransitionTo(COMPLETE_INTERNAL);
 
-  if (!delegate_->IsOffTheRecord()) {
-    RecordDownloadCountWithSource(COMPLETED_COUNT_NORMAL_PROFILE,
-                                  download_source_);
-  }
-
   if (auto_opened_) {
     // If it was already handled by the delegate, do nothing.
   } else if (GetOpenWhenComplete() || ShouldOpenFileBasedOnExtension() ||
@@ -2055,7 +2024,6 @@ void DownloadItemImpl::InterruptWithPartialState(
     job_->Cancel(false);
 
   if (IsCancellation(reason)) {
-    RecordDownloadCountWithSource(CANCELLED_COUNT, download_source_);
     DCHECK_EQ(last_reason_, reason);
     TransitionTo(CANCELLED_INTERNAL);
     return;
@@ -2063,10 +2031,6 @@ void DownloadItemImpl::InterruptWithPartialState(
 
   RecordDownloadInterrupted(reason, GetReceivedBytes(), total_bytes_,
                             download_source_);
-
-  if (reason == DOWNLOAD_INTERRUPT_REASON_SERVER_CONTENT_LENGTH_MISMATCH) {
-    received_bytes_at_length_mismatch_ = GetReceivedBytes();
-  }
 
   // TODO(asanka): This is not good. We can transition to interrupted from
   // target-pending, which is something we don't want to do. Perhaps we should
@@ -2424,10 +2388,6 @@ void DownloadItemImpl::ResumeInterruptedDownload(
       network::mojom::RedirectMode::kError);
 
   TransitionTo(RESUMING_INTERNAL);
-  RecordDownloadCountWithSource(source == ResumptionRequestSource::USER
-                                    ? MANUAL_RESUMPTION_COUNT
-                                    : AUTO_RESUMPTION_COUNT,
-                                download_source_);
 
   delegate_->ResumeInterruptedDownload(
       std::move(download_params),

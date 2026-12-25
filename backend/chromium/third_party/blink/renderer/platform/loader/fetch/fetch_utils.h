@@ -28,22 +28,6 @@ class PLATFORM_EXPORT FetchUtils {
 
   static net::NetworkTrafficAnnotationTag GetTrafficAnnotationTag(
       const network::ResourceRequest& request);
-
-  // The state of the fetch keepalive request to log.
-  enum class FetchKeepAliveRequestState {
-    kTotal = 0,
-    kStarted = 1,
-    kSucceeded = 2,
-    kFailed = 3,
-  };
-  // A shared function to help log fetch keepalive requests related UMAs.
-  // Note that FetchLater requests must not be logged by this method.
-  // See the following doc for more details:
-  // https://docs.google.com/document/d/15MHmkf_SN2S9WYra060yEChgjs3pgZW--aHUuiG8Y1Q/edit#heading=h.z4xv4ogkdxqw
-  static void LogFetchKeepAliveRequestMetric(
-      const mojom::blink::RequestContextType&,
-      const FetchKeepAliveRequestState&,
-      bool is_context_detached = false);
 };
 
 }  // namespace blink

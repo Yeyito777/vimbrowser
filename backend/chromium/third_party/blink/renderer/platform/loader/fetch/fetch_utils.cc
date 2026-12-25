@@ -6,8 +6,6 @@
 
 #include <string_view>
 
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
 #include "services/network/public/cpp/cors/cors.h"
 #include "services/network/public/cpp/resource_request.h"
 #include "third_party/blink/public/mojom/loader/resource_load_info.mojom-blink.h"
@@ -22,23 +20,6 @@
 namespace blink {
 
 namespace {
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// Must remain in sync with FetchKeepAliveRequestMetricType in
-// tools/metrics/histograms/enums.xml.
-// LINT.IfChange
-enum class FetchKeepAliveRequestMetricType {
-  kFetch = 0,
-  kBeacon = 1,
-  kPing = 2,
-  kReporting = 3,
-  kAttribution = 4,
-  kBackgroundFetchIcon = 5,
-  kMaxValue = kBackgroundFetchIcon,
-};
-// LINT.ThenChange(//content/browser/loader/keep_alive_url_loader.h)
 
 bool IsHTTPWhitespace(UChar chr) {
   return chr == ' ' || chr == '\n' || chr == '\t' || chr == '\r';
@@ -196,29 +177,6 @@ net::NetworkTrafficAnnotationTag FetchUtils::GetTrafficAnnotationTag(
   }
 
   return net::NetworkTrafficAnnotationTag::NotReached();
-}
-
-// static
-void FetchUtils::LogFetchKeepAliveRequestMetric(
-    const mojom::blink::RequestContextType& request_context_type,
-    const FetchKeepAliveRequestState& request_state,
-    bool is_context_detached) {
-  std::string_view request_state_name;
-  switch (request_state) {
-    case FetchKeepAliveRequestState::kTotal:
-      request_state_name = "Total";
-      break;
-    case FetchKeepAliveRequestState::kStarted:
-      request_state_name = "Started";
-      break;
-    case FetchKeepAliveRequestState::kSucceeded:
-      request_state_name = "Succeeded";
-      break;
-    case FetchKeepAliveRequestState::kFailed:
-      request_state_name = "Failed";
-      break;
-  }
-  CHECK(!request_state_name.empty());
 }
 
 }  // namespace blink

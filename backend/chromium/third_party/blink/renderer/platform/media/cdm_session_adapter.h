@@ -112,9 +112,6 @@ class PLATFORM_EXPORT CdmSessionAdapter : public RefCounted<CdmSessionAdapter> {
   // Returns the key system name.
   const std::string& GetKeySystem() const;
 
-  // Returns a prefix to use for UMAs.
-  const std::string& GetKeySystemUMAPrefix() const;
-
   // Returns the CdmConfig used in creation of CDM.
   const media::CdmConfig& GetCdmConfig() const;
 
@@ -159,8 +156,6 @@ class PLATFORM_EXPORT CdmSessionAdapter : public RefCounted<CdmSessionAdapter> {
   SessionMap sessions_ ALLOW_DISCOURAGED_TYPE(
       "HashTable doesn't support std::string keys. Avoid string conversion "
       "from media code.");
-
-  std::string key_system_uma_prefix_;
 
   // media::CdmConfig used in creation of cdm_.
   media::CdmConfig cdm_config_;

@@ -19,14 +19,11 @@
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/span_printf.h"
-#include "base/strings/strcat.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/threading/thread.h"
 #include "base/time/time.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/heap_profiler.h"
 #include "base/trace_event/heap_profiler_allocation_context_tracker.h"
 #include "base/trace_event/malloc_dump_provider.h"
@@ -327,12 +324,11 @@ void MemoryDumpManager::ContinueAsyncProcessDump(
   // allows us to retain a reference until we know the PostTask succeeded. If
   // not we can skip the hop and move on.
 
-  auto get_effective_task_runner = [&](const MeasuredMemoryDumpProviderInfo&
-                                           mdpinfo) {
-    if (mdpinfo.provider_info()->task_runner) {
-      return mdpinfo.provider_info()->task_runner;
+  auto get_effective_task_runner = [&](const MemoryDumpProviderInfo& mdpinfo) {
+    if (mdpinfo.task_runner) {
+      return mdpinfo.task_runner;
     }
-    DCHECK(mdpinfo.provider_info()->options.dumps_on_single_thread_task_runner);
+    DCHECK(mdpinfo.options.dumps_on_single_thread_task_runner);
     // If no TaskRunner affinity is specified, dump on `dump_thread_`.
     return pmd_async_state->dump_thread_task_runner;
   };
@@ -344,32 +340,23 @@ void MemoryDumpManager::ContinueAsyncProcessDump(
   // grouping providers that run on the same sequence, even if they are bound
   // to different TaskRunner instances.
   std::stable_partition(pending_providers.begin(), pending_providers.end(),
-                        [&](const MeasuredMemoryDumpProviderInfo& mdpinfo) {
+                        [&](const scoped_refptr<MemoryDumpProviderInfo>& mdpinfo) {
                           // Return true for providers which can't run on this
                           // sequence, to keep them at the front.
-                          return !get_effective_task_runner(mdpinfo)
+                          return !get_effective_task_runner(*mdpinfo)
                                       ->RunsTasksInCurrentSequence();
                         });
 
-  // Refresh the number of following providers, following the above sort.
-  for (size_t i = 0; i < pending_providers.size(); ++i) {
-    pending_providers[i].set_num_following_providers(pending_providers.size() -
-                                                     i - 1);
-  }
-
   while (!pending_providers.empty()) {
     // Read MemoryDumpProviderInfo thread safety considerations in
-    // memory_dump_manager.h when accessing `mdpinfo.provider_info()` fields.
-    MeasuredMemoryDumpProviderInfo& mdpinfo = pending_providers.back();
+    // memory_dump_manager.h when accessing its fields.
+    MemoryDumpProviderInfo& mdpinfo = *pending_providers.back();
 
     // If we are in background mode, we should invoke only the allowed
     // providers. Ignore other providers and continue.
     if (pmd_async_state->req_args.level_of_detail ==
             MemoryDumpLevelOfDetail::kBackground &&
-        !mdpinfo.provider_info()->allowed_in_background_mode) {
-      mdpinfo.SetStatus(
-          MeasuredMemoryDumpProviderInfo::Status::kIgnoredInBackground);
-      // This deletes `mdpinfo` and logs final histograms.
+        !mdpinfo.allowed_in_background_mode) {
       pending_providers.pop_back();
       continue;
     }
@@ -380,14 +367,12 @@ void MemoryDumpManager::ContinueAsyncProcessDump(
     // If |RunsTasksInCurrentSequence()| is true then no PostTask is
     // required since we are on the right SequencedTaskRunner.
     if (task_runner->RunsTasksInCurrentSequence()) {
-      // Transfers ownership of `mdpinfo`.
-      InvokeOnMemoryDump(std::move(mdpinfo),
+      InvokeOnMemoryDump(&mdpinfo,
                          pmd_async_state->process_memory_dump.get());
       pending_providers.pop_back();
       continue;
     }
 
-    mdpinfo.SetStatus(MeasuredMemoryDumpProviderInfo::Status::kPosted);
     bool did_post_task = task_runner->PostTask(
         FROM_HERE, BindOnce(&MemoryDumpManager::ContinueAsyncProcessDump,
                             Unretained(this), pmd_async_state));
@@ -401,16 +386,14 @@ void MemoryDumpManager::ContinueAsyncProcessDump(
     // PostTask usually fails only if the process or thread is shut down. So,
     // the dump provider is disabled here. But, don't disable unbound dump
     // providers, since the |dump_thread_| is controlled by MDM.
-    if (mdpinfo.provider_info()->task_runner) {
+    if (mdpinfo.task_runner) {
       // A locked access is required to R/W |disabled| (for the
       // UnregisterAndDeleteDumpProviderSoon() case).
       AutoLock lock(lock_);
-      mdpinfo.provider_info()->disabled = true;
+      mdpinfo.disabled = true;
     }
 
     // PostTask failed. Ignore the dump provider and continue.
-    // This deletes `mdpinfo` and logs final timing histograms.
-    mdpinfo.SetStatus(MeasuredMemoryDumpProviderInfo::Status::kFailedToPost);
     pending_providers.pop_back();
   }
 
@@ -422,10 +405,9 @@ void MemoryDumpManager::ContinueAsyncProcessDump(
 // MDP did not specify task runner. Invokes the dump provider's OnMemoryDump()
 // (unless disabled).
 void MemoryDumpManager::InvokeOnMemoryDump(
-    MeasuredMemoryDumpProviderInfo measured_mdpinfo,
+    MemoryDumpProviderInfo* mdpinfo,
     ProcessMemoryDump* pmd) {
   HEAP_PROFILER_SCOPED_IGNORE;
-  MemoryDumpProviderInfo* mdpinfo = measured_mdpinfo.provider_info();
   DCHECK(!mdpinfo->task_runner ||
          mdpinfo->task_runner->RunsTasksInCurrentSequence());
 
@@ -457,8 +439,6 @@ void MemoryDumpManager::InvokeOnMemoryDump(
                   << "\". Dump failed multiple times consecutively.";
     }
     if (mdpinfo->disabled) {
-      measured_mdpinfo.SetStatus(
-          MeasuredMemoryDumpProviderInfo::Status::kIgnoredDisabled);
       return;
     }
 
@@ -477,18 +457,11 @@ void MemoryDumpManager::InvokeOnMemoryDump(
   CHECK(!is_thread_bound ||
         !*(static_cast<volatile bool*>(&mdpinfo->disabled)));
 
-  base::ElapsedLiveTimer memory_dump_timer;
   bool dump_successful =
       mdpinfo->dump_provider->OnMemoryDump(pmd->dump_args(), pmd);
-  measured_mdpinfo.LogMemoryDumpTimeHistograms(memory_dump_timer.Elapsed());
 
   mdpinfo->consecutive_failures =
       dump_successful ? 0 : mdpinfo->consecutive_failures + 1;
-  measured_mdpinfo.SetStatus(
-      dump_successful ? MeasuredMemoryDumpProviderInfo::Status::kDumpSucceeded
-                      : MeasuredMemoryDumpProviderInfo::Status::kDumpFailed);
-
-  // Log final histograms as `measured_mdpinfo` goes out of scope.
 }
 
 void MemoryDumpManager::FinishAsyncProcessDump(
@@ -565,21 +538,13 @@ MemoryDumpManager::ProcessMemoryDumpAsyncState::ProcessMemoryDumpAsyncState(
   // `pending_dump_providers_` is a LIFO list, and `dump_providers` is sorted by
   // priority, so add the highest-priority providers last.
   pending_dump_providers.reserve(dump_providers.size());
-  absl::flat_hash_map<std::string, size_t> provider_counts;
   for (scoped_refptr<MemoryDumpProviderInfo> provider :
        base::Reversed(dump_providers)) {
-    ++provider_counts[provider->name.histogram_name()];
-    pending_dump_providers.emplace_back(std::move(provider), req_args);
+    pending_dump_providers.push_back(std::move(provider));
   }
   MemoryDumpArgs args = {req_args.level_of_detail, req_args.determinism,
                          req_args.dump_guid};
   process_memory_dump = std::make_unique<ProcessMemoryDump>(args);
-
-  // Log the count of objects for each provider type.
-  for (const auto& [provider_name, count] : provider_counts) {
-    MeasuredMemoryDumpProviderInfo::LogProviderCountHistograms(
-        provider_name, req_args.level_of_detail, count);
-  }
 }
 
 MemoryDumpManager::ProcessMemoryDumpAsyncState::~ProcessMemoryDumpAsyncState() =

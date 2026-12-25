@@ -12,7 +12,6 @@
 #include <string>
 
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "media/base/media_switches.h"
 
 namespace media {
@@ -29,10 +28,6 @@ const int kMinimumCadenceDurationMs = 100;
 // previous recognition.
 const double kVariableFPSFactor = 0.55;
 const double kConstantFPSFactor = 0.45;
-
-// Records the number of cadence changes to UMA.
-static void HistogramCadenceChangeCount(int cadence_changes) {
-}
 
 // Construct a Cadence vector, a vector of integers satisfying the following
 // conditions:
@@ -157,7 +152,6 @@ bool VideoCadenceEstimator::UpdateCadenceEstimate(
   if (first_update_call_) {
     DCHECK_EQ(cadence_changes_, 0);
     first_update_call_ = false;
-    HistogramCadenceChangeCount(0);
   }
 
   // Update the cadence immediately if the render interval has changed.
@@ -209,7 +203,7 @@ void VideoCadenceEstimator::UpdateCadenceInternal(
 
   // Note: Because this class is transitively owned by a garbage collected
   // object, WebMediaPlayer, we log cadence changes as they are encountered.
-  HistogramCadenceChangeCount(++cadence_changes_);
+  ++cadence_changes_;
 }
 
 int VideoCadenceEstimator::GetCadenceForFrame(uint64_t frame_number) const {

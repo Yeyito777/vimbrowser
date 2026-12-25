@@ -69,7 +69,6 @@ inline BtmDataAccessType& operator|=(BtmDataAccessType& lhs,
   return (lhs = lhs | rhs);
 }
 
-std::string_view GetHistogramSuffix(BtmCookieMode mode);
 std::ostream& operator<<(std::ostream& os, BtmCookieMode mode);
 
 // BtmEventRemovalType:

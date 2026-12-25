@@ -7,7 +7,6 @@
 #include <optional>
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/thread_pool.h"
 #include "base/time/time.h"
 

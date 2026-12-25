@@ -6,7 +6,6 @@
 
 #include <utility>
 
-#include "base/metrics/histogram_functions.h"
 #include "build/build_config.h"
 #include "device/vr/public/cpp/vr_device_provider.h"
 

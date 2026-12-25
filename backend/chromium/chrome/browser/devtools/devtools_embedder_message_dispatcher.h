@@ -16,15 +16,6 @@
 #include "ui/gfx/geometry/size.h"
 
 struct RegisterOptions;
-struct ImpressionEvent;
-struct ResizeEvent;
-struct ClickEvent;
-struct HoverEvent;
-struct DragEvent;
-struct ChangeEvent;
-struct KeyDownEvent;
-struct SettingAccessEvent;
-struct FunctionCallEvent;
 
 /**
  * Dispatcher for messages sent from the DevTools frontend running in an
@@ -107,29 +98,6 @@ class DevToolsEmbedderMessageDispatcher {
     virtual void GetHostConfig(DispatchCallback callback) = 0;
     virtual void DispatchProtocolMessageFromDevToolsFrontend(
         const std::string& message) = 0;
-    virtual void RecordCountHistogram(const std::string& name,
-                                      int sample,
-                                      int min,
-                                      int exclusive_max,
-                                      int buckets) = 0;
-    virtual void RecordEnumeratedHistogram(const std::string& name,
-                                           int sample,
-                                           int boundary_value) = 0;
-    virtual void RecordPerformanceHistogram(const std::string& name,
-                                            double duration) = 0;
-    virtual void RecordPerformanceHistogramMedium(const std::string& name,
-                                                  double duration) = 0;
-    virtual void RecordUserMetricsAction(const std::string& name) = 0;
-    virtual void RecordNewBadgeUsage(const std::string& feature_name) = 0;
-    virtual void RecordImpression(const ImpressionEvent& event) = 0;
-    virtual void RecordResize(const ResizeEvent& event) = 0;
-    virtual void RecordClick(const ClickEvent& event) = 0;
-    virtual void RecordHover(const HoverEvent& event) = 0;
-    virtual void RecordDrag(const DragEvent& event) = 0;
-    virtual void RecordChange(const ChangeEvent& event) = 0;
-    virtual void RecordKeyDown(const KeyDownEvent& event) = 0;
-    virtual void RecordSettingAccess(const SettingAccessEvent& event) = 0;
-    virtual void RecordFunctionCall(const FunctionCallEvent& event) = 0;
     virtual void Reattach(DispatchCallback callback) = 0;
     virtual void ReadyForTest() = 0;
     virtual void ConnectionReady() = 0;

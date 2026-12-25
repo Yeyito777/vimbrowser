@@ -22,8 +22,6 @@
 #include "base/functional/bind.h"
 #include "base/location.h"
 #include "base/message_loop/message_pump_type.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/sequence_checker.h"
@@ -259,11 +257,6 @@ void CreateInProcessNetworkService(
   network::ConfigureSequenceManager(options);
   GetNetworkServiceDedicatedThread().StartWithOptions(std::move(options));
   task_runner = GetNetworkServiceDedicatedThread().task_runner();
-  task_runner->PostTask(
-      FROM_HERE, base::BindOnce([]() {
-        mojo::InterfaceEndpointClient::SetThreadNameSuffixForMetrics(
-            "NetworkService");
-      }));
 
   GetNetworkTaskRunnerStorage() = std::move(task_runner);
 

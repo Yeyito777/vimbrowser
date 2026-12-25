@@ -30,7 +30,6 @@ class MediaControlDownloadButtonElement final
   void Trace(Visitor*) const override;
 
  protected:
-  const char* GetNameForHistograms() const final;
 
  private:
   // This is used for UMA histogram (Media.Controls.Download). New values should

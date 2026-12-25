@@ -33,7 +33,6 @@
 #include <optional>
 #include <utility>
 
-#include "base/metrics/histogram_macros.h"
 #include "third_party/blink/public/platform/web_blob_info.h"
 #include "third_party/blink/renderer/bindings/core/v8/to_v8_traits.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_binding_for_modules.h"
@@ -127,11 +126,6 @@ const char* RequestTypeToName(IDBRequest::TypeForMetrics type) {
   }
 }
 
-void RecordHistogram(IDBRequest::TypeForMetrics type,
-                     bool success,
-                     base::TimeDelta duration) {
-}
-
 }  // namespace
 
 IDBRequest::AsyncTraceState::AsyncTraceState(TypeForMetrics type)
@@ -145,7 +139,6 @@ IDBRequest::AsyncTraceState::AsyncTraceState(TypeForMetrics type)
 
 void IDBRequest::AsyncTraceState::WillDispatchResult(bool success) {
   if (type_) {
-    RecordHistogram(*type_, success, base::TimeTicks::Now() - start_time_);
     RecordAndReset();
   }
 }

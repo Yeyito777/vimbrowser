@@ -68,9 +68,6 @@ class FrameResource;
 // function calls executed on behalf of its owner. |histogram_name| is prebound
 // to allow for disinguishing such owners.
 enum class VaapiFunctions;
-void ReportVaapiErrorToUMA(const std::string& histogram_name,
-                           VaapiFunctions value);
-using ReportErrorToUMACB = base::RepeatingCallback<void(VaapiFunctions)>;
 
 // This struct holds a NativePixmapDmaBuf, usually the result of exporting a VA
 // surface, and some associated size information needed to tell clients about
@@ -175,25 +172,20 @@ class MEDIA_GPU_EXPORT VaapiWrapper
   static VAImplementation GetImplementationType();
 
   // Return an instance of VaapiWrapper initialized for |va_profile| and
-  // |mode|. |report_error_to_uma_cb| will be called independently from
-  // reporting errors to clients via method return values.
+  // |mode|.
   // TODO(mcasas): Add and use a VaapiWrapperStatus instead of reusing here
   // DecoderStatus.
   static base::expected<scoped_refptr<VaapiWrapper>, DecoderStatus> Create(
       CodecMode mode,
-      VAProfile va_profile,
-      const ReportErrorToUMACB& report_error_to_uma_cb);
+      VAProfile va_profile);
 
   // Create VaapiWrapper for VideoCodecProfile. It maps VideoCodecProfile
   // |profile| to VAProfile.
-  // |report_error_to_uma_cb| will be called independently from reporting
-  // errors to clients via method return values.
   // TODO(mcasas): Add and use a VaapiWrapperStatus instead of reusing here
   // DecoderStatus.
   static base::expected<scoped_refptr<VaapiWrapper>, DecoderStatus>
   CreateForVideoCodec(CodecMode mode,
-                      VideoCodecProfile profile,
-                      const ReportErrorToUMACB& report_error_to_uma_cb);
+                      VideoCodecProfile profile);
 
   VaapiWrapper(base::PassKey<VaapiWrapper>,
                VADisplayStateHandle va_display_state_handle,
@@ -354,7 +346,6 @@ class MEDIA_GPU_EXPORT VaapiWrapper
 
   [[nodiscard]] bool Initialize(VAProfile va_profile);
   void Deinitialize();
-  void VaInitialize(const ReportErrorToUMACB& report_error_to_uma_cb);
 
   // Tries to allocate |num_surfaces| VASurfaceIDs of |size| and |va_format|.
   // Fills |va_surfaces| and returns true if successful, or returns false.
@@ -444,12 +435,6 @@ class MEDIA_GPU_EXPORT VaapiWrapper
   // VA buffer to be used for kVideoProcess. Allocated the first time around,
   // and reused afterwards.
   std::unique_ptr<ScopedVABuffer> va_buffer_for_vpp_
-      GUARDED_BY_CONTEXT(sequence_checker_);
-
-
-  // Called to report codec errors to UMA. Errors to clients are reported via
-  // return values from public methods.
-  ReportErrorToUMACB report_error_to_uma_cb_
       GUARDED_BY_CONTEXT(sequence_checker_);
 };
 

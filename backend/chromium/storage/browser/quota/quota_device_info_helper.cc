@@ -4,8 +4,6 @@
 
 #include "storage/browser/quota/quota_device_info_helper.h"
 
-#include "base/metrics/histogram_macros.h"
-
 namespace storage {
 
 QuotaDeviceInfoHelper::~QuotaDeviceInfoHelper() = default;

@@ -13,8 +13,8 @@
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/site_engagement/content/site_engagement_metrics.h"
 #include "media/base/media_switches.h"
+#include "url/gurl.h"
 
 const char MediaEngagementScore::kVisitsKey[] = "visits";
 const char MediaEngagementScore::kMediaPlaybacksKey[] = "mediaPlaybacks";

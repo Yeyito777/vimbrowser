@@ -162,10 +162,6 @@ content::WebContents* PageSpecificContentSettingsDelegate::
 
 void PageSpecificContentSettingsDelegate::OnContentBlocked(
     ContentSettingsType type) {
-  if (type == ContentSettingsType::POPUPS) {
-    content_settings::RecordPopupsAction(
-        content_settings::POPUPS_ACTION_DISPLAYED_BLOCKED_ICON_IN_OMNIBOX);
-  }
 }
 
 bool PageSpecificContentSettingsDelegate::IsBlockedOnSystemLevel(

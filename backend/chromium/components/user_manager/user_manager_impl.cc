@@ -25,8 +25,6 @@
 #include "base/location.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
@@ -107,13 +105,6 @@ bool IsDeviceLocalAccountChanged(
 
 }  // namespace
 
-// static
-const char UserManagerImpl::kLegacySupervisedUsersHistogramName[] =
-    "ChromeOS.LegacySupervisedUsers.HiddenFromLoginScreen";
-
-// static
-const char UserManagerImpl::kDeprecatedArcKioskUsersHistogramName[] =
-    "Kiosk.DeprecatedArcKioskUsers";
 // static
 BASE_FEATURE(kRemoveDeprecatedArcKioskUsersOnStartup,
              "RemoveDeprecatedArcKioskUsersOnStartup",

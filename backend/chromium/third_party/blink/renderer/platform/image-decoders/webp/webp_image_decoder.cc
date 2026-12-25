@@ -11,7 +11,6 @@
 #include "base/compiler_specific.h"
 #include "base/feature_list.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "build/build_config.h"
 #include "third_party/blink/renderer/platform/wtf/cross_thread_functional.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
@@ -344,9 +343,6 @@ bool WEBPImageDecoder::UpdateDemuxer() {
       }
       if (features.format == CompressionFormat::kLossyFormat) {
         is_lossy_not_animated_no_alpha_ = true;
-        static constexpr char kType[] = "WebP";
-        update_bpp_histogram_callback_ =
-            CrossThreadBindOnce(&UpdateBppHistogram<kType>);
       }
     }
   }
@@ -720,9 +716,6 @@ bool WEBPImageDecoder::DecodeSingleFrameToYUV(const uint8_t* data_bytes,
   // supports multiplanar formats.
   ClearDecoder();
   image_planes->SetHasCompleteScan();
-  if (IsAllDataReceived() && update_bpp_histogram_callback_) {
-    std::move(update_bpp_histogram_callback_).Run(Size(), data_->size());
-  }
   return true;
 }
 
@@ -780,9 +773,6 @@ bool WEBPImageDecoder::DecodeSingleFrame(const uint8_t* data_bytes,
                          frame_background_has_alpha_);
       buffer.SetStatus(ImageFrame::kFrameComplete);
       ClearDecoder();
-      if (IsAllDataReceived() && update_bpp_histogram_callback_) {
-        std::move(update_bpp_histogram_callback_).Run(Size(), data_->size());
-      }
       return true;
     case VP8_STATUS_SUSPENDED:
       if (!IsAllDataReceived() && !FrameIsReceivedAtIndex(frame_index)) {

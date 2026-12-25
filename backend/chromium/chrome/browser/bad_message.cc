@@ -5,7 +5,6 @@
 #include "chrome/browser/bad_message.h"
 
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/trace_event/trace_event.h"
 #include "base/tracing/protos/chrome_track_event.pbzero.h"
 #include "content/public/browser/render_process_host.h"

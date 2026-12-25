@@ -59,12 +59,6 @@ std::unique_ptr<VizCompositorThreadType> CreateAndStartCompositorThread() {
 
   CHECK(thread->StartWithOptions(std::move(thread_options)));
 
-  thread->task_runner()->PostTask(
-      FROM_HERE, base::BindOnce([]() {
-        mojo::InterfaceEndpointClient::SetThreadNameSuffixForMetrics(
-            "VizCompositor");
-      }));
-
   return thread;
 }
 }  // namespace

@@ -11,7 +11,6 @@
 
 #include "base/containers/span.h"
 #include "base/format_macros.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/byte_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"

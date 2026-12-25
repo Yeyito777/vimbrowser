@@ -6,7 +6,6 @@
 
 #include <algorithm>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "components/viz/common/resources/shared_image_format.h"
 #include "gpu/config/gpu_feature_info.h"

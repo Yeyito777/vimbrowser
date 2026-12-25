@@ -9,7 +9,6 @@
 #include <string_view>
 
 #include "base/containers/flat_set.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/types/expected.h"
 #include "net/base/pickle.h"
 #include "net/base/url_search_params.h"

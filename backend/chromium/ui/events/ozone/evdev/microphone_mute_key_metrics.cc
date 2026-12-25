@@ -6,8 +6,6 @@
 
 #include <linux/input.h>
 
-#include "base/metrics/histogram_functions.h"
-
 namespace ui {
 
 namespace {

@@ -8,7 +8,6 @@
 #include <utility>
 
 #include "base/check_op.h"
-#include "base/metrics/histogram_functions.h"
 #include "crypto/process_bound_string.h"
 
 namespace network::enterprise_encryption {

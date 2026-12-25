@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/core/html/link_style.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "services/network/public/mojom/referrer_policy.mojom-blink.h"
 #include "third_party/blink/renderer/core/css/style_engine.h"
 #include "third_party/blink/renderer/core/css/style_sheet_contents.h"

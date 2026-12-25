@@ -7,7 +7,6 @@
 #include "build/build_config.h"
 
 #if BUILDFLAG(IS_MAC)
-#include "base/metrics/histogram_functions.h"
 #include "chrome/browser/ui/views/desktop_capture/audio_capture_permission_checker_mac.h"
 
 #endif  // BUILDFLAG(IS_MAC)

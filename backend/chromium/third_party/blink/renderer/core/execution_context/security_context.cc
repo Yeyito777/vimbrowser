@@ -27,7 +27,6 @@
 #include "third_party/blink/renderer/core/execution_context/security_context.h"
 
 #include "base/check_deref.h"
-#include "base/metrics/histogram_macros.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy.h"
 #include "services/network/public/cpp/web_sandbox_flags.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"

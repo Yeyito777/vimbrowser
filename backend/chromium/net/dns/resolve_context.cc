@@ -5,17 +5,14 @@
 #include "net/dns/resolve_context.h"
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <cstdlib>
 #include <limits>
+#include <numeric>
 #include <utility>
 
 #include "base/check_op.h"
-#include "base/metrics/bucket_ranges.h"
-#include "base/metrics/histogram.h"
-#include "base/metrics/histogram_base.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/sample_vector.h"
 #include "base/no_destructor.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/observer_list.h"
@@ -47,40 +44,45 @@ const base::TimeDelta kMinFallbackPeriod = base::Milliseconds(10);
 // backoff.
 const base::TimeDelta kMaxFallbackPeriod = base::Seconds(5);
 
-// Maximum RTT that will fit in the RTT histograms.
-const base::TimeDelta kRttMax = base::Seconds(30);
-// Number of buckets in the histogram of observed RTTs.
-const size_t kRttBucketCount = 350;
-// Target percentile in the RTT histogram used for fallback period.
-const int kRttPercentile = 99;
-// Number of samples to seed the histogram with.
-const base::HistogramBase::Count32 kNumSeeds = 2;
+// Largest RTT with a bucket of its own.
+constexpr base::TimeDelta kRttMax = base::Seconds(30);
+// Number of buckets that count the observed RTTs.
+constexpr size_t kRttBucketCount = 350;
+// Target percentile of the observed RTTs used for the fallback period.
+constexpr int kRttPercentile = 99;
+// Number of samples to start the counts with.
+constexpr int kNumSeeds = 2;
 
-class RttBuckets : public base::BucketRanges {
- public:
-  RttBuckets() : base::BucketRanges(kRttBucketCount + 1) {
-    base::Histogram::InitializeBucketRanges(
-        1,
-        base::checked_cast<base::HistogramBase::Sample32>(
-            kRttMax.InMilliseconds()),
-        this);
-  }
-};
+// Where the buckets start, in ms: 0, 1, then growing exponentially to
+// kRttMax. The extra entry ends the last bucket.
+using RttBuckets = std::array<int, kRttBucketCount + 1>;
 
-static RttBuckets* GetRttBuckets() {
-  static base::NoDestructor<RttBuckets> buckets;
-  return buckets.get();
+const RttBuckets& GetRttBuckets() {
+  static const RttBuckets buckets = [] {
+    RttBuckets starts = {0, 1};
+    const double log_max =
+        std::log(static_cast<double>(kRttMax.InMilliseconds()));
+    int current = 1;
+    for (size_t i = 2; i < kRttBucketCount; ++i) {
+      const double log_current = std::log(static_cast<double>(current));
+      const double log_step = (log_max - log_current) / (kRttBucketCount - i);
+      const int next =
+          static_cast<int>(std::round(std::exp(log_current + log_step)));
+      current = std::max(next, current + 1);
+      starts[i] = current;
+    }
+    starts[kRttBucketCount] = std::numeric_limits<int>::max();
+    return starts;
+  }();
+  return buckets;
 }
 
-static std::unique_ptr<base::SampleVector> GetRttHistogram(
-    base::TimeDelta rtt_estimate) {
-  std::unique_ptr<base::SampleVector> histogram =
-      std::make_unique<base::SampleVector>(GetRttBuckets());
-  // Seed histogram with 2 samples at |rtt_estimate|.
-  histogram->Accumulate(base::checked_cast<base::HistogramBase::Sample32>(
-                            rtt_estimate.InMilliseconds()),
-                        kNumSeeds);
-  return histogram;
+void CountRtt(std::vector<int>& counts, base::TimeDelta rtt, int count) {
+  const RttBuckets& buckets = GetRttBuckets();
+  const int ms = std::min(base::saturated_cast<int>(rtt.InMilliseconds()),
+                          std::numeric_limits<int>::max() - 1);
+  // The last bucket that starts at or below `ms`.
+  counts[std::ranges::upper_bound(buckets, ms) - buckets.begin() - 1] += count;
 }
 
 #if defined(ENABLE_BUILT_IN_DNS)
@@ -99,9 +101,10 @@ std::unique_ptr<HostCache> CreateHostCache(bool enable_caching) {
 
 }  // namespace
 
-ResolveContext::ServerStats::ServerStats(
-    std::unique_ptr<base::SampleVector> buckets)
-    : rtt_histogram(std::move(buckets)) {}
+ResolveContext::ServerStats::ServerStats(base::TimeDelta rtt_estimate)
+    : rtt_counts(kRttBucketCount) {
+  CountRtt(rtt_counts, rtt_estimate, kNumSeeds);
+}
 
 ResolveContext::ServerStats::ServerStats(ServerStats&&) = default;
 
@@ -201,7 +204,6 @@ void ResolveContext::RecordServerSuccess(size_t server_index,
   stats->last_failure_count = 0;
   stats->current_connection_success = true;
   stats->last_failure = base::TimeTicks();
-  stats->last_success = base::TimeTicks::Now();
 
   // TODO(crbug.com/40106440): Consider figuring out some way to only for the
   // first context enabling DoH or the last context disabling DoH.
@@ -228,10 +230,7 @@ void ResolveContext::RecordRtt(size_t server_index,
   if (rtt.is_negative())
     rtt = base::TimeDelta();
 
-  // Histogram-based method.
-  stats->rtt_histogram->Accumulate(
-      base::saturated_cast<base::HistogramBase::Sample32>(rtt.InMilliseconds()),
-      1);
+  CountRtt(stats->rtt_counts, rtt, 1);
 }
 
 base::TimeDelta ResolveContext::NextClassicFallbackPeriod(
@@ -314,7 +313,6 @@ void ResolveContext::InvalidateCachesAndPerSessionData(
     return;
 
   current_session_.reset();
-  doh_autoupgrade_success_metric_timer_.Stop();
   classic_server_stats_.clear();
   doh_server_stats_.clear();
   initial_fallback_period_ = base::TimeDelta();
@@ -329,12 +327,11 @@ void ResolveContext::InvalidateCachesAndPerSessionData(
   initial_fallback_period_ = current_session_->config().fallback_period;
 
   for (size_t i = 0; i < new_session->config().nameservers.size(); ++i) {
-    classic_server_stats_.emplace_back(
-        GetRttHistogram(initial_fallback_period_));
+    classic_server_stats_.emplace_back(initial_fallback_period_);
   }
   for (size_t i = 0; i < new_session->config().doh_config.servers().size();
        ++i) {
-    doh_server_stats_.emplace_back(GetRttHistogram(initial_fallback_period_));
+    doh_server_stats_.emplace_back(initial_fallback_period_);
   }
 
   CHECK_EQ(new_session->config().nameservers.size(),
@@ -346,23 +343,6 @@ void ResolveContext::InvalidateCachesAndPerSessionData(
 
   if (!doh_server_stats_.empty())
     NotifyDohStatusObserversOfUnavailable(network_change);
-}
-
-void ResolveContext::StartDohAutoupgradeSuccessTimer(
-    const DnsSession* session) {
-  if (!IsCurrentSession(session)) {
-    return;
-  }
-  if (doh_autoupgrade_success_metric_timer_.IsRunning()) {
-    return;
-  }
-  // We won't pass `session` to `EmitDohAutoupgradeSuccessMetrics()` but will
-  // instead reset the timer in `InvalidateCachesAndPerSessionData()` so that
-  // the former never gets called after the session changes.
-  doh_autoupgrade_success_metric_timer_.Start(
-      FROM_HERE, ResolveContext::kDohAutoupgradeSuccessMetricTimeout,
-      base::BindOnce(&ResolveContext::EmitDohAutoupgradeSuccessMetrics,
-                     base::Unretained(this)));
 }
 
 size_t ResolveContext::FirstServerIndex(bool doh_server,
@@ -416,22 +396,17 @@ base::TimeDelta ResolveContext::NextFallbackPeriodHelper(
   if (initial_fallback_period_ > kMaxFallbackPeriod)
     return initial_fallback_period_;
 
-  static_assert(std::numeric_limits<base::HistogramBase::Count32>::is_signed,
-                "histogram base count assumed to be signed");
-
   // Use fixed percentile of observed samples.
-  const base::SampleVector& samples = *server_stats->rtt_histogram;
-
-  base::HistogramBase::Count32 total = samples.TotalCount();
-  base::HistogramBase::Count32 remaining_count = kRttPercentile * total / 100;
+  const std::vector<int>& counts = server_stats->rtt_counts;
+  const int total = std::accumulate(counts.begin(), counts.end(), 0);
+  int remaining_count = kRttPercentile * total / 100;
   size_t index = 0;
-  while (remaining_count > 0 && index < GetRttBuckets()->size()) {
-    remaining_count -= samples.GetCountAtIndex(index);
+  while (remaining_count > 0 && index < counts.size()) {
+    remaining_count -= counts[index];
     ++index;
   }
 
-  base::TimeDelta fallback_period =
-      base::Milliseconds(GetRttBuckets()->range(index));
+  base::TimeDelta fallback_period = base::Milliseconds(GetRttBuckets()[index]);
 
   fallback_period = std::max(fallback_period, kMinFallbackPeriod);
 
@@ -489,29 +464,6 @@ void ResolveContext::NotifyDohStatusObserversOfUnavailable(
     bool network_change) {
   for (auto& observer : doh_status_observers_)
     observer.OnDohServerUnavailable(network_change);
-}
-
-void ResolveContext::EmitDohAutoupgradeSuccessMetrics() {
-  // This method should not be called if `current_session_` is not populated.
-  CHECK(current_session_);
-
-  // If DoH auto-upgrade is not enabled, then don't emit histograms.
-  if (current_session_->config().secure_dns_mode != SecureDnsMode::kAutomatic) {
-    return;
-  }
-
-  for (size_t i = 0; i < doh_server_stats_.size(); i++) {
-    auto& entry = doh_server_stats_[i];
-
-    if (!ServerStatsToDohAvailability(entry)) {
-      if (entry.last_success.is_null()) {
-        if (entry.last_failure.is_null()) {
-          // Skip entries that we've never attempted to use.
-          continue;
-        }
-      }
-    }
-  }
 }
 
 // static

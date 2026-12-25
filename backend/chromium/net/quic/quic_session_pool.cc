@@ -19,12 +19,9 @@
 #include "base/location.h"
 #include "base/memory/raw_ptr.h"
 #include "base/metrics/field_trial.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/escape.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
@@ -104,18 +101,6 @@ enum FindMatchingIpSessionResult {
   FIND_MATCHING_IP_SESSION_RESULT_MAX
 };
 
-// Whether we have partial match for `QuicSessionKey` with the same `ServerId`.
-//
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(QuicSessionKeyPartialMatchResult)
-enum QuicSessionKeyPartialMatchResult {
-  kNoMatch,
-  kMatchedToActiveSession,
-  kMatchedToActiveJob,
-  kMaxValue = kMatchedToActiveJob
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:QuicSessionKeyPartialMatchResult)
 
 // Represents which field in `QuicSessionKey` was different among two keys with
@@ -201,51 +186,6 @@ void LogUsingExistingSession(const NetLogWithSource& request_net_log,
       NetLogEventType::
           QUIC_SESSION_POOL_ATTACH_HTTP_STREAM_JOB_TO_EXISTING_SESSION,
       request_net_log.source());
-}
-
-void LogSessionKeyMismatch(QuicSessionKeyPartialMatchResult result,
-                           const url::SchemeHostPort destination,
-                           const QuicSessionKey session_key,
-                           const std::optional<QuicSessionKey> active_key) {
-  const std::string_view kHistogramBase = "Net.QuicSession.SessionKeyMismatch";
-  const std::string histogram_suffix =
-      IsGoogleHostWithAlpnH3(destination.host()) ? ".GoogleHost" : "";
-
-  if (result != QuicSessionKeyPartialMatchResult::kNoMatch) {
-    CHECK(active_key.has_value());
-    int total_mismatch = 0;
-    std::string mismatch_field_histogram =
-        base::StrCat({kHistogramBase, ".MismatchedField", histogram_suffix});
-
-    // Check and record the fields that are mismatching.
-    auto checkAndRecordMismatch =
-        [&mismatch_field_histogram, &total_mismatch, &session_key, &active_key](
-            auto method, QuicSessionKeyMismatchedField field) {
-          if ((session_key.*method)() != (active_key.value().*method)()) {
-            total_mismatch++;
-            return true;
-          }
-          return false;
-        };
-    checkAndRecordMismatch(&QuicSessionKey::proxy_chain,
-                           QuicSessionKeyMismatchedField::kProxyChain);
-    checkAndRecordMismatch(&QuicSessionKey::session_usage,
-                           QuicSessionKeyMismatchedField::kSessionUsage);
-    checkAndRecordMismatch(&QuicSessionKey::secure_dns_policy,
-                           QuicSessionKeyMismatchedField::kSecureDnsPolicy);
-
-    if (checkAndRecordMismatch(&QuicSessionKey::privacy_mode,
-                               QuicSessionKeyMismatchedField::kPrivacyMode)) {
-    }
-    if (checkAndRecordMismatch(
-            &QuicSessionKey::network_anonymization_key,
-            QuicSessionKeyMismatchedField::kNetworkAnonymizationKey)) {
-    }
-    if (checkAndRecordMismatch(
-            &QuicSessionKey::require_dns_https_alpn,
-            QuicSessionKeyMismatchedField::kRequireDNSHttpsAlpn)) {
-    }
-  }
 }
 
 }  // namespace
@@ -550,29 +490,6 @@ QuicChromiumClientSession* QuicSessionPool::FindExistingSession(
   return nullptr;
 }
 
-std::optional<QuicSessionKey> QuicSessionPool::GetActiveSessionToServerId(
-    const QuicSessionKey& session_key) const {
-  auto it = std::ranges::find_if(
-      active_sessions_, [&session_key](const auto& key_value) {
-        return session_key != key_value.first &&
-               session_key.server_id() == key_value.first.server_id();
-      });
-  return it != std::end(active_sessions_)
-             ? std::optional<QuicSessionKey>(it->first)
-             : std::nullopt;
-}
-
-std::optional<QuicSessionKey> QuicSessionPool::GetActiveJobToServerId(
-    const QuicSessionKey& session_key) const {
-  auto it =
-      std::ranges::find_if(active_jobs_, [&session_key](const auto& key_value) {
-        return session_key != key_value.first &&
-               session_key.server_id() == key_value.first.server_id();
-      });
-  return it != std::end(active_jobs_) ? std::optional<QuicSessionKey>(it->first)
-                                      : std::nullopt;
-}
-
 int QuicSessionPool::RequestSession(
     const QuicSessionKey& session_key,
     url::SchemeHostPort destination,
@@ -614,8 +531,6 @@ int QuicSessionPool::RequestSession(
     active_job->second->AddRequest(request);
     return ERR_IO_PENDING;
   }
-
-  CheckQuicSessionKeyMismatch(session_key, destination);
 
   DCHECK(session_key.proxy_chain().is_direct());
   QuicSessionAliasKey key(destination, session_key);
@@ -1490,32 +1405,6 @@ void QuicSessionPool::OnAllCryptoClientRefReleased(
   recent_crypto_config_map_.Put(map_iterator->first,
                                 std::move(map_iterator->second));
   active_crypto_config_map_.erase(map_iterator);
-}
-
-void QuicSessionPool::CheckQuicSessionKeyMismatch(
-    const QuicSessionKey& session_key,
-    url::SchemeHostPort destination) const {
-  // Check and record if we have some sort of partially matched results for the
-  // `session_key`.
-  QuicSessionKeyPartialMatchResult partial_match_result =
-      QuicSessionKeyPartialMatchResult::kNoMatch;
-  std::optional<QuicSessionKey> active_key = std::nullopt;
-  if (auto active_session_key = GetActiveSessionToServerId(session_key)) {
-    partial_match_result =
-        QuicSessionKeyPartialMatchResult::kMatchedToActiveSession;
-    active_key = active_session_key;
-  } else if (auto active_job_key = GetActiveJobToServerId(session_key)) {
-    partial_match_result =
-        QuicSessionKeyPartialMatchResult::kMatchedToActiveJob;
-    active_key = active_job_key;
-  }
-
-  // PostTask the histogram recording since we do not want to incur many
-  // overheads for the execution of the session creation with checking field
-  // mismatches.
-  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-      FROM_HERE, base::BindOnce(&LogSessionKeyMismatch, partial_match_result,
-                                destination, session_key, active_key));
 }
 
 }  // namespace net

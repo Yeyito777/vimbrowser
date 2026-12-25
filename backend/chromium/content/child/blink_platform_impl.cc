@@ -16,7 +16,6 @@
 #include "base/location.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/singleton.h"
-#include "base/metrics/user_metrics_action.h"
 #include "base/rand_util.h"
 #include "base/run_loop.h"
 #include "base/sequence_checker.h"
@@ -44,7 +43,6 @@
 #include "services/network/public/cpp/features.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
-#include "third_party/blink/public/platform/user_metrics_action.h"
 #include "third_party/blink/public/platform/web_data.h"
 #include "third_party/blink/public/platform/web_security_origin.h"
 #include "third_party/blink/public/platform/web_string.h"
@@ -139,9 +137,6 @@ BlinkPlatformImpl::BlinkPlatformImpl(
           base::MakeRefCounted<ThreadSafeBrowserInterfaceBrokerProxyImpl>()) {}
 
 BlinkPlatformImpl::~BlinkPlatformImpl() = default;
-
-void BlinkPlatformImpl::RecordAction(const blink::UserMetricsAction& name) {
-}
 
 bool BlinkPlatformImpl::HasDataResource(int resource_id) const {
   return GetContentClient()->HasDataResource(resource_id);

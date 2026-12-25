@@ -5,7 +5,6 @@
 #include "content/browser/renderer_host/cross_process_frame_connector.h"
 
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/trace_event/optional_trace_event.h"
 #include "components/input/cursor_manager.h"
 #include "components/input/render_widget_host_input_event_router.h"

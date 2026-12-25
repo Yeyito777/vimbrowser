@@ -4,7 +4,6 @@
 
 #include "third_party/blink/public/web/extension_script_streamer.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "base/time/time.h"
 #include "third_party/blink/public/platform/scheduler/web_agent_group_scheduler.h"
 #include "third_party/blink/public/platform/web_string.h"
@@ -20,10 +19,6 @@
 namespace blink {
 
 namespace {
-// Executed on the main thread only.
-void EmitCompilationHistograms(
-    scoped_refptr<BackgroundInlineScriptStreamer> script_streamer) {
-}
 }  // namespace
 
 ExtensionScriptStreamer::ExtensionScriptStreamer(
@@ -89,10 +84,6 @@ ExtensionScriptStreamer::PostStreamingTaskToBackgroundThread(
                 });
 
             script_streamer->Run();
-            frame_task_runner->PostNonNestableTask(
-                FROM_HERE,
-                ConvertToBaseOnceCallback(CrossThreadBindOnce(
-                    &EmitCompilationHistograms, std::move(script_streamer))));
             TRACE_EVENT_END0(
                 "v8,devtools.timeline," TRACE_DISABLED_BY_DEFAULT("v8.compile"),
                 "v8.parseOnBackground");

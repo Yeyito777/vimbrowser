@@ -8,7 +8,6 @@
 #include <vector>
 
 #include "base/check_op.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/string_util.h"
@@ -34,12 +33,6 @@
 namespace blink {
 
 namespace {
-
-const char kCloseSessionUMAName[] = "CloseSession";
-const char kGenerateRequestUMAName[] = "GenerateRequest";
-const char kLoadSessionUMAName[] = "LoadSession";
-const char kRemoveSessionUMAName[] = "RemoveSession";
-const char kUpdateSessionUMAName[] = "UpdateSession";
 
 media::CdmSessionType ConvertSessionType(
     WebEncryptedMediaSessionType session_type) {
@@ -292,7 +285,7 @@ void WebContentDecryptionModuleSessionImpl::InitializeNewSession(
   adapter_->InitializeNewSession(
       eme_init_data_type, sanitized_init_data, session_type_,
       std::make_unique<NewSessionCdmResultPromise>(
-          result, adapter_->GetKeySystemUMAPrefix(), kGenerateRequestUMAName,
+          result,
           blink::BindOnce(
               &WebContentDecryptionModuleSessionImpl::OnSessionInitialized,
               weak_ptr_factory_.GetWeakPtr()),
@@ -324,7 +317,7 @@ void WebContentDecryptionModuleSessionImpl::Load(
   adapter_->LoadSession(
       session_type_, sanitized_session_id,
       std::make_unique<NewSessionCdmResultPromise>(
-          result, adapter_->GetKeySystemUMAPrefix(), kLoadSessionUMAName,
+          result,
           blink::BindOnce(
               &WebContentDecryptionModuleSessionImpl::OnSessionInitialized,
               weak_ptr_factory_.GetWeakPtr()),
@@ -360,7 +353,7 @@ void WebContentDecryptionModuleSessionImpl::Update(
   adapter_->UpdateSession(
       session_id_, sanitized_response,
       std::make_unique<CdmResultPromise<>>(
-          result, adapter_->GetKeySystemUMAPrefix(), kUpdateSessionUMAName));
+          result));
 }
 
 void WebContentDecryptionModuleSessionImpl::Close(
@@ -382,7 +375,7 @@ void WebContentDecryptionModuleSessionImpl::Close(
   adapter_->CloseSession(
       session_id_,
       std::make_unique<CdmResultPromise<>>(
-          result, adapter_->GetKeySystemUMAPrefix(), kCloseSessionUMAName));
+          result));
 }
 
 void WebContentDecryptionModuleSessionImpl::Remove(
@@ -393,7 +386,7 @@ void WebContentDecryptionModuleSessionImpl::Remove(
   adapter_->RemoveSession(
       session_id_,
       std::make_unique<CdmResultPromise<>>(
-          result, adapter_->GetKeySystemUMAPrefix(), kRemoveSessionUMAName));
+          result));
 }
 
 void WebContentDecryptionModuleSessionImpl::OnSessionMessage(

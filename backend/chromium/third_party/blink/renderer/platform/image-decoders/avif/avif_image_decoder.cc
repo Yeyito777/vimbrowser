@@ -972,16 +972,6 @@ bool AVIFImageDecoder::UpdateDemuxer() {
       // TODO(crbug.com/911246): Support color space transforms for YUV decodes.
       !ColorTransform();
 
-  // Record bpp information only for 8-bit, color, still images that do not have
-  // alpha.
-  if (container->depth == 8 &&
-      avif_yuv_format_ != crabbyavif::AVIF_PIXEL_FORMAT_YUV400 &&
-      !decoder_->alphaPresent && decoded_frame_count_ == 1) {
-    static constexpr char kType[] = "Avif";
-    update_bpp_histogram_callback_ =
-        CrossThreadBindOnce(&UpdateBppHistogram<kType>);
-  }
-
   unsigned width = container->width;
   unsigned height = container->height;
   // If the image is cropped, pass the size of the cropped image (the clean
@@ -1051,10 +1041,6 @@ crabbyavif::avifResult AVIFImageDecoder::DecodeImage(wtf_size_t index) {
     CropDecodedImage();
   }
 
-  if (ret == crabbyavif::AVIF_RESULT_OK && IsAllDataReceived() &&
-      update_bpp_histogram_callback_) {
-    std::move(update_bpp_histogram_callback_).Run(Size(), data_->size());
-  }
   return ret;
 }
 

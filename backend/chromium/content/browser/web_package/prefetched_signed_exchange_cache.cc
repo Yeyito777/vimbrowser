@@ -12,7 +12,6 @@
 #include "base/compiler_specific.h"
 #include "base/feature_list.h"
 #include "base/memory/ref_counted.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/observer_list.h"
 #include "base/strings/string_util.h"
@@ -457,12 +456,6 @@ PrefetchedSignedExchangeCache::MaybeCreateInterceptor(
 
   return std::make_unique<PrefetchedNavigationLoaderInterceptor>(
       exchange->Clone(), std::move(info_list), std::move(cookie_manager));
-}
-
-void PrefetchedSignedExchangeCache::RecordHistograms() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (exchanges_.empty())
-    return;
 }
 
 std::vector<blink::mojom::PrefetchedSignedExchangeInfoPtr>

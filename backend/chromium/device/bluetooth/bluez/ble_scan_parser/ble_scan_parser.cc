@@ -9,7 +9,6 @@
 
 #include "base/containers/span.h"
 #include "base/containers/span_rust.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_util.h"
 #include "device/bluetooth/bluez/ble_scan_parser/cxx.rs.h"
 

@@ -10,9 +10,6 @@
 #include <utility>
 #include <vector>
 
-#include "base/metrics/histogram_base.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/values.h"
 #include "net/base/ip_address.h"
 #include "net/cert/x509_certificate.h"
@@ -42,7 +39,6 @@ QuicConnectionLogger::QuicConnectionLogger(
       event_logger_(session, net_log) {}
 
 QuicConnectionLogger::~QuicConnectionLogger() {
-  RecordAggregatePacketLossRate();
 }
 
 void QuicConnectionLogger::OnFrameAddedToPacket(const quic::QuicFrame& frame) {
@@ -183,11 +179,6 @@ void QuicConnectionLogger::OnPacketHeader(const quic::QuicPacketHeader& header,
       received_packets_.size()) {
     received_packets_[header.packet_number - first_received_packet_number_] =
         true;
-  }
-  if (last_received_packet_number_.IsInitialized() &&
-      header.packet_number < last_received_packet_number_) {
-  } else if (no_packet_received_after_ping_) {
-    no_packet_received_after_ping_ = false;
   }
   last_received_packet_number_ = header.packet_number;
   event_logger_.OnPacketHeader(header, receive_time, level);
@@ -338,16 +329,6 @@ void QuicConnectionLogger::OnCertificateVerified(
   event_logger_.OnCertificateVerified(result, server_tais);
 }
 
-float QuicConnectionLogger::ReceivedPacketLossRate() const {
-  if (!largest_received_packet_number_.IsInitialized()) {
-    return 0.0f;
-  }
-  float num_packets =
-      largest_received_packet_number_ - first_received_packet_number_ + 1;
-  float num_missing = num_packets - num_packets_received_;
-  return num_missing / num_packets;
-}
-
 void QuicConnectionLogger::OnRttChanged(quic::QuicTime::Delta rtt) const {
   // Notify socket performance watcher of the updated RTT value.
   if (!socket_performance_watcher_) {
@@ -384,25 +365,6 @@ void QuicConnectionLogger::OnZeroRttRejected(int reason) {
 void QuicConnectionLogger::OnEncryptedClientHelloSent(
     std::string_view client_hello) {
   event_logger_.OnEncryptedClientHelloSent(client_hello);
-}
-
-void QuicConnectionLogger::RecordAggregatePacketLossRate() const {
-  // We don't report packet loss rates for short connections under 22 packets in
-  // length to avoid tremendously anomalous contributions to our histogram.
-  // (e.g., if we only got 5 packets, but lost 1, we'd otherwise
-  // record a 20% loss in this histogram!). We may still get some strange data
-  // (1 loss in 22 is still high :-/).
-  if (!largest_received_packet_number_.IsInitialized() ||
-      largest_received_packet_number_ - first_received_packet_number_ < 22) {
-    return;
-  }
-
-  string prefix("Net.QuicSession.PacketLossRate_");
-  base::HistogramBase* histogram = base::Histogram::FactoryGet(
-      prefix + connection_description_, 1, 1000, 75,
-      base::HistogramBase::kUmaTargetedHistogramFlag);
-  histogram->Add(static_cast<base::HistogramBase::Sample32>(
-      ReceivedPacketLossRate() * 1000));
 }
 
 }  // namespace net

@@ -23,10 +23,10 @@
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/single_thread_task_runner.h"
+#include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "chrome/browser/media/webrtc/desktop_media_list_base.h"
 #include "media/capture/video_capture_types.h"
@@ -368,8 +368,6 @@ class API_AVAILABLE(macos(13.2)) ThumbnailCapturerMac
   DesktopMediaList::Type type_;
   int max_frame_rate_;
   raw_ptr<Consumer> consumer_;
-  int shareable_content_callbacks_ = 0;
-  int shareable_content_errors_ = 0;
 
   // A cache of the shareable windows and shareable displays. sharable_windows_
   // is used to produce the source list. shareable_displays_ is used to
@@ -395,8 +393,7 @@ ThumbnailCapturerMac::ThumbnailCapturerMac(DesktopMediaList::Type type)
         type_ == DesktopMediaList::Type::kScreen);
 }
 
-ThumbnailCapturerMac::~ThumbnailCapturerMac() {
-}
+ThumbnailCapturerMac::~ThumbnailCapturerMac() = default;
 
 void ThumbnailCapturerMac::Start(Consumer* consumer) {
   consumer_ = consumer;
@@ -516,10 +513,8 @@ void ThumbnailCapturerMac::OnShareableContent(SCShareableContent* content) {
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
   update_in_progress_ = false;
 
-  ++shareable_content_callbacks_;
   if (!content) {
     DVLOG(2) << "Could not get shareable content.";
-    ++shareable_content_errors_;
     return;
   }
 

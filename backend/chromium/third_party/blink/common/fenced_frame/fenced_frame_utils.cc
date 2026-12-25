@@ -8,7 +8,6 @@
 #include <string>
 #include <string_view>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_util.h"
 #include "base/uuid.h"
 #include "url/gurl.h"

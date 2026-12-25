@@ -11,7 +11,6 @@
 #include "base/atomic_sequence_num.h"
 #include "base/logging.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/trace_event/trace_event.h"
 #include "media/base/decoder_status.h"
 #include "media/base/media_switches.h"

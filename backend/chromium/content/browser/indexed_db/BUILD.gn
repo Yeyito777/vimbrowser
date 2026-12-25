@@ -26,7 +26,6 @@ source_set("indexed_db") {
     "indexed_db_external_object_storage.h",
     "indexed_db_leveldb_coding.cc",
     "indexed_db_leveldb_coding.h",
-    "indexed_db_reporting.cc",
     "indexed_db_reporting.h",
     "indexed_db_value.cc",
     "indexed_db_value.h",

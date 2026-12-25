@@ -14,8 +14,6 @@
 
 #include "base/feature_list.h"
 #include "base/hash/hash.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/not_fatal_until.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/task/bind_post_task.h"

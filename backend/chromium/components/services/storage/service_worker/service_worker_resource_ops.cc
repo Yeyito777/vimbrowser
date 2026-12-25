@@ -6,7 +6,6 @@
 
 #include "base/compiler_specific.h"
 #include "base/containers/span.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/checked_math.h"
 #include "base/pickle.h"
 #include "base/strings/string_util.h"

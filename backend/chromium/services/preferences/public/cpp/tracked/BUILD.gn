@@ -8,8 +8,6 @@ static_library("tracked") {
     "configuration.h",
     "pref_names.cc",
     "pref_names.h",
-    "tracked_preference_histogram_names.cc",
-    "tracked_preference_histogram_names.h",
   ]
   public_deps = [ "//services/preferences/public/mojom" ]
   deps = [ "//base" ]

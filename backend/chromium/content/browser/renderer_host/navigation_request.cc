@@ -25,20 +25,15 @@
 #include "base/memory/ptr_util.h"
 #include "base/memory/safe_ref.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/user_metrics.h"
 #include "base/no_destructor.h"
 #include "base/not_fatal_until.h"
 #include "base/notreached.h"
 #include "base/state_transitions.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/system/sys_info.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/time/time.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "base/types/optional_util.h"
 #include "base/types/pass_key.h"
@@ -367,85 +362,6 @@ bool ShouldPropagateUserActivation(const url::Origin& previous_origin,
 // UmaHistogramMediumTimes, but a custom kMinTime is used for high
 // fidelity near the low end of measured values.
 //
-// TODO(csharrison,nasko): This macro is incorrect for subframe navigations,
-// which will only have subframe-specific transition types. This means that all
-// subframes currently are tagged as NewNavigations.
-#define LOG_NAVIGATION_TIMING_HISTOGRAM(histogram, transition, priority,      \
-                                        duration)                             \
-  do {                                                                        \
-    const base::TimeDelta kMinTime = base::Milliseconds(1);                   \
-    const base::TimeDelta kMaxTime = base::Minutes(3);                        \
-    const int kBuckets = 50;                                                  \
-    UMA_HISTOGRAM_CUSTOM_TIMES("Navigation." histogram, duration, kMinTime,   \
-                               kMaxTime, kBuckets);                           \
-    if (transition & ui::PAGE_TRANSITION_FORWARD_BACK) {                      \
-      UMA_HISTOGRAM_CUSTOM_TIMES("Navigation." histogram ".BackForward",      \
-                                 duration, kMinTime, kMaxTime, kBuckets);     \
-    } else if (ui::PageTransitionCoreTypeIs(transition,                       \
-                                            ui::PAGE_TRANSITION_RELOAD)) {    \
-      UMA_HISTOGRAM_CUSTOM_TIMES("Navigation." histogram ".Reload", duration, \
-                                 kMinTime, kMaxTime, kBuckets);               \
-    } else if (ui::PageTransitionIsNewNavigation(transition)) {               \
-      UMA_HISTOGRAM_CUSTOM_TIMES("Navigation." histogram ".NewNavigation",    \
-                                 duration, kMinTime, kMaxTime, kBuckets);     \
-    } else {                                                                  \
-      NOTREACHED() << "Invalid page transition: " << transition;              \
-    }                                                                         \
-    if (priority.has_value()) {                                               \
-      if (priority.value() == base::Process::Priority::kBestEffort) {         \
-        UMA_HISTOGRAM_CUSTOM_TIMES("Navigation." histogram                    \
-                                   ".BackgroundProcessPriority",              \
-                                   duration, kMinTime, kMaxTime, kBuckets);   \
-      } else {                                                                \
-        UMA_HISTOGRAM_CUSTOM_TIMES("Navigation." histogram                    \
-                                   ".ForegroundProcessPriority",              \
-                                   duration, kMinTime, kMaxTime, kBuckets);   \
-      }                                                                       \
-    }                                                                         \
-  } while (0)
-
-void RecordStartToCommitMetrics(base::TimeTicks navigation_start_time,
-                                ui::PageTransition transition,
-                                const base::TimeTicks& ready_to_commit_time,
-                                std::optional<base::Process::Priority> priority,
-                                bool is_same_process,
-                                bool is_main_frame) {
-  base::TimeTicks now = base::TimeTicks::Now();
-  base::TimeDelta delta = now - navigation_start_time;
-  LOG_NAVIGATION_TIMING_HISTOGRAM("StartToCommit", transition, priority, delta);
-  if (is_main_frame) {
-    LOG_NAVIGATION_TIMING_HISTOGRAM("StartToCommit.MainFrame", transition,
-                                    priority, delta);
-  } else {
-    LOG_NAVIGATION_TIMING_HISTOGRAM("StartToCommit.Subframe", transition,
-                                    priority, delta);
-  }
-  if (is_same_process) {
-    LOG_NAVIGATION_TIMING_HISTOGRAM("StartToCommit.SameProcess", transition,
-                                    priority, delta);
-    if (is_main_frame) {
-      LOG_NAVIGATION_TIMING_HISTOGRAM("StartToCommit.SameProcess.MainFrame",
-                                      transition, priority, delta);
-    } else {
-      LOG_NAVIGATION_TIMING_HISTOGRAM("StartToCommit.SameProcess.Subframe",
-                                      transition, priority, delta);
-    }
-  } else {
-    LOG_NAVIGATION_TIMING_HISTOGRAM("StartToCommit.CrossProcess", transition,
-                                    priority, delta);
-    if (is_main_frame) {
-      LOG_NAVIGATION_TIMING_HISTOGRAM("StartToCommit.CrossProcess.MainFrame",
-                                      transition, priority, delta);
-    } else {
-      LOG_NAVIGATION_TIMING_HISTOGRAM("StartToCommit.CrossProcess.Subframe",
-                                      transition, priority, delta);
-    }
-  }
-  if (!ready_to_commit_time.is_null()) {
-    LOG_NAVIGATION_TIMING_HISTOGRAM("ReadyToCommitUntilCommit2", transition,
-                                    priority, now - ready_to_commit_time);
-  }
-}
 
 // Convert the navigation type to the appropriate cross-document one.
 //
@@ -2041,10 +1957,6 @@ void NavigationRequest::
             &NavigationRequest::
                 SelectFrameHostForCrossDocumentNavigationWithNoUrlLoader,
             weak_factory_.GetWeakPtr());
-        frame_tree_node_->render_manager()
-            ->speculative_frame_host()
-            ->RecordMetricsForBlockedGetFrameHostAttempt(
-                /* commit_attempt=*/true);
         return;
     }
   }
@@ -3607,10 +3519,6 @@ void NavigationRequest::SelectFrameHostForOnResponseStarted(
               weak_factory_.GetWeakPtr(),
               std::move(url_loader_client_endpoints), is_download,
               std::move(subresource_loader_params));
-          frame_tree_node_->render_manager()
-              ->speculative_frame_host()
-              ->RecordMetricsForBlockedGetFrameHostAttempt(
-                  /* commit_attempt=*/true);
           return;
       }
     }
@@ -4065,10 +3973,6 @@ void NavigationRequest::SelectFrameHostForOnRequestFailedInternal(
             &NavigationRequest::SelectFrameHostForOnRequestFailedInternal,
             weak_factory_.GetWeakPtr(), exists_in_cache, skip_throttles,
             error_page_content);
-        frame_tree_node_->render_manager()
-            ->speculative_frame_host()
-            ->RecordMetricsForBlockedGetFrameHostAttempt(
-                /* commit_attempt=*/true);
         return;
     }
   }
@@ -5005,10 +4909,6 @@ void NavigationRequest::CommitNavigation() {
 
   RenderFrameHostImpl* old_frame_host =
       frame_tree_node_->render_manager()->current_frame_host();
-  if (!NavigationTypeUtils::IsSameDocument(common_params_->navigation_type)) {
-    // We want to record this for the frame that we are navigating away from.
-    old_frame_host->RecordNavigationSuddenTerminationHandlers();
-  }
 
   if (IsServedFromBackForwardCache()) {
     CommitPageActivation();
@@ -6471,12 +6371,6 @@ void NavigationRequest::DidCommitNavigation(
   if (!IsSameDocument() && state_ != DID_COMMIT_ERROR_PAGE) {
     ui::PageTransition transition =
         ui::PageTransitionFromInt(common_params_->transition);
-    base::Process::Priority priority =
-        GetRenderFrameHost()->GetProcess()->GetPriority();
-
-    RecordStartToCommitMetrics(
-        common_params_->navigation_start, transition, ready_to_commit_time_,
-        priority, is_same_process_, frame_tree_node_->IsMainFrame());
   }
 
   DCHECK(!frame_tree_node_->IsMainFrame() || navigation_entry_committed)
@@ -6708,14 +6602,6 @@ void NavigationRequest::ReadyToCommitNavigation(bool is_error) {
 
   RenderFrameHostImpl* previous_render_frame_host =
       frame_tree_node_->current_frame_host();
-
-  // Record metrics for the time it takes to get to this state from the
-  // beginning of the navigation.
-  if (!IsSameDocument() && !is_error) {
-    is_same_process_ =
-        GetRenderFrameHost()->GetProcess()->GetDeprecatedID() ==
-        previous_render_frame_host->GetProcess()->GetDeprecatedID();
-  }
 
   std::optional<url::Origin> origin_to_commit = GetOriginToCommit();
   same_origin_ = (previous_render_frame_host->GetLastCommittedOrigin() ==
@@ -8844,12 +8730,6 @@ bool NavigationRequest::ShouldQueueDueToExistingPendingCommitRFH() const {
     return speculative_rfh->HasPendingCommitForCrossDocumentNavigation();
   }
   return false;
-}
-
-void NavigationRequest::RecordMetricsForBlockedGetFrameHostAttempt(
-    bool commit_attempt) {
-  DCHECK(!pending_commit_metrics_.start_time.is_null());
-  ++pending_commit_metrics_.blocked_count;
 }
 
 void NavigationRequest::PostResumeCommitTask() {

@@ -5,8 +5,6 @@
 #include "device/bluetooth/dbus/bluetooth_metrics_helper.h"
 #include "dbus/dbus_result.h"
 
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/stringprintf.h"
 #include "dbus/message.h"
 
 namespace bluez {

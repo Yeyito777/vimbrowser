@@ -7,8 +7,6 @@
 #include "base/check.h"
 #include "base/functional/callback.h"
 #include "base/hash/hash.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
 #include "base/trace_event/trace_event.h"
 #include "components/subresource_filter/core/common/first_party_origin.h"
 #include "url/gurl.h"

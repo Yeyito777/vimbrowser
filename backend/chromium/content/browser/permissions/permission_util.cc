@@ -5,7 +5,6 @@
 #include "content/browser/permissions/permission_util.h"
 
 #include "base/check.h"
-#include "base/metrics/histogram_functions.h"
 #include "build/build_config.h"
 #include "components/content_settings/core/common/content_settings.h"
 #include "content/public/browser/render_frame_host.h"

@@ -5,7 +5,6 @@
 #include "chrome/browser/nearby_sharing/nearby_share_metrics.h"
 
 #include "base/files/file_path.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/string_util.h"
 #include "chrome/browser/ash/file_manager/path_util.h"

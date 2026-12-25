@@ -13,22 +13,12 @@
 #include "base/logging.h"
 #include "base/mac/launch_services_spi.h"
 #include "base/mac/mac_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/types/expected.h"
 
 namespace base::mac {
 
 namespace {
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class LaunchResult {
-  kSuccess = 0,
-  kSuccessDespiteError = 1,
-  kFailure = 2,
-  kMaxValue = kFailure,
-};
 
 NSArray* CommandLineArgsToArgsArray(const CommandLineArgs& command_line_args) {
   if (const CommandLine* command_line =

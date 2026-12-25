@@ -5,11 +5,8 @@
 #ifndef BASE_TASK_SEQUENCE_MANAGER_THREAD_CONTROLLER_H_
 #define BASE_TASK_SEQUENCE_MANAGER_THREAD_CONTROLLER_H_
 
-#include <array>
 #include <optional>
 #include <stack>
-#include <string>
-#include <string_view>
 #include <vector>
 
 #include "base/base_export.h"
@@ -20,7 +17,6 @@
 #include "base/memory/raw_ref.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/message_loop/message_pump.h"
-#include "base/rand_util.h"
 #include "base/run_loop.h"
 #include "base/task/common/lazy_now.h"
 #include "base/task/sequence_manager/associated_thread_id.h"
@@ -34,7 +30,6 @@
 
 namespace base {
 
-class HistogramBase;
 class MessageLoopBase;
 class TickClock;
 struct PendingTask;
@@ -49,32 +44,6 @@ class SequencedTaskSource;
 // interface will become more concise.
 class BASE_EXPORT ThreadController {
  public:
-  // Phases the top-RunLevel can go through. While these are more precise than
-  // RunLevelTracker::State, unlike it: phases are determined retrospectively
-  // as we often only find out the type of work that was just performed at the
-  // end of a phase. Or even find out about past phases later in the timeline
-  // (i.e. kScheduled is only known after the first kSelectingApplicationTask
-  // phase out-of-idle).
-  // Public for unit tests.
-  // These values are logged to UMA. Entries should not be renumbered and
-  // numeric values should never be reused. Please keep in sync
-  // with "MessagePumpPhases" in src/tools/metrics/histograms/enums.xml.
-  enum Phase {
-    kScheduled = 1,
-    kPumpOverhead = 2,
-    // Any work item, in practice application tasks are mapped to
-    // kApplicationTask so this only accounts for native work.
-    kWorkItem = 3,
-    kNativeWork = kWorkItem,
-    kSelectingApplicationTask = 4,
-    kApplicationTask = 5,
-    kIdleWork = 6,
-    kNested = 7,
-    kLastPhase = kNested,
-    // Reported as a kWorkItem but doesn't clear state relevant to the ongoing
-    // work item as it isn't finished (will resume after nesting).
-    kWorkItemSuspendedOnNested,
-  };
 
   explicit ThreadController(const TickClock* time_source);
   virtual ~ThreadController();
@@ -143,13 +112,6 @@ class BASE_EXPORT ThreadController {
   // Initializes features for this class. See `base::features::Init()`.
   static void InitializeFeatures();
 
-  // Enables TimeKeeper metrics. `thread_name` will be used as a suffix.
-  // Setting `wall_time_based_metrics_enabled_for_testing` adds wall-time
-  // based metrics for this thread. It also also disables subsampling.
-  void EnableMessagePumpTimeKeeperMetrics(
-      const char* thread_name,
-      bool wall_time_based_metrics_enabled_for_testing);
-
   // Sets the SingleThreadTaskRunner that will be returned by
   // SingleThreadTaskRunner::GetCurrentDefault on the thread controlled by this
   // ThreadController.
@@ -181,9 +143,6 @@ class BASE_EXPORT ThreadController {
   // thread-affine ThreadController methods. Without that, this lone annotation
   // would result in an inconsistent set of DCHECKs...
   raw_ptr<const TickClock> time_source_;  // Not owned.
-
-  // Whether or not wall-time based metrics are enabled.
-  bool wall_time_based_metrics_enabled_for_testing_;
 
   // Tracks the state of each run-level (main and nested ones) in its associated
   // ThreadController. It does so using two high-level principles:
@@ -250,7 +209,6 @@ class BASE_EXPORT ThreadController {
     void OnRunLoopStarted(State initial_state, LazyNow& lazy_now);
     void OnRunLoopEnded();
     void OnWorkStarted(LazyNow& lazy_now);
-    void OnApplicationTaskSelected(TimeTicks queue_time, LazyNow& lazy_now);
     void OnWorkEnded(LazyNow& lazy_now, int run_level_depth);
     void OnIdle(LazyNow& lazy_now);
 
@@ -263,117 +221,16 @@ class BASE_EXPORT ThreadController {
     // RunLevelTracker.
     void RecordScheduleWork();
 
-    void EnableTimeKeeperMetrics(
-        const char* thread_name,
-        bool wall_time_based_metrics_enabled_for_testing);
-
-    // Observes changes of state sent as trace-events so they can be tested.
-    class TraceObserverForTesting {
-     public:
-      virtual ~TraceObserverForTesting() = default;
-
-      virtual void OnThreadControllerActiveBegin() = 0;
-      virtual void OnThreadControllerActiveEnd() = 0;
-      virtual void OnPhaseRecorded(Phase phase) = 0;
-    };
+    // If the `wakeup.flow` category is enabled, records a TerminatingFlow into
+    // the current "ThreadController Active" track event.
+    void MaybeEmitIncomingWakeupFlow(perfetto::EventContext& ctx) const;
 
    private:
-    // Keeps track of the time spent in various Phases (ignores idle), reports
-    // via UMA to the corresponding phase every time one reaches >= 100ms of
-    // cumulative time, resulting in a metric of relative time spent in each
-    // non-idle phase. Also emits each phase as a trace event on its own
-    // MessagePumpPhases track when the disabled-by-default-base tracing
-    // category is enabled.
-    class TimeKeeper {
-     public:
-      explicit TimeKeeper(const RunLevelTracker& outer);
-
-      void EnableRecording(const char* thread_name,
-                           bool wall_time_based_metrics_enabled_for_testing);
-
-      // Records the start time of the first phase out-of-idle. The kScheduled
-      // phase will be attributed the time before this point once its
-      // `queue_time` is known.
-      void RecordWakeUp(LazyNow& lazy_now);
-
-      // Accounts the time since OnWorkStarted() towards
-      // kSelectingApplicationTask. Accounts `queue_time - last_wakeup_` towards
-      // kScheduled (iff `queue_time` is not null nor later than
-      // `last_wakeup_`). And flags the current kWorkItem as a kApplicationTask,
-      // to be accounted from OnWorkEnded(). Emits a trace event for the
-      // kScheduled phase if applicable.
-      void OnApplicationTaskSelected(TimeTicks queue_time, LazyNow& lazy_now);
-
-      // If recording is enabled: Records the end of a phase, attributing it the
-      // delta between `lazy_now` and `last_phase_end` and emit a trace event
-      // for it.
-      void RecordEndOfPhase(Phase phase, LazyNow& lazy_now);
-
-      // If recording is enabled: If the `wakeup.flow` category is enabled,
-      // record a TerminatingFlow into the current "ThreadController Active"
-      // track event.
-      void MaybeEmitIncomingWakeupFlow(perfetto::EventContext& ctx);
-
-      const std::string& thread_name() const LIFETIME_BOUND {
-        return thread_name_;
-      }
-
-      bool wall_time_based_metrics_enabled_for_testing() const {
-        return wall_time_based_metrics_enabled_for_testing_;
-      }
-
-     private:
-      enum class ShouldRecordReqs {
-        // Regular should-record requirements.
-        kRegular,
-        // On wakeup there's an exception to the requirement that `last_wakeup_`
-        // be set.
-        kOnWakeUp,
-        // On end-nested there's an exception to the requirement that there's no
-        // ongoing nesting (as the kNested phase ends from ~RunLevel, before
-        // run_levels.pop() completes).
-        kOnEndNested,
-      };
-      bool ShouldRecordNow(ShouldRecordReqs reqs = ShouldRecordReqs::kRegular);
-
-      // Common helper to actually record time in a phase and emitt histograms
-      // as needed.
-      void RecordTimeInPhase(Phase phase,
-                             TimeTicks phase_begin,
-                             TimeTicks phase_end);
-
-      static const char* PhaseToEventName(Phase phase);
-
-      std::string thread_name_;
-      // Whether or not wall-time based metrics are reported.
-      bool wall_time_based_metrics_enabled_for_testing_ = false;
-      // Cumulative time deltas for each phase, reported and reset when >=100ms.
-      std::array<TimeDelta, Phase::kLastPhase + 1> deltas_ = {};
-      // Set at the start of the first work item out-of-idle. Consumed from the
-      // first application task found in that work cycle
-      // (in OnApplicationTaskSelected).
-      TimeTicks last_wakeup_;
-      // The end of the last phase (used as the beginning of the next one).
-      TimeTicks last_phase_end_;
-      // The end of the last kIdleWork phase. Used as a minimum for the next
-      // kScheduled phase's begin (as it's possible that the next wake-up is
-      // scheduled during DoIdleWork and we don't want overlapping phases).
-      TimeTicks last_sleep_;
-      // Assumes each kWorkItem is native unless OnApplicationTaskSelected() is
-      // invoked in a given [OnWorkStarted, OnWorkEnded].
-      bool current_work_item_is_native_ = true;
-
-      // non-null when recording is enabled.
-      raw_ptr<HistogramBase> histogram_ = nullptr;
-      std::optional<perfetto::NamedTrack> perfetto_track_;
-      const raw_ref<const RunLevelTracker> outer_;
-    } time_keeper_{*this};
-
     class RunLevel {
      public:
       RunLevel(State initial_state,
                bool is_nested,
-               TimeKeeper& time_keeper,
+               const RunLevelTracker& outer,
                LazyNow& lazy_now);
       ~RunLevel();
 
@@ -394,22 +251,11 @@ class BASE_EXPORT ThreadController {
       }
 
      private:
-      void LogOnActiveMetrics(LazyNow& lazy_now);
-      void LogOnIdleMetrics(LazyNow& lazy_now);
-
-      base::TimeTicks last_active_end_;
-      base::TimeTicks last_active_start_;
-      base::ThreadTicks last_active_threadtick_start_;
-      base::TimeDelta accumulated_idle_time_;
-      base::TimeDelta accumulated_active_time_;
-      MetricsSubSampler metrics_sub_sampler_;
 
       State state_ = kIdle;
       bool is_nested_;
 
-      std::string_view GetThreadName();
-
-      const raw_ref<TimeKeeper> time_keeper_;
+      const raw_ref<const RunLevelTracker> outer_;
       // Must be set shortly before ~RunLevel.
       raw_ptr<LazyNow> exit_lazy_now_ = nullptr;
 
@@ -435,7 +281,6 @@ class BASE_EXPORT ThreadController {
     std::stack<RunLevel, std::vector<RunLevel>> run_levels_
         GUARDED_BY_CONTEXT(outer_->associated_thread_->thread_checker);
 
-    static TraceObserverForTesting* trace_observer_for_testing_;
   } run_level_tracker_{*this};
 };
 

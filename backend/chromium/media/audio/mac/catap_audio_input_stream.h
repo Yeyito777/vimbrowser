@@ -60,34 +60,6 @@ class MEDIA_EXPORT API_AVAILABLE(macos(14.2)) CatapAudioInputStreamSource {
     std::string AsHumanReadableString() const;
   };
 
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  enum class OpenStatus {
-    kOk = 0,
-    kErrorDeviceAlreadyOpen = 1,
-    kErrorCreatingProcessTap = 2,
-    kErrorCreatingAggregateDevice = 3,
-    kErrorCreatingIOProcID = 4,
-    kErrorMissingAudioTapPermission = 5,
-    kGetProcessAudioDeviceIdsReturnedEmpty = 6,
-    kErrorConfiguringSampleRate = 7,
-    kErrorConfiguringFramesPerBuffer = 8,
-    kErrorCreatingTapDescription = 9,
-    kGetDefaultDeviceUidEmpty = 10,
-    kCreateIoProcIdTimeout = 11,
-    kMaxValue = kCreateIoProcIdTimeout
-  };
-
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  enum class CloseStatus {
-    kOk = 0,
-    kErrorDestroyingIOProcID = 1,
-    kErrorDestroyingAggregateDevice = 2,
-    kErrorDestroyingProcessTap = 3,
-    kMaxValue = kErrorDestroyingProcessTap
-  };
-
   // Only mono or stereo channels are supported for loopback device
   // compatibility.
   CatapAudioInputStreamSource(const raw_ptr<CatapApi> catap_api,
@@ -188,23 +160,6 @@ class MEDIA_EXPORT API_AVAILABLE(macos(14.2)) CatapAudioInputStreamSource {
   // callback is missing a host time stamp. Only accessed from the capture
   // thread.
   std::optional<base::TimeTicks> next_expected_capture_time_;
-
-  // Counter to track the number of callbacks with a missing host time stamp.
-  // Incremented from the capture thread. Used to calculate statistics of
-  // callbacks with missing host time when the capture has stopped.
-  int callbacks_with_missing_host_time_ = 0;
-
-  // Total number of callbacks, used to calculate the ratio of callbacks with
-  // missing host time stamp. Incremented from the capture thread. Used to
-  // calculate statistics of callbacks with missing host time when the capture
-  // has stopped.
-  int total_callbacks_ = 0;
-
-  // True if we have received a callback with host time after there's been at
-  // least one callback without host time. Changed from the capture thread while
-  // the capture is running, and then accessed from the main sequence once the
-  // capture has stopped.
-  bool recovered_from_missing_host_time_ = false;
 
   // Total number of callbacks with a channel count mismatch. Incremented from
   // the capture thread. Used to report statistics of callbacks with channel

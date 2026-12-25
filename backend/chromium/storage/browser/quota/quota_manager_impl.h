@@ -614,13 +614,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
                           base::RepeatingCallback<void(bool)> barrier,
                           QuotaErrorOr<mojom::BucketTableEntryPtr> entry);
 
-  void ReportHistogram();
-  void DidGetGlobalUsageForHistogram(int64_t usage, int64_t unlimited_usage);
-  void DidGetStorageCapacityForHistogram(int64_t usage,
-                                         int64_t total_space,
-                                         int64_t available_space);
-  void DidDumpBucketTableForHistogram(BucketTableEntries entries);
-
   // Returns the list of bucket ids that should be excluded from eviction due to
   // consistent errors after multiple attempts.
   std::set<BucketId> GetEvictionBucketExceptions();
@@ -789,8 +782,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
   std::map<BucketId, int> buckets_in_error_;
 
   scoped_refptr<SpecialStoragePolicy> special_storage_policy_;
-
-  base::RepeatingTimer histogram_timer_;
 
   // Pointer to the function used to get volume information. This is
   // overwritten by QuotaManagerImplTest in order to attain deterministic

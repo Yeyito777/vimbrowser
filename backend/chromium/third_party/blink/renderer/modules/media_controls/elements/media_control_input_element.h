@@ -43,10 +43,6 @@ class MODULES_EXPORT MediaControlInputElement : public HTMLInputElement,
  protected:
   MediaControlInputElement(MediaControlsImpl&);
 
-  // Returns a string that represents the button for metrics purposes. This
-  // will be used as a suffix for histograms.
-  virtual const char* GetNameForHistograms() const = 0;
-
   // Returns a string resource id of the media control element.
   // Subclasses should override this method to return the string resource id
   // of the overflow button.

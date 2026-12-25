@@ -16,11 +16,7 @@
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/user_metrics.h"
 #include "base/observer_list.h"
-#include "base/strings/strcat.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
@@ -59,15 +55,9 @@
 #include "url/origin.h"
 #include "url/url_util.h"
 
-using base::UserMetricsAction;
-
 namespace content {
 
 namespace {
-
-// Timeout after which the History.ClearBrowsingData.Duration.SlowTasks180s
-// histogram is recorded.
-const base::TimeDelta kSlowTaskTimeout = base::Seconds(180);
 
 base::OnceClosure RunsOrPostOnCurrentTaskRunner(base::OnceClosure closure) {
   return base::BindOnce(
@@ -274,13 +264,6 @@ void BrowsingDataRemoverImpl::RemoveInternal(
 void BrowsingDataRemoverImpl::RunNextTask() {
   DCHECK(!task_queue_.empty());
   RemovalTask& removal_task = task_queue_.front();
-
-  // To detect tasks that are causing slow deletions, record running sub tasks
-  // after a delay.
-  slow_pending_tasks_closure_.Reset(base::BindOnce(
-      &BrowsingDataRemoverImpl::RecordUnfinishedSubTasks, GetWeakPtr()));
-  GetUIThreadTaskRunner({})->PostDelayedTask(
-      FROM_HERE, slow_pending_tasks_closure_.callback(), kSlowTaskTimeout);
 
   RemoveImpl(removal_task.delete_begin, removal_task.delete_end,
              removal_task.remove_mask, removal_task.filter_builder.get(),
@@ -775,8 +758,6 @@ void BrowsingDataRemoverImpl::OnTaskComplete(TracingDataType data_type,
   if (!pending_sub_tasks_.empty())
     return;
 
-  slow_pending_tasks_closure_.Cancel();
-
   if (!would_complete_callback_.is_null()) {
     would_complete_callback_.Run(
         base::BindOnce(&BrowsingDataRemoverImpl::Notify, GetWeakPtr()));
@@ -784,45 +765,6 @@ void BrowsingDataRemoverImpl::OnTaskComplete(TracingDataType data_type,
   }
 
   Notify();
-}
-
-const char* BrowsingDataRemoverImpl::GetHistogramSuffix(TracingDataType task) {
-  switch (task) {
-    case TracingDataType::kSynchronous:
-      return "Synchronous";
-    case TracingDataType::kEmbedderData:
-      return "EmbedderData";
-    case TracingDataType::kStoragePartition:
-      return "StoragePartition";
-    case TracingDataType::kHttpCache:
-      return "HttpCache";
-    case TracingDataType::kHttpAndMediaCaches:
-      return "HttpAndMediaCaches";
-    case TracingDataType::kReportingCache:
-      return "ReportingCache";
-    case TracingDataType::kChannelIds:
-      return "ChannelIds";
-    case TracingDataType::kNetworkHistory:
-      return "NetworkHistory";
-    case TracingDataType::kAuthCache:
-      return "AuthCache";
-    case TracingDataType::kCodeCaches:
-      return "CodeCaches";
-    case TracingDataType::kNetworkErrorLogging:
-      return "NetworkErrorLogging";
-    case TracingDataType::kConversions:
-      return "Conversions";
-    case TracingDataType::kSharedStorage:
-      return "SharedStorage";
-    case TracingDataType::kPreflightCache:
-      return "PreflightCache";
-    case TracingDataType::kSharedDictionary:
-      return "SharedDictionary";
-    case TracingDataType::kPrefetchCache:
-      return "PrefetchCache";
-    case TracingDataType::kPrerenderCache:
-      return "PrerenderCache";
-  }
 }
 
 base::OnceClosure BrowsingDataRemoverImpl::CreateTaskCompletionClosure(
@@ -846,10 +788,6 @@ base::OnceClosure BrowsingDataRemoverImpl::CreateTaskCompletionClosureForMojo(
       CreateTaskCompletionClosure(data_type),
       base::BindOnce(&BrowsingDataRemoverImpl::OnTaskComplete, GetWeakPtr(),
                      data_type, base::TimeTicks::Now())));
-}
-
-void BrowsingDataRemoverImpl::RecordUnfinishedSubTasks() {
-  DCHECK(!pending_sub_tasks_.empty());
 }
 
 void BrowsingDataRemoverImpl::ClearClientHintCacheAndReply(

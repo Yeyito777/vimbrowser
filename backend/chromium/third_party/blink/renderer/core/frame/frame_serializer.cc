@@ -32,7 +32,6 @@
 
 #include <optional>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/timer/elapsed_timer.h"
 #include "services/network/public/cpp/resource_request.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink.h"

@@ -12,7 +12,6 @@
 #include "base/functional/callback.h"
 #include "base/hash/sha1.h"
 #include "base/i18n/char_iterator.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_split.h"
@@ -731,10 +730,6 @@ bool IsUnsafeLigature(const DomainInfo& domain) {
 }  // namespace
 
 namespace lookalikes {
-
-const char kInterstitialHistogramName[] = "NavigationSuggestion.Event2";
-const char kIncognitoInterstitialHistogramName[] =
-    "NavigationSuggestion.Event2.Incognito";
 
 void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
   registry->RegisterListPref(prefs::kLookalikeWarningAllowlistDomains);

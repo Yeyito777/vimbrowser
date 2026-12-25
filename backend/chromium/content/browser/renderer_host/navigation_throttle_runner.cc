@@ -8,8 +8,6 @@
 #include "base/debug/crash_logging.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
 #include "content/browser/renderer_host/navigation_request.h"
@@ -58,18 +56,6 @@ perfetto::StaticString GetEventName(NavigationThrottleEvent event) {
   NOTREACHED();
 }
 
-base::TimeDelta RecordHistogram(NavigationThrottleEvent event,
-                                base::Time start,
-                                const std::string& metric_type) {
-  base::TimeDelta delta = base::Time::Now() - start;
-  return delta;
-}
-
-base::TimeDelta RecordDeferTimeHistogram(NavigationThrottleEvent event,
-                                         base::Time start) {
-  return RecordHistogram(event, start, "DeferTime");
-}
-
 }  // namespace
 
 NavigationThrottleRunner::NavigationThrottleRunner(
@@ -90,19 +76,12 @@ void NavigationThrottleRunner::ProcessNavigationEvent(
 
 void NavigationThrottleRunner::ResumeProcessingNavigationEvent(
     NavigationThrottle* deferring_throttle) {
-  base::TimeDelta defer_time =
-      RecordDeferTimeHistogram(current_event_, defer_start_time_);
-  report_stuck_throttle_timer_ = nullptr;
   ProcessInternal();
 }
 
 void NavigationThrottleRunner::ProcessInternal() {
   TRACE_EVENT0("navigation", "NavigationThrottleRunner::ProcessInternal");
   CHECK_NE(NavigationThrottleEvent::kNoEvent, current_event_);
-  base::Time start_time = base::Time::Now();
-  if (!event_process_start_time_.has_value()) {
-    event_process_start_time_ = start_time;
-  }
   base::WeakPtr<NavigationThrottleRunner> weak_ref = weak_factory_.GetWeakPtr();
 
   // Capture into a local variable the |navigation_id_| value, since this
@@ -143,7 +122,6 @@ void NavigationThrottleRunner::ProcessInternal() {
       case NavigationThrottle::CANCEL:
       case NavigationThrottle::CANCEL_AND_IGNORE:
         next_index_ = 0;
-        event_process_start_time_.reset();
         InformRegistry(result);
         return;
 
@@ -155,7 +133,6 @@ void NavigationThrottleRunner::ProcessInternal() {
     }
   }
 
-  event_process_start_time_.reset();
   next_index_ = 0;
   InformRegistry(NavigationThrottle::PROCEED);
 }

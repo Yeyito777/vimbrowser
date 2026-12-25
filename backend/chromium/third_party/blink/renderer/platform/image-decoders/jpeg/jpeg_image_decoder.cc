@@ -47,7 +47,6 @@
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
 #include "skia/ext/skia_utils_base.h"
-#include "third_party/blink/renderer/platform/graphics/bitmap_image_metrics.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
 #include "third_party/skia/include/core/SkColorSpace.h"
 #include "third_party/skia/include/private/SkJpegMetadataDecoder.h"
@@ -678,12 +677,6 @@ class JPEGImageReader final {
 
       case kJpegDone:
         // Finish decompression.
-        if (info_.jpeg_color_space != JCS_GRAYSCALE &&
-            decoder_->IsAllDataReceived()) {
-          static constexpr char kType[] = "Jpeg";
-          ImageDecoder::UpdateBppHistogram<kType>(decoder_->Size(),
-                                                  data_->size());
-        }
         return jpeg_finish_decompress(&info_);
     }
 

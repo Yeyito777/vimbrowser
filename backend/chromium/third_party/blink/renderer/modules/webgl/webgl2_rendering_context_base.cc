@@ -474,8 +474,7 @@ void WebGL2RenderingContextBase::blitFramebuffer(GLint src_x0,
 
   ContextGL()->BlitFramebufferCHROMIUM(src_x0, src_y0, src_x1, src_y1, dst_x0,
                                        dst_y0, dst_x1, dst_y1, mask, filter);
-  MarkContextChanged(kCanvasChanged,
-                     CanvasPerformanceMonitor::DrawType::kOther);
+  MarkContextChanged(kCanvasChanged);
 }
 
 bool WebGL2RenderingContextBase::ValidateTexFuncLayer(const char* function_name,
@@ -3256,8 +3255,7 @@ void WebGL2RenderingContextBase::drawArraysInstanced(GLenum mode,
   if (!ValidateDrawArrays("drawArraysInstanced"))
     return;
 
-  DrawWrapper("drawArraysInstanced",
-              CanvasPerformanceMonitor::DrawType::kDrawArrays, [&]() {
+  DrawWrapper("drawArraysInstanced", [&]() {
                 ContextGL()->DrawArraysInstancedANGLE(mode, first, count,
                                                       instance_count);
               });
@@ -3271,8 +3269,7 @@ void WebGL2RenderingContextBase::drawElementsInstanced(GLenum mode,
   if (!ValidateDrawElements("drawElementsInstanced", type, offset))
     return;
 
-  DrawWrapper("drawElementsInstanced",
-              CanvasPerformanceMonitor::DrawType::kDrawElements, [&]() {
+  DrawWrapper("drawElementsInstanced", [&]() {
                 ContextGL()->DrawElementsInstancedANGLE(
                     mode, count, type,
                     reinterpret_cast<void*>(static_cast<intptr_t>(offset)),
@@ -3289,8 +3286,7 @@ void WebGL2RenderingContextBase::drawRangeElements(GLenum mode,
   if (!ValidateDrawElements("drawRangeElements", type, offset))
     return;
 
-  DrawWrapper("drawRangeElements",
-              CanvasPerformanceMonitor::DrawType::kDrawElements, [&]() {
+  DrawWrapper("drawRangeElements", [&]() {
                 ContextGL()->DrawRangeElements(
                     mode, start, end, count, type,
                     reinterpret_cast<void*>(static_cast<intptr_t>(offset)));
@@ -3471,8 +3467,7 @@ void WebGL2RenderingContextBase::clearBufferfv(GLenum buffer,
 
   // This might have been used to clear the color buffer of the default back
   // buffer. Notification is required to update the canvas.
-  MarkContextChanged(kCanvasChanged,
-                     CanvasPerformanceMonitor::DrawType::kOther);
+  MarkContextChanged(kCanvasChanged);
 }
 
 void WebGL2RenderingContextBase::clearBufferfi(GLenum buffer,
@@ -4294,8 +4289,7 @@ bool WebGL2RenderingContextBase::ValidateTransformFeedbackPrimitiveMode(
   }
 }
 
-void WebGL2RenderingContextBase::OnBeforeDrawCall(
-    CanvasPerformanceMonitor::DrawType draw_type) {
+void WebGL2RenderingContextBase::OnBeforeDrawCall() {
   if (transform_feedback_binding_->active() &&
       !transform_feedback_binding_->paused()) {
     for (WebGLBuffer* buffer :
@@ -4308,7 +4302,7 @@ void WebGL2RenderingContextBase::OnBeforeDrawCall(
     }
   }
 
-  WebGLRenderingContextBase::OnBeforeDrawCall(draw_type);
+  WebGLRenderingContextBase::OnBeforeDrawCall();
 }
 
 void WebGL2RenderingContextBase::bindBufferBase(GLenum target,

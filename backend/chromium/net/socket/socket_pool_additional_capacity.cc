@@ -5,7 +5,6 @@
 #include "net/socket/socket_pool_additional_capacity.h"
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/rand_util.h"
 #include "net/base/features.h"
 

@@ -10,8 +10,6 @@
 #include "base/base64.h"
 #include "base/json/values_util.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/time/default_clock.h"
 #include "base/time/time.h"
 #include "components/feed/core/common/pref_names.h"

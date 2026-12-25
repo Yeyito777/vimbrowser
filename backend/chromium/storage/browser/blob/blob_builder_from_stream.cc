@@ -7,7 +7,6 @@
 #include "base/compiler_specific.h"
 #include "base/containers/span.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool.h"
@@ -670,21 +669,16 @@ void BlobBuilderFromStream::OnError(Result result) {
 
   if (!callback_)
     return;
-  RecordResult(result);
   std::move(callback_).Run(this, nullptr);
 }
 
 void BlobBuilderFromStream::OnSuccess() {
   DCHECK(context_);
   DCHECK(callback_);
-  RecordResult(Result::kSuccess);
   std::move(callback_).Run(
       this, context_->AddFinishedBlob(
                 base::Uuid::GenerateRandomV4().AsLowercaseString(),
                 content_type_, content_disposition_, std::move(items_)));
-}
-
-void BlobBuilderFromStream::RecordResult(Result result) {
 }
 
 bool BlobBuilderFromStream::ShouldStoreNextBlockOnDisk(uint64_t length_hint) {

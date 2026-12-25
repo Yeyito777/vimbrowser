@@ -86,19 +86,6 @@ std::ostream& operator<<(std::ostream& os, BtmDataAccessType access_type) {
   return os << BtmDataAccessTypeToString(access_type);
 }
 
-std::string_view GetHistogramSuffix(BtmCookieMode mode) {
-  // Any changes here need to be reflected in DIPSCookieMode in
-  // tools/metrics/histograms/metadata/others/histograms.xml
-  switch (mode) {
-    case BtmCookieMode::kBlock3PC:
-      return ".Block3PC";
-    case BtmCookieMode::kOffTheRecord_Block3PC:
-      return ".OffTheRecord_Block3PC";
-  }
-  DCHECK(false) << "Invalid BtmCookieMode";
-  return std::string_view();
-}
-
 std::ostream& operator<<(std::ostream& os, BtmCookieMode mode) {
   return os << BtmCookieModeToString(mode);
 }

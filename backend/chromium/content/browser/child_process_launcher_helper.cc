@@ -12,7 +12,6 @@
 #include "base/logging.h"
 #include "base/memory/shared_memory_switch.h"
 #include "base/metrics/field_trial.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/process/launch.h"
 #include "base/strings/string_number_conversions.h"
@@ -40,17 +39,6 @@ namespace content {
 namespace internal {
 
 namespace {
-
-void RecordHistogramsOnLauncherThread(base::TimeDelta launch_time) {
-  DCHECK(CurrentlyOnProcessLauncherTaskRunner());
-  // Log the launch time, separating out the first one (which will likely be
-  // slower due to the rest of the browser initializing at the same time).
-  static bool done_first_launch = false;
-  if (!done_first_launch) {
-    done_first_launch = true;
-  }
-}
-
 // On POSIX, the descriptor is transferred to `files_to_register, which will
 // then pass it to the zygote via the launch service.
 void TransferSharedMemorySwitchDescriptor(
@@ -281,11 +269,6 @@ void ChildProcessLauncherHelper::PostLaunchOnLauncherThread(
   const bool launch_elevated = false;
   if (mojo_channel_)
     mojo_channel_->RemoteProcessLaunchAttempted();
-
-  if (process.process.IsValid()) {
-    RecordHistogramsOnLauncherThread(base::TimeTicks::Now() -
-                                     begin_launch_time_);
-  }
 
   // Take ownership of the broker client invitation here so it's destroyed when
   // we go out of scope regardless of the outcome below.

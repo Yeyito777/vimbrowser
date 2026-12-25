@@ -64,8 +64,6 @@ class CONTENT_EXPORT PrefetchedSignedExchangeCache
       FrameTreeNodeId frame_tree_node_id,
       const net::IsolationInfo& isolation_info);
 
-  void RecordHistograms();
-
  private:
   friend class base::RefCountedThreadSafe<PrefetchedSignedExchangeCache>;
 

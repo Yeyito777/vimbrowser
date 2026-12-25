@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 
 #include "third_party/blink/renderer/core/input/keyboard_shortcut_recorder.h"
-#include "base/metrics/histogram_macros.h"
 
 namespace blink {
 }  // namespace blink

@@ -133,7 +133,6 @@ class CORE_EXPORT SpeculationRuleSet final
   bool HasError() const;
   // Shorthand to check if there are any warning messages.
   bool HasWarnings() const;
-  bool ShouldReportUMAForError() const;
 
   const String& tag() const { return tag_; }
 

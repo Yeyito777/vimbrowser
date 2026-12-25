@@ -238,8 +238,6 @@ NoStatePrefetchContents::~NoStatePrefetchContents() {
          final_status() == FINAL_STATUS_USED);
   DCHECK_NE(ORIGIN_MAX, origin());
 
-  no_state_prefetch_manager_->RecordFinalStatus(origin(), final_status());
-
   if (no_state_prefetch_contents_) {
     no_state_prefetch_contents_->SetDelegate(nullptr);
     content::WebContentsObserver::Observe(nullptr);

@@ -87,18 +87,14 @@ void CanvasRenderingContext::Dispose() {
 }
 
 void CanvasRenderingContext::DidDraw(
-    const SkIRect& dirty_rect,
-    CanvasPerformanceMonitor::DrawType draw_type) {
+    const SkIRect& dirty_rect) {
   CanvasRenderingContextHost* const host = Host();
   host->DidDraw(dirty_rect);
 
 
-  auto& monitor = GetCanvasPerformanceMonitor();
-  monitor.DidDraw(draw_type);
   if (did_draw_in_current_task_)
     return;
 
-  monitor.CurrentTaskDrawsToContext(this);
   did_draw_in_current_task_ = true;
   Thread::Current()->AddTaskObserver(this);
 }
@@ -201,13 +197,6 @@ void CanvasRenderingContext::RenderTaskEnded() {
 
   Thread::Current()->RemoveTaskObserver(this);
   did_draw_in_current_task_ = false;
-}
-
-CanvasPerformanceMonitor&
-CanvasRenderingContext::GetCanvasPerformanceMonitor() {
-  DEFINE_THREAD_SAFE_STATIC_LOCAL(ThreadSpecific<CanvasPerformanceMonitor>,
-                                  monitor, ());
-  return *monitor;
 }
 
 }  // namespace blink

@@ -32,15 +32,11 @@
 #include "base/logging.h"
 #include "base/memory/post_delayed_memory_reduction_task.h"
 #include "base/memory/raw_ptr_asan_service.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/pending_task.h"
-#include "base/rand_util.h"
 #include "base/strings/string_split.h"
 #include "base/strings/stringprintf.h"
 #include "base/synchronization/lock_impl.h"
-#include "base/synchronization/lock_metrics_recorder.h"
 #include "base/system/sys_info.h"
 #include "base/task/common/task_annotator.h"
 #include "base/task/single_thread_task_runner.h"
@@ -114,31 +110,6 @@ constexpr char kZygoteProcess[] = "zygote";
   const CommandLine* command_line = CommandLine::ForCurrentProcess();
   return command_line->GetSwitchValueASCII(switches::kProcessType);
 }
-
-class LockMetricsRecorderSupport
-    : public partition_alloc::internal::LockMetricsRecorderInterface {
- public:
-  LockMetricsRecorderSupport() : recorder_(base::LockMetricsRecorder::Get()) {}
-
-  static LockMetricsRecorderSupport* Instance() {
-    static LockMetricsRecorderSupport instance;
-    return &instance;
-  }
-
-  bool ShouldRecordLockAcquisitionTime() const override {
-    return recorder_->ShouldRecordLockAcquisitionTime();
-  }
-
-  void RecordLockAcquisitionTime(
-      partition_alloc::internal::base::TimeDelta sample) override {
-    recorder_->RecordLockAcquisitionTime(
-        Microseconds(sample.InMicroseconds()),
-        base::LockMetricsRecorder::LockType::kPartitionAllocLock);
-  }
-
- private:
-  base::LockMetricsRecorder* recorder_;
-};
 
 void RunThreadCachePeriodicPurge() {
   // Micros, since periodic purge should typically take at most a few ms.
@@ -939,8 +910,6 @@ void PartitionAllocSupport::ReconfigureEarlyish(std::string_view process_type) {
   allocator_shim::EnablePartitionAllocMemoryReclaimer();
 #endif  // PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
 
-  partition_alloc::internal::SpinningMutex::SetLockMetricsRecorder(
-      LockMetricsRecorderSupport::Instance());
 }
 
 void PartitionAllocSupport::ReconfigureAfterZygoteFork(

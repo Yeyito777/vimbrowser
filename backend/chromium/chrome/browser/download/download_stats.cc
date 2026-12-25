@@ -4,11 +4,5 @@
 
 #include "chrome/browser/download/download_stats.h"
 
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/user_metrics.h"
 #include "components/download/public/common/download_content.h"
 #include "components/download/public/common/download_stats.h"
-
-void RecordDownloadPathValidation(download::PathValidationResult result,
-                                  bool is_transient) {
-}

@@ -4,7 +4,6 @@
 
 #include "services/viz/public/cpp/gpu/command_buffer_metrics.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "components/viz/common/gpu/context_lost_reason.h"
 
 namespace viz {

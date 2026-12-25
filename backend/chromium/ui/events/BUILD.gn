@@ -340,8 +340,6 @@ component("gesture_detection") {
     "gesture_detection/gesture_provider.h",
     "gesture_detection/gesture_provider_config_helper.cc",
     "gesture_detection/gesture_provider_config_helper.h",
-    "gesture_detection/gesture_touch_uma_histogram.cc",
-    "gesture_detection/gesture_touch_uma_histogram.h",
     "gesture_detection/scale_gesture_detector.cc",
     "gesture_detection/scale_gesture_detector.h",
     "gesture_detection/scale_gesture_listeners.h",

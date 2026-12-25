@@ -4,7 +4,5 @@
 
 #include "file_path_watcher_histogram.h"
 
-#include "base/metrics/histogram_functions.h"
-
 namespace content {
 }  // namespace content

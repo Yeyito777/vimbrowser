@@ -18,8 +18,6 @@
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/task/sequenced_task_runner.h"
@@ -245,11 +243,7 @@ class PeerConnectionStaticDeps {
           CrossThreadBindOnce(
               &PeerConnectionStaticDeps::InitializeOnThread,
               CrossThreadUnretained(&worker_thread_),
-              CrossThreadUnretained(&init_worker_event),
-              ConvertToBaseRepeatingCallback(CrossThreadBindRepeating(
-                  PeerConnectionStaticDeps::LogTaskLatencyWorker)),
-              ConvertToBaseRepeatingCallback(CrossThreadBindRepeating(
-                  PeerConnectionStaticDeps::LogTaskDurationWorker))));
+              CrossThreadUnretained(&init_worker_event)));
     }
     return init_worker_event;
   }
@@ -261,11 +255,7 @@ class PeerConnectionStaticDeps {
           CrossThreadBindOnce(
               &PeerConnectionStaticDeps::InitializeOnThread,
               CrossThreadUnretained(&signaling_thread_),
-              CrossThreadUnretained(&init_signaling_event),
-              ConvertToBaseRepeatingCallback(CrossThreadBindRepeating(
-                  PeerConnectionStaticDeps::LogTaskLatencySignaling)),
-              ConvertToBaseRepeatingCallback(CrossThreadBindRepeating(
-                  PeerConnectionStaticDeps::LogTaskDurationSignaling))));
+              CrossThreadUnretained(&init_signaling_event)));
     }
     return init_signaling_event;
   }
@@ -278,24 +268,12 @@ class PeerConnectionStaticDeps {
   base::Thread& GetChromeNetworkThread() { return chrome_worker_thread_; }
 
  private:
-  static void LogTaskLatencyWorker(base::TimeDelta sample) {
-  }
-  static void LogTaskDurationWorker(base::TimeDelta sample) {
-  }
-  static void LogTaskLatencySignaling(base::TimeDelta sample) {
-  }
-  static void LogTaskDurationSignaling(base::TimeDelta sample) {
-  }
 
   static void InitializeOnThread(
       raw_ptr<webrtc::Thread>* thread,
-      base::WaitableEvent* event,
-      base::RepeatingCallback<void(base::TimeDelta)> latency_callback,
-      base::RepeatingCallback<void(base::TimeDelta)> duration_callback) {
+      base::WaitableEvent* event) {
     webrtc::ThreadWrapper::EnsureForCurrentMessageLoop();
     webrtc::ThreadWrapper::current()->set_send_allowed(true);
-    webrtc::ThreadWrapper::current()->SetLatencyAndTaskDurationCallbacks(
-        std::move(latency_callback), std::move(duration_callback));
     if (!*thread) {
       *thread = webrtc::ThreadWrapper::current();
       event->Signal();

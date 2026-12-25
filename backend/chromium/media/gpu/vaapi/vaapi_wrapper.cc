@@ -32,7 +32,6 @@
 #include "base/files/scoped_file.h"
 #include "base/logging.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/numerics/checked_math.h"
 #include "base/numerics/safe_conversions.h"
@@ -306,7 +305,6 @@ class VADisplayStateSingleton {
   do {                                                           \
     LOG(ERROR) << VaapiFunctionName(function)                    \
                << " failed, VA error: " << vaErrorStr(va_error); \
-    report_error_to_uma_cb_.Run(function);                       \
   } while (0)
 
 #define VA_LOG_ON_ERROR(va_res, function)                        \
@@ -821,8 +819,6 @@ class VASupportedProfiles {
   static_assert(std::extent<decltype(supported_profiles_)>() ==
                     VaapiWrapper::kCodecModeMax,
                 "|supported_profiles_| size is incorrect.");
-
-  const ReportErrorToUMACB report_error_to_uma_cb_;
 };
 
 // static
@@ -842,8 +838,7 @@ const VASupportedProfiles::ProfileInfo* VASupportedProfiles::IsProfileSupported(
   return nullptr;
 }
 
-VASupportedProfiles::VASupportedProfiles()
-    : report_error_to_uma_cb_(base::DoNothing()) {
+VASupportedProfiles::VASupportedProfiles() {
   VADisplayStateHandle display_state = VADisplayStateSingleton::GetHandle();
   if (!display_state) {
     return;
@@ -1257,8 +1252,7 @@ int VaapiWrapper::GetMaxNumDecoderInstances() {
 // static
 base::expected<scoped_refptr<VaapiWrapper>, DecoderStatus> VaapiWrapper::Create(
     CodecMode mode,
-    VAProfile va_profile,
-    const ReportErrorToUMACB& report_error_to_uma_cb) {
+    VAProfile va_profile) {
   if (!VASupportedProfiles::Get().IsProfileSupported(mode, va_profile)) {
     DVLOG(1) << "Unsupported va_profile: " << vaProfileStr(va_profile);
     return base::unexpected(DecoderStatus::Codes::kUnsupportedProfile);
@@ -1282,7 +1276,6 @@ base::expected<scoped_refptr<VaapiWrapper>, DecoderStatus> VaapiWrapper::Create(
 
   auto vaapi_wrapper = base::MakeRefCounted<VaapiWrapper>(
       base::PassKey<VaapiWrapper>(), std::move(va_display_state_handle), mode);
-  vaapi_wrapper->VaInitialize(report_error_to_uma_cb);
   if (vaapi_wrapper->Initialize(va_profile)) {
     return vaapi_wrapper;
   }
@@ -1299,10 +1292,9 @@ base::AtomicRefCount VaapiWrapper::num_decoder_instances_(0);
 base::expected<scoped_refptr<VaapiWrapper>, DecoderStatus>
 VaapiWrapper::CreateForVideoCodec(
     CodecMode mode,
-    VideoCodecProfile profile,
-    const ReportErrorToUMACB& report_error_to_uma_cb) {
+    VideoCodecProfile profile) {
   const VAProfile va_profile = ProfileToVAProfile(profile);
-  return Create(mode, va_profile, report_error_to_uma_cb);
+  return Create(mode, va_profile);
 }
 
 // static
@@ -1909,12 +1901,6 @@ void VaapiWrapper::Deinitialize() {
     va_config_id_ = VA_INVALID_ID;
     va_display_ = nullptr;
   }
-}
-
-void VaapiWrapper::VaInitialize(
-    const ReportErrorToUMACB& report_error_to_uma_cb) {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  report_error_to_uma_cb_ = report_error_to_uma_cb;
 }
 
 void VaapiWrapper::DestroyContext() {

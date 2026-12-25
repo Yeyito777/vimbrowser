@@ -31,10 +31,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory_coordinator/utils.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/metrics_hashes.h"
-#include "base/metrics/user_metrics.h"
 #include "base/no_destructor.h"
 #include "base/notimplemented.h"
 #include "base/notreached.h"
@@ -44,7 +40,6 @@
 #include "base/rand_util.h"
 #include "base/state_transitions.h"
 #include "base/strings/escape.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/to_string.h"
@@ -55,7 +50,6 @@
 #include "base/task/thread_pool.h"
 #include "base/threading/sequence_bound.h"
 #include "base/time/time.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/timer/timer.h"
 #include "base/trace_event/optional_trace_event.h"
 #include "base/trace_event/trace_event.h"
@@ -2163,10 +2157,6 @@ RenderFrameHostImpl::~RenderFrameHostImpl() {
         /*proceed=*/true, /*treat_as_final_completion_callback=*/false, this,
         /*is_frame_being_destroyed=*/true, approx_renderer_start_time,
         base::TimeTicks::Now(), /*for_legacy=*/false);
-  }
-
-  if (prefetched_signed_exchange_cache_) {
-    prefetched_signed_exchange_cache_->RecordHistograms();
   }
 
   // |geolocation_service_| needs to be destroyed before RenderFrameHostImpl,
@@ -4920,15 +4910,8 @@ void BackForwardCacheDisablingFeatureHandle::Reset() {
   render_frame_host_ = nullptr;
 }
 
-void RenderFrameHostImpl::RecordBackForwardCacheDisablingReason(
-    BackForwardCacheDisablingFeature feature) {
-  ++browser_reported_bfcache_disabling_features_counts_[feature];
-}
-
 void RenderFrameHostImpl::OnBackForwardCacheDisablingFeatureUsed(
     BackForwardCacheDisablingFeature feature) {
-  RecordBackForwardCacheDisablingReason(feature);
-
   MaybeEvictFromBackForwardCache();
 }
 
@@ -5187,14 +5170,6 @@ bool RenderFrameHostImpl::HasPendingCommitNavigation() const {
 
 bool RenderFrameHostImpl::HasPendingCommitForCrossDocumentNavigation() const {
   return !navigation_requests_.empty();
-}
-
-void RenderFrameHostImpl::RecordMetricsForBlockedGetFrameHostAttempt(
-    bool commit_attempt) {
-  DCHECK_EQ(lifecycle_state_, LifecycleStateImpl::kPendingCommit);
-  DCHECK_EQ(1u, navigation_requests_.size());
-  navigation_requests_.begin()
-      ->first->RecordMetricsForBlockedGetFrameHostAttempt(commit_attempt);
 }
 
 NavigationRequest* RenderFrameHostImpl::GetSameDocumentNavigationRequest(
@@ -9525,11 +9500,6 @@ bool RenderFrameHostImpl::is_initial_empty_document() const {
   return frame_tree_node_->is_on_initial_empty_document();
 }
 
-void RenderFrameHostImpl::RecordNavigationSuddenTerminationHandlers() {
-  if (is_initial_empty_document()) {
-  }
-}
-
 const std::optional<base::UnguessableToken>&
 RenderFrameHostImpl::GetDevToolsNavigationToken() {
   // We shouldn't need to call this method while a RFH is speculative or pending
@@ -9879,7 +9849,6 @@ void RenderFrameHostImpl::CommitNavigation(
         subresource_proxying_loader_factory_for_renderer;
     if (subresource_proxying_factory_bundle) {
       if (prefetched_signed_exchange_cache_) {
-        prefetched_signed_exchange_cache_->RecordHistograms();
         // Reset |prefetched_signed_exchange_cache_|, not to reuse the cached
         // signed exchange which was prefetched in the previous page.
         prefetched_signed_exchange_cache_.reset();

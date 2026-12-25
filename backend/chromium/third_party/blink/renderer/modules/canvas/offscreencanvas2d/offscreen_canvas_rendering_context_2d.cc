@@ -6,7 +6,6 @@
 
 #include <optional>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/rand_util.h"
 #include "base/trace_event/trace_event.h"
 #include "third_party/blink/public/common/features.h"
@@ -405,10 +404,8 @@ const MemoryManagedPaintRecorder* OffscreenCanvasRenderingContext2D::Recorder()
 }
 
 void OffscreenCanvasRenderingContext2D::WillDraw(
-    const SkIRect& dirty_rect,
-    CanvasPerformanceMonitor::DrawType draw_type) {
+    const SkIRect& dirty_rect) {
   dirty_rect_for_commit_.join(dirty_rect);
-  GetCanvasPerformanceMonitor().DidDraw(draw_type);
   if (GetState().ShouldAntialias()) {
     SkIRect inflated_dirty_rect = dirty_rect_for_commit_.makeOutset(1, 1);
     Host()->DidDraw(inflated_dirty_rect);

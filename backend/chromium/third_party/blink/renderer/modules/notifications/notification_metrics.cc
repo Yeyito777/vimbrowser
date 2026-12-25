@@ -4,7 +4,5 @@
 
 #include "third_party/blink/renderer/modules/notifications/notification_metrics.h"
 
-#include "base/metrics/histogram_functions.h"
-
 namespace blink {
 }  // namespace blink

@@ -17,8 +17,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/metrics/field_trial.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/system/sys_info.h"
 #include "base/task/sequenced_task_runner.h"
@@ -35,7 +33,6 @@
 #include "net/disk_cache/simple/simple_entry_format.h"
 #include "net/disk_cache/simple/simple_entry_impl.h"
 #include "net/disk_cache/simple/simple_file_tracker.h"
-#include "net/disk_cache/simple/simple_histogram_macros.h"
 #include "net/disk_cache/simple/simple_index.h"
 #include "net/disk_cache/simple/simple_index_file.h"
 #include "net/disk_cache/simple/simple_synchronous_entry.h"
@@ -157,11 +154,6 @@ void RunEntryResultOperationAndCallback(
   }
 }
 
-void RecordIndexLoad(net::CacheType cache_type,
-                     base::TimeTicks constructed_since,
-                     int result) {
-}
-
 SimpleEntryImpl::OperationsMode CacheTypeToOperationsMode(net::CacheType type) {
   return (type == net::DISK_CACHE || type == net::GENERATED_BYTE_CODE_CACHE ||
           type == net::GENERATED_NATIVE_CODE_CACHE ||
@@ -258,8 +250,6 @@ void SimpleBackendImpl::Init(CompletionOnceCallback completion_callback) {
       this, GetCacheType(),
       std::make_unique<SimpleIndexFile>(
           index_task_runner, file_operations_factory_, GetCacheType(), path_));
-  index_->ExecuteWhenReady(
-      base::BindOnce(&RecordIndexLoad, GetCacheType(), base::TimeTicks::Now()));
 
   auto file_operations = file_operations_factory_->Create(index_task_runner);
   index_task_runner->PostTaskAndReplyWithResult(
@@ -709,7 +699,7 @@ SimpleBackendImpl::DiskStatResult SimpleBackendImpl::InitCacheStructureOnDisk(
   // consistency failures may leave an empty directory directly and we can
   // retry those cases as well.
   if (consistency != SimpleCacheConsistencyResult::kOK) {
-    bool deleted_files = disk_cache::DeleteIndexFilesIfCacheIsEmpty(path);
+    disk_cache::DeleteIndexFilesIfCacheIsEmpty(path);
     if (base::IsDirectoryEmpty(path)) {
       consistency = FileStructureConsistent(file_operations.get(), path);
     }

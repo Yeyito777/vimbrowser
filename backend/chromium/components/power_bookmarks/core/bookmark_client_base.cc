@@ -7,7 +7,6 @@
 #include <string>
 #include <vector>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/time/time.h"
 #include "base/uuid.h"
 #include "components/bookmarks/browser/base_bookmark_model_observer.h"
@@ -15,9 +14,6 @@
 #include "components/bookmarks/browser/bookmark_utils.h"
 
 namespace power_bookmarks {
-
-const char kSaveLocationStateHistogramBase[] =
-    "PowerBookmarks.SuggestedSaveLocation.";
 
 const base::TimeDelta kRejectionCoolOffTime = base::Minutes(1);
 

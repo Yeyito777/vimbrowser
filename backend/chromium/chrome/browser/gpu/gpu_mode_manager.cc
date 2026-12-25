@@ -6,15 +6,11 @@
 
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/user_metrics.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/common/pref_names.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/gpu_data_manager.h"
-
-using base::UserMetricsAction;
 
 namespace {
 void SetPreviousGpuModePref(bool enabled) {
