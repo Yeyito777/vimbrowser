@@ -9,9 +9,14 @@ Every page comes from a loopback server, and each run has its own profile.
   input    300 trusted clicks and keys on a page that updates 40 nodes for each
 
 "instructions" are the renderer's user-space instructions for each load or input.
-They barely change with the load on the machine, so compare builds with them. They
-need perf and kernel.perf_event_paranoid <= 2. "cpu_ms" and "load_ms" do depend on
-the load. "heap" is the page's JavaScript and DOM memory with the last page open.
+Compare builds with them: for `load` they barely change with the load on the
+machine, for `frames` and `input` two copies of one build can differ by 3% on a busy
+one. They need perf and kernel.perf_event_paranoid <= 2. "heap" is the page's JavaScript and
+DOM memory with the last page open.
+
+"cpu_ms" and "load_ms" mean nothing when others use the machine. They are only
+reported if it was idle before and after every run of the scenario. "busy" is the
+largest share of its CPU time that was in use at those moments.
 
 With several builds the runs alternate, and the ratios are to the first build.
 --record DIR also writes a perf.data for each scenario, to see where time goes.
@@ -165,6 +170,37 @@ def cpu_ns(pid):
                for path in Path(f"/proc/{pid}/task").glob("*/schedstat"))
 
 
+# With most of a machine in use, load_ms of two copies of one build differed by 11%.
+IDLE = 0.1
+TIMES = ("load_ms", "cpu_ms")
+
+
+def cpu_times():
+    """Clock ticks since boot, over all CPUs: in use, and in total."""
+    ticks = [int(n) for n in Path("/proc/stat").read_text().split("\n", 1)[0].split()[1:9]]
+    return sum(ticks) - ticks[3] - ticks[4], sum(ticks)  # Not idle or iowait.
+
+
+def busy(seconds=1):
+    """The share of the machine's CPU time that is in use, with no browser of ours."""
+    used, total = cpu_times()
+    time.sleep(seconds)
+    used_after, total_after = cpu_times()
+    return (used_after - used) / max(total_after - total, 1)
+
+
+def summary(samples, shares):
+    """The report of one scenario: without times if the machine was not idle."""
+    if max(shares) > IDLE:
+        samples = [[{k: v for k, v in run.items() if k not in TIMES} for run in runs]
+                   for runs in samples]
+    medians = [{key: statistics.median(run[key] for run in runs) for key in runs[0]}
+               for runs in samples]
+    return {"busy": round(max(shares), 3), "builds": medians, "samples": samples} | (
+        {"ratio": [{key: round(m[key] / medians[0][key], 4) for key in m if medians[0].get(key)}
+                   for m in medians[1:]]} if len(medians) > 1 else {})
+
+
 class Counter:
     """Counts one process from start() to stop()."""
 
@@ -300,6 +336,7 @@ def main():
     for scenario in args.scenario or ("load", "frames", "input"):
         count = args.count or {"load": 40, "frames": 15, "input": 300}[scenario]
         samples = [[] for _ in args.binary]
+        shares = [busy()]
         for run in range(1 if args.record else args.runs):
             order = list(enumerate(args.binary))
             for index, binary in (order if run % 2 == 0 else order[::-1]):
@@ -309,11 +346,11 @@ def main():
                     record = str(args.record / f"{scenario}-{index}.data")
                 samples[index].append(
                     flat(measure(binary, scenario, count, args.switch, record)))
-        medians = [{key: statistics.median(s[key] for s in runs) for key in runs[0]}
-                   for runs in samples]
-        report[scenario] = {"builds": medians, "samples": samples} | (
-            {"ratio": [{key: round(m[key] / medians[0][key], 4) for key in m if medians[0].get(key)}
-                       for m in medians[1:]]} if len(medians) > 1 else {})
+                shares.append(busy())
+        report[scenario] = summary(samples, shares)
+        if max(shares) > IDLE:
+            print(f"{scenario}: no times, up to {max(shares):.0%} of the machine was in use",
+                  file=sys.stderr)
     print(json.dumps(report, indent=2))
 
 
