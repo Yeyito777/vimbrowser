@@ -64,7 +64,6 @@ void BufferTracker::FreePendingToken(Buffer* buffer, int32_t token) {
   buffer->shm_offset_ = 0;
   buffer->address_ = nullptr;
   buffer->last_usage_token_ = 0;
-  buffer->last_async_upload_token_ = 0;
 }
 
 void BufferTracker::Free(Buffer* buffer) {
@@ -76,7 +75,6 @@ void BufferTracker::Free(Buffer* buffer) {
   buffer->shm_offset_ = 0;
   buffer->address_ = nullptr;
   buffer->last_usage_token_ = 0;
-  buffer->last_async_upload_token_ = 0;
 }
 
 }  // namespace gles2

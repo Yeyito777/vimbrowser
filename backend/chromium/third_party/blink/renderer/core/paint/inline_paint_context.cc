@@ -322,7 +322,7 @@ void InlinePaintContext::SetLineBox(const InlineCursor& line_cursor) {
   const ComputedStyle& style = line_item.Style();
   const AppliedTextDecorationVector& applied_text_decorations =
       style.AppliedTextDecorations();
-  line_decorations_ = last_decorations_ = &applied_text_decorations;
+  last_decorations_ = &applied_text_decorations;
   if (applied_text_decorations.empty())
     return;
 
@@ -350,7 +350,6 @@ void InlinePaintContext::SetLineBox(const InlineCursor& line_cursor) {
 
 void InlinePaintContext::ClearLineBox() {
   last_decorations_ = nullptr;
-  line_decorations_ = nullptr;
   line_cursor_.reset();
   decorating_boxes_.Shrink(0);
 }

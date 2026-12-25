@@ -12,7 +12,6 @@ CommitState::CommitState() = default;
 CommitState::~CommitState() = default;
 CommitState::CommitState(const CommitState& prev)
     : surface_ranges(prev.surface_ranges),
-      visual_properties_update_duration(prev.visual_properties_update_duration),
       have_scroll_event_handlers(prev.have_scroll_event_handlers),
       is_external_pinch_gesture_active(prev.is_external_pinch_gesture_active),
       is_viewport_mobile_optimized(prev.is_viewport_mobile_optimized),

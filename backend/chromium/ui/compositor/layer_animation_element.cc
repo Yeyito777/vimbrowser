@@ -10,7 +10,6 @@
 #include "base/strings/stringprintf.h"
 #include "cc/animation/animation_id_provider.h"
 #include "cc/animation/keyframe_model.h"
-#include "third_party/skia/include/core/SkColor.h"
 #include "ui/compositor/float_animation_curve_adapter.h"
 #include "ui/compositor/layer.h"
 #include "ui/compositor/layer_animation_delegate.h"
@@ -160,251 +159,6 @@ class VisibilityTransition : public LayerAnimationElement {
  private:
   bool start_;
   const bool target_;
-};
-
-// BrightnessTransition --------------------------------------------------------
-
-class BrightnessTransition : public LayerAnimationElement {
- public:
-  BrightnessTransition(float target, base::TimeDelta duration)
-      : LayerAnimationElement(BRIGHTNESS, duration),
-        start_(0.0f),
-        target_(target) {
-  }
-
-  BrightnessTransition(const BrightnessTransition&) = delete;
-  BrightnessTransition& operator=(const BrightnessTransition&) = delete;
-
-  ~BrightnessTransition() override {}
-
- protected:
-  std::string DebugName() const override { return "BrightnessTransition"; }
-  void OnStart(LayerAnimationDelegate* delegate) override {
-    start_ = delegate->GetBrightnessForAnimation();
-  }
-
-  bool OnProgress(double t, LayerAnimationDelegate* delegate) override {
-    delegate->SetBrightnessFromAnimation(
-        gfx::Tween::FloatValueBetween(t, start_, target_),
-        PropertyChangeReason::FROM_ANIMATION);
-    return true;
-  }
-
-  void OnGetTarget(TargetValue* target) const override {
-    target->brightness = target_;
-  }
-
-  void OnAbort(LayerAnimationDelegate* delegate) override {}
-
- private:
-  float start_;
-  const float target_;
-};
-
-// GrayscaleTransition ---------------------------------------------------------
-
-class GrayscaleTransition : public LayerAnimationElement {
- public:
-  GrayscaleTransition(float target, base::TimeDelta duration)
-      : LayerAnimationElement(GRAYSCALE, duration),
-        start_(0.0f),
-        target_(target) {
-  }
-
-  GrayscaleTransition(const GrayscaleTransition&) = delete;
-  GrayscaleTransition& operator=(const GrayscaleTransition&) = delete;
-
-  ~GrayscaleTransition() override {}
-
- protected:
-  std::string DebugName() const override { return "GrayscaleTransition"; }
-  void OnStart(LayerAnimationDelegate* delegate) override {
-    start_ = delegate->GetGrayscaleForAnimation();
-  }
-
-  bool OnProgress(double t, LayerAnimationDelegate* delegate) override {
-    delegate->SetGrayscaleFromAnimation(
-        gfx::Tween::FloatValueBetween(t, start_, target_),
-        PropertyChangeReason::FROM_ANIMATION);
-    return true;
-  }
-
-  void OnGetTarget(TargetValue* target) const override {
-    target->grayscale = target_;
-  }
-
-  void OnAbort(LayerAnimationDelegate* delegate) override {}
-
- private:
-  float start_;
-  const float target_;
-};
-
-// ColorTransition -------------------------------------------------------------
-
-class ColorTransition : public LayerAnimationElement {
- public:
-  ColorTransition(SkColor4f target, base::TimeDelta duration)
-      : LayerAnimationElement(COLOR, duration),
-        start_(SkColors::kBlack),
-        target_(target) {}
-
-  ColorTransition(const ColorTransition&) = delete;
-  ColorTransition& operator=(const ColorTransition&) = delete;
-
-  ~ColorTransition() override {}
-
- protected:
-  std::string DebugName() const override { return "ColorTransition"; }
-  void OnStart(LayerAnimationDelegate* delegate) override {
-    start_ = delegate->GetColorForAnimation();
-  }
-
-  bool OnProgress(double t, LayerAnimationDelegate* delegate) override {
-    delegate->SetColorFromAnimation(
-        gfx::Tween::ColorValueBetween(t, start_, target_),
-        PropertyChangeReason::FROM_ANIMATION);
-    return true;
-  }
-
-  void OnGetTarget(TargetValue* target) const override {
-    target->color = target_;
-  }
-
-  void OnAbort(LayerAnimationDelegate* delegate) override {}
-
- private:
-  SkColor4f start_;
-  const SkColor4f target_;
-};
-
-// ClipRectTransition ----------------------------------------------------------
-
-class ClipRectTransition : public LayerAnimationElement {
- public:
-  ClipRectTransition(const gfx::Rect& target, base::TimeDelta duration)
-      : LayerAnimationElement(CLIP, duration), target_(target) {}
-
-  ClipRectTransition(const ClipRectTransition&) = delete;
-  ClipRectTransition& operator=(const ClipRectTransition&) = delete;
-
-  ~ClipRectTransition() override {}
-
- protected:
-  std::string DebugName() const override { return "ClipRectTransition"; }
-  void OnStart(LayerAnimationDelegate* delegate) override {
-    start_ = delegate->GetClipRectForAnimation();
-  }
-
-  bool OnProgress(double t, LayerAnimationDelegate* delegate) override {
-    delegate->SetClipRectFromAnimation(
-        gfx::Tween::RectValueBetween(t, start_, target_),
-        PropertyChangeReason::FROM_ANIMATION);
-    return true;
-  }
-
-  void OnGetTarget(TargetValue* target) const override {
-    target->clip_rect = target_;
-  }
-
-  void OnAbort(LayerAnimationDelegate* delegate) override {}
-
- private:
-  gfx::Rect start_;
-  const gfx::Rect target_;
-};
-
-// RoundedCornersTransition ----------------------------------------------------
-
-class RoundedCornersTransition : public LayerAnimationElement {
- public:
-  RoundedCornersTransition(const gfx::RoundedCornersF& target,
-                           base::TimeDelta duration)
-      : LayerAnimationElement(ROUNDED_CORNERS, duration), target_(target) {}
-
-  RoundedCornersTransition(const RoundedCornersTransition&) = delete;
-  RoundedCornersTransition& operator=(const RoundedCornersTransition&) = delete;
-
-  ~RoundedCornersTransition() override = default;
-
- protected:
-  std::string DebugName() const override { return "RoundedCornersTransition"; }
-  void OnStart(LayerAnimationDelegate* delegate) override {
-    start_ = delegate->GetRoundedCornersForAnimation();
-  }
-
-  bool OnProgress(double t, LayerAnimationDelegate* delegate) override {
-    delegate->SetRoundedCornersFromAnimation(
-        gfx::RoundedCornersF(
-            gfx::Tween::FloatValueBetween(t, start_.upper_left(),
-                                          target_.upper_left()),
-            gfx::Tween::FloatValueBetween(t, start_.upper_right(),
-                                          target_.upper_right()),
-            gfx::Tween::FloatValueBetween(t, start_.lower_right(),
-                                          target_.lower_right()),
-            gfx::Tween::FloatValueBetween(t, start_.lower_left(),
-                                          target_.lower_left())),
-        PropertyChangeReason::FROM_ANIMATION);
-    return true;
-  }
-
-  void OnGetTarget(TargetValue* target) const override {
-    target->rounded_corners = target_;
-  }
-
-  void OnAbort(LayerAnimationDelegate* delegate) override {}
-
- private:
-  gfx::RoundedCornersF start_;
-  gfx::RoundedCornersF target_;
-};
-
-// GradientMaskTransition ----------------------------------------------------
-
-class GradientMaskTransition : public LayerAnimationElement {
- public:
-  GradientMaskTransition(const gfx::LinearGradient& target,
-                         base::TimeDelta duration)
-      : LayerAnimationElement(GRADIENT_MASK, duration), target_(target) {}
-
-  GradientMaskTransition(const GradientMaskTransition&) = delete;
-  GradientMaskTransition& operator=(const GradientMaskTransition&) = delete;
-
-  ~GradientMaskTransition() override = default;
-
- protected:
-  std::string DebugName() const override { return "GradientMaskTransition"; }
-  void OnStart(LayerAnimationDelegate* delegate) override {
-    start_ = delegate->GetGradientMaskForAnimation();
-  }
-
-  bool OnProgress(double t, LayerAnimationDelegate* delegate) override {
-    auto gradient_mask = gfx::LinearGradient(
-        gfx::Tween::FloatValueBetween(t, start_.angle(), target_.angle()));
-
-    DCHECK_EQ(start_.step_count(), target_.step_count());
-    for (auto i = 0; i < static_cast<int>(start_.step_count()); ++i) {
-      gradient_mask.AddStep(
-          gfx::Tween::FloatValueBetween(t, start_.steps()[i].fraction,
-                                        target_.steps()[i].fraction),
-          gfx::Tween::IntValueBetween(t, start_.steps()[i].alpha,
-                                      target_.steps()[i].alpha));
-    }
-
-    delegate->SetGradientMaskFromAnimation(
-        gradient_mask, PropertyChangeReason::FROM_ANIMATION);
-    return true;
-  }
-
-  void OnGetTarget(TargetValue* target) const override {
-    target->gradient_mask = target_;
-  }
-
-  void OnAbort(LayerAnimationDelegate* delegate) override {}
-
- private:
-  gfx::LinearGradient start_;
-  const gfx::LinearGradient target_;
 };
 
 // ThreadedLayerAnimationElement -----------------------------------------------
@@ -623,12 +377,7 @@ class ThreadedTransformTransition : public ThreadedLayerAnimationElement {
 // LayerAnimationElement::TargetValue ------------------------------------------
 
 LayerAnimationElement::TargetValue::TargetValue()
-    : opacity(0.0f),
-      visibility(false),
-      brightness(0.0f),
-      grayscale(0.0f),
-      color(SK_ColorBLACK) {
-}
+    : opacity(0.0f), visibility(false) {}
 
 LayerAnimationElement::TargetValue::TargetValue(
     const LayerAnimationDelegate* delegate)
@@ -636,16 +385,7 @@ LayerAnimationElement::TargetValue::TargetValue(
       transform(delegate ? delegate->GetTransformForAnimation()
                          : gfx::Transform()),
       opacity(delegate ? delegate->GetOpacityForAnimation() : 0.0f),
-      visibility(delegate ? delegate->GetVisibilityForAnimation() : false),
-      brightness(delegate ? delegate->GetBrightnessForAnimation() : 0.0f),
-      grayscale(delegate ? delegate->GetGrayscaleForAnimation() : 0.0f),
-      color(delegate ? delegate->GetColorForAnimation()
-                     : SkColors::kTransparent),
-      clip_rect(delegate ? delegate->GetClipRectForAnimation() : gfx::Rect()),
-      rounded_corners(delegate ? delegate->GetRoundedCornersForAnimation()
-                               : gfx::RoundedCornersF()),
-      gradient_mask(delegate ? delegate->GetGradientMaskForAnimation()
-                             : gfx::LinearGradient::GetEmpty()) {}
+      visibility(delegate ? delegate->GetVisibilityForAnimation() : false) {}
 
 // LayerAnimationElement -------------------------------------------------------
 
@@ -823,24 +563,6 @@ std::string LayerAnimationElement::AnimatablePropertiesToString(
         case VISIBILITY:
           str.append("VISIBILITY");
           break;
-        case BRIGHTNESS:
-          str.append("BRIGHTNESS");
-          break;
-        case GRAYSCALE:
-          str.append("GRAYSCALE");
-          break;
-        case COLOR:
-          str.append("COLOR");
-          break;
-        case CLIP:
-          str.append("CLIP");
-          break;
-        case ROUNDED_CORNERS:
-          str.append("ROUNDED_CORNERS");
-          break;
-        case GRADIENT_MASK:
-          str.append("GRADIENT_MASK");
-          break;
         case SENTINEL:
           NOTREACHED();
       }
@@ -900,50 +622,9 @@ LayerAnimationElement::CreateVisibilityElement(bool visibility,
 
 // static
 std::unique_ptr<LayerAnimationElement>
-LayerAnimationElement::CreateBrightnessElement(float brightness,
-                                               base::TimeDelta duration) {
-  return std::make_unique<BrightnessTransition>(brightness, duration);
-}
-
-// static
-std::unique_ptr<LayerAnimationElement>
-LayerAnimationElement::CreateGrayscaleElement(float grayscale,
-                                              base::TimeDelta duration) {
-  return std::make_unique<GrayscaleTransition>(grayscale, duration);
-}
-
-// static
-std::unique_ptr<LayerAnimationElement>
 LayerAnimationElement::CreatePauseElement(AnimatableProperties properties,
                                           base::TimeDelta duration) {
   return std::make_unique<Pause>(properties, duration);
-}
-
-// static
-std::unique_ptr<LayerAnimationElement>
-LayerAnimationElement::CreateColorElement(SkColor4f color,
-                                          base::TimeDelta duration) {
-  return std::make_unique<ColorTransition>(color, duration);
-}
-
-std::unique_ptr<LayerAnimationElement>
-LayerAnimationElement::CreateClipRectElement(const gfx::Rect& clip_rect,
-                                             base::TimeDelta duration) {
-  return std::make_unique<ClipRectTransition>(clip_rect, duration);
-}
-
-std::unique_ptr<LayerAnimationElement>
-LayerAnimationElement::CreateRoundedCornersElement(
-    const gfx::RoundedCornersF& rounded_corners,
-    base::TimeDelta duration) {
-  return std::make_unique<RoundedCornersTransition>(rounded_corners, duration);
-}
-
-std::unique_ptr<LayerAnimationElement>
-LayerAnimationElement::CreateGradientMaskElement(
-    const gfx::LinearGradient& gradient_mask,
-    base::TimeDelta duration) {
-  return std::make_unique<GradientMaskTransition>(gradient_mask, duration);
 }
 
 }  // namespace ui

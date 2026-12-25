@@ -17,19 +17,6 @@ group("capture") {
   ]
 }
 
-component("capture_switches") {
-  defines = [ "CAPTURE_IMPLEMENTATION" ]
-  sources = [
-    "capture_export.h",
-    "capture_switches.cc",
-    "capture_switches.h",
-  ]
-  deps = [
-    "//base",
-    "//third_party/webrtc_overrides:webrtc_component",
-  ]
-}
-
 # Things needed by //media/capture/mojom/video_capture_types.mojom.
 component("capture_base") {
   defines = [ "CAPTURE_IMPLEMENTATION" ]
@@ -76,8 +63,6 @@ source_set("capture_device_specific") {
     "video/fake_video_capture_device.h",
     "video/fake_video_capture_device_factory.cc",
     "video/fake_video_capture_device_factory.h",
-    "video/mappable_shared_image_utils.cc",
-    "video/mappable_shared_image_utils.h",
     "video/video_capture_buffer_handle.h",
     "video/video_capture_buffer_tracker.cc",
     "video/video_capture_buffer_tracker.h",
@@ -94,8 +79,6 @@ source_set("capture_device_specific") {
     "//gpu/command_buffer/client",
     "//gpu/ipc/common",
     "//media",
-    "//media/capture:capture_gpu_channel",
-    "//media/capture:capture_switches",
     "//media/capture/mojom:image_capture",
     "//media/capture/mojom:image_capture_types",
     "//media/capture/mojom:video_capture",
@@ -139,8 +122,6 @@ component("capture_lib") {
   public_deps = [
     ":capture_base",
     ":capture_device_specific",
-    ":capture_gpu_channel",
-    ":capture_switches",
   ]
 
   deps = [
@@ -224,37 +205,9 @@ component("capture_lib") {
     deps += [ "//gpu/command_buffer/client" ]
   }
 
-  if (is_linux) {
-    sources += [
-      "video/linux/v4l2_capture_delegate_gpu_helper.cc",
-      "video/linux/v4l2_capture_delegate_gpu_helper.h",
-      "video/linux/v4l2_gpu_memory_buffer_tracker.cc",
-      "video/linux/v4l2_gpu_memory_buffer_tracker.h",
-    ]
-  }
-
   # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
   # enable the diagnostic by removing this line.
   configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-source_set("capture_gpu_channel") {
-  defines = [ "CAPTURE_IMPLEMENTATION" ]
-  sources = []
-  deps = []
-
-  # Establish GPU Channel
-  if (enable_gpu_channel_media_capture) {
-    sources += [
-      "video/video_capture_gpu_channel_host.cc",
-      "video/video_capture_gpu_channel_host.h",
-    ]
-    deps += [
-      ":capture_base",
-      "//gpu/command_buffer/client",
-      "//gpu/ipc/client",
-    ]
-  }
 }
 
 # TODO(crbug.com/40932597): Move platform-specific files/targets into subdirectories.

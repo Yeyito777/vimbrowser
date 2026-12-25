@@ -12,7 +12,6 @@
 #include "components/viz/common/quads/draw_quad.h"
 #include "components/viz/common/quads/render_pass_draw_quad_internal.h"
 #include "components/viz/common/viz_common_export.h"
-#include "ui/gfx/geometry/point_f.h"
 #include "ui/gfx/geometry/rect_f.h"
 
 namespace viz {
@@ -43,9 +42,7 @@ class VIZ_COMMON_EXPORT AggregatedRenderPassDrawQuad
   void SetFilters(cc::FilterOperations filters,
                   cc::FilterOperations backdrop_filters,
                   std::optional<SkPath> backdrop_filter_bounds,
-                  const gfx::Vector2dF& filters_scale,
-                  const gfx::PointF& filters_origin,
-                  const float backdrop_filter_quality);
+                  const gfx::Vector2dF& filters_scale);
 
   void SetAll(const AggregatedRenderPassDrawQuad& other);
 
@@ -58,10 +55,8 @@ class VIZ_COMMON_EXPORT AggregatedRenderPassDrawQuad
               const gfx::RectF& mask_uv_rect,
               const gfx::Size& mask_texture_size,
               const gfx::Vector2dF& filters_scale,
-              const gfx::PointF& filters_origin,
               const gfx::RectF& tex_coord_rect,
               bool force_anti_aliasing_off,
-              float backdrop_filter_quality,
               bool intersects_damage_under,
               cc::FilterOperations filters,
               cc::FilterOperations backdrop_filters,

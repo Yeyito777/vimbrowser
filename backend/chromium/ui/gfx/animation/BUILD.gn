@@ -19,7 +19,6 @@ component("animation") {
     "animation_runner.h",
     "linear_animation.cc",
     "linear_animation.h",
-    "multi_animation.h",
     "slide_animation.cc",
     "slide_animation.h",
     "tween.cc",

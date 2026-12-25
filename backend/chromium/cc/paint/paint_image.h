@@ -43,17 +43,6 @@ class PaintImageGenerator;
 class PaintWorkletInput;
 class TextureBacking;
 
-enum class ImageType {
-  kPNG,
-  kJPEG,
-  kWEBP,
-  kGIF,
-  kICO,
-  kBMP,
-  kAVIF,
-  kInvalid
-};
-
 // An encoded image may include several auxiliary images within it. This enum
 // is used to index those images. Auxiliary images can have different sizes and
 // pixel formats from the default image.
@@ -90,46 +79,6 @@ enum class YUVIndex { kY, kU, kV };
 
 // Should match the number of YUVIndex values.
 static constexpr int kNumYUVPlanes = 3;
-
-struct CC_PAINT_EXPORT ImageHeaderMetadata {
- public:
-  ImageHeaderMetadata();
-  ImageHeaderMetadata(const ImageHeaderMetadata& other);
-  ImageHeaderMetadata& operator=(const ImageHeaderMetadata& other);
-  ~ImageHeaderMetadata();
-
-  // The image type, e.g., JPEG or WebP.
-  ImageType image_type = ImageType::kInvalid;
-
-  // The subsampling format used for the chroma planes, e.g., YUV 4:2:0.
-  YUVSubsampling yuv_subsampling = YUVSubsampling::kUnknown;
-
-  // Any HDR metadata included with the image.
-  gfx::HDRMetadata hdr_metadata;
-
-  // The visible size of the image (i.e., the area that contains meaningful
-  // pixels).
-  gfx::Size image_size;
-
-  // The size of the area containing coded data, if known. For example, if the
-  // |image_size| for a 4:2:0 JPEG is 12x31, its coded size should be 16x32
-  // because the size of a minimum-coded unit for 4:2:0 is 16x16.
-  // A zero-initialized |coded_size| indicates an invalid image.
-  std::optional<gfx::Size> coded_size;
-
-  // Whether the image embeds an ICC color profile.
-  bool has_embedded_color_profile = false;
-
-  // Whether all the data was received prior to starting decoding work.
-  bool all_data_received_prior_to_decode = false;
-
-  // For JPEGs only: whether the image is progressive (as opposed to baseline).
-  std::optional<bool> jpeg_is_progressive;
-
-  // For WebPs only: whether this is a simple-format lossy image. See
-  // https://developers.google.com/speed/webp/docs/riff_container#simple_file_format_lossy.
-  std::optional<bool> webp_is_non_extended_lossy;
-};
 
 // A representation of an image for the compositor.  This is the most abstract
 // form of images, and represents what is known at paint time.  Note that aside
@@ -344,10 +293,6 @@ class CC_PAINT_EXPORT PaintImage {
   SkColorType GetColorType() const { return GetSkImageInfo().colorType(); }
   SkAlphaType GetAlphaType() const { return GetSkImageInfo().alphaType(); }
 
-  // Returns general information about the underlying image. Returns nullptr if
-  // there is no available |paint_image_generator_|.
-  const ImageHeaderMetadata* GetImageHeaderMetadata() const;
-
   // Returns a unique id for the pixel data for the frame at |frame_index|.
   FrameKey GetKeyForFrame(size_t frame_index) const;
 
@@ -382,12 +327,8 @@ class CC_PAINT_EXPORT PaintImage {
     return gainmap_info_.value();
   }
 
-  gfx::HDRMetadata GetHDRMetadata() const {
-    if (const auto* image_metadata = GetImageHeaderMetadata()) {
-      return image_metadata->hdr_metadata;
-    }
-    return gfx::HDRMetadata();
-  }
+  // Returns the HDR metadata included with the encoded image, if any.
+  gfx::HDRMetadata GetHDRMetadata() const;
 
   std::string ToString() const;
 

@@ -825,7 +825,6 @@ void X11Window::Activate() {
     // just set this state now.
     has_pointer_focus_ = false;
     has_window_focus_ = true;
-    window_mapped_in_server_ = true;
   }
 
   AfterActivationStateChanged();
@@ -1278,10 +1277,7 @@ void X11Window::OnXWindowStateChanged() {
   WindowTiledEdges tiled_state = GetTiledState();
   if (tiled_state != tiled_state_) {
     tiled_state_ = tiled_state;
-#if BUILDFLAG(IS_LINUX)
-    platform_window_delegate_->OnWindowTiledStateChanged(tiled_state);
     UpdateDecorationInsets();
-#endif
   }
 }
 
@@ -1837,9 +1833,7 @@ void X11Window::UpdateMinAndMaxSize() {
 
 void X11Window::BeforeActivationStateChanged() {
   was_active_ = IsActive();
-  had_pointer_ = has_pointer_;
   had_pointer_grab_ = has_pointer_grab_;
-  had_window_focus_ = has_window_focus_;
 }
 
 void X11Window::AfterActivationStateChanged() {
@@ -1998,10 +1992,6 @@ bool X11Window::IsTargetedBy(const x11::Event& xev) const {
   return xwindow_ != x11::Window::None && GetWindowForEvent(xev) == xwindow_;
 }
 
-void X11Window::SetTransientWindow(x11::Window window) {
-  transient_window_ = window;
-}
-
 void X11Window::HandleEvent(const x11::Event& xev) {
   if (!IsTargetedBy(xev)) {
     return;
@@ -2045,7 +2035,6 @@ void X11Window::HandleEvent(const x11::Event& xev) {
   } else if (xev.As<x11::MapNotifyEvent>()) {
     OnWindowMapped();
   } else if (xev.As<x11::UnmapNotifyEvent>()) {
-    window_mapped_in_server_ = false;
     has_pointer_ = false;
     has_pointer_grab_ = false;
     has_pointer_focus_ = false;
@@ -2080,8 +2069,6 @@ void X11Window::HandleEvent(const x11::Event& xev) {
     x11::Atom changed_atom = property->atom;
     if (changed_atom == x11::GetAtom("_NET_WM_STATE")) {
       OnWMStateUpdated();
-    } else if (changed_atom == x11::GetAtom("_NET_FRAME_EXTENTS")) {
-      OnFrameExtentsUpdated();
     }
   } else if (auto* selection = xev.As<x11::SelectionNotifyEvent>()) {
     OnXWindowSelectionEvent(*selection);
@@ -2106,7 +2093,6 @@ void X11Window::UpdateWMUserTime(Event* event) {
 }
 
 void X11Window::OnWindowMapped() {
-  window_mapped_in_server_ = true;
   // Some WMs only respect maximize hints after the window has been mapped.
   // Check whether we need to re-do a maximization.
   if (should_maximize_after_map_) {
@@ -2191,19 +2177,6 @@ void X11Window::UpdateWindowProperties(
   OnXWindowStateChanged();
   MaybeUpdateOcclusionState();
   ResetWindowRegion();
-}
-
-void X11Window::OnFrameExtentsUpdated() {
-  std::vector<int32_t> insets;
-  if (connection_->GetArrayProperty(
-          xwindow_, x11::GetAtom("_NET_FRAME_EXTENTS"), &insets) &&
-      insets.size() == 4) {
-    // |insets| are returned in the order: [left, right, top, bottom].
-    native_window_frame_borders_in_pixels_ =
-        gfx::Insets::TLBR(insets[2], insets[0], insets[3], insets[1]);
-  } else {
-    native_window_frame_borders_in_pixels_ = gfx::Insets();
-  }
 }
 
 void X11Window::DispatchResize(bool origin_changed) {

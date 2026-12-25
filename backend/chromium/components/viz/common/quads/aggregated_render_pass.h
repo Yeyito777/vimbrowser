@@ -60,8 +60,7 @@ class VIZ_COMMON_EXPORT AggregatedRenderPass : public RenderPassInternal {
               gfx::ContentColorUsage color_usage,
               bool has_transparent_background,
               bool cache_render_pass,
-              bool has_damage_from_contributing_content,
-              bool generate_mipmap);
+              bool has_damage_from_contributing_content);
 
   // TODO(crbug.com/444264038): Remove the `render_pass` parameter once the
   // filter data is moved to CompositorRenderPassDrawQuad.

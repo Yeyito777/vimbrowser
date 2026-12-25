@@ -380,7 +380,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
 
   // Last cursor set.  Used for testing.
   gfx::NativeCursor last_cursor_ = ui::mojom::CursorType::kNull;
-  gfx::Point last_cursor_request_position_in_host_;
 
   std::unique_ptr<ui::ViewProp> prop_;
 
@@ -389,9 +388,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
   // If owned it, it is created in GetInputMethod() method;
   // If not owned it, it is passed in through SetSharedInputMethod() method.
   raw_ptr<ui::InputMethod> input_method_ = nullptr;
-
-  // Set to true if this WindowTreeHost is currently holding pointer moves.
-  bool holding_pointer_moves_ = false;
 
   bool accelerated_widget_made_visible_ = false;
 

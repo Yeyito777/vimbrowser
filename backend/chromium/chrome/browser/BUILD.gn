@@ -952,7 +952,6 @@ static_library("browser") {
     "//media",
     "//media:media_buildflags",
     "//media/capture",
-    "//media/capture:capture_switches",
     "//media/mojo:buildflags",
     "//media/mojo/common",
     "//media/mojo/services",

@@ -29,9 +29,6 @@
 #include "ui/views/window/dialog_delegate.h"
 #include "url/gurl.h"
 
-#if BUILDFLAG(IS_OZONE)
-#include "ui/ozone/public/ozone_platform.h"
-#endif
 
 using web_modal::ModalDialogHost;
 using web_modal::ModalDialogHostObserver;
@@ -123,7 +120,7 @@ gfx::Rect GetModalDialogBounds(views::Widget* widget,
   position.set_y(position.y() -
                  widget->non_client_view()->frame_view()->GetInsets().top());
 
-  if (widget->is_top_level() && SupportsGlobalScreenCoordinates()) {
+  if (widget->is_top_level()) {
     position += host_widget->GetClientAreaBoundsInScreen().OffsetFromOrigin();
     // If the dialog extends partially off any display, clamp its position to
     // be fully visible within that display. If the dialog doesn't intersect
@@ -319,16 +316,6 @@ views::Widget* ShowWebModal(std::unique_ptr<ui::DialogModel> dialog_model,
   return constrained_window::ShowWebModalDialogViews(
       new views::BubbleDialogModelHost(std::move(dialog_model)),
       web_contents);
-}
-
-bool SupportsGlobalScreenCoordinates() {
-#if !BUILDFLAG(IS_OZONE)
-  return true;
-#else
-  return ui::OzonePlatform::GetInstance()
-      ->GetPlatformProperties()
-      .supports_global_screen_coordinates;
-#endif
 }
 
 }  // namespace constrained_window

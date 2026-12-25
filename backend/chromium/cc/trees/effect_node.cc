@@ -56,22 +56,16 @@ const char* RenderSurfaceReasonToString(RenderSurfaceReason reason) {
       return "clip axis alignment";
     case RenderSurfaceReason::kMask:
       return "mask";
-    case RenderSurfaceReason::kTrilinearFiltering:
-      return "trilinear filtering";
     case RenderSurfaceReason::kCache:
       return "cache";
     case RenderSurfaceReason::kCopyRequest:
       return "copy request";
-    case RenderSurfaceReason::kMirrored:
-      return "mirrored";
     case RenderSurfaceReason::kSubtreeIsBeingCaptured:
       return "subtree being captured";
     case RenderSurfaceReason::kViewTransitionParticipant:
       return "view transition participant";
     case RenderSurfaceReason::k2DScaleTransformWithCompositedDescendants:
       return "2D scale transform with composited descendants";
-    case RenderSurfaceReason::kTest:
-      return "test";
   }
 }
 
@@ -86,7 +80,6 @@ void EffectNode::AsValueInto(base::trace_event::TracedValue* value) const {
     value->SetString("filters", filters.ToString());
   if (!backdrop_filters.IsEmpty())
     value->SetString("backdrop_filters", backdrop_filters.ToString());
-  value->SetDouble("backdrop_filter_quality", backdrop_filter_quality);
   value->SetBoolean("lcd_text_disallowed_by_filter",
                     lcd_text_disallowed_by_filter);
   value->SetBoolean("lcd_text_disallowed_by_backdrop_filter",
@@ -119,7 +112,6 @@ void EffectNode::AsValueInto(base::trace_event::TracedValue* value) const {
   value->SetBoolean("hidden_by_backface_visibility",
                     hidden_by_backface_visibility);
   value->SetBoolean("double_sided", double_sided);
-  value->SetBoolean("trilinear_filtering", trilinear_filtering);
   value->SetBoolean("is_drawn", is_drawn);
   value->SetBoolean("only_draws_visible_content", only_draws_visible_content);
   value->SetBoolean("subtree_hidden", subtree_hidden);

@@ -92,8 +92,6 @@ bool FilterOperations::HasFilterThatMovesPixels() const {
     switch (op.type()) {
       case FilterOperation::BLUR:
       case FilterOperation::DROP_SHADOW:
-      case FilterOperation::ZOOM:
-      case FilterOperation::OFFSET:
         return true;
       case FilterOperation::REFERENCE:
         // TODO(hendrikw): SkImageFilter needs a function that tells us if the
@@ -108,8 +106,6 @@ bool FilterOperations::HasFilterThatMovesPixels() const {
       case FilterOperation::INVERT:
       case FilterOperation::BRIGHTNESS:
       case FilterOperation::CONTRAST:
-      case FilterOperation::SATURATING_BRIGHTNESS:
-      case FilterOperation::ALPHA_THRESHOLD:
         break;
     }
   }
@@ -125,9 +121,7 @@ bool FilterOperations::HasFilterThatAffectsOpacity() const {
       case FilterOperation::OPACITY:
       case FilterOperation::BLUR:
       case FilterOperation::DROP_SHADOW:
-      case FilterOperation::ZOOM:
       case FilterOperation::REFERENCE:
-      case FilterOperation::ALPHA_THRESHOLD:
         return true;
       case FilterOperation::COLOR_MATRIX: {
         auto& matrix = op.matrix();
@@ -143,8 +137,6 @@ bool FilterOperations::HasFilterThatAffectsOpacity() const {
       case FilterOperation::INVERT:
       case FilterOperation::BRIGHTNESS:
       case FilterOperation::CONTRAST:
-      case FilterOperation::SATURATING_BRIGHTNESS:
-      case FilterOperation::OFFSET:
         break;
     }
   }
@@ -237,11 +229,7 @@ bool FilterOperations::AllowsLCDText() const {
     // rarely used in web.
     case FilterOperation::COLOR_MATRIX:
     case FilterOperation::HUE_ROTATE:
-    case FilterOperation::ZOOM:
     case FilterOperation::REFERENCE:
-    case FilterOperation::SATURATING_BRIGHTNESS:
-    case FilterOperation::ALPHA_THRESHOLD:
-    case FilterOperation::OFFSET:
       return false;
   }
 }

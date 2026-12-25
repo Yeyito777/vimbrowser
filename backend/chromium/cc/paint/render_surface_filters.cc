@@ -16,7 +16,6 @@
 #include "cc/paint/filter_operations.h"
 #include "cc/paint/paint_filter.h"
 #include "third_party/skia/include/core/SkColorFilter.h"
-#include "third_party/skia/include/core/SkRegion.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/skia_conversions.h"
 
@@ -31,14 +30,6 @@ void GetBrightnessMatrix(float amount, base::span<float, 20> matrix) {
   std::ranges::fill(matrix, 0.0f);
   matrix[0] = matrix[6] = matrix[12] = amount;
   matrix[18] = 1.f;
-}
-
-void GetSaturatingBrightnessMatrix(float amount, base::span<float, 20> matrix) {
-  // Legacy implementation used by internal clients.
-  // <feFunc[R|G|B] type="linear" intercept="[amount]"/>
-  std::ranges::fill(matrix, 0.0f);
-  matrix[0] = matrix[6] = matrix[12] = matrix[18] = 1.f;
-  matrix[4] = matrix[9] = matrix[14] = amount;
 }
 
 void GetContrastMatrix(float amount, base::span<float, 20> matrix) {
@@ -225,23 +216,6 @@ sk_sp<PaintFilter> RenderSurfaceFilters::BuildImageFilter(
         image_filter = CreateMatrixImageFilter(op.matrix().data(),
                                                std::move(image_filter));
         break;
-      case FilterOperation::ZOOM: {
-        DCHECK_GE(op.amount(), 1.0);
-        // ZOOM limits its output to the layer bounds automatically, so if it's
-        // empty, then it produces nothing (regardless of prior filter ops).
-        if (layer_bounds.IsEmpty()) {
-          image_filter = nullptr;
-        } else {
-          image_filter = sk_make_sp<MagnifierPaintFilter>(
-              gfx::RectToSkRect(layer_bounds), op.amount(), op.zoom_inset(),
-              std::move(image_filter));
-        }
-        break;
-      }
-      case FilterOperation::SATURATING_BRIGHTNESS:
-        GetSaturatingBrightnessMatrix(op.amount(), matrix);
-        image_filter = CreateMatrixImageFilter(matrix, std::move(image_filter));
-        break;
       case FilterOperation::REFERENCE: {
         if (!op.image_filter())
           break;
@@ -265,20 +239,6 @@ sk_sp<PaintFilter> RenderSurfaceFilters::BuildImageFilter(
         } else {
           image_filter = op.image_filter();
         }
-        break;
-      }
-      case FilterOperation::ALPHA_THRESHOLD: {
-        SkRegion region;
-        for (const gfx::Rect& rect : op.shape())
-          region.op(gfx::RectToSkIRect(rect), SkRegion::kUnion_Op);
-        image_filter = sk_make_sp<AlphaThresholdPaintFilter>(
-            region, std::move(image_filter));
-        break;
-      }
-      case FilterOperation::OFFSET: {
-        image_filter = sk_make_sp<OffsetPaintFilter>(
-            SkIntToScalar(op.offset().x()), SkIntToScalar(op.offset().y()),
-            std::move(image_filter));
         break;
       }
     }

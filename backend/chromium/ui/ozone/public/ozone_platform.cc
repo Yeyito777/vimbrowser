@@ -23,8 +23,6 @@ namespace ui {
 namespace {
 OzonePlatform* g_instance = nullptr;
 
-bool g_fail_initialize_ui_for_test = false;
-
 void EnsureInstance() {
   if (g_instance)
     return;
@@ -40,18 +38,6 @@ void EnsureInstance() {
 }
 
 }  // namespace
-
-OzonePlatform::PlatformRuntimeProperties::SupportsForTest
-    OzonePlatform::PlatformRuntimeProperties::override_supports_ssd_for_test =
-        OzonePlatform::PlatformRuntimeProperties::SupportsForTest::kNotSet;
-
-OzonePlatform::PlatformRuntimeProperties::SupportsForTest OzonePlatform::
-    PlatformRuntimeProperties::override_supports_per_window_scaling_for_test =
-        OzonePlatform::PlatformRuntimeProperties::SupportsForTest::kNotSet;
-
-OzonePlatform::PlatformProperties::SupportsForTest OzonePlatform::
-    PlatformProperties::override_set_parent_for_non_top_level_windows_for_test =
-        OzonePlatform::PlatformProperties::SupportsForTest::kNotSet;
 
 OzonePlatform::PlatformProperties::PlatformProperties() = default;
 OzonePlatform::PlatformProperties::~PlatformProperties() = default;
@@ -79,7 +65,6 @@ bool OzonePlatform::InitializeForUI(const InitParams& args) {
   EnsureInstance();
   if (g_instance->initialized_ui_)
     return true;
-  g_instance->single_process_ = args.single_process;
   if (!g_instance->InitializeUI(args))
     return false;
   g_instance->initialized_ui_ = true;
@@ -96,7 +81,6 @@ void OzonePlatform::InitializeForGPU(const InitParams& args) {
   if (g_instance->initialized_gpu_)
     return;
   g_instance->initialized_gpu_ = true;
-  g_instance->single_process_ = args.single_process;
   g_instance->InitializeGPU(args);
 }
 
@@ -136,13 +120,6 @@ std::unique_ptr<PlatformKeyboardHook> OzonePlatform::CreateKeyboardHook(
   return nullptr;
 }
 
-bool OzonePlatform::IsNativePixmapConfigSupported(
-    viz::SharedImageFormat format,
-    gfx::BufferUsage usage) const {
-  // Platform that support NativePixmap must override this method.
-  return false;
-}
-
 const OzonePlatform::PlatformProperties&
 OzonePlatform::GetPlatformProperties() {
   static const base::NoDestructor<OzonePlatform::PlatformProperties> properties;
@@ -157,23 +134,9 @@ OzonePlatform::GetPlatformRuntimeProperties() {
   return properties;
 }
 
-void OzonePlatform::AddInterfaces(mojo::BinderMap* binders) {}
-
-void OzonePlatform::AfterSandboxEntry() {
-  // This should not be called in single-process mode.
-  DCHECK(!single_process_);
-}
-
 void OzonePlatform::PostCreateMainMessageLoop(
     base::OnceCallback<void()> shutdown_cb,
     scoped_refptr<base::SingleThreadTaskRunner> input_event_task_runner) {}
-
-void OzonePlatform::PostMainMessageLoopRun() {}
-
-// static
-bool OzonePlatform::ShouldFailInitializeUIForTest() {
-  return g_fail_initialize_ui_for_test;
-}
 
 void OzonePlatform::PreEarlyInitialize() {}
 

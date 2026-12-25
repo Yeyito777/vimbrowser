@@ -691,9 +691,8 @@ sk_sp<SkImage> SoftwareRenderer::ApplyImageFilter(
   if (!filter)
     return nullptr;
 
-  SkMatrix local_matrix;
-  local_matrix.setTranslate(quad->filters_origin.x(), quad->filters_origin.y());
-  local_matrix.postScale(quad->filters_scale.x(), quad->filters_scale.y());
+  SkMatrix local_matrix =
+      SkMatrix::Scale(quad->filters_scale.x(), quad->filters_scale.y());
   *result_rect =
       filter->filterBounds(gfx::RectToSkIRect(quad->rect), local_matrix,
                            SkImageFilter::kForward_MapDirection);
@@ -776,9 +775,8 @@ sk_sp<SkShader> SoftwareRenderer::GetBackdropFilterShader(
     return nullptr;
   }
 
-  SkMatrix local_matrix;
-  local_matrix.setTranslate(quad->filters_origin.x(), quad->filters_origin.y());
-  local_matrix.postScale(quad->filters_scale.x(), quad->filters_scale.y());
+  SkMatrix local_matrix =
+      SkMatrix::Scale(quad->filters_scale.x(), quad->filters_scale.y());
 
   gfx::Transform contents_device_transform =
       quad->shared_quad_state->quad_to_target_transform;
@@ -840,10 +838,7 @@ sk_sp<SkShader> SoftwareRenderer::GetBackdropFilterShader(
 
   // software_renderer doesn't support render passes with combined effects.
   // While the effect node tree currently doesn't combine them, it may in the
-  // future (crbug.com1495777 and UI layers can combine them. Currently, only
-  // the magnifier widget does so, which mixes a ZOOM backdrop filter with an
-  // OFFSET filter. Due to crbug.com/1451898, that scenario never reaches this
-  // check.
+  // future (crbug.com/1495777).
   DCHECK(quad->filters.IsEmpty())
       << "Filters should always be in a separate Effect node";
 
@@ -948,9 +943,6 @@ void SoftwareRenderer::AllocateRenderPassResourceIfNeeded(
     return;
   }
 
-  // The |requirements.mipmap| is only used for gpu-based rendering, so not used
-  // here.
-  //
   // ColorSpace correctness for software compositing is a performance nightmare,
   // so we don't do it. If we did, then the color space of the current frame's
   // |current_render_pass| should be stored somewhere, but we should not set it

@@ -106,11 +106,6 @@ const std::vector<InputDevice>& DeviceDataManager::GetMouseDevices() const {
   return mouse_devices_;
 }
 
-const std::vector<InputDevice>& DeviceDataManager::GetPointingStickDevices()
-    const {
-  return pointing_stick_devices_;
-}
-
 const std::vector<TouchpadDevice>& DeviceDataManager::GetTouchpadDevices()
     const {
   return touchpad_devices_;
@@ -129,7 +124,6 @@ void DeviceDataManager::OnTouchscreenDevicesUpdated(
   if (std::ranges::equal(devices, touchscreen_devices_, InputDeviceEquals)) {
     return;
   }
-  are_touchscreen_target_displays_valid_ = false;
   touchscreen_devices_ = devices;
   for (TouchscreenDevice& touchscreen_device : touchscreen_devices_) {
     touchscreen_device.target_display_id =
@@ -186,20 +180,8 @@ NOTIFY_OBSERVERS(
     OnInputDeviceConfigurationChanged(InputDeviceEventObserver::kMouse))
 
 NOTIFY_OBSERVERS(
-    NotifyObserversPointingStickDeviceConfigurationChanged(),
-    OnInputDeviceConfigurationChanged(InputDeviceEventObserver::kPointingStick))
-
-NOTIFY_OBSERVERS(
     NotifyObserversTouchpadDeviceConfigurationChanged(),
     OnInputDeviceConfigurationChanged(InputDeviceEventObserver::kTouchpad))
-
-NOTIFY_OBSERVERS(NotifyObserversGraphicsTabletDeviceConfigurationChanged(),
-                 OnInputDeviceConfigurationChanged(
-                     InputDeviceEventObserver::kGraphicsTablet))
-
-NOTIFY_OBSERVERS(
-    NotifyObserversUncategorizedDeviceConfigurationChanged(),
-    OnInputDeviceConfigurationChanged(InputDeviceEventObserver::kUncategorized))
 
 NOTIFY_OBSERVERS(
     NotifyObserversTouchscreenDeviceConfigurationChanged(),

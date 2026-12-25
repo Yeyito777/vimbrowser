@@ -14,12 +14,9 @@
 #include "base/time/time.h"
 #include "cc/animation/keyframe_model.h"
 #include "cc/trees/target_property.h"
-#include "third_party/skia/include/core/SkColor.h"
 #include "ui/compositor/compositor_export.h"
 #include "ui/gfx/animation/tween.h"
-#include "ui/gfx/geometry/linear_gradient.h"
 #include "ui/gfx/geometry/rect.h"
-#include "ui/gfx/geometry/rounded_corners_f.h"
 #include "ui/gfx/geometry/transform.h"
 
 namespace ui {
@@ -38,16 +35,10 @@ class COMPOSITOR_EXPORT LayerAnimationElement {
     BOUNDS = (1 << 1),
     OPACITY = (1 << 2),
     VISIBILITY = (1 << 3),
-    BRIGHTNESS = (1 << 4),
-    GRAYSCALE = (1 << 5),
-    COLOR = (1 << 6),
-    CLIP = (1 << 7),
-    ROUNDED_CORNERS = (1 << 8),
-    GRADIENT_MASK = (1 << 9),
 
     // Used when iterating over properties.
     FIRST_PROPERTY = TRANSFORM,
-    SENTINEL = (1 << 10)
+    SENTINEL = (1 << 4)
   };
 
   static AnimatableProperty ToAnimatableProperty(
@@ -62,12 +53,6 @@ class COMPOSITOR_EXPORT LayerAnimationElement {
     gfx::Transform transform;
     float opacity;
     bool visibility;
-    float brightness;
-    float grayscale;
-    SkColor4f color;
-    gfx::Rect clip_rect;
-    gfx::RoundedCornersF rounded_corners;
-    gfx::LinearGradient gradient_mask;
   };
 
   typedef uint32_t AnimatableProperties;
@@ -118,46 +103,10 @@ class COMPOSITOR_EXPORT LayerAnimationElement {
       bool visibility,
       base::TimeDelta duration);
 
-  // Creates an element that transitions to the given brightness.
-  // The caller owns the return value.
-  static std::unique_ptr<LayerAnimationElement> CreateBrightnessElement(
-      float brightness,
-      base::TimeDelta duration);
-
-  // Creates an element that transitions to the given grayscale value.
-  // The caller owns the return value.
-  static std::unique_ptr<LayerAnimationElement> CreateGrayscaleElement(
-      float grayscale,
-      base::TimeDelta duration);
-
   // Creates an element that pauses the given properties. The caller owns the
   // return value.
   static std::unique_ptr<LayerAnimationElement> CreatePauseElement(
       AnimatableProperties properties,
-      base::TimeDelta duration);
-
-  // Creates an element that transitions to the given color. The caller owns the
-  // return value.
-  static std::unique_ptr<LayerAnimationElement> CreateColorElement(
-      SkColor4f color,
-      base::TimeDelta duration);
-
-  // Creates an element that transitions the clip rect of the layer to the given
-  // bounds. The caller owns the return value.
-  static std::unique_ptr<LayerAnimationElement> CreateClipRectElement(
-      const gfx::Rect& clip_rect,
-      base::TimeDelta duration);
-
-  // Creates an element that transitions the rounded corners of the layer to the
-  // given ones. The caller owns the return value.
-  static std::unique_ptr<LayerAnimationElement> CreateRoundedCornersElement(
-      const gfx::RoundedCornersF& rounded_corners,
-      base::TimeDelta duration);
-
-  // Creates an element that transitions the gradient mask to the
-  // given one. The caller owns the return value.
-  static std::unique_ptr<LayerAnimationElement> CreateGradientMaskElement(
-      const gfx::LinearGradient& gradient_mask,
       base::TimeDelta duration);
 
   // Sets the start time for the animation. This must be called before the first

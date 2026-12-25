@@ -46,10 +46,6 @@ struct COMPONENT_EXPORT(GFX) GpuExtraInfo {
   // List of the currently available ANGLE features. May be empty if not
   // applicable.
   ANGLEFeatures angle_features;
-
-#if BUILDFLAG(IS_LINUX)
-  bool is_gmb_nv12_supported = false;
-#endif
 };
 
 }  // namespace gfx

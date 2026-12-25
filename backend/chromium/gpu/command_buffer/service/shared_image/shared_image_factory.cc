@@ -266,9 +266,6 @@ bool SharedImageFactory::IsNativeBufferSupported(
       return false;
   }
   NOTREACHED();
-#elif BUILDFLAG(IS_OZONE)
-  return ui::OzonePlatform::GetInstance()->IsNativePixmapConfigSupported(format,
-                                                                         usage);
 #else
   return false;
 #endif

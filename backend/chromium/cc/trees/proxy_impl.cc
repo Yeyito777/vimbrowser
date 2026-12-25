@@ -764,8 +764,6 @@ DrawResult ProxyImpl::DrawInternal(bool forced_draw) {
 
   FrameData frame;
   frame.begin_frame_ack = scheduler_->CurrentBeginFrameAckForActiveTree();
-  frame.origin_begin_main_frame_args =
-      scheduler_->last_activate_origin_frame_args();
   bool draw_frame = false;
 
   DrawResult result;

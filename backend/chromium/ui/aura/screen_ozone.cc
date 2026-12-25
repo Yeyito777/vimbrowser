@@ -11,7 +11,6 @@
 #include "ui/aura/window.h"
 #include "ui/aura/window_tree_host.h"
 #include "ui/display/display.h"
-#include "ui/display/tablet_state.h"
 #include "ui/ozone/public/ozone_platform.h"
 #include "ui/ozone/public/platform_screen.h"
 
@@ -127,16 +126,6 @@ void ScreenOzone::RemoveObserver(display::DisplayObserver* observer) {
 base::ListValue ScreenOzone::GetGpuExtraInfo(
     const gfx::GpuExtraInfo& gpu_extra_info) {
   return platform_screen_->GetGpuExtraInfo(gpu_extra_info);
-}
-
-std::optional<float> ScreenOzone::GetPreferredScaleFactorForWindow(
-    gfx::NativeWindow window) const {
-  return ui::OzonePlatform::GetInstance()
-                 ->GetPlatformRuntimeProperties()
-                 .supports_per_window_scaling
-             ? platform_screen_->GetPreferredScaleFactorForAcceleratedWidget(
-                   GetAcceleratedWidgetForWindow(window))
-             : Screen::GetPreferredScaleFactorForWindow(window);
 }
 
 bool ScreenOzone::IsHeadless() const {

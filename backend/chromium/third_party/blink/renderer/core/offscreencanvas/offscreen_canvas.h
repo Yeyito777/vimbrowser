@@ -241,7 +241,6 @@ class CORE_EXPORT OffscreenCanvas final
   // was transferred from an HTML canvas.
   scoped_refptr<const LayoutLocale> locale_ = nullptr;
 
-  bool disposing_ = false;
   bool is_neutered_ = false;
   bool origin_clean_ = true;
   bool disable_reading_from_canvas_ = false;

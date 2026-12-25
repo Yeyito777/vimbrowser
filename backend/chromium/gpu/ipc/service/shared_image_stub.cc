@@ -314,28 +314,6 @@ void SharedImageStub::OnCreateSharedImageWithBuffer(
                params->si_info->meta.size.height());
   gfx::GpuMemoryBufferHandle buffer_handle = std::move(params->buffer_handle);
 
-#if BUILDFLAG(IS_OZONE)
-  if (channel_->enable_extra_handles_validation() &&
-      buffer_handle.type == gfx::NATIVE_PIXMAP) {
-    const auto& pixmap_handle = buffer_handle.native_pixmap_handle();
-    auto format = params->si_info->meta.format;
-    if (!gfx::CanFitImageForSizeAndFormat(
-            pixmap_handle, params->si_info->meta.size, format,
-            /*assume_single_memory_object=*/false)) {
-      LOG(ERROR)
-          << "SharedImageStub: Unable to import buffer, failed validation.";
-      OnError();
-      return;
-    }
-    if (gfx::CloneHandleForIPC(pixmap_handle).planes.empty()) {
-      LOG(ERROR) << "SharedImageStub: Unable to import buffer, failed to dup "
-                    "buffer fds.";
-      OnError();
-      return;
-    }
-  }
-#endif  // BUILDFLAG(IS_OZONE)
-
   if (!CreateSharedImage(
           params->mailbox, std::move(buffer_handle),
           params->si_info->meta.format, params->si_info->meta.size,

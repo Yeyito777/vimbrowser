@@ -123,7 +123,6 @@
 #include "content/public/browser/child_process_host.h"
 #include "content/public/browser/devtools_agent_host.h"
 #include "content/public/browser/global_routing_id.h"
-#include "content/public/browser/gpu_client.h"
 #include "content/public/browser/isolated_context_util.h"
 #include "content/public/browser/network_service_instance.h"
 #include "content/public/browser/render_frame_host.h"
@@ -151,7 +150,6 @@
 #include "ipc/constants.mojom.h"
 #include "ipc/ipc_channel_proxy.h"
 #include "media/base/media_switches.h"
-#include "media/capture/capture_switches.h"
 #include "media/media_buildflags.h"
 #include "media/mojo/services/video_decode_perf_history.h"
 #include "media/mojo/services/webrtc_video_perf_history.h"
@@ -1393,7 +1391,7 @@ RenderProcessHostImpl::RenderProcessHostImpl(
       ChildProcessHostImpl::ChildProcessUniqueIdToTracingProcessId(id);
   gpu_client_ = std::make_unique<viz::GpuClient>(
       std::make_unique<BrowserGpuClientDelegate>(), id, tracing_id,
-      /*enable_extra_handles_validation=*/false, GetUIThreadTaskRunner({}));
+      GetUIThreadTaskRunner({}));
 }
 
 // static
@@ -2768,16 +2766,6 @@ void RenderProcessHostImpl::AppendRendererCommandLine(
         base::NumberToString(
             base::TimeTicks::UnixEpoch().since_origin().InMicroseconds()));
   }
-
-#if BUILDFLAG(IS_LINUX)
-  // Append `kDisableVideoCaptureUseGpuMemoryBuffer` flag if there is no support
-  // for NV12 GPU memory buffer.
-  if (switches::IsVideoCaptureUseGpuMemoryBufferEnabled() &&
-      !GpuDataManagerImpl::GetInstance()->IsGpuMemoryBufferNV12Supported()) {
-    command_line->AppendSwitch(
-        switches::kDisableVideoCaptureUseGpuMemoryBuffer);
-  }
-#endif  // BUILDFLAG(IS_LINUX)
 }
 
 void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
@@ -2818,7 +2806,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kDisableSharedWorkers,
       switches::kDisableSkiaRuntimeOpts,
       switches::kDisableV8IdleTasks,
-      switches::kDisableVideoCaptureUseGpuMemoryBuffer,
       switches::kEnableAutomation,
       switches::kEnableExperimentalAccessibilityLabelsDebugging,
       switches::kEnableExperimentalWebPlatformFeatures,
@@ -2859,7 +2846,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kTouchEventFeatureDetection,
       switches::kUseFakeUIForMediaStream,
       embedder_support::kUseMobileUserAgent,
-      switches::kVideoCaptureUseGpuMemoryBuffer,
       switches::kVideoThreads,
       switches::kWaitForDebuggerOnNavigation,
       switches::kWebglAntialiasingMode,

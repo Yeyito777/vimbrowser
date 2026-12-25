@@ -597,7 +597,6 @@ class COMPONENT_EXPORT(X11) Connection final : public XProto,
   std::unique_ptr<PropertyCache> root_props_;
   std::unique_ptr<PropertyCache> wm_props_;
 
-  std::map<std::string, std::string> xresources_;
 };
 
 // Grab/release the X server connection within a scope. This can help avoid race

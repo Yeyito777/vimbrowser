@@ -21,7 +21,6 @@
 #include "ui/base/ime/linux/input_method_auralinux.h"
 #include "ui/base/x/x11_cursor_factory.h"
 #include "ui/base/x/x11_util.h"
-#include "ui/display/types/native_display_delegate.h"
 #include "ui/events/devices/x11/touch_factory_x11.h"
 #include "ui/events/ozone/layout/keyboard_layout_engine_manager.h"
 #include "ui/events/ozone/layout/stub/stub_keyboard_layout_engine.h"
@@ -42,9 +41,7 @@
 #include "ui/ozone/platform/x11/x11_surface_factory.h"
 #include "ui/ozone/platform/x11/x11_utils.h"
 #include "ui/ozone/platform/x11/x11_window.h"
-#include "ui/ozone/public/gpu_platform_support_host.h"
 #include "ui/ozone/public/ozone_platform.h"
-#include "ui/ozone/public/system_input_injector.h"
 #include "ui/platform_window/platform_window.h"
 #include "ui/platform_window/platform_window_init_properties.h"
 
@@ -70,21 +67,12 @@ class OzonePlatformX11 : public OzonePlatform,
     return surface_factory_ozone_.get();
   }
 
-  GpuPlatformSupportHost* GetGpuPlatformSupportHost() override {
-    return gpu_platform_support_host_.get();
-  }
-
   std::unique_ptr<PlatformWindow> CreatePlatformWindow(
       PlatformWindowDelegate* delegate,
       PlatformWindowInitProperties properties) override {
     auto window = std::make_unique<X11Window>(delegate);
     window->Initialize(std::move(properties));
     return std::move(window);
-  }
-
-  std::unique_ptr<display::NativeDisplayDelegate> CreateNativeDisplayDelegate()
-      override {
-    return nullptr;
   }
 
   std::unique_ptr<PlatformScreen> CreateScreen() override {
@@ -138,11 +126,6 @@ class OzonePlatformX11 : public OzonePlatform,
   }
 
   const PlatformProperties& GetPlatformProperties() override {
-    using SupportsForTest = OzonePlatform::PlatformProperties::SupportsForTest;
-    const auto& override_set_parent_for_non_top_level_windows_for_test =
-        OzonePlatform::PlatformProperties::
-            override_set_parent_for_non_top_level_windows_for_test;
-
     static base::NoDestructor<OzonePlatform::PlatformProperties> properties;
     static bool initialised = false;
     if (!initialised) {
@@ -153,14 +136,7 @@ class OzonePlatformX11 : public OzonePlatform,
       // SHM completion events.
       properties->message_pump_type_for_viz_compositor =
           base::MessagePumpType::UI;
-      properties->skia_can_fall_back_to_x11 = true;
       properties->platform_shows_drag_image = false;
-      properties->app_modal_dialogs_use_event_blocker = true;
-
-      // Defaults to false unless explicitly enabled for testing.
-      properties->set_parent_for_non_top_level_windows =
-          override_set_parent_for_non_top_level_windows_for_test ==
-          SupportsForTest::kYes;
 
       initialised = true;
     }
@@ -177,19 +153,11 @@ class OzonePlatformX11 : public OzonePlatform,
       // called on the gpu process side.
       properties.supports_native_pixmaps = true;
     }
-    properties.supports_subwindows_as_accelerated_widgets = false;
-    properties.supports_system_tray_windowing = true;
     properties.supports_server_window_menus =
         x11::Connection::Get()->WmSupportsHint(
             x11::GetAtom("_GTK_SHOW_WINDOW_MENU"));
-    properties.supports_global_application_menus = true;
 
     return properties;
-  }
-
-  bool IsNativePixmapConfigSupported(viz::SharedImageFormat format,
-                                     gfx::BufferUsage usage) const override {
-    return false;
   }
 
   bool IsWindowCompositingSupported() const override {
@@ -199,10 +167,6 @@ class OzonePlatformX11 : public OzonePlatform,
   }
 
   bool InitializeUI(const InitParams& params) override {
-    if (ShouldFailInitializeUIForTest()) {
-      LOG(ERROR) << "Failing for test";
-      return false;
-    }
     // If opening the connection failed, we can not do anything.  The platform
     // cannot initialise.
     if (!base::CommandLine::ForCurrentProcess()->HasSwitch(
@@ -212,11 +176,9 @@ class OzonePlatformX11 : public OzonePlatform,
       return false;
     }
 
-    InitializeCommon(params);
     CreatePlatformEventSource();
     clipboard_ = std::make_unique<X11ClipboardOzone>();
     cursor_factory_ = std::make_unique<X11CursorFactory>();
-    gpu_platform_support_host_.reset(CreateStubGpuPlatformSupportHost());
 
     // TODO(crbug.com/41472924): Support XKB.
     keyboard_layout_engine_ = std::make_unique<StubKeyboardLayoutEngine>();
@@ -244,7 +206,6 @@ class OzonePlatformX11 : public OzonePlatform,
   }
 
   void InitializeGPU(const InitParams& params) override {
-    InitializeCommon(params);
     if (params.enable_native_gpu_memory_buffers) {
       base::ThreadPool::PostTask(FROM_HERE, base::BindOnce([]() {
                                    ui::GBMSupportX11::GetInstance();
@@ -273,14 +234,6 @@ class OzonePlatformX11 : public OzonePlatform,
   }
 
  private:
-  // Performs initialization steps need by both UI and GPU.
-  void InitializeCommon(const InitParams& params) {
-    if (common_initialized_)
-      return;
-
-    common_initialized_ = true;
-  }
-
   // Creates |event_source_| if it doesn't already exist.
   void CreatePlatformEventSource() {
     if (event_source_)
@@ -290,13 +243,10 @@ class OzonePlatformX11 : public OzonePlatform,
     event_source_ = std::make_unique<X11EventSource>(connection);
   }
 
-  bool common_initialized_ = false;
-
   // Objects in the UI process.
   std::unique_ptr<KeyboardLayoutEngine> keyboard_layout_engine_;
   std::unique_ptr<X11ClipboardOzone> clipboard_;
   std::unique_ptr<CursorFactory> cursor_factory_;
-  std::unique_ptr<GpuPlatformSupportHost> gpu_platform_support_host_;
   std::unique_ptr<X11MenuUtils> menu_utils_;
   std::unique_ptr<X11Utils> x11_utils_;
 

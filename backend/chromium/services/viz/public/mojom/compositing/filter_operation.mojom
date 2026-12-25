@@ -21,12 +21,8 @@ enum FilterType {
   BLUR,
   DROP_SHADOW,
   COLOR_MATRIX,
-  ZOOM,
   REFERENCE,
-  SATURATING_BRIGHTNESS,
-  ALPHA_THRESHOLD,
-  OFFSET,
-  FILTER_TYPE_LAST = OFFSET
+  FILTER_TYPE_LAST = REFERENCE
 };
 
 // See cc/paint/filter_operation.h.
@@ -37,7 +33,5 @@ struct FilterOperation {
   skia.mojom.SkColor4f drop_shadow_color;
   PaintFilter image_filter;
   array<float, 20>? matrix;
-  int32 zoom_inset;
   skia.mojom.TileMode blur_tile_mode;
-  array<gfx.mojom.Rect>? shape;
 };

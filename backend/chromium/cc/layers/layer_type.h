@@ -16,7 +16,6 @@ enum class LayerType : uint8_t {
   kTexture,
   kSurface,
   kPicture,
-  kMirror,
   kHeadsUpDisplay,
   kUIResource,
   kNinePatch,

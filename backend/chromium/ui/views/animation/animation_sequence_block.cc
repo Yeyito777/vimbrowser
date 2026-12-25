@@ -14,12 +14,7 @@
 #include "base/functional/callback.h"
 #include "base/time/time.h"
 #include "base/types/pass_key.h"
-#include "third_party/skia/include/core/SkColor.h"
 #include "ui/compositor/layer_animation_element.h"
-#include "ui/compositor/layer_owner.h"
-#include "ui/gfx/geometry/rect.h"
-#include "ui/gfx/geometry/rounded_corners_f.h"
-#include "ui/gfx/interpolated_transform.h"
 #include "ui/views/animation/animation_builder.h"
 #include "ui/views/animation/animation_key.h"
 
@@ -52,81 +47,6 @@ AnimationSequenceBlock& AnimationSequenceBlock::SetDuration(
   return *this;
 }
 
-AnimationSequenceBlock& AnimationSequenceBlock::SetBounds(
-    ui::Layer* target,
-    const gfx::Rect& bounds,
-    gfx::Tween::Type tween_type) {
-  return AddAnimation({target, ui::LayerAnimationElement::BOUNDS},
-                      Element(bounds, tween_type));
-}
-
-AnimationSequenceBlock& AnimationSequenceBlock::SetBounds(
-    ui::LayerOwner* target,
-    const gfx::Rect& bounds,
-    gfx::Tween::Type tween_type) {
-  return SetBounds(target->layer(), bounds, tween_type);
-}
-
-AnimationSequenceBlock& AnimationSequenceBlock::SetBrightness(
-    ui::Layer* target,
-    float brightness,
-    gfx::Tween::Type tween_type) {
-  return AddAnimation({target, ui::LayerAnimationElement::BRIGHTNESS},
-                      Element(brightness, tween_type));
-}
-
-AnimationSequenceBlock& AnimationSequenceBlock::SetBrightness(
-    ui::LayerOwner* target,
-    float brightness,
-    gfx::Tween::Type tween_type) {
-  return SetBrightness(target->layer(), brightness, tween_type);
-}
-
-AnimationSequenceBlock& AnimationSequenceBlock::SetClipRect(
-    ui::Layer* target,
-    const gfx::Rect& clip_rect,
-    gfx::Tween::Type tween_type) {
-  return AddAnimation({target, ui::LayerAnimationElement::CLIP},
-                      Element(clip_rect, tween_type));
-}
-
-AnimationSequenceBlock& AnimationSequenceBlock::SetClipRect(
-    ui::LayerOwner* target,
-    const gfx::Rect& clip_rect,
-    gfx::Tween::Type tween_type) {
-  return SetClipRect(target->layer(), clip_rect, tween_type);
-}
-
-AnimationSequenceBlock& AnimationSequenceBlock::SetColor(
-    ui::Layer* target,
-    SkColor4f color,
-    gfx::Tween::Type tween_type) {
-  return AddAnimation({target, ui::LayerAnimationElement::COLOR},
-                      Element(color, tween_type));
-}
-
-AnimationSequenceBlock& AnimationSequenceBlock::SetColor(
-    ui::LayerOwner* target,
-    SkColor4f color,
-    gfx::Tween::Type tween_type) {
-  return SetColor(target->layer(), color, tween_type);
-}
-
-AnimationSequenceBlock& AnimationSequenceBlock::SetGrayscale(
-    ui::Layer* target,
-    float grayscale,
-    gfx::Tween::Type tween_type) {
-  return AddAnimation({target, ui::LayerAnimationElement::GRAYSCALE},
-                      Element(grayscale, tween_type));
-}
-
-AnimationSequenceBlock& AnimationSequenceBlock::SetGrayscale(
-    ui::LayerOwner* target,
-    float grayscale,
-    gfx::Tween::Type tween_type) {
-  return SetGrayscale(target->layer(), grayscale, tween_type);
-}
-
 AnimationSequenceBlock& AnimationSequenceBlock::SetOpacity(
     ui::Layer* target,
     float opacity,
@@ -135,71 +55,12 @@ AnimationSequenceBlock& AnimationSequenceBlock::SetOpacity(
                       Element(opacity, tween_type));
 }
 
-AnimationSequenceBlock& AnimationSequenceBlock::SetOpacity(
-    ui::LayerOwner* target,
-    float opacity,
-    gfx::Tween::Type tween_type) {
-  return SetOpacity(target->layer(), opacity, tween_type);
-}
-
 AnimationSequenceBlock& AnimationSequenceBlock::SetTransform(
     ui::Layer* target,
     gfx::Transform transform,
     gfx::Tween::Type tween_type) {
   return AddAnimation({target, ui::LayerAnimationElement::TRANSFORM},
                       Element(std::move(transform), tween_type));
-}
-
-AnimationSequenceBlock& AnimationSequenceBlock::SetTransform(
-    ui::LayerOwner* target,
-    gfx::Transform transform,
-    gfx::Tween::Type tween_type) {
-  return SetTransform(target->layer(), std::move(transform), tween_type);
-}
-
-AnimationSequenceBlock& AnimationSequenceBlock::SetRoundedCorners(
-    ui::Layer* target,
-    const gfx::RoundedCornersF& rounded_corners,
-    gfx::Tween::Type tween_type) {
-  return AddAnimation({target, ui::LayerAnimationElement::ROUNDED_CORNERS},
-                      Element(rounded_corners, tween_type));
-}
-
-AnimationSequenceBlock& AnimationSequenceBlock::SetRoundedCorners(
-    ui::LayerOwner* target,
-    const gfx::RoundedCornersF& rounded_corners,
-    gfx::Tween::Type tween_type) {
-  return SetRoundedCorners(target->layer(), rounded_corners, tween_type);
-}
-
-AnimationSequenceBlock& AnimationSequenceBlock::SetGradientMask(
-    ui::Layer* target,
-    const gfx::LinearGradient& gradient_mask,
-    gfx::Tween::Type tween_type) {
-  return AddAnimation({target, ui::LayerAnimationElement::GRADIENT_MASK},
-                      Element(gradient_mask, tween_type));
-}
-
-AnimationSequenceBlock& AnimationSequenceBlock::SetGradientMask(
-    ui::LayerOwner* target,
-    const gfx::LinearGradient& gradient_mask,
-    gfx::Tween::Type tween_type) {
-  return SetGradientMask(target->layer(), gradient_mask, tween_type);
-}
-
-AnimationSequenceBlock& AnimationSequenceBlock::SetVisibility(
-    ui::Layer* target,
-    bool visible,
-    gfx::Tween::Type tween_type) {
-  return AddAnimation({target, ui::LayerAnimationElement::VISIBILITY},
-                      Element(visible, tween_type));
-}
-
-AnimationSequenceBlock& AnimationSequenceBlock::SetVisibility(
-    ui::LayerOwner* target,
-    bool visible,
-    gfx::Tween::Type tween_type) {
-  return SetVisibility(target->layer(), visible, tween_type);
 }
 
 AnimationSequenceBlock& AnimationSequenceBlock::At(
@@ -252,58 +113,13 @@ void AnimationSequenceBlock::TerminateBlock() {
     std::unique_ptr<ui::LayerAnimationElement> element;
     switch (pair.first.property) {
       case ui::LayerAnimationElement::TRANSFORM:
-        if (std::holds_alternative<std::unique_ptr<ui::InterpolatedTransform>>(
-                pair.second.animation_value_)) {
-          element =
-              ui::LayerAnimationElement::CreateInterpolatedTransformElement(
-                  std::get<std::unique_ptr<ui::InterpolatedTransform>>(
-                      std::move(pair.second.animation_value_)),
-                  duration);
-        } else {
-          DCHECK(std::holds_alternative<gfx::Transform>(
-              pair.second.animation_value_));
-          element = ui::LayerAnimationElement::CreateTransformElement(
-              std::get<gfx::Transform>(std::move(pair.second.animation_value_)),
-              duration);
-        }
-        break;
-      case ui::LayerAnimationElement::BOUNDS:
-        element = ui::LayerAnimationElement::CreateBoundsElement(
-            std::get<gfx::Rect>(pair.second.animation_value_), duration);
+        element = ui::LayerAnimationElement::CreateTransformElement(
+            std::get<gfx::Transform>(std::move(pair.second.animation_value_)),
+            duration);
         break;
       case ui::LayerAnimationElement::OPACITY:
         element = ui::LayerAnimationElement::CreateOpacityElement(
             std::get<float>(pair.second.animation_value_), duration);
-        break;
-      case ui::LayerAnimationElement::VISIBILITY:
-        element = ui::LayerAnimationElement::CreateVisibilityElement(
-            std::get<bool>(pair.second.animation_value_), duration);
-        break;
-      case ui::LayerAnimationElement::BRIGHTNESS:
-        element = ui::LayerAnimationElement::CreateBrightnessElement(
-            std::get<float>(pair.second.animation_value_), duration);
-        break;
-      case ui::LayerAnimationElement::GRAYSCALE:
-        element = ui::LayerAnimationElement::CreateGrayscaleElement(
-            std::get<float>(pair.second.animation_value_), duration);
-        break;
-      case ui::LayerAnimationElement::COLOR:
-        element = ui::LayerAnimationElement::CreateColorElement(
-            std::get<SkColor4f>(pair.second.animation_value_), duration);
-        break;
-      case ui::LayerAnimationElement::CLIP:
-        element = ui::LayerAnimationElement::CreateClipRectElement(
-            std::get<gfx::Rect>(pair.second.animation_value_), duration);
-        break;
-      case ui::LayerAnimationElement::ROUNDED_CORNERS:
-        element = ui::LayerAnimationElement::CreateRoundedCornersElement(
-            std::get<gfx::RoundedCornersF>(pair.second.animation_value_),
-            duration);
-        break;
-      case ui::LayerAnimationElement::GRADIENT_MASK:
-        element = ui::LayerAnimationElement::CreateGradientMaskElement(
-            std::get<gfx::LinearGradient>(pair.second.animation_value_),
-            duration);
         break;
       default:
         NOTREACHED();

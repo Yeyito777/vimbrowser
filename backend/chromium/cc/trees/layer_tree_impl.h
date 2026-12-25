@@ -141,7 +141,6 @@ class CC_EXPORT LayerTreeImpl {
   // Created BFA represents the begin frame args of the frame which
   // was rendered when the LTHI was created. These are used to
   // determine whether or not the renderer re-used a tree.
-  viz::BeginFrameArgs last_frame_begin_frame_args;
   const viz::BeginFrameArgs& CurrentBeginFrameArgs() const;
   void SetCreatedBeginFrameArgs(viz::BeginFrameArgs other);
   std::unique_ptr<ScrollbarAnimationController>

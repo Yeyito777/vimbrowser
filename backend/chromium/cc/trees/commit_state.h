@@ -72,7 +72,6 @@ struct CC_EXPORT CommitState {
   // constructor.
 
   base::flat_map<viz::SurfaceRange, int> surface_ranges;
-  base::TimeDelta visual_properties_update_duration;
   bool have_scroll_event_handlers = false;
   bool is_external_pinch_gesture_active = false;
   // Set to true if viewport is mobile optimized by using meta tag

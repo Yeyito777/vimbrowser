@@ -73,17 +73,6 @@ struct RenderSurfaceCachingTrait {
 using ScopedRenderSurfaceCaching =
     ScopedLayerAnimationObserver<RenderSurfaceCachingTrait>;
 
-struct TrilinearFilteringTrait {
-  static void AddRequest(ui::Layer* layer) {
-    layer->AddTrilinearFilteringRequest();
-  }
-  static void RemoveRequest(ui::Layer* layer) {
-    layer->RemoveTrilinearFilteringRequest();
-  }
-};
-using ScopedTrilinearFiltering =
-    ScopedLayerAnimationObserver<TrilinearFilteringTrait>;
-
 void AddObserverToSettings(
     ui::ScopedLayerAnimationSettings* settings,
     std::unique_ptr<ui::ImplicitAnimationObserver> observer) {
@@ -149,12 +138,6 @@ void ScopedLayerAnimationSettings::SetPreemptionStrategy(
 
 void ScopedLayerAnimationSettings::CacheRenderSurface() {
   auto observer = std::make_unique<ScopedRenderSurfaceCaching>(
-      animator_->delegate()->GetLayer());
-  AddObserverToSettings(this, std::move(observer));
-}
-
-void ScopedLayerAnimationSettings::TrilinearFiltering() {
-  auto observer = std::make_unique<ScopedTrilinearFiltering>(
       animator_->delegate()->GetLayer());
   AddObserverToSettings(this, std::move(observer));
 }

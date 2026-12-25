@@ -23,7 +23,6 @@
 #include "ui/compositor/layer_animation_element.h"
 #include "ui/compositor/layer_threaded_animation_delegate.h"
 #include "ui/gfx/animation/tween.h"
-#include "ui/gfx/geometry/linear_gradient.h"
 
 namespace cc {
 class Animation;
@@ -95,31 +94,6 @@ class COMPOSITOR_EXPORT LayerAnimator : public base::RefCounted<LayerAnimator>,
   // Sets the visibility of the delegate. May cause an implicit animation.
   virtual void SetVisibility(bool visibility);
   bool GetTargetVisibility() const;
-
-  // Sets the brightness on the delegate. May cause an implicit animation.
-  virtual void SetBrightness(float brightness);
-  float GetTargetBrightness() const;
-
-  // Sets the grayscale on the delegate. May cause an implicit animation.
-  virtual void SetGrayscale(float grayscale);
-  float GetTargetGrayscale() const;
-
-  // Sets the color on the delegate. May cause an implicit animation.
-  virtual void SetColor(SkColor4f color);
-  SkColor4f GetTargetColor() const;
-
-  // Sets the clip rect on the delegate. May cause an implicit animation.
-  virtual void SetClipRect(const gfx::Rect& clip_rect);
-  gfx::Rect GetTargetClipRect() const;
-
-  // Sets the rounded corners on the delegate. May cause an implicit animation.
-  virtual void SetRoundedCorners(const gfx::RoundedCornersF& rounded_corners);
-  gfx::RoundedCornersF GetTargetRoundedCorners() const;
-
-  // Sets the linear gradient mask on the delegate. Requires that the bounds are
-  // set by SetRoundedCorners. May cause an implicit animation.
-  virtual void SetGradientMask(const gfx::LinearGradient& linear_gradient);
-  gfx::LinearGradient GetTargetGradientMask() const;
 
   // Returns the default length of animations, including adjustment for slow
   // animation mode if set.

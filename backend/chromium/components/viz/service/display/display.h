@@ -198,7 +198,6 @@ class VIZ_SERVICE_EXPORT Display : public ContextLostObserver {
   float device_scale_factor_ = 1.f;
   gfx::DisplayColorSpaces display_color_spaces_;
   bool visible_ = false;
-  bool swapped_since_resize_ = false;
 
   std::unique_ptr<DisplayCompositorMemoryAndTaskController> gpu_dependency_;
   std::unique_ptr<OutputSurface> output_surface_;
@@ -220,9 +219,6 @@ class VIZ_SERVICE_EXPORT Display : public ContextLostObserver {
   // `renderer_` depends on `resource_provider_`. It must be declared last and
   // destroyed first.
   std::unique_ptr<DirectRenderer> renderer_;
-  // `software_renderer_` depends on `renderer_`. It must be declared last and
-  // cleared first.
-  raw_ptr<SoftwareRenderer> software_renderer_ = nullptr;
   std::vector<ui::LatencyInfo> stored_latency_info_;
   std::unique_ptr<OcclusionCuller> occlusion_culler_;
 

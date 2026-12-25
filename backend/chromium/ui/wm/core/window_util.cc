@@ -4,7 +4,6 @@
 
 #include "ui/wm/core/window_util.h"
 
-#include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
 #include "ui/aura/client/aura_constants.h"
 #include "ui/aura/window.h"
@@ -19,41 +18,23 @@
 
 namespace {
 
-// Invokes |map_func| on all the children of |to_clone|, adding the newly
-// cloned children to |parent|. If |map_func| returns nullptr on
-// the layer owner, all its layer's children will not be cloned.
+// Recreates the layers of all the children of |to_clone|, adding the old layers
+// to |parent|. The children of a layer without an owner are skipped.
 //
 // WARNING: It is assumed that |parent| is ultimately owned by a LayerTreeOwner.
-void CloneChildren(ui::Layer* to_clone,
-                   ui::Layer* parent,
-                   const wm::MapLayerFunc& map_func) {
+void CloneChildren(ui::Layer* to_clone, ui::Layer* parent) {
   typedef std::vector<raw_ptr<ui::Layer, VectorExperimental>> Layers;
   // Make a copy of the children since RecreateLayer() mutates it.
   Layers children(to_clone->children());
   for (Layers::const_iterator i = children.begin(); i != children.end(); ++i) {
     ui::LayerOwner* owner = (*i)->owner();
-    ui::Layer* old_layer = owner ? map_func.Run(owner).release() : nullptr;
+    ui::Layer* old_layer = owner ? owner->RecreateLayer().release() : nullptr;
     if (old_layer) {
       parent->Add(old_layer);
       // RecreateLayer() moves the existing children to the new layer. Create a
       // copy of those.
-      CloneChildren(owner->layer(), old_layer, map_func);
+      CloneChildren(owner->layer(), old_layer);
     }
-  }
-}
-
-// Invokes Mirror() on all the children of |to_mirror|, adding the newly cloned
-// children to |parent|.
-//
-// WARNING: It is assumed that |parent| is ultimately owned by a LayerTreeOwner.
-void MirrorChildren(ui::Layer* to_mirror,
-                    ui::Layer* parent,
-                    bool sync_bounds) {
-  for (ui::Layer* child : to_mirror->children()) {
-    ui::Layer* mirror = child->Mirror().release();
-    mirror->set_sync_bounds_with_source(sync_bounds);
-    parent->Add(mirror);
-    MirrorChildren(child, mirror, sync_bounds);
   }
 }
 
@@ -166,20 +147,11 @@ const aura::Window* GetToplevelWindow(const aura::Window* window) {
 
 std::unique_ptr<ui::LayerTreeOwner> RecreateLayers(ui::LayerOwner* root) {
   DCHECK(root->OwnsLayer());
-  return RecreateLayersWithClosure(
-      root, base::BindRepeating(
-                [](ui::LayerOwner* owner) { return owner->RecreateLayer(); }));
-}
-
-std::unique_ptr<ui::LayerTreeOwner> RecreateLayersWithClosure(
-    ui::LayerOwner* root,
-    const MapLayerFunc& map_func) {
-  DCHECK(root->OwnsLayer());
-  auto layer = map_func.Run(root);
+  auto layer = root->RecreateLayer();
   if (!layer)
     return nullptr;
   auto old_layer = std::make_unique<ui::LayerTreeOwner>(std::move(layer));
-  CloneChildren(root->layer(), old_layer->root(), map_func);
+  CloneChildren(root->layer(), old_layer->root());
   return old_layer;
 }
 

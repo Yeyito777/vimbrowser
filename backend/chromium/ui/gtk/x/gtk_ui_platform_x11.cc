@@ -18,7 +18,6 @@
 #include "ui/gtk/gtk_util.h"
 #include "ui/gtk/input_method_context_impl_gtk.h"
 #include "ui/gtk/x/gtk_event_loop_x11.h"
-#include "ui/linux/linux_ui_delegate.h"
 
 namespace gtk {
 
@@ -78,14 +77,6 @@ void GtkUiPlatformX11::SetGtkWidgetTransientFor(GtkWidget* widget,
   connection_->SetProperty(x11_window, x11::GetAtom("_NET_WM_WINDOW_TYPE"),
                            x11::Atom::ATOM,
                            x11::GetAtom("_NET_WM_WINDOW_TYPE_DIALOG"));
-
-  ui::LinuxUiDelegate::GetInstance()->SetTransientWindowForParent(
-      parent, static_cast<gfx::AcceleratedWidget>(x11_window));
-}
-
-void GtkUiPlatformX11::ClearTransientFor(gfx::AcceleratedWidget parent) {
-  ui::LinuxUiDelegate::GetInstance()->SetTransientWindowForParent(
-      parent, static_cast<gfx::AcceleratedWidget>(x11::Window::None));
 }
 
 void GtkUiPlatformX11::ShowGtkWindow(GtkWindow* window) {

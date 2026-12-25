@@ -2520,52 +2520,13 @@ void View::SetLayerParent(ui::Layer* parent_layer) {
 }
 
 bool View::GetNeedsNotificationWhenVisibleBoundsChangeImpl() const {
-  return clip_layer_to_visible_bounds_ ||
-         notify_observers_on_visible_bounds_change_ ||
+  return notify_observers_on_visible_bounds_change_ ||
          GetNeedsNotificationWhenVisibleBoundsChange();
 }
 
 void View::OnVisibleBoundsChangedImpl() {
   OnVisibleBoundsChanged();
   observers_.Notify(&ViewObserver::OnViewVisibleBoundsChanged, this);
-
-  if (!clip_layer_to_visible_bounds_) {
-    return;
-  }
-  UpdateLayerClipForVisibleBounds(/*remove_layer_clip=*/false);
-}
-
-void View::UpdateLayerClipForVisibleBounds(bool remove_layer_clip) {
-  if (!layer()) {
-    return;
-  }
-
-  std::optional<gfx::Rect> clip_bounds = GetVisibleBounds();
-  if (remove_layer_clip || clip_bounds == GetLocalBounds()) {
-    clip_bounds.reset();
-  }
-
-  auto apply_clip_bounds = [](ui::Layer* layer,
-                              std::optional<gfx::Rect>& clip_bounds) {
-    if (!clip_bounds) {
-      layer->SetClipRect({});
-    } else if (clip_bounds->IsEmpty()) {
-      // If the visible bounds is empty, that means the layer should be
-      // invisible. However, setting an empty clip rect reset means 'no
-      // clipping', and we cannot use `SetVisible` as a client may change this
-      // value. Use the clip bounds that never intersect with the layer to make
-      // this invisible.
-      constexpr gfx::Rect kOutOfBounds(-2, -2, 1, 1);
-      layer->SetClipRect(kOutOfBounds);
-    } else {
-      layer->SetClipRect(*clip_bounds);
-    }
-  };
-  apply_clip_bounds(layer(), clip_bounds);
-
-  for (ui::Layer* layer : GetLayersInOrder(ViewLayer::kExclude)) {
-    apply_clip_bounds(layer, clip_bounds);
-  }
 }
 
 void View::ReorderChildLayers(ui::Layer* parent_layer) {

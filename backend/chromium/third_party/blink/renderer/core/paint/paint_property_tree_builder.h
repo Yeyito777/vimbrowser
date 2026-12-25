@@ -75,13 +75,6 @@ struct PaintPropertyTreeBuilderFragmentContext {
     // non-translation transform).
     PhysicalOffset directly_composited_container_paint_offset_subpixel_delta;
 
-    // The PaintLayer corresponding to the origin of |paint_offset|.
-    const LayoutObject* paint_offset_root;
-
-    // True if any fixed-position children within this context are fixed to the
-    // root of the FrameView (and hence above its scroll).
-    bool fixed_position_children_fixed_to_root = false;
-
     // True if the layout shift root (see
     // additional_offset_to_layout_shift_root_delta for the definition) of this
     // object has changed.

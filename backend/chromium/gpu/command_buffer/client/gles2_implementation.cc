@@ -236,10 +236,8 @@ GLES2Implementation::GLES2Implementation(GLES2CmdHelper* helper,
   ss << std::hex << this;
   this_in_hex_ = ss.str();
 
-  share_group_ =
-      (share_group ? std::move(share_group)
-                   : base::MakeRefCounted<ShareGroup>(
-                         gpu_control_->GetCommandBufferID().GetUnsafeValue()));
+  share_group_ = (share_group ? std::move(share_group)
+                              : base::MakeRefCounted<ShareGroup>());
 }
 
 gpu::ContextResult GLES2Implementation::Initialize(

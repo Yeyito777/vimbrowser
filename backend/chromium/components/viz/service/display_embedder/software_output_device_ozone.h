@@ -12,7 +12,6 @@
 #include "ui/gfx/native_ui_types.h"
 
 namespace ui {
-class PlatformWindowSurface;
 class SurfaceOzoneCanvas;
 }  // namespace ui
 
@@ -24,8 +23,7 @@ namespace viz {
 class VIZ_SERVICE_EXPORT SoftwareOutputDeviceOzone
     : public SoftwareOutputDevice {
  public:
-  SoftwareOutputDeviceOzone(
-      std::unique_ptr<ui::PlatformWindowSurface> platform_window_surface,
+  explicit SoftwareOutputDeviceOzone(
       std::unique_ptr<ui::SurfaceOzoneCanvas> surface_ozone);
 
   SoftwareOutputDeviceOzone(const SoftwareOutputDeviceOzone&) = delete;
@@ -43,10 +41,6 @@ class VIZ_SERVICE_EXPORT SoftwareOutputDeviceOzone
   int MaxFramesPending() const override;
 
  private:
-  // This object should outlive |surface_ozone_|. Ending its lifetime may
-  // cause the platform to tear down surface resources.
-  std::unique_ptr<ui::PlatformWindowSurface> platform_window_surface_;
-
   std::unique_ptr<ui::SurfaceOzoneCanvas> surface_ozone_;
 };
 

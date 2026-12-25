@@ -94,7 +94,6 @@ OffscreenCanvas* OffscreenCanvas::Create(ScriptState* script_state,
 
 void OffscreenCanvas::Dispose() {
   // We need to drop frame dispatcher, to prevent mojo calls from completing.
-  disposing_ = true;
   frame_dispatcher_ = nullptr;
   DiscardResources();
 

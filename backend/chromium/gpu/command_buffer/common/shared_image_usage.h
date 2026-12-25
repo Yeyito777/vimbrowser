@@ -34,16 +34,16 @@ enum SharedImageUsage : uint32_t {
   // GL/Vulkan
   // interop cases.
   SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE = 1 << 6,
-  // Image will be used for video decode acceleration on Chrome OS.
-  SHARED_IMAGE_USAGE_VIDEO_DECODE = 1 << 7,
+  // 1 << 7 is no longer used.
+
   // Image will be used as a WebGPU swapbuffer
   SHARED_IMAGE_USAGE_WEBGPU_SWAP_CHAIN_TEXTURE = 1 << 8,
   // The image was created by VideoToolbox on macOS, and is backed by a
   // CVPixelBuffer's IOSurface. Because of this backing, IOSurfaceIsInUse will
   // always return true.
   SHARED_IMAGE_USAGE_MACOS_VIDEO_TOOLBOX = 1 << 9,
-  // Image will be used with mipmap enabled.
-  SHARED_IMAGE_USAGE_MIPMAP = 1 << 10,
+  // 1 << 10 is no longer used.
+
   // Image will be used for CPU Writes by client. Normally write usage also
   // implies read. Hence adding ONLY tag to clarify that its write only in this
   // case.
@@ -52,14 +52,7 @@ enum SharedImageUsage : uint32_t {
 
   // Image will be created on the high performance GPU if supported.
   SHARED_IMAGE_USAGE_HIGH_PERFORMANCE_GPU = 1 << 13,
-  // Windows only: image will be backed by a DComp surface. A swap chain is
-  // preferred when an image is opaque and expected to update frequently and
-  // independently of other overlays. This flag is incompatible with
-  // DISPLAY_READ and SCANOUT_DXGI_SWAP_CHAIN.
-  SHARED_IMAGE_USAGE_SCANOUT_DCOMP_SURFACE = 1 << 14,
-  // Windows only: image will be backed by a DXGI swap chain. This flag is
-  // incompatible with SCANOUT_DCOMP_SURFACE.
-  SHARED_IMAGE_USAGE_SCANOUT_DXGI_SWAP_CHAIN = 1 << 15,
+  // 1 << 14 and 1 << 15 are no longer used.
 
   // Image will be used as a WebGPU storage texture.
   SHARED_IMAGE_USAGE_WEBGPU_STORAGE_TEXTURE = 1 << 16,
@@ -72,15 +65,6 @@ enum SharedImageUsage : uint32_t {
 
   // Image will be written by Dawn (for WebGPU)
   SHARED_IMAGE_USAGE_WEBGPU_WRITE = 1 << 19,
-
-  // Image will be used only by the CPU for Read and Writes by the client.
-  // Note that this flag is a special case and will be used in cases where
-  // clients wants a MappableSharedImage which needs to be mapped in the
-  // CPU for read/write but is not importable/texturable in the GPU. Once such
-  // use case is CrOs where client CameraBufferFactory uses
-  // SharedImageFormat::kR_8
-  // to create a MappableSI but that format is non-texturable.
-  SHARED_IMAGE_USAGE_CPU_ONLY_READ_WRITE = 1 << 22,
 
   // Image will be used by one copy raster for raster source access.
   SHARED_IMAGE_USAGE_RASTER_COPY_SOURCE = 1 << 24,

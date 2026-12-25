@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "base/auto_reset.h"
+#include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/ref_counted.h"
 #include "cc/base/protected_sequence_synchronizer.h"
@@ -25,18 +26,20 @@
 #include "cc/layers/scroll_hit_test_rect.h"
 #include "cc/layers/touch_action_region.h"
 #include "cc/paint/element_id.h"
-#include "cc/paint/filter_operations.h"
+#include "cc/paint/paint_flags.h"
 #include "components/viz/common/surfaces/region_capture_bounds.h"
 #include "components/viz/common/surfaces/subtree_capture_id.h"
 #include "components/viz/common/view_transition_element_resource_id.h"
+#include "third_party/skia/include/core/SkBlendMode.h"
 #include "third_party/skia/include/core/SkColor.h"
+#include "third_party/skia/include/core/SkRefCnt.h"
 #include "ui/gfx/geometry/linear_gradient.h"
-#include "ui/gfx/geometry/point3_f.h"
 #include "ui/gfx/geometry/point_f.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/rounded_corners_f.h"
-#include "ui/gfx/geometry/rrect_f.h"
 #include "ui/gfx/geometry/transform.h"
+
+class SkPicture;
 
 namespace viz {
 class CopyOutputRequest;
@@ -340,58 +343,19 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
   float EffectiveOpacity() const;
 
   // For layer tree mode only.
-  // Set or get the blend mode to be applied when blending the contents of the
-  // layer and its subtree (together as a single composited entity) when
-  // blending them into their target.
-  void SetBlendMode(SkBlendMode blend_mode);
+  // The blend mode to be applied when blending the contents of the layer and
+  // its subtree (together as a single composited entity) into their target. It
+  // is kDstIn for a layer set with SetMaskLayer(), kSrcOver for all others.
   SkBlendMode blend_mode() const {
     return layer_tree_inputs() ? layer_tree_inputs()->blend_mode
                                : SkBlendMode::kSrcOver;
-  }
-
-  // For layer tree mode only.
-  // Set or get the list of filter effects to be applied to the contents of the
-  // layer and its subtree (together as a single composited entity) when
-  // drawing them into their target.
-  void SetFilters(const FilterOperations& filters);
-  FilterOperations filters() const {
-    return layer_tree_inputs() ? layer_tree_inputs()->filters
-                               : FilterOperations();
-  }
-
-  // For layer tree mode only.
-  // Set or get the list of filters that should be applied to the content this
-  // layer and its subtree will be drawn into. The effect is clipped by
-  // backdrop_filter_bounds.
-  void SetBackdropFilters(const FilterOperations& filters);
-  FilterOperations backdrop_filters() const {
-    return layer_tree_inputs() ? layer_tree_inputs()->backdrop_filters
-                               : FilterOperations();
-  }
-
-  // For layer tree mode only.
-  void SetBackdropFilterBounds(const SkPath& backdrop_filter_bounds);
-  void SetBackdropFilterBounds(const gfx::RRectF& backdrop_filter_bounds) {
-    SetBackdropFilterBounds(SkPath::RRect(SkRRect(backdrop_filter_bounds)));
-  }
-  void ClearBackdropFilterBounds();
-  std::optional<SkPath> backdrop_filter_bounds() const {
-    return layer_tree_inputs() ? layer_tree_inputs()->backdrop_filter_bounds
-                               : std::nullopt;
-  }
-
-  // For layer tree mode only.
-  void SetBackdropFilterQuality(const float quality);
-  float backdrop_filter_quality() const {
-    return layer_tree_inputs() ? layer_tree_inputs()->backdrop_filter_quality
-                               : 1.0f;
   }
 
   // Set or get an optimization hint that the contents of this layer are fully
   // opaque or not. If true, every pixel of content inside the layer's bounds
   // must be opaque or visual errors can occur. This applies only to this layer
   // and not to children, and does not imply the layer should be composited
-  // opaquely, as effects may be applied such as opacity() or filters().
+  // opaquely, as effects may be applied such as opacity().
   // Note that this also calls SetContentsOpaqueForText(opaque) internally.
   // To override a different contents_opaque_for_text, the client should call
   // SetContentsOpaqueForText() after SetContentsOpaque().
@@ -426,24 +390,10 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
                                : kIdentityTransform;
   }
 
-  // Gets the transform, including transform origin and position, of this layer
+  // Gets the transform, including position, of this layer
   // and its ancestors, device scale and page scale factors, into the device
   // viewport.
   gfx::Transform ScreenSpaceTransform() const;
-
-  // For layer tree mode only.
-  // Set or get the origin to be used when applying the transform. The value is
-  // a position in layer space, relative to the top left corner of this layer.
-  // For instance, if set to the center of the layer, with a transform to rotate
-  // 180deg around the X axis, it would flip the layer vertically around the
-  // center of the layer, leaving it occupying the same space. Whereas set to
-  // the top left of the layer, the rotation wouldoccur around the top of the
-  // layer, moving it vertically while flipping it.
-  void SetTransformOrigin(const gfx::Point3F&);
-  gfx::Point3F transform_origin() const {
-    return layer_tree_inputs() ? layer_tree_inputs()->transform_origin
-                               : gfx::Point3F();
-  }
 
   // For layer tree mode only.
   // Set or get the scroll offset of the layer. The content of the layer, and
@@ -581,19 +531,6 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
     return GetBitFlag(kCacheRenderSurfaceFlagMask);
   }
 
-  // Set or get if the layer and its subtree will be drawn through an
-  // intermediate texture, called a RenderSurface. This mimics the need
-  // for a RenderSurface that is caused by compositing effects such as masks
-  // without needing to set up such effects.
-  void SetForceRenderSurfaceForTesting(bool value) {
-    DCHECK(IsPropertyChangeAllowed());
-    SetBitFlag(value, kForceRenderSurfaceForTestingFlagMask,
-               /*invalidate=*/true);
-  }
-  bool force_render_surface_for_testing() const {
-    return GetBitFlag(kForceRenderSurfaceForTestingFlagMask);
-  }
-
   // When true the layer may contribute to the compositor's output. When false,
   // it does not. This property does not apply to children of the layer, they
   // may contribute while this layer does not. The layer itself will determine
@@ -653,26 +590,6 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
   // Stable identifier for clients. See comment in cc/paint/element_id.h.
   void SetElementId(ElementId id);
   ElementId element_id() const { return inputs_.Read(*this).element_id; }
-
-  // For layer tree mode only.
-  // Sets or gets if trilinear filtering should be used to scaling the contents
-  // of this layer and its subtree. When set the layer and its subtree will be
-  // composited together as a single unit, mip maps will be generated of the
-  // subtree together, and trilinear filtering applied when supported, if
-  // scaling during composite of the content from this layer and its subtree
-  // into the target.
-  void SetTrilinearFiltering(bool trilinear_filtering);
-  bool trilinear_filtering() const {
-    return layer_tree_inputs() && layer_tree_inputs()->trilinear_filtering;
-  }
-
-  // For layer tree mode only.
-  // Increments/decrements/gets number of layers mirroring this layer.
-  void IncrementMirrorCount();
-  void DecrementMirrorCount();
-  int mirror_count() const {
-    return layer_tree_inputs() ? layer_tree_inputs()->mirror_count : 0;
-  }
 
   // For tracing. Gets a recorded rasterization of this layer's contents that
   // can be displayed inside representations of this layer. May return null, in
@@ -902,8 +819,6 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
 #endif
 
   // Interactions with attached animations.
-  void OnFilterAnimated(const FilterOperations& filters);
-  void OnBackdropFilterAnimated(const FilterOperations& backdrop_filters);
   void OnOpacityAnimated(float opacity);
   void OnTransformAnimated(const gfx::Transform& transform);
 
@@ -952,8 +867,6 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
   // full property tree update. If property trees do not exist yet, ensures
   // they are marked as needing to be rebuilt.
   void UpdatePropertyTreeScrollOffset();
-
-  void SetMirrorCount(int mirror_count);
 
   int transform_tree_index(const PropertyTrees&) const;
   int clip_tree_index(const PropertyTrees&) const;
@@ -1011,10 +924,7 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
   };
 
   // These inputs are used in layer tree mode (ui compositor) only. Most of them
-  // are inputs of PropertyTreeBuilder for this layer. A few of them are for
-  // ui-compositor-specific features (i.e. mirror and copy request) which will
-  // be still used after the ui compositor switch to layer tree mode, but for
-  // now they work in layer tree mode only.
+  // are inputs of PropertyTreeBuilder for this layer.
   struct LayerTreeInputs {
     LayerTreeInputs();
     ~LayerTreeInputs();
@@ -1034,8 +944,6 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
     // surface on itself if possible.
     bool is_fast_rounded_corner : 1 = false;
 
-    bool trilinear_filtering : 1 = false;
-
     bool hide_layer_and_subtree : 1 = false;
 
     // Indicates that this layer will need a scroll property node and that this
@@ -1045,7 +953,6 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
 
     gfx::PointF position;
     gfx::Transform transform;
-    gfx::Point3F transform_origin;
 
     // A unique ID that identifies the layer subtree rooted at this layer, so
     // that it can be independently captured by the FrameSinkVideoCapturer. If
@@ -1054,13 +961,6 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
     viz::SubtreeCaptureId subtree_capture_id;
 
     SkColor4f safe_opaque_background_color = SkColors::kTransparent;
-
-    FilterOperations filters;
-    FilterOperations backdrop_filters;
-    std::optional<SkPath> backdrop_filter_bounds;
-    float backdrop_filter_quality = 1.0f;
-
-    int mirror_count = 0;
 
     gfx::PointF scroll_offset;
     // Size of the scroll container that this layer scrolls in.
@@ -1134,10 +1034,9 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
     kDrawsContentFlagMask = 1 << 0,
     kShouldCheckBackfaceVisibilityFlagMask = 1 << 1,
     kCacheRenderSurfaceFlagMask = 1 << 2,
-    kForceRenderSurfaceForTestingFlagMask = 1 << 3,
-    kHasTransformNodeFlagMask = 1 << 5,
-    kHasClipNodeFlagMask = 1 << 6,
-    kSubtreeHasCopyRequestFlagMask = 1 << 7
+    kHasTransformNodeFlagMask = 1 << 3,
+    kHasClipNodeFlagMask = 1 << 4,
+    kSubtreeHasCopyRequestFlagMask = 1 << 5
   };
   ProtectedSequenceReadable<uint8_t> bitflags_;
   ProtectedSequenceWritable<uint8_t> changed_properties_;

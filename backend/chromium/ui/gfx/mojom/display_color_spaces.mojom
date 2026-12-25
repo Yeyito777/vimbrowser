@@ -7,7 +7,6 @@ module gfx.mojom;
 import "services/viz/public/mojom/compositing/shared_image_format.mojom";
 import "skia/public/mojom/skcolorspace_primaries.mojom";
 import "ui/gfx/mojom/color_space.mojom";
-import "ui/gfx/mojom/hdr_static_metadata.mojom";
 
 // See the typemapped enum gfx::ContentColorUsage.
 enum ContentColorUsage {

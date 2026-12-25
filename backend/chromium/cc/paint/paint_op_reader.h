@@ -152,7 +152,7 @@ class CC_PAINT_EXPORT PaintOpReader {
   bool CanReadVector(size_t size, const std::vector<T>& vec) {
     if (size > vec.max_size() || remaining_bytes_ < size * sizeof(T))
         [[unlikely]] {
-      SetInvalid(DeserializationError::kInsufficientRemainingBytes_ReadData);
+      SetInvalid();
       return false;
     }
     return true;
@@ -184,72 +184,6 @@ class CC_PAINT_EXPORT PaintOpReader {
   }
 
  private:
-  enum class DeserializationError {
-    // Enum values must remain synchronized with PaintOpDeserializationError
-    // in tools/metrics/histograms/metadata/gpu/enums.xml.
-    kDrawLooperForbidden = 0,
-    kEnumValueOutOfRange = 1,
-    kForbiddenSerializedImageType = 2,
-    kInsufficientRemainingBytes_AlignMemory = 3,
-    kInsufficientRemainingBytes_ExtractReadableMemory = 4,
-    kInsufficientRemainingBytes_Read_PaintRecord = 5,
-    kInsufficientRemainingBytes_Read_PaintShader_ColorBytes = 6,
-    kInsufficientRemainingBytes_Read_PaintShader_ColorSize = 7,
-    kInsufficientRemainingBytes_Read_PaintShader_Positions = 8,
-    kInsufficientRemainingBytes_Read_SkData = 9,
-    kInsufficientRemainingBytes_Read_SkPath = 10,
-    kInsufficientRemainingBytes_Read_SkRegion = 11,
-    kInsufficientRemainingBytes_Read_Slug = 12,
-    kInsufficientRemainingBytes_ReadData = 13,
-    kInsufficientRemainingBytes_ReadFlattenable = 14,
-    kInsufficientRemainingBytes_ReadMatrixConvolutionPaintFilter = 15,
-    kInsufficientRemainingBytes_ReadSimple = 16,
-    kInvalidPaintShader = 17,
-    kInvalidPaintShaderPositionsSize = 18,
-    kInvalidPaintShaderScalingBehavior = 19,
-    kInvalidPaintShaderType = 20,
-    kInvalidPlaneConfig = 21,
-    kInvalidRasterScale = 22,
-    kInvalidRecordShaderId = 23,
-    kInvalidSerializedImageType = 24,
-    kInvalidSkYUVColorSpace = 25,
-    kInvalidSubsampling = 26,
-    kInvalidTypeface = 27,
-    kMissingPaintCachePathEntry = 28,
-    kMissingPaintCacheTextBlobEntry = 29,
-    kMissingSharedImageProvider = 30,
-    kPaintFilterHasTooManyInputs = 31,
-    kPaintOpBufferMakeFromMemoryFailure = 32,
-    kPaintRecordForbidden = 33,
-    kReadImageFailure = 34,
-    kSharedImageOpenFailure = 35,  // Obsolete
-    kSkColorFilterUnflattenFailure = 36,
-    kSkColorSpaceDeserializeFailure = 37,
-    kSkDrawLooperUnflattenFailure = 38,  // Obsolete
-    kSkMaskFilterUnflattenFailure = 39,
-    kSkPathEffectUnflattenFailure = 40,
-    kSkPathReadFromMemoryFailure = 41,
-    kSkRegionReadFromMemoryFailure = 42,
-    kSlugDeserializeFailure = 43,
-    kUnexpectedPaintShaderType = 44,
-    kUnexpectedSerializedImageType = 45,
-    kZeroMailbox = 46,
-    kZeroRegionBytes = 47,
-    kZeroSkPathBytes = 48,
-    kSharedImageProviderUnknownMailbox = 49,
-    kSharedImageProviderNoAccess = 50,
-    kSharedImageProviderSkImageCreationFailed = 51,
-    kZeroSkColorFilterBytes = 52,
-    kInsufficientPixelData = 53,
-    kSkGainmapInfoDeserializationFailure = 54,
-    kHdrMetadataDeserializeFailure = 55,
-    kNonFiniteSkColor4f = 56,
-    kInvalidSkColor4fAlpha = 57,
-    kInvalidColorsSize_Read_PaintShader_ColorSize = 58,
-
-    kMaxValue = kInvalidColorsSize_Read_PaintShader_ColorSize
-  };
-
   template <typename T>
   void ReadSimple(T* val);
 
@@ -265,13 +199,13 @@ class CC_PAINT_EXPORT PaintOpReader {
     uint8_t value = 0u;
     Read(&value);
     if (value > static_cast<uint8_t>(kMaxValue)) {
-      SetInvalid(DeserializationError::kEnumValueOutOfRange);
+      SetInvalid();
       return;
     }
     *enum_value = static_cast<Enum>(value);
   }
 
-  void SetInvalid(DeserializationError error);
+  void SetInvalid();
 
   void Read(sk_sp<ColorFilter>* filter);
   void Read(sk_sp<PathEffect>* effect);
@@ -287,13 +221,7 @@ class CC_PAINT_EXPORT PaintOpReader {
   void ReadDropShadowPaintFilter(
       sk_sp<PaintFilter>* filter,
       const std::optional<PaintFilter::CropRect>& crop_rect);
-  void ReadMagnifierPaintFilter(
-      sk_sp<PaintFilter>* filter,
-      const std::optional<PaintFilter::CropRect>& crop_rect);
   void ReadComposePaintFilter(
-      sk_sp<PaintFilter>* filter,
-      const std::optional<PaintFilter::CropRect>& crop_rect);
-  void ReadAlphaThresholdPaintFilter(
       sk_sp<PaintFilter>* filter,
       const std::optional<PaintFilter::CropRect>& crop_rect);
   void ReadXfermodePaintFilter(
@@ -348,7 +276,6 @@ class CC_PAINT_EXPORT PaintOpReader {
   // Returns the size of the read record, 0 if error.
   size_t Read(std::optional<PaintRecord>* record);
 
-  void Read(SkRegion* region);
   uint8_t* CopyScratchSpace(size_t bytes);
   void DidRead(size_t bytes_read);
 

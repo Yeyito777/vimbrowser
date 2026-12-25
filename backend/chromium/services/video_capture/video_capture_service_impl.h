@@ -19,11 +19,6 @@
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "services/video_capture/public/mojom/video_capture_service.mojom.h"
 
-
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-#include "services/viz/public/cpp/gpu/gpu.h"
-#endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-
 #if BUILDFLAG(IS_MAC)
 #include "media/device_monitors/device_monitor_mac.h"
 #endif
@@ -49,11 +44,8 @@ class VideoCaptureServiceImpl : public mojom::VideoCaptureService {
   // mojom::VideoCaptureService implementation.
   void ConnectToVideoSourceProvider(
       mojo::PendingReceiver<mojom::VideoSourceProvider> receiver) override;
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-  void SetVizGpu(std::unique_ptr<viz::Gpu> viz_gpu);
-#endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
+
  private:
-  void LazyInitializeGpuContextProvider();
   void LazyInitializeDeviceFactory();
   void LazyInitializeVideoSourceProvider();
   void OnLastSourceProviderClientDisconnected();
@@ -72,12 +64,6 @@ class VideoCaptureServiceImpl : public mojom::VideoCaptureService {
   std::unique_ptr<base::SystemMonitor> system_monitor_;
   std::unique_ptr<DeviceFactoryImpl> device_factory_;
   std::unique_ptr<VideoSourceProviderImpl> video_source_provider_;
-
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-  class VizGpuContextProvider;
-  std::unique_ptr<VizGpuContextProvider> viz_gpu_context_provider_;
-  std::unique_ptr<viz::Gpu> viz_gpu_;
-#endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
 
   scoped_refptr<base::SingleThreadTaskRunner> ui_task_runner_;
 

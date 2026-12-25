@@ -64,8 +64,7 @@ void AggregatedRenderPass::SetAll(
     gfx::ContentColorUsage color_usage,
     bool has_transparent_background,
     bool cache_render_pass,
-    bool has_damage_from_contributing_content,
-    bool generate_mipmap) {
+    bool has_damage_from_contributing_content) {
   DCHECK(pass_id);
 
   id = pass_id;
@@ -77,7 +76,6 @@ void AggregatedRenderPass::SetAll(
   this->cache_render_pass = cache_render_pass;
   this->has_damage_from_contributing_content =
       has_damage_from_contributing_content;
-  this->generate_mipmap = generate_mipmap;
 
   DCHECK(quad_list.empty());
   DCHECK(shared_quad_state_list.empty());
@@ -95,10 +93,9 @@ AggregatedRenderPass::CopyFromAndAppendRenderPassDrawQuad(
       shared_quad_state_list.back(), quad->rect, quad->visible_rect,
       quad->needs_blending, render_pass_id, quad->mask_resource_id(),
       quad->mask_uv_rect, quad->mask_texture_size, quad->filters_scale,
-      quad->filters_origin, quad->tex_coord_rect, quad->force_anti_aliasing_off,
-      quad->backdrop_filter_quality, quad->intersects_damage_under,
-      render_pass.filters, render_pass.backdrop_filters,
-      render_pass.backdrop_filter_bounds);
+      quad->tex_coord_rect, quad->force_anti_aliasing_off,
+      quad->intersects_damage_under, render_pass.filters,
+      render_pass.backdrop_filters, render_pass.backdrop_filter_bounds);
   return copy_quad;
 }
 
@@ -153,8 +150,7 @@ std::unique_ptr<AggregatedRenderPass> AggregatedRenderPass::Copy(
       shared_quad_state_list.size(), quad_list.size());
   copy_pass->SetAll(new_id, output_rect, damage_rect, transform_to_root_target,
                     content_color_usage, has_transparent_background,
-                    cache_render_pass, has_damage_from_contributing_content,
-                    generate_mipmap);
+                    cache_render_pass, has_damage_from_contributing_content);
   return copy_pass;
 }
 
@@ -167,8 +163,7 @@ std::unique_ptr<AggregatedRenderPass> AggregatedRenderPass::DeepCopy() const {
       shared_quad_state_list.size(), quad_list.size());
   copy_pass->SetAll(id, output_rect, damage_rect, transform_to_root_target,
                     content_color_usage, has_transparent_background,
-                    cache_render_pass, has_damage_from_contributing_content,
-                    generate_mipmap);
+                    cache_render_pass, has_damage_from_contributing_content);
 
   if (shared_quad_state_list.empty()) {
     DCHECK(quad_list.empty());

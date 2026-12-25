@@ -24,7 +24,6 @@
 #include "components/services/storage/public/mojom/storage_service.mojom.h"
 #include "content/browser/browser_child_process_host_impl.h"
 #include "content/browser/child_process_host_impl.h"
-#include "content/browser/gpu/gpu_data_manager_impl.h"
 #include "content/browser/renderer_host/render_process_host_impl.h"
 #include "content/browser/service_host/utility_sandbox_delegate.h"
 #include "content/common/features.h"
@@ -65,15 +64,6 @@
 #include "base/files/scoped_file.h"
 #include "base/pickle.h"
 #endif
-
-
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-#include "base/task/sequenced_task_runner.h"
-#include "components/viz/host/gpu_client.h"
-#include "media/capture/capture_switches.h"
-#include "services/video_capture/public/mojom/video_capture_service.mojom.h"
-#endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-
 
 namespace content {
 
@@ -121,9 +111,6 @@ UtilityProcessHost::Options::Options()
 #else
       child_flags_(ChildProcessHost::CHILD_NORMAL),
 #endif
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-      allowed_gpu_(false),
-#endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
       file_data_(std::make_unique<ChildProcessLauncherFileData>()),
       name_(u"utility process") {
 }
@@ -137,9 +124,6 @@ UtilityProcessHost::Options::Options(Options&&) = default;
 UtilityProcessHost::UtilityProcessHost(Options options,
                                        std::unique_ptr<Client> client)
     : options_(std::move(options)),
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-      gpu_client_(nullptr, base::OnTaskRunnerDeleter(nullptr)),
-#endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
       client_(std::move(client)) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   process_ =
@@ -184,14 +168,6 @@ UtilityProcessHost::Options::WithExtraCommandLineSwitches(
   return *this;
 }
 
-
-UtilityProcessHost::Options&
-UtilityProcessHost::Options::WithGpuClientAllowed() {
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-  allowed_gpu_ = true;
-#endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-  return *this;
-}
 
 
 
@@ -385,25 +361,6 @@ bool UtilityProcessHost::StartProcess() {
         PassNetworkContextParentDirs(std::move(network_context_parent_dirs));
   }
 #endif  // BUILDFLAG(IS_LINUX)
-
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-  // Pass `kVideoCaptureUseGpuMemoryBuffer` flag to video capture service only
-  // when the video capture use GPU memory buffer enabled.
-  if (options_.metrics_name_ ==
-      video_capture::mojom::VideoCaptureService::Name_) {
-    bool pass_gpu_buffer_flag =
-        switches::IsVideoCaptureUseGpuMemoryBufferEnabled();
-#if BUILDFLAG(IS_LINUX)
-    // Check if NV12 GPU memory buffer supported at the same time.
-    pass_gpu_buffer_flag =
-        pass_gpu_buffer_flag &&
-        GpuDataManagerImpl::GetInstance()->IsGpuMemoryBufferNV12Supported();
-#endif  // BUILDFLAG(IS_LINUX)
-    if (pass_gpu_buffer_flag) {
-      cmd_line->AppendSwitch(switches::kVideoCaptureUseGpuMemoryBuffer);
-    }
-  }
-#endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
 
   std::unique_ptr<UtilitySandboxedProcessLauncherDelegate> delegate =
       std::make_unique<UtilitySandboxedProcessLauncherDelegate>(

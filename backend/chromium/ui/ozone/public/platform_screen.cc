@@ -41,12 +41,6 @@ base::ListValue PlatformScreen::GetGpuExtraInfo(
   return base::ListValue();
 }
 
-std::optional<float>
-PlatformScreen::GetPreferredScaleFactorForAcceleratedWidget(
-    gfx::AcceleratedWidget widget) const {
-  return std::nullopt;
-}
-
 bool PlatformScreen::IsHeadless() const {
   return false;
 }

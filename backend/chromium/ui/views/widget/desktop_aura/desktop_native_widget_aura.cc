@@ -1253,7 +1253,6 @@ void DesktopNativeWidgetAura::OnCaptureLost() {
 
 void DesktopNativeWidgetAura::OnPaint(const ui::PaintContext& context) {
   if (native_widget_delegate_) {
-    desktop_window_tree_host_->UpdateWindowShapeIfNeeded(context);
     native_widget_delegate_->OnNativeWidgetPaint(context);
   }
 }

@@ -87,12 +87,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
         mojo::PendingReceiver<
             discardable_memory::mojom::DiscardableSharedMemoryManager>
             receiver) = 0;
-    virtual void BindInterface(
-        const std::string& interface_name,
-        mojo::ScopedMessagePipeHandle interface_pipe) = 0;
-#if BUILDFLAG(IS_OZONE)
-    virtual void TerminateGpuProcess(const std::string& message) = 0;
-#endif
 
    protected:
     virtual ~Delegate() = default;
@@ -118,9 +112,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
 
     // Task runner corresponding to the main thread.
     scoped_refptr<base::SingleThreadTaskRunner> main_thread_task_runner;
-
-    // Whether the GPU service is running in the host process.
-    bool gpu_service_running_in_process = false;
   };
 
   enum class EstablishChannelStatus {
@@ -168,7 +159,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
   void EstablishGpuChannel(int client_id,
                            uint64_t client_tracing_id,
                            bool is_gpu_host,
-                           bool enable_extra_handles_validation,
                            bool sync,
                            EstablishChannelCallback callback);
   void SetChannelClientPid(int client_id, base::ProcessId client_pid);
@@ -179,9 +169,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
 
   void SendOutstandingReplies();
 
-  void BindInterface(const std::string& interface_name,
-                     mojo::ScopedMessagePipeHandle interface_pipe);
-
   mojom::GpuService* gpu_service();
 
 
@@ -189,11 +176,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
 
  private:
   friend class GpuHostImplTestApi;
-
-#if BUILDFLAG(IS_OZONE)
-  void InitOzone();
-  void TerminateGpuProcess(const std::string& message);
-#endif  // BUILDFLAG(IS_OZONE)
 
   std::string GetShaderPrefixKey();
 

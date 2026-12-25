@@ -2262,36 +2262,7 @@ void Canvas2DRecorderContext::Trace(Visitor* visitor) const {
   CanvasPath::Trace(visitor);
 }
 
-Canvas2DRecorderContext::UsageCounters::UsageCounters()
-    : num_draw_calls{0, 0, 0, 0, 0, 0, 0},
-      bounding_box_perimeter_draw_calls{0.0f, 0.0f, 0.0f, 0.0f,
-                                        0.0f, 0.0f, 0.0f},
-      bounding_box_area_draw_calls{0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-      bounding_box_area_fill_type{0.0f, 0.0f, 0.0f, 0.0f},
-      num_non_convex_fill_path_calls(0),
-      non_convex_fill_path_area(0.0f),
-      num_radial_gradients(0),
-      num_linear_gradients(0),
-      num_patterns(0),
-      num_draw_with_complex_clips(0),
-      num_blurred_shadows(0),
-      bounding_box_area_times_shadow_blur_squared(0.0f),
-      bounding_box_perimeter_times_shadow_blur_squared(0.0f),
-      num_filters(0),
-      num_get_image_data_calls(0),
-      area_get_image_data_calls(0.0),
-      num_put_image_data_calls(0),
-      area_put_image_data_calls(0.0),
-      num_clear_rect_calls(0),
-      num_draw_focus_calls(0),
-      num_frames_since_reset(0) {}
-
-namespace {
-}  // unnamed namespace
-
-void Canvas2DRecorderContext::WillOverwriteCanvas(
-    Canvas2DRecorderContext::OverdrawOp op) {
-  // We only hit the kHasTransform bucket if the op is affected by transforms.
+void Canvas2DRecorderContext::WillOverwriteCanvas() {
   if (MemoryManagedPaintRecorder* recorder = Recorder(); recorder != nullptr) {
     recorder->DropDrawOps();
   }

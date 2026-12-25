@@ -208,9 +208,6 @@ class CC_EXPORT SingleThreadProxy : public Proxy,
   // True if a request to the LayerTreeHostClient to create an output surface
   // is still outstanding.
   bool layer_tree_frame_sink_creation_requested_;
-  // When output surface is lost, is set to true until a new output surface is
-  // initialized.
-  bool layer_tree_frame_sink_lost_;
 
   int source_frame_number_for_next_commit_ = kInvalidSourceFrameNumber;
 

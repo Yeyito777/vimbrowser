@@ -28,9 +28,6 @@
 #include "net/base/url_util.h"
 #include "ui/views/view.h"
 
-#if BUILDFLAG(IS_OZONE)
-#include "ui/ozone/public/ozone_platform.h"
-#endif
 
 namespace {
 // The initial aspect ratio for Document Picture-in-Picture windows. This does
@@ -348,16 +345,6 @@ gfx::Rect PictureInPictureWindowManager::CalculateOuterWindowBounds(
         excluded_margin, window_bounds);
   }
 
-#if BUILDFLAG(IS_OZONE)
-  // Some platforms like ozone/wayland don't allow clients to control windows
-  // in global screen coordinates. So it is not possible to position windows in
-  // that case.
-  if (!ui::OzonePlatform::GetInstance()
-           ->GetPlatformProperties()
-           .supports_global_screen_coordinates) {
-    return window_bounds;
-  }
-#endif
   // Position the window.
   if (pip_options.initial_position.has_value()) {
     window_bounds.set_origin(pip_options.initial_position.value());

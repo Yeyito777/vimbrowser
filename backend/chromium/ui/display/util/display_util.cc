@@ -16,7 +16,6 @@
 #include "base/notreached.h"
 #include "components/device_event_log/device_event_log.h"
 #include "components/viz/common/resources/shared_image_format.h"
-#include "ui/display/types/display_snapshot.h"
 #include "ui/display/util/edid_parser.h"
 #include "ui/gfx/icc_profile.h"
 

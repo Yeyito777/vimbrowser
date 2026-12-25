@@ -11,17 +11,10 @@
 namespace switches {
 
 // Keep sorted.
-DISPLAY_EXPORT extern const char kEnableSoftwareMirroring[];
 DISPLAY_EXPORT extern const char kEnsureForcedColorProfile[];
 DISPLAY_EXPORT extern const char kForceDeviceScaleFactor[];
 DISPLAY_EXPORT extern const char kForceDisplayColorProfile[];
 DISPLAY_EXPORT extern const char kForceRasterColorProfile[];
-// TODO(kylechar): This overlaps with --screen-config. Unify flags and remove.
-DISPLAY_EXPORT extern const char kHostWindowBounds[];
-DISPLAY_EXPORT extern const char kScreenConfig[];
-DISPLAY_EXPORT extern const char kSecondaryDisplayLayout[];
-DISPLAY_EXPORT extern const char kUseFirstDisplayAsInternal[];
-
 
 }  // namespace switches
 

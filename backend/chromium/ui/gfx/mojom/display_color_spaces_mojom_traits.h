@@ -13,7 +13,6 @@
 #include "ui/gfx/mojom/buffer_types_mojom_traits.h"
 #include "ui/gfx/mojom/color_space_mojom_traits.h"
 #include "ui/gfx/mojom/display_color_spaces.mojom-shared.h"
-#include "ui/gfx/mojom/hdr_static_metadata_mojom_traits.h"
 
 namespace mojo {
 

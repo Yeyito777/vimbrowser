@@ -33,11 +33,6 @@ namespace base {
 class Thread;
 }  // namespace base
 
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-namespace viz {
-class GpuClient;
-}  // namespace viz
-#endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
 
 namespace content {
 class BrowserChildProcessHostImpl;
@@ -114,9 +109,6 @@ class CONTENT_EXPORT UtilityProcessHost final
     Options& WithExtraCommandLineSwitches(std::vector<std::string> switches);
 
 
-    // Allows the child process to bind viz.mojom.Gpu.
-    Options& WithGpuClientAllowed();
-
 
 
     // Requests that the utility process bind a receiving pipe targeting the
@@ -151,10 +143,6 @@ class CONTENT_EXPORT UtilityProcessHost final
     std::optional<raw_ptr<ZygoteCommunication>> zygote_for_testing_;
 #endif  // BUILDFLAG(USE_ZYGOTE)
 
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-    // Whether or not to bind viz::mojom::Gpu to the utility process.
-    bool allowed_gpu_;
-#endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
 
     // A mojo receiver to bind once the process starts.
     std::optional<mojo::GenericPendingReceiver> receiver_to_bind_;
@@ -213,9 +201,6 @@ class CONTENT_EXPORT UtilityProcessHost final
   };
   LaunchState launch_state_ = LaunchState::kLaunchInProgress;
 
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-  std::unique_ptr<viz::GpuClient, base::OnTaskRunnerDeleter> gpu_client_;
-#endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
 
   std::unique_ptr<Client> client_;
 

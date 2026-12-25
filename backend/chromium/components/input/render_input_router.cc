@@ -120,8 +120,7 @@ RenderInputRouter::RenderInputRouter(
               switches::kDisableHangMonitor)),
       hung_renderer_delay_(input::kHungRendererDelay),
       fling_scheduler_(std::move(fling_scheduler)),
-      latency_tracker_(
-          std::make_unique<RenderInputRouterLatencyTracker>(delegate)),
+      latency_tracker_(std::make_unique<RenderInputRouterLatencyTracker>()),
       render_input_router_client_(host),
       delegate_(delegate),
       task_runner_(std::move(task_runner)) {
@@ -640,7 +639,6 @@ void RenderInputRouter::SendGestureEventWithLatencyInfo(
         << gesture_event.SourceDevice() << " is not in gesture scroll";
     is_in_gesture_scroll_[static_cast<int>(gesture_event.SourceDevice())] =
         false;
-    is_in_touchpad_gesture_fling_ = false;
     gsb_filtered_for_paint_holding_ = false;
   } else if (gesture_event.GetType() ==
              WebInputEvent::Type::kGestureScrollUpdate) {
@@ -659,8 +657,6 @@ void RenderInputRouter::SendGestureEventWithLatencyInfo(
       // does not need a DCHECK since the fling controller will process the GFS
       // and start queuing wheel events which will follow the one currently
       // awaiting ACK and the renderer receives the events in order.
-
-      is_in_touchpad_gesture_fling_ = true;
     } else {
       DCHECK(
           is_in_gesture_scroll_[static_cast<int>(gesture_event.SourceDevice())])
@@ -678,7 +674,6 @@ void RenderInputRouter::SendGestureEventWithLatencyInfo(
 }
 
 void RenderInputRouter::DidStopFlinging() {
-  is_in_touchpad_gesture_fling_ = false;
   if (view_input_) {
     view_input_->DidStopFlinging();
   }

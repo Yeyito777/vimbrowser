@@ -9,7 +9,6 @@
 #include "base/system/sys_info.h"
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
-#include "gpu/config/gpu_driver_bug_workarounds.h"
 #include "media/base/media_switches.h"
 #include "media/capture/video/fake_video_capture_device_factory.h"
 
@@ -38,8 +37,7 @@ CreateFakeVideoCaptureDeviceFactory() {
 
 std::unique_ptr<VideoCaptureDeviceFactory>
 CreatePlatformSpecificVideoCaptureDeviceFactory(
-    scoped_refptr<base::SingleThreadTaskRunner> ui_task_runner,
-    gpu::GpuDriverBugWorkarounds* gpu_workarounds) {
+    scoped_refptr<base::SingleThreadTaskRunner> ui_task_runner) {
 #if BUILDFLAG(IS_LINUX)
   return std::make_unique<VideoCaptureDeviceFactoryLinux>(ui_task_runner);
 #elif BUILDFLAG(IS_APPLE)
@@ -59,15 +57,13 @@ bool ShouldUseFakeVideoCaptureDeviceFactory() {
 }
 
 std::unique_ptr<VideoCaptureDeviceFactory> CreateVideoCaptureDeviceFactory(
-    scoped_refptr<base::SingleThreadTaskRunner> ui_task_runner,
-    gpu::GpuDriverBugWorkarounds* gpu_workarounds) {
+    scoped_refptr<base::SingleThreadTaskRunner> ui_task_runner) {
   if (ShouldUseFakeVideoCaptureDeviceFactory()) {
     return CreateFakeVideoCaptureDeviceFactory();
   } else {
     // |ui_task_runner| is needed for the Linux ChromeOS factory to retrieve
     // screen rotations.
-    return CreatePlatformSpecificVideoCaptureDeviceFactory(ui_task_runner,
-                                                           gpu_workarounds);
+    return CreatePlatformSpecificVideoCaptureDeviceFactory(ui_task_runner);
   }
 }
 

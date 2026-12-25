@@ -24,9 +24,6 @@ class ChromeBrowserMainPartsLinux : public ChromeBrowserMainPartsPosix {
   ~ChromeBrowserMainPartsLinux() override;
 
   // ChromeBrowserMainPartsPosix overrides.
-#if BUILDFLAG(IS_LINUX)
-  void PostMainMessageLoopRun() override;
-#endif
   void PreProfileInit() override;
   void PostDestroyThreads() override;
 

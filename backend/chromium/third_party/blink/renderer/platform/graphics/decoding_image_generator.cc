@@ -89,13 +89,10 @@ DecodingImageGenerator::CreateAsSkImageGenerator(sk_sp<const SkData> data) {
     return nullptr;
 
   std::vector<FrameMetadata> frames = {FrameMetadata()};
-  cc::ImageHeaderMetadata image_metadata =
-      decoder->MakeMetadataForDecodeAcceleration();
-  image_metadata.all_data_received_prior_to_decode = true;
   sk_sp<DecodingImageGenerator> generator = DecodingImageGenerator::Create(
       std::move(frame), info, std::move(segment_reader), std::move(frames),
       PaintImage::GetNextContentId(), true /* all_data_received */,
-      false /* can_yuv_decode */, image_metadata);
+      false /* can_yuv_decode */, decoder->GetHDRMetadata());
   return std::make_unique<SkiaPaintImageGenerator>(
       std::move(generator), PaintImage::kDefaultFrameIndex,
       PaintImage::kDefaultGeneratorClientId);
@@ -110,10 +107,10 @@ sk_sp<DecodingImageGenerator> DecodingImageGenerator::Create(
     PaintImage::ContentId content_id,
     bool all_data_received,
     bool can_yuv_decode,
-    const cc::ImageHeaderMetadata& image_metadata) {
+    const gfx::HDRMetadata& hdr_metadata) {
   return sk_sp<DecodingImageGenerator>(new DecodingImageGenerator(
       std::move(frame_generator), info, std::move(data), std::move(frames),
-      content_id, all_data_received, can_yuv_decode, image_metadata));
+      content_id, all_data_received, can_yuv_decode, hdr_metadata));
 }
 
 DecodingImageGenerator::DecodingImageGenerator(
@@ -124,14 +121,14 @@ DecodingImageGenerator::DecodingImageGenerator(
     PaintImage::ContentId complete_frame_content_id,
     bool all_data_received,
     bool can_yuv_decode,
-    const cc::ImageHeaderMetadata& image_metadata)
+    const gfx::HDRMetadata& hdr_metadata)
     : PaintImageGenerator(info, std::move(frames)),
       frame_generator_(std::move(frame_generator)),
       data_(std::move(data)),
       all_data_received_(all_data_received),
       can_yuv_decode_(can_yuv_decode),
       complete_frame_content_id_(complete_frame_content_id),
-      image_metadata_(image_metadata) {}
+      hdr_metadata_(hdr_metadata) {}
 
 DecodingImageGenerator::~DecodingImageGenerator() = default;
 
@@ -316,9 +313,8 @@ PaintImage::ContentId DecodingImageGenerator::GetContentIdForFrame(
   return PaintImageGenerator::GetContentIdForFrame(frame_index);
 }
 
-const cc::ImageHeaderMetadata*
-DecodingImageGenerator::GetMetadataForDecodeAcceleration() const {
-  return &image_metadata_;
+gfx::HDRMetadata DecodingImageGenerator::GetHDRMetadata() const {
+  return hdr_metadata_;
 }
 
 }  // namespace blink

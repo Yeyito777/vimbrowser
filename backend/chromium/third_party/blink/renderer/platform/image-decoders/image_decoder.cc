@@ -57,33 +57,6 @@ namespace blink {
 
 namespace {
 
-cc::ImageType FileExtensionToImageType(String image_extension) {
-  if (image_extension == "png") {
-    return cc::ImageType::kPNG;
-  }
-  if (image_extension == "jpg") {
-    return cc::ImageType::kJPEG;
-  }
-  if (image_extension == "webp") {
-    return cc::ImageType::kWEBP;
-  }
-  if (image_extension == "gif") {
-    return cc::ImageType::kGIF;
-  }
-  if (image_extension == "ico") {
-    return cc::ImageType::kICO;
-  }
-  if (image_extension == "bmp") {
-    return cc::ImageType::kBMP;
-  }
-#if BUILDFLAG(ENABLE_AV1_DECODER)
-  if (image_extension == "avif") {
-    return cc::ImageType::kAVIF;
-  }
-#endif
-  return cc::ImageType::kInvalid;
-}
-
 wtf_size_t CalculateMaxDecodedBytes(
     ImageDecoder::HighBitDepthDecodingOption high_bit_depth_decoding_option,
     const SkISize& desired_size,
@@ -517,18 +490,6 @@ bool ImageDecoder::HasC2PAManifest() const {
 
 gfx::Size ImageDecoder::FrameSizeAtIndex(wtf_size_t) const {
   return Size();
-}
-
-cc::ImageHeaderMetadata ImageDecoder::MakeMetadataForDecodeAcceleration()
-    const {
-  DCHECK(IsDecodedSizeAvailable());
-  cc::ImageHeaderMetadata image_metadata{};
-  image_metadata.image_type = FileExtensionToImageType(FilenameExtension());
-  image_metadata.yuv_subsampling = GetYUVSubsampling();
-  image_metadata.hdr_metadata = hdr_metadata_;
-  image_metadata.image_size = size_;
-  image_metadata.has_embedded_color_profile = HasEmbeddedColorProfile();
-  return image_metadata;
 }
 
 bool ImageDecoder::SetSize(unsigned width, unsigned height) {

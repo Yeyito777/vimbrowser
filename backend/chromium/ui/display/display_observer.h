@@ -16,7 +16,6 @@
 
 namespace display {
 class Display;
-enum class TabletState;
 
 using Displays = std::vector<Display>;
 

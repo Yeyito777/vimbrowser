@@ -67,12 +67,6 @@ class Recording;
 }  // namespace skgpu::graphite
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
-namespace ui {
-#if BUILDFLAG(IS_OZONE)
-class PlatformWindowSurface;
-#endif
-}  // namespace ui
-
 namespace viz {
 
 class AsyncReadResultHelper;
@@ -437,11 +431,6 @@ class SkiaOutputSurfaceImplOnGpu
   // Helper, creates a release callback for the passed in |representation|.
   ReleaseCallback CreateDestroyCopyOutputResourcesOnGpuThreadCallback(
       std::unique_ptr<gpu::SkiaImageRepresentation> representation);
-
-#if BUILDFLAG(IS_OZONE)
-  // This should outlive gl_surface_.
-  std::unique_ptr<ui::PlatformWindowSurface> window_surface_;
-#endif
 
   const gpu::GpuPreferences gpu_preferences_;
   gfx::Size size_;

@@ -305,7 +305,6 @@ void Display::Resize(const gfx::Size& size) {
   DCHECK(!clamped_size_px.IsEmpty());
   TRACE_EVENT0("viz", "Display::Resize");
 
-  swapped_since_resize_ = false;
   current_surface_size_ = clamped_size_px;
 
   damage_tracker_->DisplayResized();
@@ -333,11 +332,9 @@ void Display::InitializeRenderer() {
   } else {
     auto resource_provider = std::make_unique<DisplayResourceProviderSoftware>(
         shared_image_manager_, gpu_scheduler_);
-    auto renderer = std::make_unique<SoftwareRenderer>(
-        &settings_, debug_settings_, output_surface_.get(),
-        resource_provider.get());
-    software_renderer_ = renderer.get();
-    renderer_ = std::move(renderer);
+    renderer_ = std::make_unique<SoftwareRenderer>(&settings_, debug_settings_,
+                                                   output_surface_.get(),
+                                                   resource_provider.get());
     resource_provider_ = std::move(resource_provider);
   }
 
@@ -602,7 +599,6 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
 
     TRACE_EVENT_INSTANT("viz,benchmark", "Graphics.Pipeline.WaitForSwap",
                         perfetto::Track(display_trace_id));
-    swapped_since_resize_ = true;
 
     IssueDisplayRenderingStatsEvent();
     DirectRenderer::SwapFrameData swap_frame_data;

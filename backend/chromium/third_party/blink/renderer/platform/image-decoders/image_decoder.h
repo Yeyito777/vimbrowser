@@ -323,11 +323,9 @@ class PLATFORM_EXPORT ImageDecoder {
   // Image decoders that support C2PA manifest embedding can override this.
   virtual bool HasC2PAManifest() const;
 
-  // Returns the information required to decide whether or not hardware
-  // acceleration can be used to decode this image. Callers of this function
-  // must ensure the header was successfully parsed prior to calling this
-  // method, i.e., IsDecodedSizeAvailable() must return true.
-  virtual cc::ImageHeaderMetadata MakeMetadataForDecodeAcceleration() const;
+  // Returns false if the parsed header gives an image that holds no coded data.
+  // IsDecodedSizeAvailable() must be true.
+  virtual bool HasValidCodedSize() const { return true; }
 
   // This will only differ from Size() for ICO (where each frame is a
   // different icon) or other formats where different frames are different
@@ -395,7 +393,6 @@ class PLATFORM_EXPORT ImageDecoder {
   // This returns whether or not the image included a not-ignored embedded
   // color profile. This is independent of whether or not that profile's
   // transform has been baked into the pixel values.
-  bool HasEmbeddedColorProfile() const { return embedded_color_profile_.get(); }
 
   // Return the HDR metadata from the image and its color profile.
   const gfx::HDRMetadata& GetHDRMetadata() const { return hdr_metadata_; }

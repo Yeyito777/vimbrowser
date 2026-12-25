@@ -5,19 +5,11 @@
 component("types") {
   output_name = "display_types"
   sources = [
-    "display_color_management.h",
     "display_config.cc",
     "display_config.h",
-    "display_configuration_params.h",
     "display_constants.h",
     "display_geometry.h",
-    "display_mode.h",
-    "display_snapshot.h",
     "display_types_export.h",
-    "fake_display_controller.h",
-    "gamma_ramp_rgb_entry.h",
-    "native_display_delegate.h",
-    "native_display_observer.h",
   ]
 
   defines = [ "DISPLAY_TYPES_IMPLEMENTATION" ]
@@ -26,11 +18,6 @@ component("types") {
 
   deps = [
     "//base",
-    "//components/viz/common/resources:shared_image_format",
-    "//skia",
-    "//skia:skcms",
-    "//ui/gfx:buffer_types",
-    "//ui/gfx:color_space",
     "//ui/gfx/geometry",
   ]
 }

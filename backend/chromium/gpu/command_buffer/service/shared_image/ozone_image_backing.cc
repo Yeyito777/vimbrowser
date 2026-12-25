@@ -78,9 +78,6 @@ std::unique_ptr<DawnImageRepresentation> OzoneImageBacking::ProduceDawn(
     wgpu::BackendType backend_type,
     std::vector<wgpu::TextureFormat> view_formats,
     scoped_refptr<SharedContextState> context_state) {
-  // Creating a representation in GPU is not allowed when usage is CPU only.
-  CHECK(!(usage().Has(SHARED_IMAGE_USAGE_CPU_ONLY_READ_WRITE)));
-
   wgpu::TextureFormat webgpu_format = ToDawnFormat(format());
   if (webgpu_format == wgpu::TextureFormat::Undefined) {
     return nullptr;
@@ -100,9 +97,6 @@ OzoneImageBacking::ProduceSkiaGraphite(
     scoped_refptr<SharedContextState> context_state) {
   CHECK(context_state);
   CHECK(context_state->IsGraphiteDawn());
-  // Creating a representation in GPU is not allowed when usage is CPU only.
-  CHECK(!(usage().Has(SHARED_IMAGE_USAGE_CPU_ONLY_READ_WRITE)));
-
   auto device = context_state->dawn_context_provider()->GetDevice();
   auto backend_type = context_state->dawn_context_provider()->backend_type();
   auto dawn_representation = ProduceDawn(manager, tracker, device, backend_type,
@@ -206,9 +200,6 @@ OzoneImageBacking::RetainGLTexturePerContextCache() {
 std::unique_ptr<GLTexturePassthroughImageRepresentation>
 OzoneImageBacking::ProduceGLTexturePassthrough(SharedImageManager* manager,
                                                MemoryTypeTracker* tracker) {
-  // Creating a representation in GPU is not allowed when usage is CPU only.
-  CHECK(!(usage().Has(SHARED_IMAGE_USAGE_CPU_ONLY_READ_WRITE)));
-
   auto texture_holder = RetainGLTexturePerContextCache();
   if (!texture_holder) {
     return nullptr;
@@ -227,9 +218,6 @@ OzoneImageBacking::ProduceSkiaGanesh(
     SharedImageManager* manager,
     MemoryTypeTracker* tracker,
     scoped_refptr<SharedContextState> context_state) {
-  // Creating a representation in GPU is not allowed when usage is CPU only.
-  CHECK(!(usage().Has(SHARED_IMAGE_USAGE_CPU_ONLY_READ_WRITE)));
-
   if (context_state->GrContextIsGL()) {
     auto gl_representation = ProduceGLTexturePassthrough(manager, tracker);
     if (!gl_representation) {
