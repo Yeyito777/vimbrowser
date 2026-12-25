@@ -408,7 +408,6 @@ MainThreadSchedulerImpl::MainThreadOnly::MainThreadOnly(
           &main_thread_scheduler_impl->tracing_controller_,
           YesNoStateToString),
       background_status_changed_at(now),
-      metrics_helper(now, kLaunchingProcessIsBackgrounded),
       task_description_for_tracing(
           std::nullopt,
           MakeNamedTrack("Scheduler.MainThreadTask", this),
@@ -551,10 +550,6 @@ bool MainThreadSchedulerImpl::
 void MainThreadSchedulerImpl::Shutdown() {
   if (was_shutdown_)
     return;
-  base::TimeTicks now = NowTicks();
-  main_thread_only().metrics_helper.OnRendererShutdown(now);
-  // This needs to be after metrics helper, to prevent it being confused by
-  // potential virtual time domain shutdown!
   ThreadSchedulerBase::Shutdown();
 
   ShutdownAllQueues();
@@ -996,7 +991,6 @@ void MainThreadSchedulerImpl::SetRendererBackgrounded(bool backgrounded) {
 
   base::TimeTicks now = NowTicks();
   main_thread_only().background_status_changed_at = now;
-  main_thread_only().metrics_helper.SetRendererBackgrounded(backgrounded, now);
 
   UpdatePolicy();
 
@@ -1757,10 +1751,6 @@ void MainThreadSchedulerImpl::OnVirtualTimeDisabled() {
   virtual_time_control_task_queue_ = nullptr;
 
   ForceUpdatePolicy();
-
-  // Reset the MetricsHelper because it gets confused by time going backwards.
-  base::TimeTicks now = NowTicks();
-  main_thread_only().metrics_helper.ResetForTest(now);
 }
 
 void MainThreadSchedulerImpl::OnVirtualTimePaused() {
@@ -2370,9 +2360,6 @@ void MainThreadSchedulerImpl::OnTaskCompleted(
     }
   }
 
-  // TODO(altimin): Per-page metrics should also be considered.
-  main_thread_only().metrics_helper.RecordTaskMetrics(queue.get(), task,
-                                                      *task_timing);
   main_thread_only().task_description_for_tracing = std::nullopt;
 
   // Unset the state of |task_priority_for_tracing|.

@@ -13,11 +13,9 @@
 #include "chrome/browser/performance_manager/decorators/helpers/page_mirrored_state_helper.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "components/memory_pressure/multi_source_memory_pressure_monitor.h"
-#include "components/performance_manager/embedder/graph_features.h"
 #include "components/performance_manager/embedder/performance_manager_lifetime.h"
 #include "components/performance_manager/embedder/performance_manager_registry.h"
 #include "components/performance_manager/graph/policies/process_priority_policy.h"
-#include "components/performance_manager/public/decorators/page_load_tracker_decorator_helper.h"
 #include "components/performance_manager/public/graph/graph.h"
 #include "components/prefs/pref_service.h"
 
@@ -38,7 +36,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::PostCreateThreads() {
   CHECK(g_browser_process->local_state());
   performance_manager_lifetime_ =
       std::make_unique<performance_manager::PerformanceManagerLifetime>(
-          performance_manager::GraphFeatures::WithDefault(),
           base::BindOnce(&ChromeBrowserMainExtraPartsPerformanceManager::
                              CreatePoliciesAndDecorators),
           g_browser_process->local_state());
@@ -50,8 +47,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::PostCreateThreads() {
 
   page_mirrored_state_helper_ =
       std::make_unique<performance_manager::PageMirroredStateHelper>();
-  page_load_tracker_decorator_helper_ =
-      std::make_unique<performance_manager::PageLoadTrackerDecoratorHelper>();
 }
 
 void ChromeBrowserMainExtraPartsPerformanceManager::PostBrowserStart() {
@@ -74,7 +69,6 @@ void ChromeBrowserMainExtraPartsPerformanceManager::PostMainMessageLoopRun() {
   g_browser_process->profile_manager()->RemoveObserver(this);
   profile_observations_.RemoveAllObservations();
 
-  page_load_tracker_decorator_helper_.reset();
   page_mirrored_state_helper_.reset();
 
   // Releasing `performance_manager_lifetime_` will tear down the registry and

@@ -20,7 +20,6 @@ class EnterpriseMemoryLimitPrefObserver;
 
 namespace performance_manager {
 class Graph;
-class PageLoadTrackerDecoratorHelper;
 class PageMirroredStateHelper;
 class PerformanceManagerLifetime;
 }  // namespace performance_manager
@@ -67,8 +66,6 @@ class ChromeBrowserMainExtraPartsPerformanceManager
       page_mirrored_state_helper_;
 
   // Needed to maintain the PageNode::IsLoading() property.
-  std::unique_ptr<performance_manager::PageLoadTrackerDecoratorHelper>
-      page_load_tracker_decorator_helper_;
 
   // Tracks changes to the MemoryLimitMbEnabled enterprise policy, and
   // starts/stops the EnterpriseMemoryLimitEvaluator accordingly.
