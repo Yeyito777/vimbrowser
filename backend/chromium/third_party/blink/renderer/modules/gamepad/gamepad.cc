@@ -28,7 +28,6 @@
 #include <algorithm>
 #include <cstdint>
 
-#include "base/trace_event/trace_event.h"
 #include "third_party/blink/renderer/core/timing/performance.h"
 #include "third_party/blink/renderer/modules/gamepad/gamepad_comparisons.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
@@ -98,9 +97,6 @@ void Gamepad::SetMapping(device::GamepadMapping mapping) {
       return;
     case device::GamepadMapping::kStandard:
       mapping_ = V8GamepadMappingType(V8GamepadMappingType::Enum::kStandard);
-      return;
-    case device::GamepadMapping::kXrStandard:
-      mapping_ = V8GamepadMappingType(V8GamepadMappingType::Enum::kXRStandard);
       return;
   }
   NOTREACHED();
@@ -172,12 +168,6 @@ void Gamepad::SetTimestamp(const device::Gamepad& device_gamepad,
   timestamp_ = Performance::MonotonicTimeToDOMHighResTimeStamp(
       time_origin_, last_updated, /*allow_negative_value=*/false,
       cross_origin_isolated_capability);
-
-  if (device_gamepad.is_xr) {
-    base::TimeTicks now = base::TimeTicks::Now();
-    TRACE_COUNTER1("input", "XR gamepad pose age (ms)",
-                   (now - last_updated).InMilliseconds());
-  }
 }
 
 void Gamepad::Trace(Visitor* visitor) const {
