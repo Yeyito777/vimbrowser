@@ -1703,33 +1703,6 @@ OpIndex GraphBuilder::Process(
       return __ Load(Map(object), Map(index), kind, rep, access.header_size,
                      rep.SizeInBytesLog2());
     }
-    case IrOpcode::kCheckTurboshaftTypeOf: {
-      Node* input = node->InputAt(0);
-      Node* type_description = node->InputAt(1);
-
-      HeapObjectMatcher m(type_description);
-      CHECK(m.HasResolvedValue() && m.Ref(broker).IsString() &&
-            m.Ref(broker).AsString().IsContentAccessible());
-      StringRef type_string = m.Ref(broker).AsString();
-      DirectHandle<String> pattern_string =
-          *type_string.ObjectIfContentAccessible(broker);
-      std::unique_ptr<char[]> pattern = pattern_string->ToCString();
-
-      auto type_opt =
-          Type::ParseFromString(std::string_view{pattern.get()}, graph_zone);
-      if (type_opt == std::nullopt) {
-        FATAL(
-            "String '%s' (of %d:CheckTurboshaftTypeOf) is not a valid type "
-            "description!",
-            pattern.get(), node->id());
-      }
-
-      OpIndex input_index = Map(input);
-      RegisterRepresentation rep =
-          __ output_graph().Get(input_index).outputs_rep()[0];
-      return __ CheckTurboshaftTypeOf(input_index, rep, *type_opt, false);
-    }
-
     case IrOpcode::kNewConsString:
       return __ NewConsString(Map(node->InputAt(0)), Map(node->InputAt(1)),
                               Map(node->InputAt(2)));

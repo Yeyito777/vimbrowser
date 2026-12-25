@@ -111,8 +111,6 @@ namespace internal {
     "Wrong value in dispatch handle register passed")                         \
   V(kInvalidReceiver, "Expected JS object or primitive object")               \
   V(kUnexpectedInstanceType, "Unexpected instance type encountered")          \
-  V(kTurboshaftTypeAssertionFailed,                                           \
-    "A type assertion failed in Turboshaft-generated code")                   \
   V(kTurboshaftLoadEliminationError,                                          \
     "Turboshaft's load elimination wrongly eliminated a Load")                \
   V(kMetadataAreaStartDoesNotMatch,                                           \

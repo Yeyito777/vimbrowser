@@ -488,7 +488,6 @@
   V(CheckStringOrStringWrapper)             \
   V(CheckStringOrOddball)                   \
   V(CheckSymbol)                            \
-  V(CheckTurboshaftTypeOf)                  \
   V(CompareMaps)                            \
   V(ConvertReceiver)                        \
   V(ConvertTaggedHoleToUndefined)           \

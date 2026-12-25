@@ -31,7 +31,6 @@
 #include "src/compiler/turboshaft/index.h"
 #include "src/compiler/turboshaft/representations.h"
 #include "src/compiler/turboshaft/snapshot-table.h"
-#include "src/compiler/turboshaft/types.h"
 #include "src/compiler/turboshaft/utils.h"
 #include "src/compiler/turboshaft/zone-with-name.h"
 #include "src/compiler/write-barrier-kind.h"
@@ -246,7 +245,6 @@ using Variable = SnapshotTable<OpIndex, VariableData>::Key;
   V(TransitionElementsKind)                     \
   V(TransitionElementsKindOrCheckMap)           \
   V(DebugPrint)                                 \
-  V(CheckTurboshaftTypeOf)                      \
   IF_INTL(V, StringToCaseIntl)
 
 // These Operations are the lowest level handled by Turboshaft, and are
@@ -4582,32 +4580,6 @@ struct ProjectionOp : FixedArityOperationT<1, ProjectionOp> {
 #endif  // DEBUG
   }
   auto options() const { return std::tuple{index, rep}; }
-};
-
-struct CheckTurboshaftTypeOfOp
-    : FixedArityOperationT<1, CheckTurboshaftTypeOfOp> {
-  RegisterRepresentation rep;
-  Type type;
-  bool successful;
-
-  static constexpr OpEffects effects = OpEffects()
-                                           .CanDependOnChecks()
-                                           .CanReadImmutableMemory()
-                                           .RequiredWhenUnused();
-  base::Vector<const RegisterRepresentation> outputs_rep() const { return {}; }
-
-  base::Vector<const MaybeRegisterRepresentation> inputs_rep(
-      ZoneVector<MaybeRegisterRepresentation>& storage) const {
-    return InputsRepFactory::SingleRep(rep);
-  }
-
-  OpIndex input() const { return Base::input(0); }
-
-  CheckTurboshaftTypeOfOp(OpIndex input, RegisterRepresentation rep, Type type,
-                          bool successful)
-      : Base(input), rep(rep), type(std::move(type)), successful(successful) {}
-
-  auto options() const { return std::tuple{rep, type, successful}; }
 };
 
 struct ObjectIsOp : FixedArityOperationT<1, ObjectIsOp> {

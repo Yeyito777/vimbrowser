@@ -84,18 +84,6 @@ class DebugFeatureLoweringReducer : public Next {
         source);
   }
 
-  OpIndex REDUCE(CheckTurboshaftTypeOf)(OpIndex input,
-                                        RegisterRepresentation rep, Type type,
-                                        bool successful) {
-    if (successful) return input;
-
-    UnparkedScopeIfNeeded scope(broker_);
-    AllowHandleDereference allow_handle_dereference;
-    FATAL("Checking type %s of operation %d:%s failed!",
-          type.ToString().c_str(), input.id(),
-          __ output_graph().Get(input).ToString().c_str());
-  }
-
  private:
   Isolate* isolate_ = __ data() -> isolate();
   JSHeapBroker* broker_ = __ data() -> broker();

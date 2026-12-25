@@ -74,9 +74,6 @@ namespace turboshaft {
 // in the linked list, setting all of their `hash` field to 0 (we prevent hashes
 // from being equal to 0, in order to detect empty entries: their hash is 0).
 
-template <class Next>
-class TypeInferenceReducer;
-
 class ScopeCounter {
  public:
   void enter() { scopes_++; }
@@ -111,8 +108,7 @@ class DisableValueNumbering {
 template <class Next>
 class ValueNumberingReducer : public Next {
 #if defined(__clang__)
-  static_assert(next_is_bottom_of_assembler_stack<Next>::value ||
-                next_reducer_is<Next, TypeInferenceReducer>::value);
+  static_assert(next_is_bottom_of_assembler_stack<Next>::value);
 #endif
 
  public:

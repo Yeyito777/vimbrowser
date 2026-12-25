@@ -37,8 +37,6 @@ Reduction JSIntrinsicLowering::Reduce(Node* node) {
       return ReduceTurbofanStaticAssert(node);
     case Runtime::kVerifyType:
       return ReduceVerifyType(node);
-    case Runtime::kCheckTurboshaftTypeOf:
-      return ReduceCheckTurboshaftTypeOf(node);
     default:
       break;
   }
@@ -297,23 +295,6 @@ Reduction JSIntrinsicLowering::ReduceVerifyType(Node* node) {
   effect = graph()->NewNode(simplified()->VerifyType(), value, effect);
   ReplaceWithValue(node, value, effect);
   return Changed(effect);
-}
-
-Reduction JSIntrinsicLowering::ReduceCheckTurboshaftTypeOf(Node* node) {
-  Node* value = node->InputAt(0);
-  if (!v8_flags.turboshaft) {
-    RelaxEffectsAndControls(node);
-    ReplaceWithValue(node, value);
-    return Changed(value);
-  }
-
-  Node* pattern = node->InputAt(1);
-  Node* effect = NodeProperties::GetEffectInput(node);
-  Node* control = NodeProperties::GetControlInput(node);
-  Node* check = graph()->NewNode(simplified()->CheckTurboshaftTypeOf(), value,
-                                 pattern, effect, control);
-  ReplaceWithValue(node, value, check);
-  return Changed(value);
 }
 
 Reduction JSIntrinsicLowering::ReduceIsBeingInterpreted(Node* node) {

@@ -672,7 +672,6 @@ class GraphVisitor : public OutputGraphAssembler<GraphVisitor<AfterNext>,
           //     it shouldn't, feel free to replace it by a DCHECK_LE.
           DCHECK_EQ(new_op.outputs_rep().size(), op.outputs_rep().size());
         }
-        Asm().Verify(index, new_index);
       }
     }
 #endif  // DEBUG

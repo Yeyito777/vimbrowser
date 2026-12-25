@@ -1223,11 +1223,6 @@ void FlagList::ResolveContradictionsWhenFuzzing() {
       CONTRADICTION(predictable, stress_concurrent_inlining_attach_code),
       CONTRADICTION(predictable_gc_schedule, stress_compaction),
       CONTRADICTION(single_threaded, stress_concurrent_inlining_attach_code),
-#ifdef V8_ENABLE_DEBUG_CODE
-      CONTRADICTION(stress_concurrent_inlining, turboshaft_assert_types),
-      CONTRADICTION(stress_concurrent_inlining_attach_code,
-                    turboshaft_assert_types),
-#endif  // V8_ENABLE_DEBUG_CODE
       CONTRADICTION(turboshaft, stress_concurrent_inlining),
       CONTRADICTION(turboshaft, stress_concurrent_inlining_attach_code),
 
@@ -1248,9 +1243,6 @@ void FlagList::ResolveContradictionsWhenFuzzing() {
       // flags.
       RESET_WHEN_CORRECTNESS_FUZZING(assert_types),
       RESET_WHEN_CORRECTNESS_FUZZING(maglev_assert_types),
-#ifdef V8_ENABLE_DEBUG_CODE
-      RESET_WHEN_CORRECTNESS_FUZZING(turboshaft_assert_types),
-#endif  // V8_ENABLE_DEBUG_CODE
 #if V8_ENABLE_WEBASSEMBLY
       RESET_WHEN_CORRECTNESS_FUZZING(wasm_assert_types),
 #endif  // V8_ENABLE_WEBASSEMBLY

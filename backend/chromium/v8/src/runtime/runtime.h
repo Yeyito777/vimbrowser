@@ -132,8 +132,7 @@ constexpr bool CanTriggerGC(T... properties) {
   F(NotifyDeoptimized, 0, 1)                      \
   F(ObserveNode, 1, 1)                            \
   F(ResolvePossiblyDirectEval, 6, 1)              \
-  F(VerifyType, 1, 1)                             \
-  F(CheckTurboshaftTypeOf, 2, 1)
+  F(VerifyType, 1, 1)
 
 // TODO(olivf): Unify the Maglev/TF variants into one runtime function and pass
 // the optimization tier as an argument.
