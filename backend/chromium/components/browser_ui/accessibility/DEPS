@@ -1,8 +1,0 @@
-include_rules = [
-  "+components/prefs",
-  "+components/ukm",
-  "+components/user_prefs",
-  "+content/public/android/java",
-  "+content/public/browser",
-  "+ui/android",
-]

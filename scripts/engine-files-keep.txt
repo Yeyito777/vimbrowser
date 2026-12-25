@@ -1,0 +1,90 @@
+# Files of backend/chromium that traces of the builds and tests do not show.
+# scripts/unused-engine-files.py keeps them. A trailing / keeps a directory.
+
+# scripts/v8-conformance.py packs these to run upstream's V8 tests on our V8.
+v8/src/
+v8/include/
+v8/gni/
+
+# Our scripts and tests read them; some only on Mac or with an option.
+build/install-build-deps.sh          # remote-build-worker.sh
+components/update_client/            # test-update-pipeline.py
+pdf/                                 # test-pdf-loader.py, test-pdf-paint-aggregator.py
+third_party/catapult/telemetry/telemetry/internal/testing/vid.mp4  # test-engine-blink.py
+tools/grit/grit/                     # locale_packs_test.py
+ui/resources/vector/common/pointers/ # cursor_art_test.py
+ui/strings/translations/             # locale_packs_test.py
+cef/include/                         # make_distrib.py copies the lists of cef_paths*.gypi
+cef/libcef_dll/                      # the same, and test-engine-mac.py
+cef/libcef/                          # `gn check` in test-engine-linux.sh wants every listed source
+cef/tools/                           # packaging on both systems, refresh-cef-api.py
+vimbrowser_tests/                    # vimbrowser_checks, built by test-engine-linux.sh
+vimbrowser_crl_storage_check.cc
+vimbrowser_hid_check.cc
+vimbrowser_mojo_bench.cc             # measure-engine-mojo.py
+mojo/public/cpp/system/message_pipe.cc  # a source of vimbrowser_mojo_bench
+build_overrides/wayland.gni          # the synced SwiftShader imports it until prune-synced-chromium-deps.py ran
+vimbrowser_mojo_check.cc
+vimbrowser_prefs_check.cc
+vimbrowser_stack_check.cc
+vimbrowser_trace_json_check.cc
+v8/tools/builtins-pgo/               # fetch-builtins-profile.py, docs/engine.md
+chrome/build/                        # fetch-pgo-profile.py: names of the profiles
+
+# The Mac build looks at their dates only (get_tool_mtime.py) or reads them on a Mac.
+build/apple/
+build/config/apple/
+build/config/mac/
+build/toolchain/apple/
+build/toolchain/mac/
+
+# Read by gclient and by the DEPS hooks that SYNC_DEPS=1 make bootstrap-chromium
+# runs on Linux and on a Mac.
+.vpython3
+DEPS
+build/DEPS
+build/clobber.py
+build/config/siso/
+build/find_depot_tools.py
+build/landmine_utils.py
+build/landmines.py
+build/linux/sysroot_scripts/install-sysroot.py
+build/linux/sysroot_scripts/sysroots.json
+build/mac_toolchain.py
+build/util/lastchange.py
+build/vs_toolchain.py
+buildtools/DEPS
+buildtools/reclient_cfgs/
+testing/generate_location_tags.py
+third_party/angle/DEPS
+third_party/catapult/DEPS
+third_party/dawn/DEPS
+third_party/depot_tools/download_from_google_storage.py
+third_party/depot_tools/gclient_utils.py
+third_party/depot_tools/gsutil.py
+third_party/depot_tools/lockfile.py
+third_party/depot_tools/subprocess2.py
+third_party/depot_tools/update_depot_tools_toggle.py
+third_party/depot_tools/win32imports.py
+third_party/devtools-frontend/src/DEPS
+third_party/devtools-frontend/src/scripts/deps/
+third_party/openscreen/src/DEPS
+third_party/openscreen/src/tools/curlish.py
+third_party/openscreen/src/tools/download-clang-update-script.py
+tools/cast3p/update_binaries.py
+tools/clang/dsymutil/bin/
+tools/remove_stale_files.py
+tools/remove_stale_pyc_files.py
+tools/update_pgo_profiles.py            # gn gen runs it for a PGO build without a named profile
+
+# Only a Linux build for ARM64 reads these; no build of ours is one yet.
+media/mojo/services/gpu_mojo_media_client_stubs.cc
+sandbox/linux/system_headers/arm64_linux_syscalls.h
+third_party/abseil-cpp/absl/debugging/internal/stacktrace_aarch64-inl.inc
+third_party/blink/renderer/platform/audio/cpu/arm/vector_math_neon.h
+third_party/dav1d/config/linux/arm64/
+third_party/ffmpeg/chromium/config/Chrome/linux/arm64/
+third_party/libvpx/source/config/linux/arm64/
+third_party/libyuv/source/rotate_sme.cc
+third_party/libyuv/source/row_sme.cc
+third_party/libyuv/source/scale_sme.cc

@@ -1,5 +1,0 @@
-include_rules = [
-  "+chromeos/ash/components/system",
-  "+mojo/public",
-  "+ui/linux",
-]

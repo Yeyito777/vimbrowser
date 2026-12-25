@@ -40,7 +40,6 @@ source_set("fxcrt") {
     "check.h",
     "check_op.h",
     "code_point_view.h",
-    "component_export.h",
     "containers/adapters.h",
     "containers/contains.h",
     "containers/unique_ptr_adapters.h",
