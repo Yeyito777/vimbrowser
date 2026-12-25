@@ -18,7 +18,6 @@
 #include "base/task/thread_pool.h"
 #include "base/trace_event/memory_dump_manager.h"
 #include "build/build_config.h"
-#include "components/crash/core/common/crash_key.h"
 #include "gpu/command_buffer/common/shm_count.h"
 #include "gpu/command_buffer/service/gr_cache_controller.h"
 #include "gpu/command_buffer/service/gr_shader_cache.h"
@@ -172,12 +171,6 @@ void SharedContextState::compileError(const char* shader,
                << "------------------------\n"
                << shader << "\nErrors:\n"
                << errors;
-
-    static crash_reporter::CrashKeyString<8192> shader_key("skia-error-shader");
-    shader_key.Set(shader);
-
-    static crash_reporter::CrashKeyString<2048> error_key("skia-compile-error");
-    error_key.Set(errors);
 
     if (shaderWasCached && use_shader_cache_shm_count_ != nullptr) {
       // https://crbug.com/1442633 Sometimes we would fail to compile a cached

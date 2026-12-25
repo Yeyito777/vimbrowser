@@ -310,22 +310,6 @@ class LocalFrameMojoHandler
       main_frame_receiver_{this, nullptr};
 };
 
-class ActiveURLMessageFilter : public mojo::MessageFilter {
- public:
-  explicit ActiveURLMessageFilter(LocalFrame* local_frame)
-      : local_frame_(local_frame) {}
-
-  ~ActiveURLMessageFilter() override;
-
-  // mojo::MessageFilter overrides.
-  bool WillDispatch(mojo::Message* message) override;
-  void DidDispatchOrReject(mojo::Message* message, bool accepted) override;
-
- private:
-  WeakPersistent<LocalFrame> local_frame_;
-  bool debug_url_set_ = false;
-};
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_CORE_FRAME_LOCAL_FRAME_MOJO_HANDLER_H_

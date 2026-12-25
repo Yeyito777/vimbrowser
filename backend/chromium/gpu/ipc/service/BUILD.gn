@@ -21,8 +21,6 @@ component("service") {
   sources = [
     "command_buffer_stub.cc",
     "command_buffer_stub.h",
-    "context_url.cc",
-    "context_url.h",
     "gles2_command_buffer_stub.cc",
     "gles2_command_buffer_stub.h",
     "gpu_channel.cc",
@@ -76,11 +74,6 @@ component("service") {
   deps = [
     "//build:chromeos_buildflags",
 
-    # crbug.com/799267: crash_key needs to be added explicitly for Windows and
-    # Mac even though it's not directly referenced, because it's being
-    # implicitly depended upon by gpu/config/gpu_crash_keys.h but deps (even
-    # public ones) are not transitive for static libraries.
-    "//components/crash/core/common:crash_key",
     "//components/viz/common/resources:shared_image_format",
     "//gpu/command_buffer/common",
     "//gpu/command_buffer/service",

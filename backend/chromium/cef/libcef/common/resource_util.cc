@@ -117,9 +117,6 @@ void OverrideUserDataDir(CefSettings* settings,
       GetUserDataPath(settings, command_line);
   base::PathService::Override(chrome::DIR_USER_DATA, user_data_path);
 
-  // Path used for crash dumps.
-  base::PathService::Override(chrome::DIR_CRASH_DUMPS, user_data_path);
-
   // Path used for spell checking dictionary files.
   base::PathService::OverrideAndCreateIfNeeded(
       chrome::DIR_APP_DICTIONARIES,

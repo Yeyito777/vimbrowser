@@ -17,7 +17,6 @@
 #include "cef/libcef/browser/main_runner.h"
 #include "cef/libcef/common/cef_switches.h"
 #include "cef/libcef/common/command_line_impl.h"
-#include "cef/libcef/common/crash_reporting.h"
 #include "cef/libcef/common/resource_util.h"
 #include "cef/libcef/renderer/chrome/chrome_content_renderer_client_cef.h"
 #include "chrome/browser/policy/chrome_browser_policy_connector.h"
@@ -137,10 +136,7 @@ void InitLogging(const base::CommandLine* command_line) {
 ChromeMainDelegateCef::ChromeMainDelegateCef(CefMainRunner* runner,
                                              CefSettings* settings,
                                              CefRefPtr<CefApp> application)
-    : ChromeMainDelegate({.exe_entry_point_ticks = base::TimeTicks::Now()}),
-      runner_(runner),
-      settings_(settings),
-      application_(application) {
+    : runner_(runner), settings_(settings), application_(application) {
 #if BUILDFLAG(IS_LINUX)
   resource_util::OverrideAssetPath();
 #endif
@@ -156,9 +152,6 @@ std::optional<int> ChromeMainDelegateCef::BasicStartupComplete() {
   }
 
   base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
-
-  // Read the crash configuration file. On Windows this is done from chrome_elf.
-  crash_reporting::BasicStartupComplete(command_line);
 
   const std::string& process_type =
       command_line->GetSwitchValueASCII(switches::kProcessType);
@@ -405,10 +398,6 @@ void ChromeMainDelegateCef::PreSandboxStartup() {
 
   ChromeMainDelegate::PreSandboxStartup();
 
-  // Initialize crash reporting state for this process/module.
-  // chrome::DIR_CRASH_DUMPS must be configured before calling this function.
-  crash_reporting::PreSandboxStartup(*command_line, process_type);
-
   // Call after InitLogging() potentially changes values in
   // chrome/app/chrome_main_delegate.cc.
   InitLogging(command_line);
@@ -450,19 +439,6 @@ ChromeMainDelegateCef::RunProcess(
   return ChromeMainDelegate::RunProcess(process_type,
                                         std::move(main_function_params));
 }
-
-#if BUILDFLAG(IS_LINUX)
-void ChromeMainDelegateCef::ZygoteForked() {
-  ChromeMainDelegate::ZygoteForked();
-
-  base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
-  const std::string& process_type =
-      command_line->GetSwitchValueASCII(switches::kProcessType);
-
-  // Initialize crash reporting state for the newly forked process.
-  crash_reporting::ZygoteForked(command_line, process_type);
-}
-#endif  // BUILDFLAG(IS_LINUX)
 
 content::ContentClient* ChromeMainDelegateCef::CreateContentClient() {
   return &chrome_content_client_cef_;

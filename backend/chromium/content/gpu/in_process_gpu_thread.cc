@@ -83,8 +83,6 @@ void InProcessGpuThread::Init() {
   media::VaapiWrapper::PreSandboxInitialization();
 #endif
 
-  GetContentClient()->SetGpuInfo(gpu_init->gpu_info());
-
   // The process object takes ownership of the thread object, so do not
   // save and delete the pointer.
   GpuChildThread* child_thread =

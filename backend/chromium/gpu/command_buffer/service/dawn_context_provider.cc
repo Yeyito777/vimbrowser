@@ -33,7 +33,6 @@
 #include "base/trace_event/trace_arguments.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
-#include "components/crash/core/common/crash_key.h"
 #include "gpu/command_buffer/service/dawn_instance.h"
 #include "gpu/command_buffer/service/dawn_platform.h"
 #include "gpu/command_buffer/service/skia_utils.h"
@@ -58,22 +57,6 @@
 namespace gpu {
 namespace {
 
-// Sets crash key in thread safe manner. This should be used for any crash keys
-// set from dawn error or device lost callbacks that may run on multiple
-// threads.
-template <uint32_t KeySize>
-void SetCrashKeyThreadSafe(crash_reporter::CrashKeyString<KeySize>& crash_key,
-                           std::string_view message) {
-  static base::NoDestructor<base::Lock> lock;
-  base::AutoLock auto_lock(*lock.get());
-  crash_key.Set(message);
-}
-
-void SetDawnErrorCrashKey(std::string_view message) {
-  static crash_reporter::CrashKeyString<1024> error_key("dawn-error");
-  SetCrashKeyThreadSafe(error_key, message);
-}
-
 // Different versions of DumpWithoutCrashing for different reasons.
 // Deliberately prevent inlining so that the crash report's call stack can
 // distinguish between them.
@@ -87,7 +70,6 @@ NOINLINE NOOPT void DumpWithoutCrashingOnGenericError(
 
 void DumpWithoutCrashingOnError(wgpu::ErrorType error_type,
                                 std::string_view message) {
-  SetDawnErrorCrashKey(message);
   {
     DumpWithoutCrashingOnGenericError(error_type, message);
   }
@@ -400,7 +382,6 @@ class DawnSharedContext : public base::RefCountedThreadSafe<DawnSharedContext>,
           // errors reported via instance callback is related to Surface
           // creation. In that case, instead of triggering context loss, we
           // should let the call sites handle them gracefully.
-          SetDawnErrorCrashKey(view);
           base::debug::DumpWithoutCrashing();
         }
         break;

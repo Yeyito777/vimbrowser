@@ -11,7 +11,6 @@
 #include "base/compiler_specific.h"
 #include "base/memory/raw_ptr.h"
 #include "content/common/content_export.h"
-#include "content/public/browser/active_url_message_filter.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "mojo/public/cpp/bindings/associated_receiver_set.h"
@@ -69,12 +68,8 @@ class CONTENT_EXPORT RenderFrameHostReceiverSet : public WebContentsObserver {
       return;
     }
 
-    // Inject the ActiveUrlMessageFilter to improve crash reporting. This filter
-    // sets the correct URL crash keys based on the target RFH that is
-    // processing a message.
-    mojo::ReceiverId id = receivers_.Add(
-        impl_, std::move(pending_receiver), render_frame_host,
-        std::make_unique<internal::ActiveUrlMessageFilter>(render_frame_host));
+    mojo::ReceiverId id =
+        receivers_.Add(impl_, std::move(pending_receiver), render_frame_host);
     frame_to_receivers_map_[render_frame_host].push_back(id);
   }
 

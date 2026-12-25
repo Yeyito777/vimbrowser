@@ -14,7 +14,6 @@
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/time/time.h"
-#include "components/crash/core/common/crash_key.h"
 #include "components/database_utils/upper_bound_string.h"
 #include "components/database_utils/url_converter.h"
 #include "components/history/core/browser/keyword_search_term.h"
@@ -529,13 +528,6 @@ bool URLDatabase::RecreateURLTableWithAllContents() {
           "SELECT id, url, title, visit_count, typed_count, last_visit_time, "
           "hidden FROM urls")) {
     const char* error_message = GetDB().GetErrorMessage();
-    if (error_message) {
-      // TODO(crbug.com/40901889): used in understanding why this is happening.
-      // Remove once bug is fixed.
-      static crash_reporter::CrashKeyString<256> error_message_crash_key(
-          "recreate_url_table_description");
-      error_message_crash_key.Set(error_message);
-    }
     DUMP_WILL_BE_NOTREACHED() << error_message;
     return false;
   }

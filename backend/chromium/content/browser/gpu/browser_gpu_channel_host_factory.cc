@@ -385,8 +385,6 @@ void BrowserGpuChannelHostFactory::GpuChannelEstablished(
   gpu_channel_ = request->gpu_channel();
   pending_request_ = nullptr;
   timeout_.Stop();
-  if (gpu_channel_)
-    GetContentClient()->SetGpuInfo(gpu_channel_->gpu_info());
 }
 
 void BrowserGpuChannelHostFactory::RestartTimeout() {

@@ -6,7 +6,6 @@
 
 #include "base/notreached.h"
 #include "mojo/public/cpp/base/time_mojom_traits.h"
-#include "services/viz/public/cpp/crash_keys.h"
 
 namespace mojo {
 
@@ -83,8 +82,6 @@ bool StructTraits<viz::mojom::BeginFrameAckDataView, viz::BeginFrameAck>::Read(
     viz::mojom::BeginFrameAckDataView data,
     viz::BeginFrameAck* out) {
   if (data.sequence_number() < viz::BeginFrameArgs::kStartingFrameNumber) {
-    viz::SetDeserializationCrashKeyString(
-        "Invalid begin frame ack sequence number");
     return false;
   }
   out->frame_id.source_id = data.source_id();

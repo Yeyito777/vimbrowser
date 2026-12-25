@@ -4,8 +4,6 @@
 
 #include "services/viz/public/cpp/compositing/compositor_frame_mojom_traits.h"
 
-#include "services/viz/public/cpp/crash_keys.h"
-
 namespace mojo {
 
 bool RenderPassExists(viz::CompositorRenderPassId pass_id,
@@ -25,13 +23,10 @@ bool StructTraits<viz::mojom::CompositorFrameDataView, viz::CompositorFrame>::
     return false;
 
   if (out->render_pass_list.empty()) {
-    viz::SetDeserializationCrashKeyString(
-        "CompositorFrame::render_pass_list empty");
     return false;
   }
 
   if (out->render_pass_list.back()->output_rect.size().IsEmpty()) {
-    viz::SetDeserializationCrashKeyString("CompositorFrame empty");
     return false;
   }
 
@@ -68,8 +63,6 @@ bool StructTraits<viz::mojom::CompositorFrameDataView, viz::CompositorFrame>::
   }
 
   if (!data.ReadResources(&out->resource_list)) {
-    viz::SetDeserializationCrashKeyString(
-        "Failed read CompositorFrame::resource_list");
     return false;
   }
 

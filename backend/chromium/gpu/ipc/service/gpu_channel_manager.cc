@@ -31,7 +31,6 @@
 #include "gpu/command_buffer/service/passthrough_program_cache.h"
 #include "gpu/command_buffer/service/scheduler.h"
 #include "gpu/command_buffer/service/sync_point_manager.h"
-#include "gpu/config/gpu_crash_keys.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/config/gpu_switches.h"
 #include "gpu/ipc/common/gpu_client_ids.h"
@@ -86,7 +85,6 @@ void GL_APIENTRY CrashReportOnGLErrorDebugCallback(GLenum source,
       log_message += ": " + std::string(message, length);
     }
     LOG(ERROR) << log_message;
-    crash_keys::gpu_gl_error_message.Set(log_message);
     int* remaining_reports =
         const_cast<int*>(static_cast<const int*>(user_param));
     if (*remaining_reports > 0) {

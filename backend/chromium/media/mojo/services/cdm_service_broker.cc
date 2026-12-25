@@ -26,11 +26,6 @@
 
 namespace media {
 
-namespace {
-const char kUmaNameForDebuggerAttached[] =
-    "Media.EME.CdmProcessDebuggerAttached";
-}
-
 CdmServiceBroker::CdmServiceBroker(
     std::unique_ptr<CdmService::Client> client,
     mojo::PendingReceiver<mojom::CdmServiceBroker> receiver)
@@ -105,15 +100,6 @@ bool CdmServiceBroker::InitializeAndEnsureSandboxed(
 #endif  // BUILDFLAG(IS_MAC)
 
   CdmModule* instance = CdmModule::GetInstance();
-
-  // Need to call `BeingDebugged()` before sealing sandbox for Mac, otherwise
-  // behavior does not work.
-  if (base::debug::BeingDebugged()) {
-    instance->SetDebuggerAttached(true);
-    base::UmaHistogramBoolean(kUmaNameForDebuggerAttached, true);
-  } else {
-    base::UmaHistogramBoolean(kUmaNameForDebuggerAttached, false);
-  }
 
 #if BUILDFLAG(ENABLE_CDM_HOST_VERIFICATION)
   std::vector<CdmHostFilePath> cdm_host_file_paths;

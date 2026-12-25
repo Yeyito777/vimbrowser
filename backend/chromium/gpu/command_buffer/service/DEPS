@@ -6,7 +6,6 @@ include_rules = [
   "+third_party/dawn/include",
   "+third_party/libyuv/include/libyuv/planar_functions.h",
   "+third_party/skia",
-  "+components/crash/core/common/crash_key.h",
   "+components/metal_util",
   "+components/viz/common/gpu/vulkan_context_provider.h",
   "+components/viz/common/resources/shared_image_format.h",

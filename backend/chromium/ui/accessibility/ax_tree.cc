@@ -30,7 +30,6 @@
 #include "base/observer_list.h"
 #include "base/strings/strcat.h"
 #include "base/timer/elapsed_timer.h"
-#include "components/crash/core/common/crash_key.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_set.h"

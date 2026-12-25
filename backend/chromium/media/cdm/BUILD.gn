@@ -122,7 +122,6 @@ source_set("cdm") {
       ":cdm_api",
       ":cdm_type_conversion",
     ]
-    public_deps += [ "//components/crash/core/common:crash_key" ]
   }
 }
 

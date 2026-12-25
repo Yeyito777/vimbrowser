@@ -22,7 +22,6 @@
 #include "base/notreached.h"
 #include "base/numerics/safe_math.h"
 #include "base/rand_util.h"
-#include "base/strings/string_number_conversions.h"
 #include "base/trace_event/trace_event.h"
 #include "base/types/optional_util.h"
 #include "cc/base/features.h"
@@ -39,7 +38,6 @@
 #include "cc/paint/skottie_transfer_cache_entry.h"
 #include "cc/paint/skottie_wrapper.h"
 #include "cc/paint/transfer_cache_deserialize_helper.h"
-#include "components/crash/core/common/crash_key.h"
 #include "third_party/skia/include/core/SkColorSpace.h"
 #include "third_party/skia/include/core/SkImage.h"
 #include "third_party/skia/include/core/SkPath.h"
@@ -1060,13 +1058,8 @@ void PaintOpReader::AlignMemory(size_t alignment) {
 
 // Don't inline this function so that crash reports can show the caller.
 NOINLINE void PaintOpReader::SetInvalid(DeserializationError error) {
-  static crash_reporter::CrashKeyString<4> deserialization_error_crash_key(
-      "PaintOpReader deserialization error");
   if (valid_ && options_.crash_dump_on_failure &&
       base::RandIntInclusive(1, 10) == 1) {
-    crash_reporter::ScopedCrashKeyString crash_key_scope(
-        &deserialization_error_crash_key,
-        base::NumberToString(static_cast<int>(error)));
     base::debug::DumpWithoutCrashing();
   }
   valid_ = false;

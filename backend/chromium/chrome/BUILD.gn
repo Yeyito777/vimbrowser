@@ -136,7 +136,6 @@ if (!is_mac) {
         "app/chrome_main.cc",
         "app/chrome_main_delegate.cc",
         "app/chrome_main_delegate.h",
-        "app/startup_timestamps.h",
       ]
 
       deps += [
@@ -154,8 +153,6 @@ if (!is_mac) {
         ":xdg_mime",  # Needs to be public for installer to consume files.
         "//chrome/common:buildflags",
       ]
-
-      data_deps += [ "//components/crash/core/app:chrome_crashpad_handler" ]
 
       ldflags = []
 
@@ -657,11 +654,11 @@ if (is_mac) {
   }
 
   bundle_data("chrome_framework_helpers") {
-    sources = [ "$root_out_dir/chrome_crashpad_handler" ]
+    sources = []
 
     outputs = [ "{{bundle_contents_dir}}/Helpers/{{source_file_part}}" ]
 
-    public_deps = [ "//components/crash/core/app:chrome_crashpad_handler" ]
+    public_deps = []
 
     foreach(helper_params, chrome_mac_helpers) {
       sources +=
@@ -844,16 +841,12 @@ if (is_mac) {
     ]
 
     sources = [
-      "app/chrome_crash_reporter_client.cc",
-      "app/chrome_crash_reporter_client.h",
-      "app/chrome_crash_reporter_client_mac.mm",
       "app/chrome_dll_resource.h",
       "app/chrome_main.cc",
       "app/chrome_main_delegate.cc",
       "app/chrome_main_delegate.h",
       "app/chrome_main_mac.h",
       "app/chrome_main_mac.mm",
-      "app/startup_timestamps.h",
     ]
 
     deps = [
@@ -862,8 +855,6 @@ if (is_mac) {
       "//chrome/app:command_ids",
       "//chrome/common:buildflags",
       "//chrome/common:version_header",
-      "//components/crash/core/app",
-      "//components/memory_system",
       "//components/policy:generated",
       "//components/webapps/isolated_web_apps:scheme",
       "//content/public/app",
@@ -1048,7 +1039,6 @@ if (is_mac) {
       deps = [
         ":chrome_app",
         ":chrome_framework",
-        "//components/crash/core/app:chrome_crashpad_handler",
         "//third_party/swiftshader/src/Vulkan:swiftshader_libvulkan",
         dump_syms,
       ]
@@ -1075,7 +1065,6 @@ if (is_mac) {
       _dsyms = [
         "$root_out_dir/$chrome_framework_name.dSYM",
         "$root_out_dir/$chrome_product_full_name.dSYM",
-        "$root_out_dir/chrome_crashpad_handler.dSYM",
         "$root_out_dir/libvk_swiftshader.dylib.dSYM",
       ]
 
@@ -1089,7 +1078,6 @@ if (is_mac) {
       deps = [
         ":chrome_app",
         ":chrome_framework",
-        "//components/crash/core/app:chrome_crashpad_handler",
         "//third_party/swiftshader/src/Vulkan:swiftshader_libvulkan",
       ]
 
@@ -1136,11 +1124,7 @@ group("dependencies") {
     "//chrome/gpu",
     "//chrome/renderer",
     "//chrome/utility",
-    "//components/crash/core/app",
     "//components/devtools/devtools_pipe",
-    "//components/memory_system",
-    "//components/startup_metric_utils",
-    "//components/upload_list",
     "//components/variations/service",
     "//components/webui/about",
     "//content/public/child",
@@ -1149,6 +1133,10 @@ group("dependencies") {
     "//third_party/blink/public:blink_devtools_inspector_resources",
     "//v8:v8_headers",
   ]
+
+  if (is_mac) {
+    public_deps += [ "//components/crash/core/common:zombies" ]
+  }
 }
 
 copy("visual_elements_resources") {
@@ -1283,18 +1271,6 @@ if (is_linux || is_chromeos) {
       }
 
       deps = [ ":chrome" ]
-    }
-    extract_symbols("chrome_crashpad_symbols") {
-      binary = "$root_out_dir/chrome_crashpad_handler"
-
-      if (current_cpu == "x86") {
-        # GYP used "ia32" so keep that naming for back-compat.
-        symbol_file = "$root_out_dir/crashpad.breakpad.ia32"
-      } else {
-        symbol_file = "$root_out_dir/crashpad.breakpad.$current_cpu"
-      }
-
-      deps = [ "//components/crash/core/app:chrome_crashpad_handler" ]
     }
     extract_symbols("swiftshader_vk_symbols") {
       binary = "$root_out_dir/libvk_swiftshader.so"

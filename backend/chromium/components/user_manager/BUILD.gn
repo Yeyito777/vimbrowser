@@ -33,7 +33,6 @@ component("user_manager") {
   ]
 
   deps = [
-    "//components/crash/core/common",
     "//google_apis",
   ]
 

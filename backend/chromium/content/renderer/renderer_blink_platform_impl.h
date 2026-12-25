@@ -225,8 +225,6 @@ class CONTENT_EXPORT RendererBlinkPlatformImpl : public BlinkPlatformImpl {
   base::WeakPtr<media::DecoderFactory> GetMediaDecoderFactory() override;
   void SetRenderingColorSpace(const gfx::ColorSpace& color_space) override;
   gfx::ColorSpace GetRenderingColorSpace() const override;
-  void SetActiveURL(const blink::WebURL& url,
-                    const blink::WebString& top_url) override;
   SkBitmap* GetSadPageBitmap() override;
   blink::mojom::PerformanceTier GetCpuPerformanceTier() override;
   std::unique_ptr<blink::WebV8ValueConverter> CreateWebV8ValueConverter()

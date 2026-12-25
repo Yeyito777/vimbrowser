@@ -28,11 +28,9 @@
 #include "chrome/common/chrome_constants.h"
 #include "chrome/common/chrome_paths.h"
 #include "chrome/common/chrome_switches.h"
-#include "chrome/common/crash_keys.h"
 #include "chrome/common/media/cdm_registration.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/grit/generated_resources.h"
-#include "components/crash/core/common/crash_key.h"
 #include "components/dom_distiller/core/url_constants.h"
 #include "components/embedder_support/origin_trials/origin_trial_policy_impl.h"
 #include "components/strings/grit/components_strings.h"
@@ -84,20 +82,6 @@ namespace {
 ChromeContentClient::ChromeContentClient() = default;
 
 ChromeContentClient::~ChromeContentClient() = default;
-
-void ChromeContentClient::SetActiveURL(const GURL& url,
-                                       std::string top_origin) {
-  static crash_reporter::CrashKeyString<1024> active_url("url-chunk");
-  active_url.Set(url.possibly_invalid_spec());
-
-  // Use a large enough size for Origin::GetDebugString.
-  static crash_reporter::CrashKeyString<128> top_origin_key("top-origin");
-  top_origin_key.Set(top_origin);
-}
-
-void ChromeContentClient::SetGpuInfo(const gpu::GPUInfo& gpu_info) {
-  gpu::SetKeysForCrashLogging(gpu_info);
-}
 
 void ChromeContentClient::AddContentDecryptionModules(
     std::vector<content::CdmInfo>* cdms,

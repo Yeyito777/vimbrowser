@@ -52,7 +52,6 @@
 #include "chrome/common/chrome_paths_internal.h"
 #include "chrome/common/chrome_result_codes.h"
 #include "chrome/common/chrome_switches.h"
-#include "chrome/common/crash_keys.h"
 #include "chrome/common/logging_chrome.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/gpu/chrome_content_gpu_client.h"
@@ -61,14 +60,7 @@
 #include "chrome/utility/chrome_content_utility_client.h"
 #include "components/component_updater/component_updater_paths.h"
 #include "components/content_settings/core/common/content_settings_pattern.h"
-#include "components/crash/core/app/crash_reporter_client.h"
-#include "components/crash/core/common/crash_key.h"
-#include "components/crash/core/common/crash_keys.h"
 #include "components/devtools/devtools_pipe/devtools_pipe.h"
-#include "components/memory_system/initializer.h"
-#include "components/memory_system/parameters.h"
-#include "components/startup_metric_utils/common/startup_metric_utils.h"
-#include "components/version_info/channel.h"
 #include "components/version_info/version_info.h"
 #include "content/public/app/initialize_mojo_core.h"
 #include "content/public/common/content_client.h"
@@ -105,7 +97,6 @@
 #include <locale.h>
 #include <signal.h>
 
-#include "chrome/app/chrome_crash_reporter_client.h"
 #include "components/webui/about/credit_utils.h"
 
 
@@ -125,7 +116,6 @@
 
 #if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 #include "chrome/browser/policy/policy_path_parser.h"
-#include "components/crash/core/app/crashpad.h"
 #endif
 
 #if BUILDFLAG(ENABLE_PDF)
@@ -382,53 +372,11 @@ void InitLogging(const std::string& process_type) {
   const base::CommandLine& command_line =
       *base::CommandLine::ForCurrentProcess();
   logging::InitChromeLogging(command_line, file_state);
-
-}
-
-void RecordMainStartupMetrics(const StartupTimestamps& timestamps) {
-  const base::TimeTicks now = base::TimeTicks::Now();
-
-
-  // On Android the main entry point time is the time when the Java code starts.
-  // This happens before the shared library containing this code is even loaded.
-  // The Java startup code has recorded that time, but the C++ code can't fetch
-  // it from the Java side until it has initialized the JNI. See
-  // ChromeMainDelegateAndroid.
-  // On all other platforms, `timestamps.exe_entry_point_ticks` contains the exe
-  // entry point time (on some platforms this is ChromeMain, on some it is
-  // before).
-  CHECK(!timestamps.exe_entry_point_ticks.is_null());
-  startup_metric_utils::GetCommon().RecordApplicationStartTime(
-      timestamps.exe_entry_point_ticks);
-
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  // Record the startup process creation time on supported platforms. On Android
-  // this is recorded in ChromeMainDelegateAndroid.
-  startup_metric_utils::GetCommon().RecordStartupProcessCreationTime(
-      base::Process::Current().CreationTime());
-#endif
-
-  startup_metric_utils::GetCommon().RecordChromeMainEntryTime(now);
-}
-
-
-bool IsCanaryDev() {
-  const auto channel = chrome::GetChannel();
-  return channel == version_info::Channel::CANARY ||
-         channel == version_info::Channel::DEV;
 }
 
 }  // namespace
 
-
-ChromeMainDelegate::ChromeMainDelegate(const StartupTimestamps& timestamps) {
-  // Record startup metrics in the browser process. For component builds, there
-  // is no way to know the type of process (process command line is not yet
-  // initialized), so the function below will also be called in renderers.
-  // This doesn't matter as it simply sets global variables.
-  RecordMainStartupMetrics(timestamps);
-}
+ChromeMainDelegate::ChromeMainDelegate() = default;
 
 ChromeMainDelegate::~ChromeMainDelegate() {
   std::string process_type =
@@ -437,10 +385,6 @@ ChromeMainDelegate::~ChromeMainDelegate() {
   const bool is_browser_process = process_type.empty();
   if (is_browser_process)
     browser_shutdown::RecordShutdownMetrics();
-}
-
-void ChromeMainDelegate::CleanupOnUIThread() {
-  memory_system_.reset();
 }
 
 std::optional<int> ChromeMainDelegate::PostEarlyInitialization(
@@ -534,12 +478,6 @@ void ChromeMainDelegate::CreateThreadPool(std::string_view name) {
 }
 
 void ChromeMainDelegate::CommonEarlyInitialization() {
-  const base::CommandLine* const command_line =
-      base::CommandLine::ForCurrentProcess();
-  std::string process_type =
-      command_line->GetSwitchValueASCII(switches::kProcessType);
-  bool is_browser_process = process_type.empty();
-
   // Enable Split cache by default here and not in content/ so as to not
   // impact non-Chrome embedders like WebView, Cronet etc. This only enables
   // it if not already overridden by command line, field trial etc.
@@ -548,16 +486,8 @@ void ChromeMainDelegate::CommonEarlyInitialization() {
   // Similarly, enable network state partitioning by default.
   net::NetworkAnonymizationKey::PartitionByDefault();
 
-  // Start memory observation as early as possible so it can start recording
-  // memory allocations. This includes heap profiling.
-  InitializeMemorySystem();
-
-  if (is_browser_process) {
-  }
-
   base::features::Init();
 }
-
 
 std::optional<int> ChromeMainDelegate::BasicStartupComplete() {
 
@@ -632,7 +562,6 @@ std::optional<int> ChromeMainDelegate::BasicStartupComplete() {
 
   return std::nullopt;
 }
-
 
 void ChromeMainDelegate::PreSandboxStartup() {
   const base::CommandLine& command_line =
@@ -782,27 +711,6 @@ std::optional<int> ChromeMainDelegate::PreBrowserMain() {
   // CEF overrides this, and its client creates the NSApplication on Mac.
   // Do not interrupt startup.
   return std::nullopt;
-}
-
-void ChromeMainDelegate::InitializeMemorySystem() {
-  const base::CommandLine* const command_line =
-      base::CommandLine::ForCurrentProcess();
-  const std::string process_type =
-      command_line->GetSwitchValueASCII(switches::kProcessType);
-  const bool is_browser_process = process_type.empty();
-  const bool gwp_asan_boost_sampling = is_browser_process || IsCanaryDev();
-  const memory_system::DispatcherParameters::AllocationTraceRecorderInclusion
-      allocation_recorder_inclusion =
-          is_browser_process ? memory_system::DispatcherParameters::
-                                   AllocationTraceRecorderInclusion::kDynamic
-                             : memory_system::DispatcherParameters::
-                                   AllocationTraceRecorderInclusion::kIgnore;
-
-  memory_system_ = std::make_unique<memory_system::MemorySystem>();
-  memory_system::Initializer()
-      .SetGwpAsanParameters(gwp_asan_boost_sampling, process_type)
-      .SetDispatcherParameters(allocation_recorder_inclusion, process_type)
-      .Initialize(*memory_system_);
 }
 
 bool ChromeMainDelegate::IsInitFeatureListEarly() {

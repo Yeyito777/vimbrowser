@@ -25,12 +25,10 @@
 #include "base/power_monitor/power_monitor.h"
 #include "base/process/process.h"
 #include "base/strings/string_number_conversions.h"
-#include "base/system/sys_info.h"
 #include "base/task/current_thread.h"
 #include "base/threading/platform_thread.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
-#include "gpu/config/gpu_crash_keys.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/config/gpu_switches.h"
 #include "gpu/ipc/common/result_codes.h"
@@ -517,21 +515,6 @@ void GpuWatchdogThread::DeliberatelyTerminateToRecoverFromHang() {
       function_begin_timeticks - last_on_watchdog_timeout_timeticks_;
   base::debug::Alias(&timeticks_elapses);
 
-  // The watchdog currently doesn't watch multiple threads. If multiple threads
-  // are supported, use '|' to separate thread ids in "list_of_hung_threads".
-  crash_keys::list_of_hung_threads.Set(watched_thread_id_str_);
-
-  crash_keys::gpu_watchdog_crashed_in_gpu_init.Set(
-      in_gpu_initialization_ ? "1" : "0");
-
-  crash_keys::gpu_watchdog_kill_after_power_resume.Set(
-      WithinOneMinFromPowerResumed() ? "1" : "0");
-
-  const int num_of_processors = base::SysInfo::NumberOfProcessors();
-  crash_keys::num_of_processors.Set(base::NumberToString(num_of_processors));
-
-  crash_keys::gpu_thread.Set(watched_thread_name_str_uma_);
-
   // Check the arm_disarm_counter value one more time.
   auto last_arm_disarm_counter = ReadArmDisarmCounter();
   base::debug::Alias(&last_arm_disarm_counter);
@@ -550,16 +533,9 @@ void GpuWatchdogThread::DeliberatelyTerminateToRecoverFromHang() {
     base::Process::TerminateCurrentProcessImmediately(RESULT_CODE_HUNG);
     // The end of the GPU process.
   } else {
-    crash_keys::list_of_hung_threads.Clear();
-    crash_keys::gpu_watchdog_crashed_in_gpu_init.Clear();
-    crash_keys::gpu_watchdog_kill_after_power_resume.Clear();
-    crash_keys::num_of_processors.Clear();
-    crash_keys::gpu_thread.Clear();
-
     ContinueWithNextWatchdogTimeoutTask();
   }
 }
-
 
 bool GpuWatchdogThread::WithinOneMinFromPowerResumed() {
   size_t count = base::ClampFloor<size_t>(base::Minutes(1) / watchdog_timeout_);

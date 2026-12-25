@@ -11,17 +11,12 @@
 #include "base/memory/raw_ptr.h"
 #include "base/run_loop.h"
 #include "cef/libcef/browser/chrome/chrome_content_browser_client_cef.h"
-#include "components/crash/core/app/crashpad_buildflags.h"
-#if BUILDFLAG(VIMBROWSER_CRASHPAD)
-#include "cef/libcef/browser/crashpad_runner.h"
-#endif
 #include "cef/libcef/browser/thread_util.h"
 #include "cef/libcef/common/app_manager.h"
 #include "cef/libcef/common/cef_switches.h"
 #include "chrome/browser/browser_process_impl.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "chrome/common/chrome_result_codes.h"
-#include "components/crash/core/app/crash_switches.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "content/app/content_main_runner_impl.h"
 #include "content/browser/scheduler/browser_task_executor.h"
@@ -152,12 +147,6 @@ int CefMainRunner::RunAsHelperProcess(const CefMainArgs& args,
     return CEF_RESULT_CODE_BAD_PROCESS_TYPE;
   }
 
-#if BUILDFLAG(VIMBROWSER_CRASHPAD)
-  if (process_type == crash_reporter::switches::kCrashpadHandler) {
-    return crashpad_runner::RunAsCrashpadHandler(command_line);
-  }
-#endif
-
   auto main_delegate = std::make_unique<ChromeMainDelegateCef>(
       /*runner=*/nullptr, /*settings=*/nullptr, application);
   BeforeMainInitialize(args);
@@ -279,5 +268,4 @@ void CefMainRunner::BeforeUIThreadShutdown() {
         CefAppManager::Get()->GetContentClient()->browser())
         ->CleanupOnUIThread();
   }
-  main_delegate_->CleanupOnUIThread();
 }

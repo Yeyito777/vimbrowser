@@ -35,7 +35,6 @@
 #include "gpu/command_buffer/service/task_graph.h"
 #include "gpu/ipc/common/gpu_channel.mojom.h"
 #include "gpu/ipc/common/surface_handle.h"
-#include "gpu/ipc/service/context_url.h"
 #include "gpu/ipc/service/gpu_ipc_service_export.h"
 #include "mojo/public/cpp/bindings/associated_receiver.h"
 #include "mojo/public/cpp/bindings/shared_associated_remote.h"
@@ -45,6 +44,7 @@
 #include "ui/gl/gl_share_group.h"
 #include "ui/gl/gl_surface.h"
 #include "ui/gl/gpu_preference.h"
+#include "url/gurl.h"
 
 namespace gpu {
 class DecoderContext;
@@ -224,9 +224,6 @@ class GPU_IPC_SERVICE_EXPORT CommandBufferStub
   }
   void CheckContextLost();
 
-  // Sets |active_url_| as the active GPU process URL.
-  void UpdateActiveUrl();
-
   bool MakeCurrent();
 
   // The lifetime of objects of this class is managed by a GpuChannel. The
@@ -234,7 +231,7 @@ class GPU_IPC_SERVICE_EXPORT CommandBufferStub
   // they are destroyed. So a raw pointer is safe.
   const raw_ptr<GpuChannel> channel_;
 
-  ContextUrl active_url_;
+  GURL active_url_;
   std::string context_label_;
 
   bool initialized_;

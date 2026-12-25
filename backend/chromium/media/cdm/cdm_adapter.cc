@@ -195,14 +195,6 @@ void ReportDecoderBypassBlockCountUMA(uint64_t bypass_count,
   base::UmaHistogramCounts10000(kDecoderBypassBlockCountUMAName, report_result);
 }
 
-std::string_view GetDebuggerStatusMessage(bool is_debugger_attached) {
-  return is_debugger_attached ? "debugger attached" : "debugger not attached";
-}
-
-crash_reporter::CrashKeyString<256> g_origin_crash_key("cdm-origin");
-
-crash_reporter::CrashKeyString<32> g_debugger_attached("debugger-attached");
-
 }  // namespace
 
 // static
@@ -214,8 +206,7 @@ void CdmAdapter::Create(
     const SessionClosedCB& session_closed_cb,
     const SessionKeysChangeCB& session_keys_change_cb,
     const SessionExpirationUpdateCB& session_expiration_update_cb,
-    CdmCreatedCB cdm_created_cb,
-    bool is_debugger_attached) {
+    CdmCreatedCB cdm_created_cb) {
   CHECK(!cdm_config.key_system.empty());
   CHECK(session_message_cb);
   CHECK(session_closed_cb);
@@ -225,8 +216,7 @@ void CdmAdapter::Create(
   auto cdm = base::MakeRefCounted<CdmAdapter>(
       base::PassKey<CdmAdapter>(), cdm_config, create_cdm_func,
       std::move(helper), session_message_cb, session_closed_cb,
-      session_keys_change_cb, session_expiration_update_cb,
-      is_debugger_attached);
+      session_keys_change_cb, session_expiration_update_cb);
 
   // |cdm| ownership passed to the promise.
   cdm->Initialize(
@@ -241,8 +231,7 @@ CdmAdapter::CdmAdapter(
     const SessionMessageCB& session_message_cb,
     const SessionClosedCB& session_closed_cb,
     const SessionKeysChangeCB& session_keys_change_cb,
-    const SessionExpirationUpdateCB& session_expiration_update_cb,
-    bool is_debugger_attached)
+    const SessionExpirationUpdateCB& session_expiration_update_cb)
     : cdm_config_(cdm_config),
       create_cdm_func_(create_cdm_func),
       helper_(std::move(helper)),
@@ -251,10 +240,6 @@ CdmAdapter::CdmAdapter(
       session_keys_change_cb_(session_keys_change_cb),
       session_expiration_update_cb_(session_expiration_update_cb),
       cdm_origin_(helper_->GetCdmOrigin()),
-      scoped_crash_key_(&g_origin_crash_key, cdm_origin_.Serialize()),
-      debugger_attached_crash_key_(
-          &g_debugger_attached,
-          GetDebuggerStatusMessage(is_debugger_attached)),
       task_runner_(base::SingleThreadTaskRunner::GetCurrentDefault()),
       pool_(base::MakeRefCounted<AudioBufferMemoryPool>()) {
   DVLOG(1) << __func__;

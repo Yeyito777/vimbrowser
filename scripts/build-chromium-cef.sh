@@ -179,13 +179,12 @@ enable_pseudolocales=false
 enable_nocompile_tests=false
 # Aggressive pass (owner-approved: keep vimbrowser + its Chromium patches,
 # cut the rest). Chrome product features vimbrowser does not use: WebXR/VR,
-# local service discovery (printers/cast), GWP-ASan crash sampling,
+# local service discovery (printers/cast),
 # touch WebUI tab strip, click-to-call,
 # paint previews, Chrome Apps, background hosted-app pages, captive-portal probing, WebUI certificate viewer.
 # ~140 more compile actions.
 enable_vr=false
 enable_service_discovery=false
-enable_gwp_asan=false
 enable_webui_tab_strip=false
 enable_click_to_call=false
 enable_paint_preview=false
@@ -216,12 +215,6 @@ enterprise_content_analysis=false
 enterprise_data_controls=false
 enterprise_telomere_reporting=false
 enable_compute_pressure=false
-# debloat3 services: no Crashpad. CEF only starts it when a crash_reporter.cfg
-# ships next to the binary, which vimbrowser never did, so nothing was ever
-# captured or uploaded. components/crash/core/app becomes no-op stubs and crash
-# keys are stubbed; a crash still prints base's stack dump to stderr.
-vimbrowser_crashpad=false
-use_crash_key_stubs=true
 # debloat3 services: no Safe Browsing. Without a Google API key every Safe
 # Browsing request (list updates, hash/URL lookups, download pings, CSD model)
 # gets HTTP 400 "API key not valid", and --disable-background-networking

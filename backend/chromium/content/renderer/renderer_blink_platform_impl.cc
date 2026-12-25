@@ -970,13 +970,6 @@ gfx::ColorSpace RendererBlinkPlatformImpl::GetRenderingColorSpace() const {
 
 //------------------------------------------------------------------------------
 
-void RendererBlinkPlatformImpl::SetActiveURL(const blink::WebURL& url,
-                                             const blink::WebString& top_url) {
-  GetContentClient()->SetActiveURL(url, top_url.Utf8());
-}
-
-//------------------------------------------------------------------------------
-
 SkBitmap* RendererBlinkPlatformImpl::GetSadPageBitmap() {
   return GetContentClient()->renderer()->GetSadWebViewBitmap();
 }

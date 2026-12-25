@@ -11,7 +11,6 @@
 #include "base/logging.h"
 #include "base/numerics/safe_conversions.h"
 #include "build/build_config.h"
-#include "gpu/vulkan/vulkan_crash_keys.h"
 #include "gpu/vulkan/vulkan_device_queue.h"
 #include "gpu/vulkan/vulkan_function_pointers.h"
 #include "gpu/vulkan/vulkan_util.h"
@@ -311,9 +310,6 @@ bool VulkanInstance::CollectBasicInfo(
 
   if (vulkan_info_.api_version < kVulkanRequiredApiVersion)
     return false;
-
-  gpu::crash_keys::vulkan_api_version.Set(
-      VkVersionToString(vulkan_info_.api_version));
 
   // Query the extensions from all layers, including ones that are implicitly
   // available (identified by passing a null ptr as the layer name).

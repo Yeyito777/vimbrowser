@@ -35,8 +35,6 @@
 #include "base/metrics/histogram_functions.h"
 #include "base/system/sys_info.h"
 #include "build/build_config.h"
-#include "components/crash/core/common/crash_key.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 #include "third_party/blink/public/common/switches.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/renderer/bindings/core/v8/binding_security.h"
@@ -601,14 +599,6 @@ bool V8Initializer::WasmCodeGenerationCheckCallback(
                                    ContentSecurityPolicy::kMaxSampleLength))) {
     return false;
   }
-
-  // Set a crash key so we know if a crash report could have been caused by
-  // Wasm.
-  [[maybe_unused]] static bool crash_key_set = [] {
-    static crash_reporter::CrashKeyString<1> has_wasm_key("has-wasm");
-    has_wasm_key.Set("1");
-    return true;
-  }();
   return true;
 }
 
@@ -906,16 +896,6 @@ void ReportV8FatalError(const char* location, const char* message) {
 }
 
 void ReportV8OOMError(const char* location, const v8::OOMDetails& details) {
-  if (location) {
-    static crash_reporter::CrashKeyString<64> location_key("v8-oom-location");
-    location_key.Set(location);
-  }
-
-  if (details.detail) {
-    static crash_reporter::CrashKeyString<128> detail_key("v8-oom-detail");
-    detail_key.Set(details.detail);
-  }
-
   LOG(ERROR) << PrintV8OOM{location, details};
   OOM_CRASH(0);
 }

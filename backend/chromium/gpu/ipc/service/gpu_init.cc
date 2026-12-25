@@ -25,7 +25,6 @@
 #include "build/build_config.h"
 #include "build/chromecast_buildflags.h"
 #include "build/chromeos_buildflags.h"
-#include "components/crash/core/common/crash_key.h"
 #include "components/viz/common/resources/shared_image_format.h"
 #include "gpu/command_buffer/service/gpu_switches.h"
 #include "gpu/config/gpu_driver_bug_list.h"
@@ -251,7 +250,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
 
   // Set keys for crash logging based on preliminary gpu info, in case we
   // crash during feature collection.
-  SetKeysForCrashLogging(gpu_info_);
 #if defined(SUBPIXEL_FONT_RENDERING_DISABLED)
   gpu_info_.subpixel_font_rendering = false;
 #else
@@ -437,7 +435,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
         return false;
       }
 
-      SetKeysForCrashLogging(gpu_info_);
       gpu_feature_info_ = ComputeGpuFeatureInfo(gpu_info_, gpu_preferences_,
                                                 command_line, nullptr);
       gl_use_swiftshader_ = EnableSwiftShaderIfNeeded(
@@ -588,7 +585,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
     if (!CollectGraphicsInfo(&gpu_info_)) {
       return false;
     }
-    SetKeysForCrashLogging(gpu_info_);
     gpu_feature_info_ = ComputeGpuFeatureInfo(gpu_info_, gpu_preferences_,
                                               command_line, nullptr);
     gl_use_swiftshader_ = EnableSwiftShaderIfNeeded(
@@ -924,9 +920,6 @@ void GpuInit::SetSkiaBackendType() {
   }
 
   gpu_info_.skia_backend_type = skia_backend_type;
-  // Record SkiaBackendType as gr-context-type crash key.
-  static crash_reporter::CrashKeyString<24> crash_key("gr-context-type");
-  crash_key.Set(SkiaBackendTypeToString(skia_backend_type));
 }
 
 bool GpuInit::InitializeDawn() {

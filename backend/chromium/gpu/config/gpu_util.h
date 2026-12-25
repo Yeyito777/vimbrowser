@@ -37,9 +37,6 @@ ComputeGpuFeatureInfo(const GPUInfo& gpu_info,
                       base::CommandLine* command_line,
                       bool* needs_more_info);
 
-GPU_CONFIG_EXPORT void SetKeysForCrashLogging(const GPUInfo& gpu_info);
-
-
 // Returns whether SwiftShader should be enabled. If true, the proper command
 // line switch to enable SwiftShader will be appended to 'command_line'.
 GPU_CONFIG_EXPORT bool EnableSwiftShaderIfNeeded(

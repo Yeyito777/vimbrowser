@@ -9,7 +9,6 @@
 #include "services/viz/public/cpp/compositing/compositor_render_pass_id_mojom_traits.h"
 #include "services/viz/public/cpp/compositing/shared_quad_state_mojom_traits.h"
 #include "services/viz/public/cpp/compositing/subtree_capture_id_mojom_traits.h"
-#include "services/viz/public/cpp/crash_keys.h"
 #include "skia/public/mojom/skpath_mojom_traits.h"
 #include "ui/gfx/mojom/display_color_spaces_mojom_traits.h"
 
@@ -45,7 +44,6 @@ bool StructTraits<viz::mojom::CompositorRenderPassDataView,
 
   // CompositorRenderPass ids are never zero.
   if (!(*out)->id) {
-    viz::SetDeserializationCrashKeyString("Invalid render pass ID");
     return false;
   }
   if ((*out)->subtree_size.width() > (*out)->output_rect.size().width() ||
@@ -73,7 +71,6 @@ bool StructTraits<viz::mojom::CompositorRenderPassDataView,
     viz::DrawQuad* quad =
         AllocateAndConstruct(quad_state_data_view.tag(), &(*out)->quad_list);
     if (!quad) {
-      viz::SetDeserializationCrashKeyString("AllocateAndConstruct quad failed");
       return false;
     }
     if (!quads.Read(i, quad))
@@ -93,7 +90,6 @@ bool StructTraits<viz::mojom::CompositorRenderPassDataView,
     }
     quad->shared_quad_state = last_sqs;
     if (!quad->shared_quad_state) {
-      viz::SetDeserializationCrashKeyString("No shared quad state");
       return false;
     }
   }

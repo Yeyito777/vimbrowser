@@ -93,7 +93,6 @@ include_rules = [
     "+build",
     "+cc/input/hit_test_opaqueness.h",
     "+cc/paint",
-    "+components/crash/core/common/crash_key.h",
     "+net/base/features.h",
     "+net/cookies",
     "+net/http/structured_headers.h",

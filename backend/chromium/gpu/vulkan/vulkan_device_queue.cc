@@ -22,7 +22,6 @@
 #include "build/build_config.h"
 #include "gpu/config/gpu_info.h"  // nogncheck
 #include "gpu/vulkan/vulkan_command_pool.h"
-#include "gpu/vulkan/vulkan_crash_keys.h"
 #include "gpu/vulkan/vulkan_fence_helper.h"
 #include "gpu/vulkan/vulkan_function_pointers.h"
 #include "gpu/vulkan/vulkan_info.h"
@@ -221,42 +220,6 @@ bool VulkanDeviceQueue::Initialize(
       enabled_extensions.push_back(extension);
     }
   }
-
-  crash_keys::vulkan_device_api_version.Set(
-      VkVersionToString(vk_physical_device_properties_.apiVersion));
-  if (vk_physical_device_properties_.vendorID == 0x10DE) {
-    // NVIDIA
-    // 10 bits = major version (up to r1023)
-    // 8 bits = minor version (up to 255)
-    // 8 bits = secondary branch version/build version (up to 255)
-    // 6 bits = tertiary branch/build version (up to 63)
-    auto version = vk_physical_device_properties_.driverVersion;
-    uint32_t major = (version >> 22) & 0x3ff;
-    uint32_t minor = (version >> 14) & 0x0ff;
-    uint32_t secondary_branch = (version >> 6) & 0x0ff;
-    uint32_t tertiary_branch = version & 0x003f;
-    crash_keys::vulkan_device_driver_version.Set(base::StringPrintf(
-        "%d.%d.%d.%d", major, minor, secondary_branch, tertiary_branch));
-  } else {
-    crash_keys::vulkan_device_driver_version.Set(
-        VkVersionToString(vk_physical_device_properties_.driverVersion));
-  }
-  crash_keys::vulkan_device_vendor_id.Set(
-      base::StringPrintf("0x%04x", vk_physical_device_properties_.vendorID));
-  crash_keys::vulkan_device_id.Set(
-      base::StringPrintf("0x%04x", vk_physical_device_properties_.deviceID));
-  static auto kDeviceTypeNames = std::to_array<const char*>({
-      "other",
-      "integrated",
-      "discrete",
-      "virtual",
-      "cpu",
-  });
-  uint32_t gpu_type = vk_physical_device_properties_.deviceType;
-  if (gpu_type >= std::size(kDeviceTypeNames))
-    gpu_type = 0;
-  crash_keys::vulkan_device_type.Set(kDeviceTypeNames[gpu_type]);
-  crash_keys::vulkan_device_name.Set(vk_physical_device_properties_.deviceName);
 
   // Disable all physical device features by default.
   enabled_device_features_2_ = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};

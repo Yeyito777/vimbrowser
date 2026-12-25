@@ -22,7 +22,6 @@
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/renderer_host/render_view_host_impl.h"
 #include "content/common/frame.mojom.h"
-#include "content/public/browser/active_url_message_filter.h"
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/storage_partition.h"
@@ -154,15 +153,8 @@ std::unique_ptr<mojo::MessageFilter>
 RenderFrameHostImpl::CreateMessageFilterForAssociatedReceiverInternal(
     const char* interface_name,
     BackForwardCacheImpl::MessageHandlingPolicyWhenCached policy) {
-  auto filter_chain = std::make_unique<MessageFilterChain>();
-  filter_chain->Add(std::make_unique<BackForwardCacheMessageFilter>(
-      this, interface_name, policy));
-  // BackForwardCacheMessageFilter might drop messages so add
-  // ActiveUrlMessageFilter at the end of the chain as we need to make sure that
-  // the debug url is reset, that is, DidDispatchOrReject() is called if
-  // WillDispatch().
-  filter_chain->Add(std::make_unique<internal::ActiveUrlMessageFilter>(this));
-  return filter_chain;
+  return std::make_unique<BackForwardCacheMessageFilter>(this, interface_name,
+                                                         policy);
 }
 
 void RenderFrameHostImpl::SetUpMojoConnection() {

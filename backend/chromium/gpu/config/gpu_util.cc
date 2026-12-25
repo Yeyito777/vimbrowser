@@ -29,11 +29,9 @@
 #include "base/path_service.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_split.h"
-#include "base/strings/stringprintf.h"
 #include "base/system/sys_info.h"
 #include "base/trace_event/trace_event.h"
 #include "gpu/config/gpu_blocklist.h"
-#include "gpu/config/gpu_crash_keys.h"
 #include "gpu/config/gpu_driver_bug_list.h"
 #include "gpu/config/gpu_driver_bug_workaround_type.h"
 #include "gpu/config/gpu_feature_type.h"
@@ -251,27 +249,6 @@ void RecordNpuHistogram(uint32_t vendor_id, uint32_t device_id) {
   }
 }
 
-
-
-void SetKeysForCrashLoggingForNpu(const GPUInfo& gpu_info) {
-  if (gpu_info.npus.empty()) {
-    return;
-  }
-
-  // For now, only log the first NPU device.
-  const GPUInfo::GPUDevice& npu = gpu_info.npus[0];
-  if (npu.vendor_id) {
-    crash_keys::npu_vendor_id.Set(base::StringPrintf("0x%04x", npu.vendor_id));
-  }
-  if (npu.device_id) {
-    crash_keys::npu_device_id.Set(base::StringPrintf("0x%04x", npu.device_id));
-  }
-
-  crash_keys::npu_count.Set(base::StringPrintf("%d", gpu_info.npus.size()));
-
-  crash_keys::npu_driver_version.Set(npu.driver_version);
-}
-
 }  // namespace
 
 GpuFeatureInfo ComputeGpuFeatureInfoWithNoGpu() {
@@ -460,36 +437,6 @@ GpuFeatureInfo ComputeGpuFeatureInfo(const GPUInfo& gpu_info,
 
   return gpu_feature_info;
 }
-
-void SetKeysForCrashLogging(const GPUInfo& gpu_info) {
-  SetKeysForCrashLoggingForNpu(gpu_info);
-
-  const GPUInfo::GPUDevice& active_gpu = gpu_info.active_gpu();
-
-  // Don't record vendor/device ids on Android when running with GL.
-  constexpr bool record_zero_ids = !BUILDFLAG(IS_ANDROID);
-  if (record_zero_ids || active_gpu.vendor_id) {
-    crash_keys::gpu_vendor_id.Set(
-        base::StringPrintf("0x%04x", active_gpu.vendor_id));
-  }
-  if (record_zero_ids || active_gpu.device_id) {
-    crash_keys::gpu_device_id.Set(
-        base::StringPrintf("0x%04x", active_gpu.device_id));
-  }
-  crash_keys::gpu_count.Set(base::StringPrintf("%d", gpu_info.GpuCount()));
-  crash_keys::gpu_driver_version.Set(active_gpu.driver_version);
-  crash_keys::gpu_pixel_shader_version.Set(gpu_info.pixel_shader_version);
-  crash_keys::gpu_vertex_shader_version.Set(gpu_info.vertex_shader_version);
-  crash_keys::gpu_generation_intel.Set(base::StringPrintf(
-      "%d", static_cast<int>(GetIntelGpuGeneration(gpu_info))));
-#if BUILDFLAG(IS_MAC)
-  crash_keys::gpu_gl_version.Set(gpu_info.gl_version);
-#else
-  crash_keys::gpu_vendor.Set(gpu_info.gl_vendor);
-  crash_keys::gpu_renderer.Set(gpu_info.gl_renderer);
-#endif
-}
-
 
 bool EnableSwiftShaderIfNeeded(base::CommandLine* command_line,
                                const GpuFeatureInfo& gpu_feature_info,

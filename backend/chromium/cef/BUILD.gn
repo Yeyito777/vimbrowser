@@ -101,7 +101,6 @@ import("//build/config/pch.gni")
 import("//build/config/sanitizers/sanitizers.gni")
 import("//build/config/ui.gni")
 import("//chrome/common/features.gni")
-import("//components/crash/core/app/vimbrowser.gni")
 import("//content/public/app/mac_helpers.gni")
 import("//media/media_options.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
@@ -410,8 +409,6 @@ source_set("libcef_static") {
               "libcef/common/chrome/chrome_main_delegate_cef.h",
               "libcef/common/command_line_impl.cc",
               "libcef/common/command_line_impl.h",
-              "libcef/common/crash_reporting.cc",
-              "libcef/common/crash_reporting.h",
               "libcef/common/frame_util.cc",
               "libcef/common/frame_util.h",
               "libcef/common/json_impl.cc",
@@ -573,22 +570,6 @@ source_set("libcef_static") {
     "//url",
     "//v8",
   ]
-
-  # vimbrowser: Crashpad is out unless vimbrowser_crashpad (vimbrowser.gni).
-  deps += [ "//components/crash/core/app:buildflags" ]
-  if (vimbrowser_crashpad) {
-    sources += [
-      "libcef/browser/crashpad_runner.cc",
-      "libcef/browser/crashpad_runner.h",
-      "libcef/common/crash_reporter_client.cc",
-      "libcef/common/crash_reporter_client.h",
-    ]
-    include_dirs = [
-      # Crashpad code uses paths relative to this directory.
-      "//third_party/crashpad/crashpad",
-    ]
-    deps += [ "//third_party/crashpad/crashpad/handler" ]
-  }
 
   if (is_linux) {
     sources +=
