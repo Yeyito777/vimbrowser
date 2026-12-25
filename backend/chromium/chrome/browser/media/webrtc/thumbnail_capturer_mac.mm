@@ -47,6 +47,16 @@ constexpr int kThumbnailCapturerMacMaxFrameRate = 1;
 constexpr base::TimeDelta kThumbnailCapturerMacRefreshTimerInterval =
     base::Milliseconds(250);
 
+// The minimum window size that is still considered to be a shareable window.
+// Windows with smaller height or width are filtered out.
+constexpr int kThumbnailCapturerMacMinWindowSize = 40;
+
+// The maximum number of sources that can be captured in each capture cycle.
+// This is also the maximum number of capture calls that can be in-flight
+// simultaneously. By having a limit and cycling through what windows are
+// captured we get a graceful degradation.
+constexpr size_t kThumbnailCapturerMacMaxSourcesPerCycle = 25;
+
 bool API_AVAILABLE(macos(12.3))
     IsWindowFullscreen(SCWindow* window, NSArray<SCDisplay*>* displays) {
   for (SCDisplay* display in displays) {
