@@ -43,8 +43,6 @@ struct VideoEncoderInfo;
 namespace blink {
 
 namespace features {
-PLATFORM_EXPORT BASE_DECLARE_FEATURE(kWebRtcScreenshareSwEncoding);
-PLATFORM_EXPORT BASE_DECLARE_FEATURE(kKeepEncoderInstanceOnRelease);
 }
 
 // RTCVideoEncoder uses a media::VideoEncodeAccelerator to implement a

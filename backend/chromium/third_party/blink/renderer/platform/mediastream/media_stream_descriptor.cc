@@ -121,8 +121,6 @@ void MediaStreamDescriptor::SetActive(bool active) {
 
 void MediaStreamDescriptor::NotifyEnabledStateChangeForWebRtcAudio(
     bool enabled) {
-  CHECK(
-      base::FeatureList::IsEnabled(kPropagateEnabledEventForWebRtcAudioTrack));
   // We don't store the enabled state here, instead only the 'WebMediaPlayerMS'
   // will have the state.
   // Iterate over a copy of the observers to avoid re-entrancy issues.

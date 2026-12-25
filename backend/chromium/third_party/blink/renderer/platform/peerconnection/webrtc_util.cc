@@ -22,9 +22,6 @@
 namespace blink {
 
 #if BUILDFLAG(IS_LINUX)
-// Enables H.264 CBP encode acceleration.
-BASE_FEATURE(kPlatformH264CbpEncoding,
-             base::FEATURE_ENABLED_BY_DEFAULT);
 #endif  // BUILDFLAG(IS_LINUX)
         // BUILDFLAG(IS_ANDROID)
 
@@ -113,7 +110,7 @@ ConvertToOptionalTimeDelta(std::optional<webrtc::TimeDelta> time_delta) {
 bool PLATFORM_EXPORT
 IsH264ConstrainedBaselineProfileAvailableForAcceleratedEncoder() {
 #if BUILDFLAG(IS_LINUX)
-  return base::FeatureList::IsEnabled(kPlatformH264CbpEncoding);
+  return true;
 #else
   return false;
 #endif

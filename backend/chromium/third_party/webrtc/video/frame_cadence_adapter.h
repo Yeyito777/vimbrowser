@@ -16,7 +16,6 @@
 #include <memory>
 #include <optional>
 
-#include "api/metronome/metronome.h"
 #include "api/task_queue/task_queue_base.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
@@ -80,9 +79,7 @@ class FrameCadenceAdapterInterface : public VideoSinkInterface<VideoFrame> {
   // Callback::OnFrame on the |queue|.
   static std::unique_ptr<FrameCadenceAdapterInterface> Create(
       Clock* clock,
-      TaskQueueBase* queue,
-      Metronome* metronome,
-      TaskQueueBase* worker_queue);
+      TaskQueueBase* queue);
 
   // Call before using the rest of the API.
   virtual void Initialize(Callback* callback) = 0;

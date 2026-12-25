@@ -14,7 +14,6 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
-#include <deque>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -140,8 +139,6 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
   DataRate UpdateTargetBitrate(DataRate target_bitrate,
                                double cwnd_reduce_ratio);
 
-  void OnFramePrepared(size_t frame_identifier);
-
  protected:
   friend class VideoStreamEncoderFrameCadenceRestrictionTest;
 
@@ -209,20 +206,6 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
     DataRate encoder_target;
   };
 
-  class PreparedFramesProcessor
-      : public VideoFrameBuffer::PreparedFrameHandler {
-   public:
-    explicit PreparedFramesProcessor(VideoStreamEncoder* parent);
-
-    void StopCallbacks();
-
-    void OnFramePrepared(size_t frame_identifier) override;
-
-   private:
-    VideoStreamEncoder* parent_ RTC_GUARDED_BY(lock_);
-    Mutex lock_;
-  };
-
   class DegradationPreferenceManager;
 
   void ReconfigureEncoder() RTC_RUN_ON(encoder_queue_);
@@ -232,9 +215,6 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
                const VideoFrame& video_frame);
   void OnDiscardedFrame();
   void RequestRefreshFrame();
-
-  void MaybePrepareVideoFrame(const VideoFrame& frame,
-                              int64_t time_when_posted_in_ms);
 
   void MaybeEncodeVideoFrame(const VideoFrame& frame,
                              int64_t time_when_posted_in_ms);
@@ -463,18 +443,6 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
   std::unique_ptr<FrameInstrumentationGenerator>
       frame_instrumentation_generator_;
 
-  scoped_refptr<PreparedFramesProcessor> prepared_frames_processor_;
-
-  size_t frame_counter_ = 0;
-
-  struct PreparingFrame {
-    const VideoFrame frame;
-    bool can_send;
-    size_t frame_id;
-    int64_t time_when_posted_us;
-  };
-
-  std::deque<PreparingFrame> pending_mapped_frames_;
 };
 
 }  // namespace webrtc

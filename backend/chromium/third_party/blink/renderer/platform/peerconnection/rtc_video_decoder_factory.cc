@@ -36,9 +36,6 @@
 namespace blink {
 namespace {
 
-// Kill-switch for HW AV1 decoding.
-BASE_FEATURE(kWebRtcHwAv1Decoding, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // The default fps and default size are used when querying gpu_factories_ to see
 // if a codec profile is supported. 1280x720 at 30 fps corresponds to level 3.1
 // for both VP9 and H264. This matches the maximum H264 profile level that is
@@ -71,10 +68,7 @@ std::optional<webrtc::SdpVideoFormat> VdcToWebRtcFormat(
     const media::VideoDecoderConfig& config) {
   switch (config.codec()) {
     case media::VideoCodec::kAV1:
-      if (base::FeatureList::IsEnabled(kWebRtcHwAv1Decoding)) {
-        return webrtc::SdpVideoFormat(webrtc::kAv1CodecName);
-      }
-      return std::nullopt;
+      return webrtc::SdpVideoFormat(webrtc::kAv1CodecName);
     case media::VideoCodec::kVP8:
       return webrtc::SdpVideoFormat(webrtc::kVp8CodecName);
     case media::VideoCodec::kVP9: {

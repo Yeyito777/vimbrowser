@@ -47,9 +47,7 @@ RTCEncodedVideoUnderlyingSource::RTCEncodedVideoUnderlyingSource(
       disconnect_callback_(std::move(disconnect_callback)),
       controller_override_(override_controller),
       enable_frame_restrictions_(enable_frame_restrictions),
-      owner_id_(owner_id),
-      realm_is_boostable_context_(ExecutionContext::From(script_state)
-                                      ->IsDedicatedWorkerGlobalScope()) {
+      owner_id_(owner_id) {
   DCHECK(disconnect_callback_);
 
   ExecutionContext* context = ExecutionContext::From(script_state);
@@ -126,16 +124,11 @@ void RTCEncodedVideoUnderlyingSource::OnFrameFromSource(
     encoded_frame =
         MakeGarbageCollected<RTCEncodedVideoFrame>(std::move(webrtc_frame));
   }
-  if (base::FeatureList::IsEnabled(features::kWebRtcUseMediaThreadTypes) &&
-      realm_is_boostable_context_ && !realm_thread_type_lease_.has_value()) {
-    realm_thread_type_lease_.emplace(base::ThreadType::kPresentation);
-  }
   GetController()->Enqueue(encoded_frame);
 }
 
 void RTCEncodedVideoUnderlyingSource::Close() {
   DCHECK(task_runner_->BelongsToCurrentThread());
-  realm_thread_type_lease_ = std::nullopt;
   if (disconnect_callback_)
     std::move(disconnect_callback_).Run();
 

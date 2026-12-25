@@ -7,7 +7,6 @@
 #include <optional>
 #include <utility>
 
-#include "base/feature_list.h"
 #include "base/time/time.h"
 #include "third_party/blink/renderer/core/typed_arrays/dom_array_buffer.h"
 #include "third_party/blink/renderer/modules/peerconnection/peer_connection_features.h"
@@ -160,22 +159,17 @@ std::unique_ptr<webrtc::TransformableVideoFrameInterface>
 RTCEncodedVideoFrameDelegate::PassWebRtcFrame() {
   base::AutoLock lock(lock_);
   if (webrtc_frame_) {
-    if (base::FeatureList::IsEnabled(
-            kWebRtcEncodedTransformRememberVideoFrameType)) {
-      post_neuter_metadata_.frame_type = ComputeType();
-    }
-    if (base::FeatureList::IsEnabled(kWebRtcEncodedTransformRememberMetadata)) {
-      post_neuter_metadata_.payload_type = webrtc_frame_->GetPayloadType();
-      post_neuter_metadata_.mime_type = webrtc_frame_->GetMimeType();
-      post_neuter_metadata_.video_frame_metadata = webrtc_frame_->Metadata();
-      post_neuter_metadata_.receive_time = ComputeReceiveTime();
-      post_neuter_metadata_.capture_time = ComputeCaptureTime();
-      post_neuter_metadata_.sender_capture_time_offset =
-          ComputeSenderCaptureTimeOffset();
-      post_neuter_metadata_.rtp_timestamp = webrtc_frame_->GetTimestamp();
-      post_neuter_metadata_.presentation_timestamp =
-          webrtc_frame_->GetPresentationTimestamp();
-    }
+    post_neuter_metadata_.frame_type = ComputeType();
+    post_neuter_metadata_.payload_type = webrtc_frame_->GetPayloadType();
+    post_neuter_metadata_.mime_type = webrtc_frame_->GetMimeType();
+    post_neuter_metadata_.video_frame_metadata = webrtc_frame_->Metadata();
+    post_neuter_metadata_.receive_time = ComputeReceiveTime();
+    post_neuter_metadata_.capture_time = ComputeCaptureTime();
+    post_neuter_metadata_.sender_capture_time_offset =
+        ComputeSenderCaptureTimeOffset();
+    post_neuter_metadata_.rtp_timestamp = webrtc_frame_->GetTimestamp();
+    post_neuter_metadata_.presentation_timestamp =
+        webrtc_frame_->GetPresentationTimestamp();
   }
   return std::move(webrtc_frame_);
 }

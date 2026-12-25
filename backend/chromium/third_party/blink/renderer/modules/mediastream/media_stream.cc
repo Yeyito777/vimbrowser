@@ -403,8 +403,6 @@ void MediaStream::TrackEnded() {
 }
 
 void MediaStream::NotifyEnabledStateChangeForWebRtcAudio(bool enabled) {
-  CHECK(
-      base::FeatureList::IsEnabled(kPropagateEnabledEventForWebRtcAudioTrack));
   if (!GetExecutionContext()) {
     return;
   }
