@@ -9,7 +9,6 @@
 #include <optional>
 #include <utility>
 
-#include "components/viz/common/quads/offset_tag.h"
 #include "components/viz/common/viz_common_export.h"
 #include "third_party/skia/include/core/SkBlendMode.h"
 #include "ui/gfx/geometry/mask_filter_info.h"
@@ -86,10 +85,6 @@ class VIZ_COMMON_EXPORT SharedQuadState {
   // into their target render pass. It is a performance optimization by avoiding
   // render passes as much as possible.
   bool is_fast_rounded_corner = false;
-
-  // If not zero then the quads can be offset by some provided value. Offset is
-  // in target content space.
-  OffsetTag offset_tag;
 };
 
 }  // namespace viz

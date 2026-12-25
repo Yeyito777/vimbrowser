@@ -28,7 +28,6 @@
 #include "components/viz/common/quads/compositor_render_pass_draw_quad.h"
 #include "components/viz/common/quads/debug_border_draw_quad.h"
 #include "components/viz/common/quads/draw_quad.h"
-#include "components/viz/common/quads/offset_tag.h"
 #include "components/viz/common/quads/shared_quad_state.h"
 #include "components/viz/common/quads/solid_color_draw_quad.h"
 #include "components/viz/common/quads/surface_draw_quad.h"
@@ -511,20 +510,6 @@ ResolvedFrameData* SurfaceAggregator::GetResolvedFrame(
 
   if (is_inside_aggregate_ && !resolved_frame.WasUsedInAggregation()) {
     resolved_frame.UpdateForAggregation(render_pass_id_generator_);
-
-    // Lookup function allows ResolvedFrameData to find OffsetTagValues.
-    auto lookup_fn = [this](const OffsetTagDefinition& tag_def) {
-      if (auto* provider_frame = GetResolvedFrame(tag_def.provider)) {
-        auto& tag_values = provider_frame->GetMetadata().offset_tag_values;
-        for (auto& tag_value : tag_values) {
-          if (tag_def.tag == tag_value.tag) {
-            return tag_value.offset;
-          }
-        }
-      }
-      return gfx::Vector2dF();
-    };
-    resolved_frame.UpdateOffsetTags(lookup_fn);
   }
 
   return &resolved_frame;

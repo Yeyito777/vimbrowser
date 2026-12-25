@@ -79,8 +79,6 @@ viz_component("common") {
     "quads/frame_interval_inputs.h",
     "quads/largest_draw_quad.cc",
     "quads/largest_draw_quad.h",
-    "quads/offset_tag.cc",
-    "quads/offset_tag.h",
     "quads/quad_list.cc",
     "quads/quad_list.h",
     "quads/render_pass_draw_quad_internal.cc",

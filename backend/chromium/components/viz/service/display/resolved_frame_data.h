@@ -11,13 +11,11 @@
 #include <vector>
 
 #include "base/containers/flat_map.h"
-#include "base/functional/function_ref.h"
 #include "base/memory/raw_ptr.h"
 #include "components/viz/common/quads/aggregated_render_pass.h"
 #include "components/viz/common/quads/compositor_frame_metadata.h"
 #include "components/viz/common/quads/compositor_render_pass.h"
 #include "components/viz/common/quads/draw_quad.h"
-#include "components/viz/common/quads/offset_tag.h"
 #include "components/viz/common/resources/resource_id.h"
 #include "components/viz/common/surfaces/surface_id.h"
 #include "components/viz/service/display/display_resource_provider.h"
@@ -224,15 +222,12 @@ enum FrameDamageType {
 // with DisplayResourceProvider will be released.
 //
 // The first time a resolved frame is needed during aggregation
-// UpdateForAggregation() then UpdateOffsetTags() must be called. That will
-// populate all of the internal data. During aggregation the fixed data is
-// viewed and aggregation data can be modified. After aggregation is over
-// ResetAfterAggregation() will be called which resets aggregation data.
+// UpdateForAggregation() must be called. That will populate all of the internal
+// data. During aggregation the fixed data is viewed and aggregation data can be
+// modified. After aggregation is over ResetAfterAggregation() will be called
+// which resets aggregation data.
 class VIZ_SERVICE_EXPORT ResolvedFrameData {
  public:
-  using OffsetTagLookupFn =
-      base::FunctionRef<gfx::Vector2dF(const OffsetTagDefinition&)>;
-
   ResolvedFrameData(DisplayResourceProvider* resource_provider,
                     Surface* surface,
                     uint32_t prev_frame_index,
@@ -265,12 +260,6 @@ class VIZ_SERVICE_EXPORT ResolvedFrameData {
   // UpdatedActiveFrame() for details, otherwise previous data will be reused.
   void UpdateForAggregation(
       AggregatedRenderPassId::Generator& render_pass_id_generator);
-
-  // This should be called each aggregation after UpdateForAggregation() to
-  // update resolved frame for OffsetTags. If the active CompositorFrame defines
-  // any tags, the tag values will be found and the resolved frame will be
-  // modified.
-  void UpdateOffsetTags(OffsetTagLookupFn lookup_value);
 
   // Sets frame index and marks as invalid. This also clears any existing
   // resolved pass data.
@@ -320,18 +309,6 @@ class VIZ_SERVICE_EXPORT ResolvedFrameData {
  private:
   friend class ResolvedFrameDataTestHelper;
 
-  // Data for a specific `OffsetTag`.
-  struct OffsetTagData {
-    // The offset value that is used.
-    gfx::Vector2dF last_offset;
-    gfx::Vector2dF current_offset;
-    // The containing rect is the union of all tagged quad visible rects in
-    // root render pass coordinate space before applying any offsets.
-    gfx::Rect last_containing_rect;
-    gfx::Rect current_containing_rect;
-    bool defined_in_frame = false;
-  };
-
   // Updates ResolvedPassData for a new active frame. It also updates surface
   // client and display resource provider with resources used in the new active
   // frame.
@@ -356,10 +333,6 @@ class VIZ_SERVICE_EXPORT ResolvedFrameData {
   void MovePersistentPassDataFromPreviousFrame(
       const std::vector<ResolvedPassData>& previoius_resolved_passes);
 
-  void ComputeOffsetTagContainingRects();
-  void RebuildRenderPassesForOffsetTags();
-  void RecomputeOffsetTagDamage();
-
   const raw_ptr<DisplayResourceProvider> resource_provider_;
   const SurfaceId surface_id_;
   const raw_ptr<Surface> surface_;
@@ -371,15 +344,6 @@ class VIZ_SERVICE_EXPORT ResolvedFrameData {
   bool valid_ = false;
   uint32_t frame_index_ = kInvalidFrameIndex;
   uint32_t previous_frame_index_ = kInvalidFrameIndex;
-
-  base::flat_map<OffsetTag, OffsetTagData> offset_tag_data_;
-  // Additional damage that is due to OffsetTag changes between aggregations
-  // that is unioned into the surface damage.
-  gfx::Rect offset_tag_added_damage_;
-  bool has_non_zero_offset_tag_value_ = false;
-
-  // Holds a modified copy of render passes from current active CompositorFrame.
-  std::vector<std::unique_ptr<CompositorRenderPass>> offset_tag_render_passes_;
 
   std::vector<ResolvedPassData> resolved_passes_;
   base::flat_map<CompositorRenderPassId,
