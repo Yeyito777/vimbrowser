@@ -483,7 +483,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   void SetPrefersReducedMotion(bool prefers_reduced_motion);
 
   void SetMayThrottleIfUndrawnFrames(bool may_throttle_if_undrawn_frames);
-  bool GetMayThrottleIfUndrawnFramesForTesting() const;
 
   void SetTopControlsHeight(float height);
   void SetTopControlsShownRatio(float ratio);

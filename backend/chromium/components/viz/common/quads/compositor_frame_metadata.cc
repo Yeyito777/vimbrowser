@@ -37,7 +37,6 @@ void CompositorFrameMetadata::AsValueInto(
                                  value);
   value->SetInteger("content_color_usage",
                     static_cast<int>(content_color_usage));
-  value->SetBoolean("may_contain_video", may_contain_video);
   value->SetBoolean("may_throttle_if_undrawn_frames",
                     may_throttle_if_undrawn_frames);
   value->SetBoolean("is_handling_interaction", is_handling_interaction);
@@ -113,7 +112,6 @@ CompositorFrameMetadata::CompositorFrameMetadata(
       scrollable_viewport_size(other.scrollable_viewport_size),
       visible_viewport_size(other.visible_viewport_size),
       content_color_usage(other.content_color_usage),
-      may_contain_video(other.may_contain_video),
       is_handling_interaction(other.is_handling_interaction),
       is_handling_animation(other.is_handling_animation),
       root_background_color(other.root_background_color),

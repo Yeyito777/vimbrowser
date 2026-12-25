@@ -4222,11 +4222,6 @@ int WebFrameWidgetImpl::GetVirtualKeyboardResizeHeight() const {
   return virtual_keyboard_resize_height_device_px_;
 }
 
-bool WebFrameWidgetImpl::GetMayThrottleIfUndrawnFramesForTesting() {
-  return widget_base_->LayerTreeHost()
-      ->GetMayThrottleIfUndrawnFramesForTesting();
-}
-
 WebPlugin* WebFrameWidgetImpl::GetFocusedPluginContainer() {
   LocalFrame* focused_frame = FocusedLocalFrameInWidget();
   if (!focused_frame)

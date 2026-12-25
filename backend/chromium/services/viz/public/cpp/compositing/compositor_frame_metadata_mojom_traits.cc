@@ -47,7 +47,6 @@ bool StructTraits<viz::mojom::CompositorFrameMetadataDataView,
   if (!data.ReadRootBackgroundColor(&out->root_background_color))
     return false;
 
-  out->may_contain_video = data.may_contain_video();
   out->may_throttle_if_undrawn_frames = data.may_throttle_if_undrawn_frames();
   out->has_shared_element_resources = data.has_shared_element_resources();
   out->is_handling_interaction = data.is_handling_interaction();

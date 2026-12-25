@@ -103,8 +103,6 @@ class VIZ_COMMON_EXPORT CompositorFrameMetadata {
 
   gfx::ContentColorUsage content_color_usage = gfx::ContentColorUsage::kSRGB;
 
-  bool may_contain_video = false;
-
   bool may_throttle_if_undrawn_frames = true;
 
   // True if this compositor frame is related to an animated or precise scroll.

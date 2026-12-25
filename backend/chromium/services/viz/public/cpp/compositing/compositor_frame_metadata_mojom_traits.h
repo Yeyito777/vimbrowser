@@ -58,10 +58,6 @@ struct StructTraits<viz::mojom::CompositorFrameMetadataDataView,
     return metadata.content_color_usage;
   }
 
-  static bool may_contain_video(const viz::CompositorFrameMetadata& metadata) {
-    return metadata.may_contain_video;
-  }
-
   static bool may_throttle_if_undrawn_frames(
       const viz::CompositorFrameMetadata& metadata) {
     return metadata.may_throttle_if_undrawn_frames;
