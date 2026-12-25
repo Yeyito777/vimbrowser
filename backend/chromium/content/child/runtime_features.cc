@@ -152,8 +152,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
         });
   }
 
-  wf::EnableMediaEngagementBypassAutoplayPolicies(true);
-
   // vimbrowser: the network service always supports these.
   wf::EnableFeatureFromString("CompressionDictionaryTransport", true);
   wf::EnableFeatureFromString("LocalNetworkAccessPermissionPolicy", true);
