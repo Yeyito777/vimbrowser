@@ -21,7 +21,6 @@ source_set("blink") {
     "//cc",
     "//services/tracing/public/cpp",
     "//third_party/blink/public:blink_headers",
-    "//third_party/one_euro_filter",
     "//ui/base",
     "//ui/events",
     "//ui/events:dom_keycode_converter",
