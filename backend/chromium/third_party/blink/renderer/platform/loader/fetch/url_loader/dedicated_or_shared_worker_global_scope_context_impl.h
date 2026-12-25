@@ -119,8 +119,6 @@ class BLINK_PLATFORM_EXPORT DedicatedOrSharedWorkerGlobalScopeContextImpl final
   bool IsOnSubframe() const override;
   net::SiteForCookies SiteForCookies() const override;
   std::optional<WebSecurityOrigin> TopFrameOrigin() const override;
-  std::unique_ptr<WebDocumentSubresourceFilter> TakeSubresourceFilter()
-      override;
   std::unique_ptr<WebSocketHandshakeThrottle> CreateWebSocketHandshakeThrottle(
       scoped_refptr<base::SingleThreadTaskRunner> task_runner) override;
   bool IsDedicatedWorkerOrSharedWorkerFetchContext() const override {
@@ -240,8 +238,6 @@ class BLINK_PLATFORM_EXPORT DedicatedOrSharedWorkerGlobalScopeContextImpl final
   mojo::Receiver<mojom::blink::SubresourceLoaderUpdater>
       subresource_loader_updater_{this};
 
-  std::unique_ptr<WebDocumentSubresourceFilter::Builder>
-      subresource_filter_builder_;
   // For dedicated workers, this is the ancestor frame (the parent frame for
   // non-nested workers, the closest ancestor for nested workers). For shared
   // workers, this is the shadow page.

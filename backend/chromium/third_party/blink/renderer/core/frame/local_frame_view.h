@@ -44,8 +44,6 @@
 #include "third_party/blink/renderer/core/dom/document_lifecycle.h"
 #include "third_party/blink/renderer/core/frame/frame_view.h"
 #include "third_party/blink/renderer/core/frame/layout_subtree_root_list.h"
-#include "third_party/blink/renderer/core/frame/overlay_interstitial_ad_detector.h"
-#include "third_party/blink/renderer/core/frame/sticky_ad_detector.h"
 #include "third_party/blink/renderer/core/layout/hit_test_request.h"
 #include "third_party/blink/renderer/core/paint/layout_object_counter.h"
 #include "third_party/blink/renderer/core/view_transition/view_transition_request_forward.h"
@@ -1000,13 +998,6 @@ class CORE_EXPORT LocalFrameView final
   // Returns true if the value of paint_debug_info_enabled_ changed.
   bool UpdatePaintDebugInfoEnabled();
 
-  // Return the interstitial-ad detector for this frame, creating it if
-  // necessary.
-  OverlayInterstitialAdDetector& EnsureOverlayInterstitialAdDetector();
-
-  // Return the sticky-ad detector for this frame, creating it if necessary.
-  StickyAdDetector& EnsureStickyAdDetector();
-
   // Returns true if we should paint the color adjust background from the
   // StyleEngine instead of the base background color.
   bool ShouldUseColorAdjustBackground() const;
@@ -1176,11 +1167,6 @@ class CORE_EXPORT LocalFrameView final
   HeapHashSet<WeakMember<LifecycleNotificationObserver>> lifecycle_observers_;
 
   HeapHashSet<WeakMember<HTMLVideoElement>> fullscreen_video_elements_;
-
-  std::unique_ptr<OverlayInterstitialAdDetector>
-      overlay_interstitial_ad_detector_;
-
-  std::unique_ptr<StickyAdDetector> sticky_ad_detector_;
 
   // These tasks will be run at the beginning of the next lifecycle.
   Vector<base::OnceClosure> start_of_lifecycle_tasks_;

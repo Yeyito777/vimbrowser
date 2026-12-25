@@ -42,7 +42,6 @@
 
 namespace blink {
 
-class WebDocumentSubresourceFilter;
 class WebServiceWorkerNetworkProvider;
 class WebURL;
 class WebURLResponse;

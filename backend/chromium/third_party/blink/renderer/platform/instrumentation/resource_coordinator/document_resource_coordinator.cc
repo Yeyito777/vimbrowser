@@ -34,10 +34,6 @@ DocumentResourceCoordinator::DocumentResourceCoordinator(
 
 DocumentResourceCoordinator::~DocumentResourceCoordinator() = default;
 
-void DocumentResourceCoordinator::SetIsAdFrame(bool is_ad_frame) {
-  service_->SetIsAdFrame(is_ad_frame);
-}
-
 void DocumentResourceCoordinator::OnWebMemoryMeasurementRequested(
     WebMemoryMeasurementMode mode,
     OnWebMemoryMeasurementRequestedCallback callback) {

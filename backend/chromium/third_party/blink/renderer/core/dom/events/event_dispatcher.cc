@@ -49,7 +49,6 @@
 #include "third_party/blink/renderer/core/events/simulated_event_util.h"
 #include "third_party/blink/renderer/core/events/text_event.h"
 #include "third_party/blink/renderer/core/execution_context/agent.h"
-#include "third_party/blink/renderer/core/frame/ad_tracker.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/html/forms/html_input_element.h"
@@ -179,16 +178,6 @@ DispatchEventResult EventDispatcher::Dispatch() {
 
   const bool is_click =
       event_->IsMouseEvent() && event_->type() == event_type_names::kClick;
-
-  if (is_click && event_->isTrusted() && frame) {
-    // A genuine mouse click cannot be triggered by script so we don't expect
-    // there are any script in the stack.
-    DCHECK(!frame->GetAdTracker() || !frame->GetAdTracker()->IsAdScriptInStack(
-                                         AdTracker::StackType::kTopOnly));
-    if (frame->IsAdFrame()) {
-      UseCounter::Count(document, WebFeature::kAdClick);
-    }
-  }
 
   // 6.4. Let isActivationEvent be true, if event is a MouseEvent object and
   // event's type attribute is "click", and false otherwise.

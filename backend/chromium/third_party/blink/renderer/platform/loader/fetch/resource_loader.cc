@@ -606,13 +606,6 @@ bool ResourceLoader::WillFollowRedirect(
                              reporting_disposition,
                              new_request->GetRedirectInfo());
 
-    if (std::optional<AdProvenance> ad_provenance =
-            Context().CalculateIfAdSubresource(
-                *new_request, /*alias_url=*/std::nullopt, resource_type,
-                options.initiator_info, /*scan_stack_for_ads=*/false)) {
-      new_request->SetIsAdResource(std::move(*ad_provenance));
-    }
-
     if (blocked_reason) {
       CancelForRedirectAccessCheckError(new_url, blocked_reason.value());
       return false;

@@ -52,8 +52,6 @@ ResourceError ResourceError::CancelledDueToAccessCheckError(
     ResourceRequestBlockedReason blocked_reason) {
   ResourceError error = CancelledError(url);
   error.is_access_check_ = true;
-  error.should_collapse_inititator_ =
-      blocked_reason == ResourceRequestBlockedReason::kSubresourceFilter;
   return error;
 }
 
@@ -277,9 +275,6 @@ String DescriptionForBlockedByClientOrResponse(
       break;
     case ResourceRequestBlockedReason::kIntegrity:
       detail = "Integrity";
-      break;
-    case ResourceRequestBlockedReason::kSubresourceFilter:
-      detail = "SubresourceFilter";
       break;
     case ResourceRequestBlockedReason::kContentType:
       detail = "ContentType";

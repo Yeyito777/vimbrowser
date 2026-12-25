@@ -69,7 +69,6 @@
 #include "third_party/blink/renderer/core/css/media_values.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/fileapi/public_url_manager.h"
-#include "third_party/blink/renderer/core/frame/ad_tracker.h"
 #include "third_party/blink/renderer/core/frame/csp/content_security_policy.h"
 #include "third_party/blink/renderer/core/frame/deprecation/deprecation.h"
 #include "third_party/blink/renderer/core/frame/frame_console.h"
@@ -94,7 +93,6 @@
 #include "third_party/blink/renderer/core/loader/resource/image_resource.h"
 #include "third_party/blink/renderer/core/loader/resource_initiator_helper.h"
 #include "third_party/blink/renderer/core/loader/resource_load_observer_for_frame.h"
-#include "third_party/blink/renderer/core/loader/subresource_filter.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/paint/timing/first_meaningful_paint_detector.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
@@ -333,13 +331,6 @@ scoped_refptr<const SecurityOrigin> FrameFetchContext::GetTopFrameOrigin()
     return frozen_state_->top_frame_origin;
   }
   return document_->TopFrameOrigin();
-}
-
-SubresourceFilter* FrameFetchContext::GetSubresourceFilter() const {
-  if (GetResourceFetcherProperties().IsDetached()) {
-    return nullptr;
-  }
-  return document_loader_->GetSubresourceFilter();
 }
 
 LocalFrame* FrameFetchContext::GetFrame() const {
@@ -1058,34 +1049,6 @@ void FrameFetchContext::Trace(Visitor* visitor) const {
   visitor->Trace(document_);
   visitor->Trace(frozen_state_);
   BaseFetchContext::Trace(visitor);
-}
-
-std::optional<AdProvenance> FrameFetchContext::CalculateIfAdSubresource(
-    const ResourceRequestHead& resource_request,
-    base::optional_ref<const KURL> alias_url,
-    ResourceType type,
-    const FetchInitiatorInfo& initiator_info,
-    bool scan_stack_for_ads) {
-  // Mark the resource as an Ad if the BaseFetchContext thinks it's an ad.
-  // `scan_stack_for_ads` is only used by the `AdTracker` and is used later in
-  // this function, `BaseFetchContext::CalculateIfAdSubresource` doesn't need
-  // it.
-  std::optional<AdProvenance> known_ad_provenance =
-      BaseFetchContext::CalculateIfAdSubresource(resource_request, alias_url,
-                                                 type, initiator_info,
-                                                 /*scan_stack_for_ads=*/false);
-  if (GetResourceFetcherProperties().IsDetached() ||
-      !GetFrame()->GetAdTracker()) {
-    return known_ad_provenance;
-  }
-
-  // The AdTracker needs to know about the request as well, and may also mark it
-  // as an ad.
-  const KURL& url =
-      alias_url.has_value() ? alias_url.value() : resource_request.Url();
-  return GetFrame()->GetAdTracker()->CalculateIfAdSubresource(
-      document_->domWindow(), url, type, initiator_info,
-      std::move(known_ad_provenance), scan_stack_for_ads);
 }
 
 std::unique_ptr<ResourceLoadInfoNotifierWrapper>

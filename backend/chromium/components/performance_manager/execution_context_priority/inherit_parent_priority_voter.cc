@@ -33,11 +33,6 @@ std::optional<base::Process::Priority> GetVotePriority(
     return std::nullopt;
   }
 
-  // Ad frames are skipped.
-  if (frame_node->IsAdFrame()) {
-    return std::nullopt;
-  }
-
   const base::Process::Priority parent_priority =
       parent_frame_node->GetPriorityAndReason().priority();
 
@@ -101,13 +96,6 @@ void InheritParentPriorityVoter::OnBeforeFrameNodeAdded(
 void InheritParentPriorityVoter::OnBeforeFrameNodeRemoved(
     const FrameNode* frame_node) {
   voting_channel_.InvalidateVote(GetExecutionContext(frame_node));
-}
-
-void InheritParentPriorityVoter::OnIsAdFrameChanged(
-    const FrameNode* frame_node) {
-  voting_channel_.ChangeVote(
-      GetExecutionContext(frame_node),
-      GetVote(frame_node, frame_node->GetParentFrameNode()));
 }
 
 void InheritParentPriorityVoter::OnPriorityAndReasonChanged(

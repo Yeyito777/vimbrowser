@@ -124,7 +124,6 @@
 #include "third_party/blink/renderer/core/execution_context/window_agent.h"
 #include "third_party/blink/renderer/core/exported/web_plugin_container_impl.h"
 #include "third_party/blink/renderer/core/fileapi/public_url_manager.h"
-#include "third_party/blink/renderer/core/frame/ad_tracker.h"
 #include "third_party/blink/renderer/core/frame/csp/content_security_policy.h"
 #include "third_party/blink/renderer/core/frame/event_handler_registry.h"
 #include "third_party/blink/renderer/core/frame/frame_console.h"
@@ -463,15 +462,12 @@ LocalFrame::~LocalFrame() {
   // Verify that the LocalFrameView has been cleared as part of detaching
   // the frame owner.
   DCHECK(!view_);
-  if (IsAdFrame())
-    InstanceCounters::DecrementCounter(InstanceCounters::kAdSubframeCounter);
 
   // Before this destructor runs, `DetachImpl()` must have been run.
   CHECK(did_run_detach_impl_);
 }
 
 void LocalFrame::Trace(Visitor* visitor) const {
-  visitor->Trace(ad_tracker_);
   visitor->Trace(probe_sink_);
   visitor->Trace(performance_monitor_);
   visitor->Trace(idleness_detector_);
@@ -716,8 +712,6 @@ bool LocalFrame::DetachImpl(FrameDetachType type) {
       performance_monitor_->Shutdown();
     }
 
-    if (ad_tracker_)
-      ad_tracker_->Shutdown();
     // Unregister only if this is LocalRoot because the paint_image_generator_
     // was created on LocalRoot.
     if (background_color_paint_image_generator_)
@@ -1612,7 +1606,6 @@ LocalFrame::LocalFrame(
     // it will be updated later.
     UpdateInertIfPossible();
     UpdateInheritedEffectiveTouchActionIfPossible();
-    ad_tracker_ = LocalFrameRoot().ad_tracker_;
     performance_monitor_ = LocalFrameRoot().performance_monitor_;
   }
   idleness_detector_ = MakeGarbageCollected<IdlenessDetector>(this, clock);
@@ -1623,22 +1616,12 @@ LocalFrame::LocalFrame(
         mojom::blink::FrameOcclusionState::kGuaranteedNotOccluded;
   }
 
-  DCHECK(!ad_tracker_);
-
-  is_frame_created_by_ad_script_ =
-      !IsMainFrame() && ad_tracker_ &&
-      ad_tracker_->IsAdScriptInStack(
-          AdTracker::StackType::kTopOnly,
-          /*ignore_monkey_patch=*/
-          AdTracker::MonkeyPatchableApi::kNodeAppendChild,
-          &ad_script_ancestry_);
-
   Initialize();
   // Now that we know whether the frame is provisional, inherit the probe
   // sink from parent if appropriate. See comment above for more details.
   if (!IsLocalRoot() && !IsProvisional()) {
     probe_sink_ = LocalFrameRoot().probe_sink_;
-    probe::FrameAttachedToParent(this, ad_script_ancestry_);
+    probe::FrameAttachedToParent(this);
   }
 }
 
@@ -2163,82 +2146,6 @@ bool LocalFrame::IsProvisional() const {
   return Owner()->ContentFrame() != this;
 }
 
-bool LocalFrame::IsAdFrame() const {
-  return ad_evidence_ && ad_evidence_->IndicatesAdFrame();
-}
-
-bool LocalFrame::IsAdRoot() const {
-  return IsAdFrame() && !ad_evidence_->parent_is_ad();
-}
-
-void LocalFrame::SetAdEvidence(const FrameAdEvidence& ad_evidence) {
-  DCHECK(!IsMainFrame());
-  DCHECK(ad_evidence.is_complete());
-
-  // Once set, `is_frame_created_by_ad_script_` should not be unset.
-  DCHECK(!is_frame_created_by_ad_script_ ||
-         ad_evidence.created_by_ad_script() ==
-             blink::mojom::FrameCreationStackEvidence::kCreatedByAdScript);
-  is_frame_created_by_ad_script_ =
-      ad_evidence.created_by_ad_script() ==
-      blink::mojom::FrameCreationStackEvidence::kCreatedByAdScript;
-
-  if (ad_evidence_.has_value()) {
-    // Check that replacing with the new ad evidence doesn't violate invariants.
-    // The parent frame's ad status should not change as it can only change due
-    // to a cross-document commit, which would remove this child frame.
-    DCHECK_EQ(ad_evidence_->parent_is_ad(), ad_evidence.parent_is_ad());
-
-    // The most restrictive filter list result cannot become less restrictive,
-    // by definition.
-    DCHECK_LE(ad_evidence_->most_restrictive_filter_list_result(),
-              ad_evidence.most_restrictive_filter_list_result());
-  }
-
-  bool was_ad_frame = IsAdFrame();
-  bool is_ad_frame = ad_evidence.IndicatesAdFrame();
-  ad_evidence_ = ad_evidence;
-
-  if (was_ad_frame == is_ad_frame)
-    return;
-
-  if (auto* document = GetDocument()) {
-    // TODO(fdoray): It is possible for the document not to be installed when
-    // this method is called. Consider inheriting frame bit in the graph instead
-    // of sending an IPC.
-    auto* document_resource_coordinator = document->GetResourceCoordinator();
-    if (document_resource_coordinator)
-      document_resource_coordinator->SetIsAdFrame(is_ad_frame);
-  }
-
-  frame_scheduler_->SetIsAdFrame(is_ad_frame);
-
-  // TODO(yaoxia): Determine whether we can DCHECK(owner).
-  if (HTMLFrameOwnerElement* owner = DeprecatedLocalOwner()) {
-    owner->DidSetAdStatus();
-  }
-
-  if (is_ad_frame) {
-    UseCounter::Count(DomWindow(), WebFeature::kAdFrameDetected);
-    InstanceCounters::IncrementCounter(InstanceCounters::kAdSubframeCounter);
-  } else {
-    InstanceCounters::DecrementCounter(InstanceCounters::kAdSubframeCounter);
-  }
-}
-
-bool LocalFrame::IsAdScriptInStack() const {
-  return ad_tracker_ &&
-         ad_tracker_->IsAdScriptInStack(AdTracker::StackType::kTopOnly);
-}
-
-std::optional<AdScriptIdentifier> LocalFrame::CreationAdScript() const {
-  if (ad_script_ancestry_.ancestry_chain.empty()) {
-    return std::nullopt;
-  }
-
-  return ad_script_ancestry_.ancestry_chain[0];
-}
-
 void LocalFrame::UpdateBackForwardCacheDisablingFeatures(
     BlockingDetails details) {
   auto mojom_details = ConvertFeatureAndLocationToMojomStruct(
@@ -2485,7 +2392,7 @@ bool LocalFrame::SwapIn() {
     probe_sink_ = LocalFrameRoot().probe_sink_;
     // For remote -> local swap, Send a frameAttached event to keep the legacy
     // behavior where we fire the frameAttached event on cross-site navigations.
-    probe::FrameAttachedToParent(this, ad_script_ancestry_);
+    probe::FrameAttachedToParent(this);
   }
 
   return client->SwapIn(WebFrame::FromCoreFrame(provisional_owner_frame));

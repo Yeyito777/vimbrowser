@@ -1731,8 +1731,7 @@ SiteInstanceImpl* WebContentsImpl::GetSiteInstance() {
 }
 
 bool WebContentsImpl::IsLoading() {
-  return primary_frame_tree_.IsLoadingIncludingInnerFrameTrees(
-      /*exclude_ad_subframes=*/false);
+  return primary_frame_tree_.IsLoadingIncludingInnerFrameTrees();
 }
 
 bool WebContentsImpl::ShouldShowLoadingUI() {
@@ -3473,7 +3472,6 @@ FrameTree* WebContentsImpl::CreateNewWindow(
             ? NavigationController::UA_OVERRIDE_TRUE
             : NavigationController::UA_OVERRIDE_FALSE;
     load_params->download_policy = params.download_policy;
-    load_params->started_by_ad = params.started_by_ad;
 
     contents_to_load->GetController().LoadURLWithParams(*load_params.get());
     contents_to_load->Focus();

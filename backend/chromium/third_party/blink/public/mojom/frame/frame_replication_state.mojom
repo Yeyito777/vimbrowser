@@ -101,7 +101,4 @@ struct FrameReplicationState {
   // Whether the frame has received a user gesture in a previous navigation so
   // long as a the frame has staying on the same eTLD+1.
   bool has_received_user_gesture_before_nav = false;
-
-  // Whether this frame is an ad frame.
-  bool is_ad_frame = false;
 };

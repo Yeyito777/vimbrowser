@@ -156,11 +156,6 @@ struct BeginNavigationParams {
   // Whether this navigation started with a transient user activation.
   bool started_with_transient_activation;
 
-  // Whether this navigation was started by an ad (i.e., an ad script was in the
-  // JavaScript stack at the time of the navigation, or the frame is an ad
-  // frame, as determined by Ad Tagging).
-  bool started_by_ad;
-
   // Whether this navigation was container initiated (e.g. iframe changed src).
   // This is currently partially specified in
   // https://html.spec.whatwg.org/#create-navigation-params-by-fetching

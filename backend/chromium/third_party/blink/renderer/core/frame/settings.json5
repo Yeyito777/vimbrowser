@@ -115,10 +115,6 @@
       initial: false,
     },
     {
-      name: "HighlightAds",
-      initial: false,
-    },
-    {
       name: "textAreasAreResizable",
       initial: false,
       invalidate: ["Style"],

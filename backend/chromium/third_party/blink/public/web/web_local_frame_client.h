@@ -506,17 +506,6 @@ class BLINK_EXPORT WebLocalFrameClient {
   virtual void OnMainFrameViewportRectangleChanged(
       const gfx::Rect& main_frame_viewport_rect) {}
 
-  // Called when an ad element's geometry changed. An empty `ad_rect` is used to
-  // signal the removal of the element. Only invoked on the main frame.
-  virtual void OnMainFrameAdRectangleChanged(int element_id,
-                                             const gfx::Rect& ad_rect) {}
-
-  // Called when an overlay interstitial pop up ad is detected.
-  virtual void OnOverlayPopupAdDetected() {}
-
-  // Called when a large sticky ad is detected.
-  virtual void OnLargeStickyAdDetected() {}
-
   // Low-level resource notifications ------------------------------------
 
   using ForRedirect = base::StrongAlias<class ForRedirectTag, bool>;

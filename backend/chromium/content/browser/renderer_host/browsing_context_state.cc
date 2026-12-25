@@ -267,27 +267,6 @@ void BrowsingContextState::OnSetHadStickyUserActivationBeforeNavigation(
   replication_state_->has_received_user_gesture_before_nav = value;
 }
 
-void BrowsingContextState::SetIsAdFrame(bool is_ad_frame) {
-  if (is_ad_frame == replication_state_->is_ad_frame)
-    return;
-
-  replication_state_->is_ad_frame = is_ad_frame;
-  {
-    TRACE_EVENT("navigation", "BrowsingContextState::SetIsAdFrame broadcast",
-                "is_ad_frame", is_ad_frame);
-    ExecuteRemoteFramesBroadcastMethod(
-        [is_ad_frame](RenderFrameProxyHost* proxy) {
-          proxy->GetAssociatedRemoteFrame()->SetReplicatedIsAdFrame(
-              is_ad_frame);
-        },
-        /*group_to_skip=*/nullptr);
-  }
-}
-
-bool BrowsingContextState::IsAdFrame() const {
-  return replication_state_->is_ad_frame;
-}
-
 void BrowsingContextState::ActiveFrameCountIsZero(
     SiteInstanceGroup* site_instance_group) {
   CheckIfSiteInstanceGroupIsUnused(site_instance_group, kActiveFrameCount);

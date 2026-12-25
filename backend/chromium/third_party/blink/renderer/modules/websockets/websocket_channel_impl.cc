@@ -63,7 +63,6 @@
 #include "third_party/blink/renderer/core/inspector/console_message.h"
 #include "third_party/blink/renderer/core/loader/base_fetch_context.h"
 #include "third_party/blink/renderer/core/loader/mixed_content_checker.h"
-#include "third_party/blink/renderer/core/loader/subresource_filter.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
@@ -321,17 +320,6 @@ bool WebSocketChannelImpl::Connect(const KURL& url, const String& protocol) {
     // Since protocol is already verified and escaped, we can simply split
     // it.
     protocols = protocol.Split(", ");
-  }
-
-  // If the connection needs to be filtered, asynchronously fail. Synchronous
-  // failure blocks the worker thread which should be avoided. Note that
-  // returning "true" just indicates that this was not a mixed content error.
-  if (ShouldDisallowConnection(url)) {
-    execution_context_->GetTaskRunner(TaskType::kNetworking)
-        ->PostTask(FROM_HERE,
-                   BindOnce(&WebSocketChannelImpl::TearDownFailedConnection,
-                            WrapPersistent(this)));
-    return true;
   }
 
   // Restrict the number of simultaneous connections to avoid a DoS attack on
@@ -990,14 +978,6 @@ void WebSocketChannelImpl::TearDownFailedConnection() {
     return;
   }
   HandleDidClose(false, kCloseEventCodeAbnormalClosure, String());
-}
-
-bool WebSocketChannelImpl::ShouldDisallowConnection(const KURL& url) {
-  SubresourceFilter* subresource_filter =
-      GetBaseFetchContext()->GetSubresourceFilter();
-  if (!subresource_filter)
-    return false;
-  return !subresource_filter->AllowWebSocketConnection(url);
 }
 
 BaseFetchContext* WebSocketChannelImpl::GetBaseFetchContext() const {

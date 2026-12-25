@@ -66,7 +66,6 @@ mojom::blink::FrameReplicationStatePtr ToBlinkFrameReplicationState(
   result->has_active_user_gesture = to_convert->has_active_user_gesture;
   result->has_received_user_gesture_before_nav =
       to_convert->has_received_user_gesture_before_nav;
-  result->is_ad_frame = to_convert->is_ad_frame;
   return result;
 }
 
@@ -377,10 +376,6 @@ WebRemoteFrameImpl::GetPendingVisualPropertiesForTesting() const {
   return GetFrame()->GetPendingVisualPropertiesForTesting();
 }
 
-bool WebRemoteFrameImpl::IsAdFrame() const {
-  return GetFrame()->IsAdFrame();
-}
-
 WebRemoteFrameImpl::WebRemoteFrameImpl(mojom::blink::TreeScopeType scope,
                                        const RemoteFrameToken& frame_token)
     : WebRemoteFrame(scope, frame_token),
@@ -424,7 +419,6 @@ void WebRemoteFrameImpl::SetReplicatedState(
   remote_frame->SetReplicatedName(state->name, state->unique_name);
   remote_frame->SetInsecureRequestPolicy(state->insecure_request_policy);
   remote_frame->EnforceInsecureNavigationsSet(state->insecure_navigations_set);
-  remote_frame->SetReplicatedIsAdFrame(state->is_ad_frame);
 
   if (state->has_active_user_gesture) {
     // TODO(crbug.com/1087963): This should be hearing about sticky activations

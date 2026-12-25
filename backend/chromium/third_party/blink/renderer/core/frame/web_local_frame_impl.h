@@ -246,11 +246,6 @@ class CORE_EXPORT WebLocalFrameImpl final
       const override;
   WebPerformanceMetricsForNestedContexts PerformanceMetricsForNestedContexts()
       const override;
-  bool IsAdFrame() const override;
-  bool IsAdScriptInStack() const override;
-  void SetAdEvidence(const FrameAdEvidence& ad_evidence) override;
-  const std::optional<blink::FrameAdEvidence>& AdEvidence() override;
-  bool IsFrameCreatedByAdScript() override;
   void WasHidden() override;
   void WasShown() override;
   void NotifyUserActivation(

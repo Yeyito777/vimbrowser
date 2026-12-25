@@ -21,13 +21,6 @@
     ],
   },
   observers: {
-    AdTracker: {
-      include_path: "third_party/blink/renderer/core/frame",
-      probes: [
-        "CallFunction",
-        "ExecuteScript",
-      ]
-    },
     AnimationFrameTimingMonitor: {
       include_path: "third_party/blink/renderer/core/frame",
       probes: [
@@ -95,7 +88,6 @@
         "FrameOwnerContentUpdated",
         "NodeCreated",
         "UpdateScrollableFlag",
-        "UpdateAdRelatedState",
         "UpdateAffectedByStartingStylesFlag",
         "PseudoElementCreated",
         "TopLayerElementsChanged",

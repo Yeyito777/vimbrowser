@@ -148,11 +148,6 @@ class FrameNode : public TypedNode<FrameNode> {
   // having that particular priority.
   virtual const PriorityAndReason& GetPriorityAndReason() const = 0;
 
-  // Returns true if this frame is ad frame. This can change from false to true
-  // over the lifetime of the frame, but once it is true it will always remain
-  // true.
-  virtual bool IsAdFrame() const = 0;
-
   // Returns the child workers of this frame. These are either dedicated workers
   // or shared workers created by this frame, or a service worker that handles
   // this frame's network requests.
@@ -262,9 +257,6 @@ class FrameNodeObserver : public base::CheckedObserver {
   // Invoked when the current frame changes. Both arguments can be nullptr.
   virtual void OnCurrentFrameChanged(const FrameNode* previous_frame_node,
                                      const FrameNode* current_frame_node) {}
-
-  // Invoked when the IsAdFrame property changes.
-  virtual void OnIsAdFrameChanged(const FrameNode* frame_node) {}
 
   // Invoked when the frame priority and reason changes.
   virtual void OnPriorityAndReasonChanged(

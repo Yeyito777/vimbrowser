@@ -71,7 +71,6 @@ class FrameNodeImpl
   void Bind(mojo::PendingReceiver<mojom::DocumentCoordinationUnit> receiver);
 
   // mojom::DocumentCoordinationUnit implementation.
-  void SetIsAdFrame(bool is_ad_frame) override;
   void OnWebMemoryMeasurementRequested(
       mojom::WebMemoryMeasurement::Mode mode,
       OnWebMemoryMeasurementRequestedCallback callback) override;
@@ -86,7 +85,6 @@ class FrameNodeImpl
   bool IsCurrent() const override;
   bool IsActive() const override;
   const PriorityAndReason& GetPriorityAndReason() const override;
-  bool IsAdFrame() const override;
   bool IsAudible() const override;
   bool IsCapturingMediaStream() const override;
   ViewportIntersection GetViewportIntersection() const override;
@@ -228,10 +226,6 @@ class FrameNodeImpl
   NodeSet child_frame_nodes_;
 
   mojom::IframeAttributionDataPtr iframe_attribution_data_;
-
-  ObservedProperty::
-      NotifiesOnlyOnChanges<bool, &FrameNodeObserver::OnIsAdFrameChanged>
-          is_ad_frame_{false};
 
   bool is_current_{false};
   bool is_active_{false};

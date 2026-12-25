@@ -28,7 +28,6 @@ class DetachableConsoleLogger;
 class DOMWrapperWorld;
 class DetachableResourceFetcherProperties;
 class KURL;
-class SubresourceFilter;
 class WebSocketHandshakeThrottle;
 
 // A core-level implementation of FetchContext that does not depend on
@@ -75,22 +74,9 @@ class CORE_EXPORT BaseFetchContext : public FetchContext {
   virtual void CountDeprecation(mojom::WebFeature) const = 0;
   virtual net::SiteForCookies GetSiteForCookies() const = 0;
 
-  virtual SubresourceFilter* GetSubresourceFilter() const = 0;
   virtual bool ShouldBlockWebSocketByMixedContentCheck(const KURL&) const = 0;
   virtual std::unique_ptr<WebSocketHandshakeThrottle>
   CreateWebSocketHandshakeThrottle() = 0;
-
-  virtual bool IsFrameContext() const { return false; }
-
-  // If the optional `alias_url` is non-null, it will be used to perform the
-  // check in place of `resource_request.Url()`, e.g. in the case of DNS
-  // aliases.
-  std::optional<AdProvenance> CalculateIfAdSubresource(
-      const ResourceRequestHead& resource_request,
-      base::optional_ref<const KURL> alias_url,
-      ResourceType type,
-      const FetchInitiatorInfo& initiator_info,
-      bool scan_stack_for_ads) override;
 
  protected:
   BaseFetchContext(const DetachableResourceFetcherProperties& properties,
