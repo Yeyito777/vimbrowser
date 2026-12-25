@@ -464,25 +464,6 @@ ElementRareDataVector* ElementRareDataVector::SetRestrictionTargetId(
       FieldId::kRestrictionTargetId, std::move(id));
 }
 
-const TrackedElementRect* ElementRareDataVector::GetTrackedElementRect() const {
-  auto* value = GetWrappedField<std::unique_ptr<TrackedElementRect>>(
-      FieldId::kTrackedElementRect);
-  return value ? value->get() : nullptr;
-}
-
-void ElementRareDataVector::ClearTrackedElementRect() {
-  SetFieldToNullIfExists(FieldId::kTrackedElementRect);
-}
-
-ElementRareDataVector* ElementRareDataVector::SetTrackedElementRect(
-    std::unique_ptr<TrackedElementRect> rect) {
-  CHECK(!GetTrackedElementRect());
-  CHECK(rect);
-  CHECK(!rect->id.value().is_zero());
-  return SetWrappedField<std::unique_ptr<TrackedElementRect>>(
-      FieldId::kTrackedElementRect, std::move(rect));
-}
-
 ElementRareDataVector::ResizeObserverDataMap*
 ElementRareDataVector::ResizeObserverData() const {
   return GetWrappedField<ElementRareDataVector::ResizeObserverDataMap>(

@@ -1108,8 +1108,8 @@ void BoxFragmentPainter::PaintBoxDecorationBackground(
         visual_rect, paint_rect, *background_client);
 
     Element* element = DynamicTo<Element>(layout_object.GetNode());
-    RecordRegionCaptureAndTrackedElementData(element, paint_info, paint_rect,
-                                             *background_client);
+    RecordRegionCaptureData(element, paint_info, paint_rect,
+                            *background_client);
   }
 
   if (ShouldRecordHitTestData(paint_info)) {
@@ -1615,8 +1615,7 @@ inline void BoxFragmentPainter::PaintLineBox(
                                                   line_fragment_id);
 
   Element* element = DynamicTo<Element>(line_box_fragment.GetNode());
-  RecordRegionCaptureAndTrackedElementData(element, paint_info, border_box,
-                                           display_item_client);
+  RecordRegionCaptureData(element, paint_info, border_box, display_item_client);
 
   // Paint the background of the `::first-line` line box.
   if (LineBoxFragmentPainter::NeedsPaint(line_box_fragment)) {
@@ -2702,7 +2701,7 @@ gfx::Rect BoxFragmentPainter::VisualRect(const PhysicalOffset& paint_offset) {
   return ToEnclosingRect(ink_overflow);
 }
 
-void BoxFragmentPainter::RecordRegionCaptureAndTrackedElementData(
+void BoxFragmentPainter::RecordRegionCaptureData(
     Element* element,
     const PaintInfo& paint_info,
     const PhysicalRect& paint_rect,
@@ -2710,13 +2709,6 @@ void BoxFragmentPainter::RecordRegionCaptureAndTrackedElementData(
   if (element && element->GetRegionCaptureCropId()) {
     paint_info.context.GetPaintController().RecordRegionCaptureData(
         display_item_client, *(element->GetRegionCaptureCropId()),
-        ToPixelSnappedRect(paint_rect));
-  }
-
-  if (element && element->GetTrackedElementRect()) {
-    const auto* tracked_element_rect = element->GetTrackedElementRect();
-    paint_info.context.GetPaintController().RecordTrackedElementData(
-        display_item_client, *tracked_element_rect,
         ToPixelSnappedRect(paint_rect));
   }
 }

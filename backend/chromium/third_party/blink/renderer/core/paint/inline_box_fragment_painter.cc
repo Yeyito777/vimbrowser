@@ -155,18 +155,6 @@ void InlineBoxFragmentPainterBase::PaintBackgroundBorderShadow(
     return;
   }
 
-  // Record tracked element data if associated with element
-  Element* element = DynamicTo<Element>(node_);
-  if (element && element->GetTrackedElementRect()) {
-    PhysicalRect frame_rect = inline_box_fragment_.LocalRect();
-    PhysicalRect adjusted_frame_rect(paint_offset, frame_rect.size);
-    const auto* tracked_element_rect = element->GetTrackedElementRect();
-
-    paint_info.context.GetPaintController().RecordTrackedElementData(
-        GetDisplayItemClient(), *tracked_element_rect,
-        ToPixelSnappedRect(adjusted_frame_rect));
-  }
-
   // You can use p::first-line to specify a background. If so, the direct child
   // inline boxes of line boxes may actually have to paint a background.
   // TODO(layout-dev): Cache HasBoxDecorationBackground on the fragment like

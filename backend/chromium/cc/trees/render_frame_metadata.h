@@ -9,7 +9,6 @@
 
 #include "build/build_config.h"
 #include "cc/cc_export.h"
-#include "cc/trees/tracked_element_bounds.h"
 #include "components/viz/common/quads/selection.h"
 #include "components/viz/common/surfaces/local_surface_id.h"
 #include "components/viz/common/vertical_scroll_direction.h"
@@ -110,11 +109,6 @@ class CC_EXPORT RenderFrameMetadata {
   // consider the second scroll event to have caused a change in direction.
   viz::VerticalScrollDirection new_vertical_scroll_direction =
       viz::VerticalScrollDirection::kNull;
-
-  // Screen-space rectangles of tracked elements (see Element
-  // setTrackedElementRect).
-  TrackedElementBounds tracked_element_bounds;
-
 };
 
 }  // namespace cc

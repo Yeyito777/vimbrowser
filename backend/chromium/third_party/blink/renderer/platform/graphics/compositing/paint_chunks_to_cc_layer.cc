@@ -1201,7 +1201,6 @@ class LayerPropertiesUpdater {
 
   void UpdateForNonCompositedScrollbar(const ScrollbarDisplayItem&);
   void UpdateRegionCaptureData(const RegionCaptureData&);
-  void UpdateTrackedElementData(const TrackedElementData&);
   gfx::Point MapSelectionBoundPoint(const gfx::Point&) const;
   cc::LayerSelectionBound PaintedSelectionBoundToLayerSelectionBound(
       const PaintedSelectionBound&) const;
@@ -1221,7 +1220,6 @@ class LayerPropertiesUpdater {
   cc::Region wheel_event_region_;
   cc::Region main_thread_scroll_hit_test_region_;
   viz::RegionCaptureBounds capture_bounds_;
-  cc::TrackedElementBounds tracked_element_bounds_;
 
   // Top-level (i.e., non-nested) non-composited scrolls. Nested non-composited
   // scrollers will force the containing top non-composited scroller to hit test
@@ -1519,15 +1517,6 @@ void LayerPropertiesUpdater::UpdateRegionCaptureData(
   }
 }
 
-void LayerPropertiesUpdater::UpdateTrackedElementData(
-    const TrackedElementData& tracked_element_data) {
-  for (const std::pair<TrackedElementId, gfx::Rect>& pair :
-       tracked_element_data.map) {
-    gfx::Rect rect = chunk_to_layer_mapper_.MapVisualRect(pair.second);
-    tracked_element_bounds_[pair.first.value()] = {rect};
-  }
-}
-
 gfx::Point LayerPropertiesUpdater::MapSelectionBoundPoint(
     const gfx::Point& point) const {
   return gfx::ToRoundedPoint(
@@ -1582,8 +1571,7 @@ void LayerPropertiesUpdater::Update() {
         NonCompositedScrollbarDisplayItem(it, layer_);
     if ((!selection_only_ &&
          (chunk.hit_test_data || non_composited_scrollbar ||
-          chunk.region_capture_data || chunk.tracked_element_data ||
-          !top_non_composited_scrolls_.empty())) ||
+          chunk.region_capture_data || !top_non_composited_scrolls_.empty())) ||
         chunk.layer_selection_data) {
       chunk_to_layer_mapper_.SwitchToChunk(chunk);
     }
@@ -1600,9 +1588,6 @@ void LayerPropertiesUpdater::Update() {
       if (chunk.region_capture_data) {
         UpdateRegionCaptureData(*chunk.region_capture_data);
       }
-      if (chunk.tracked_element_data) {
-        UpdateTrackedElementData(*chunk.tracked_element_data);
-      }
     }
     if (chunk.layer_selection_data) {
       any_selection_was_painted |=
@@ -1616,7 +1601,6 @@ void LayerPropertiesUpdater::Update() {
     layer_.SetWheelEventRegion(std::move(wheel_event_region_));
 
     layer_.SetCaptureBounds(std::move(capture_bounds_));
-    layer_.SetTrackedElementBounds(std::move(tracked_element_bounds_));
 
     std::vector<cc::ScrollHitTestRect> non_composited_scroll_hit_test_rects;
     for (const auto& scroll : top_non_composited_scrolls_) {

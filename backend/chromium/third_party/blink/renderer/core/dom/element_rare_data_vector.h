@@ -15,7 +15,6 @@
 #include "third_party/blink/renderer/platform/heap/trace_traits.h"
 #include "third_party/blink/renderer/platform/region_capture_crop_id.h"
 #include "third_party/blink/renderer/platform/restriction_target_id.h"
-#include "third_party/blink/renderer/platform/tracked_element_id.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
 #include "third_party/blink/renderer/platform/wtf/type_traits.h"
 
@@ -297,11 +296,6 @@ class CORE_EXPORT ElementRareDataVector final
   // to unset a previously set crop-ID.
   [[nodiscard]] ElementRareDataVector* SetRegionCaptureCropId(
       std::unique_ptr<RegionCaptureCropId> crop_id);
-
-  const TrackedElementRect* GetTrackedElementRect() const;
-  [[nodiscard]] ElementRareDataVector* SetTrackedElementRect(
-      std::unique_ptr<TrackedElementRect> rect);
-  void ClearTrackedElementRect();
 
   // Returns the ID backing a RestrictionTarget if one was set on the Element,
   // or nullptr otherwise.
@@ -585,7 +579,6 @@ class CORE_EXPORT ElementRareDataVector final
     kAnimationTriggerData = 37,
     kFocusgroupLastFocused = 38,
     kAltContentData = 41,
-    kTrackedElementRect = 43,
     kNodeLists = 44,
     kMutationObserverData = 45,
     kFlatTreeNodeData = 46,

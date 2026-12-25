@@ -60,9 +60,6 @@ struct CC_EXPORT FrameData {
   // that we clear pending copy requests after drawing a frame and request
   // a new tree commit.
   bool has_copy_requests = false;
-  // Indicates if this frame has any layers with tracked elements, is used
-  // to avoid unnecessary layer tree walk if there are none.
-  bool has_layers_with_tracked_element = false;
 };
 
 }  // namespace cc
