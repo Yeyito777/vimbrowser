@@ -18,14 +18,12 @@
 
 #include "base/check.h"
 #include "base/debug/dump_without_crashing.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/observer_list.h"
 #include "base/rand_util.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/common/task_annotator.h"
 #include "base/task/single_thread_task_runner.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/common/trace_event_common.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/trace_id_helper.h"
@@ -50,13 +48,11 @@
 #include "components/viz/service/display/delegated_ink_point_renderer_base.h"
 #include "components/viz/service/display/direct_renderer.h"
 #include "components/viz/service/display/display_client.h"
-#include "components/viz/service/display/display_resource_provider_null.h"
 #include "components/viz/service/display/display_resource_provider_skia.h"
 #include "components/viz/service/display/display_resource_provider_software.h"
 #include "components/viz/service/display/display_scheduler.h"
 #include "components/viz/service/display/frame_interval_decider.h"
 #include "components/viz/service/display/frame_interval_matchers.h"
-#include "components/viz/service/display/null_renderer.h"
 #include "components/viz/service/display/occlusion_culler.h"
 #include "components/viz/service/display/output_surface.h"
 #include "components/viz/service/display/renderer_utils.h"
@@ -83,50 +79,9 @@
 #include "ui/gfx/presentation_feedback.h"
 #include "ui/gfx/swap_result.h"
 
-
 namespace viz {
 
 namespace {
-
-#if !BUILDFLAG(IS_APPLE)
-DBG_FLAG_FBOOL("delegated.fd.usage", usage_every_frame)
-
-void RecordFDUsageUMA() {
-  static uint64_t sReportUsageFrameCounter = 0;
-  sReportUsageFrameCounter++;
-  constexpr uint32_t kReportEveryNFrames = 60 * 60 * 5;
-  if (((sReportUsageFrameCounter % kReportEveryNFrames) != 0) &&
-      !usage_every_frame()) {
-    return;
-  }
-
-  base::TimeDelta delta_time_taken;
-  int fd_max;
-  int active_fd_count;
-  int rlim_cur;
-
-  if (!GatherFDStats(&delta_time_taken, &fd_max, &active_fd_count, &rlim_cur)) {
-    return;
-  }
-
-  static constexpr base::TimeDelta kHistogramMinTime = base::Microseconds(5);
-  static constexpr base::TimeDelta kHistogramMaxTime = base::Milliseconds(10);
-  static constexpr int kHistogramTimeBuckets = 50;
-  int percentage_usage_int = (active_fd_count * 100) / fd_max;
-  UMA_HISTOGRAM_PERCENTAGE("Viz.FileDescriptorTracking.PercentageUsed",
-                           percentage_usage_int);
-  UMA_HISTOGRAM_COUNTS_100000("Viz.FileDescriptorTracking.NumActive",
-                              active_fd_count);
-  UMA_HISTOGRAM_COUNTS_100000("Viz.FileDescriptorTracking.NumSoftMax",
-                              rlim_cur);
-  UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-      "Viz.FileDescriptorTracking.TimeToCompute", delta_time_taken,
-      kHistogramMinTime, kHistogramMaxTime, kHistogramTimeBuckets);
-
-  DBG_LOG("delegated.fd.usage", "FD usage: %d / %d - time us: %f",
-          active_fd_count, fd_max, delta_time_taken.InMicrosecondsF());
-}
-#endif
 
 gfx::PresentationFeedback SanitizePresentationFeedback(
     const gfx::PresentationFeedback& feedback,
@@ -182,40 +137,7 @@ void IssueDisplayRenderingStatsEvent() {
       TRACE_EVENT_SCOPE_THREAD, "data", std::move(record_data));
 }
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(AnimationOrInteractionType)
-enum class AnimationOrInteractionType {
-  kNone = 0,
-  kInteractionOnly = 1,
-  kAnimationOnly = 2,
-  kAnimationAndInteraction = 3,
-  kMaxValue = kAnimationAndInteraction,
-};
-// LINT.ThenChange(//tools/metrics/histograms/enums.xml:FrameHandlingType)
-
-void RecordFrameTypes(bool is_handling_interaction,
-                      bool is_handling_animation) {
-  AnimationOrInteractionType type;
-  if (is_handling_interaction && is_handling_animation) {
-    type = AnimationOrInteractionType::kAnimationAndInteraction;
-  } else if (is_handling_interaction) {
-    type = AnimationOrInteractionType::kInteractionOnly;
-  } else if (is_handling_animation) {
-    type = AnimationOrInteractionType::kAnimationOnly;
-  } else {
-    type = AnimationOrInteractionType::kNone;
-  }
-
-  UMA_HISTOGRAM_ENUMERATION(
-      "GPU.Presentation.FrameHandlesAnimationOrInteraction", type);
-}
-
 }  // namespace
-
-constexpr base::TimeDelta Display::kDrawToSwapMin;
-constexpr base::TimeDelta Display::kDrawToSwapMax;
 
 Display::PresentationGroupTiming::PresentationGroupTiming() = default;
 
@@ -269,7 +191,7 @@ Display::Display(
     std::unique_ptr<DisplayCompositorMemoryAndTaskController> gpu_dependency,
     std::unique_ptr<OutputSurface> output_surface,
     std::unique_ptr<OverlayProcessorInterface> overlay_processor,
-    std::unique_ptr<DisplaySchedulerBase> scheduler,
+    std::unique_ptr<DisplayScheduler> scheduler,
     scoped_refptr<base::SingleThreadTaskRunner> current_task_runner)
     : shared_image_manager_(shared_image_manager),
       gpu_scheduler_(gpu_scheduler),
@@ -284,7 +206,6 @@ Display::Display(
       overlay_processor_(std::move(overlay_processor)) {
   DCHECK(output_surface_);
   DCHECK(frame_sink_id_.is_valid());
-
 
   if (scheduler_)
     scheduler_->SetClient(this);
@@ -408,10 +329,6 @@ void Display::Resize(const gfx::Size& size) {
   damage_tracker_->DisplayResized();
 }
 
-void Display::SetOutputSurfaceClipRect(const gfx::Rect& clip_rect) {
-  renderer_->SetOutputSurfaceClipRect(clip_rect);
-}
-
 void Display::InvalidateCurrentSurfaceId() {
   current_surface_id_ = SurfaceId();
   // Force a gc as the display may not be visible (gc occurs after drawing,
@@ -443,35 +360,9 @@ void Display::DisableSwapUntilResize(
     std::move(no_pending_swaps_callback).Run();
 }
 
-void Display::SetColorMatrix(const SkM44& matrix) {
-  if (output_surface_)
-    output_surface_->set_color_matrix(matrix);
-
-  // Force a redraw.
-  if (aggregator_) {
-    if (current_surface_id_.is_valid())
-      aggregator_->SetFullDamageForSurface(current_surface_id_);
-  }
-
-  damage_tracker_->SetRootSurfaceDamaged();
-}
-
 void Display::SetDisplayColorSpaces(
     const gfx::DisplayColorSpaces& display_color_spaces) {
   display_color_spaces_ = display_color_spaces;
-}
-
-void Display::SetOutputIsSecure(bool secure) {
-  if (secure == output_is_secure_)
-    return;
-  output_is_secure_ = secure;
-
-  if (aggregator_) {
-    aggregator_->set_output_is_secure(secure);
-    // Force a redraw.
-    if (current_surface_id_.is_valid())
-      aggregator_->SetFullDamageForSurface(current_surface_id_);
-  }
 }
 
 void Display::InitializeRenderer() {
@@ -481,12 +372,6 @@ void Display::InitializeRenderer() {
         &settings_, debug_settings_, output_surface_.get(),
         resource_provider.get(), overlay_processor_.get(),
         skia_output_surface_);
-    resource_provider_ = std::move(resource_provider);
-  } else if (output_surface_->capabilities().skips_draw) {
-    auto resource_provider = std::make_unique<DisplayResourceProviderNull>();
-    renderer_ = std::make_unique<NullRenderer>(
-        &settings_, debug_settings_, output_surface_.get(),
-        resource_provider.get(), overlay_processor_.get());
     resource_provider_ = std::move(resource_provider);
   } else {
     auto resource_provider = std::make_unique<DisplayResourceProviderSoftware>(
@@ -506,13 +391,8 @@ void Display::InitializeRenderer() {
   aggregator_ = std::make_unique<SurfaceAggregator>(surface_manager_,
                                                     resource_provider_.get());
 
-  aggregator_->set_output_is_secure(output_is_secure_);
   aggregator_->SetMaxRenderTargetSize(
       output_surface_->capabilities().max_render_target_size);
-  // Do not move the |CopyOutputRequest| instances to the aggregated frame if
-  // the frame won't be drawn (as that would drop the copy request).
-  aggregator_->set_take_copy_requests(
-      !output_surface_->capabilities().skips_draw);
 }
 
 bool Display::IsRootFrameMissing() const {
@@ -533,80 +413,41 @@ void Display::OnContextLost() {
 
 namespace {
 
-DBG_FLAG_FBOOL("frame.debug.non_root_passes", debug_non_root_passes)
-
-DBG_FLAG_FBOOL("frame.render_pass.non_root_passes_in_root_space",
-               non_root_passes_in_root_space)
-
 void DebugDrawFrame(
     const AggregatedFrame& frame,
     const std::unique_ptr<DisplayResourceProvider>& resource_provider) {
-  bool is_debugger_connected = false;
-  DBG_CONNECTED_OR_TRACING(is_debugger_connected);
-  if (!is_debugger_connected) {
+  bool is_tracing = false;
+  DBG_TRACING(is_tracing);
+  if (!is_tracing) {
     return;
   }
 
-  for (auto& render_pass : frame.render_pass_list) {
-    if (render_pass != frame.render_pass_list.back() &&
-        !debug_non_root_passes()) {
-      continue;
-    }
-
-    auto output_rect = render_pass->output_rect;
-    auto damage_rect = render_pass->damage_rect;
-    if (non_root_passes_in_root_space()) {
-      output_rect = render_pass->transform_to_root_target.MapRect(output_rect);
-      damage_rect = render_pass->transform_to_root_target.MapRect(damage_rect);
-    }
-
-    DBG_DRAW_RECT_OPT("frame.render_pass.output_rect", DBG_OPT_BLUE,
-                      output_rect);
-    DBG_DRAW_RECT_OPT("frame.render_pass.damage", DBG_OPT_RED, damage_rect);
-
-    DBG_LOG_OPT("frame.render_pass.meta", DBG_OPT_BLUE,
-                "Render pass id=%" PRIu64
-                ", output_rect=(%s), damage_rect=(%s), "
-                "quad_list.size=%zu",
-                render_pass->id.value(),
-                render_pass->output_rect.ToString().c_str(),
-                render_pass->damage_rect.ToString().c_str(),
-                render_pass->quad_list.size());
-    DBG_LOG_OPT(
-        "frame.render_pass.transform_to_root_target", DBG_OPT_BLUE,
-        "Render pass transform=%s",
-        render_pass->transform_to_root_target.ToDecomposedString().c_str());
+  if (!frame.render_pass_list.empty()) {
+    auto& render_pass = frame.render_pass_list.back();
+    DBG_DRAW_RECT("frame.render_pass.output_rect", render_pass->output_rect);
+    DBG_DRAW_RECT("frame.render_pass.damage", render_pass->damage_rect);
 
     for (auto* quad : render_pass->quad_list) {
       auto* sqs = quad->shared_quad_state;
-      auto quad_to_root_transform = sqs->quad_to_target_transform;
-      if (non_root_passes_in_root_space()) {
-        quad_to_root_transform.PostConcat(
-            render_pass->transform_to_root_target);
-      }
       auto display_rect =
-          quad_to_root_transform.MapRect(gfx::RectF(quad->rect));
-      DBG_DRAW_TEXT_OPT("frame.render_pass.material", DBG_OPT_GREEN,
-                        display_rect.origin(),
-                        base::NumberToString(static_cast<int>(quad->material)));
-      DBG_DRAW_TEXT_OPT(
-          "frame.render_pass.layer_id", DBG_OPT_BLUE, display_rect.origin(),
+          sqs->quad_to_target_transform.MapRect(gfx::RectF(quad->rect));
+      DBG_DRAW_TEXT("frame.render_pass.material", display_rect.origin(),
+                    base::NumberToString(static_cast<int>(quad->material)));
+      DBG_DRAW_TEXT(
+          "frame.render_pass.layer_id", display_rect.origin(),
           base::StringPrintf("%u:%u:%u", sqs->layer_namespace_id.first,
                              sqs->layer_namespace_id.second, sqs->layer_id));
-      DBG_DRAW_TEXT_OPT("frame.render_pass.display_rect", DBG_OPT_GREEN,
-                        display_rect.origin(), display_rect.ToString());
-      DBG_DRAW_TEXT_OPT(
-          "frame.render_pass.resource_id", DBG_OPT_RED, display_rect.origin(),
-          base::NumberToString(quad->resource_id.GetUnsafeValue()));
+      DBG_DRAW_TEXT("frame.render_pass.display_rect", display_rect.origin(),
+                    display_rect.ToString());
+      DBG_DRAW_TEXT("frame.render_pass.resource_id", display_rect.origin(),
+                    base::NumberToString(quad->resource_id.GetUnsafeValue()));
 
       if (quad->resource_id != kInvalidResourceId) {
-        DBG_DRAW_TEXT_OPT(
-            "frame.render_pass.buf_format", DBG_OPT_BLUE, display_rect.origin(),
-            resource_provider->GetSharedImageFormat(quad->resource_id)
-                .ToString());
-        DBG_DRAW_TEXT_OPT(
-            "frame.render_pass.buf_color_space", DBG_OPT_GREEN,
-            display_rect.origin(),
+        DBG_DRAW_TEXT("frame.render_pass.buf_format", display_rect.origin(),
+                      resource_provider->GetSharedImageFormat(quad->resource_id)
+                          .ToString());
+        DBG_DRAW_TEXT(
+            "frame.render_pass.buf_color_space", display_rect.origin(),
             resource_provider->GetColorSpace(quad->resource_id).ToString());
       }
       DBG_DRAW_RECT("frame.render_pass.quad", display_rect);
@@ -615,36 +456,28 @@ void DebugDrawFrame(
 }
 
 void DebugDrawFrameVisible(const AggregatedFrame& frame) {
-  bool is_debugger_connected = false;
-  DBG_CONNECTED_OR_TRACING(is_debugger_connected);
-  if (!is_debugger_connected) {
+  bool is_tracing = false;
+  DBG_TRACING(is_tracing);
+  if (!is_tracing) {
     return;
   }
 
   auto& root_render_pass = *frame.render_pass_list.back();
-  [[maybe_unused]] int num_quad_empty = 0;
   for (auto* quad : root_render_pass.quad_list) {
     auto& transform = quad->shared_quad_state->quad_to_target_transform;
     auto display_rect = transform.MapRect(gfx::RectF(quad->visible_rect));
-    DBG_DRAW_TEXT_OPT("frame.root.display_rect_visible", DBG_OPT_GREEN,
-                      display_rect.origin(), display_rect.ToString());
+    DBG_DRAW_TEXT("frame.root.display_rect_visible", display_rect.origin(),
+                  display_rect.ToString());
     DBG_DRAW_RECT("frame.root.visible", display_rect);
-
-    if (quad->visible_rect.IsEmpty()) {
-      num_quad_empty++;
-    }
   }
-
-  DBG_LOG_OPT("frame.root.num_empty_visible", DBG_OPT_BLUE,
-              "Num quads that have empty visibility =%d", num_quad_empty);
 }
 
 void VisualDebuggerSync(gfx::OverlayTransform current_display_transform,
                         gfx::Size current_surface_size,
                         int64_t last_presented_trace_id) {
-  bool is_debugger_connected = false;
-  DBG_CONNECTED_OR_TRACING(is_debugger_connected);
-  if (!is_debugger_connected) {
+  bool is_tracing = false;
+  DBG_TRACING(is_tracing);
+  if (!is_tracing) {
     return;
   }
 
@@ -659,19 +492,12 @@ void VisualDebuggerSync(gfx::OverlayTransform current_display_transform,
                "visual_debugger_sync", "last_presented_trace_id",
                last_presented_trace_id, "display_size",
                current_surface_size.ToString());
-  VizDebugger::GetInstance()->CompleteFrame(
-      last_presented_trace_id, current_surface_size, base::TimeTicks::Now());
 }
 
 }  // namespace
 
 bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
   TRACE_EVENT0("viz", "Display::DrawAndSwap");
-  VIZ_HIT_PATH("DrawAndSwap");
-#if !BUILDFLAG(IS_APPLE)
-  RecordFDUsageUMA();
-#endif
-
   if (debug_settings_->show_aggregated_damage !=
       aggregator_->HasFrameAnnotator()) {
     if (debug_settings_->show_aggregated_damage) {
@@ -739,7 +565,6 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
   DisplayResourceProvider::ScopedBatchReturnResources returner(
       resource_provider_.get(), /*allow_access_to_gpu_thread=*/true);
 
-  base::ElapsedTimer aggregate_timer;
   AggregatedFrame frame;
   {
     FrameIntervalDecider::ScopedAggregate scoped_interval_decider(
@@ -753,7 +578,6 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
     // aggregated again so that the trail exists for a single frame.
     target_damage_bounding_rect.Union(
         renderer_->GetDelegatedInkTrailDamageRect());
-    VIZ_HIT_PATH("Aggregate");
     frame = aggregator_->Aggregate(
         current_surface_id_, params.expected_display_time,
         current_display_transform, target_damage_bounding_rect,
@@ -770,13 +594,6 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
     renderer_->SetDelegatedInkMetadata(std::move(frame.delegated_ink_metadata));
   }
 
-  UMA_HISTOGRAM_ENUMERATION("Compositing.ColorGamut",
-                            frame.content_color_usage);
-
-
-  UMA_HISTOGRAM_COUNTS_1M("Compositing.SurfaceAggregator.AggregateUs",
-                          aggregate_timer.Elapsed().InMicroseconds());
-
   if (frame.render_pass_list.empty()) {
     TRACE_EVENT_INSTANT0("viz", "Empty aggregated frame.",
                          TRACE_EVENT_SCOPE_THREAD);
@@ -789,24 +606,11 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
   // Run callbacks early to allow pipelining and collect presented callbacks.
   damage_tracker_->RunDrawCallbacks();
 
-  if (output_surface_->capabilities().skips_draw) {
-    TRACE_EVENT_INSTANT0("viz", "Skip draw", TRACE_EVENT_SCOPE_THREAD);
-    // Aggregation needs to happen before generating hit test for the unified
-    // desktop display. After this point skip drawing anything for real.
-    client_->DisplayWillDrawAndSwap(false, &frame.render_pass_list);
-    return true;
-  }
-
   frame.latency_info.insert(frame.latency_info.end(),
                             stored_latency_info_.begin(),
                             stored_latency_info_.end());
   stored_latency_info_.clear();
   bool have_copy_requests = frame.has_copy_requests;
-  size_t total_quad_count = 0;
-  for (const auto& pass : frame.render_pass_list) {
-    total_quad_count += pass->quad_list.size();
-  }
-  UMA_HISTOGRAM_COUNTS_1000("Compositing.Display.Draw.Quads", total_quad_count);
 
   gfx::Size surface_size;
   bool have_damage = false;
@@ -840,21 +644,14 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
   bool should_draw = have_copy_requests || (have_damage && size_matches);
   client_->DisplayWillDrawAndSwap(should_draw, &frame.render_pass_list);
 
-  std::optional<base::ElapsedTimer> draw_timer;
+  base::TimeTicks draw_start_time;
   if (should_draw) {
     TRACE_EVENT_BEGIN("viz,benchmark", "Graphics.Pipeline.Draw",
                       perfetto::Track(display_trace_id));
-    base::ElapsedTimer draw_occlusion_timer;
     occlusion_culler_->RemoveOverdrawQuads(&frame);
     DebugDrawFrameVisible(frame);
-    UMA_HISTOGRAM_COUNTS_1000(
-        "Compositing.Display.Draw.Occlusion.Calculation.Time",
-        draw_occlusion_timer.Elapsed().InMicroseconds());
 
-    DBG_LOG("renderer.ptr", "renderer = %p%s", this,
-            renderer_.get() == software_renderer_ ? " (software)" : "");
-
-    draw_timer.emplace();
+    draw_start_time = base::TimeTicks::Now();
     renderer_->DrawFrame(&frame.render_pass_list, device_scale_factor_,
                          current_surface_size, display_color_spaces_);
     TRACE_EVENT_END("viz,benchmark", perfetto::Track(display_trace_id));
@@ -868,8 +665,7 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
         pending_presentation_group_timings_.emplace_back();
 
     presentation_group_timing.OnDraw(params.begin_frame_args.frame_time,
-                                     draw_timer->start_time(),
-                                     display_trace_id);
+                                     draw_start_time, display_trace_id);
 
     bool has_interactive_frame = false;
     bool has_animated_frame = false;
@@ -930,8 +726,6 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
       scheduler_->DidSwapBuffers();
     }
     pending_swaps_++;
-
-    RecordFrameTypes(has_interactive_frame, has_animated_frame);
 
     renderer_->SwapBuffers(std::move(swap_frame_data));
   } else {
@@ -1056,11 +850,6 @@ void Display::DidReceiveSwapBuffersAck(
   // information, hence the check for a valid swap_start.
   if (!timings.swap_start.is_null()) {
     DCHECK_LE(draw_start_timestamp, timings.swap_start);
-    base::TimeDelta draw_start_to_swap_start =
-        timings.swap_start - draw_start_timestamp;
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "Compositing.Display.DrawToSwapUs", draw_start_to_swap_start,
-        kDrawToSwapMin, kDrawToSwapMax, kDrawToSwapUsBuckets);
   }
 
   if (!timings.gpu_started_overlay.is_null()) {
@@ -1071,40 +860,6 @@ void Display::DidReceiveSwapBuffersAck(
     TRACE_EVENT_ASYNC_END_WITH_TIMESTAMP0("viz", "DrawToScheduleOverlay",
                                           params.swap_trace_id,
                                           timings.gpu_started_overlay);
-    base::TimeDelta draw_start_to_overlay_start =
-        timings.gpu_started_overlay - draw_start_timestamp;
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "Compositing.Display.DrawToScheduleOverlay",
-        draw_start_to_overlay_start, kDrawToSwapMin, kDrawToSwapMax,
-        kDrawToSwapUsBuckets);
-  }
-
-  if (!timings.viz_scheduled_draw.is_null()) {
-    DCHECK(!timings.gpu_started_draw.is_null());
-    DCHECK_LE(timings.viz_scheduled_draw, timings.gpu_started_draw);
-    base::TimeDelta schedule_draw_to_gpu_start =
-        timings.gpu_started_draw - timings.viz_scheduled_draw;
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "Compositing.Display.VizScheduledDrawToGpuStartedDrawUs",
-        schedule_draw_to_gpu_start, kDrawToSwapMin, kDrawToSwapMax,
-        kDrawToSwapUsBuckets);
-  }
-
-  if (!timings.gpu_task_ready.is_null()) {
-    DCHECK(!timings.viz_scheduled_draw.is_null());
-    DCHECK(!timings.gpu_started_draw.is_null());
-    DCHECK_LE(timings.viz_scheduled_draw, timings.gpu_task_ready);
-    DCHECK_LE(timings.gpu_task_ready, timings.gpu_started_draw);
-    base::TimeDelta dependency_delta =
-        timings.gpu_task_ready - timings.viz_scheduled_draw;
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "Compositing.Display.VizScheduledDrawToDependencyResolvedUs",
-        dependency_delta, kDrawToSwapMin, kDrawToSwapMax, kDrawToSwapUsBuckets);
-    base::TimeDelta scheduling_delta =
-        timings.gpu_started_draw - timings.gpu_task_ready;
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "Compositing.Display.VizDependencyResolvedToGpuStartedDrawUs",
-        scheduling_delta, kDrawToSwapMin, kDrawToSwapMax, kDrawToSwapUsBuckets);
   }
 }
 
@@ -1154,14 +909,6 @@ void Display::DidReceivePresentationFeedback(
       "benchmark,viz," TRACE_DISABLED_BY_DEFAULT("display.framedisplayed"),
       "Display::FrameDisplayed", TRACE_EVENT_SCOPE_THREAD,
       copy_feedback.timestamp);
-
-  if (renderer_->CompositeTimeTracingEnabled()) {
-    if (copy_feedback.ready_timestamp.is_null()) {
-      LOG(WARNING) << "Ready Timestamp unavailable";
-    } else {
-      renderer_->AddCompositeTimeTraces(copy_feedback.ready_timestamp);
-    }
-  }
 
   presentation_group_timing.OnPresent(copy_feedback);
   pending_presentation_group_timings_.erase(group_it);
@@ -1214,35 +961,9 @@ void Display::DisableGPUAccessByDefault() {
 void Display::InitDelegatedInkPointRendererReceiver(
     mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
         pending_receiver) {
-  if (std::optional<switches::DelegatedInkRendererMode> mode =
-          switches::GetDelegatedInkRendererMode()) {
-    switch (mode.value()) {
-      case switches::DelegatedInkRendererMode::kSkia:
-        if (DelegatedInkPointRendererBase* ink_renderer =
-                renderer_->GetDelegatedInkPointRenderer(
-                    /*create_if_necessary=*/true)) {
-          ink_renderer->InitMessagePipeline(std::move(pending_receiver));
-        }
-        break;
-      case switches::DelegatedInkRendererMode::kSystem:
-        if (DoesPlatformSupportDelegatedInk()) {
-          output_surface_->InitDelegatedInkPointRendererReceiver(
-              std::move(pending_receiver));
-        }
-        break;
-      case switches::DelegatedInkRendererMode::kNone:
-        // Do not initialize a receiver for `kNone` or any other values.
-        return;
-    }
-    return;
-  }
-
-  if (DoesPlatformSupportDelegatedInk() && output_surface_) {
-    output_surface_->InitDelegatedInkPointRendererReceiver(
-        std::move(pending_receiver));
-  } else if (DelegatedInkPointRendererBase* ink_renderer =
-                 renderer_->GetDelegatedInkPointRenderer(
-                     /*create_if_necessary=*/true)) {
+  if (DelegatedInkPointRendererBase* ink_renderer =
+          renderer_->GetDelegatedInkPointRenderer(
+              /*create_if_necessary=*/true)) {
     ink_renderer->InitMessagePipeline(std::move(pending_receiver));
   }
 }

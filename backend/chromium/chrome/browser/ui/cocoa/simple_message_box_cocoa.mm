@@ -22,9 +22,6 @@ namespace chrome {
 MessageBoxResult ShowMessageBoxCocoa(std::u16string_view message,
                                      MessageBoxType type) {
   startup_metric_utils::GetBrowser().SetNonBrowserUIDisplayed();
-  if (internal::g_should_skip_message_box_for_test) {
-    return MESSAGE_BOX_RESULT_YES;
-  }
 
   NSAlert* alert = [[NSAlert alloc] init];
   alert.messageText = base::SysUTF16ToNSString(message);

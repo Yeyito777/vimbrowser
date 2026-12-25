@@ -14,7 +14,7 @@
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 #include "components/viz/common/features.h"
-#include "components/viz/service/display_embedder/skia_output_surface_dependency.h"
+#include "components/viz/service/display_embedder/skia_output_surface_dependency_impl.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
 #include "ui/display/types/display_snapshot.h"
 #include "ui/gfx/geometry/rect_conversions.h"
@@ -32,7 +32,7 @@ namespace viz {
 
 namespace {
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_OZONE)
+#if BUILDFLAG(IS_OZONE)
 // Helper function for moving a GpuFence from a fence handle to a unique_ptr.
 std::unique_ptr<gfx::GpuFence> TakeGpuFence(gfx::GpuFenceHandle fence) {
   return fence.is_null() ? nullptr
@@ -43,24 +43,19 @@ std::unique_ptr<gfx::GpuFence> TakeGpuFence(gfx::GpuFenceHandle fence) {
 }  // namespace
 
 OutputPresenterGL::OutputPresenterGL(scoped_refptr<gl::Presenter> presenter,
-                                     SkiaOutputSurfaceDependency* deps)
+                                     SkiaOutputSurfaceDependencyImpl* deps)
     : presenter_(presenter), dependency_(deps) {}
 
 OutputPresenterGL::~OutputPresenterGL() = default;
 
 void OutputPresenterGL::InitializeCapabilities(
     OutputSurface::Capabilities* capabilities) {
-  capabilities->android_surface_control_feature_enabled = true;
   capabilities->supports_post_sub_buffer = true;
-  capabilities->supports_viewporter = presenter_->SupportsViewporter();
 
   // Set supports_surfaceless to enable overlays.
   capabilities->supports_surfaceless = true;
   // We expect origin of buffers is at top left.
   capabilities->output_surface_origin = gfx::SurfaceOrigin::kTopLeft;
-  // Set resize_based_on_root_surface to omit platform proposed size.
-  capabilities->resize_based_on_root_surface =
-      presenter_->SupportsOverridePlatformSize();
   // MakeCurrent needs to be called if the platform can not rely on kernel (GPU
   // fences) to sync. In configurations like this, the Presenter commonly waits
   // on CPU for GPU to finish with a (EGL) fence + a worker thread.
@@ -109,7 +104,7 @@ void OutputPresenterGL::ScheduleOverlayPlane(
   // Note that |overlay_plane_candidate| has different types on different
   // platforms. On Android, Ozone, and Windows, it is an OverlayCandidate and on
   // macOS it is a CALayeroverlay.
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_OZONE)
+#if BUILDFLAG(IS_OZONE)
 #if BUILDFLAG(IS_OZONE)
   // TODO(crbug.com/40239878): Add ScopedOverlayAccess::GetOverlayImage() that
   // works on all platforms.
@@ -124,12 +119,6 @@ void OutputPresenterGL::ScheduleOverlayPlane(
     // properly.
     LOG_IF(WARNING, overlay_plane_candidate.is_root_render_pass)
         << "root_render_pass is missing overlay_image.";
-    return;
-  }
-#elif BUILDFLAG(IS_ANDROID)
-  gl::OverlayImage overlay_image =
-      access ? access->GetAHardwareBufferFenceSync() : nullptr;
-  if (!overlay_image) {
     return;
   }
 #endif

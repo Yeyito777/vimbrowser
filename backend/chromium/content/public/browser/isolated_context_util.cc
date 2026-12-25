@@ -24,12 +24,6 @@ bool IsIsolatedContextAllowedByEmbedder(RenderProcessHost* process) {
 
 }  // namespace
 
-bool HasIsolatedContextCapability(RenderFrameHost* frame) {
-  return (frame->GetWebExposedIsolationLevel() ==
-          WebExposedIsolationLevel::kIsolatedApplication) ||
-         IsIsolatedContextAllowedByEmbedder(frame->GetProcess());
-}
-
 bool IsIsolatedContext(RenderProcessHost* process) {
   return (process->GetWebExposedIsolationLevel() ==
           WebExposedIsolationLevel::kIsolatedApplication) ||

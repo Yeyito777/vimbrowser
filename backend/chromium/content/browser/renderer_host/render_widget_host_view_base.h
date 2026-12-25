@@ -75,11 +75,9 @@ namespace content {
 class DevicePosturePlatformProvider;
 class MouseWheelPhaseHandler;
 class RenderWidgetHostImpl;
-class RenderWidgetHostViewGuest;
 class ScopedViewTransitionResources;
 class TextInputManager;
 class TouchSelectionControllerClientManager;
-class TouchSelectionControllerInputObserver;
 class WebContentsAccessibility;
 class DelegatedFrameHost;
 class SyntheticGestureTarget;
@@ -89,14 +87,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
     : public RenderWidgetHostView,
       public input::RenderWidgetHostViewInput {
  public:
-  // The TooltipObserver is used in browser tests only.
-  class CONTENT_EXPORT TooltipObserver {
-   public:
-    virtual ~TooltipObserver() = default;
-
-    virtual void OnTooltipTextUpdated(const std::u16string& tooltip_text) = 0;
-  };
-
   RenderWidgetHostViewBase(const RenderWidgetHostViewBase&) = delete;
   RenderWidgetHostViewBase& operator=(const RenderWidgetHostViewBase&) = delete;
 
@@ -140,7 +130,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
       override;
   display::ScreenInfo GetScreenInfo() const override;
   display::ScreenInfos GetScreenInfos() const override;
-  virtual void ResetGestureDetection();
 
   // RenderWidgetHostViewInput implementation
   base::WeakPtr<input::RenderWidgetHostViewInput> GetInputWeakPtr() override;
@@ -165,48 +154,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   void SetHasExternalParent(bool val) override;
   bool HasExternalParent() const override;
 
-  // Identical to `CopyFromSurface()`, except that this method issues the
-  // `viz::CopyOutputRequest` against the exact `viz::Surface` currently
-  // embedded by this View, while `CopyFromSurface()` may return a copy of any
-  // Surface associated with this View, generated after the current Surface. The
-  // caller is responsible for making sure that the target Surface is embedded
-  // and available for copy when this API is called. This Surface can be removed
-  // from the UI after this call.
-  //
-  // TODO(crbug.com/40276723): merge this API into `CopyFromSurface()`,
-  // and enable it fully on Android.
-  virtual void CopyFromExactSurface(
-      const gfx::Rect& src_rect,
-      const gfx::Size& output_size,
-      base::OnceCallback<void(const content::CopyFromSurfaceResult&)> callback);
-
-  // For testing only.
-  virtual ui::FilteredGestureProvider* GetFilteredGestureProviderForTesting();
-
-#if BUILDFLAG(IS_ANDROID)
-  virtual void CopyFromExactSurfaceWithIpcDelay(
-      const gfx::Rect& src_rect,
-      const gfx::Size& output_size,
-      base::OnceCallback<void(const content::CopyFromSurfaceResult&)> callback,
-      base::TimeDelta ipc_delay);
-
-  // Returns whethere there's a touch sequence active on Viz.
-  //  false: There's definitely no active touch sequence on Viz.
-  //  true: A touch sequence is likely active on Viz, but could be a false
-  //  positive in some racy conditions.
-  virtual bool IsTouchSequencePotentiallyActiveOnViz() = 0;
-
-  virtual void RequestInputBackForDragAndDrop(
-      blink::mojom::DragDataPtr drag_data,
-      const url::Origin& source_origin,
-      blink::DragOperationsMask drag_operations_mask,
-      SkBitmap bitmap,
-      gfx::Vector2d cursor_offset_in_dip,
-      gfx::Rect drag_obj_rect_in_dip,
-      blink::mojom::DragEventSourceInfoPtr event_info) = 0;
-
-  virtual void SetTouchpadOverscrollHistoryNavigation(bool enabled) {}
-#endif
 
   // For HiDPI capture mode, allow applying a render scale multiplier
   // which modifies the effective device scale factor. Use a scale
@@ -393,12 +340,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
                            const gfx::Rect& bounds,
                            const gfx::Rect& anchor_rect) = 0;
 
-  // Perform all the initialization steps necessary for this object to represent
-  // the platform widget owned by |guest_view| and embedded in
-  // |parent_host_view|.
-  virtual void InitAsGuest(RenderWidgetHostView* parent_host_view,
-                           RenderWidgetHostViewGuest* guest_view) {}
-
   // Indicates whether the page has finished loading.
   virtual void SetIsLoading(bool is_loading) = 0;
 
@@ -426,15 +367,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
 
   // Gets the bounds of the top-level window, in screen coordinates.
   virtual gfx::Rect GetBoundsInRootWindow() = 0;
-
-  // Increments the LocalSurfaceId associated with this view when a commit IPC
-  // is being sent to change the Document for the root RenderFrameHost rendering
-  // to this view.
-  // Note: Generally changing the SurfaceID is done using
-  // SynchronizeVisualProperties which also sends the updated SurfaceID to the
-  // renderer. However, for this API the caller is responsible for ensuring the
-  // new ID is synchronized with the renderer.
-  virtual const viz::LocalSurfaceId& IncrementSurfaceIdForNavigation();
 
   // Dispatched when the a cross-document navigation happens in the primary main
   // frame, and the old view is still visible. This API is called on the old
@@ -482,12 +414,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   // relative to the view. See display_feature.h for more details.
   virtual std::optional<DisplayFeature> GetDisplayFeature() = 0;
 
-  // TODO(crbug.com/375388841): Update the comment once Aura also uses
-  // TouchSelecitonControllerInputObserver.
-  // This only returns non-null on root view on Android.
-  virtual TouchSelectionControllerInputObserver*
-  GetTouchSelectionControllerInputObserver();
-
   // Disable the DisplayFeature emulation (if used) and restore the
   // DisplayFeature of the device (if there is).
   virtual void DisableDisplayFeatureOverrideForEmulation() = 0;
@@ -496,8 +422,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   // replace it with the provided one.
   virtual void OverrideDisplayFeatureForEmulation(
       const DisplayFeature* display_feature) = 0;
-
-  DevicePosturePlatformProvider* GetDevicePosturePlatformProvider();
 
   // Returns the associated RenderWidgetHostImpl.
   RenderWidgetHostImpl* host() const { return host_; }
@@ -533,11 +457,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   // SetContentBackgroundColor is called when the renderer wants to update the
   // view's background color.
   void SetContentBackgroundColor(SkColor color);
-  std::optional<SkColor> content_background_color() const {
-    return content_background_color_;
-  }
-
-  void SetTooltipObserverForTesting(TooltipObserver* observer);
 
   virtual ui::Compositor* GetCompositor();
 
@@ -549,15 +468,10 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   virtual void UnlockOrientation() {}
   virtual void SetHasPersistentVideo(bool has_persistent_video) {}
 
-  bool HasFallbackSurfaceForTesting() const { return HasFallbackSurface(); }
-
   void SetIsFrameSinkIdOwner(bool is_owner);
 
   void SetViewTransitionResources(
       std::unique_ptr<ScopedViewTransitionResources> resources);
-  bool HasViewTransitionResourcesForTesting() const {
-    return !!view_transition_resources_;
-  }
 
   virtual viz::SurfaceId GetFallbackSurfaceIdForTesting() const;
 
@@ -645,10 +559,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   // Indicates whether keyboard lock is active for this view.
   bool keyboard_locked_ = false;
 
-  // Indicates whether the scroll offset of the root layer is at top, i.e.,
-  // whether scroll_offset.y() == 0.
-  bool is_scroll_offset_at_top_ = true;
-
   // A reference to current TextInputManager instance this RWHV is registered
   // with. This is initially nullptr until the first time the view calls
   // GetTextInputManager(). It also becomes nullptr when TextInputManager is
@@ -661,8 +571,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   // The default background color used before getting the
   // |content_background_color|.
   std::optional<SkColor> default_background_color_;
-
-  raw_ptr<TooltipObserver> tooltip_observer_for_testing_ = nullptr;
 
   // Cursor size in logical pixels, obtained from the OS. This value is general
   // to all displays.

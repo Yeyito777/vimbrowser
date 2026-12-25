@@ -238,11 +238,6 @@ class FileSelectHelper : public base::RefCountedThreadSafe<
   // if the file chooser operation shouldn't proceed.
   bool AbortIfWebContentsDestroyed();
 
-  void SetFileSelectListenerForTesting(
-      scoped_refptr<content::FileSelectListener> listener);
-
-  void DontAbortOnMissingWebContentsForTesting();
-
   // Helper method to get allowed extensions for select file dialog from
   // the specified accept types as defined in the spec:
   //   http://whatwg.org/html/number-state.html#attr-input-accept

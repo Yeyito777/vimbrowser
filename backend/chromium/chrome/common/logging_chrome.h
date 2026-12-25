@@ -26,9 +26,6 @@ namespace logging {
 void InitChromeLogging(const base::CommandLine& command_line,
                        OldFileDeletionState delete_old_log_file);
 
-LoggingDestination DetermineLoggingDestination(
-    const base::CommandLine& command_line);
-
 
 // Call when done using logging for Chrome.
 void CleanupChromeLogging();

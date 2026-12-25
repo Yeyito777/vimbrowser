@@ -19,14 +19,6 @@ class DnsOverHttpsConfig;
 
 namespace chrome_browser_net::secure_dns {
 
-void UpdateValidationHistogram(bool valid);
-void UpdateProbeHistogram(bool success);
-
-// Returns a DNS prober configured for testing DoH servers
-std::unique_ptr<DnsProbeRunner> MakeProbeRunner(
-    net::DnsOverHttpsConfig doh_config,
-    const network::NetworkContextGetter& network_context_getter);
-
 }  // namespace chrome_browser_net::secure_dns
 
 #endif  // CHROME_BROWSER_NET_SECURE_DNS_UTIL_H_

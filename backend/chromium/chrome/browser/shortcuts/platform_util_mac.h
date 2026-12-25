@@ -20,19 +20,6 @@ class FilePath;
 
 namespace shortcuts {
 
-// Wrapper around NSWorkspace setIcon:forFile: that can be called from any
-// thread. While the underlying NSWorkspace method can also be called from any
-// thread, it is not reentrancy safe (i.e. multiple calls to it need to be
-// sequenced). This wrapper takes care of the sequencing needed. The `callback`
-// will be called on the calling sequence.
-void SetIconForFile(NSImage* image,
-                    const base::FilePath& file,
-                    base::OnceCallback<void(bool)> callback);
-
-// Return a version of `title` that is safe to use as a filename on macOS.
-std::optional<base::SafeBaseName> SanitizeTitleForFileName(
-    const std::string& title);
-
 }  // namespace shortcuts
 
 #endif  // CHROME_BROWSER_SHORTCUTS_PLATFORM_UTIL_MAC_H_

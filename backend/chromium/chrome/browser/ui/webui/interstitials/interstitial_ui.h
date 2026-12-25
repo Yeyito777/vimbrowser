@@ -10,12 +10,6 @@
 
 class InterstitialUI;
 
-class InterstitialUIConfig
-    : public content::DefaultInternalWebUIConfig<InterstitialUI> {
- public:
-  InterstitialUIConfig();
-};
-
 // Handler for chrome://interstitials demonstration pages. This class is not
 // used in displaying any real interstitials.
 class InterstitialUI : public content::WebUIController {

@@ -29,8 +29,6 @@ class PictureInPictureWindowManagerUmaHelper {
   // (~273 ms).
   void MaybeRecordPictureInPictureChanged(bool is_picture_in_picture);
 
-  void SetClockForTest(const base::TickClock* testing_clock);
-
  private:
   std::optional<base::TimeTicks> current_enter_pip_time_ = std::nullopt;
   raw_ptr<const base::TickClock> clock_ = nullptr;

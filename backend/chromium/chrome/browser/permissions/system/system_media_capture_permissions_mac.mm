@@ -24,15 +24,10 @@ namespace system_permission_settings {
 
 namespace {
 
-std::optional<bool> g_is_screen_capture_allowed_for_testing = std::nullopt;
-
 bool UsingFakeMediaDevices() {
   return base::CommandLine::ForCurrentProcess()->HasSwitch(
       switches::kUseFakeDeviceForMediaStream);
 }
-
-// Pointer to OS call wrapper that tests can set.
-MediaAuthorizationWrapper* g_media_authorization_wrapper_for_tests = nullptr;
 
 // Implementation of OS call wrapper that does the actual OS calls.
 class MediaAuthorizationWrapperImpl final : public MediaAuthorizationWrapper {
@@ -64,10 +59,6 @@ class MediaAuthorizationWrapperImpl final : public MediaAuthorizationWrapper {
 };
 
 MediaAuthorizationWrapper& GetMediaAuthorizationWrapper() {
-  if (g_media_authorization_wrapper_for_tests) {
-    return *g_media_authorization_wrapper_for_tests;
-  }
-
   static base::NoDestructor<MediaAuthorizationWrapperImpl>
       media_authorization_wrapper;
   return *media_authorization_wrapper;
@@ -111,10 +102,6 @@ void RequestSystemMediaCapturePermission(AVMediaType media_type,
 }
 
 bool IsScreenCaptureAllowed() {
-  if (g_is_screen_capture_allowed_for_testing) {
-    return g_is_screen_capture_allowed_for_testing.value();
-  }
-
   return ui::IsScreenCaptureAllowed();
 }
 
@@ -166,16 +153,6 @@ void RequestSystemAudioCapturePermission(base::OnceClosure callback) {
 
 void RequestSystemVideoCapturePermission(base::OnceClosure callback) {
   RequestSystemMediaCapturePermission(AVMediaTypeVideo, std::move(callback));
-}
-
-void SetMediaAuthorizationWrapperForTesting(
-    MediaAuthorizationWrapper* wrapper) {
-  CHECK(!g_media_authorization_wrapper_for_tests);
-  g_media_authorization_wrapper_for_tests = wrapper;
-}
-
-void SetIsScreenCaptureAllowedForTesting(bool is_screen_capture_allowed) {
-  g_is_screen_capture_allowed_for_testing = is_screen_capture_allowed;
 }
 
 }  // namespace system_permission_settings

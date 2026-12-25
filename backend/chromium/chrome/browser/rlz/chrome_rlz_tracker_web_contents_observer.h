@@ -14,10 +14,6 @@ class ChromeRLZTrackerWebContentsObserver
  public:
   ~ChromeRLZTrackerWebContentsObserver() override;
 
-  // Observes the web contents only if RLZ has not recorded that user has
-  // performed a Google search from their Google homepage yet.
-  static void CreateForWebContentsIfNeeded(content::WebContents* web_contents);
-
  private:
   explicit ChromeRLZTrackerWebContentsObserver(
       content::WebContents* web_contents);

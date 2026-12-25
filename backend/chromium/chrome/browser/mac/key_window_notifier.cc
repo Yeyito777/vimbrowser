@@ -15,8 +15,3 @@ void KeyWindowNotifier::RemoveObserver(Observer* obs) {
   observers_.RemoveObserver(obs);
 }
 
-void KeyWindowNotifier::NotifyNoKeyWindow() {
-  for (Observer& obs : observers_) {
-    obs.OnNoKeyWindow();
-  }
-}

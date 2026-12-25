@@ -29,7 +29,7 @@
 #include "base/trace_event/trace_event.h"
 #include "components/viz/common/surfaces/subtree_capture_id.h"
 #include "components/viz/common/surfaces/video_capture_target.h"
-#include "components/viz/service/display_embedder/output_surface_provider.h"
+#include "components/viz/service/display_embedder/output_surface_provider_impl.h"
 #include "components/viz/service/frame_sinks/compositor_frame_sink_support.h"
 #include "components/viz/service/frame_sinks/frame_sink_bundle_impl.h"
 #include "components/viz/service/frame_sinks/shared_image_interface_provider.h"
@@ -45,8 +45,8 @@
 namespace viz {
 
 FrameSinkManagerImpl::InitParams::InitParams(
-    OutputSurfaceProvider* output_surface_provider,
-    GmbVideoFramePoolContextProvider* gmb_context_provider)
+    OutputSurfaceProviderImpl* output_surface_provider,
+    GmbVideoFramePoolContextProviderImpl* gmb_context_provider)
     : output_surface_provider(output_surface_provider),
       gmb_context_provider(gmb_context_provider) {}
 FrameSinkManagerImpl::InitParams::InitParams(InitParams&& other) = default;
@@ -100,9 +100,6 @@ FrameSinkManagerImpl::~FrameSinkManagerImpl() {
   // this point.
   DCHECK(sink_map_.empty());
   DCHECK(root_sink_map_.empty());
-#if BUILDFLAG(IS_ANDROID)
-  DCHECK(cached_back_buffers_.empty());
-#endif
   DCHECK(registered_sources_.empty());
 
   surface_manager_.RemoveObserver(this);
@@ -799,30 +796,6 @@ void FrameSinkManagerImpl::OnCaptureStopped(const FrameSinkId& id) {
   captured_frame_sink_ids_.erase(id);
   UpdateThrottling();
 }
-
-#if BUILDFLAG(IS_ANDROID)
-void FrameSinkManagerImpl::CacheBackBuffer(
-    uint32_t cache_id,
-    const FrameSinkId& root_frame_sink_id) {
-  RootCompositorFrameSinkImpl* root_frame_sink =
-      base::FindPtrOrNull(root_sink_map_, root_frame_sink_id);
-
-  // If creating RootCompositorFrameSinkImpl failed there might not be an entry
-  // in |root_sink_map_|.
-  if (!root_frame_sink) {
-    return;
-  }
-
-  DCHECK(!cached_back_buffers_.contains(cache_id));
-  cached_back_buffers_[cache_id] = root_frame_sink->GetCacheBackBufferCb();
-}
-
-void FrameSinkManagerImpl::EvictBackBuffer(uint32_t cache_id,
-                                           EvictBackBufferCallback callback) {
-  cached_back_buffers_.erase(cache_id);
-  std::move(callback).Run();
-}
-#endif
 
 void FrameSinkManagerImpl::UpdateDebugRendererSettings(
     const DebugRendererSettings& debug_settings) {

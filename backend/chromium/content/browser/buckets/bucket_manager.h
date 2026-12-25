@@ -57,12 +57,6 @@ class CONTENT_EXPORT BucketManager {
 
   SEQUENCE_CHECKER(sequence_checker_);
 
-  void DoBindReceiver(
-      const blink::StorageKey& storage_key,
-      const BucketContext& bucket_context,
-      mojo::PendingReceiver<blink::mojom::BucketManagerHost> receiver,
-      mojo::ReportBadMessageCallback bad_message_callback);
-
   // Owns all instances of BucketManagerHost associated with a StoragePartition.
   std::map<blink::StorageKey, std::unique_ptr<BucketManagerHost>> hosts_
       GUARDED_BY_CONTEXT(sequence_checker_);

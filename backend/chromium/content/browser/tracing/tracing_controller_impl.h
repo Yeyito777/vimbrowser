@@ -91,9 +91,6 @@ class TracingControllerImpl : public TracingController,
 
   void CompleteFlush();
 
-  void InitStartupTracingForDuration();
-  void EndStartupTracing();
-
   mojo::Remote<tracing::mojom::ConsumerHost> consumer_host_;
   mojo::Remote<tracing::mojom::TracingSessionHost> tracing_session_host_;
   mojo::Receiver<tracing::mojom::TracingSessionClient> receiver_{this};

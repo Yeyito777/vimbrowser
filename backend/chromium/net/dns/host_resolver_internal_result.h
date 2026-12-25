@@ -134,10 +134,8 @@ class NET_EXPORT_PRIVATE HostResolverInternalDataResult final
   // `HostResolver::ResolveHostRequest::GetEndpointResults()`.
   std::vector<IPEndPoint> endpoints_;
 
-  // Corresponds to `HostResolver::ResolveHostRequest::GetTextResults()`.
   std::vector<std::string> strings_;
 
-  // Corresponds to `HostResolver::ResolveHostRequest::GetHostnameResults()`.
   std::vector<HostPortPair> hosts_;
 };
 

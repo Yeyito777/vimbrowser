@@ -498,15 +498,6 @@ bool ServiceWorkerCacheWriter::IsCopying() const {
   return !compare_reader_ && copy_reader_;
 }
 
-void ServiceWorkerCacheWriter::FlushRemotesForTesting() {
-  if (copy_reader_)
-    copy_reader_.FlushForTesting();  // IN-TEST
-  if (compare_reader_)
-    compare_reader_.FlushForTesting();  // IN-TEST
-  DCHECK(writer_);
-  writer_.FlushForTesting();  // IN-TEST
-}
-
 int64_t ServiceWorkerCacheWriter::writer_resource_id() const {
   DCHECK_NE(writer_resource_id_, blink::mojom::kInvalidServiceWorkerResourceId);
   return writer_resource_id_;

@@ -18,7 +18,6 @@ perfetto_proto_library("@TYPE@") {
   sources = [ "interned_data.proto" ]
   deps = [
     "../chrome:@TYPE@",
-    "../gpu:@TYPE@",
     "../profiling:@TYPE@",
     "../track_event:@TYPE@",
   ]

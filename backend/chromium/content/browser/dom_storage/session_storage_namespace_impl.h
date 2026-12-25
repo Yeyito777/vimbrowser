@@ -50,7 +50,6 @@ class SessionStorageNamespaceImpl : public SessionStorageNamespace {
 
   // SessionStorageNamespace implementation.
   const std::string& id() override;
-  void SetShouldPersist(bool should_persist) override;
   bool should_persist() override;
 
   scoped_refptr<SessionStorageNamespaceImpl> Clone();

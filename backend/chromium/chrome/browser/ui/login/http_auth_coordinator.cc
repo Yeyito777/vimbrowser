@@ -166,24 +166,6 @@ HttpAuthCoordinator::Flow::GetWeakPtr() {
   return weak_factory_.GetWeakPtr();
 }
 
-void HttpAuthCoordinator::Flow::OnExtensionResponse(
-    const std::optional<net::AuthCredentials>& credentials,
-    bool should_cancel) {
-  if (credentials) {
-    std::move(callback_).Run(credentials);
-    return;
-  }
-  if (should_cancel) {
-    if (is_request_for_primary_main_frame_navigation_) {
-      did_cancel_from_extension_ = true;
-    }
-    std::move(callback_).Run(std::nullopt);
-    return;
-  }
-  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-      FROM_HERE, base::BindOnce(&Flow::ShowDialog, GetWeakPtr()));
-}
-
 void HttpAuthCoordinator::Flow::OnCredentials(
     const std::optional<net::AuthCredentials>& credentials) {
   std::move(callback_).Run(credentials);

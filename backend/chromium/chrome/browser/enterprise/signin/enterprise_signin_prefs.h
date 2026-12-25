@@ -9,16 +9,7 @@ class PrefRegistrySimple;
 
 namespace enterprise_signin {
 
-enum class ProfileReauthPrompt {
-  kDoNotPrompt = 0,
-  kPromptInTab = 1,
-};
-
 namespace prefs {
-// Whether or not admin wants to guide users through reauth when their GAIA
-// session expires. This is a ProfileReauthPrompt enum.
-inline constexpr char kProfileReauthPrompt[] =
-    "enterprise_signin.profile_reauth_prompt";
 
 // Pref storage for information needed to restore OIDC profiles when policies
 // are lost. `kProfileUserEmail` is also needed to identify the user.

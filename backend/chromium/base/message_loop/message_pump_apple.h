@@ -67,18 +67,12 @@ class BASE_EXPORT MessagePumpCFRunLoopBase : public MessagePump {
   MessagePumpCFRunLoopBase(const MessagePumpCFRunLoopBase&) = delete;
   MessagePumpCFRunLoopBase& operator=(const MessagePumpCFRunLoopBase&) = delete;
 
-  // Initializes features for this class. See `base::features::Init()`.
-  static void InitializeFeatures();
-
   // MessagePump:
   void Run(Delegate* delegate) override;
   void Quit() override;
   void ScheduleWork() override;
   void ScheduleDelayedWork(
       const Delegate::NextWorkInfo& next_work_info) override;
-  TimeTicks AdjustDelayedRunTime(TimeTicks earliest_time,
-                                 TimeTicks run_time,
-                                 TimeTicks latest_time) override;
 
 
  protected:
@@ -231,7 +225,6 @@ class BASE_EXPORT MessagePumpCFRunLoopBase : public MessagePump {
 
   // Time at which `delayed_work_timer_` is set to fire.
   base::TimeTicks delayed_work_scheduled_at_ = base::TimeTicks::Max();
-  base::TimeDelta delayed_work_leeway_;
 
   // The recursion depth of the currently-executing CFRunLoopRun loop on the
   // run loop's thread.  0 if no run loops are running inside of whatever scope

@@ -195,13 +195,6 @@ class CONTENT_EXPORT Database {
 
   base::WeakPtr<Database> AsWeakPtr() { return weak_factory_.GetWeakPtr(); }
 
-  void AddConnectionForTesting(Connection* connection) {
-    if (connections_.empty()) {
-      OpenInternal();
-    }
-    connections_.push_back(connection);
-  }
-
   bool CanBeDestroyed();
 
  protected:
@@ -217,8 +210,6 @@ class CONTENT_EXPORT Database {
   FRIEND_TEST_ALL_PREFIXES(DatabaseOperationTest,
                            IndexGetAllKeysWithInvalidIndexId);
   friend class DatabaseOperationTest;
-
-  void CallUpgradeTransactionStartedForTesting(int64_t old_version);
 
   class ConnectionRequest;
   class OpenRequest;
@@ -240,12 +231,6 @@ class CONTENT_EXPORT Database {
 
     void SendError(blink::mojom::IDBErrorPtr error);
 
-    // An override for unit tests to bind the associated receiver successfully
-    // without a pre-existing endpoint entanglement.
-    void UseDedicatedReceiverForTesting() {
-      use_dedicated_receiver_for_testing_ = true;
-    }
-
    private:
     // Passes `initial_records` to the frontend and creates `result_sink_` for
     // returning more records (or errors).
@@ -255,7 +240,6 @@ class CONTENT_EXPORT Database {
     blink::mojom::IDBDatabase::GetAllCallback callback_;
     mojo::AssociatedRemote<blink::mojom::IDBDatabaseGetAllResultSink>
         result_sink_;
-    bool use_dedicated_receiver_for_testing_ = false;
   };
 
   Status GetAllOperation(int64_t object_store_id,
@@ -266,15 +250,6 @@ class CONTENT_EXPORT Database {
                          blink::mojom::IDBCursorDirection direction,
                          std::unique_ptr<GetAllResultSinkWrapper> result_sink,
                          Transaction* transaction);
-
-  // If there is no active request, grab a new one from the pending queue and
-  // start it. Afterwards, possibly release the database by calling
-  // MaybeReleaseDatabase().
-  void ProcessRequestQueueAndMaybeRelease();
-
-  // If there are no connections, pending requests, or an active request, then
-  // this function will call `destroy_me_`, which can destruct this object.
-  void MaybeReleaseDatabase();
 
   std::unique_ptr<Connection> CreateConnection(
       std::unique_ptr<DatabaseCallbacks> database_callbacks,
@@ -289,8 +264,6 @@ class CONTENT_EXPORT Database {
   // not promptly close. Therefore a "blocked" event should be fired at the
   // pending connection.
   void VersionChangeIgnored();
-
-  bool HasNoConnections() const;
 
   void SendVersionChangeToAllConnections(int64_t old_version,
                                          int64_t new_version);

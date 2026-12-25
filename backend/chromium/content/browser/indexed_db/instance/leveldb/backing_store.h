@@ -473,18 +473,6 @@ class CONTENT_EXPORT BackingStore : public indexed_db::BackingStore {
 
   const std::string& origin_identifier() { return origin_identifier_; }
 
-#if DCHECK_IS_ON()
-  int NumBlobFilesDeletedForTesting() { return num_blob_files_deleted_; }
-#endif
-  int NumAggregatedJournalCleaningRequestsForTesting() const {
-    return num_aggregated_journal_cleaning_requests_;
-  }
-  void SetNumAggregatedJournalCleaningRequestsForTesting(int num_requests) {
-    num_aggregated_journal_cleaning_requests_ = num_requests;
-  }
-  void SetExecuteJournalCleaningOnNoTransactionsForTesting() {
-    execute_journal_cleaning_on_no_txns_ = true;
-  }
 
   bool in_memory() const { return backing_store_mode_ == Mode::kInMemory; }
 

@@ -52,8 +52,8 @@ namespace viz {
 class CapturableFrameSink;
 class CompositorFrameSinkSupport;
 class FrameSinkBundleImpl;
-class GmbVideoFramePoolContextProvider;
-class OutputSurfaceProvider;
+class GmbVideoFramePoolContextProviderImpl;
+class OutputSurfaceProviderImpl;
 class SharedImageInterfaceProvider;
 struct VideoCaptureTarget;
 #if BUILDFLAG(IS_MAC)
@@ -70,16 +70,17 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
  public:
   struct VIZ_SERVICE_EXPORT InitParams {
     explicit InitParams(
-        OutputSurfaceProvider* output_surface_provider = nullptr,
-        GmbVideoFramePoolContextProvider* gmb_context_provider = nullptr);
+        OutputSurfaceProviderImpl* output_surface_provider = nullptr,
+        GmbVideoFramePoolContextProviderImpl* gmb_context_provider = nullptr);
     InitParams(InitParams&& other);
     ~InitParams();
     InitParams& operator=(InitParams&& other);
 
     std::optional<uint32_t> activation_deadline_in_frames =
         kDefaultActivationDeadlineInFrames;
-    raw_ptr<OutputSurfaceProvider> output_surface_provider = nullptr;
-    raw_ptr<GmbVideoFramePoolContextProvider> gmb_context_provider = nullptr;
+    raw_ptr<OutputSurfaceProviderImpl> output_surface_provider = nullptr;
+    raw_ptr<GmbVideoFramePoolContextProviderImpl> gmb_context_provider =
+        nullptr;
     uint32_t restart_id = BeginFrameSource::kNotRestartableId;
     bool run_all_compositor_stages_before_draw = false;
     DebugRendererSettings debug_renderer_settings;
@@ -150,12 +151,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
                            std::unique_ptr<CopyOutputRequest> request,
                            bool capture_exact_surface_id,
                            base::TimeDelta timeout) override;
-#if BUILDFLAG(IS_ANDROID)
-  void CacheBackBuffer(uint32_t cache_id,
-                       const FrameSinkId& root_frame_sink_id) override;
-  void EvictBackBuffer(uint32_t cache_id,
-                       EvictBackBufferCallback callback) override;
-#endif
   void UpdateDebugRendererSettings(
       const DebugRendererSettings& debug_settings) override;
   void Throttle(const std::vector<FrameSinkId>& ids,
@@ -411,10 +406,9 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   bool ThrottleIntervalHasEffect() const;
 
   // Provides an output surface for CreateRootCompositorFrameSink().
-  const raw_ptr<OutputSurfaceProvider> output_surface_provider_;
+  const raw_ptr<OutputSurfaceProviderImpl> output_surface_provider_;
 
-
-  const raw_ptr<GmbVideoFramePoolContextProvider> gmb_context_provider_;
+  const raw_ptr<GmbVideoFramePoolContextProviderImpl> gmb_context_provider_;
 
   SurfaceManager surface_manager_;
 
@@ -486,10 +480,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   // If present, the throttling interval which defines the upper bound of how
   // often BeginFrames are sent for all current and future frame sinks.
   std::optional<base::TimeDelta> global_throttle_interval_ = std::nullopt;
-
-#if BUILDFLAG(IS_ANDROID)
-  base::flat_map<uint32_t, base::ScopedClosureRunner> cached_back_buffers_;
-#endif
 
   SEQUENCE_CHECKER(sequence_checker_);
 

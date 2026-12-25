@@ -137,13 +137,6 @@ class GPU_IPC_CLIENT_EXPORT GpuChannelHost
                              gfx::GpuMemoryBufferHandle* handle);
 
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
-  void CopyNativeGmbToSharedMemoryAsync(
-      gfx::GpuMemoryBufferHandle buffer_handle,
-      base::UnsafeSharedMemoryRegion memory_region,
-      base::OnceCallback<void(bool)> callback);
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
-
   scoped_refptr<SharedImageInterface> CreateClientSharedImageInterface();
 
   // Calls ConnectionTracker::AddObserverIfNotAlreadyLost directly.

@@ -23,7 +23,7 @@ MojoIpcSupport::MojoIpcSupport(
   scoped_refptr<base::SingleThreadTaskRunner> mojo_ipc_task_runner =
       io_thread_->task_runner();
   mojo_ipc_support_ = std::make_unique<mojo::core::ScopedIPCSupport>(
-      mojo_ipc_task_runner, mojo::core::ScopedIPCSupport::ShutdownPolicy::FAST);
+      std::move(mojo_ipc_task_runner));
 }
 
 MojoIpcSupport::~MojoIpcSupport() = default;

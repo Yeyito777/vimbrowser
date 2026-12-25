@@ -157,16 +157,6 @@ void MediaKeysListenerManagerImpl::StopWatchingMediaKey(
   UpdateWhichKeysAreListenedFor();
 }
 
-void MediaKeysListenerManagerImpl::DisableInternalMediaKeyHandling() {
-  media_key_handling_enabled_ = false;
-  UpdateWhichKeysAreListenedFor();
-}
-
-void MediaKeysListenerManagerImpl::EnableInternalMediaKeyHandling() {
-  media_key_handling_enabled_ = true;
-  UpdateWhichKeysAreListenedFor();
-}
-
 void MediaKeysListenerManagerImpl::OnMediaKeysAccelerator(
     const ui::Accelerator& accelerator) {
   // We should never receive an accelerator that was never registered.

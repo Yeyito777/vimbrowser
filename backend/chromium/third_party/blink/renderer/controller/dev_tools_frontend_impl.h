@@ -85,7 +85,6 @@ class DevToolsFrontendImpl final
       const String& api_script,
       mojo::PendingAssociatedRemote<mojom::blink::DevToolsFrontendHost>)
       override;
-  void SetupDevToolsExtensionAPI(const String& extension_api) override;
 
   // InspectorFrontendClient implementation.
   void SendMessageToEmbedder(base::DictValue) override;

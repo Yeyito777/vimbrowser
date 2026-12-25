@@ -104,7 +104,6 @@ V8_INLINE bool HeapTypesUnrelated(HeapType heap1, HeapType heap2,
 // Checks whether {subtype_index} is valid as a declared subtype of
 // {supertype_index}.
 // - Both type must be of the same kind (function, struct, or array).
-// - Both type must have the same {is_shared} flag.
 // - Structs: Subtype must have at least as many fields as supertype,
 //   covariance for respective immutable fields, equivalence for respective
 //   mutable fields.

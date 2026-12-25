@@ -42,7 +42,6 @@ import * as ProtocolClient from '../../core/protocol_client/protocol_client.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Foundation from '../../foundation/foundation.js';
-import * as AiAssistanceModel from '../../models/ai_assistance/ai_assistance.js';
 import * as AutofillManager from '../../models/autofill_manager/autofill_manager.js';
 import * as Badges from '../../models/badges/badges.js';
 import * as Bindings from '../../models/bindings/bindings.js';
@@ -121,14 +120,6 @@ const UIStrings = {
    * @description Text describing how to navigate the dock side menu
    */
   dockSideNavigation: 'Use left and right arrow keys to navigate the options',
-  /**
-   * @description Notification shown to the user whenever DevTools receives an external request.
-   */
-  externalRequestReceived: '`DevTools` received an external request',
-  /**
-   * @description Notification shown to the user whenever DevTools has finished downloading a local AI model.
-   */
-  aiModelDownloaded: 'AI model downloaded',
   /**
    * @description A title of the menu item in the main menu leading to https://github.com/ChromeDevTools/chrome-devtools-mcp.
    */
@@ -562,11 +553,6 @@ export class MainImpl {
     LiveMetrics.LiveMetrics.instance();
     CrUXManager.CrUXManager.instance();
 
-    const builtInAi = AiAssistanceModel.BuiltInAi.BuiltInAi.instance();
-    builtInAi.addEventListener(
-        AiAssistanceModel.BuiltInAi.Events.DOWNLOADED_AND_SESSION_CREATED,
-        () => Snackbar.Snackbar.Snackbar.show({message: i18nString(UIStrings.aiModelDownloaded)}));
-
     new PauseListener();
 
     const actionRegistryInstance = UI.ActionRegistry.ActionRegistry.instance({forceNew: true});
@@ -595,18 +581,6 @@ export class MainImpl {
         const {badge, reason} = ev.data;
         void badgeNotification.present(badge, reason);
       });
-    }
-
-    const conversationHandler = AiAssistanceModel.ConversationHandler.ConversationHandler.instance();
-    conversationHandler.addEventListener(
-        AiAssistanceModel.ConversationHandler.ConversationHandlerEvents.EXTERNAL_REQUEST_RECEIVED,
-        () => Snackbar.Snackbar.Snackbar.show({message: i18nString(UIStrings.externalRequestReceived)}));
-    conversationHandler.addEventListener(
-        AiAssistanceModel.ConversationHandler.ConversationHandlerEvents.EXTERNAL_CONVERSATION_STARTED,
-        event => void VisualLogging.logFunctionCall(`start-conversation-${event.data}`, 'external'));
-
-    if (Root.Runtime.hostConfig.devToolsGeminiRebranding?.enabled) {
-      await PanelCommon.GeminiRebrandPromoDialog.maybeShow();
     }
 
     MainImpl.timeEnd('Main._createAppUI');
@@ -989,8 +963,6 @@ export class MainMenuItem implements UI.Toolbar.Provider {
       contextMenu.discard();
     }
 
-    contextMenu.defaultSection().appendAction('freestyler.main-menu', undefined, /* optional */ true);
-
     contextMenu.defaultSection().appendItem(i18nString(UIStrings.getDevToolsMcp), () => {
       UIHelpers.openInNewTab('https://github.com/ChromeDevTools/chrome-devtools-mcp');
     }, {
@@ -1120,89 +1092,3 @@ export class ReloadActionDelegate implements UI.ActionRegistration.ActionDelegat
     return false;
   }
 }
-
-type ExternalRequestInput = {
-  kind: 'LIVE_STYLE_DEBUGGER',
-  args: {prompt: string, selector: string},
-}|{
-  kind: 'PERFORMANCE_RELOAD_GATHER_INSIGHTS',
-}|{
-  kind: 'PERFORMANCE_ANALYZE',
-  args: {prompt: string},
-}|{
-  kind: 'NETWORK_DEBUGGER',
-  args: {requestUrl: string, prompt: string},
-};
-
-/**
- * For backwards-compatibility we iterate over the generator and drop the
- * intermediate results. The final response is transformed to its legacy type.
- * Instead of sending responses of type error, errors are throws.
- **/
-export async function handleExternalRequest(input: ExternalRequestInput):
-    Promise<{response: string, devToolsLogs: object[]}> {
-  const generator = await handleExternalRequestGenerator(input);
-  let result: IteratorResult<
-      AiAssistanceModel.AiAgent.ExternalRequestResponse, AiAssistanceModel.AiAgent.ExternalRequestResponse>;
-  do {
-    result = await generator.next();
-  } while (!result.done);
-  const response = result.value;
-  if (response.type === AiAssistanceModel.AiAgent.ExternalRequestResponseType.ERROR) {
-    throw new Error(response.message);
-  }
-  if (response.type === AiAssistanceModel.AiAgent.ExternalRequestResponseType.ANSWER) {
-    return {
-      response: response.message,
-      devToolsLogs: response.devToolsLogs,
-    };
-  }
-  throw new Error('Received no response of type answer or type error');
-}
-
-// @ts-expect-error
-globalThis.handleExternalRequest = handleExternalRequest;
-
-export async function handleExternalRequestGenerator(input: ExternalRequestInput): Promise<AsyncGenerator<
-    AiAssistanceModel.AiAgent.ExternalRequestResponse, AiAssistanceModel.AiAgent.ExternalRequestResponse>> {
-  switch (input.kind) {
-    case 'PERFORMANCE_RELOAD_GATHER_INSIGHTS': {
-      const TimelinePanel = await import('../../panels/timeline/timeline.js');
-      return TimelinePanel.TimelinePanel.TimelinePanel.handleExternalRecordRequest();
-    }
-    case 'PERFORMANCE_ANALYZE': {
-      const TimelinePanel = await import('../../panels/timeline/timeline.js');
-      return await TimelinePanel.TimelinePanel.TimelinePanel.handleExternalAnalyzeRequest(input.args.prompt);
-    }
-    case 'NETWORK_DEBUGGER': {
-      const AiAssistanceModel = await import('../../models/ai_assistance/ai_assistance.js');
-      const conversationHandler = AiAssistanceModel.ConversationHandler.ConversationHandler.instance();
-      return await conversationHandler.handleExternalRequest({
-        conversationType: AiAssistanceModel.AiHistoryStorage.ConversationType.NETWORK,
-        prompt: input.args.prompt,
-        requestUrl: input.args.requestUrl,
-      });
-    }
-    case 'LIVE_STYLE_DEBUGGER': {
-      const AiAssistanceModel = await import('../../models/ai_assistance/ai_assistance.js');
-      const conversationHandler = AiAssistanceModel.ConversationHandler.ConversationHandler.instance();
-      return await conversationHandler.handleExternalRequest({
-        conversationType: AiAssistanceModel.AiHistoryStorage.ConversationType.STYLING,
-        prompt: input.args.prompt,
-        selector: input.args.selector,
-      });
-    }
-  }
-  // eslint-disable-next-line require-yield
-  return (async function*(): AsyncGenerator<
-          AiAssistanceModel.AiAgent.ExternalRequestResponse, AiAssistanceModel.AiAgent.ExternalRequestResponse> {
-    return {
-      type: AiAssistanceModel.AiAgent.ExternalRequestResponseType.ERROR,
-      // @ts-expect-error
-      message: `Debugging with an agent of type '${input.kind}' is not implemented yet.`,
-    };
-  })();
-}
-
-// @ts-expect-error
-globalThis.handleExternalRequestGenerator = handleExternalRequestGenerator;

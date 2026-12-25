@@ -83,46 +83,21 @@ class DownloadPrefs {
   // Returns true if the download path preference is managed.
   bool IsDownloadPathManaged() const;
 
-  // Returns true if there is at least one file extension registered
-  // by the user for auto-open.
-  bool IsAutoOpenByUserUsed() const;
-
   // Returns true if |path| should be opened automatically.
   bool IsAutoOpenEnabled(const GURL& url, const base::FilePath& path) const;
 
   // Returns true if |path| should be opened automatically by policy.
   bool IsAutoOpenByPolicy(const GURL& url, const base::FilePath& path) const;
 
-  // Enables automatically opening all downloads with the same file type as
-  // |file_name|. Returns true on success. The call may fail if |file_name|
-  // either doesn't have an extension (hence the file type cannot be
-  // determined), or if the file type is one that is disallowed from being
-  // opened automatically. See IsAllowedToOpenAutomatically() for details on the
-  // latter.
-  bool EnableAutoOpenByUserBasedOnExtension(const base::FilePath& file_name);
-
-  // Disables auto-open based on file extension.
-  void DisableAutoOpenByUserBasedOnExtension(const base::FilePath& file_name);
-
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
     BUILDFLAG(IS_MAC)
-  // Store the user preference to disk. If |should_open| is true, also disable
-  // the built-in PDF plugin. If |should_open| is false, enable the PDF plugin.
-  void SetShouldOpenPdfInSystemReader(bool should_open);
 
   // Return whether the user prefers to open PDF downloads in the platform's
   // default reader.
   bool ShouldOpenPdfInSystemReader() const;
 #endif
 
-  void ResetAutoOpenByUser();
-
-  // If this is called, the download target path will not be sanitized going
-  // forward - whatever has been passed to SetDownloadPath will be used.
-  void SkipSanitizeDownloadTargetPathForTesting();
-
  private:
-  void SaveAutoOpenState();
   bool CanPlatformEnableAutoOpenForPdf() const;
 
   // Checks whether |path| is a valid download target path. If it is, returns
@@ -164,9 +139,6 @@ class DownloadPrefs {
   bool should_open_pdf_in_system_reader_;
 #endif
 
-  // If this is true, SanitizeDownloadTargetPath will always return the passed
-  // path verbatim.
-  bool skip_sanitize_download_target_path_for_testing_ = false;
 };
 
 #endif  // CHROME_BROWSER_DOWNLOAD_DOWNLOAD_PREFS_H_

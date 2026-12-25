@@ -61,8 +61,7 @@ class GPU_GLES2_EXPORT GpuTaskSchedulerHelper {
   // |gpu::SingleTaskSequence|.
   void ScheduleGpuTask(base::OnceClosure task,
                        std::vector<SyncToken> sync_token_fences,
-                       const SyncToken& release,
-                       ReportingCallback report_callback = ReportingCallback());
+                       const SyncToken& release);
 
   // This is only called with SkiaOutputSurface, no need to flush command buffer
   // here.

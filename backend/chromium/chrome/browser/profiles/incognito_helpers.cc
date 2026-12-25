@@ -6,19 +6,3 @@
 
 #include "chrome/browser/profiles/profile.h"
 
-content::BrowserContext* GetBrowserContextRedirectedInIncognito(
-    content::BrowserContext* context) {
-  return Profile::FromBrowserContext(context)->GetOriginalProfile();
-}
-
-const content::BrowserContext* GetBrowserContextRedirectedInIncognito(
-    const content::BrowserContext* context) {
-  const Profile* profile = Profile::FromBrowserContext(
-      const_cast<content::BrowserContext*>(context));
-  return profile->GetOriginalProfile();
-}
-
-content::BrowserContext* GetBrowserContextOwnInstanceInIncognito(
-    content::BrowserContext* context) {
-  return context;
-}

@@ -105,18 +105,12 @@ class BASE_EXPORT MessagePumpKqueue : public MessagePump,
 
   ~MessagePumpKqueue() override;
 
-  // Initializes features for this class. See `base::features::Init()`.
-  static void InitializeFeatures();
-
   // MessagePump:
   void Run(Delegate* delegate) override;
   void Quit() override;
   void ScheduleWork() override;
   void ScheduleDelayedWork(
       const Delegate::NextWorkInfo& next_work_info) override;
-  TimeTicks AdjustDelayedRunTime(TimeTicks earliest_time,
-                                 TimeTicks run_time,
-                                 TimeTicks latest_time) override;
 
   // Begins watching the Mach receive right named by |port|. The |controller|
   // can be used to stop watching for incoming messages, and new message
@@ -156,11 +150,9 @@ class BASE_EXPORT MessagePumpKqueue : public MessagePump,
   // scheduled wakeup. Clears the wakeup timer if |wakeup_time| is
   // base::TimeTicks::Max().
   // Updates |scheduled_wakeup_time_| to follow.
-  void MaybeUpdateWakeupTimer(const base::TimeTicks& wakeup_time,
-                              base::TimeDelta leeway);
+  void MaybeUpdateWakeupTimer(const base::TimeTicks& wakeup_time);
 
   void SetWakeupTimerEvent(const base::TimeTicks& wakeup_time,
-                           base::TimeDelta leeway,
                            kevent64_s* timer_event);
 
   // Receive right to which an empty Mach message is sent to wake up the pump

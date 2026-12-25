@@ -23,9 +23,7 @@
 #include "base/values.h"
 #include "build/build_config.h"
 #include "components/discardable_memory/public/mojom/discardable_shared_memory_manager.mojom.h"
-#include "components/viz/common/buildflags.h"
 #include "components/viz/host/viz_host_export.h"
-#include "components/viz/service/debugger/mojom/viz_debugger.mojom.h"
 #include "gpu/command_buffer/common/shared_image_capabilities.h"
 #include "gpu/command_buffer/common/shm_count.h"
 #include "gpu/config/gpu_domain_guilt.h"
@@ -56,12 +54,7 @@ class GpuDiskCache;
 namespace viz {
 
 class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
-                                    public mojom::GpuLogging
-#if BUILDFLAG(USE_VIZ_DEBUGGER)
-    ,
-                                    public mojom::VizDebugOutput
-#endif
-{
+                                    public mojom::GpuLogging {
  public:
   class VIZ_HOST_EXPORT Delegate {
    public:
@@ -76,7 +69,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
         const gfx::GpuExtraInfo& gpu_extra_info) = 0;
     virtual void DidFailInitialize() = 0;
     virtual void DidCreateContextSuccessfully() = 0;
-    virtual void MaybeShutdownGpuProcess() = 0;
     virtual void DidUpdateGPUInfo(const gpu::GPUInfo& gpu_info) = 0;
     virtual void BlockDomainsFrom3DAPIs(const std::set<GURL>& urls,
                                         gpu::DomainGuilt guilt) = 0;
@@ -185,19 +177,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
   void RemoveChannelDiskCacheHandles(int client_id);
   void CloseChannel(int client_id);
 
-#if BUILDFLAG(USE_VIZ_DEBUGGER)
-  // Command as a Json string that the visual debugging instance interprets as
-  // stream filtering.
-  void FilterVisualDebugStream(base::DictValue filter_data);
-
-  // Establishes the connection between the visual debugging instance and the
-  // output stream.
-  void StartVisualDebugStream(
-      base::RepeatingCallback<void(base::Value)> callback);
-
-  void StopVisualDebugStream();
-#endif
-
   void SendOutstandingReplies();
 
   void BindInterface(const std::string& interface_name,
@@ -230,7 +209,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
       const gpu::GPUInfo& gpu_info,
       const gpu::GpuFeatureInfo& gpu_feature_info,
       const gpu::SharedImageCapabilities& shared_image_capabilities);
-  void MaybeShutdownGpuProcess();
 
   // mojom::GpuHost:
   void DidInitialize(
@@ -264,11 +242,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
                         const std::string& header,
                         const std::string& message) override;
 
-  // Implements mojom::VizDebugOutput and is called by VizDebugger.
-#if BUILDFLAG(USE_VIZ_DEBUGGER)
-  void LogFrame(base::Value frame_data) override;
-#endif
-
   // Can be modified in tests by GpuHostImplTestApi.
   raw_ptr<Delegate> delegate_;
 
@@ -280,11 +253,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
   mojo::Receiver<mojom::GpuLogging> gpu_logging_receiver_{this};
 
   gpu::GpuProcessHostShmCount use_shader_cache_shm_count_;
-
-#if BUILDFLAG(USE_VIZ_DEBUGGER)
-  mojo::Receiver<mojom::VizDebugOutput> viz_debug_output_{this};
-  base::RepeatingCallback<void(base::Value)> viz_debug_output_callback_;
-#endif
 
   base::ProcessId pid_ = base::kNullProcessId;
 
@@ -304,7 +272,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
   // service, but haven't heard back about yet.
   base::flat_map<int, EstablishChannelCallback> channel_requests_;
 
-  base::OneShotTimer shutdown_timeout_;
 
   SEQUENCE_CHECKER(sequence_checker_);
 

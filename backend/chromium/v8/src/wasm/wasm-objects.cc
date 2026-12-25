@@ -201,11 +201,10 @@ DirectHandle<WasmTableObject> WasmTableObject::New(
     entries->set(i, *initial_value);
   }
   bool is_function_table = canonical_type.IsFunctionType();
-  const bool shared = false;
   DirectHandle<WasmDispatchTable> dispatch_table =
-      is_function_table ? isolate->factory()->NewWasmDispatchTable(
-                              initial, canonical_type, shared)
-                        : DirectHandle<WasmDispatchTable>{};
+      is_function_table
+          ? isolate->factory()->NewWasmDispatchTable(initial, canonical_type)
+          : DirectHandle<WasmDispatchTable>{};
 
   DirectHandle<UnionOf<Undefined, Number, BigInt>> max =
       isolate->factory()->undefined_value();
@@ -513,7 +512,7 @@ void WasmTableObject::Fill(Isolate* isolate,
 bool FunctionSigMatchesTable(wasm::CanonicalTypeIndex sig_id,
                              wasm::CanonicalValueType table_type) {
   DCHECK(table_type.is_ref());
-  DCHECK(!table_type.is_shared());  // This code will need updating.
+  // This code will need updating.
   // When in-sandbox data is corrupted, we can't trust the statically
   // checked types; to prevent sandbox escapes, we have to verify actual
   // types before installing the dispatch table entry. There are three
@@ -571,9 +570,8 @@ void WasmTableObject::UpdateDispatchTable(
 
   if (v8_flags.wasm_generic_wrapper && IsWasmImportData(*implicit_arg)) {
     auto import_data = TrustedCast<WasmImportData>(implicit_arg);
-    constexpr bool kShared = false;
     DirectHandle<WasmImportData> new_import_data =
-        isolate->factory()->NewWasmImportData(import_data, kShared);
+        isolate->factory()->NewWasmImportData(import_data);
     new_import_data->set_call_origin(*dispatch_table);
     new_import_data->set_table_slot(entry_index);
     implicit_arg = new_import_data;
@@ -661,11 +659,9 @@ void WasmTableObject::UpdateDispatchTable(
                Builtins::EmbeddedEntryOf(Builtin::kWasmToJsWrapperAsm) ||
            call_target ==
                Builtins::EmbeddedEntryOf(Builtin::kWasmToJsWrapperInvalidSig));
-    constexpr bool kShared = false;
     wasm::Suspend suspend = function_data->GetSuspend();
     import_data = isolate->factory()->NewWasmImportData(
-        function, suspend, MaybeDirectHandle<WasmTrustedInstanceData>{}, sig,
-        kShared);
+        function, suspend, MaybeDirectHandle<WasmTrustedInstanceData>{}, sig);
     import_data->SetIndexInTableAsCallOrigin(*dispatch_table, entry_index);
   }
 
@@ -977,14 +973,9 @@ MaybeDirectHandle<WasmMemoryObject> WasmMemoryObject::New(
 void WasmMemoryObject::UseInInstance(
     Isolate* isolate, DirectHandle<WasmMemoryObject> memory,
     DirectHandle<WasmTrustedInstanceData> trusted_instance_data,
-    DirectHandle<WasmTrustedInstanceData> shared_trusted_instance_data,
     int memory_index_in_instance) {
   SetInstanceMemory(*trusted_instance_data, memory->array_buffer(),
                     memory->backing_store(), memory_index_in_instance);
-  if (!shared_trusted_instance_data.is_null()) {
-    SetInstanceMemory(*shared_trusted_instance_data, memory->array_buffer(),
-                      memory->backing_store(), memory_index_in_instance);
-  }
   DirectHandle<WeakArrayList> instances{memory->instances(), isolate};
   auto weak_instance_object = MaybeObjectDirectHandle::Weak(
       trusted_instance_data->instance_object(), isolate);
@@ -1374,7 +1365,7 @@ void ImportedFunctionEntry::SetWasmToWrapper(
     // Ignores wrapper_handle.
     DirectHandle<WasmImportData> import_data =
         isolate->factory()->NewWasmImportData(callable, suspend, instance_data_,
-                                              sig, false /*kShared*/);
+                                              sig);
     {
       DisallowGarbageCollection no_gc;
       instance_data_->dispatch_table_for_imports()->SetForWrapper(
@@ -1402,10 +1393,9 @@ void ImportedFunctionEntry::SetWasmToWrapper(
   }
 #endif  // DEBUG
 
-  constexpr bool kShared = false;
   DirectHandle<WasmImportData> import_data =
       isolate->factory()->NewWasmImportData(callable, suspend, instance_data_,
-                                            sig, kShared);
+                                            sig);
 
   if (!wrapper_handle->has_code()) {
     import_data->SetIndexInTableAsCallOrigin(
@@ -1540,7 +1530,7 @@ DirectHandle<Tuple2> WasmTrustedInstanceData::GetInterpreterObject(
 
 DirectHandle<WasmTrustedInstanceData> WasmTrustedInstanceData::New(
     Isolate* isolate, DirectHandle<WasmModuleObject> module_object,
-    std::shared_ptr<wasm::NativeModule> native_module, bool shared) {
+    std::shared_ptr<wasm::NativeModule> native_module) {
   // We don't read the NativeModule from the WasmModuleObject here to guard
   // against swapping attacks.
   DCHECK_EQ(native_module.get(), module_object->native_module());
@@ -1553,15 +1543,13 @@ DirectHandle<WasmTrustedInstanceData> WasmTrustedInstanceData::New(
   // initialized yet, which can lead to heap verification errors.
   const WasmModule* module = native_module->module();
 
-  AllocationType allocation =
-      shared ? AllocationType::kSharedOld : AllocationType::kYoung;
-  AllocationType trusted_allocation =
-      shared ? AllocationType::kSharedTrusted : AllocationType::kTrusted;
+  AllocationType allocation = AllocationType::kYoung;
+  AllocationType trusted_allocation = AllocationType::kTrusted;
 
   int num_imported_functions = module->num_imported_functions;
   DirectHandle<WasmDispatchTableForImports> dispatch_table_for_imports =
-      isolate->factory()->NewWasmDispatchTableForImports(num_imported_functions,
-                                                         shared);
+      isolate->factory()->NewWasmDispatchTableForImports(
+          num_imported_functions);
   DirectHandle<FixedArray> well_known_imports =
       isolate->factory()->NewFixedArray(num_imported_functions, allocation);
 
@@ -1595,7 +1583,7 @@ DirectHandle<WasmTrustedInstanceData> WasmTrustedInstanceData::New(
   // TODO(clemensb): Should we have singleton empty dispatch table in the
   // trusted space?
   DirectHandle<WasmDispatchTable> empty_dispatch_table =
-      isolate->factory()->NewWasmDispatchTable(0, wasm::kWasmFuncRef, shared);
+      isolate->factory()->NewWasmDispatchTable(0, wasm::kWasmFuncRef);
   DirectHandle<ProtectedFixedArray> empty_protected_fixed_array =
       isolate->factory()->empty_protected_fixed_array();
 
@@ -1606,13 +1594,13 @@ DirectHandle<WasmTrustedInstanceData> WasmTrustedInstanceData::New(
       module_object->managed_native_module()->estimated_size();
   DirectHandle<TrustedManaged<wasm::NativeModule>>
       trusted_managed_native_module = TrustedManaged<wasm::NativeModule>::From(
-          isolate, estimated_size, native_module, shared);
+          isolate, estimated_size, native_module);
 
   // Now allocate the WasmTrustedInstanceData.
   // During this step, no more allocations should happen because the instance is
   // incomplete yet, so we should not trigger heap verification at this point.
   DirectHandle<WasmTrustedInstanceData> trusted_data =
-      isolate->factory()->NewWasmTrustedInstanceData(shared);
+      isolate->factory()->NewWasmTrustedInstanceData();
   {
     DisallowHeapAllocation no_gc;
 
@@ -1632,14 +1620,13 @@ DirectHandle<WasmTrustedInstanceData> WasmTrustedInstanceData::New(
         *imported_mutable_globals_offsets);
     trusted_data->set_dispatch_table0(*empty_dispatch_table);
     trusted_data->set_dispatch_tables(*empty_protected_fixed_array);
-    trusted_data->set_shared_part(*trusted_data);  // TODO(14616): Good enough?
     trusted_data->set_data_segments(*data_segments);
     trusted_data->set_element_segments(empty_fixed_array);
     trusted_data->set_managed_native_module(*trusted_managed_native_module);
 #if V8_ENABLE_DRUMBRAKE
     trusted_data->set_imported_function_indices(*imported_function_indices);
 #endif  // V8_ENABLE_DRUMBRAKE
-    if (!shared) trusted_data->set_native_context(*isolate->native_context());
+    trusted_data->set_native_context(*isolate->native_context());
     trusted_data->set_jump_table_start(native_module->jump_table_start());
     trusted_data->set_hook_on_function_call_address(
         isolate->debug()->hook_on_function_call_address());
@@ -1671,17 +1658,15 @@ DirectHandle<WasmTrustedInstanceData> WasmTrustedInstanceData::New(
 
   DirectHandle<WasmInstanceObject> instance_object;
 
-  if (!shared) {
-    // Allocate the WasmInstanceObject (JS wrapper).
-    DirectHandle<JSFunction> instance_cons(
-        isolate->native_context()->wasm_instance_constructor(), isolate);
-    instance_object = Cast<WasmInstanceObject>(
-        isolate->factory()->NewJSObject(instance_cons, AllocationType::kOld));
-    instance_object->set_trusted_data(*trusted_data);
-    instance_object->set_module_object(*module_object);
-    instance_object->set_exports_object(*exports_object);
-    trusted_data->set_instance_object(*instance_object);
-  }
+  // Allocate the WasmInstanceObject (JS wrapper).
+  DirectHandle<JSFunction> instance_cons(
+      isolate->native_context()->wasm_instance_constructor(), isolate);
+  instance_object = Cast<WasmInstanceObject>(
+      isolate->factory()->NewJSObject(instance_cons, AllocationType::kOld));
+  instance_object->set_trusted_data(*trusted_data);
+  instance_object->set_module_object(*module_object);
+  instance_object->set_exports_object(*exports_object);
+  trusted_data->set_instance_object(*instance_object);
 
   // Insert the new instance into the scripts weak list of instances. This list
   // is used for breakpoints affecting all instances belonging to the script.
@@ -1777,32 +1762,20 @@ bool WasmTrustedInstanceData::CopyTableEntries(
 std::optional<MessageTemplate> WasmTrustedInstanceData::InitTableEntries(
     Isolate* isolate,
     DirectHandle<WasmTrustedInstanceData> trusted_instance_data,
-    DirectHandle<WasmTrustedInstanceData> shared_trusted_instance_data,
     uint32_t table_index, uint32_t segment_index, uint32_t dst, uint32_t src,
     uint32_t count) {
-  const WasmModule* module = trusted_instance_data->module();
-
-  bool table_is_shared = module->tables[table_index].shared;
-  bool segment_is_shared = module->elem_segments[segment_index].shared;
-
   DirectHandle<WasmTableObject> table_object(
-      Cast<WasmTableObject>((table_is_shared ? shared_trusted_instance_data
-                                             : trusted_instance_data)
-                                ->tables()
-                                ->get(table_index)),
+      Cast<WasmTableObject>(trusted_instance_data->tables()->get(table_index)),
       isolate);
 
   // If needed, try to lazily initialize the element segment.
   std::optional<MessageTemplate> opt_error = wasm::InitializeElementSegment(
-      isolate, trusted_instance_data, shared_trusted_instance_data,
-      segment_index);
+      isolate, trusted_instance_data, segment_index);
   if (opt_error.has_value()) return opt_error;
 
   DirectHandle<FixedArray> elem_segment(
-      Cast<FixedArray>((segment_is_shared ? shared_trusted_instance_data
-                                          : trusted_instance_data)
-                           ->element_segments()
-                           ->get(segment_index)),
+      Cast<FixedArray>(
+          trusted_instance_data->element_segments()->get(segment_index)),
       isolate);
   if (!base::IsInBounds<uint64_t>(dst, count, table_object->current_length())) {
     return {MessageTemplate::kWasmTrapTableOutOfBounds};
@@ -1859,7 +1832,6 @@ DirectHandle<WasmFuncRef> WasmTrustedInstanceData::GetOrCreateFuncRef(
     Isolate* isolate,
     DirectHandle<WasmTrustedInstanceData> trusted_instance_data,
     int function_index, wasm::PrecreateExternal precreate_external) {
-  bool shared = HeapLayout::InAnySharedSpace(*trusted_instance_data);
   Tagged<WasmFuncRef> existing_func_ref;
   if (trusted_instance_data->try_get_func_ref(function_index,
                                               &existing_func_ref)) {
@@ -1901,10 +1873,10 @@ DirectHandle<WasmFuncRef> WasmTrustedInstanceData::GetOrCreateFuncRef(
   // same CPT entry.
   DirectHandle<WasmInternalFunction> internal_function =
       isolate->factory()->NewWasmInternalFunction(
-          implicit_arg, function_index, shared,
+          implicit_arg, function_index,
           trusted_instance_data->GetCallTarget(function_index), sig);
   DirectHandle<WasmFuncRef> func_ref =
-      isolate->factory()->NewWasmFuncRef(internal_function, rtt, shared);
+      isolate->factory()->NewWasmFuncRef(internal_function, rtt);
   trusted_instance_data->func_refs()->set(function_index, *func_ref);
 
   if (precreate_external == wasm::kPrecreateExternal) {
@@ -2109,7 +2081,6 @@ DirectHandle<WasmStruct> WasmStruct::AllocateDescriptorUninitialized(
   const wasm::TypeDefinition& type = module->type(index);
   DCHECK(type.is_descriptor());
   // TODO(jkummerow): Figure out support for shared objects.
-  if (type.is_shared) UNIMPLEMENTED();
   wasm::CanonicalTypeIndex described_index =
       module->canonical_type_id(type.describes);
   DirectHandle<Map> rtt_parent{
@@ -2141,20 +2112,6 @@ DirectHandle<WasmStruct> WasmStruct::AllocateDescriptorUninitialized(
   return descriptor;
 }
 
-void WasmStruct::AllocateWaitQueue(Isolate* isolate,
-                                   DirectHandle<WasmStruct> struct_value,
-                                   int32_t raw_field_offset) {
-  std::shared_ptr<FutexManagedObjectWaitList> ptr(
-      new FutexManagedObjectWaitList());
-  DirectHandle<Managed<FutexManagedObjectWaitList>> managed =
-      Managed<FutexManagedObjectWaitList>::From(
-          isolate, sizeof(FutexManagedObjectWaitList), ptr,
-          AllocationType::kSharedOld);
-  struct_value->SetTaggedFieldValue(
-      raw_field_offset + wasm::kWaitQueueManagedOffset, *managed,
-      UPDATE_WRITE_BARRIER);
-}
-
 wasm::WasmValue WasmStruct::GetFieldValue(uint32_t index) {
   const wasm::CanonicalStructType* type =
       wasm::GetTypeCanonicalizer()->LookupStruct(
@@ -2168,7 +2125,6 @@ wasm::WasmValue WasmStruct::GetFieldValue(uint32_t index) {
     return wasm::WasmValue(base::ReadUnalignedValue<ctype>(field_address));
     CASE_TYPE(kI8, int8_t)
     CASE_TYPE(kI16, int16_t)
-    CASE_TYPE(kWaitQueue, int32_t)
     FOREACH_WASMVALUE_CTYPES(CASE_TYPE)
 #undef CASE_TYPE
     case wasm::kRef:
@@ -2196,7 +2152,6 @@ wasm::WasmValue WasmArray::GetElement(uint32_t index) {
     return wasm::WasmValue(base::ReadUnalignedValue<ctype>(element_address));
     CASE_TYPE(kI8, int8_t)
     CASE_TYPE(kI16, int16_t)
-    CASE_TYPE(kWaitQueue, int32_t)
     FOREACH_WASMVALUE_CTYPES(CASE_TYPE)
 #undef CASE_TYPE
     case wasm::kRef:
@@ -2592,9 +2547,8 @@ DirectHandle<WasmDispatchTable> WasmDispatchTable::Grow(
   uint32_t new_capacity = old_capacity + grow;
   DCHECK_LE(new_capacity, limit);
   DirectHandle<WasmDispatchTable> new_table =
-      isolate->factory()->NewWasmDispatchTable(
-          new_capacity, old_table->table_type(),
-          HeapLayout::InAnySharedSpace(*old_table));
+      isolate->factory()->NewWasmDispatchTable(new_capacity,
+                                               old_table->table_type());
 
   DisallowGarbageCollection no_gc;
   // Writing non-atomically is fine here because this is a freshly allocated
@@ -2831,7 +2785,6 @@ uint32_t WasmExceptionPackage::GetEncodedSize(const wasm::CanonicalSig* sig) {
       case wasm::kBottom:
       case wasm::kI8:
       case wasm::kI16:
-      case wasm::kWaitQueue:
         UNREACHABLE();
     }
   }
@@ -3018,7 +2971,6 @@ DirectHandle<Map> CreateStructMap(
     DirectHandle<NativeContext> opt_native_context) {
   const wasm::CanonicalStructType* type =
       wasm::GetTypeCanonicalizer()->LookupStruct(struct_index);
-  const bool shared = wasm::GetTypeCanonicalizer()->IsShared(struct_index);
   const int inobject_properties = 0;
   // We have to use the variable size sentinel because the instance size
   // stored directly in a Map is capped at 255 pointer sizes.
@@ -3028,17 +2980,12 @@ DirectHandle<Map> CreateStructMap(
   const ElementsKind elements_kind = TERMINAL_FAST_ELEMENTS_KIND;
   const wasm::CanonicalValueType no_array_element = wasm::kWasmBottom;
   // If we had a CanonicalHeapType, we could use that here.
-  wasm::CanonicalValueType heaptype = wasm::CanonicalValueType::Ref(
-      struct_index, shared, wasm::RefTypeKind::kStruct);
+  wasm::CanonicalValueType heaptype =
+      wasm::CanonicalValueType::Ref(struct_index, wasm::RefTypeKind::kStruct);
   DirectHandle<WasmTypeInfo> type_info = isolate->factory()->NewWasmTypeInfo(
-      heaptype, no_array_element, opt_rtt_parent, num_supertypes, shared);
+      heaptype, no_array_element, opt_rtt_parent, num_supertypes);
   DirectHandle<Map> map;
-  // TODO(manoskouk): Combine `shared` with contextful maps.
-  if (shared) {
-    map = isolate->factory()->NewMapWithMetaMap(
-        isolate->factory()->meta_map(), instance_type, map_instance_size,
-        elements_kind, inobject_properties, AllocationType::kSharedMap);
-  } else if (opt_native_context.is_null()) {
+  if (opt_native_context.is_null()) {
     map = isolate->factory()->NewContextlessMap(
         instance_type, map_instance_size, elements_kind, inobject_properties);
   } else {
@@ -3060,24 +3007,17 @@ DirectHandle<Map> CreateArrayMap(Isolate* isolate,
   const wasm::CanonicalArrayType* type =
       wasm::GetTypeCanonicalizer()->LookupArray(array_index);
   wasm::CanonicalValueType element_type = type->element_type();
-  const bool shared = wasm::GetTypeCanonicalizer()->IsShared(array_index);
   const int inobject_properties = 0;
   const int map_instance_size = kVariableSizeSentinel;
   const InstanceType instance_type = WASM_ARRAY_TYPE;
   const ElementsKind elements_kind = TERMINAL_FAST_ELEMENTS_KIND;
-  wasm::CanonicalValueType heaptype = wasm::CanonicalValueType::Ref(
-      array_index, shared, wasm::RefTypeKind::kArray);
+  wasm::CanonicalValueType heaptype =
+      wasm::CanonicalValueType::Ref(array_index, wasm::RefTypeKind::kArray);
   DirectHandle<WasmTypeInfo> type_info = isolate->factory()->NewWasmTypeInfo(
-      heaptype, element_type, opt_rtt_parent, num_supertypes, shared);
+      heaptype, element_type, opt_rtt_parent, num_supertypes);
 
-  DirectHandle<Map> map =
-      shared ? isolate->factory()->NewMapWithMetaMap(
-                   isolate->factory()->meta_map(), instance_type,
-                   map_instance_size, elements_kind, inobject_properties,
-                   AllocationType::kSharedMap)
-             : isolate->factory()->NewContextlessMap(
-                   instance_type, map_instance_size, elements_kind,
-                   inobject_properties);
+  DirectHandle<Map> map = isolate->factory()->NewContextlessMap(
+      instance_type, map_instance_size, elements_kind, inobject_properties);
   map->set_wasm_type_info(*type_info);
   map->SetInstanceDescriptors(isolate,
                               *isolate->factory()->empty_descriptor_array(), 0,
@@ -3090,22 +3030,22 @@ DirectHandle<Map> CreateArrayMap(Isolate* isolate,
 DirectHandle<Map> CreateFuncRefMap(Isolate* isolate,
                                    wasm::CanonicalTypeIndex type,
                                    DirectHandle<Map> opt_rtt_parent,
-                                   int num_supertypes, bool shared) {
+                                   int num_supertypes) {
   const int inobject_properties = 0;
   const InstanceType instance_type = WASM_FUNC_REF_TYPE;
   const ElementsKind elements_kind = TERMINAL_FAST_ELEMENTS_KIND;
   const wasm::CanonicalValueType no_array_element = wasm::kWasmBottom;
   wasm::CanonicalValueType heaptype =
-      wasm::CanonicalValueType::Ref(type, shared, wasm::RefTypeKind::kFunction);
+      wasm::CanonicalValueType::Ref(type, wasm::RefTypeKind::kFunction);
   DirectHandle<WasmTypeInfo> type_info = isolate->factory()->NewWasmTypeInfo(
-      heaptype, no_array_element, opt_rtt_parent, num_supertypes, shared);
+      heaptype, no_array_element, opt_rtt_parent, num_supertypes);
   constexpr int kInstanceSize = WasmFuncRef::kSize;
   DCHECK_EQ(
       kInstanceSize,
       Cast<Map>(isolate->root(RootIndex::kWasmFuncRefMap))->instance_size());
   DirectHandle<Map> map = isolate->factory()->NewContextlessMap(
       instance_type, kInstanceSize, elements_kind, inobject_properties,
-      shared ? AllocationType::kSharedMap : AllocationType::kMap);
+      AllocationType::kMap);
   map->set_wasm_type_info(*type_info);
   return map;
 }
@@ -3138,7 +3078,7 @@ DirectHandle<WasmJSFunction> WasmJSFunction::New(
     rtt = direct_handle(
         Cast<Map>(maybe_canonical_map.GetHeapObjectAssumeWeak()), isolate);
   } else {
-    rtt = CreateFuncRefMap(isolate, sig_id, DirectHandle<Map>(), 0, false);
+    rtt = CreateFuncRefMap(isolate, sig_id, DirectHandle<Map>(), 0);
     canonical_rtts->set(sig_id.index, MakeWeak(*rtt));
   }
 
@@ -3258,7 +3198,7 @@ constexpr int32_t kInt31MinValue = -kInt31MaxValue - 1;
 // Tries to canonicalize a HeapNumber to an i31ref Smi. Returns the original
 // HeapNumber if it fails.
 DirectHandle<Object> CanonicalizeHeapNumber(DirectHandle<Object> number,
-                                            Isolate* isolate, bool is_shared) {
+                                            Isolate* isolate) {
   auto heap_number = Cast<HeapNumber>(number);
   double double_value = heap_number->value();
   if (double_value >= kInt31MinValue && double_value <= kInt31MaxValue &&
@@ -3266,25 +3206,19 @@ DirectHandle<Object> CanonicalizeHeapNumber(DirectHandle<Object> number,
       double_value == FastI2D(FastD2I(double_value))) {
     return direct_handle(Smi::FromInt(FastD2I(double_value)), isolate);
   }
-  if (is_shared && !HeapLayout::InWritableSharedSpace(*heap_number)) {
-    return isolate->factory()->NewHeapNumber<AllocationType::kSharedOld>(
-        double_value);
-  }
   return number;
 }
 
 // Tries to canonicalize a Smi into an i31 Smi. Returns a HeapNumber if it
 // fails.
-DirectHandle<Object> CanonicalizeSmi(DirectHandle<Object> smi, Isolate* isolate,
-                                     bool is_shared) {
+DirectHandle<Object> CanonicalizeSmi(DirectHandle<Object> smi,
+                                     Isolate* isolate) {
   if constexpr (SmiValuesAre31Bits()) return smi;
 
   int32_t value = Cast<Smi>(*smi).value();
 
   if (value <= kInt31MaxValue && value >= kInt31MinValue) {
     return smi;
-  } else if (is_shared) {
-    return isolate->factory()->NewHeapNumber<AllocationType::kSharedOld>(value);
   } else {
     return isolate->factory()->NewHeapNumber(value);
   }
@@ -3292,43 +3226,6 @@ DirectHandle<Object> CanonicalizeSmi(DirectHandle<Object> smi, Isolate* isolate,
 }  // namespace
 
 namespace wasm {
-namespace {
-inline bool CheckExpectedSharedness(Isolate* isolate,
-                                    DirectHandle<Object> value,
-                                    CanonicalValueType expected,
-                                    const char** error_message) {
-  if (v8_flags.experimental_wasm_shared && (*value).IsHeapObject()) {
-    Tagged<HeapObject> heap_obj = (*value).cast<HeapObject>();
-    if (expected.is_shared() != HeapLayout::InWritableSharedSpace(heap_obj)) {
-      *error_message =
-          expected.is_shared()
-              ? "unshared object is not allowed for shared heap types"
-              : "shared object is not allowed for unshared heap types";
-      return false;
-    }
-  }
-  return true;
-}
-
-inline bool ConvertToSharedIfExpected(Isolate* isolate,
-                                      DirectHandle<Object>* value,
-                                      CanonicalValueType expected,
-                                      const char** error_message) {
-  if (v8_flags.experimental_wasm_shared && expected.is_shared() &&
-      (**value).IsHeapObject()) {
-    Tagged<HeapObject> heap_obj = (**value).cast<HeapObject>();
-    if (!HeapLayout::InWritableSharedSpace(heap_obj)) {
-      if (!Object::Share(isolate, *value, ShouldThrow::kDontThrow)
-               .ToHandle(value)) {
-        *error_message = "unshared object is not allowed for shared heap types";
-        return false;
-      }
-    }
-  }
-  return true;
-}
-}  // namespace
-
 MaybeDirectHandle<Object> JSToWasmObject(Isolate* isolate,
                                          DirectHandle<Object> value,
                                          CanonicalValueType expected,
@@ -3428,24 +3325,16 @@ MaybeDirectHandle<Object> JSToWasmObject(Isolate* isolate,
           isolate);
     }
     case GenericKind::kExtern: {
-      if (!ConvertToSharedIfExpected(isolate, &value, expected,
-                                     error_message)) {
-        return {};
-      }
       if (!IsNull(*value, isolate)) return value;
       *error_message = "null is not allowed for (ref extern)";
       return {};
     }
     case GenericKind::kAny: {
       if (IsSmi(*value)) {
-        return CanonicalizeSmi(value, isolate, expected.is_shared());
+        return CanonicalizeSmi(value, isolate);
       }
       if (IsHeapNumber(*value)) {
-        return CanonicalizeHeapNumber(value, isolate, expected.is_shared());
-      }
-      if (!ConvertToSharedIfExpected(isolate, &value, expected,
-                                     error_message)) {
-        return {};
+        return CanonicalizeHeapNumber(value, isolate);
       }
       if (!IsNull(*value, isolate)) return value;
       *error_message = "null is not allowed for (ref any)";
@@ -3455,9 +3344,6 @@ MaybeDirectHandle<Object> JSToWasmObject(Isolate* isolate,
       *error_message = "invalid type (ref exn)";
       return {};
     case GenericKind::kStruct: {
-      if (!CheckExpectedSharedness(isolate, value, expected, error_message)) {
-        return {};
-      }
       if (IsWasmStruct(*value)) {
         return value;
       }
@@ -3466,9 +3352,6 @@ MaybeDirectHandle<Object> JSToWasmObject(Isolate* isolate,
       return {};
     }
     case GenericKind::kArray: {
-      if (!CheckExpectedSharedness(isolate, value, expected, error_message)) {
-        return {};
-      }
       if (IsWasmArray(*value)) {
         return value;
       }
@@ -3478,17 +3361,12 @@ MaybeDirectHandle<Object> JSToWasmObject(Isolate* isolate,
     }
     case GenericKind::kEq: {
       if (IsSmi(*value)) {
-        DirectHandle<Object> truncated =
-            CanonicalizeSmi(value, isolate, expected.is_shared());
+        DirectHandle<Object> truncated = CanonicalizeSmi(value, isolate);
         if (IsSmi(*truncated)) return truncated;
       } else if (IsHeapNumber(*value)) {
-        DirectHandle<Object> truncated =
-            CanonicalizeHeapNumber(value, isolate, expected.is_shared());
+        DirectHandle<Object> truncated = CanonicalizeHeapNumber(value, isolate);
         if (IsSmi(*truncated)) return truncated;
       } else if (IsWasmStruct(*value) || IsWasmArray(*value)) {
-        if (!CheckExpectedSharedness(isolate, value, expected, error_message)) {
-          return {};
-        }
         return value;
       }
       *error_message =
@@ -3498,12 +3376,10 @@ MaybeDirectHandle<Object> JSToWasmObject(Isolate* isolate,
     }
     case GenericKind::kI31: {
       if (IsSmi(*value)) {
-        DirectHandle<Object> truncated =
-            CanonicalizeSmi(value, isolate, expected.is_shared());
+        DirectHandle<Object> truncated = CanonicalizeSmi(value, isolate);
         if (IsSmi(*truncated)) return truncated;
       } else if (IsHeapNumber(*value)) {
-        DirectHandle<Object> truncated =
-            CanonicalizeHeapNumber(value, isolate, expected.is_shared());
+        DirectHandle<Object> truncated = CanonicalizeHeapNumber(value, isolate);
         if (IsSmi(*truncated)) return truncated;
       }
       *error_message =

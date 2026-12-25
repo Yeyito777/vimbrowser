@@ -51,8 +51,6 @@ class CONTENT_EXPORT SiteInstanceImpl final : public SiteInstance {
   static scoped_refptr<SiteInstanceImpl> CreateForURL(
       BrowserContext* browser_context,
       const GURL& url);
-  static scoped_refptr<SiteInstanceImpl> CreateForFencedFrame(
-      SiteInstanceImpl* embedder_site_instance);
   static scoped_refptr<SiteInstanceImpl> CreateForFixedStoragePartition(
       BrowserContext* browser_context,
       const GURL& url,
@@ -102,14 +100,6 @@ class CONTENT_EXPORT SiteInstanceImpl final : public SiteInstance {
       bool can_reuse_process = false,
       bool is_guest = false,
       bool is_fenced = false);
-
-  // Creates a SiteInstance for |url| like CreateForUrlInfo() would except the
-  // instance that is returned has its process_reuse_policy set to
-  // kReusePendingOrCommittedSiteSubframe and the default SiteInstance will
-  // never be returned.
-  static scoped_refptr<SiteInstanceImpl> CreateReusableInstanceForTesting(
-      BrowserContext* browser_context,
-      const GURL& url);
 
   // Creates a SiteInstance for |url| in a new BrowsingInstance for testing
   // purposes. This works similarly to CreateForUrlInfo() but with default
@@ -166,7 +156,6 @@ class CONTENT_EXPORT SiteInstanceImpl final : public SiteInstance {
   RenderProcessHost* GetProcess() override;
   RenderProcessHost* GetOrCreateProcess(
       base::PassKey<SiteInstanceProcessCreationClient>) override;
-  RenderProcessHost* GetOrCreateProcessForTesting() override;
   SiteInstanceGroupId GetSiteInstanceGroupId() override;
   BrowserContext* GetBrowserContext() override;
   const SecurityPrincipal& GetSecurityPrincipal() const override;
@@ -424,9 +413,6 @@ class CONTENT_EXPORT SiteInstanceImpl final : public SiteInstance {
   // associated with its default SiteInstance.
   bool IsSiteInDefaultSiteInstance(const GURL& site_url) const;
 
-  // Returns the default SiteInstanceGroup of the BrowsingInstance `this` is in.
-  SiteInstanceGroup* DefaultSiteInstanceGroupForBrowsingInstance() const;
-
   // Returns true if the SiteInfo for |url_info| matches the SiteInfo for this
   // instance (i.e. GetSiteInfo()). Otherwise returns false.
   bool DoesSiteInfoForURLMatch(const UrlInfo& url_info);
@@ -468,9 +454,6 @@ class CONTENT_EXPORT SiteInstanceImpl final : public SiteInstance {
   // BrowsingInstance.
   RenderProcessHost* GetDefaultProcessForBrowsingInstance();
 
-  // Sets the process for `this`, creating a SiteInstanceGroup if necessary.
-  void SetProcessForTesting(RenderProcessHost* process);
-
   // Increments the active document count after a new document that uses `this`
   // finishes committing and becomes active. `url_derived_site_info` is the
   // SiteInfo calculated from the UrlInfo of the navigation that committed the
@@ -492,12 +475,6 @@ class CONTENT_EXPORT SiteInstanceImpl final : public SiteInstance {
   size_t GetActiveDocumentCount(const SiteInfo& url_derived_site_info);
 
   void SetCOOPReuseProcessFailed() { coop_reuse_process_failed_ = true; }
-
-  // Set a callback to be run from this SiteInstance's destructor. Used only in
-  // tests.
-  void set_destruction_callback_for_testing(base::OnceClosure callback) {
-    destruction_callback_for_testing_ = std::move(callback);
-  }
 
  private:
   friend class BrowsingInstance;
@@ -659,8 +636,6 @@ class CONTENT_EXPORT SiteInstanceImpl final : public SiteInstance {
   // site instance is created because of a COOP swap.
   bool coop_reuse_process_failed_ = false;
 
-  // Test-only callback to run when this SiteInstance is destroyed.
-  base::OnceClosure destruction_callback_for_testing_;
 };
 
 }  // namespace content

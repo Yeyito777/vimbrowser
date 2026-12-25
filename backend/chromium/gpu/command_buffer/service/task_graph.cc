@@ -90,17 +90,13 @@ void ScopedSyncPointClientState::Reset() {
 
 TaskGraph::Sequence::Task::Task(base::OnceClosure task_closure,
                                 uint32_t order_num,
-                                const SyncToken& release,
-                                ReportingCallback report_callback)
+                                const SyncToken& release)
     : task_closure(std::move(task_closure)),
       order_num(order_num),
-      release(release),
-      report_callback(std::move(report_callback)) {}
+      release(release) {}
 
 TaskGraph::Sequence::Task::Task(Task&& other) = default;
-TaskGraph::Sequence::Task::~Task() {
-  CHECK(report_callback.is_null());
-}
+TaskGraph::Sequence::Task::~Task() = default;
 
 TaskGraph::Sequence::Task& TaskGraph::Sequence::Task::operator=(Task&& other) =
     default;
@@ -147,19 +143,16 @@ ScopedSyncPointClientState TaskGraph::Sequence::CreateSyncPointClientState(
 
 uint32_t TaskGraph::Sequence::AddTask(TaskCallback task_callback,
                                       std::vector<SyncToken> wait_fences,
-                                      const SyncToken& release,
-                                      ReportingCallback report_callback) {
+                                      const SyncToken& release) {
   return AddTask(CreateTaskClosure(std::move(task_callback)),
-                 std::move(wait_fences), release, std::move(report_callback));
+                 std::move(wait_fences), release);
 }
 
 uint32_t TaskGraph::Sequence::AddTask(base::OnceClosure task_closure,
                                       std::vector<SyncToken> wait_fences,
-                                      const SyncToken& release,
-                                      ReportingCallback report_callback) {
+                                      const SyncToken& release) {
   const uint32_t order_num = order_data_->GenerateUnprocessedOrderNumber();
-  tasks_.push_back({std::move(task_closure), order_num, release,
-                    std::move(report_callback)});
+  tasks_.push_back({std::move(task_closure), order_num, release});
 
   for (const SyncToken& sync_token : ReduceSyncTokens(wait_fences)) {
     SequenceId release_sequence_id =
@@ -179,7 +172,6 @@ uint32_t TaskGraph::Sequence::AddTask(base::OnceClosure task_closure,
         task_graph_->sync_point_manager_->Wait(
             sync_token, sequence_id_, order_num, std::move(release_callback))) {
       wait_fences_.emplace(sync_token, order_num, release_sequence_id);
-      SetLastTaskFirstDependencyTimeIfNeeded();
     }
   }
 
@@ -196,9 +188,6 @@ uint32_t TaskGraph::Sequence::BeginTask(base::OnceClosure* task_closure) {
   current_task_release_ = tasks_.front().release;
   release_delegate_.Reset(current_task_release_);
 
-  if (!tasks_.front().report_callback.is_null()) {
-    std::move(tasks_.front().report_callback).Run(tasks_.front().running_ready);
-  }
   tasks_.pop_front();
 
   return order_num;
@@ -215,32 +204,10 @@ void TaskGraph::Sequence::ContinueTask(TaskCallback task_callback) {
 
 void TaskGraph::Sequence::ContinueTask(base::OnceClosure task_closure) {
   const uint32_t order_num = order_data_->current_order_num();
-  tasks_.push_front({std::move(task_closure), order_num, current_task_release_,
-                     ReportingCallback()});
+  tasks_.push_front(
+      {std::move(task_closure), order_num, current_task_release_});
   current_task_release_.Clear();
   order_data_->PauseProcessingOrderNumber(order_num);
-}
-
-void TaskGraph::Sequence::SetLastTaskFirstDependencyTimeIfNeeded() {
-  DCHECK(!tasks_.empty());
-  if (tasks_.back().first_dependency_added.is_null()) {
-    // Fence are always added for the last task (which should always exists).
-    tasks_.back().first_dependency_added = base::TimeTicks::Now();
-  }
-}
-
-base::TimeDelta TaskGraph::Sequence::FrontTaskWaitingDependencyDelta() {
-  DCHECK(!tasks_.empty());
-  if (tasks_.front().first_dependency_added.is_null()) {
-    // didn't wait for dependencies.
-    return base::TimeDelta();
-  }
-  return tasks_.front().running_ready - tasks_.front().first_dependency_added;
-}
-
-base::TimeDelta TaskGraph::Sequence::FrontTaskSchedulingDelay() {
-  DCHECK(!tasks_.empty());
-  return base::TimeTicks::Now() - tasks_.front().running_ready;
 }
 
 void TaskGraph::Sequence::RemoveWaitFence(const SyncToken& sync_token,
@@ -256,17 +223,6 @@ void TaskGraph::Sequence::RemoveWaitFence(const SyncToken& sync_token,
   }
 
   wait_fences_.erase(it);
-  for (auto& task : tasks_) {
-    if (order_num == task.order_num) {
-      // The fence applies to this task, bump the readiness timestamp.
-      task.running_ready = base::TimeTicks::Now();
-      break;
-    } else if (order_num < task.order_num) {
-      // Updated all task related to this fence.
-      break;
-    }
-  }
-
   DCHECK(!tasks_.empty());
   if (order_num == tasks_.front().order_num && IsFrontTaskUnblocked()) {
     OnFrontTaskUnblocked(order_num);

@@ -26,9 +26,6 @@ inline constexpr char kPEHNotificationTextIndexPrefName[] =
 
 void RegisterPrefs(PrefRegistrySimple& registry);
 
-// Overrides prefs to reflect values from feature flags.
-void SetPrefOverrides(PrefService& local_state);
-
 }  // namespace platform_experience::prefs
 
 #endif  // CHROME_BROWSER_PLATFORM_EXPERIENCE_PREFS_H_

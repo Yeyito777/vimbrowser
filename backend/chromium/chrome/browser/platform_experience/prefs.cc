@@ -18,20 +18,4 @@ void RegisterPrefs(PrefRegistrySimple& registry) {
   registry.RegisterIntegerPref(kPEHNotificationTextIndexPrefName, 0);
 }
 
-void SetPrefOverrides(PrefService& local_state) {
-  local_state.SetBoolean(
-      kDisablePEHNotificationsPrefName,
-      base::FeatureList::IsEnabled(features::kDisablePEHNotifications));
-
-  if (base::FeatureList::IsEnabled(
-          features::kLoadLowEngagementPEHFeaturesToPrefs)) {
-    if (base::FeatureList::IsEnabled(
-            features::kShouldUseSpecificPEHNotificationText)) {
-      local_state.SetBoolean(kShouldUsePEHNotificationTextIndexPrefName, true);
-      local_state.SetInteger(kPEHNotificationTextIndexPrefName,
-                             features::kUseNotificationTextIndex.Get());
-    }
-  }
-}
-
 }  // namespace platform_experience::prefs

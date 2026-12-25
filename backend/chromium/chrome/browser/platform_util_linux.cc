@@ -330,10 +330,6 @@ void XDGOpen(const base::FilePath& working_directory, const std::string& path) {
   RunCommand("xdg-open", working_directory, path);
 }
 
-void XDGEmail(const std::string& email) {
-  RunCommand("xdg-email", base::FilePath(), email);
-}
-
 }  // namespace
 
 namespace internal {
@@ -367,15 +363,6 @@ void PlatformOpenVerifiedItem(const base::FilePath& path, OpenItemType type) {
 void ShowItemInFolder(Profile*, const base::FilePath& full_path) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   ShowItemHelper::GetInstance().ShowItemInFolder(full_path);
-}
-
-void OpenExternal(const GURL& url) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (url.SchemeIs("mailto")) {
-    XDGEmail(url.spec());
-  } else {
-    XDGOpen(base::FilePath(), url.spec());
-  }
 }
 
 }  // namespace platform_util

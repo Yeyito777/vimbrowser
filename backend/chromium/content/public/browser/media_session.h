@@ -39,11 +39,6 @@ class MediaSession : public media_session::mojom::MediaSession {
   CONTENT_EXPORT static const base::UnguessableToken& GetSourceId(
       BrowserContext* browser_context);
 
-  // Similar to GetSourceId, returns the source identity, but iff it is
-  // already set by GetSourceId. Otherwise, nullptr.
-  CONTENT_EXPORT static const base::UnguessableToken* MaybeGetSourceId(
-      BrowserContext* browser_context);
-
   CONTENT_EXPORT static WebContents* GetWebContentsFromRequestId(
       const base::UnguessableToken& request_id);
 
@@ -57,22 +52,9 @@ class MediaSession : public media_session::mojom::MediaSession {
   CONTENT_EXPORT static const base::UnguessableToken&
   GetRequestIdFromWebContents(WebContents* web_contents);
 
-  // Test method to flush all MediaSessionObservers for synchronization during
-  // tests.  Static so that it can be optimized away outside of tests.
-  CONTENT_EXPORT static void FlushObserversForTesting(WebContents* contents);
-
   // Tell the media session a user action has performed.
   virtual void DidReceiveAction(
       media_session::mojom::MediaSessionAction action) = 0;
-
-  // Set the volume multiplier applied during ducking.
-  virtual void SetDuckingVolumeMultiplier(double multiplier) = 0;
-
-  // Set the audio focus group id for this media session. Sessions in the same
-  // group can share audio focus. Setting this to null will use the browser
-  // default value. This will only have any effect if audio focus grouping is
-  // supported.
-  virtual void SetAudioFocusGroupId(const base::UnguessableToken& group_id) = 0;
 
   // Returns the `RenderFrameHost` for the currently MediaSession routed
   // service, if the routed service exists, otherwise returns the top most frame
@@ -82,13 +64,6 @@ class MediaSession : public media_session::mojom::MediaSession {
   // Returns the current media session info synchronously for a one-off request.
   virtual media_session::mojom::MediaSessionInfoPtr
   GetMediaSessionInfoSync() = 0;
-
-  // Returns the current media session position for a one-off request.
-  virtual std::optional<media_session::MediaPosition>
-  GetMediaSessionPosition() = 0;
-
-  // Returns the current media session metadata for a one-off request.
-  virtual const media_session::MediaMetadata& GetMediaSessionMetadata() = 0;
 
   // Report to all players that information related to automatic picture in
   // picture has changed.

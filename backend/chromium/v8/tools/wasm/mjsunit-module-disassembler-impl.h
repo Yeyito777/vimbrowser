@@ -302,10 +302,6 @@ class MjsunitNamesProvider {
       PrintTypeIndex(out, type.ref_index(), mode);
       return;
     }
-    if (type.is_shared()) {
-      out << (mode == kEmitWireBytes ? "kWasmSharedTypeForm, "
-                                     : "wasmRefNullType(");
-    }
     switch (type.generic_kind()) {
 #define CASE(kCpp, JS, JSCode)                       \
   case GenericKind::kCpp:                            \
@@ -321,15 +317,11 @@ class MjsunitNamesProvider {
       case GenericKind::kExternString:
         UNREACHABLE();
     }
-    if (type.is_shared() && mode == kEmitObjects) {
-      out << ").shared()";
-    }
   }
 
   bool CanUseShorthand(ValueType type) {
     DCHECK(type.is_ref());
     if (type.has_index()) return false;
-    if (type.is_shared()) return false;
     if (type.is_exact()) return false;
 
     switch (type.generic_kind()) {
@@ -365,7 +357,6 @@ class MjsunitNamesProvider {
         case NumericKind::kF32:       out << "kWasmF32";       return;
         case NumericKind::kF64:       out << "kWasmF64";       return;
         case NumericKind::kS128:      out << "kWasmS128";      return;
-        case NumericKind::kWaitQueue: out << "kWasmWaitQueue"; return;
           // clang-format on
       }
     }
@@ -543,13 +534,12 @@ class MjsunitFunctionDis : public WasmDecoder<Decoder::FullValidationTag> {
   using ValidationTag = Decoder::FullValidationTag;
 
   MjsunitFunctionDis(Zone* zone, const WasmModule* module, uint32_t func_index,
-                     bool shared, WasmDetectedFeatures* detected,
-                     const FunctionSig* sig, const uint8_t* start,
-                     const uint8_t* end, uint32_t offset,
+                     WasmDetectedFeatures* detected, const FunctionSig* sig,
+                     const uint8_t* start, const uint8_t* end, uint32_t offset,
                      MjsunitNamesProvider* mjsunit_names,
                      Indentation indentation)
       : WasmDecoder<ValidationTag>(zone, module, WasmEnabledFeatures::All(),
-                                   detected, sig, shared, start, end, offset),
+                                   detected, sig, start, end, offset),
         names_(mjsunit_names),
         indentation_(indentation) {}
 
@@ -1207,7 +1197,6 @@ class MjsunitModuleDis {
     }
 
     // Types.
-    // TODO(14616): Support shared types.
 
     // Support self-referential and mutually-recursive types.
     std::vector<uint32_t> needed_at(module_->types.size(), kMaxUInt32);
@@ -1306,7 +1295,6 @@ class MjsunitModuleDis {
           names()->PrintTypeVariableName(out_, supertype);
         }
         if (is_final) out_ << ", final: true";
-        if (type.is_shared) out_ << ", shared: true";
         if (type.has_descriptor()) {
           out_ << ", descriptor: ";
           names()->PrintTypeVariableName(out_, type.descriptor);
@@ -1391,7 +1379,7 @@ class MjsunitModuleDis {
             out_ << "undefined, ";
           }
           names()->PrintValueType(out_, table.type, kEmitObjects);
-          out_ << ", /*shared*/ " << (table.shared ? "true" : "false");
+          out_ << ", /*shared*/ false";
           if (table.is_table64()) out_ << ", true";
           break;
         }
@@ -1401,10 +1389,9 @@ class MjsunitModuleDis {
           out_ << "', '" << V(imported.field_name) << "', ";
           const WasmGlobal& global = module_->globals[imported.index];
           names()->PrintValueType(out_, global.type, kEmitObjects);
-          if (global.mutability || global.shared) {
-            out_ << ", " << (global.mutability ? "true" : "false");
+          if (global.mutability) {
+            out_ << ", true";
           }
-          if (global.shared) out_ << ", true";
           break;
         }
         case kExternalMemory: {
@@ -1545,7 +1532,6 @@ class MjsunitModuleDis {
         out_ << ", " << uint32_t{data[j]};
       }
       out_ << "]";
-      if (segment.shared) out_ << ", true";
       out_ << ");";
       out_.NextLine(0);
     }
@@ -1569,8 +1555,8 @@ class MjsunitModuleDis {
       names()->PrintGlobalName(out_, i);
       out_ << " = builder.addGlobal(";
       names()->PrintValueType(out_, global.type, kEmitObjects);
-      out_ << ", " << (global.mutability ? "true" : "false") << ", ";
-      out_ << (global.shared ? "true" : "false") << ", ";
+      out_ << ", " << (global.mutability ? "true" : "false")
+           << ", /*shared*/ false, ";
       DecodeAndAppendInitExpr(global.init, global.type);
       if (!kMaintainExportOrder && global.exported) {
         out_ << ").exportAs('";
@@ -1602,10 +1588,7 @@ class MjsunitModuleDis {
       if (table.initial_value.is_set()) {
         out_ << ", ";
         DecodeAndAppendInitExpr(table.initial_value, table.type);
-      } else if (table.shared) {
-        out_ << ", undefined";
       }
-      if (table.shared) out_ << ", true";
       if (!kMaintainExportOrder && table.exported) {
         out_ << ").exportAs('";
         PrintExportName(kExternalTable, i);
@@ -1656,7 +1639,6 @@ class MjsunitModuleDis {
         out_ << ", ";
         names()->PrintValueType(out_, segment.type, kEmitObjects);
       }
-      if (segment.shared) out_ << ", true";
       out_ << ");";
       out_.NextLine(0);
     }
@@ -1695,9 +1677,8 @@ class MjsunitModuleDis {
           wire_bytes_.GetFunctionBytes(&func);
 
       // Locals and body.
-      bool shared = module_->type(func.sig_index).is_shared;
       WasmDetectedFeatures detected;
-      MjsunitFunctionDis d(&zone_, module_, index, shared, &detected, func.sig,
+      MjsunitFunctionDis d(&zone_, module_, index, &detected, func.sig,
                            func_code.begin(), func_code.end(),
                            func.code.offset(), &mjsunit_names_,
                            Indentation{2, 2});

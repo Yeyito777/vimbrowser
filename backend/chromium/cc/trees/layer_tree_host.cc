@@ -20,10 +20,8 @@
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/safe_math.h"
 #include "base/strings/string_number_conversions.h"
-#include "base/strings/stringprintf.h"
 #include "base/task/common/task_annotator.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
@@ -36,7 +34,6 @@
 #include "build/build_config.h"
 #include "cc/base/devtools_instrumentation.h"
 #include "cc/base/features.h"
-#include "cc/base/histograms.h"
 #include "cc/base/math_util.h"
 #include "cc/debug/rendering_stats_instrumentation.h"
 #include "cc/input/browser_controls_offset_tag_modifications.h"
@@ -155,8 +152,6 @@ LayerTreeHost::LayerTreeHost(InitParams params, CompositorMode mode)
   DCHECK(task_graph_runner_);
   DCHECK(!settings_.enable_checker_imaging || image_worker_task_runner_);
 
-  pending_commit_state_->needs_gpu_rasterization_histogram =
-      (mode == CompositorMode::THREADED);
   pending_commit_state_->needs_full_tree_sync = true;
   pending_commit_state_->debug_state = settings_.initial_debug_state;
 
@@ -830,16 +825,6 @@ bool LayerTreeHost::UpdateLayers() {
     pending_commit_state()->begin_main_frame_metrics->update_layers =
         elapsed_delta;
   }
-  if (const char* client_name = GetClientNameForMetrics()) {
-    auto elapsed = elapsed_delta.InMicroseconds();
-
-    // The histogram name must be a constant for the macro to work.
-    // GetClientNameForMetrics() guarantees to always return the same string or
-    // null
-    UMA_HISTOGRAM_COUNTS_10M(
-        base::StringPrintf("Compositing.%s.LayersUpdateTime", client_name),
-        elapsed);
-  }
 
   return result;
 }
@@ -1212,10 +1197,6 @@ void LayerTreeHost::SetRootLayer(scoped_refptr<Layer> new_root_layer) {
     WaitForProtectedSequenceCompletion();
     hud_layer()->RemoveFromParent();
   }
-
-  // Reset gpu rasterization tracking.
-  // This flag is sticky until a new tree comes along.
-  pending_commit_state()->needs_gpu_rasterization_histogram = IsThreaded();
 
   SetNeedsFullTreeSync();
 }

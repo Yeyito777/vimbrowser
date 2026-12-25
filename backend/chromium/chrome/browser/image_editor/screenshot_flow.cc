@@ -184,21 +184,6 @@ void ScreenshotFlow::Start(ScreenshotCaptureCallback flow_callback) {
   RequestRepaint(gfx::Rect());
 }
 
-void ScreenshotFlow::StartFullscreenCapture(
-    ScreenshotCaptureCallback flow_callback) {
-  // Start and finish the capture process by screenshotting the full window.
-  // There is no region selection step in this mode.
-  flow_callback_ = std::move(flow_callback);
-  CaptureAndRunScreenshotCompleteCallback(ScreenshotCaptureResultCode::SUCCESS,
-                                          gfx::Rect(web_contents_->GetSize()));
-}
-
-void ScreenshotFlow::StartForRegionSelection(
-    RegionSelectionCallback region_selection_callback) {
-  region_selection_callback_ = std::move(region_selection_callback);
-  CreateAndAddUIOverlay();
-}
-
 void ScreenshotFlow::CaptureAndRunScreenshotCompleteCallback(
     ScreenshotCaptureResultCode result_code,
     gfx::Rect region) {

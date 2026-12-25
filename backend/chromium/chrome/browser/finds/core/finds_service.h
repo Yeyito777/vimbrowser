@@ -17,7 +17,6 @@ class FindsService : public KeyedService, public base::SupportsUserData {
  public:
   class Observer : public base::CheckedObserver {
    public:
-    virtual void OnOptInCriteriaFulfilled() = 0;
   };
 
   FindsService();

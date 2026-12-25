@@ -125,10 +125,6 @@ namespace content {
 //    }
 class CONTENT_EXPORT ByteStreamWriter {
  public:
-  // Inverse of the fraction of the stream buffer that must be full before
-  // a notification is sent to paired Reader that there's more data.
-  static const int kFractionBufferBeforeSending;
-
   virtual ~ByteStreamWriter() = 0;
 
   // Always adds the data passed into the ByteStream.  Returns true
@@ -158,18 +154,10 @@ class CONTENT_EXPORT ByteStreamWriter {
   // or after callbacks may be called).
   // The callback will not be called after ByteStreamWriter destruction.
   virtual void RegisterCallback(base::RepeatingClosure source_callback) = 0;
-
-  // Returns the number of bytes sent to the reader but not yet reported by
-  // the reader as read.
-  virtual size_t GetTotalBufferedBytes() const = 0;
 };
 
 class CONTENT_EXPORT ByteStreamReader {
  public:
-  // Inverse of the fraction of the stream buffer that must be empty before
-  // a notification is send to paired Writer that there's more room.
-  static const int kFractionReadBeforeWindowUpdate;
-
   enum StreamState { STREAM_EMPTY, STREAM_HAS_DATA, STREAM_COMPLETE };
 
   virtual ~ByteStreamReader() = 0;

@@ -10,14 +10,6 @@ static_library("search_engines") {
     "default_search_manager.h",
     "enterprise/default_search_policy_handler.cc",
     "enterprise/default_search_policy_handler.h",
-    "enterprise/enterprise_search_manager.cc",
-    "enterprise/enterprise_search_manager.h",
-    "enterprise/search_aggregator_policy_handler.cc",
-    "enterprise/search_aggregator_policy_handler.h",
-    "enterprise/search_engine_fields_validators.cc",
-    "enterprise/search_engine_fields_validators.h",
-    "enterprise/site_search_policy_handler.cc",
-    "enterprise/site_search_policy_handler.h",
     "search_engines_pref_names.h",
   ]
 

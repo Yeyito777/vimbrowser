@@ -19,16 +19,6 @@ class RenderProcessHost;
 // Isolated Web Apps Explainer:
 // https://github.com/WICG/isolated-web-apps/blob/main/README.md
 
-// Checks whether `frame` meets the requirements for qualifying as an isolated
-// context, and is therefore allowed access to isolated context gated APIs.
-//
-// RenderFrameHost* could have a lower isolation level than its
-// RenderProcessHost* because of the cross-origin-isolated permissions policy.
-//
-// This should be used to check for API access instead of IsIsolatedContext
-// whenever possible.
-CONTENT_EXPORT bool HasIsolatedContextCapability(RenderFrameHost* frame);
-
 // Checks whether `process` meets the requirements for qualifying as an
 // isolated context.
 //

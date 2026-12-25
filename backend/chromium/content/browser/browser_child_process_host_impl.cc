@@ -166,7 +166,6 @@ BrowserChildProcessHostImpl::BrowserChildProcessHostImpl(
   child_process_host_ = ChildProcessHost::Create(this);
 
   g_child_process_list.Get().push_back(this);
-  GetContentClient()->browser()->BrowserChildProcessHostCreated(this);
   GetContentClient()->browser()->ExposeInterfacesToChild(&binder_map_);
 }
 
@@ -181,13 +180,6 @@ BrowserChildProcessHostImpl::~BrowserChildProcessHostImpl() {
   // behavior to know when the utility service was shut down.
   if (!launched_and_connected_ && !in_process_)
     return;
-
-  if (launched_and_connected_ && !exited_abnormally_) {
-    for (auto& observer : g_browser_child_process_observers.Get()) {
-      observer.BrowserChildProcessExitedNormally(data_,
-                                                 GetTerminationInfo(false));
-    }
-  }
 
   for (auto& observer : g_browser_child_process_observers.Get())
     observer.BrowserChildProcessHostDisconnected(data_);

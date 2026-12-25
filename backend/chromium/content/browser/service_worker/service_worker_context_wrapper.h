@@ -51,23 +51,6 @@ class ServiceWorkerContextCore;
 class ServiceWorkerContextObserver;
 class StoragePartitionImpl;
 
-// A ref-counted wrapper struct around an ObserverList. This is needed because
-// the ObserverList is shared implicitly between the ServiceWorkerContextCore
-// and the ServiceWorkerContextWrapper.
-struct ServiceWorkerContextSynchronousObserverList
-    : public base::RefCounted<ServiceWorkerContextSynchronousObserverList> {
- public:
-  REQUIRE_ADOPTION_FOR_REFCOUNTED_TYPE();
-
-  ServiceWorkerContextSynchronousObserverList();
-
-  base::ObserverList<ServiceWorkerContextObserverSynchronous> observers;
-
- private:
-  friend class base::RefCounted<ServiceWorkerContextSynchronousObserverList>;
-  ~ServiceWorkerContextSynchronousObserverList();
-};
-
 // A refcounted wrapper class for ServiceWorkerContextCore. Higher level content
 // lib classes keep references to this class on multiple threads. The inner core
 // instance is strictly single threaded (on the UI thread) and is not
@@ -161,14 +144,12 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
       int64_t version_id,
       const std::string& uuid,
       GlobalRenderFrameHostId render_frame_host_id) override;
-  void OnStarting(int64_t version_id) override;
   void OnStarted(int64_t version_id,
                  const GURL& scope,
                  int process_id,
                  const GURL& script_url,
                  const blink::ServiceWorkerToken& token,
                  const blink::StorageKey& key) override;
-  void OnStopping(int64_t version_id) override;
   void OnStopped(int64_t version_id) override;
   void OnDeleteAndStartOver() override;
   void OnVersionStateChanged(int64_t version_id,
@@ -184,10 +165,6 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
   // ServiceWorkerContext implementation:
   void AddObserver(ServiceWorkerContextObserver* observer) override;
   void RemoveObserver(ServiceWorkerContextObserver* observer) override;
-  void AddSyncObserver(
-      ServiceWorkerContextObserverSynchronous* observer) override;
-  void RemoveSyncObserver(
-      ServiceWorkerContextObserverSynchronous* observer) override;
   // TODO (crbug.com/1335059) RegisterServiceWorker passes an invalid frame id.
   // Only use this entry point for browser-initiated registrations.
   void RegisterServiceWorker(
@@ -198,23 +175,11 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
   void UnregisterServiceWorker(const GURL& scope,
                                const blink::StorageKey& key,
                                StatusCodeCallback callback) override;
-  void UnregisterServiceWorkerImmediately(const GURL& scope,
-                                          const blink::StorageKey& key,
-                                          StatusCodeCallback callback) override;
-  ServiceWorkerExternalRequestResult StartingExternalRequest(
-      int64_t service_worker_version_id,
-      ServiceWorkerExternalRequestTimeoutType timeout_type,
-      const base::Uuid& request_uuid) override;
-  ServiceWorkerExternalRequestResult FinishedExternalRequest(
-      int64_t service_worker_version_id,
-      const base::Uuid& request_uuid) override;
-  size_t CountExternalRequestsForTest(const blink::StorageKey& key) override;
   bool ExecuteScriptForTest(
       const std::string& script,
       int64_t service_worker_version_id,
       ServiceWorkerScriptExecutionCallback callback) override;
   bool MaybeHasRegistrationForStorageKey(const blink::StorageKey& key) override;
-  void GetAllStorageKeysInfo(GetUsageInfoCallback callback) override;
   void DeleteForStorageKey(const blink::StorageKey& key,
                            ResultCallback callback) override;
   void CheckHasServiceWorker(const GURL& url,
@@ -222,16 +187,6 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
                              CheckHasServiceWorkerCallback callback) override;
 
   void ClearAllServiceWorkersForTest(base::OnceClosure callback) override;
-  void StartWorkerForScope(
-      const GURL& scope,
-      const blink::StorageKey& key,
-      StartWorkerCallback info_callback,
-      StatusCodeResponseCallback failure_callback) override;
-  void StartServiceWorkerAndDispatchMessage(
-      const GURL& scope,
-      const blink::StorageKey& key,
-      blink::TransferableMessage message,
-      ResultCallback result_callback) override;
   void StartServiceWorkerForNavigationHint(
       const GURL& document_url,
       const blink::StorageKey& key,
@@ -239,27 +194,15 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
   void WarmUpServiceWorker(const GURL& document_url,
                            const blink::StorageKey& key,
                            WarmUpServiceWorkerCallback callback) override;
-  void StopAllServiceWorkersForStorageKey(
-      const blink::StorageKey& key) override;
   void StopAllServiceWorkers(base::OnceClosure callback) override;
   const base::flat_map<int64_t, ServiceWorkerRunningInfo>&
   GetRunningServiceWorkerInfos() override;
-  bool IsLiveStartingServiceWorker(int64_t service_worker_version_id) override;
   bool IsLiveRunningServiceWorker(int64_t service_worker_version_id) override;
-  bool IsLiveServiceWorkerWithToken(
-      int64_t service_worker_version_id,
-      const blink::ServiceWorkerToken& token) override;
-  service_manager::InterfaceProvider& GetRemoteInterfaces(
-      int64_t service_worker_version_id) override;
   blink::AssociatedInterfaceProvider& GetRemoteAssociatedInterfaces(
       int64_t service_worker_version_id) override;
   void AddMessageToConsole(int64_t service_worker_version_id,
                            blink::mojom::ConsoleMessageLevel level,
                            const std::string& message) override;
-
-  // Returns the running info for a worker with `version_id`, if found.
-  std::optional<ServiceWorkerRunningInfo> GetRunningServiceWorkerInfo(
-      int64_t version_id);
 
   scoped_refptr<ServiceWorkerRegistration> GetLiveRegistration(
       int64_t registration_id);
@@ -273,39 +216,6 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
   // Returns all frame routing ids for the given `key`.
   std::unique_ptr<std::vector<GlobalRenderFrameHostId>>
   GetWindowClientFrameRoutingIds(const blink::StorageKey& key) const;
-
-  // Returns the registration whose scope longest matches `client_url` with the
-  // associated `key`. It is guaranteed that the returned registration has the
-  // activated worker.
-  //
-  //  - If the registration is not found, returns ERROR_NOT_FOUND.
-  //  - If the registration has neither the waiting version nor the active
-  //    version, returns ERROR_NOT_FOUND.
-  //  - If the registration does not have the active version but has the waiting
-  //    version, activates the waiting version and runs `callback` when it is
-  //    activated.
-  //
-  // There is no guarantee for whether the callback is called synchronously or
-  // asynchronously.
-  void FindReadyRegistrationForClientUrl(const GURL& client_url,
-                                         const blink::StorageKey& key,
-                                         FindRegistrationCallback callback);
-
-  // Returns the registration for `scope` with the associated `key`. It is
-  // guaranteed that the returned registration has the activated worker.
-  //
-  //  - If the registration is not found, returns ERROR_NOT_FOUND.
-  //  - If the registration has neither the waiting version nor the active
-  //    version, returns ERROR_NOT_FOUND.
-  //  - If the registration does not have the active version but has the waiting
-  //    version, activates the waiting version and runs `callback` when it is
-  //    activated.
-  //
-  // There is no guarantee for whether the callback is called synchronously or
-  // asynchronously.
-  void FindReadyRegistrationForScope(const GURL& scope,
-                                     const blink::StorageKey& key,
-                                     FindRegistrationCallback callback);
 
   // Similar to FindReadyRegistrationForScope, but in the case no waiting or
   // active worker is found (i.e., there is only an installing worker),
@@ -354,16 +264,6 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
 
   void GetAllRegistrations(GetRegistrationsInfosCallback callback);
 
-  void GetRegistrationUserData(int64_t registration_id,
-                               const std::vector<std::string>& keys,
-                               GetUserDataCallback callback);
-  void GetRegistrationUserDataByKeyPrefix(int64_t registration_id,
-                                          const std::string& key_prefix,
-                                          GetUserDataCallback callback);
-  void GetRegistrationUserKeysAndDataByKeyPrefix(
-      int64_t registration_id,
-      const std::string& key_prefix,
-      GetUserKeysAndDataCallback callback);
   void StoreRegistrationUserData(
       int64_t registration_id,
       const blink::StorageKey& key,
@@ -372,10 +272,6 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
   void ClearRegistrationUserData(int64_t registration_id,
                                  const std::vector<std::string>& keys,
                                  StatusCallback callback);
-  void ClearRegistrationUserDataByKeyPrefixes(
-      int64_t registration_id,
-      const std::vector<std::string>& key_prefixes,
-      StatusCallback callback);
   void GetUserDataForAllRegistrations(
       const std::string& key,
       GetUserDataForAllRegistrationsCallback callback);
@@ -408,18 +304,12 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
   void AddObserver(ServiceWorkerContextCoreObserver* observer);
   void RemoveObserver(ServiceWorkerContextCoreObserver* observer);
 
-  // Notifies only synchronous observer
-  // `ServiceWorkerContextObserverSynchronous` of all running workers stopped.
-  void NotifyRunningServiceWorkerStoppedToSynchronousObserver();
-
   bool is_incognito() const { return is_incognito_; }
 
   // Can be null before/during init, during/after shutdown, and after
   // DeleteAndStartOver fails.
   ServiceWorkerContextCore* context();
 
-  void SetLoaderFactoryForUpdateCheckForTest(
-      scoped_refptr<network::SharedURLLoaderFactory> loader_factory);
   // Returns nullptr on failure.
   scoped_refptr<network::SharedURLLoaderFactory> GetLoaderFactoryForUpdateCheck(
       const GURL& scope,
@@ -438,13 +328,9 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
   using StorageControlBinder = base::RepeatingCallback<void(
       mojo::PendingReceiver<storage::mojom::ServiceWorkerStorageControl>)>;
   // Sets a callback to bind ServiceWorkerStorageControl for testing.
-  void SetStorageControlBinderForTest(StorageControlBinder binder);
   StorageControlBinder& storage_control_binder_for_test() {
     return storage_control_binder_for_test_;
   }
-
-  void SetForceUpdateOnPageLoadForTesting(
-      bool force_update_on_page_load) override;
 
  private:
   friend class BackgroundSyncManagerTest;
@@ -487,9 +373,6 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
   void UnregisterServiceWorkerImpl(const GURL& scope,
                                    const blink::StorageKey& key,
                                    StatusCodeCallback callback);
-  void UnregisterServiceWorkerImmediatelyImpl(const GURL& scope,
-                                              const blink::StorageKey& key,
-                                              StatusCodeCallback callback);
 
   void MaybeProcessPendingWarmUpRequest();
 
@@ -503,11 +386,6 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
       scoped_refptr<ServiceWorkerRegistration> registration);
 
   void DidDeleteAndStartOver(blink::ServiceWorkerStatusCode status);
-
-  void DidGetAllRegistrationsForGetAllStorageKeys(
-      GetUsageInfoCallback callback,
-      blink::ServiceWorkerStatusCode status,
-      const std::vector<ServiceWorkerRegistrationInfo>& registrations);
 
   void DidFindRegistrationForUpdate(
       blink::ServiceWorkerStatusCode status,
@@ -572,10 +450,6 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
   using ServiceWorkerContextObserverList =
       base::ObserverListThreadSafe<ServiceWorkerContextCoreObserver>;
   const scoped_refptr<ServiceWorkerContextObserverList> core_observer_list_;
-  // Observers of `context_core_`, but actually a subset of
-  // `ServiceWorkerContextObserver`. Shared with `context_core_`.
-  const scoped_refptr<ServiceWorkerContextSynchronousObserverList>
-      core_sync_observer_list_;
 
   // Observers which live outside content's implementation boundary.
   base::ObserverList<ServiceWorkerContextObserver, true>::Unchecked
@@ -609,9 +483,6 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
 
   // A callback to bind ServiceWorkerStorageControl. Used for tests.
   StorageControlBinder storage_control_binder_for_test_;
-
-  // A loader factory used to register a service worker. Used for tests.
-  scoped_refptr<network::SharedURLLoaderFactory> loader_factory_for_test_;
 
  private:
   // Returns a version if the worker is live, otherwise nullptr.

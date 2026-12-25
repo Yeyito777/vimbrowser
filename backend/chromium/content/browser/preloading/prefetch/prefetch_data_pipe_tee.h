@@ -107,7 +107,6 @@ class CONTENT_EXPORT PrefetchDataPipeTee final
   using ProducerPair = std::pair<std::unique_ptr<mojo::DataPipeProducer>,
                                  scoped_refptr<PrefetchDataPipeTee>>;
 
-  void StartSourceWatcher();
   void OnReadable(MojoResult result, const mojo::HandleSignalsState& state);
 
   // Set a new target, and returns the old target.

@@ -21,8 +21,6 @@
 #include "content/browser/devtools/devtools_manager.h"
 #include "content/browser/devtools/devtools_pipe_handler.h"
 #include "content/browser/devtools/devtools_stream_file.h"
-#include "content/browser/devtools/forwarding_agent_host.h"
-#include "content/browser/devtools/mojom_devtools_agent_host.h"
 #include "content/browser/devtools/render_frame_devtools_agent_host.h"
 #include "content/browser/devtools/service_worker_devtools_agent_host.h"
 #include "content/browser/devtools/service_worker_devtools_manager.h"
@@ -33,10 +31,8 @@
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/content_browser_client.h"
-#include "content/public/browser/devtools_external_agent_proxy_delegate.h"
 #include "content/public/browser/devtools_manager_delegate.h"
 #include "content/public/browser/devtools_socket_factory.h"
-#include "content/public/browser/mojom_devtools_agent_host_delegate.h"
 #include "content/public/common/content_switches.h"
 #include "net/base/ip_endpoint.h"
 #include "services/network/public/mojom/network_context.mojom.h"
@@ -110,13 +106,6 @@ std::string_view DevToolsAgentHost::GetProtocolVersion() {
 }
 
 // static
-bool DevToolsAgentHost::IsSupportedProtocolVersion(const std::string& version) {
-  // TODO(dgozman): generate this.
-  return version == "1.0" || version == "1.1" || version == "1.2" ||
-         version == "1.3";
-}
-
-// static
 DevToolsAgentHost::List DevToolsAgentHost::GetAll() {
   DevToolsAgentHost::List result;
   for (auto& instance : GetDevtoolsInstances()) {
@@ -141,8 +130,6 @@ DevToolsAgentHost::List DevToolsAgentHost::GetOrCreateAll() {
   DedicatedWorkerDevToolsAgentHost::AddAllAgentHosts(&result);
   RenderFrameDevToolsAgentHost::AddAllAgentHosts(&result);
   WebContentsDevToolsAgentHost::AddAllAgentHosts(&result);
-
-  MojomDevToolsAgentHost::GetAll(&result);
 
 #if DCHECK_IS_ON()
   for (auto it : result) {
@@ -183,14 +170,6 @@ void DevToolsAgentHost::StopRemoteDebuggingServer() {
 }
 
 // static
-std::string DevToolsAgentHost::GetRemoteDebuggingServerAddress() {
-  if (auto& handler = GetDevToolsHttpHandler()) {
-    return handler->GetServerIpAddress().ToString();
-  }
-  return std::string();
-}
-
-// static
 void DevToolsAgentHost::StopRemoteDebuggingPipeHandler() {
   SetDevToolsPipeHandler(nullptr);
 }
@@ -218,27 +197,6 @@ scoped_refptr<DevToolsAgentHostImpl> DevToolsAgentHostImpl::GetForId(
 scoped_refptr<DevToolsAgentHost> DevToolsAgentHost::GetForId(
     const std::string& id) {
   return DevToolsAgentHostImpl::GetForId(id);
-}
-
-// static
-scoped_refptr<DevToolsAgentHost> DevToolsAgentHost::Forward(
-    const std::string& id,
-    std::unique_ptr<DevToolsExternalAgentProxyDelegate> delegate) {
-  scoped_refptr<DevToolsAgentHost> result = DevToolsAgentHost::GetForId(id);
-  if (result)
-    return result;
-  return new ForwardingAgentHost(id, std::move(delegate));
-}
-
-// static
-scoped_refptr<DevToolsAgentHost> DevToolsAgentHost::CreateForMojomDelegate(
-    const std::string& id,
-    std::unique_ptr<MojomDevToolsAgentHostDelegate> delegate) {
-  scoped_refptr<DevToolsAgentHost> result = DevToolsAgentHost::GetForId(id);
-  if (result) {
-    return result;
-  }
-  return new MojomDevToolsAgentHost(id, std::move(delegate));
 }
 
 DevToolsSession* DevToolsAgentHostImpl::SessionByClient(
@@ -319,14 +277,6 @@ void DevToolsAgentHostImpl::InspectElement(RenderFrameHost* frame_host,
 
 std::string DevToolsAgentHostImpl::GetId() {
   return id_;
-}
-
-std::string DevToolsAgentHostImpl::CreateIOStreamFromData(
-    scoped_refptr<base::RefCountedMemory> data) {
-  scoped_refptr<DevToolsStreamFile> stream =
-      DevToolsStreamFile::Create(GetIOContext(), true /* binary */);
-  stream->Append(std::make_unique<std::string>(base::as_string_view(*data)));
-  return stream->handle();
 }
 
 std::string DevToolsAgentHostImpl::GetParentId() {
@@ -442,19 +392,6 @@ bool DevToolsAgentHostImpl::AttachSession(DevToolsSession* session) {
 void DevToolsAgentHostImpl::DetachSession(DevToolsSession* session) {}
 
 void DevToolsAgentHostImpl::UpdateRendererChannel(bool force) {}
-
-// static
-void DevToolsAgentHost::DetachAllClients() {
-  // Make a copy, since detaching may lead to agent destruction, which
-  // removes it from the instances.
-  std::vector<scoped_refptr<DevToolsAgentHostImpl>> copy;
-  for (auto& instance : GetDevtoolsInstances()) {
-    copy.push_back(instance.second);
-  }
-  for (auto& instance : copy) {
-    instance->ForceDetachAllSessions();
-  }
-}
 
 // static
 void DevToolsAgentHost::AddObserver(DevToolsAgentHostObserver* observer) {

@@ -1048,12 +1048,6 @@ v8::Isolate* V8Initializer::InitializeMainThread() {
   isolate->SetHostCreateShadowRealmContextCallback(
       OnCreateShadowRealmV8Context);
 
-  if (Platform::Current()->IsolateStartsInBackground()) {
-    // If we do not track widget visibility, then assume conservatively that
-    // the isolate is in background. This reduces memory usage.
-    isolate->SetPriority(v8::Isolate::Priority::kBestEffort);
-  }
-
   // Crash key API is not thread-safe, so we only set it up on the main thread.
   isolate->SetAddCrashKeyCallback(AddCrashKey);
   isolate->SetCrashKeyStringCallbacks(AllocateCrashKeyString,

@@ -58,8 +58,6 @@ class CONTENT_EXPORT RenderFrameAudioOutputStreamFactory final {
   void SetAuthorizedDeviceIdForGlobalMediaControls(
       std::string hashed_device_id);
 
-  size_t CurrentNumberOfProvidersForTesting();
-
  private:
   class Core;
   std::unique_ptr<Core> core_;

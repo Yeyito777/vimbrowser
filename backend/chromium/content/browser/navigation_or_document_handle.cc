@@ -70,19 +70,6 @@ FrameTreeNode* NavigationOrDocumentHandle::GetFrameTreeNode() const {
   return nullptr;
 }
 
-std::optional<url::Origin> NavigationOrDocumentHandle::GetTopmostFrameOrigin()
-    const {
-  if (auto* navigation_request = GetNavigationRequest()) {
-    auto* current_rfh =
-        navigation_request->frame_tree_node()->current_frame_host();
-    return current_rfh->GetOutermostMainFrame()->GetLastCommittedOrigin();
-  }
-  if (auto* rfh = GetDocument()) {
-    return rfh->GetOutermostMainFrame()->GetLastCommittedOrigin();
-  }
-  return std::nullopt;
-}
-
 bool NavigationOrDocumentHandle::IsInPrimaryMainFrame() const {
   auto* navigation_request = GetNavigationRequest();
   if (navigation_request)

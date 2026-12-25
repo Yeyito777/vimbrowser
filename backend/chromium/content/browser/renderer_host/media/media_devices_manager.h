@@ -196,12 +196,6 @@ class CONTENT_EXPORT MediaDevicesManager
   media::VideoCaptureFormats GetVideoInputFormats(const std::string& device_id,
                                                   bool try_in_use_first);
 
-  // TODO(guidou): Remove this function once content::GetMediaDeviceIDForHMAC
-  // is rewritten to receive devices via a callback.
-  // See http://crbug.com/648155.
-  blink::WebMediaDeviceInfoArray GetCachedDeviceInfo(
-      MediaDeviceType type) const;
-
   const GetMediaDeviceSaltAndOriginCallback& get_salt_and_origin_cb() const {
     return get_salt_and_origin_cb_;
   }
@@ -209,17 +203,6 @@ class CONTENT_EXPORT MediaDevicesManager
   void RegisterDispatcherHost(
       std::unique_ptr<blink::mojom::MediaDevicesDispatcherHost> dispatcher_host,
       mojo::PendingReceiver<blink::mojom::MediaDevicesDispatcherHost> receiver);
-  size_t num_registered_dispatcher_hosts() const {
-    return dispatcher_hosts_.size();
-  }
-
-  // Used for testing only.
-  void SetPermissionChecker(
-      std::unique_ptr<MediaDevicesPermissionChecker> permission_checker);
-  void set_get_salt_and_origin_cb_for_testing(
-      GetMediaDeviceSaltAndOriginCallback callback) {
-    get_salt_and_origin_cb_ = std::move(callback);
-  }
 
   // Implementation of video_capture::mojom::DevicesChangedObserver that
   // forwards a devices changed event to the global (process-local) instance of

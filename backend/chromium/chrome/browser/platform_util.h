@@ -74,11 +74,6 @@ void OpenItem(Profile* profile,
 // Must be called on the UI thread.
 void ShowItemInFolder(Profile* profile, const base::FilePath& full_path);
 
-// Open the given external protocol URL in the desktop's default manner.
-// (For example, mailto: URLs in the default mail user agent.)
-// Must be called from the UI thread.
-void OpenExternal(const GURL& url);
-
 // Get the top level window for the native view. This can return NULL.
 gfx::NativeWindow GetTopLevel(gfx::NativeView view);
 
@@ -102,19 +97,10 @@ void ActivateWindow(gfx::NativeWindow window);
 bool IsVisible(gfx::NativeView view);
 
 #if BUILDFLAG(IS_MAC)
-// On the Mac, back and forward swipe gestures can be triggered using a scroll
-// gesture, if enabled in System Preferences. This function returns true if the
-// feature is enabled, and false otherwise.
-bool IsSwipeTrackingFromScrollEventsEnabled();
 
 // Returns the active window which accepts keyboard inputs.
 gfx::NativeWindow GetActiveWindow();
 #endif
-
-// Returns true if the given browser window is in locked fullscreen mode
-// (a special type of fullscreen where the user is locked into one browser
-// window).
-bool IsBrowserLockedFullscreen(const Browser* browser);
 
 }  // namespace platform_util
 

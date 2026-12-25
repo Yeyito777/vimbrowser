@@ -142,15 +142,6 @@ struct COMPONENT_EXPORT(NETWORK_CPP_HOST_RESOLVER)
                         net::SecureDnsMode* out);
 };
 
-template <>
-struct COMPONENT_EXPORT(NETWORK_CPP_HOST_RESOLVER)
-    EnumTraits<network::mojom::SecureDnsPolicy, net::SecureDnsPolicy> {
-  static network::mojom::SecureDnsPolicy ToMojom(
-      net::SecureDnsPolicy secure_dns_mode);
-  static bool FromMojom(network::mojom::SecureDnsPolicy in,
-                        net::SecureDnsPolicy* out);
-};
-
 }  // namespace mojo
 
 #endif  // SERVICES_NETWORK_PUBLIC_CPP_HOST_RESOLVER_MOJOM_TRAITS_H_

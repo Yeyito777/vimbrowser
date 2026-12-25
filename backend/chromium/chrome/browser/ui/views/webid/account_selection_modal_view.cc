@@ -924,10 +924,6 @@ void AccountSelectionModalView::VisibilityChanged(View* starting_from,
   }
 }
 
-std::u16string AccountSelectionModalView::GetQueuedAnnouncementForTesting() {
-  return queued_announcement_;
-}
-
 views::View* AccountSelectionModalView::GetInitiallyFocusedView() {
   // If there is a view that triggered the verifying sheet, focus on the last
   // clicked view.

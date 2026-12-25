@@ -20,11 +20,6 @@ class ProfileManagerObserver : public base::CheckedObserver {
   // This is called once on every run, provided that the Profile is in use.
   virtual void OnProfileAdded(Profile* profile) {}
 
-  // Called when the user deletes a profile and all associated data should be
-  // erased. Note that the Profile object will not be destroyed until Chrome
-  // shuts down. See https://crbug.com/88586
-  virtual void OnProfileMarkedForPermanentDeletion(Profile* profile) {}
-
   // Called when the profile manager is destroying. As the `ProfileManager` is
   // owned by the `BrowserProcessImpl`, this will only be called during
   // shutdown.

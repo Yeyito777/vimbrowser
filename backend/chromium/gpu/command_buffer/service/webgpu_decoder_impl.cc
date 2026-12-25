@@ -161,7 +161,7 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
  public:
   WebGPUDecoderImpl(
       DecoderClient* client,
-      CommandBufferServiceBase* command_buffer_service,
+      CommandBufferService* command_buffer_service,
       SharedImageManager* shared_image_manager,
       scoped_refptr<MemoryTracker> memory_tracker,
       gles2::Outputter* outputter,
@@ -917,7 +917,7 @@ constexpr WebGPUDecoderImpl::CommandInfo WebGPUDecoderImpl::command_info[] = {
 
 std::unique_ptr<WebGPUDecoder> CreateWebGPUDecoderImpl(
     DecoderClient* client,
-    CommandBufferServiceBase* command_buffer_service,
+    CommandBufferService* command_buffer_service,
     SharedImageManager* shared_image_manager,
     scoped_refptr<MemoryTracker> memory_tracker,
     gles2::Outputter* outputter,
@@ -953,7 +953,7 @@ std::unique_ptr<WebGPUDecoder> CreateWebGPUDecoderImpl(
 
 WebGPUDecoderImpl::WebGPUDecoderImpl(
     DecoderClient* client,
-    CommandBufferServiceBase* command_buffer_service,
+    CommandBufferService* command_buffer_service,
     SharedImageManager* shared_image_manager,
     scoped_refptr<MemoryTracker> memory_tracker,
     gles2::Outputter* outputter,
@@ -968,9 +968,7 @@ WebGPUDecoderImpl::WebGPUDecoderImpl(
               shared_image_manager,
               std::move(memory_tracker))),
       dawn_platform_(new DawnPlatform(std::move(dawn_caching_interface),
-                                      /*progress_reporter=*/nullptr,
-                                      /*uma_prefix=*/"GPU.WebGPU.",
-                                      /*record_cache_count_uma=*/false)),
+                                      /*progress_reporter=*/nullptr)),
       memory_transfer_service_(new DawnServiceMemoryTransferService(this)),
       wire_serializer_(new DawnServiceSerializer(client)),
       isolation_key_provider_(isolation_key_provider) {
@@ -1112,10 +1110,8 @@ bool WebGPUDecoderImpl::IsFeatureExposed(wgpu::FeatureName feature) const {
   switch (feature) {
     case wgpu::FeatureName::ChromiumExperimentalTimestampQueryInsidePasses:
     case wgpu::FeatureName::MultiDrawIndirect:
-    case wgpu::FeatureName::SharedBufferMemoryD3D12Resource:
     case wgpu::FeatureName::ChromiumExperimentalSubgroupMatrix:
       return safety_level_ == webgpu::SafetyLevel::kUnsafe;
-    case wgpu::FeatureName::AdapterPropertiesD3D:
     case wgpu::FeatureName::AdapterPropertiesVk:
     case wgpu::FeatureName::AdapterPropertiesMemoryHeaps:
     case wgpu::FeatureName::ShaderModuleCompilationOptions:
@@ -1319,14 +1315,6 @@ WGPUFuture WebGPUDecoderImpl::RequestDeviceImpl(
       wgpu::FeatureName::SharedTextureMemoryIOSurface,
       wgpu::FeatureName::SharedFenceMTLSharedEvent,
 
-      wgpu::FeatureName::SharedTextureMemoryD3D11Texture2D,
-      wgpu::FeatureName::SharedTextureMemoryDXGISharedHandle,
-      wgpu::FeatureName::SharedFenceDXGISharedHandle,
-
-      // Require SharedBufferMemoryD3D12Resource feature for use by the
-      // D3DImageBacking. This feature should always be supported when
-      // running on the D3D12 backend.
-      wgpu::FeatureName::SharedBufferMemoryD3D12Resource,
   };
   for (const wgpu::FeatureName& feature : kOptionalFeatures) {
     if (adapter_obj.HasFeature(feature)) {
@@ -1519,9 +1507,6 @@ wgpu::Adapter WebGPUDecoderImpl::CreatePreferredAdapter(
   // Build a list of backend types we will search for, in order of preference.
   std::vector<wgpu::BackendType> backend_types;
   switch (use_webgpu_adapter_) {
-    case WebGPUAdapterName::kD3D11:
-      backend_types = {wgpu::BackendType::D3D11};
-      break;
     case WebGPUAdapterName::kOpenGLES:
       backend_types = {wgpu::BackendType::OpenGLES};
       break;
@@ -1837,15 +1822,6 @@ WebGPUDecoderImpl::AssociateMailboxDawn(
           shared_image.get(), flags, usage, internal_usage)) {
     return nullptr;
   }
-
-#if !BUILDFLAG(IS_WIN) && !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_APPLE) && \
-    !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_LINUX)
-  if (usage & wgpu::TextureUsage::StorageBinding) {
-    LOG(ERROR) << "AssociateMailbox: wgpu::TextureUsage::StorageBinding is NOT "
-                  "supported yet on this platform.";
-    return nullptr;
-  }
-#endif
 
   std::unique_ptr<DawnImageRepresentation::ScopedAccess> scoped_access =
       shared_image->BeginScopedAccess(

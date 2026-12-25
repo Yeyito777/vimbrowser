@@ -62,10 +62,6 @@ bool DesktopMediaPaneView::IsPermissionPaneVisible() const {
 #endif
 }
 
-bool DesktopMediaPaneView::IsContentPaneVisible() const {
-  return content_pane_view_->GetVisible();
-}
-
 #if BUILDFLAG(IS_MAC)
 void DesktopMediaPaneView::OnScreenCapturePermissionUpdate(
     bool has_permission) {

@@ -23,7 +23,6 @@
 */
 
 #include "base/component_export.h"
-#include "skia/ext/skia_histogram.h"
 
 // ===== Begin Chrome-specific definitions =====
 

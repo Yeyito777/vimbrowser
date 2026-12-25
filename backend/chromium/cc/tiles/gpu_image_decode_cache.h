@@ -145,7 +145,6 @@ class CC_EXPORT GpuImageDecodeCache
   void ClearCache() override;
   size_t GetMaximumMemoryLimitBytes() const override;
   bool UseCacheForDrawImage(const DrawImage& image) const override;
-  void RecordStats() override;
 
   // MemoryDumpProvider overrides.
   bool OnMemoryDump(const base::trace_event::MemoryDumpArgs& args,
@@ -172,14 +171,10 @@ class CC_EXPORT GpuImageDecodeCache
     ~ImageDataBase();
 
     bool is_locked() const { return is_locked_; }
-    void OnSetLockedData(bool out_of_raster);
+    void OnSetLockedData();
     void OnResetData();
     void OnLock();
     void OnUnlock();
-    void mark_used() {
-      DCHECK(is_locked_);
-      usage_stats_.used = true;
-    }
 
     uint32_t ref_count = 0;
     // If non-null, this is the pending task to populate this data.
@@ -188,18 +183,7 @@ class CC_EXPORT GpuImageDecodeCache
    protected:
     using YUVSkImages = std::array<sk_sp<SkImage>, kNumYUVPlanes>;
 
-    struct UsageStats {
-      int lock_count = 1;
-      bool used = false;
-      bool first_lock_out_of_raster = false;
-      bool first_lock_wasted = false;
-    };
-
-    // Returns the usage state (see cc file) for histogram logging.
-    int UsageState() const;
-
     bool is_locked_ = false;
-    UsageStats usage_stats_;
   };
 
   // Stores the CPU-side decoded bits and SkImage representation of a single
@@ -295,8 +279,6 @@ class CC_EXPORT GpuImageDecodeCache
         dark_mode_color_filter_cache;
 
    private:
-    void ReportUsageStats() const;
-
     const bool is_bitmap_backed_;
     std::array<DecodedAuxImageData, kAuxImageCount> aux_image_data_;
   };
@@ -314,8 +296,6 @@ class CC_EXPORT GpuImageDecodeCache
     }
 
    private:
-    void ReportUsageStats() const;
-
     std::optional<uint32_t> transfer_cache_id_;
   };
 

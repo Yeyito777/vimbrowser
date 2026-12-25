@@ -23,17 +23,9 @@ perfetto_proto_library("@TYPE@") {
     "commit_data_request.proto",
     "data_source_descriptor.proto",
     "descriptor.proto",
-    "ftrace_descriptor.proto",
-    "gpu_counter_descriptor.proto",
-    "interceptor_descriptor.proto",
     "observable_events.proto",
-    "perf_events.proto",
-    "protolog_common.proto",
-    "sys_stats_counters.proto",
     "system_info.proto",
     "trace_stats.proto",
-    "tracing_service_capabilities.proto",
-    "tracing_service_state.proto",
     "track_event_descriptor.proto",
   ]
   proto_generators = [
@@ -41,16 +33,5 @@ perfetto_proto_library("@TYPE@") {
     "zero",
     "cpp",
   ]
-  deps = [ "../protovm:@TYPE@" ]
 }
 
-# Semantic types for proto field filtering. This is separate from the main
-# common protos because it's used by the proto filtering system.
-perfetto_proto_library("semantic_type_@TYPE@") {
-  sources = [ "semantic_type.proto" ]
-  proto_generators = [
-    "cpp",
-    "lite",
-    "zero",
-  ]
-}

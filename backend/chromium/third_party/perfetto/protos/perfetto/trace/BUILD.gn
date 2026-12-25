@@ -27,22 +27,16 @@ import("../../../gn/proto_library.gni")
 
 # By default add new protos here.
 proto_sources_non_minimal = [
-  "remote_clock_sync.proto",
   "trace_packet_defaults.proto",
-  "test_event.proto",
-  "test_extensions.proto",
   "trace_packet.proto",
   "trace.proto",
   "extension_descriptor.proto",
   "memory_graph.proto",
-  "ui_state.proto",
-  "evdev.proto",
 ]
 
 proto_sources_minimal = [
   "clock_snapshot.proto",
   "trace_uuid.proto",
-  "trigger.proto",
 ]
 
 # Most targets should either depend on :zero (writers) / :lite (readers)
@@ -73,21 +67,11 @@ perfetto_proto_library("non_minimal_@TYPE@") {
   deps = [
     ":minimal_@TYPE@",
     "../config:@TYPE@",
-    "../protovm:@TYPE@",
     "chrome:@TYPE@",
-    "etw:@TYPE@",
-    "filesystem:@TYPE@",
-    "ftrace:@TYPE@",
-    "generic_kernel:@TYPE@",
-    "gpu:@TYPE@",
     "interned_data:@TYPE@",
     "perfetto:@TYPE@",
-    "power:@TYPE@",
     "profiling:@TYPE@",
     "ps:@TYPE@",
-    "sys_stats:@TYPE@",
-    "system_info:@TYPE@",
-    "translation:@TYPE@",
   ]
   sources = proto_sources_non_minimal
   public_deps = [ "track_event:@TYPE@" ]
@@ -114,14 +98,6 @@ perfetto_proto_library("@TYPE@") {
 static_library("perfetto_trace_protos") {
   complete_static_lib = true
   deps = [ ":lite" ]
-}
-
-perfetto_proto_library("test_extensions_@TYPE@") {
-  proto_generators = []
-  deps = [ "track_event:@TYPE@" ]
-  sources = [ "test_extensions.proto" ]
-  generate_descriptor = "test_extensions.descriptor"
-  descriptor_root_source = "test_extensions.proto"
 }
 
 if (enable_perfetto_merged_protos_check) {

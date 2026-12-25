@@ -78,43 +78,9 @@ void SharedWorkerServiceImpl::RemoveObserver(Observer* observer) {
   observers_.RemoveObserver(observer);
 }
 
-void SharedWorkerServiceImpl::EnumerateSharedWorkers(Observer* observer) {
-  for (const auto& host : worker_hosts_) {
-    observer->OnWorkerCreated(
-        host->token(), host->GetProcessHost()->GetDeprecatedID(),
-        host->instance().storage_key().origin(), host->GetDevToolsToken());
-    if (host->started()) {
-      observer->OnFinalResponseURLDetermined(host->token(),
-                                             host->final_response_url());
-    }
-  }
-}
-
-bool SharedWorkerServiceImpl::TerminateWorker(
-    const GURL& url,
-    const std::string& name,
-    const blink::StorageKey& storage_key,
-    const blink::mojom::SharedWorkerSameSiteCookies same_site_cookies) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  SharedWorkerHost* worker_host =
-      FindMatchingSharedWorkerHost(url, name, storage_key, same_site_cookies);
-  if (worker_host) {
-    DestroyHost(worker_host);
-    return true;
-  }
-
-  return false;
-}
-
 void SharedWorkerServiceImpl::Shutdown() {
   worker_hosts_.clear();
   shared_worker_hosts_.clear();
-}
-
-void SharedWorkerServiceImpl::SetURLLoaderFactoryForTesting(
-    scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory) {
-  url_loader_factory_override_ = std::move(url_loader_factory);
 }
 
 void SharedWorkerServiceImpl::ConnectToWorker(
@@ -331,8 +297,6 @@ SharedWorkerHost* SharedWorkerServiceImpl::CreateWorker(
   // cross-origin-isolated, create a new non-isolated SiteInstance for the
   // worker. This is because we have to assume the worker is non-isolated
   // because we don't know its COEP header.
-  // Note that Isolated Web Apps are exempt from this restriction as all IWA
-  // pages are served with COEP of `require-corp` by default.
   //
   // TODO(crbug.com/40122193): Move process allocation to after the
   // script is loaded so that the process allocation can take COEP header into
@@ -341,15 +305,10 @@ SharedWorkerHost* SharedWorkerServiceImpl::CreateWorker(
   if (site_instance->IsCrossOriginIsolated()) {
     site_instance = SiteInstanceImpl::CreateForUrlInfo(
         partition->browser_context(),
-        UrlInfo(
-            UrlInfoInit(instance.url())
-                .WithStoragePartitionConfig(partition->GetConfig())
-                .WithWebExposedIsolationInfo(
-                    SiteIsolationPolicy::ShouldUrlUseApplicationIsolationLevel(
-                        partition->browser_context(), instance.url())
-                        ? WebExposedIsolationInfo::CreateIsolatedApplication(
-                              url::Origin::Create(instance.url()))
-                        : WebExposedIsolationInfo::CreateNonIsolated())),
+        UrlInfo(UrlInfoInit(instance.url())
+                    .WithStoragePartitionConfig(partition->GetConfig())
+                    .WithWebExposedIsolationInfo(
+                        WebExposedIsolationInfo::CreateNonIsolated())),
         partition->is_guest(), site_instance->GetIsolationContext().is_fenced(),
         site_instance->IsFixedStoragePartition());
   }
@@ -437,9 +396,8 @@ SharedWorkerHost* SharedWorkerServiceImpl::CreateWorker(
       std::move(outside_fetch_client_settings_object),
       network::mojom::RequestDestination::kSharedWorker,
       service_worker_context_, service_worker_handle_raw,
-      std::move(blob_url_loader_factory), url_loader_factory_override_,
-      storage_partition_, SharedWorkerDevToolsAgentHost::GetFor(host),
-      host->GetDevToolsToken(),
+      std::move(blob_url_loader_factory), storage_partition_,
+      SharedWorkerDevToolsAgentHost::GetFor(host), host->GetDevToolsToken(),
       host->instance().DoesRequireCrossSiteRequestForCookies(),
       storage_access_api_status,
       base::BindOnce(&SharedWorkerServiceImpl::StartWorker,

@@ -33,14 +33,12 @@
 #include "components/viz/service/surfaces/surface.h"
 #include "components/viz/service/surfaces/surface_manager.h"
 #include "components/viz/service/viz_service_export.h"
+#include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "ui/gfx/display_color_spaces.h"
+#include "ui/gfx/mojom/delegated_ink_point_renderer.mojom-forward.h"
 #include "ui/gfx/overlay_transform.h"
 #include "ui/gfx/swap_result.h"
 #include "ui/latency/latency_info.h"
-
-#if BUILDFLAG(IS_ANDROID)
-#include "ui/gfx/android/surface_control_frame_rate.h"
-#endif
 
 namespace gfx {
 class Size;
@@ -88,17 +86,13 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
       std::unique_ptr<DisplayCompositorMemoryAndTaskController> gpu_dependency,
       std::unique_ptr<OutputSurface> output_surface,
       std::unique_ptr<OverlayProcessorInterface> overlay_processor,
-      std::unique_ptr<DisplaySchedulerBase> scheduler,
+      std::unique_ptr<DisplayScheduler> scheduler,
       scoped_refptr<base::SingleThreadTaskRunner> current_task_runner);
 
   Display(const Display&) = delete;
   Display& operator=(const Display&) = delete;
 
   ~Display() override;
-
-  static constexpr base::TimeDelta kDrawToSwapMin = base::Microseconds(5);
-  static constexpr base::TimeDelta kDrawToSwapMax = base::Milliseconds(50);
-  static constexpr uint32_t kDrawToSwapUsBuckets = 50;
 
   void Initialize(DisplayClient* client, SurfaceManager* surface_manager);
 
@@ -111,10 +105,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   void SetLocalSurfaceId(const LocalSurfaceId& id, float device_scale_factor);
   void SetVisible(bool visible);
   void Resize(const gfx::Size& new_size);
-
-  // Sets additional clip rect for the OutputSurface. DirectRenderer will not
-  // draw outside of this rect.
-  void SetOutputSurfaceClipRect(const gfx::Rect& clip_rect);
 
   // Sets the current SurfaceId to an invalid value. Additionally, the display
   // will fail to draw until SetLocalSurfaceId() is called.
@@ -134,11 +124,9 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
 
   // Sets the color matrix that will be used to transform the output of this
   // display. This is only supported for GPU compositing.
-  void SetColorMatrix(const SkM44& matrix);
 
   void SetDisplayColorSpaces(
       const gfx::DisplayColorSpaces& display_color_spaces);
-  void SetOutputIsSecure(bool secure);
 
   const SurfaceId& CurrentSurfaceId() const;
 
@@ -170,31 +158,11 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   const RendererSettings& settings() const { return settings_; }
   DirectRenderer* renderer_for_testing() const { return renderer_.get(); }
 
-  bool resize_based_on_root_surface() const {
-    return output_surface_->capabilities().resize_based_on_root_surface;
-  }
-
   void ForceImmediateDrawAndSwapIfPossible();
-
-#if BUILDFLAG(IS_ANDROID)
-  bool OutputSurfaceSupportsSetFrameRate();
-  void SetFrameIntervalOnOutputSurface(gfx::SurfaceControlFrameRate frame_rate);
-#endif
-
-#if BUILDFLAG(IS_ANDROID)
-  base::ScopedClosureRunner GetCacheBackBufferCb();
-#endif
 
   bool IsRootFrameMissing() const;
   bool HasPendingSurfaces(const BeginFrameArgs& args) const;
 
-  bool DoesPlatformSupportDelegatedInk() const {
-    return output_surface_->capabilities().supports_delegated_ink;
-  }
-
-  // If the platform supports delegated ink trails, then forward the pending
-  // receiver to the gpu main thread where it will be bound so that points can
-  // be sent directly there from the browser process and bypass viz.
   void InitDelegatedInkPointRendererReceiver(
       mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
           pending_receiver);
@@ -264,7 +232,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   gfx::DisplayColorSpaces display_color_spaces_;
   bool visible_ = false;
   bool swapped_since_resize_ = false;
-  bool output_is_secure_ = false;
 
 #if DCHECK_IS_ON()
   std::unique_ptr<gpu::ScopedAllowScheduleGpuTask>
@@ -282,7 +249,7 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   std::unique_ptr<DisplayDamageTracker> damage_tracker_;
   // `scheduler_` depends on `damage_tracker_` so it must be declared last and
   // destroyed first.
-  std::unique_ptr<DisplaySchedulerBase> scheduler_;
+  std::unique_ptr<DisplayScheduler> scheduler_;
   std::unique_ptr<FrameIntervalDecider> frame_interval_decider_;
 
   // This may be null if the Display is on a thread without a MessageLoop.

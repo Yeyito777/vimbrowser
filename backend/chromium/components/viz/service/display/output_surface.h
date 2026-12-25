@@ -14,7 +14,6 @@
 #include "components/viz/common/frame_sinks/copy_output_request.h"
 #include "components/viz/common/resources/returned_resource.h"
 #include "components/viz/common/resources/shared_image_format.h"
-#include "components/viz/service/display/pending_swap_params.h"
 #include "components/viz/service/display/render_pass_alpha_type.h"
 #include "components/viz/service/display/software_output_device.h"
 #include "components/viz/service/viz_service_export.h"
@@ -22,18 +21,13 @@
 #include "gpu/command_buffer/service/gpu_task_scheduler_helper.h"
 #include "gpu/ipc/common/surface_handle.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
-#include "third_party/skia/include/core/SkM44.h"
 #include "ui/gfx/buffer_types.h"
 #include "ui/gfx/color_space.h"
 #include "ui/gfx/overlay_transform.h"
 #include "ui/gfx/surface_origin.h"
 #include "ui/latency/latency_info.h"
 
-
 namespace gfx {
-namespace mojom {
-class DelegatedInkPointRenderer;
-}  // namespace mojom
 class ColorSpace;
 class Rect;
 class Size;
@@ -61,14 +55,13 @@ class VIZ_SERVICE_EXPORT OutputSurface {
     kHardware,  // The orientation same to the hardware.
   };
 
-
   struct Capabilities {
     Capabilities();
     ~Capabilities();
     Capabilities(const Capabilities& capabilities);
     Capabilities& operator=(const Capabilities& capabilities);
 
-    PendingSwapParams pending_swap_params{1};
+    int max_pending_swaps = 1;
     // The number of primary plane buffers. This value is only used when
     // `renderer_allocates_images` is true.
     int number_of_buffers = 0;
@@ -79,25 +72,14 @@ class VIZ_SERVICE_EXPORT OutputSurface {
     gfx::SurfaceOrigin output_surface_origin = gfx::SurfaceOrigin::kBottomLeft;
     // Whether this OutputSurface supports post sub buffer or not.
     bool supports_post_sub_buffer = false;
-    // Whether this OutputSurface permits scheduling an isothetic sub-rectangle
-    // (i.e. viewport) of its contents for display, allowing the DirectRenderer
-    // to apply resize optimization by padding to its width/height.
-    bool supports_viewporter = false;
     // OutputSurface's orientation mode.
     OrientationMode orientation_mode = OrientationMode::kLogic;
-    // Whether this OutputSurface should skip DrawAndSwap(). This is true for
-    // the unified display on Chrome OS. All drawing is handled by the physical
-    // displays so the unified display should skip that work.
-    bool skips_draw = false;
     // Whether OutputSurface::GetTargetDamageBoundingRect is implemented and
     // will return a bounding rectangle of the target buffer invalidated area.
     bool supports_target_damage = false;
     // Whether the gpu supports surfaceless surface (equivalent of using buffer
     // queue).
     bool supports_surfaceless = false;
-    // This is copied over from gpu feature info since there is no easy way to
-    // share that out of skia output surface.
-    bool android_surface_control_feature_enabled = false;
     // True if the SkiaOutputDevice will set
     // SwapBuffersCompleteParams::frame_buffer_damage_area for every
     // SwapBuffers complete callback.
@@ -107,30 +89,9 @@ class VIZ_SERVICE_EXPORT OutputSurface {
     int max_render_target_size = 0;
     // The root surface is rendered using vulkan secondary command buffer.
     bool root_is_vulkan_secondary_command_buffer = false;
-    // Maximum number of non-required YUV overlays that will be promoted per
-    // frame. Currently only used with DirectComposition.
-    // Some new Intel GPUs support two YUV MPO planes. Promoting two videos
-    // to hardware overlays in these platforms will benefit power consumption.
-    int allowed_yuv_overlay_count = 1;
-    // True if the OS supports delegated ink trails.
-    // This is currently only implemented on Win10 and Win11 with
-    // DirectComposition on the SkiaRenderer.
-    bool supports_delegated_ink = false;
-    // True if the OutputSurface can resize to match the size of the root
-    // surface. E.g. Wayland protocol allows this.
-    bool resize_based_on_root_surface = false;
     // True when SkiaRenderer allocates and maintains a buffer queue of images
     // for the root render pass.
     bool renderer_allocates_images = false;
-    // Wayland only: determines whether BufferQueue needs a background image to
-    // be stacked below an AcceleratedWidget to make a widget opaque.
-    bool needs_background_image = false;
-    // Whether the platform supports non-backed solid color overlays. The
-    // Wayland backend is able to delegate these overlays without buffer
-    // backings depending on the availability of a certain protocol.
-    bool supports_non_backed_solid_color_overlays = false;
-    // Whether the platform supports single pixel buffer protocol.
-    bool supports_single_pixel_buffer = false;
     // Whether make current needs to be called for swap buffers.
     bool present_requires_make_current = true;
 
@@ -163,11 +124,6 @@ class VIZ_SERVICE_EXPORT OutputSurface {
 
   // Downcasts to SkiaOutputSurface if it is one and returns nullptr otherwise.
   virtual SkiaOutputSurface* AsSkiaOutputSurface();
-
-  void set_color_matrix(const SkM44& color_matrix) {
-    color_matrix_ = color_matrix;
-  }
-  const SkM44& color_matrix() const { return color_matrix_; }
 
   // Only useful for GPU backend.
   virtual gpu::SurfaceHandle GetSurfaceHandle() const;
@@ -230,23 +186,12 @@ class VIZ_SERVICE_EXPORT OutputSurface {
   virtual void SetDisplayTransformHint(gfx::OverlayTransform transform) = 0;
   virtual gfx::OverlayTransform GetDisplayTransform() = 0;
 
-
   // If set to true, the OutputSurface must deliver
   // OutputSurfaceclient::DidSwapWithSize notifications to its client.
   // OutputSurfaces which support delivering swap size notifications should
   // override this.
   virtual void SetNeedsSwapSizeNotifications(
       bool needs_swap_size_notifications);
-
-  // Notifies surface that we want to measure viz-gpu latency for next draw.
-  virtual void SetNeedsMeasureNextDrawLatency() {}
-
-
-  // Sends the pending delegated ink renderer receiver to GPU Main to allow the
-  // browser process to send points directly there.
-  virtual void InitDelegatedInkPointRendererReceiver(
-      mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
-          pending_receiver);
 
   // Read back the contents of this output surface. This reads back the root
   // render pass and does not affect rendering in the ways that a copy request
@@ -261,9 +206,7 @@ class VIZ_SERVICE_EXPORT OutputSurface {
  private:
   const Type type_;
   std::unique_ptr<SoftwareOutputDevice> software_device_;
-  SkM44 color_matrix_;
 };
-
 
 }  // namespace viz
 

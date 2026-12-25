@@ -8,11 +8,6 @@
 namespace chrome {
 namespace internal {
 
-// If true: skips prompting a blocking message box in tests in situations where
-// such UI would freeze the test, but behaves as though such a box had come up
-// and the user had clicked "OK". Defaults to false.
-extern bool g_should_skip_message_box_for_test;
-
 }  // namespace internal
 }  // namespace chrome
 

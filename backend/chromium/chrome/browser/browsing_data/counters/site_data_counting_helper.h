@@ -40,22 +40,8 @@ class SiteDataCountingHelper {
       base::OnceCallback<void(int)> completion_callback);
   ~SiteDataCountingHelper();
 
-  void CountAndDestroySelfWhenFinished();
-
  private:
-  void GetOriginsFromHostContentSettignsMap(HostContentSettingsMap* hcsm,
-                                            ContentSettingsType type);
   void GetCookiesCallback(const net::CookieList& cookies);
-  void GetLocalStorageUsageInfoCallback(
-      const scoped_refptr<storage::SpecialStoragePolicy>&
-          special_storage_policy,
-      const std::vector<content::StorageUsageInfo>& infos);
-  void GetCdmStorageCallback(
-      const std::vector<std::pair<blink::StorageKey, uint64_t>>&
-          usage_per_storage_keys);
-  void GetQuotaBucketsCallback(const std::set<storage::BucketLocator>& buckets);
-  void GetSharedDictionaryOriginsCallback(
-      const std::vector<url::Origin>& origins);
 
   void Done(const std::vector<GURL>& origins);
 

@@ -21,7 +21,6 @@ class PrefetchMatchResolverAction;
 class PrefetchResponseReader;
 class PrefetchSingleRedirectHop;
 class ServiceWorkerClient;
-enum class PrefetchProbeResult;
 enum class PrefetchServableState;
 enum class PrefetchStatus;
 
@@ -72,32 +71,19 @@ class CONTENT_EXPORT PrefetchServingHandle final {
   // shouldn't be called, because the current `SingleRedirectHop` doesn't exist.
   bool IsEnd() const;
 
-  // Whether or not an isolated network context is required to serve.
-  bool IsIsolatedNetworkContextRequiredToServe() const;
-
   bool HaveDefaultContextCookiesChanged() const;
 
-  bool IsIsolatedCookieCopyInProgressForTesting() const;
-  void OnIsolatedCookieCopyStartForTesting();
   void OnIsolatedCookiesReadCompleteAndWriteStartForTesting();
-  void OnIsolatedCookieCopyCompleteForTesting();
-  void OnInterceptorCheckCookieCopyForTesting();
   void SetOnCookieCopyCompleteCallbackForTesting(base::OnceClosure callback);
 
-  // Called with the result of the probe. If the probing feature is enabled,
-  // then a probe must complete successfully before the prefetch can be
-  // served.
-  void OnPrefetchProbeResult(PrefetchProbeResult probe_result);
+  // Marks the prefetch as used once its last redirect hop is served.
+  void OnServed();
 
   // Checks if the given URL matches the the URL that can be served next.
   bool DoesCurrentURLToServeMatch(const GURL& url) const;
 
   // Returns the URL that can be served next.
   const GURL& GetCurrentURLToServe() const;
-
-  // Gets the current PrefetchResponseReader.
-  base::WeakPtr<PrefetchResponseReader>
-  GetCurrentResponseReaderToServeForTesting();
 
   // Called when one element of |redirect_chain_| is served and the next
   // element can now be served.
@@ -115,8 +101,7 @@ class CONTENT_EXPORT PrefetchServingHandle final {
       base::span<const std::pair<std::string, std::string>> cookies) const;
 
   // Checks if `prefetch_container` can be used for the url of intercepted
-  // `tentative_resource_request`, and starts checking `PrefetchOriginProber` if
-  // needed.
+  // `tentative_resource_request`.
   void OnGotPrefetchToServe(
       FrameTreeNodeId frame_tree_node_id,
       const GURL& tentative_resource_request_url,
@@ -138,14 +123,6 @@ class CONTENT_EXPORT PrefetchServingHandle final {
   struct OnGotPrefetchToServeState;
   void ContinueOnGotPrefetchToServe(
       std::unique_ptr<OnGotPrefetchToServeState> state) &&;
-  void StartCookieValidation(
-      std::unique_ptr<OnGotPrefetchToServeState> state) &&;
-  void OnGotCookiesForValidation(
-      std::unique_ptr<OnGotPrefetchToServeState> state,
-      const std::vector<net::CookieWithAccessResult>& cookies,
-      const std::vector<net::CookieWithAccessResult>& excluded_cookies) &&;
-  void OnProbeComplete(std::unique_ptr<OnGotPrefetchToServeState> state,
-                       PrefetchProbeResult probe_result) &&;
   void OnCookieCopyComplete(std::unique_ptr<OnGotPrefetchToServeState> state,
                             base::TimeTicks cookie_copy_start_time) &&;
 

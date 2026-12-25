@@ -65,20 +65,7 @@ CommandForKeyEventResult CommandForKeyEvent(NSEvent* event);
 // and the WebContents has chosen not to handle the event.
 int DelayedWebContentsCommandForKeyEvent(NSEvent* event);
 
-// Whether the event goes through the performKeyEquivalent: path and is handled
-// by CommandDispatcher.
-bool EventUsesPerformKeyEquivalent(NSEvent* event);
-
 #endif  // __OBJC__
-
-// On macOS, most accelerators are defined in MainMenu.xib and are user
-// configurable. Furthermore, their values and enabled state depends on the key
-// window. Views code relies on a static mapping that is not dependent on the
-// key window. Thus, we provide the default Mac accelerator for each CommandId,
-// which is static. This may be inaccurate, but is at least sufficiently well
-// defined for Views to use.
-bool GetDefaultMacAcceleratorForCommandId(int command_id,
-                                          ui::Accelerator* accelerator);
 
 // For testing purposes.
 const std::vector<KeyboardShortcutData>& GetShortcutsNotPresentInMainMenu();

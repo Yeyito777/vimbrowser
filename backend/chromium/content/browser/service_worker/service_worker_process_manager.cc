@@ -116,11 +116,6 @@ ServiceWorkerProcessManager::AllocateWorkerProcess(
     if (!is_coop_coep_cross_origin_isolated) {
       return WebExposedIsolationInfo::CreateNonIsolated();
     }
-    if (SiteIsolationPolicy::ShouldUrlUseApplicationIsolationLevel(
-            storage_partition_->browser_context(), script_url)) {
-      return WebExposedIsolationInfo::CreateIsolatedApplication(
-          url::Origin::Create(script_url));
-    }
     return WebExposedIsolationInfo::CreateIsolated(
         url::Origin::Create(script_url));
   }();
@@ -140,15 +135,6 @@ ServiceWorkerProcessManager::AllocateWorkerProcess(
           ProcessAllocationSource::kServiceWorkerProcessManager});
   DCHECK(!storage_partition_ ||
          rph->InSameStoragePartition(storage_partition_));
-
-  // Let the embedder grant the worker process access to origins if the worker
-  // is locked to the same origin as the worker.
-  if (rph->GetProcessLock().MatchesOrigin(url::Origin::Create(script_url))) {
-    GetContentClient()
-        ->browser()
-        ->GrantAdditionalRequestPrivilegesToWorkerProcess(
-            rph->GetDeprecatedID(), script_url);
-  }
 
   if (!rph->Init()) {
     LOG(ERROR) << "Couldn't start a new process!";

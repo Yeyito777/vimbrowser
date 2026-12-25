@@ -17,13 +17,6 @@ inline constexpr char kHeadless[] = "CHROME_HEADLESS";
 // The name of the log file.
 inline constexpr char kLogFileName[] = "CHROME_LOG_FILE";
 
-// Flag indicating if metro viewer is connected to browser instance.
-// As of now there is only one metro viewer instance per browser.
-inline constexpr char kMetroConnected[] = "CHROME_METRO_CONNECTED";
-
-// The name of the session log directory when logged in to ChromeOS.
-inline constexpr char kSessionLogDir[] = "CHROMEOS_SESSION_LOG_DIR";
-
 }  // namespace env_vars
 
 #endif  // CHROME_COMMON_ENV_VARS_H__

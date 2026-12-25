@@ -86,11 +86,6 @@ class CONTENT_EXPORT FileSystemAccessObservationGroup
       return obs_.GetSource()->scope();
     }
 
-    FileSystemAccessObservationGroup* GetObservationGroupForTesting() {
-      DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-      return obs_.GetSource();
-    }
-
    private:
     friend FileSystemAccessObservationGroup;
 
@@ -125,11 +120,6 @@ class CONTENT_EXPORT FileSystemAccessObservationGroup
       const FileSystemAccessObservationGroup&) = delete;
   FileSystemAccessObservationGroup& operator=(
       FileSystemAccessObservationGroup&&) = delete;
-
-  // Set the callback to which usage changes will be reported. It is illegal to
-  // call this method more than once.
-  void SetOnUsageCallbackForTesting(
-      OnUsageChangeCallback on_usage_change_callback);
 
   FileSystemAccessObserverQuotaManager* GetQuotaManagerForTesting() {
     return quota_manager_handle_.GetQuotaManagerForTesting();  // IN-TEST

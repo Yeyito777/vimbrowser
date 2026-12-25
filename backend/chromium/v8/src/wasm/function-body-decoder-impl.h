@@ -227,30 +227,9 @@ std::pair<HeapType, uint32_t> read_heap_type(Decoder* decoder,
     }
     uint8_t uint_7_mask = 0x7F;
     uint8_t code = static_cast<ValueTypeCode>(heap_index) & uint_7_mask;
-    bool is_shared = false;
-    if (code == kSharedFlagCode) {
-      if (!VALIDATE(enabled.has_shared())) {
-        DecodeError<ValidationTag>(
-            decoder, pc,
-            "invalid heap type 0x%hhx, enable with --experimental-wasm-shared",
-            kSharedFlagCode);
-        return {kWasmBottom, length};
-      }
-      code = decoder->read_u8<ValidationTag>(pc + length, "heap type");
-      length++;
-      is_shared = true;
-    }
     switch (code) {
       case kNoFuncCode:
       case kFuncRefCode:
-        if (!VALIDATE(!is_shared)) {
-          DecodeError<ValidationTag>(
-              decoder, pc,
-              "invalid heap type '%s', shared function references are not "
-              "supported",
-              HeapType::from_code(code, is_shared).name().c_str());
-          return {kWasmBottom, 0};
-        }
         [[fallthrough]];
       case kEqRefCode:
       case kI31RefCode:
@@ -260,7 +239,7 @@ std::pair<HeapType, uint32_t> read_heap_type(Decoder* decoder,
       case kNoneCode:
       case kNoExternCode:
       case kExternRefCode:
-        return {HeapType::from_code(code, is_shared), length};
+        return {HeapType::from_code(code), length};
       case kNoExnCode:
       case kExnRefCode:
         if (!VALIDATE(!detected->has_legacy_eh() ||
@@ -271,29 +250,20 @@ std::pair<HeapType, uint32_t> read_heap_type(Decoder* decoder,
               "instructions");
           return {kWasmBottom, 0};
         }
-        if (!VALIDATE(!is_shared)) {
-          DecodeError<ValidationTag>(
-              decoder, pc,
-              "invalid heap type '%s', shared exception references are not "
-              "supported",
-              HeapType::from_code(code, is_shared).name().c_str());
-          return {kWasmBottom, 0};
-        }
         detected->add_exnref();
-        return {HeapType::from_code(code, is_shared), length};
+        return {HeapType::from_code(code), length};
       case kStringRefCode:
       case kStringViewWtf8Code:
       case kStringViewWtf16Code:
       case kStringViewIterCode:
         if (!VALIDATE(enabled.has_stringref())) {
-          DecodeError<ValidationTag>(
-              decoder, pc,
-              "invalid heap type '%s', enable with "
-              "--experimental-wasm-stringref",
-              HeapType::from_code(code, is_shared).name().c_str());
+          DecodeError<ValidationTag>(decoder, pc,
+                                     "invalid heap type '%s', enable with "
+                                     "--experimental-wasm-stringref",
+                                     HeapType::from_code(code).name().c_str());
           return {kWasmBottom, 0};
         }
-        return {HeapType::from_code(code, is_shared), length};
+        return {HeapType::from_code(code), length};
       case kExactCode: {
         if (!VALIDATE(enabled.has_custom_descriptors())) {
           DecodeError<ValidationTag>(decoder, pc,
@@ -325,10 +295,8 @@ std::pair<HeapType, uint32_t> read_heap_type(Decoder* decoder,
     return {kWasmBottom, length};
   }
   // We don't have a module yet, so we can only fill in default values:
-  bool kDefaultShared = false;
   RefTypeKind kDefaultKind = RefTypeKind::kOther;
-  return {HeapType::Index(ModuleTypeIndex{type_index}, kDefaultShared,
-                          kDefaultKind, exactness),
+  return {HeapType::Index(ModuleTypeIndex{type_index}, kDefaultKind, exactness),
           length};
 }
 
@@ -356,7 +324,7 @@ std::pair<ValueType, uint32_t> read_value_type(Decoder* decoder,
     case kNoFuncCode:
     case kExternRefCode:
     case kFuncRefCode:
-      return {ValueType::RefNull(HeapType::from_code(code, false)), 1};
+      return {ValueType::RefNull(HeapType::from_code(code)), 1};
     case kNoExnCode:
     case kExnRefCode:
       if (!VALIDATE(!detected->has_legacy_eh() ||
@@ -374,17 +342,16 @@ std::pair<ValueType, uint32_t> read_value_type(Decoder* decoder,
     case kStringViewWtf16Code:
     case kStringViewIterCode: {
       if (!VALIDATE(enabled.has_stringref())) {
-        DecodeError<ValidationTag>(
-            decoder, pc,
-            "invalid value type '%sref', enable with "
-            "--experimental-wasm-stringref",
-            HeapType::from_code(code, false).name().c_str());
+        DecodeError<ValidationTag>(decoder, pc,
+                                   "invalid value type '%sref', enable with "
+                                   "--experimental-wasm-stringref",
+                                   HeapType::from_code(code).name().c_str());
         return {kWasmBottom, 0};
       }
       // String views are not nullable, so interpret the shorthand accordingly.
       ValueType type = code == kStringRefCode
                            ? kWasmStringRef
-                           : ValueType::Ref(HeapType::from_code(code, false));
+                           : ValueType::Ref(HeapType::from_code(code));
       return {type, 1};
     }
     case kI32Code:
@@ -427,7 +394,6 @@ std::pair<ValueType, uint32_t> read_value_type(Decoder* decoder,
     case kVoidCode:
     case kI8Code:
     case kI16Code:
-    case kWaitQueueCode:
     case kExactCode:
       // Fall through to the error reporting below.
       break;
@@ -467,8 +433,7 @@ static void Populate(HeapType* unfinished_type, const WasmModule* module) {
   if (!unfinished_type->has_index()) return;
   DCHECK(module->has_type(unfinished_type->ref_index()));
   const TypeDefinition& type_def = module->type(unfinished_type->ref_index());
-  unfinished_type->Populate(type_def.is_shared,
-                            static_cast<RefTypeKind>(type_def.kind));
+  unfinished_type->Populate(static_cast<RefTypeKind>(type_def.kind));
 }
 
 // Updates {unfinished_type} in-place using information from {module}.
@@ -476,8 +441,7 @@ static void Populate(ValueType* unfinished_type, const WasmModule* module) {
   if (!unfinished_type->has_index()) return;
   DCHECK(module->has_type(unfinished_type->ref_index()));
   const TypeDefinition& type_def = module->type(unfinished_type->ref_index());
-  unfinished_type->Populate(type_def.is_shared,
-                            static_cast<RefTypeKind>(type_def.kind));
+  unfinished_type->Populate(static_cast<RefTypeKind>(type_def.kind));
 }
 
 }  // namespace value_type_reader
@@ -629,7 +593,6 @@ struct TypeIndexImmediate {
 
 struct SigIndexImmediate : public TypeIndexImmediate {
   const FunctionSig* sig = nullptr;
-  bool shared = false;
 
   template <typename ValidationTag>
   SigIndexImmediate(Decoder* decoder, const uint8_t* pc,
@@ -637,13 +600,12 @@ struct SigIndexImmediate : public TypeIndexImmediate {
       : TypeIndexImmediate(decoder, pc, "signature index", validate) {}
 
   HeapType heap_type() const {
-    return HeapType::Index(index, shared, RefTypeKind::kFunction);
+    return HeapType::Index(index, RefTypeKind::kFunction);
   }
 };
 
 struct StructIndexImmediate : public TypeIndexImmediate {
   const StructType* struct_type = nullptr;
-  bool shared = false;
 
   template <typename ValidationTag>
   StructIndexImmediate(Decoder* decoder, const uint8_t* pc,
@@ -651,13 +613,12 @@ struct StructIndexImmediate : public TypeIndexImmediate {
       : TypeIndexImmediate(decoder, pc, "struct index", validate) {}
 
   HeapType heap_type() const {
-    return HeapType::Index(index, shared, RefTypeKind::kStruct);
+    return HeapType::Index(index, RefTypeKind::kStruct);
   }
 };
 
 struct ArrayIndexImmediate : public TypeIndexImmediate {
   const ArrayType* array_type = nullptr;
-  bool shared = false;
 
   template <typename ValidationTag>
   ArrayIndexImmediate(Decoder* decoder, const uint8_t* pc,
@@ -665,7 +626,7 @@ struct ArrayIndexImmediate : public TypeIndexImmediate {
       : TypeIndexImmediate(decoder, pc, "array index", validate) {}
 
   HeapType heap_type() const {
-    return HeapType::Index(index, shared, RefTypeKind::kArray);
+    return HeapType::Index(index, RefTypeKind::kArray);
   }
 };
 
@@ -780,34 +741,6 @@ struct FieldImmediate {
       : struct_imm(decoder, pc, validate),
         field_imm(decoder, pc + struct_imm.length, "field index", validate),
         length(struct_imm.length + field_imm.length) {}
-};
-
-struct MemoryOrderImmediate {
-  AtomicMemoryOrder order;
-  static constexpr uint32_t length = 1;
-
-  template <typename ValidationTag>
-  MemoryOrderImmediate(Decoder* decoder, const uint8_t* pc,
-                       ValidationTag validate = {}) {
-    const uint8_t raw_order = decoder->read_u8<ValidationTag>(pc);
-    switch (raw_order) {
-      case 0:
-        order = AtomicMemoryOrder::kSeqCst;
-        break;
-      case 1:
-        order = AtomicMemoryOrder::kAcqRel;
-        break;
-      default:
-        // Store the decoded value. This way the disassembler can "restore" the
-        // original (invalid) value.
-        order = static_cast<AtomicMemoryOrder>(raw_order);
-        if (ValidationTag::validate) {
-          DecodeError<ValidationTag>(decoder, pc, "invalid memory ordering %u",
-                                     raw_order);
-        }
-        break;
-    }
-  }
 };
 
 struct CallIndirectImmediate {
@@ -1348,7 +1281,6 @@ struct ControlBase : public PcForErrors<ValidationTag::validate> {
   F(AtomicOp, WasmOpcode opcode, const Value args[], const size_t argc,        \
     const MemoryAccessImmediate& imm, Value* result)                           \
   F(AtomicFence)                                                               \
-  F(Pause)                                                                     \
   F(MemoryInit, const MemoryInitImmediate& imm, const Value& dst,              \
     const Value& src, const Value& size)                                       \
   F(DataDrop, const IndexImmediate& imm)                                       \
@@ -1368,39 +1300,12 @@ struct ControlBase : public PcForErrors<ValidationTag::validate> {
     const Value& value, const Value& count)                                    \
   F(StructGet, const Value& struct_object, const FieldImmediate& field,        \
     bool is_signed, Value* result)                                             \
-  F(StructAtomicGet, const Value& struct_object, const FieldImmediate& field,  \
-    bool is_signed, AtomicMemoryOrder order, Value* result)                    \
   F(StructSet, const Value& struct_object, const FieldImmediate& field,        \
     const Value& field_value)                                                  \
-  F(StructAtomicSet, const Value& struct_object, const FieldImmediate& field,  \
-    const Value& field_value, AtomicMemoryOrder order)                         \
-  F(StructAtomicRMW, WasmOpcode opcode, const Value& struct_object,            \
-    const FieldImmediate& field, const Value& field_value,                     \
-    AtomicMemoryOrder order, Value* result)                                    \
-  F(StructAtomicCompareExchange, WasmOpcode opcode,                            \
-    const Value& struct_object, const FieldImmediate& field,                   \
-    const Value& expected_value, const Value& new_value,                       \
-    AtomicMemoryOrder order, Value* result)                                    \
-  F(StructWait, const Value& struct_obj, const FieldImmediate& imm,            \
-    const Value& expected_value, const Value& timeout_ns, Value* result)       \
-  F(StructNotify, const Value& struct_obj, const FieldImmediate& imm,          \
-    const Value& max_waiters, Value* result)                                   \
   F(ArrayGet, const Value& array_obj, const ArrayIndexImmediate& imm,          \
     const Value& index, bool is_signed, Value* result)                         \
-  F(ArrayAtomicGet, const Value& array_obj, const ArrayIndexImmediate& imm,    \
-    const Value& index, bool is_signed, AtomicMemoryOrder order,               \
-    Value* result)                                                             \
   F(ArraySet, const Value& array_obj, const ArrayIndexImmediate& imm,          \
     const Value& index, const Value& value)                                    \
-  F(ArrayAtomicSet, const Value& array_obj, const ArrayIndexImmediate& imm,    \
-    const Value& index, const Value& value, AtomicMemoryOrder order)           \
-  F(ArrayAtomicRMW, WasmOpcode opcode, const Value& array_obj,                 \
-    const ArrayIndexImmediate& imm, const Value& index, const Value& value,    \
-    AtomicMemoryOrder order, Value* result)                                    \
-  F(ArrayAtomicCompareExchange, WasmOpcode opcode, const Value& array_obj,     \
-    const ArrayIndexImmediate& imm, const Value& index,                        \
-    const Value& expected_value, const Value& new_value,                       \
-    AtomicMemoryOrder order, Value* result)                                    \
   F(ArrayLen, const Value& array_obj, Value* result)                           \
   F(ArrayCopy, const Value& dst, const Value& dst_index, const Value& src,     \
     const Value& src_index, const ArrayIndexImmediate& src_imm,                \
@@ -1610,15 +1515,14 @@ class WasmDecoder : public Decoder {
  public:
   WasmDecoder(Zone* zone, const WasmModule* module, WasmEnabledFeatures enabled,
               WasmDetectedFeatures* detected, const FunctionSig* sig,
-              bool is_shared, const uint8_t* start, const uint8_t* end,
+              const uint8_t* start, const uint8_t* end,
               uint32_t buffer_offset = 0)
       : Decoder(start, end, buffer_offset),
         zone_(zone),
         module_(module),
         enabled_(enabled),
         detected_(detected),
-        sig_(sig),
-        is_shared_(is_shared) {}
+        sig_(sig) {}
 
   Zone* zone() const { return zone_; }
 
@@ -1697,10 +1601,6 @@ class WasmDecoder : public Decoder {
         value_type_reader::Populate(&type, module_);
       } else {
         DCHECK(!ValidationTag::validate);
-      }
-      if (!VALIDATE(!is_shared_ || type.is_shared())) {
-        DecodeError(pc + total_length, "local must have shared type");
-        return 0;
       }
       total_length += type_length;
 
@@ -1812,13 +1712,6 @@ class WasmDecoder : public Decoder {
     }
     V8_ASSUME(imm.index < num_globals);
     imm.global = &module_->globals[imm.index];
-    if (!VALIDATE(!is_shared_ || imm.global->shared)) {
-      DecodeError(pc, "Cannot access non-shared global %d in a shared %s",
-                  imm.index,
-                  decoding_mode == kConstantExpression ? "constant expression"
-                                                       : "function");
-      return false;
-    }
 
     if constexpr (decoding_mode == kConstantExpression) {
       if (!VALIDATE(!imm.global->mutability)) {
@@ -1838,7 +1731,6 @@ class WasmDecoder : public Decoder {
       return false;
     }
     imm.sig = module_->signature(imm.index);
-    imm.shared = module_->type(imm.index).is_shared;
     return true;
   }
 
@@ -1848,7 +1740,6 @@ class WasmDecoder : public Decoder {
       return false;
     }
     imm.struct_type = module_->struct_type(imm.index);
-    imm.shared = module_->type(imm.index).is_shared;
     return true;
   }
 
@@ -1869,7 +1760,6 @@ class WasmDecoder : public Decoder {
       return false;
     }
     imm.array_type = module_->array_type(imm.index);
-    imm.shared = module_->type(imm.index).is_shared;
     return true;
   }
 
@@ -1886,10 +1776,6 @@ class WasmDecoder : public Decoder {
     size_t num_functions = module_->functions.size();
     if (!VALIDATE(imm.index < num_functions)) {
       DecodeError(pc, "function index #%u is out of bounds", imm.index);
-      return false;
-    }
-    if (is_shared_ && !module_->function_is_shared(imm.index)) {
-      DecodeError(pc, "cannot call non-shared function %u", imm.index);
       return false;
     }
     V8_ASSUME(imm.index < num_functions);
@@ -2116,13 +2002,6 @@ class WasmDecoder : public Decoder {
     }
     imm.table = this->module_->tables.data() + imm.index;
 
-    if (!VALIDATE(!is_shared_ || imm.table->shared)) {
-      DecodeError(pc,
-                  "cannot reference non-shared table %u from shared function",
-                  imm.index);
-      return false;
-    }
-
     return true;
   }
 
@@ -2135,13 +2014,6 @@ class WasmDecoder : public Decoder {
       return false;
     }
     V8_ASSUME(imm.index < num_elem_segments);
-    if (!VALIDATE(!is_shared_ || module_->elem_segments[imm.index].shared)) {
-      DecodeError(
-          pc,
-          "cannot reference non-shared element segment %u from shared function",
-          imm.index);
-      return false;
-    }
     return true;
   }
 
@@ -2172,14 +2044,6 @@ class WasmDecoder : public Decoder {
   bool ValidateDataSegment(const uint8_t* pc, IndexImmediate& imm) {
     if (!VALIDATE(imm.index < module_->num_declared_data_segments)) {
       DecodeError(pc, "invalid data segment index: %u", imm.index);
-      return false;
-    }
-    // TODO(14616): Data segments aren't available during eager validation.
-    // Discussion: github.com/WebAssembly/shared-everything-threads/issues/83
-    if (!VALIDATE(!is_shared_ || module_->data_segments[imm.index].shared)) {
-      DecodeError(
-          pc, "cannot refer to non-shared segment %u from a shared function",
-          imm.index);
       return false;
     }
     return true;
@@ -2525,50 +2389,6 @@ class WasmDecoder : public Decoder {
             // One unused zero-byte.
             return length + 1;
           }
-          case kExprPause:
-            return length;
-          case kExprStructAtomicGet:
-          case kExprStructAtomicGetS:
-          case kExprStructAtomicGetU:
-          case kExprStructAtomicSet:
-          case kExprStructAtomicAdd:
-          case kExprStructAtomicSub:
-          case kExprStructAtomicAnd:
-          case kExprStructAtomicOr:
-          case kExprStructAtomicXor:
-          case kExprStructAtomicExchange:
-          case kExprStructAtomicCompareExchange: {
-            MemoryOrderImmediate memory_order(decoder, pc + length, validate);
-            (ios.MemoryOrder(memory_order), ...);
-            FieldImmediate field(decoder, pc + length + memory_order.length,
-                                 validate);
-            (ios.Field(field), ...);
-            return length + memory_order.length + field.length;
-          }
-          case kExprStructWait:
-          case kExprStructNotify: {
-            FieldImmediate field(decoder, pc + length, validate);
-            (ios.Field(field), ...);
-            return length + field.length;
-          }
-          case kExprArrayAtomicGet:
-          case kExprArrayAtomicGetS:
-          case kExprArrayAtomicGetU:
-          case kExprArrayAtomicSet:
-          case kExprArrayAtomicAdd:
-          case kExprArrayAtomicSub:
-          case kExprArrayAtomicAnd:
-          case kExprArrayAtomicOr:
-          case kExprArrayAtomicXor:
-          case kExprArrayAtomicExchange:
-          case kExprArrayAtomicCompareExchange: {
-            MemoryOrderImmediate memory_order(decoder, pc + length, validate);
-            (ios.MemoryOrder(memory_order), ...);
-            ArrayIndexImmediate array(
-                decoder, pc + length + memory_order.length, validate);
-            (ios.TypeIndex(array), ...);
-            return length + memory_order.length + array.length;
-          }
           default:
             // This path is only possible if we are validating.
             V8_ASSUME(ValidationTag::validate);
@@ -2690,7 +2510,6 @@ class WasmDecoder : public Decoder {
                    source_imm.length + target_imm.length;
           }
           case kExprRefI31:
-          case kExprRefI31Shared:
           case kExprI31GetS:
           case kExprI31GetU:
           case kExprAnyConvertExtern:
@@ -2766,7 +2585,6 @@ class WasmDecoder : public Decoder {
       FOREACH_ATOMIC_OPCODE(DECLARE_OPCODE_CASE)
       FOREACH_ATOMIC_0_OPERAND_OPCODE(DECLARE_OPCODE_CASE)
       FOREACH_GC_OPCODE(DECLARE_OPCODE_CASE)
-      FOREACH_ATOMIC_GC_OPCODE(DECLARE_OPCODE_CASE)
       FOREACH_ASMJS_COMPAT_OPCODE(DECLARE_OPCODE_CASE)
         UNREACHABLE();
       // clang-format on
@@ -2790,7 +2608,6 @@ class WasmDecoder : public Decoder {
   const WasmEnabledFeatures enabled_;
   WasmDetectedFeatures* detected_;
   const FunctionSig* sig_;
-  bool is_shared_;
 };
 
 // Only call this in contexts where {current_code_reachable_and_ok_} is known to
@@ -2854,8 +2671,8 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
                   WasmEnabledFeatures enabled, WasmDetectedFeatures* detected,
                   const FunctionBody& body, InterfaceArgs&&... interface_args)
       : WasmDecoder<ValidationTag, decoding_mode>(
-            zone, module, enabled, detected, body.sig, body.is_shared,
-            body.start, body.end, body.offset),
+            zone, module, enabled, detected, body.sig, body.start, body.end,
+            body.offset),
         interface_(std::forward<InterfaceArgs>(interface_args)...),
         stack_(16, zone),
         control_(16, zone) {}
@@ -4009,8 +3826,7 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
     if (!this->ValidateFunction(this->pc_ + 1, imm)) return 0;
     ModuleTypeIndex index = this->module_->functions[imm.index].sig_index;
     const TypeDefinition& type_def = this->module_->type(index);
-    ValueType result_type =
-        ValueType::Ref(index, type_def.is_shared, RefTypeKind::kFunction);
+    ValueType result_type = ValueType::Ref(index, RefTypeKind::kFunction);
     // For regular imported functions, we must return an inexact type, because
     // importing checks subtyping, i.e. for function types f1 <: f2, it is
     // legal to provide a function with type f1 when one with type f2 is
@@ -4250,28 +4066,18 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
     this->detected_->add_gc();
     Value rhs = Pop();
     Value lhs = Pop();
-    if (!VALIDATE(
-            IsSubtypeOf(lhs.type.AsNonShared(), kWasmEqRef, this->module_) ||
-            control_.back().unreachable())) {
+    if (!VALIDATE(IsSubtypeOf(lhs.type, kWasmEqRef, this->module_) ||
+                  control_.back().unreachable())) {
       this->DecodeError(this->pc_,
-                        "ref.eq[0] expected either eqref or (ref null shared "
-                        "eq), found %s of type %s",
+                        "ref.eq[0] expected eqref, found %s of type %s",
                         SafeOpcodeNameAt(lhs.pc()), lhs.type.name().c_str());
       return 0;
     }
-    if (!VALIDATE(
-            IsSubtypeOf(rhs.type.AsNonShared(), kWasmEqRef, this->module_) ||
-            control_.back().unreachable())) {
-      this->DecodeError(this->pc_,
-                        "ref.eq[1] expected either eqref or (ref null shared "
-                        "eq), found %s of type %s",
-                        SafeOpcodeNameAt(rhs.pc()), rhs.type.name().c_str());
-      return 0;
-    }
-    if (!VALIDATE(lhs.type.is_shared() == rhs.type.is_shared() ||
+    if (!VALIDATE(IsSubtypeOf(rhs.type, kWasmEqRef, this->module_) ||
                   control_.back().unreachable())) {
       this->DecodeError(this->pc_,
-                        "ref.eq: sharedness of both operands must match");
+                        "ref.eq[1] expected eqref, found %s of type %s",
+                        SafeOpcodeNameAt(rhs.pc()), rhs.type.name().c_str());
       return 0;
     }
     Value* result = Push(kWasmI32);
@@ -5127,7 +4933,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
         return opcode_length + imm.length;
       }
       case kExprArrayNewData: {
-        // TODO(14616): Add check that array sharedness == segment sharedness?
         NON_CONST_ONLY
         ArrayIndexImmediate array_imm(this, this->pc_ + opcode_length,
                                       validate);
@@ -5155,7 +4960,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
         return opcode_length + array_imm.length + data_segment.length;
       }
       case kExprArrayNewElem: {
-        // TODO(14616): Add check that array sharedness == segment sharedness?
         NON_CONST_ONLY
         ArrayIndexImmediate array_imm(this, this->pc_ + opcode_length,
                                       validate);
@@ -5196,7 +5000,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
       }
       case kExprArrayInitData: {
         NON_CONST_ONLY
-        // TODO(14616): Add check that array sharedness == segment sharedness?
         ArrayIndexImmediate array_imm(this, this->pc_ + opcode_length,
                                       validate);
         if (!this->Validate(this->pc_ + opcode_length, array_imm)) return 0;
@@ -5231,7 +5034,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
       }
       case kExprArrayInitElem: {
         NON_CONST_ONLY
-        // TODO(14616): Add check that array sharedness == segment sharedness?
         ArrayIndexImmediate array_imm(this, this->pc_ + opcode_length,
                                       validate);
         if (!this->Validate(this->pc_ + opcode_length, array_imm)) return 0;
@@ -5332,9 +5134,8 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
       }
       case kExprArrayLen: {
         NON_CONST_ONLY
-        const bool is_shared = Peek().type.is_shared();
         Value array_obj =
-            Pop(IndependentHeapType{GenericKind::kArray, kNullable, is_shared});
+            Pop(IndependentHeapType{GenericKind::kArray, kNullable});
         Value* value = Push(kWasmI32);
         CALL_INTERFACE_IF_OK_AND_REACHABLE(ArrayLen, array_obj, value);
         return opcode_length;
@@ -5420,28 +5221,16 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
         CALL_INTERFACE_IF_OK_AND_REACHABLE(RefI31, input, value);
         return opcode_length;
       }
-      case kExprRefI31Shared: {
-        CHECK_PROTOTYPE_OPCODE(shared);
-        Value input = Pop(kWasmI32);
-        Value* value =
-            Push(IndependentHeapType{GenericKind::kI31, kNonNullable, true});
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(RefI31, input, value);
-        return opcode_length;
-      }
       case kExprI31GetS: {
         NON_CONST_ONLY
-        const bool is_shared = Peek().type.is_shared();
-        Value i31 =
-            Pop(IndependentHeapType{GenericKind::kI31, kNullable, is_shared});
+        Value i31 = Pop(IndependentHeapType{GenericKind::kI31, kNullable});
         Value* value = Push(kWasmI32);
         CALL_INTERFACE_IF_OK_AND_REACHABLE(I31GetS, i31, value);
         return opcode_length;
       }
       case kExprI31GetU: {
         NON_CONST_ONLY
-        const bool is_shared = Peek().type.is_shared();
-        Value i31 =
-            Pop(IndependentHeapType{GenericKind::kI31, kNullable, is_shared});
+        Value i31 = Pop(IndependentHeapType{GenericKind::kI31, kNullable});
         Value* value = Push(kWasmI32);
         CALL_INTERFACE_IF_OK_AND_REACHABLE(I31GetU, i31, value);
         return opcode_length;
@@ -5517,8 +5306,8 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
         // imm.type" if/when values outside the anyref hierarchy can have custom
         // descriptors. This DCHECK should point that out when the time comes:
         DCHECK_EQ(imm.type.ref_type_kind(), RefTypeKind::kStruct);
-        ValueType expected_obj_type = ValueType::Generic(
-            GenericKind::kAny, kNullable, imm.type.is_shared());
+        ValueType expected_obj_type =
+            ValueType::Generic(GenericKind::kAny, kNullable);
         Value obj = Pop(expected_obj_type);
 
         bool null_succeeds = (opcode == kExprRefCastDescEqNull);
@@ -5715,24 +5504,19 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
         return ParseBrOnCast(opcode, opcode_length);
       }
       case kExprAnyConvertExtern: {
-        const bool is_shared = Peek().type.is_shared();
-        Value extern_val = Pop(
-            IndependentHeapType{GenericKind::kExtern, kNullable, is_shared});
+        Value extern_val =
+            Pop(IndependentHeapType{GenericKind::kExtern, kNullable});
         ValueType intern_type = IndependentHeapType{
-            GenericKind::kAny, Nullability(extern_val.type.is_nullable()),
-            is_shared};
+            GenericKind::kAny, Nullability(extern_val.type.is_nullable())};
         Value* intern_val = Push(intern_type);
         CALL_INTERFACE_IF_OK_AND_REACHABLE(UnOp, kExprAnyConvertExtern,
                                            extern_val, intern_val);
         return opcode_length;
       }
       case kExprExternConvertAny: {
-        const bool is_shared = Peek().type.is_shared();
-        Value val =
-            Pop(IndependentHeapType{GenericKind::kAny, kNullable, is_shared});
-        ValueType extern_type =
-            IndependentHeapType{GenericKind::kExtern,
-                                Nullability(val.type.is_nullable()), is_shared};
+        Value val = Pop(IndependentHeapType{GenericKind::kAny, kNullable});
+        ValueType extern_type = IndependentHeapType{
+            GenericKind::kExtern, Nullability(val.type.is_nullable())};
         Value* extern_val = Push(extern_type);
         CALL_INTERFACE_IF_OK_AND_REACHABLE(UnOp, kExprExternConvertAny, val,
                                            extern_val);
@@ -6337,454 +6121,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
         CALL_INTERFACE_IF_OK_AND_REACHABLE(AtomicFence);
         return 1 + opcode_length;
       }
-      case kExprPause:
-        CHECK_PROTOTYPE_OPCODE(shared);
-        NON_CONST_ONLY
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(Pause);
-        return opcode_length;
-      case kExprStructAtomicGetS:
-      case kExprStructAtomicGetU: {
-        CHECK_PROTOTYPE_OPCODE(shared);
-        NON_CONST_ONLY
-        MemoryOrderImmediate memory_order(this, this->pc_ + opcode_length,
-                                          validate);
-        if (!this->ok()) return 0;
-        FieldImmediate field(
-            this, this->pc_ + opcode_length + memory_order.length, validate);
-        if (!this->Validate(this->pc_ + opcode_length + memory_order.length,
-                            field)) {
-          return 0;
-        }
-        ValueType field_type =
-            field.struct_imm.struct_type->field(field.field_imm.index);
-        if (!VALIDATE(field_type == kWasmI8 || field_type == kWasmI16)) {
-          this->DecodeError(
-              "%s: Field %d of type %d has type %s. Use struct.atomic.get "
-              "instead.",
-              WasmOpcodes::OpcodeName(opcode), field.field_imm.index,
-              field.struct_imm.index.index, field_type.name().c_str());
-          return 0;
-        }
-        Value struct_obj =
-            Pop(ValueType::RefNull(field.struct_imm.heap_type()));
-        Value* value = Push(field_type.Unpacked());
-        const bool is_signed = opcode == kExprStructAtomicGetS;
-        if (struct_obj.type.is_shared()) {
-          CALL_INTERFACE_IF_OK_AND_REACHABLE(StructAtomicGet, struct_obj, field,
-                                             is_signed, memory_order.order,
-                                             value);
-        } else {
-          CALL_INTERFACE_IF_OK_AND_REACHABLE(StructGet, struct_obj, field,
-                                             is_signed, value);
-        }
-        return opcode_length + memory_order.length + field.length;
-      }
-      case kExprStructAtomicGet: {
-        CHECK_PROTOTYPE_OPCODE(shared);
-        NON_CONST_ONLY
-        MemoryOrderImmediate memory_order(this, this->pc_ + opcode_length,
-                                          validate);
-        if (!this->ok()) return 0;
-        FieldImmediate field(
-            this, this->pc_ + opcode_length + memory_order.length, validate);
-        if (!this->Validate(this->pc_ + opcode_length + memory_order.length,
-                            field)) {
-          return 0;
-        }
-        ValueType field_type =
-            field.struct_imm.struct_type->field(field.field_imm.index);
-        if (!VALIDATE(field_type == kWasmI32 || field_type == kWasmI64 ||
-                      field_type == kWasmWaitQueue ||
-                      (field_type.is_ref() &&
-                       (IsSubtypeOf(field_type, kWasmAnyRef, this->module_) ||
-                        IsSubtypeOf(field_type, kWasmSharedAnyRef,
-                                    this->module_))))) {
-          this->DecodeError(
-              "struct.atomic.get: Field %d of type %d has invalid type %s ",
-              field.field_imm.index, field.struct_imm.index.index,
-              field_type.name().c_str());
-          return 0;
-        }
-        Value struct_obj =
-            Pop(ValueType::RefNull(field.struct_imm.heap_type()));
-        Value* value = Push(field_type.Unpacked());
-        if (struct_obj.type.is_shared()) {
-          CALL_INTERFACE_IF_OK_AND_REACHABLE(StructAtomicGet, struct_obj, field,
-                                             true, memory_order.order, value);
-        } else {
-          // Emitting atomic operations for unshared types as well would require
-          // aligning all i64 fields in them, potentially regressing memory
-          // usage.
-          CALL_INTERFACE_IF_OK_AND_REACHABLE(StructGet, struct_obj, field, true,
-                                             value);
-        }
-        return opcode_length + memory_order.length + field.length;
-      }
-      case kExprStructAtomicSet: {
-        CHECK_PROTOTYPE_OPCODE(shared);
-        NON_CONST_ONLY
-        MemoryOrderImmediate memory_order(this, this->pc_ + opcode_length,
-                                          validate);
-        if (!this->ok()) return 0;
-        FieldImmediate field(
-            this, this->pc_ + opcode_length + memory_order.length, validate);
-        if (!this->Validate(this->pc_ + opcode_length + memory_order.length,
-                            field)) {
-          return 0;
-        }
-        const StructType* struct_type = field.struct_imm.struct_type;
-        if (!VALIDATE(struct_type->mutability(field.field_imm.index))) {
-          this->DecodeError(
-              "struct.atomic.set: Field %d of type %d is immutable.",
-              field.field_imm.index, field.struct_imm.index.index);
-          return 0;
-        }
-        ValueType field_type = struct_type->field(field.field_imm.index);
-        if (!VALIDATE(field_type == kWasmI8 || field_type == kWasmI16 ||
-                      field_type == kWasmI32 || field_type == kWasmI64 ||
-                      field_type == kWasmWaitQueue ||
-                      (field_type.is_ref() &&
-                       (IsSubtypeOf(field_type, kWasmAnyRef, this->module_) ||
-                        IsSubtypeOf(field_type, kWasmSharedAnyRef,
-                                    this->module_))))) {
-          this->DecodeError(
-              "struct.atomic.set: Field %d of type %d has invalid type %s ",
-              field.field_imm.index, field.struct_imm.index.index,
-              field_type.name().c_str());
-          return 0;
-        }
-        auto [struct_obj, field_value] =
-            Pop(ValueType::RefNull(field.struct_imm.heap_type()),
-                field_type.Unpacked());
-        if (struct_obj.type.is_shared()) {
-          CALL_INTERFACE_IF_OK_AND_REACHABLE(StructAtomicSet, struct_obj, field,
-                                             field_value, memory_order.order);
-        } else {
-          CALL_INTERFACE_IF_OK_AND_REACHABLE(StructSet, struct_obj, field,
-                                             field_value);
-        }
-        return opcode_length + field.length + memory_order.length;
-      }
-      case kExprStructAtomicAdd:
-      case kExprStructAtomicSub:
-      case kExprStructAtomicAnd:
-      case kExprStructAtomicOr:
-      case kExprStructAtomicXor:
-      case kExprStructAtomicExchange: {
-        CHECK_PROTOTYPE_OPCODE(shared);
-        NON_CONST_ONLY
-        MemoryOrderImmediate memory_order(this, this->pc_ + opcode_length,
-                                          validate);
-        if (!this->ok()) return 0;
-        FieldImmediate field(
-            this, this->pc_ + opcode_length + memory_order.length, validate);
-        if (!this->Validate(this->pc_ + opcode_length + memory_order.length,
-                            field)) {
-          return 0;
-        }
-        const StructType* struct_type = field.struct_imm.struct_type;
-        if (!VALIDATE(struct_type->mutability(field.field_imm.index))) {
-          this->DecodeError("%s: Field %d of type %d is immutable.",
-                            WasmOpcodes::OpcodeName(opcode),
-                            field.field_imm.index,
-                            field.struct_imm.index.index);
-          return 0;
-        }
-        ValueType field_type = struct_type->field(field.field_imm.index);
-        if (!VALIDATE(field_type == kWasmI32 || field_type == kWasmI64 ||
-                      field_type == kWasmWaitQueue ||
-                      (opcode == kExprStructAtomicExchange &&
-                       IsSubtypeOf(field_type.AsNonShared(), kWasmAnyRef,
-                                   this->module_)))) {
-          this->DecodeError("%s: Field %d of type %d has invalid type %s ",
-                            WasmOpcodes::OpcodeName(opcode),
-                            field.field_imm.index, field.struct_imm.index.index,
-                            field_type.name().c_str());
-          return 0;
-        }
-        auto [struct_obj, field_value] =
-            Pop(ValueType::RefNull(field.struct_imm.heap_type()),
-                field_type.Unpacked());
-        Value* result = Push(field_type.Unpacked());
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StructAtomicRMW, opcode, struct_obj,
-                                           field, field_value,
-                                           memory_order.order, result);
-        return opcode_length + field.length + memory_order.length;
-      }
-      case kExprStructAtomicCompareExchange: {
-        CHECK_PROTOTYPE_OPCODE(shared);
-        NON_CONST_ONLY
-        MemoryOrderImmediate memory_order(this, this->pc_ + opcode_length,
-                                          validate);
-        if (!this->ok()) return 0;
-        FieldImmediate field(
-            this, this->pc_ + opcode_length + memory_order.length, validate);
-        if (!this->Validate(this->pc_ + opcode_length + memory_order.length,
-                            field)) {
-          return 0;
-        }
-        const StructType* struct_type = field.struct_imm.struct_type;
-        if (!VALIDATE(struct_type->mutability(field.field_imm.index))) {
-          this->DecodeError("%s: Field %d of type %d is immutable.",
-                            WasmOpcodes::OpcodeName(opcode),
-                            field.field_imm.index,
-                            field.struct_imm.index.index);
-          return 0;
-        }
-        ValueType field_type = struct_type->field(field.field_imm.index);
-        if (!VALIDATE(field_type == kWasmI32 || field_type == kWasmI64 ||
-                      field_type == kWasmWaitQueue ||
-                      IsSubtypeOf(field_type.AsNonShared(), kWasmEqRef,
-                                  this->module_))) {
-          this->DecodeError("%s: Field %d of type %d has invalid type %s ",
-                            WasmOpcodes::OpcodeName(opcode),
-                            field.field_imm.index, field.struct_imm.index.index,
-                            field_type.name().c_str());
-          return 0;
-        }
-        auto [struct_obj, expected_value, new_value] =
-            Pop(ValueType::RefNull(field.struct_imm.heap_type()),
-                field_type.Unpacked(), field_type.Unpacked());
-        Value* result = Push(field_type.Unpacked());
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(
-            StructAtomicCompareExchange, opcode, struct_obj, field,
-            expected_value, new_value, memory_order.order, result);
-        return opcode_length + field.length + memory_order.length;
-      }
-      case kExprStructWait: {
-        CHECK_PROTOTYPE_OPCODE(shared);
-        NON_CONST_ONLY
-        FieldImmediate field(this, this->pc_ + opcode_length, validate);
-        if (!this->Validate(this->pc_ + opcode_length, field)) {
-          return 0;
-        }
-        const StructType* struct_type = field.struct_imm.struct_type;
-        ValueType field_type = struct_type->field(field.field_imm.index);
-        if (field_type != kWasmWaitQueue) {
-          this->DecodeError(
-              "%s: Field %d of type %d must be of type waitqueue, found %s "
-              "instead",
-              WasmOpcodes::OpcodeName(opcode), field.struct_imm.index,
-              field.field_imm.index, field_type.name().c_str());
-          return 0;
-        }
-
-        auto [struct_obj, expected_value, timeout_ns] =
-            Pop(ValueType::RefNull(field.struct_imm.heap_type()), kWasmI32,
-                kWasmI64);
-        Value* result = Push(kWasmI32);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StructWait, struct_obj, field,
-                                           expected_value, timeout_ns, result);
-        return opcode_length + field.length;
-      }
-      case kExprStructNotify: {
-        CHECK_PROTOTYPE_OPCODE(shared);
-        NON_CONST_ONLY
-        FieldImmediate field(this, this->pc_ + opcode_length, validate);
-        if (!this->Validate(this->pc_ + opcode_length, field)) {
-          return 0;
-        }
-        const StructType* struct_type = field.struct_imm.struct_type;
-        ValueType field_type = struct_type->field(field.field_imm.index);
-        if (field_type != kWasmWaitQueue) {
-          this->DecodeError(
-              "%s: Field %d of type %d must be of type waitqueue, found %s "
-              "instead",
-              WasmOpcodes::OpcodeName(opcode), field.struct_imm.index,
-              field.field_imm.index, field_type.name().c_str());
-          return 0;
-        }
-        auto [struct_obj, max_waiters] =
-            Pop(ValueType::RefNull(field.struct_imm.heap_type()), kWasmI32);
-        Value* result = Push(kWasmI32);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(StructNotify, struct_obj, field,
-                                           max_waiters, result);
-        return opcode_length + field.length;
-      }
-      case kExprArrayAtomicGet: {
-        CHECK_PROTOTYPE_OPCODE(shared);
-        NON_CONST_ONLY
-        MemoryOrderImmediate memory_order(this, this->pc_ + opcode_length,
-                                          validate);
-        if (!this->ok()) return 0;
-        ArrayIndexImmediate imm(
-            this, this->pc_ + memory_order.length + opcode_length, validate);
-        if (!this->Validate(this->pc_ + memory_order.length + opcode_length,
-                            imm)) {
-          return 0;
-        }
-        ValueType element_type = imm.array_type->element_type();
-        if (!VALIDATE(element_type == kWasmI32 || element_type == kWasmI64 ||
-                      element_type == kWasmWaitQueue ||
-                      (element_type.is_ref() &&
-                       (IsSubtypeOf(element_type, kWasmAnyRef, this->module_) ||
-                        IsSubtypeOf(element_type, kWasmSharedAnyRef,
-                                    this->module_))))) {
-          this->DecodeError(
-              "array.atomic.get: Array %d has invalid element type %s ",
-              imm.index.index, imm.array_type->element_type().name().c_str());
-          return 0;
-        }
-        auto [array_obj, index] =
-            Pop(ValueType::RefNull(imm.heap_type()), kWasmI32);
-        Value* value = Push(element_type.Unpacked());
-        if (array_obj.type.is_shared()) {
-          CALL_INTERFACE_IF_OK_AND_REACHABLE(ArrayAtomicGet, array_obj, imm,
-                                             index, true, memory_order.order,
-                                             value);
-        } else {
-          CALL_INTERFACE_IF_OK_AND_REACHABLE(ArrayGet, array_obj, imm, index,
-                                             true, value);
-        }
-        return opcode_length + memory_order.length + imm.length;
-      }
-      case kExprArrayAtomicGetS:
-      case kExprArrayAtomicGetU: {
-        CHECK_PROTOTYPE_OPCODE(shared);
-        NON_CONST_ONLY
-        MemoryOrderImmediate memory_order(this, this->pc_ + opcode_length,
-                                          validate);
-        if (!this->ok()) return 0;
-        ArrayIndexImmediate imm(
-            this, this->pc_ + memory_order.length + opcode_length, validate);
-        if (!this->Validate(this->pc_ + memory_order.length + opcode_length,
-                            imm)) {
-          return 0;
-        }
-        ValueType element_type = imm.array_type->element_type();
-        if (!VALIDATE(element_type == kWasmI8 || element_type == kWasmI16)) {
-          this->DecodeError(
-              "%s: Array type %d has type %s. Use array.atomic.get instead.",
-              WasmOpcodes::OpcodeName(opcode), imm.index.index,
-              element_type.name().c_str());
-          return 0;
-        }
-        auto [array_obj, index] =
-            Pop(ValueType::RefNull(imm.heap_type()), kWasmI32);
-        Value* value = Push(element_type.Unpacked());
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(ArrayGet, array_obj, imm, index,
-                                           opcode == kExprArrayAtomicGetS,
-                                           value);
-        return opcode_length + memory_order.length + imm.length;
-      }
-      case kExprArrayAtomicSet: {
-        CHECK_PROTOTYPE_OPCODE(shared);
-        NON_CONST_ONLY
-        MemoryOrderImmediate memory_order(this, this->pc_ + opcode_length,
-                                          validate);
-        if (!this->ok()) return 0;
-        ArrayIndexImmediate imm(
-            this, this->pc_ + opcode_length + memory_order.length, validate);
-        if (!this->Validate(this->pc_ + opcode_length + memory_order.length,
-                            imm)) {
-          return 0;
-        }
-        if (!VALIDATE(imm.array_type->mutability())) {
-          this->DecodeError("array.atomic.set: Array type %d is immutable",
-                            imm.index.index);
-          return 0;
-        }
-        ValueType element_type = imm.array_type->element_type();
-        if (!VALIDATE(element_type == kWasmI8 || element_type == kWasmI16 ||
-                      element_type == kWasmI32 || element_type == kWasmI64 ||
-                      element_type == kWasmWaitQueue ||
-                      (element_type.is_ref() &&
-                       (IsSubtypeOf(element_type, kWasmAnyRef, this->module_) ||
-                        IsSubtypeOf(element_type, kWasmSharedAnyRef,
-                                    this->module_))))) {
-          this->DecodeError(
-              "array.atomic.set: Array type %d has invalid type %s ", imm.index,
-              element_type.name().c_str());
-          return 0;
-        }
-        auto [array_obj, index, value] =
-            Pop(ValueType::RefNull(imm.heap_type()), kWasmI32,
-                element_type.Unpacked());
-        if (imm.heap_type().is_shared()) {
-          CALL_INTERFACE_IF_OK_AND_REACHABLE(ArrayAtomicSet, array_obj, imm,
-                                             index, value, memory_order.order);
-        } else {
-          CALL_INTERFACE_IF_OK_AND_REACHABLE(ArraySet, array_obj, imm, index,
-                                             value);
-        }
-        return opcode_length + memory_order.length + imm.length;
-      }
-      case kExprArrayAtomicAdd:
-      case kExprArrayAtomicSub:
-      case kExprArrayAtomicAnd:
-      case kExprArrayAtomicOr:
-      case kExprArrayAtomicXor:
-      case kExprArrayAtomicExchange: {
-        CHECK_PROTOTYPE_OPCODE(shared);
-        NON_CONST_ONLY
-        MemoryOrderImmediate memory_order(this, this->pc_ + opcode_length,
-                                          validate);
-        if (!this->ok()) return 0;
-        ArrayIndexImmediate imm(
-            this, this->pc_ + opcode_length + memory_order.length, validate);
-        if (!this->Validate(this->pc_ + opcode_length + memory_order.length,
-                            imm)) {
-          return 0;
-        }
-        if (!VALIDATE(imm.array_type->mutability())) {
-          this->DecodeError("%s: Array type %d is immutable",
-                            WasmOpcodes::OpcodeName(opcode), imm.index.index);
-          return 0;
-        }
-        ValueType element_type = imm.array_type->element_type();
-        if (!VALIDATE(element_type == kWasmI32 || element_type == kWasmI64 ||
-                      (opcode == kExprArrayAtomicExchange &&
-                       IsSubtypeOf(element_type.AsNonShared(), kWasmAnyRef,
-                                   this->module_)))) {
-          this->DecodeError("%s: Array type %d has invalid type %s ",
-                            WasmOpcodes::OpcodeName(opcode), imm.index,
-                            element_type.name().c_str());
-          return 0;
-        }
-        auto [array_obj, index, value] =
-            Pop(ValueType::RefNull(imm.heap_type()), kWasmI32, element_type);
-        Value* result = Push(element_type);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(ArrayAtomicRMW, opcode, array_obj,
-                                           imm, index, value,
-                                           memory_order.order, result);
-        return opcode_length + memory_order.length + imm.length;
-      }
-      case kExprArrayAtomicCompareExchange: {
-        CHECK_PROTOTYPE_OPCODE(shared);
-        NON_CONST_ONLY
-        MemoryOrderImmediate memory_order(this, this->pc_ + opcode_length,
-                                          validate);
-        if (!this->ok()) return 0;
-        ArrayIndexImmediate imm(
-            this, this->pc_ + opcode_length + memory_order.length, validate);
-        if (!this->Validate(this->pc_ + opcode_length + memory_order.length,
-                            imm)) {
-          return 0;
-        }
-        if (!VALIDATE(imm.array_type->mutability())) {
-          this->DecodeError("%s: Array type %d is immutable",
-                            WasmOpcodes::OpcodeName(opcode), imm.index.index);
-          return 0;
-        }
-        ValueType element_type = imm.array_type->element_type();
-        if (!VALIDATE(element_type == kWasmI32 || element_type == kWasmI64 ||
-                      IsSubtypeOf(element_type.AsNonShared(), kWasmEqRef,
-                                  this->module_))) {
-          this->DecodeError("%s: Array type %d has invalid type %s ",
-                            WasmOpcodes::OpcodeName(opcode), imm.index,
-                            element_type.name().c_str());
-          return 0;
-        }
-        auto [array_obj, index, expected_value, new_value] =
-            Pop(ValueType::RefNull(imm.heap_type()), kWasmI32, element_type,
-                element_type);
-        Value* result = Push(element_type);
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(
-            ArrayAtomicCompareExchange, opcode, array_obj, imm, index,
-            expected_value, new_value, memory_order.order, result);
-        return opcode_length + memory_order.length + imm.length;
-      }
-
       default:
         // This path is only possible if we are validating.
         V8_ASSUME(ValidationTag::validate);
@@ -6978,11 +6314,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
 
   V8_INLINE Value* Push(Value value) {
     DCHECK_IMPLIES(this->ok(), value.type != kWasmVoid);
-    if (!VALIDATE(!this->is_shared_ || value.type.is_shared())) {
-      this->DecodeError(value.pc(), "%s does not have a shared type",
-                        SafeOpcodeNameAt(value.pc()));
-      return nullptr;
-    }
     // {stack_.EnsureMoreCapacity} should have been called before, either in the
     // central decoding loop, or individually if more than one element is
     // pushed.

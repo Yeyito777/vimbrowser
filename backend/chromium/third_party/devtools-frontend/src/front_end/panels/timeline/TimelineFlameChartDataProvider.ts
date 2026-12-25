@@ -6,7 +6,6 @@
 import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as Root from '../../core/root/root.js';
-import * as AIAssistance from '../../models/ai_assistance/ai_assistance.js';
 import * as Trace from '../../models/trace/trace.js';
 import * as SourceMapsResolver from '../../models/trace_source_maps_resolver/trace_source_maps_resolver.js';
 import * as Workspace from '../../models/workspace/workspace.js';
@@ -78,26 +77,6 @@ const UIStrings = {
    * @description Text for an action that shows all of the hidden entries of the Flame Chart
    */
   resetTrace: 'Reset trace',
-  /**
-   * @description Text of a context menu item to redirect to the AI assistance panel and to start a chat.
-   */
-  startAChat: 'Start a chat',
-  /**
-   * @description Context menu item in Performance panel to label an entry.
-   */
-  labelEntry: 'Label entry',
-  /**
-   * @description Context menu item in Performance panel to assess the purpose of an entry via AI.
-   */
-  assessThePurpose: 'Assess the purpose',
-  /**
-   * @description Context menu item in Performance panel to identify time spent in a call tree via AI.
-   */
-  identifyTimeSpent: 'Identify time spent',
-  /**
-   * @description Context menu item in Performance panel to find improvements for a call tree via AI.
-   */
-  findImprovements: 'Find improvements',
 } as const;
 const str_ = i18n.i18n.registerUIStrings('panels/timeline/TimelineFlameChartDataProvider.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
@@ -239,58 +218,11 @@ export class TimelineFlameChartDataProvider extends Common.ObjectWrapper.ObjectW
 
     const possibleActions = this.getPossibleActions(entryIndex, groupIndex);
 
-    // This action and its 'execute' is defined in `freestyler-meta`
-    const PERF_AI_ACTION_ID = 'drjones.performance-panel-context';
-    const perfAIEntryPointEnabled =
-        Boolean(entry && this.parsedTrace && UI.ActionRegistry.ActionRegistry.instance().hasAction(PERF_AI_ACTION_ID));
-
-    if (!possibleActions && !perfAIEntryPointEnabled) {
-      // Early exit: no possible actions (e.g. collapsing children) and no AI
-      // entrypoint, so we don't need to do anything.
+    if (!possibleActions) {
       return;
     }
 
     const contextMenu = new UI.ContextMenu.ContextMenu(mouseEvent);
-    if (perfAIEntryPointEnabled && this.parsedTrace) {
-      const callTree = AIAssistance.AICallTree.AICallTree.fromEvent(entry, this.parsedTrace);
-      if (callTree) {
-        const action = UI.ActionRegistry.ActionRegistry.instance().getAction(PERF_AI_ACTION_ID);
-
-        function appendSubmenuPromptAction(
-            submenu: UI.ContextMenu.SubMenu, action: UI.ActionRegistration.Action,
-            label: Common.UIString.LocalizedString, prompt: string, jslogContext: string): void {
-          submenu.defaultSection().appendItem(
-              label, () => action.execute({prompt}), {disabled: !action.enabled(), jslogContext});
-        }
-
-        const submenu = contextMenu.footerSection().appendSubMenuItem(action.title(), false, PERF_AI_ACTION_ID);
-        submenu.defaultSection().appendAction(PERF_AI_ACTION_ID, i18nString(UIStrings.startAChat));
-        submenu.defaultSection().appendItem(i18nString(UIStrings.labelEntry), () => {
-          this.dispatchEventToListeners(
-              Events.ENTRY_LABEL_ANNOTATION_ADDED, {entryIndex, withLinkCreationButton: false});
-        }, {
-          jslogContext: 'timeline.annotations.create-entry-label',
-        });
-        appendSubmenuPromptAction(
-            submenu, action, i18nString(UIStrings.assessThePurpose), 'What\'s the purpose of this entry?',
-            PERF_AI_ACTION_ID + '.purpose');
-        appendSubmenuPromptAction(
-            submenu, action, i18nString(UIStrings.identifyTimeSpent),
-            'Where is most time being spent in this call tree?', PERF_AI_ACTION_ID + '.time-spent');
-        appendSubmenuPromptAction(
-            submenu, action, i18nString(UIStrings.findImprovements), 'How can I reduce the time of this call tree?',
-            PERF_AI_ACTION_ID + '.improvements');
-      }
-    }
-
-    if (!possibleActions) {
-      // All the code below here adds possible actions to the context menu,
-      // some of which may be marked as disabled. If we didn't get any possible
-      // actions, rather than add them all and mark all of them as disabled, we
-      // early exit + don't add any of them.
-      return contextMenu;
-    }
-
     const hideEntryOption = contextMenu.defaultSection().appendItem(i18nString(UIStrings.hideFunction), () => {
       this.modifyTree(PerfUI.FlameChart.FilterAction.MERGE_FUNCTION, entryIndex);
     }, {

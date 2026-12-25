@@ -172,7 +172,6 @@ class ResourcePrefetchPredictor : public history::HistoryServiceObserver {
   const LoadingPredictorConfig config_;
   InitializationState initialization_state_;
   scoped_refptr<ResourcePrefetchPredictorTables> tables_;
-  base::CancelableTaskTracker history_lookup_consumer_;
 
   std::unique_ptr<RedirectDataMap> host_redirect_data_;
   std::unique_ptr<OriginDataMap> origin_data_;

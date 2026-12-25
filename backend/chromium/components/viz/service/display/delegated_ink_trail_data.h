@@ -35,8 +35,6 @@ class VIZ_SERVICE_EXPORT DelegatedInkTrailData {
                      gfx::DelegatedInkMetadata* metadata);
   void Reset();
   bool ContainsMatchingPoint(gfx::DelegatedInkMetadata* metadata) const;
-  gfx::DelegatedInkPoint GetMatchingPoint(
-      gfx::DelegatedInkMetadata* metadata) const;
   void ErasePointsOlderThanMetadata(gfx::DelegatedInkMetadata* metadata);
 
   std::map<base::TimeTicks, gfx::DelegatedInkPoint>& GetPoints() {

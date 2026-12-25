@@ -203,7 +203,7 @@ namespace cc {
 class CategorizedWorkerPoolJob;
 class CategorizedWorkerPool;
 class CompletionEvent;
-class TileTaskManagerImpl;
+class TileTaskManager;
 }  // namespace cc
 namespace chrome {
 bool PathProvider(int, base::FilePath*);
@@ -355,7 +355,6 @@ class ScopedAllowModulePakLoad;
 namespace mojo {
 class SyncCallRestrictions;
 namespace core {
-class ScopedIPCSupport;
 namespace ipcz_driver {
 class MojoTrap;
 }
@@ -758,7 +757,6 @@ class BASE_EXPORT ScopedAllowBaseSyncPrimitives {
             WorkerStatus StatusWork>
   friend class media::CodecWorkerImpl;
   friend class media::MojoVideoEncodeAccelerator;
-  friend class mojo::core::ScopedIPCSupport;
   friend class net::MultiThreadedCertVerifierScopedAllowBaseSyncPrimitives;
   friend class rlz_lib::FinancialPing;
   friend class shell_integration_linux::
@@ -826,7 +824,7 @@ class BASE_EXPORT
   friend class blink::WebRtcVideoFrameAdapter;
   friend class cc::CategorizedWorkerPoolJob;
   friend class cc::CategorizedWorkerPool;
-  friend class cc::TileTaskManagerImpl;
+  friend class cc::TileTaskManager;
   friend class content::DesktopCaptureDevice;
   friend class content::EmergencyTraceFinalisationCoordinator;
   friend class content::InProcessUtilityThread;

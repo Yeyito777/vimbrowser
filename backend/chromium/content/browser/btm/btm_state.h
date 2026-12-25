@@ -58,9 +58,6 @@ class CONTENT_EXPORT BtmState {
   ~BtmState();
 
   const std::string& site() const { return site_; }
-  // True iff this BtmState was loaded from BtmStorage (as opposed to being
-  // default-initialized for a new site).
-  bool was_loaded() const { return was_loaded_; }
 
   TimestampRange user_activation_times() const {
     return state_.user_activation_times;
@@ -76,7 +73,6 @@ class CONTENT_EXPORT BtmState {
   void update_user_activation_time(base::Time time);
   void update_bounce_time(base::Time time);
   void update_web_authn_assertion_time(base::Time time);
-  StateValue ToStateValue() const { return state_; }
 
  private:
   raw_ptr<BtmStorage, AcrossTasksDanglingUntriaged> storage_;

@@ -107,11 +107,6 @@ class CONTENT_EXPORT PreconnectManagerImpl : public PreconnectManager {
              std::vector<content::PreconnectRequest> requests,
              net::NetworkTrafficAnnotationTag traffic_annotation) override;
 
-  void StartPreresolveHost(
-      const GURL& url,
-      const net::NetworkAnonymizationKey& network_anonymization_key,
-      net::NetworkTrafficAnnotationTag traffic_annotation,
-      const content::StoragePartitionConfig* storage_partition_config) override;
   void StartPreresolveHosts(
       const std::vector<GURL>& urls,
       const net::NetworkAnonymizationKey& network_anonymization_key,

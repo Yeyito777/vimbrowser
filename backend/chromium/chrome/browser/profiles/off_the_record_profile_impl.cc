@@ -269,10 +269,6 @@ bool OffTheRecordProfileImpl::HasOffTheRecordProfile(
   return profile_->HasOffTheRecordProfile(otr_profile_id);
 }
 
-bool OffTheRecordProfileImpl::HasAnyOffTheRecordProfile() {
-  return true;
-}
-
 Profile* OffTheRecordProfileImpl::GetOriginalProfile() {
   return profile_;
 }
@@ -417,11 +413,6 @@ bool OffTheRecordProfileImpl::IsNewProfile() const {
 
 GURL OffTheRecordProfileImpl::GetHomePage() {
   return profile_->GetHomePage();
-}
-
-void OffTheRecordProfileImpl::SetCreationTimeForTesting(
-    base::Time creation_time) {
-  start_time_ = creation_time;
 }
 
 

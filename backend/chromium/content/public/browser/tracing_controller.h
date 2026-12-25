@@ -56,15 +56,6 @@ class TracingController {
   // to capture the trace data as a string.
   using CompletionCallback =
       base::OnceCallback<void(std::unique_ptr<std::string>)>;
-  CONTENT_EXPORT static scoped_refptr<TraceDataEndpoint> CreateStringEndpoint(
-      CompletionCallback callback);
-
-  // Create a trace endpoint that may be supplied to StopTracing
-  // to dump the trace data to a file.
-  CONTENT_EXPORT static scoped_refptr<TraceDataEndpoint> CreateFileEndpoint(
-      const base::FilePath& file_path,
-      base::OnceClosure callback,
-      base::TaskPriority write_priority = base::TaskPriority::BEST_EFFORT);
 
   // Get a set of category groups. The category groups can change as
   // new code paths are reached.

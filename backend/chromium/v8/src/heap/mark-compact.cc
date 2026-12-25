@@ -2983,49 +2983,6 @@ class FullStringForwardingTableCleaner final
   Heap* const heap_;
 };
 
-namespace {
-
-class SharedStructTypeRegistryCleaner final : public RootVisitor {
- public:
-  explicit SharedStructTypeRegistryCleaner(Heap* heap) : heap_(heap) {}
-
-  void VisitRootPointers(Root root, const char* description,
-                         FullObjectSlot start, FullObjectSlot end) override {
-    UNREACHABLE();
-  }
-
-  void VisitCompressedRootPointers(Root root, const char* description,
-                                   OffHeapObjectSlot start,
-                                   OffHeapObjectSlot end) override {
-    DCHECK_EQ(root, Root::kSharedStructTypeRegistry);
-    // The SharedStructTypeRegistry holds the canonical SharedStructType
-    // instance maps weakly. Visit all Map pointers in [start, end), deleting
-    // it if unmarked.
-    auto* marking_state = heap_->marking_state();
-    Isolate* const isolate = heap_->isolate();
-    for (OffHeapObjectSlot p = start; p < end; p++) {
-      Tagged<Object> o = p.load(isolate);
-      DCHECK(!IsString(o));
-      if (IsMap(o)) {
-        Tagged<HeapObject> map = Cast<Map>(o);
-        DCHECK(HeapLayout::InAnySharedSpace(map));
-        if (MarkingHelper::IsMarkedOrAlwaysLive(heap_, marking_state, map))
-          continue;
-        elements_removed_++;
-        p.store(SharedStructTypeRegistry::deleted_element());
-      }
-    }
-  }
-
-  int ElementsRemoved() const { return elements_removed_; }
-
- private:
-  Heap* heap_;
-  int elements_removed_ = 0;
-};
-
-}  // namespace
-
 void MarkCompactCollector::ClearNonLiveReferences() {
   TRACE_GC(heap_->tracer(), GCTracer::Scope::MC_CLEAR);
 
@@ -3106,26 +3063,6 @@ void MarkCompactCollector::ClearNonLiveReferences() {
       TRACE_GC_NOTE_WITH_FLOW("ClearStringTableJob started", item->trace_id(),
                               TRACE_EVENT_FLAG_FLOW_OUT);
     }
-  }
-
-  if (isolate->is_shared_space_isolate() &&
-      isolate->shared_struct_type_registry()) {
-    auto item =
-        MakeParallelItem(
-            "ClearSharedStructTypeRegistry",
-            [this, isolate](ParallelItem* item, JobDelegate* delegate) {
-              TRACE_GC1_WITH_FLOW(
-                  heap()->tracer(),
-                  GCTracer::Scope::MC_CLEAR_SHARED_STRUCT_TYPE_REGISTRY,
-                  delegate, item->trace_id(), TRACE_EVENT_FLAG_FLOW_IN);
-              auto* registry = isolate->shared_struct_type_registry();
-              SharedStructTypeRegistryCleaner cleaner(heap());
-              registry->IterateElements(isolate, &cleaner);
-              registry->NotifyElementsRemoved(cleaner.ElementsRemoved());
-            })
-            .Enqueue(parallel_clearing_job);
-    TRACE_GC_NOTE_WITH_FLOW("ClearSharedStructTypeRegistryJob started",
-                            item->trace_id(), TRACE_EVENT_FLAG_FLOW_OUT);
   }
 
   auto clear_external_string_table =

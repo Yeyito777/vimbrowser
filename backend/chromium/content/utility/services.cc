@@ -223,11 +223,6 @@ auto RunVideoCapture(
 
 }  // namespace
 
-void SetNetworkBinderCreationCallbackForTesting(  // IN-TEST
-    NetworkBinderCreationCallback callback) {
-  GetNetworkBinderCreationCallbackForTesting() = std::move(callback);
-}
-
 void RegisterIOThreadServices(mojo::ServiceFactory& services) {
   // The network service runs on the IO thread because it needs a message
   // loop of type IO that can get notified when pipes have data.

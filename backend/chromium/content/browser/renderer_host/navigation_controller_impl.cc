@@ -84,7 +84,6 @@
 #include "content/common/content_navigation_policy.h"
 #include "content/common/navigation_params_utils.h"
 #include "content/common/trace_utils.h"
-#include "content/public/browser/back_forward_transition_animation_manager.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/disallow_activation_reason.h"
@@ -123,18 +122,6 @@
 
 namespace content {
 namespace {
-
-// Invoked when entries have been pruned, or removed. For example, if the
-// current entries are [google, digg, yahoo], with the current entry google,
-// and the user types in cnet, then digg and yahoo are pruned.
-void NotifyPrunedEntries(NavigationControllerImpl* nav_controller,
-                         int index,
-                         int count) {
-  PrunedDetails details;
-  details.index = index;
-  details.count = count;
-  nav_controller->delegate()->NotifyNavigationListPruned(details);
-}
 
 // Configure all the NavigationEntries in entries for restore. This resets
 // the transition type to reload and makes sure the content state isn't empty.
@@ -679,11 +666,6 @@ NavigationControllerImpl::CreateNavigationEntry(
     RewriteUrlForNavigation(url, browser_context, &url_to_load, &virtual_url,
                             &reverse_on_redirect);
   }
-  // Let the NTP override the navigation params and pretend that this is a
-  // browser-initiated, bookmark-like navigation.
-  GetContentClient()->browser()->OverrideNavigationParams(
-      source_process_site_url, &transition, &is_renderer_initiated, &referrer,
-      &initiator_origin);
 
   auto entry = std::make_unique<NavigationEntryImpl>(
       nullptr,  // The site instance for tabs is sent on navigation
@@ -697,11 +679,6 @@ NavigationControllerImpl::CreateNavigationEntry(
   entry->set_update_virtual_url_with_url(reverse_on_redirect);
   entry->set_extra_headers(extra_headers);
   return entry;
-}
-
-// static
-void NavigationController::DisablePromptOnRepost() {
-  g_check_for_repost = false;
 }
 
 base::Time NavigationControllerImpl::TimeSmoother::GetSmoothedTime(
@@ -1000,8 +977,6 @@ void NavigationControllerImpl::Reload(ReloadType reload_type,
     // The user is asking to reload a page with POST data. Prompt to make sure
     // they really want to do this. If they do, the dialog will call us back
     // with check_for_repost = false.
-    delegate_->NotifyBeforeFormRepostWarningShow();
-
     pending_reload_ = reload_type;
     delegate_->ActivateAndShowRepostFormWarningDialog();
     return;
@@ -1147,18 +1122,6 @@ const NavigationEntryImpl* NavigationControllerImpl::GetLastCommittedEntry()
   return entries_[last_committed_entry_index_].get();
 }
 
-bool NavigationControllerImpl::CanViewSource() {
-  const std::string& mime_type = frame_tree_->root()
-                                     ->current_frame_host()
-                                     ->GetPage()
-                                     .GetContentsMimeType();
-  bool is_viewable_mime_type = blink::IsSupportedNonImageMimeType(mime_type) &&
-                               !media::IsSupportedMediaMimeType(mime_type);
-  NavigationEntry* visible_entry = GetVisibleEntry();
-  return visible_entry && !visible_entry->IsViewSourceMode() &&
-         is_viewable_mime_type;
-}
-
 int NavigationControllerImpl::GetLastCommittedEntryIndex() {
   // The last committed entry index must always be less than the number of
   // entries.
@@ -1208,26 +1171,6 @@ bool NavigationControllerImpl::CanGoBack() {
   return GetIndexForGoBack().has_value();
 }
 
-bool NavigationControllerImpl::ShouldEnableBackButton() {
-  std::optional<int> back_index = GetIndexForGoBack();
-
-  if (back_index.has_value()) {
-    return true;
-  }
-
-  // If we don't have a valid index to go back to, but entries still exist
-  // behind the current one, that means all of them are skippable. We should
-  // still show the back button, so the user can long-press/hover to select a
-  // skippable entry, but clicking the button will do nothing. This also avoids
-  // changing the button's state if the user interacts with the page and thus
-  // disables the history manipulation intervention.
-  if (GetEntryAtOffset(-1)) {
-    return true;
-  }
-
-  return false;
-}
-
 std::optional<int> NavigationControllerImpl::GetIndexForGoForward() {
   return GetIndexForGoForwardWithSkipping(GetCurrentEntryIndex());
 }
@@ -1246,26 +1189,6 @@ std::optional<int> NavigationControllerImpl::GetIndexForGoForwardWithSkipping(
 
 bool NavigationControllerImpl::CanGoForward() {
   return GetIndexForGoForward().has_value();
-}
-
-bool NavigationControllerImpl::ShouldEnableForwardButton() {
-  std::optional<int> forward_index = GetIndexForGoForward();
-
-  if (forward_index.has_value()) {
-    return true;
-  }
-
-  // If we don't have a valid index to go forward to, but entries still exist
-  // in front of the current one, that means all of them are skippable. We
-  // should still show the forward button, so the user can long-press/hover to
-  // select a skippable entry, but clicking the button will do nothing. This
-  // also avoids changing the button's state if the user interacts with the page
-  // and thus disables the history manipulation intervention.
-  if (GetEntryAtOffset(1)) {
-    return true;
-  }
-
-  return false;
 }
 
 bool NavigationControllerImpl::CanGoToOffset(int offset) {
@@ -1353,15 +1276,6 @@ NavigationControllerImpl::GoToIndex(
       navigation_api_key, actual_navigation_start);
 }
 
-void NavigationControllerImpl::GoToOffset(int offset) {
-  // Note: This is actually reached in unit tests.
-  if (!CanGoToOffset(offset)) {
-    return;
-  }
-
-  GoToIndex(GetIndexForOffset(offset));
-}
-
 void NavigationControllerImpl::GoToOffsetFromRenderer(
     int offset,
     RenderFrameHostImpl* initiator_rfh,
@@ -1378,14 +1292,6 @@ void NavigationControllerImpl::GoToOffsetFromRenderer(
             /*navigation_api_key=*/nullptr, actual_navigation_start);
 }
 
-std::vector<base::WeakPtr<NavigationRequest>>
-NavigationControllerImpl::GoToIndexAndReturnAllRequests(int index) {
-  return GoToIndex(index, /*initiator_rfh=*/nullptr,
-                   /*soft_navigation_heuristics_task_id=*/std::nullopt,
-                   /*navigation_api_key=*/nullptr,
-                   /*actual_navigation_start=*/base::TimeTicks::Now());
-}
-
 
 bool NavigationControllerImpl::RemoveEntryAtIndex(int index) {
   if (index == last_committed_entry_index_ || index == pending_entry_index_) {
@@ -1399,14 +1305,11 @@ bool NavigationControllerImpl::RemoveEntryAtIndex(int index) {
 void NavigationControllerImpl::PruneForwardEntries() {
   DiscardNonCommittedEntries();
   int remove_start_index = last_committed_entry_index_ + 1;
-  int num_removed = static_cast<int>(entries_.size()) - remove_start_index;
-  if (num_removed <= 0) {
+  if (static_cast<int>(entries_.size()) <= remove_start_index) {
     return;
   }
   RemovedEntriesTracker tracker(weak_factory_.GetSafeRef());
   entries_.erase(entries_.begin() + remove_start_index, entries_.end());
-  NotifyPrunedEntries(this, remove_start_index /* start index */,
-                      num_removed /* count */);
 }
 
 void NavigationControllerImpl::UpdateVirtualURLToURL(NavigationEntryImpl* entry,
@@ -1461,8 +1364,9 @@ base::WeakPtr<NavigationHandle> NavigationControllerImpl::LoadURLWithParams(
       DiscardPendingEntry(false);
       return nullptr;
     }
-    HandleDebugURL(params.url, params.transition_type,
-                   client->IsExplicitNavigation(params.transition_type));
+    HandleDebugURL(
+        params.url, params.transition_type,
+        params.transition_type & ui::PAGE_TRANSITION_FROM_ADDRESS_BAR);
     // If Telemetry is running, allow the URL load to proceed as if it's
     // unhandled, otherwise Telemetry can't tell if Navigation completed.
     if (!base::CommandLine::ForCurrentProcess()->HasSwitch(
@@ -1487,32 +1391,6 @@ base::WeakPtr<NavigationHandle> NavigationControllerImpl::LoadURLWithParams(
   needs_reload_ = false;
 
   return NavigateWithoutEntry(params, actual_navigation_start);
-}
-
-void NavigationControllerImpl::LoadOriginalRequestURL() {
-  // If the original request URL is not valid, matches the current URL, or
-  // involves POST data, then simply reload. The POST check avoids issues with
-  // sending data to the wrong page.
-  const GURL& last_committed_url = GetLastCommittedEntry()->GetURL();
-  const GURL& original_request_url =
-      GetLastCommittedEntry()->GetOriginalRequestURL();
-  if (!original_request_url.is_valid() ||
-      original_request_url == last_committed_url ||
-      GetLastCommittedEntry()->GetHasPostData()) {
-    Reload(ReloadType::NORMAL, true);
-    return;
-  }
-
-  // Otherwise, attempt to load the original request URL without any of the
-  // other data from the current NavigationEntry, replacing the current entry.
-  // Loading the original URL is useful in cases such as modifying the user
-  // agent.
-  std::unique_ptr<NavigationController::LoadURLParams> load_params =
-      std::make_unique<NavigationController::LoadURLParams>(
-          original_request_url);
-  load_params->should_replace_current_entry = true;
-  load_params->transition_type = ui::PAGE_TRANSITION_RELOAD;
-  LoadURLWithParams(*load_params.get());
 }
 
 bool NavigationControllerImpl::PendingEntryMatchesRequest(
@@ -1744,10 +1622,6 @@ bool NavigationControllerImpl::RendererDidNavigate(
               rfh, params, details->is_same_document,
               was_on_initial_empty_document, navigation_request, details,
               &deferred_notifier)) {
-        // We don't send a notification about auto-subframe PageState during
-        // UpdateStateForFrame, since it looks like nothing has changed.  Send
-        // it here at commit time instead.
-        NotifyEntryChanged(GetLastCommittedEntry());
         return false;
       }
       break;
@@ -2759,7 +2633,6 @@ void NavigationControllerImpl::DeleteNavigationEntries(
     }
     BroadcastHistoryIndexAndLength();
   }
-  delegate()->NotifyNavigationEntriesDeleted();
 }
 
 BackForwardCacheImpl& NavigationControllerImpl::GetBackForwardCache() {
@@ -3145,15 +3018,6 @@ NavigationControllerImpl::GetDefaultSessionStorageNamespace() {
       StoragePartitionConfig::CreateDefault(GetBrowserContext()));
 }
 
-const SessionStorageNamespaceMap&
-NavigationControllerImpl::GetSessionStorageNamespaceMap() {
-  return session_storage_namespace_map_;
-}
-
-bool NavigationControllerImpl::NeedsReload() {
-  return needs_reload_;
-}
-
 void NavigationControllerImpl::SetNeedsReload() {
   SetNeedsReload(NeedsReloadType::kRequestedByClient);
 }
@@ -3285,8 +3149,6 @@ void NavigationControllerImpl::PruneOldestSkippableEntryIfFull() {
 
   bool should_succeed = RemoveEntryAtIndex(index);
   DCHECK_EQ(true, should_succeed);
-
-  NotifyPrunedEntries(this, index, 1);
 }
 
 std::vector<base::WeakPtr<NavigationRequest>>
@@ -4529,60 +4391,6 @@ void NavigationControllerImpl::LoadIfNecessary() {
   }
 }
 
-base::WeakPtr<NavigationHandle>
-NavigationControllerImpl::LoadPostCommitErrorPage(
-    RenderFrameHost* render_frame_host,
-    const GURL& url,
-    const std::string& error_page_html) {
-  RenderFrameHostImpl* rfhi =
-      static_cast<RenderFrameHostImpl*>(render_frame_host);
-  std::unique_ptr<NavigationRequest> navigation_request =
-      CreateNavigationRequestForErrorPage(rfhi, url, error_page_html,
-                                          /*is_post_commit_error_page=*/true);
-  if (!navigation_request) {
-    return nullptr;
-  }
-
-  FrameTreeNode* node = rfhi->frame_tree_node();
-  node->TakeNavigationRequest(std::move(navigation_request));
-  DCHECK(node->navigation_request());
-
-  // TODO(crbug.com/406729265): LoadPostCommitErrorPage() does not initiate a
-  // navigation via Navigator::Navigate(). We should fix that, so that
-  // post-commit error page navigations don't bypass other important checks in
-  // this function.
-  // Calling BeginNavigation may destroy the NavigationRequest.
-  base::WeakPtr<NavigationRequest> created_navigation_request(
-      node->navigation_request()->GetWeakPtr());
-  node->navigation_request()->BeginNavigation();
-  return created_navigation_request;
-}
-
-void NavigationControllerImpl::NavigateFrameToErrorPage(
-    RenderFrameHost* render_frame_host,
-    const GURL& url,
-    const std::string& error_page_html) {
-  RenderFrameHostImpl* render_frame_host_impl =
-      static_cast<RenderFrameHostImpl*>(render_frame_host);
-  std::unique_ptr<NavigationRequest> navigation_request =
-      CreateNavigationRequestForErrorPage(render_frame_host_impl, url,
-                                          error_page_html,
-                                          /*is_post_commit_error_page=*/false);
-  if (!navigation_request) {
-    return;
-  }
-
-  FrameTreeNode* node = render_frame_host_impl->frame_tree_node();
-  node->navigator().Navigate(std::move(navigation_request), ReloadType::NONE);
-}
-
-void NavigationControllerImpl::NotifyEntryChanged(NavigationEntry* entry) {
-  EntryChangedDetails det;
-  det.changed_entry = entry;
-  det.index = GetIndexOfEntry(NavigationEntryImpl::FromNavigationEntry(entry));
-  delegate_->NotifyNavigationEntryChanged(det);
-}
-
 void NavigationControllerImpl::FinishRestore(int selected_index,
                                              RestoreType type) {
   // TODO(crbug.com/40816356): Don't allow an index of -1, which would
@@ -4653,11 +4461,6 @@ void NavigationControllerImpl::InsertEntriesFrom(
   DCHECK_GE(entries_.size(), 1u);
   DCHECK(pending_entry_index_ == -1 ||
          pending_entry_ == GetEntryAtIndex(pending_entry_index_));
-}
-
-void NavigationControllerImpl::SetGetTimestampCallbackForTest(
-    const base::RepeatingCallback<base::Time()>& get_timestamp_callback) {
-  get_timestamp_callback_ = get_timestamp_callback;
 }
 
 // History manipulation intervention:
@@ -4922,7 +4725,6 @@ void NavigationControllerImpl::UpdateStateForFrame(
   }
 
   frame_entry->SetPageState(page_state);
-  NotifyEntryChanged(entry);
 }
 
 namespace {
@@ -5212,72 +5014,6 @@ void NavigationControllerImpl::DidChangeReferrerPolicy(
   // in the navigation API when the referrer policy changes.
   entry->set_protect_url_in_navigation_api(
       ShouldProtectUrlInNavigationApi(referrer_policy));
-}
-
-std::unique_ptr<NavigationRequest>
-NavigationControllerImpl::CreateNavigationRequestForErrorPage(
-    RenderFrameHostImpl* render_frame_host_impl,
-    const GURL& url,
-    const std::string& error_page_html,
-    bool is_post_commit_error_page) {
-  // Only active documents can load error pages:
-  // - If the document is in pending deletion, the browser already committed to
-  // destroying this RenderFrameHost so ignore loading the error page.
-  // - If the document is in back-forward cache, it's not allowed to navigate as
-  // it should remain frozen. Ignore the request and evict the document from
-  // back-forward cache.
-  // - If the document is prerendering, it can navigate but when loading error
-  // pages, cancel prerendering.
-  if (render_frame_host_impl->IsInactiveAndDisallowActivation(
-          is_post_commit_error_page
-              ? DisallowActivationReasonId::kLoadPostCommitErrorPage
-              : DisallowActivationReasonId::kBrowserInitiatedErrorPage)) {
-    return nullptr;
-  }
-
-  FrameTreeNode* node = render_frame_host_impl->frame_tree_node();
-
-  blink::mojom::CommonNavigationParamsPtr common_params =
-      blink::CreateCommonNavigationParams();
-  // |url| might be empty, such as when this method is called before
-  // the frame actually committed (e.g. iframe with "src" set to a
-  // slow-responding URL). We should rewrite the URL to about:blank in this
-  // case, as the renderer will only think a page is an error page if it has a
-  // non-empty unreachable URL.
-  common_params->url = url.is_empty() ? GURL("about:blank") : url;
-
-  // Loading an error page via LoadPostCommitErrorPage() performs a temporary
-  // replacement of the entire NavigationEntry and swaps it back in later.
-  // All other error page types should permanently replace the current entry.
-  if (!is_post_commit_error_page) {
-    common_params->should_replace_current_entry = true;
-  }
-
-  blink::mojom::CommitNavigationParamsPtr commit_params =
-      blink::CreateCommitNavigationParams();
-  commit_params->original_url = common_params->url;
-
-  // TODO(arthursonzogni): Consider providing the minimal capabilities to the
-  // error pages.
-  commit_params->frame_policy = node->pending_frame_policy();
-
-  std::unique_ptr<NavigationRequest> navigation_request =
-      NavigationRequest::CreateBrowserInitiated(
-          node, std::move(common_params), std::move(commit_params),
-          false /* was_opener_suppressed */, "" /* extra_headers */,
-          nullptr /* frame_entry */, nullptr /* entry */,
-          false /* is_form_submission */, nullptr /* navigation_ui_data */,
-          false /* is_pdf */);
-  if (is_post_commit_error_page) {
-    navigation_request->set_browser_initiated_error_navigation_type(
-        NavigationRequest::BrowserInitiatedErrorNavigationType::kPostCommit);
-  } else {
-    navigation_request->set_browser_initiated_error_navigation_type(
-        NavigationRequest::BrowserInitiatedErrorNavigationType::kRegular);
-  }
-  navigation_request->set_net_error(net::ERR_BLOCKED_BY_CLIENT);
-  navigation_request->set_error_page_html(error_page_html);
-  return navigation_request;
 }
 
 bool NavigationControllerImpl::ShouldOverrideUserAgentInNextNavigation(

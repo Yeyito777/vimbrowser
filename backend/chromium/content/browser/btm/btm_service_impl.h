@@ -34,11 +34,6 @@ class PersistentRepeatingTimer;
 // shouldn't know about.
 class CONTENT_EXPORT BtmServiceImpl : public BtmService {
  public:
-  using StatefulBounceCallback = base::RepeatingCallback<void(const GURL&)>;
-
-  using RecordBounceCallback =
-      base::RepeatingCallback<void(const BtmRedirect& redirect,
-                                   const BtmRedirectChain& chain)>;
 
   BtmServiceImpl(base::PassKey<BrowserContextImpl>, BrowserContext* context);
   ~BtmServiceImpl() override;
@@ -46,12 +41,6 @@ class CONTENT_EXPORT BtmServiceImpl : public BtmService {
   static BtmServiceImpl* Get(BrowserContext* context);
 
   base::SequenceBound<BtmStorage>* storage() { return &storage_; }
-
-  void RecordBounceForTesting(const BtmRedirect& redirect,
-                              const BtmRedirectChain& chain,
-                              StatefulBounceCallback stateful_bounce_callback) {
-    RecordBounce(stateful_bounce_callback, redirect, chain);
-  }
 
   BtmCookieMode GetCookieMode() const;
 
@@ -67,34 +56,13 @@ class CONTENT_EXPORT BtmServiceImpl : public BtmService {
   // Processes a redirect chain to identify and record bounces. The main
   // entrypoint for the BTM feature to act on navigations.
   void HandleRedirectChain(std::vector<BtmRedirectPtr> redirects,
-                           BtmRedirectChainPtr chain,
-                           StatefulBounceCallback stateful_bounce_callback);
-
-  void RecordUserActivationForTesting(const GURL& url) override;
+                           BtmRedirectChainPtr chain);
 
   void DidSiteHaveUserActivationSince(
       const GURL& url,
       base::Time bound,
       CheckUserActivationCallback callback) const override;
 
-  // This allows unit-testing the metrics recording without instantiating
-  // BtmService. Just calls the internal RecordRedirectMetrics function.
-  static void RecordRedirectMetricsForTesting(const BtmRedirect& redirect,
-                                              const BtmRedirectChain& chain);
-
-  void SetStorageClockForTesting(base::Clock* clock) {
-    DCHECK(storage_);
-    storage_.AsyncCall(&BtmStorage::SetClockForTesting).WithArgs(clock);
-  }
-
-  void OnTimerFiredForTesting() { OnTimerFired(); }
-
-#if BUILDFLAG(IS_FUCHSIA) && defined(IS_WEB_ENGINE)
-  void WaitForFuchsiaCleanupForTesting() { fuchsia_cleanup_loop_.Run(); }
-#endif
-
-  void AddObserver(Observer* observer) override;
-  void RemoveObserver(const Observer* observer) override;
 
   inline void AddOpenSite(const std::string& site) { ++open_sites_[site]; }
 
@@ -110,21 +78,15 @@ class CONTENT_EXPORT BtmServiceImpl : public BtmService {
     }
   }
 
-  // Notify Observers that a stateful bounce took place in `web_contents`.
-  void NotifyStatefulBounce(WebContents* web_contents);
-
  private:
   std::unique_ptr<PersistentRepeatingTimer> CreateTimer();
 
   // Processes redirects to identify and record bounces.
   void HandleRedirects(std::vector<BtmRedirectPtr> redirects,
                        BtmRedirectChainPtr chain,
-                       StatefulBounceCallback stateful_bounce_callback,
                        std::pair<std::set<std::string>, std::set<std::string>>
                            sites_with_protective_events);
-  void RecordBounce(StatefulBounceCallback stateful_bounce_callback,
-                    const BtmRedirect& redirect,
-                    const BtmRedirectChain& chain);
+  void RecordBounce(const BtmRedirect& redirect, const BtmRedirectChain& chain);
 
   scoped_refptr<base::SequencedTaskRunner> CreateTaskRunner();
   scoped_refptr<base::SequencedTaskRunner> CreateTaskRunnerForResource(
@@ -136,9 +98,6 @@ class CONTENT_EXPORT BtmServiceImpl : public BtmService {
   void RunDeletionTaskOnUIThread(std::vector<std::string> sites_to_clear,
                                  base::OnceClosure callback);
 
-  // BtmService overrides:
-  void RecordBrowserSignIn(std::string_view domain) override;
-
   raw_ptr<BrowserContext> browser_context_;
   // The persisted timer controlling how often incidental state is cleared.
   // This timer is null if the BTM feature isn't enabled with a valid TimeDelta
@@ -146,7 +105,6 @@ class CONTENT_EXPORT BtmServiceImpl : public BtmService {
   // See base/time/time_delta_from_string.h for how that param should be given.
   std::unique_ptr<PersistentRepeatingTimer> repeating_timer_;
   base::SequenceBound<BtmStorage> storage_;
-  base::ObserverList<Observer> observers_;
 
   // A map from site (eTLD+1) to the number of tabs that have that site open.
   // Used to avoid clearing state for sites that are currently in use.

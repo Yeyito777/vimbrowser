@@ -259,10 +259,6 @@ class CONTENT_EXPORT ChildProcessLauncher
   // this method to work.
   static bool TerminateProcess(const base::Process& process, int exit_code);
 
-  // Replaces the ChildProcessLauncher::Client for testing purposes. Returns the
-  // previous client.
-  Client* ReplaceClientForTest(Client* client);
-
  private:
   friend class internal::ChildProcessLauncherHelper;
 

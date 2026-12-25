@@ -20,6 +20,7 @@
 #include "base/location.h"
 #include "base/logging.h"
 #include "base/message_loop/message_pump_for_io.h"
+#include "base/rand_util.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/synchronization/lock.h"
 #include "base/task/current_thread.h"
@@ -29,10 +30,6 @@
 #include "base/types/fixed_array.h"
 #include "build/build_config.h"
 #include "mojo/public/cpp/platform/socket_utils_posix.h"
-
-#if (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID))
-#include "mojo/core/channel_linux.h"
-#endif
 
 namespace mojo::core {
 
@@ -81,11 +78,11 @@ class MessageView {
     }
   }
 
-  std::vector<PlatformHandleInTransit> TakeHandles() {
+  std::vector<PlatformHandle> TakeHandles() {
     return std::move(handles_);
   }
 
-  void SetHandles(std::vector<PlatformHandleInTransit> handles) {
+  void SetHandles(std::vector<PlatformHandle> handles) {
     handles_ = std::move(handles);
   }
 
@@ -102,7 +99,7 @@ class MessageView {
  private:
   Channel::MessagePtr message_;
   size_t offset_;
-  std::vector<PlatformHandleInTransit> handles_;
+  std::vector<PlatformHandle> handles_;
   size_t num_handles_sent_ = 0;
 
   base::TimeTicks start_time_ = base::TimeTicks::Now();
@@ -110,13 +107,12 @@ class MessageView {
 
 ChannelPosix::ChannelPosix(
     Delegate* delegate,
-    ConnectionParams connection_params,
-    HandlePolicy handle_policy,
+    PlatformChannelEndpoint endpoint,
     scoped_refptr<base::SingleThreadTaskRunner> io_task_runner)
-    : Channel(delegate, handle_policy),
+    : Channel(delegate),
       self_(this),
       io_task_runner_(io_task_runner) {
-  socket_ = connection_params.TakeEndpoint().TakePlatformHandle().TakeFD();
+  socket_ = endpoint.TakePlatformHandle().TakeFD();
   CHECK(socket_.is_valid());
 }
 
@@ -169,20 +165,6 @@ void ChannelPosix::Write(MessagePtr message) {
 void ChannelPosix::LeakHandle() {
   DCHECK(io_task_runner_->RunsTasksInCurrentSequence());
   leak_handle_ = true;
-}
-
-bool ChannelPosix::GetReadPlatformHandles(
-    const void* payload,
-    size_t payload_size,
-    size_t num_handles,
-    const void* extra_header,
-    size_t extra_header_size,
-    std::vector<PlatformHandle>* handles) {
-  if (num_handles > std::numeric_limits<uint16_t>::max()) {
-    return false;
-  }
-
-  return GetReadPlatformHandlesForIpcz(num_handles, *handles);
 }
 
 bool ChannelPosix::GetReadPlatformHandlesForIpcz(
@@ -339,7 +321,7 @@ void ChannelPosix::OnFdWritable(int fd) {
 // ASAP on the I/O thread.
 bool ChannelPosix::WriteNoLock(MessageView message_view) {
   size_t bytes_written = 0;
-  std::vector<PlatformHandleInTransit> handles = message_view.TakeHandles();
+  std::vector<PlatformHandle> handles = message_view.TakeHandles();
   size_t num_handles = handles.size();
   size_t handles_written = message_view.num_handles_sent();
   do {
@@ -356,7 +338,7 @@ bool ChannelPosix::WriteNoLock(MessageView message_view) {
       CHECK(num_handles_to_send && (message_view.data_num_bytes() > 0));
       std::vector<base::ScopedFD> fds(num_handles_to_send);
       for (size_t i = 0; i < num_handles_to_send; ++i) {
-        fds[i] = handles[i + handles_written].TakeHandle().TakeFD();
+        fds[i] = handles[i + handles_written].TakeFD();
       }
       // TODO: Handle lots of handles.
       result = SendmsgWithHandles(socket_.get(), &iov, 1, fds);
@@ -369,7 +351,7 @@ bool ChannelPosix::WriteNoLock(MessageView message_view) {
         // so they can be held by the Message again.
         for (size_t i = 0; i < fds.size(); ++i) {
           handles[i + handles_written] =
-              PlatformHandleInTransit(PlatformHandle(std::move(fds[i])));
+              PlatformHandle(std::move(fds[i]));
         }
       }
     } else {
@@ -429,10 +411,6 @@ bool ChannelPosix::FlushOutgoingMessagesNoLock() {
   return true;
 }
 
-void ChannelPosix::RejectPreIpczUpgradeOffer() {
-  Write(Message::CreateMessage(0, 0, Message::MessageType::UPGRADE_REJECT));
-}
-
 void ChannelPosix::OnWriteError(Error error) {
   DCHECK(io_task_runner_->RunsTasksInCurrentSequence());
   DCHECK([&]() {
@@ -454,55 +432,12 @@ void ChannelPosix::OnWriteError(Error error) {
   OnError(error);
 }
 
-bool ChannelPosix::OnControlMessage(Message::MessageType message_type,
-                                    const void* payload,
-                                    size_t payload_size,
-                                    std::vector<PlatformHandle> handles) {
-  switch (message_type) {
-    case Message::MessageType::UPGRADE_OFFER: {
-      // ChannelPosix itself does not support upgrades, if the message was
-      // delivered here it could have been when this channel was created we
-      // didn't support upgrades but another process does.
-      RejectPreIpczUpgradeOffer();
-      return true;
-    }
-    default:
-      break;
-  }
-
-  return false;
-}
-
-
 // static
 scoped_refptr<Channel> Channel::Create(
     Delegate* delegate,
-    ConnectionParams connection_params,
-    HandlePolicy handle_policy,
+    PlatformChannelEndpoint endpoint,
     scoped_refptr<base::SingleThreadTaskRunner> io_task_runner) {
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
-  return new ChannelLinux(delegate, std::move(connection_params), handle_policy,
-                          io_task_runner);
-#else
-  return new ChannelPosix(delegate, std::move(connection_params), handle_policy,
-                          io_task_runner);
-#endif
+  return new ChannelPosix(delegate, std::move(endpoint), io_task_runner);
 }
-
-#if (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID))
-// static
-bool Channel::SupportsChannelUpgrade() {
-  return ChannelLinux::KernelSupportsUpgradeRequirements() &&
-         ChannelLinux::UpgradesEnabled();
-}
-
-void Channel::OfferChannelUpgrade() {
-  if (!SupportsChannelUpgrade()) {
-    return;
-  }
-  static_cast<ChannelLinux*>(this)->OfferSharedMemUpgrade();
-}
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) ||
-        // BUILDFLAG(IS_ANDROID)
 
 }  // namespace mojo::core

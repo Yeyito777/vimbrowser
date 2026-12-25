@@ -684,10 +684,6 @@ void BucketContext::NotifyOfIdbInternalsRelevantChange() {
   }
 }
 
-BucketContext* BucketContext::GetReferenceForTesting() {
-  return this;
-}
-
 Database* BucketContext::CreateAndAddDatabase(const std::u16string& name) {
   CHECK(!databases_.contains(name));
   auto database = std::make_unique<Database>(name, *this);
@@ -805,12 +801,6 @@ std::string BucketContext::SanitizeErrorMessage(const std::string& message) {
   base::ReplaceSubstringsAfterOffset(&sanitized_message, 0u,
                                      data_path_.AsUTF8Unsafe(), "...");
   return sanitized_message;
-}
-
-// static
-void BucketContext::InsertTeardownStepForTesting(
-    base::OnceClosure on_teardown) {
-  GetTeardownExtraStepForTesting() = std::move(on_teardown);
 }
 
 void BucketContext::HandleBackingStoreCorruption(

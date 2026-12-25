@@ -74,7 +74,6 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
 
   bool use_partial_swap() const { return use_partial_swap_; }
 
-  void SetOutputSurfaceClipRect(const gfx::Rect& clip_rect);
   void SetVisible(bool visible);
   void DecideRenderPassAllocationsForFrame(
       const AggregatedRenderPassList& render_passes_in_draw_order,
@@ -146,23 +145,10 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
 
     OverlayProcessorInterface::CandidateList overlay_list;
   };
-  // Allow tests to enlarge the texture size of non-root render passes to
-  // verify cases where the texture doesn't match the render pass size.
-  void SetEnlargePassTextureAmountForTesting(const gfx::Size& amount) {
-    enlarge_pass_texture_amount_ = amount;
-  }
-
   virtual DelegatedInkPointRendererBase* GetDelegatedInkPointRenderer(
       bool create_if_necessary);
   virtual void SetDelegatedInkMetadata(
       std::unique_ptr<gfx::DelegatedInkMetadata> metadata) {}
-
-  // Returns true if composite time tracing is enabled. This measures a detailed
-  // trace log for draw time spent per quad.
-  virtual bool CompositeTimeTracingEnabled();
-
-  // Puts the draw time wall in trace file relative to the |ready_timestamp|.
-  virtual void AddCompositeTimeTraces(base::TimeTicks ready_timestamp);
 
   // Returns the current frame buffer damage.
   virtual gfx::Rect GetCurrentFramebufferDamage() const;
@@ -207,8 +193,6 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
 
   gfx::Size CalculateTextureSizeForRenderPass(
       const AggregatedRenderPass* render_pass) const;
-  gfx::Size CalculateSizeForOutputSurface(
-      const gfx::Size& device_viewport_size);
   RenderPassRequirements CalculateRenderPassRequirements(
       const AggregatedRenderPass* render_pass) const;
 
@@ -279,9 +263,6 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
   gfx::Size surface_size_for_swap_buffers() const {
     return reshape_params_ ? reshape_params_->size : gfx::Size();
   }
-  gfx::Size viewport_size_for_swap_buffers() const {
-    return device_viewport_size_;
-  }
 
   bool ShouldApplyRoundedCorner(const DrawQuad* quad) const;
   bool ShouldApplyGradientMask(const DrawQuad* quad) const;
@@ -343,11 +324,6 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
     return reshape_params_->color_space;
   }
 
-  // Sets a DelegatedInkPointRendererSkiaForTest to be used for testing only, in
-  // order to save delegated ink metadata values that would otherwise be reset.
-  virtual void SetDelegatedInkPointRendererSkiaForTest(
-      std::unique_ptr<DelegatedInkPointRendererSkia> renderer) {}
-
  private:
   // Update the damage rect of the render pass that will contain the drawn ink
   // trail, or had drawn the ink trail in the previous frame.
@@ -361,32 +337,20 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
   // needs to be applied to the correct render pass.
   std::optional<AggregatedRenderPassId> last_pass_with_delegated_ink_;
 
-  gfx::Size enlarge_pass_texture_amount_;
-
   // The current drawing frame is valid only during the duration of the
   // DrawFrame function. Use the accessor current_frame() to ensure that use
   // is valid;
   DrawingFrame current_frame_;
   bool current_frame_valid_ = false;
 
-  // Time of most recent reshape that ended up with |device_viewport_size_| !=
-  // |reshape_params->size|.
-  base::TimeTicks last_viewport_resize_time_;
-
   bool next_frame_needs_full_frame_redraw_ = false;
 
   // Cached values given to Reshape(). The `reshape_params_` is optional
-  // to prevent use of uninitialized values. The size in these parameters
-  // may be larger than the `device_viewport_size_` that users see.
+  // to prevent use of uninitialized values.
   std::optional<OutputSurface::ReshapeParams> reshape_params_;
 
-  // If present additionally restricts drawing to the OutputSurface. WebView
-  // gets this rect from the HWUI.
-  std::optional<gfx::Rect> output_surface_clip_rect_;
-  gfx::Size device_viewport_size_;
   gfx::OverlayTransform reshape_display_transform_ =
       gfx::OVERLAY_TRANSFORM_INVALID;
-  uint64_t total_pixels_rendered_this_frame_ = 0;
 };
 
 }  // namespace viz

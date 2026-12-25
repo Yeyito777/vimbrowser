@@ -26,15 +26,6 @@ void PictureInPictureInputProtector::OnWidgetDestroying(views::Widget* widget) {
   }
 }
 
-bool PictureInPictureInputProtector::OccludedByPictureInPicture() const {
-  return occluded_by_picture_in_picture_;
-}
-
-void PictureInPictureInputProtector::SimulateOcclusionStateChangedForTesting(
-    bool occluded) {
-  OnOcclusionStateChanged(occluded);
-}
-
 void PictureInPictureInputProtector::OnOcclusionStateChanged(bool occluded) {
   // Protect from immediate input if the dialog has just become unoccluded.
   if (occluded_by_picture_in_picture_ && !occluded &&

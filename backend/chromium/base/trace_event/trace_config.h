@@ -39,9 +39,6 @@ enum TraceRecordMode {
 
   // Record until the trace buffer is full, but with a huge buffer size.
   RECORD_AS_MUCH_AS_POSSIBLE,
-
-  // Echo to console. Events are discarded.
-  ECHO_TO_CONSOLE,
 };
 
 class BASE_EXPORT TraceConfig {
@@ -125,42 +122,6 @@ class BASE_EXPORT TraceConfig {
     std::unordered_set<base::ProcessId> included_process_ids_;
   };
 
-  class BASE_EXPORT EventFilterConfig {
-   public:
-    explicit EventFilterConfig(const std::string& predicate_name);
-    EventFilterConfig(const EventFilterConfig& tc);
-
-    ~EventFilterConfig();
-
-    EventFilterConfig& operator=(const EventFilterConfig& rhs);
-
-    bool IsEquivalentTo(const EventFilterConfig& other) const;
-
-    void InitializeFromConfigDict(const DictValue& event_filter);
-
-    void SetCategoryFilter(const TraceConfigCategoryFilter& category_filter);
-
-    void ToDict(DictValue& filter_dict) const;
-
-    bool GetArgAsSet(const char* key, std::unordered_set<std::string>*) const;
-
-    bool IsCategoryGroupEnabled(std::string_view category_group_name) const;
-
-    const std::string& predicate_name() const LIFETIME_BOUND {
-      return predicate_name_;
-    }
-    const DictValue& filter_args() const LIFETIME_BOUND { return args_; }
-    const TraceConfigCategoryFilter& category_filter() const LIFETIME_BOUND {
-      return category_filter_;
-    }
-
-   private:
-    std::string predicate_name_;
-    TraceConfigCategoryFilter category_filter_;
-    DictValue args_;
-  };
-  typedef std::vector<EventFilterConfig> EventFilters;
-
   static std::string TraceRecordModeToStr(TraceRecordMode record_mode);
 
   TraceConfig();
@@ -173,26 +134,21 @@ class BASE_EXPORT TraceConfig {
   // excluded categories in the same list would not be supported.
   //
   // |trace_options_string| is a comma-delimited list of trace options.
-  // Possible options are: "record-until-full", "record-continuously",
-  // "record-as-much-as-possible", "trace-to-console", "enable-systrace" and
-  // "enable-argument-filter".
-  // The first 4 options are trace recoding modes and hence
-  // mutually exclusive. If more than one trace recording modes appear in the
-  // options_string, the last one takes precedence. If none of the trace
-  // recording mode is specified, recording mode is RECORD_UNTIL_FULL.
+  // Possible options are: "record-until-full", "record-continuously" and
+  // "record-as-much-as-possible".
+  // These are trace recoding modes and hence mutually exclusive. If more than
+  // one trace recording modes appear in the options_string, the last one takes
+  // precedence. If none of the trace recording mode is specified, recording
+  // mode is RECORD_UNTIL_FULL.
   //
   // The trace option will first be reset to the default option
-  // (record_mode set to RECORD_UNTIL_FULL, enable_systrace and
-  // enable_argument_filter set to false) before options parsed from
+  // (record_mode set to RECORD_UNTIL_FULL) before options parsed from
   // |trace_options_string| are applied on it. If |trace_options_string| is
   // invalid, the final state of trace options is undefined.
   //
   // Example: TraceConfig("test_MyTest*", "record-until-full");
   // Example: TraceConfig("test_MyTest*,test_OtherStuff",
   //                      "record-continuously");
-  // Example: TraceConfig("-excluded_category1,-excluded_category2",
-  //                      "record-until-full, trace-to-console");
-  //          would set ECHO_TO_CONSOLE as the recording mode.
   // Example: TraceConfig("-*,webkit", "");
   //          would disable everything but webkit; and use default options.
   // Example: TraceConfig("-webkit", "");
@@ -211,8 +167,6 @@ class BASE_EXPORT TraceConfig {
   // Example:
   //   {
   //     "record_mode": "record-continuously",
-  //     "enable_systrace": true,
-  //     "enable_argument_filter": true,
   //     "included_categories": ["included",
   //                             "inc_pattern*",
   //                             "disabled-by-default-memory-infra"],
@@ -244,25 +198,14 @@ class BASE_EXPORT TraceConfig {
   bool IsEquivalentTo(const TraceConfig& other) const;
 
   TraceRecordMode GetTraceRecordMode() const { return record_mode_; }
-  size_t GetTraceBufferSizeInEvents() const {
-    return trace_buffer_size_in_events_;
-  }
   ByteSize GetTraceBufferSizeInBytes() const {
     return trace_buffer_size_in_bytes_;
   }
-  bool IsSystraceEnabled() const { return enable_systrace_; }
-  bool IsArgumentFilterEnabled() const { return enable_argument_filter_; }
 
   void SetTraceRecordMode(TraceRecordMode mode) { record_mode_ = mode; }
-  void SetTraceBufferSizeInEvents(size_t size) {
-    trace_buffer_size_in_events_ = size;
-  }
   void SetTraceBufferSizeInBytes(ByteSize bytes) {
     trace_buffer_size_in_bytes_ = bytes;
   }
-  void EnableSystrace() { enable_systrace_ = true; }
-  void EnableSystraceEvent(const std::string& systrace_event);
-  void EnableArgumentFilter() { enable_argument_filter_ = true; }
   void EnableHistogram(const std::string& histogram_name);
 
   // Writes the string representation of the TraceConfig. The string is JSON
@@ -275,9 +218,8 @@ class BASE_EXPORT TraceConfig {
   // Write the string representation of the CategoryFilter part.
   std::string ToCategoryFilterString() const;
 
-  // Write the string representation of the trace options part (record mode,
-  // systrace, argument filtering). Does not include category filters, event
-  // filters, or memory dump configs.
+  // Write the string representation of the trace options part (record mode).
+  // Does not include category filters or memory dump configs.
   std::string ToTraceOptionsString() const;
 
   // Write the serialized perfetto::TrackEventConfig corresponding to this
@@ -310,27 +252,6 @@ class BASE_EXPORT TraceConfig {
   }
   void SetProcessFilterConfig(const ProcessFilterConfig&);
 
-  const EventFilters& event_filters() const LIFETIME_BOUND {
-    return event_filters_;
-  }
-  void SetEventFilters(const EventFilters& filter_configs) {
-    event_filters_ = filter_configs;
-  }
-
-  // Returns true if event names should not contain package names.
-  bool IsEventPackageNameFilterEnabled() const {
-    return enable_event_package_name_filter_;
-  }
-
-  // If `enabled` is true, event names will not contain package names.
-  void SetEventPackageNameFilterEnabled(bool enabled) {
-    enable_event_package_name_filter_ = enabled;
-  }
-
-  const std::unordered_set<std::string>& systrace_events() const {
-    return systrace_events_;
-  }
-
   const std::unordered_set<std::string>& histogram_names() const {
     return histogram_names_;
   }
@@ -339,7 +260,6 @@ class BASE_EXPORT TraceConfig {
   FRIEND_TEST_ALL_PREFIXES(TraceConfigTest, TraceConfigFromValidLegacyFormat);
   FRIEND_TEST_ALL_PREFIXES(TraceConfigTest,
                            TraceConfigFromInvalidLegacyStrings);
-  FRIEND_TEST_ALL_PREFIXES(TraceConfigTest, SystraceEventsSerialization);
 
   // The default trace config, used when none is provided.
   // Allows all non-disabled-by-default categories through, except if they end
@@ -360,24 +280,17 @@ class BASE_EXPORT TraceConfig {
   void SetDefaultMemoryDumpConfig();
 
   void SetHistogramNamesFromConfigList(const ListValue& histogram_names);
-  void SetEventFiltersFromConfigList(const ListValue& event_filters);
   Value ToValue() const;
 
   TraceRecordMode record_mode_;
-  size_t trace_buffer_size_in_events_ = 0;  // 0 specifies default size
   ByteSize trace_buffer_size_in_bytes_;
-  bool enable_systrace_ : 1;
-  bool enable_argument_filter_ : 1;
 
   TraceConfigCategoryFilter category_filter_;
 
   MemoryDumpConfig memory_dump_config_;
   ProcessFilterConfig process_filter_config_;
 
-  EventFilters event_filters_;
-  bool enable_event_package_name_filter_ : 1;
   std::unordered_set<std::string> histogram_names_;
-  std::unordered_set<std::string> systrace_events_;
 };
 
 }  // namespace base::trace_event

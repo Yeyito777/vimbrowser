@@ -226,11 +226,6 @@ class CONTENT_EXPORT RenderWidgetHostDelegate {
   // Returns whether the associated tab is in fullscreen mode.
   virtual bool IsFullscreen();
 
-  // Returns true if the widget's frame content needs to be stored before
-  // eviction and displayed until a new frame is generated. If false, a white
-  // solid color is displayed instead.
-  virtual bool ShouldShowStaleContentOnEviction();
-
   // Returns the display mode for all widgets in the frame tree. Only applies
   // to frame-based widgets. Other widgets are always kBrowser.
   virtual blink::mojom::DisplayMode GetDisplayMode() const;
@@ -268,9 +263,6 @@ class CONTENT_EXPORT RenderWidgetHostDelegate {
 
   // Cancels a previous keyboard lock request.
   virtual void CancelKeyboardLock(RenderWidgetHostImpl* render_widget_host) {}
-
-  // Returns the widget that holds the keyboard lock or nullptr if not locked.
-  virtual RenderWidgetHostImpl* GetKeyboardLockWidget();
 
   // Update the renderer's cache of the screen rect of the view and window.
   virtual void SendScreenRects() {}
@@ -311,30 +303,8 @@ class CONTENT_EXPORT RenderWidgetHostDelegate {
   // focused WebContents.
   virtual RenderWidgetHostImpl* GetRenderWidgetHostWithPageFocus();
 
-  // In cases with multiple RenderWidgetHosts involved in rendering a page, only
-  // one widget should be focused and active. This ensures that
-  // |render_widget_host| is focused and that its owning WebContents is also
-  // the focused WebContents.
-  virtual void FocusOwningWebContents(
-      RenderWidgetHostImpl* render_widget_host) {}
-
-  // Get the UKM source ID for current content. This is used for providing
-  // data about the content to the URL-keyed metrics service.
-  // Note: Prefer using RenderFrameHost::GetPageUkmSourceId wherever
-  // possible.
-  virtual ukm::SourceId GetCurrentPageUkmSourceId();
-
   // Returns true if there is context menu shown on page.
   virtual bool IsShowingContextMenuOnPage() const;
-
-  // Invoked when the vertical scroll direction of the root layer changes. Note
-  // that if a scroll in a given direction occurs, the scroll is completed, and
-  // then another scroll in the *same* direction occurs, we will not consider
-  // the second scroll event to have caused a change in direction. Also note
-  // note that this API will *never* be called with |kNull| which only exists to
-  // indicate the absence of a vertical scroll direction.
-  virtual void OnVerticalScrollDirectionChanged(
-      viz::VerticalScrollDirection scroll_direction) {}
 
   // Notify the delegate that the screen orientation has been changed.
   virtual void DidChangeScreenOrientation() {}
@@ -359,11 +329,6 @@ class CONTENT_EXPORT RenderWidgetHostDelegate {
   // Notifies when an input event is ignored.
   virtual void OnInputIgnored(const blink::WebInputEvent& event) {}
 
-#if BUILDFLAG(IS_ANDROID)
-  // Get the offset for the current touch sequence. e.g. visible top controls or
-  // side UI will result in a nonzero offset being added to touch events.
-  virtual gfx::PointF GetCurrentTouchSequenceOffset();
-#endif
 
  protected:
   virtual ~RenderWidgetHostDelegate() {}

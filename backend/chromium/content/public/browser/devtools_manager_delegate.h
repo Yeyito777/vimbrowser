@@ -64,32 +64,12 @@ class CONTENT_EXPORT DevToolsManagerDelegate {
   // Returns DevToolsAgentHost type to use for given |web_contents| target.
   virtual std::string GetTargetType(WebContents* web_contents);
 
-  // Returns DevToolsAgentHost title to use for given |web_contents| target.
-  virtual std::string GetTargetTitle(WebContents* web_contents);
-
-  // Returns DevToolsAgentHost title to use for given |web_contents| target.
-  virtual std::string GetTargetDescription(WebContents* web_contents);
-
   // Returns whether embedder allows to inspect given |rfh|.
   virtual bool AllowInspectingRenderFrameHost(RenderFrameHost* rfh);
 
   // Returns classification override for the `web_contents` about whether it
   // should be treated as a Tab target.
   // Returns:
-  //   - std::nullopt if the delegate doesn't want to override the default
-  //     behavior, which means a kTypeTab target for WebContents and a frame
-  //     target for its main frame will be reported when enumerating all
-  //     targets.
-  //   - true if the target should be treated as a Tab with no parent even if
-  //     it is an inner WebContents that might be treated as kTypeGuest by
-  //     default. A kTypeTab target for WebContents and a frame target with
-  //     type determined by GetTargetType() will be reported when enumerating
-  //     all targets.
-  //   - false if the target should not be treated as a Tab, which means no
-  //     target is reported for the WebContents when enumerating all targets.
-  //     Its main frame target will be reported as normal.
-  virtual std::optional<bool> ShouldReportAsTabTarget(
-      WebContents* web_contents);
 
   // Chrome Devtools Protocol Target type to use. Before MPArch frame targets
   // were used, which correspond to the primary outermost frame in the
@@ -101,9 +81,6 @@ class CONTENT_EXPORT DevToolsManagerDelegate {
   // details see
   // https://docs.google.com/document/d/14aeiC_zga2SS0OXJd6eIFj8N0o5LGwUpuqa4L8NKoR4/
   enum TargetType { kFrame, kTab };
-
-  // Returns all targets embedder would like to report as debuggable remotely.
-  virtual DevToolsAgentHost::List RemoteDebuggingTargets(TargetType target_type);
 
   // Creates new inspectable target given the |url|.
   // |new_window| is currently only used on Android - Desktop platforms handle
@@ -141,30 +118,14 @@ class CONTENT_EXPORT DevToolsManagerDelegate {
                              base::span<const uint8_t> message,
                              NotHandledCallback callback);
 
-  // Should return discovery page HTML that should list available tabs
-  // and provide attach links.
-  virtual std::string GetDiscoveryPageHTML();
-
   // Returns whether frontend resources are bundled within the binary.
   virtual bool HasBundledFrontendResources();
-
-  // Makes browser target easily discoverable for remote debugging.
-  // This should only return true when remote debugging endpoint is not
-  // accessible by the web (for example in Chrome for Android where it is
-  // exposed via UNIX named socket) or when content/ embedder is built for
-  // running in the controlled environment (for example a special build for
-  // the Lab testing). If you want to return true here, please get security
-  // clearance from the devtools owners.
-  virtual bool IsBrowserTargetDiscoverable();
 
   using AcceptCallback =
       base::OnceCallback<void(DevToolsManagerDelegate::AcceptConnectionResult)>;
   // Called when a new debugging connection is received if the
   // remote debugging server is started in approval mode.
   virtual void AcceptDebugging(AcceptCallback);
-  // Called when the number of active WebSocket connections changes
-  // The embedder can use this information to update the UI.
-  virtual void SetActiveWebSocketConnections(size_t count);
 
   virtual ~DevToolsManagerDelegate();
 };

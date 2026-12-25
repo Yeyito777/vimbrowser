@@ -26,11 +26,6 @@ CONTENT_EXPORT
 std::unique_ptr<media::ProvisionFetcher> CreateProvisionFetcher(
     scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory);
 
-CONTENT_EXPORT
-std::unique_ptr<media::ProvisionFetcher> CreateProvisionFetcherWithUserAgent(
-    scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
-    std::string_view user_agent);
-
 }  // namespace content
 
 #endif  // CONTENT_PUBLIC_BROWSER_PROVISION_FETCHER_FACTORY_H_

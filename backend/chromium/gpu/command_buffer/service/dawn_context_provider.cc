@@ -195,18 +195,7 @@ std::vector<wgpu::FeatureName> GetRequiredFeatures(
       wgpu::FeatureName::SharedTextureMemoryIOSurface,
       wgpu::FeatureName::SharedFenceMTLSharedEvent,
 
-      // The following features are always supported when running on the Vulkan
-      // backend on Android.
-      wgpu::FeatureName::SharedTextureMemoryAHardwareBuffer,
       wgpu::FeatureName::SharedFenceSyncFD,
-
-      // The following features are always supported by the the D3D backends.
-      wgpu::FeatureName::SharedTextureMemoryD3D11Texture2D,
-      wgpu::FeatureName::SharedTextureMemoryDXGISharedHandle,
-      wgpu::FeatureName::SharedFenceDXGISharedHandle,
-
-      // The following feature is always supported by the the D3D12 backend.
-      wgpu::FeatureName::SharedBufferMemoryD3D12Resource,
 
       wgpu::FeatureName::TransientAttachments,
 
@@ -249,10 +238,6 @@ class Platform : public webgpu::DawnPlatform {
 
 const char* BackendTypeToString(wgpu::BackendType backend_type) {
   switch (backend_type) {
-    case wgpu::BackendType::D3D11:
-      return "D3D11";
-    case wgpu::BackendType::D3D12:
-      return "D3D12";
     case wgpu::BackendType::Metal:
       return "Metal";
     case wgpu::BackendType::OpenGL:
@@ -273,11 +258,7 @@ wgpu::BackendType DawnContextProvider::GetDefaultBackendType() {
   const auto switch_value =
       base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
           switches::kSkiaGraphiteDawnBackend);
-  if (switch_value == switches::kSkiaGraphiteDawnBackendD3D11) {
-    return wgpu::BackendType::D3D11;
-  } else if (switch_value == switches::kSkiaGraphiteDawnBackendD3D12) {
-    return wgpu::BackendType::D3D12;
-  } else if (switch_value == switches::kSkiaGraphiteDawnBackendMetal) {
+  if (switch_value == switches::kSkiaGraphiteDawnBackendMetal) {
     return wgpu::BackendType::Metal;
   } else if (switch_value == switches::kSkiaGraphiteDawnBackendOpenGLES) {
     return wgpu::BackendType::OpenGLES;
@@ -289,7 +270,7 @@ wgpu::BackendType DawnContextProvider::GetDefaultBackendType() {
   if (gl::GetANGLEImplementation() == gl::ANGLEImplementation::kSwiftShader) {
     return wgpu::BackendType::Vulkan;
   }
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
+#if BUILDFLAG(IS_LINUX)
   return wgpu::BackendType::Vulkan;
 #elif BUILDFLAG(IS_APPLE)
   return wgpu::BackendType::Metal;
@@ -335,7 +316,6 @@ class DawnSharedContext : public base::RefCountedThreadSafe<DawnSharedContext>,
   wgpu::Adapter GetAdapter() const { return adapter_; }
   wgpu::Instance GetInstance() const { return instance_->Get(); }
 
-  webgpu::DawnPlatform* GetDawnPlatform() { return &platform_; }
 
 
   std::optional<error::ContextLostReason> GetResetStatus() const;
@@ -488,10 +468,7 @@ class DawnSharedContext : public base::RefCountedThreadSafe<DawnSharedContext>,
 };
 
 DawnSharedContext::DawnSharedContext(gl::ProgressReporter* progress_reporter)
-    : platform_(/*dawn_caching_interface=*/nullptr,
-                progress_reporter,
-                /*uma_prefix=*/"GPU.GraphiteDawn.",
-                /*record_cache_count_uma=*/true) {
+    : platform_(/*dawn_caching_interface=*/nullptr, progress_reporter) {
   DCHECK_CALLED_ON_VALID_THREAD(main_thread_checker_);
 }
 
@@ -512,36 +489,6 @@ DawnSharedContext::~DawnSharedContext() {
     instance_->DisconnectDawnPlatform();
   }
 }
-
-namespace {
-// Dawn Graphite adapter feature level for metrics.
-//
-// See also: webgpu.h:WGPUFeatureLevel
-//
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(DawnAdapterFeatureLevel)
-enum class DawnAdapterFeatureLevel {
-  kUnknown = 0,
-  kCompatibility = 1,
-  kCore = 2,
-  kMaxValue = kCore,
-};
-// LINT.ThenChange(//tools/metrics/histograms/metadata/gpu/enums.xml:DawnAdapterFeatureLevel)
-
-DawnAdapterFeatureLevel DawnAdapterFeatureLevelFromWGPU(
-    wgpu::FeatureLevel level) {
-  switch (level) {
-    case wgpu::FeatureLevel::Compatibility:
-      return DawnAdapterFeatureLevel::kCompatibility;
-    case wgpu::FeatureLevel::Core:
-      return DawnAdapterFeatureLevel::kCore;
-    default:
-      return DawnAdapterFeatureLevel::kUnknown;
-  }
-}
-}  // namespace
 
 bool DawnSharedContext::Initialize(
     wgpu::BackendType backend_type,
@@ -693,31 +640,9 @@ bool DawnSharedContext::Initialize(
   }
   descriptor.requiredLimits = &supportedLimits;
 
-  // ANGLE always tries creating D3D11 device with debug layer when dcheck is
-  // on, so tries creating dawn device with backend validation as well.
-  constexpr bool enable_backend_validation =
-      DCHECK_IS_ON() && BUILDFLAG(IS_WIN);
-
-  std::vector<dawn::native::BackendValidationLevel> backend_validation_levels =
-      {dawn::native::BackendValidationLevel::Disabled};
-  if (enable_backend_validation) {
-    backend_validation_levels.push_back(
-        dawn::native::BackendValidationLevel::Partial);
-    backend_validation_levels.push_back(
-        dawn::native::BackendValidationLevel::Full);
-  }
-
-  // Try create device with backend validation level.
-  for (auto it = backend_validation_levels.rbegin();
-       it != backend_validation_levels.rend(); ++it) {
-    auto level = *it;
-    instance_->SetBackendValidationLevel(level);
-    device_ = adapter_.CreateDevice(&descriptor);
-    if (device_) {
-      break;
-    }
-  }
-
+  instance_->SetBackendValidationLevel(
+      dawn::native::BackendValidationLevel::Disabled);
+  device_ = adapter_.CreateDevice(&descriptor);
   if (!device_) {
     LogInitFailure("Failed to create device.", /*generate_crash_report=*/true,
                    backend_type, force_fallback_adapter);
@@ -738,9 +663,6 @@ bool DawnSharedContext::Initialize(
     registered_memory_dump_provider_ = true;
   }
 
-  base::UmaHistogramEnumeration(
-      "GPU.Dawn.AdapterFeatureLevel",
-      DawnAdapterFeatureLevelFromWGPU(adapter_options.featureLevel));
   return true;
 }
 
@@ -982,10 +904,6 @@ std::optional<error::ContextLostReason> DawnContextProvider::GetResetStatus()
 
 GraphiteSharedContext* DawnContextProvider::GetGraphiteSharedContext() const {
   return graphite_shared_context_.get();
-}
-
-webgpu::DawnPlatform* DawnContextProvider::GetDawnPlatform() {
-  return dawn_shared_context_->GetDawnPlatform();
 }
 
 }  // namespace gpu

@@ -44,6 +44,4 @@ extern const char kNearbySharingNextVisibilityReminderTimePrefName[];
 
 void RegisterNearbySharingPrefs(PrefRegistrySimple* registry);
 
-void RegisterNearbySharingLocalPrefs(PrefRegistrySimple* local_state);
-
 #endif  // CHROME_BROWSER_NEARBY_SHARING_COMMON_NEARBY_SHARE_PREFS_H_

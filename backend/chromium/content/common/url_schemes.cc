@@ -33,7 +33,7 @@ std::vector<std::string>& GetMutableServiceWorkerSchemes() {
 
 }  // namespace
 
-void RegisterContentSchemes(bool should_lock_registry) {
+void RegisterContentSchemes() {
   // On Android and in tests, schemes may have been registered already.
   if (g_registered_url_schemes)
     return;
@@ -103,16 +103,9 @@ void RegisterContentSchemes(bool should_lock_registry) {
   // threadsafe so must be called when GURL isn't used on any other thread. This
   // is really easy to mess up, so we say that all calls to Add*Scheme in Chrome
   // must be inside this function.
-  if (should_lock_registry)
-    url::LockSchemeRegistries();
+  url::LockSchemeRegistries();
 
   GetMutableServiceWorkerSchemes() = std::move(schemes.service_worker_schemes);
-}
-
-void ReRegisterContentSchemesForTests() {
-  url::ClearSchemesForTests();
-  g_registered_url_schemes = false;
-  RegisterContentSchemes();
 }
 
 const std::vector<std::string>& GetServiceWorkerSchemes() {

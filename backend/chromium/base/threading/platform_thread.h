@@ -309,9 +309,6 @@ class BASE_EXPORT PlatformThreadBase {
   // Returns a realtime period provided by `delegate`.
   static TimeDelta GetRealtimePeriod(Delegate* delegate);
 
-  // Returns the override of task leeway if any.
-  static std::optional<TimeDelta> GetThreadLeewayOverride();
-
   // Returns the default thread stack size set by chrome. If we do not
   // explicitly set default size then returns 0.
   static size_t GetDefaultThreadStackSize();
@@ -336,9 +333,6 @@ class BASE_EXPORT PlatformThreadApple : public PlatformThreadBase {
   static void SetCurrentThreadRealtimePeriodValue(TimeDelta realtime_period);
 
   static TimeDelta GetCurrentThreadRealtimePeriodForTest();
-
-  // Initializes features for this class. See `base::features::Init()`.
-  static void InitializeFeatures();
 };
 #endif  // BUILDFLAG(IS_APPLE)
 

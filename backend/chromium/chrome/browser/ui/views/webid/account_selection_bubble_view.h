@@ -126,9 +126,6 @@ class AccountSelectionBubbleView : public views::BoxLayoutView,
                    views::View* accounts_content,
                    bool is_multi_idp);
 
-  // Invoked whenever the expandable account chooser is scrolled.
-  void OnExpandableAccountsScrolled();
-
   // Returns a view containing a button for the user to login to an IDP for
   // which there was a login status mismatch, to be used in the multiple account
   // chooser case.
@@ -156,12 +153,6 @@ class AccountSelectionBubbleView : public views::BoxLayoutView,
 
   // Removes all children except for `header_view_`.
   void RemoveNonHeaderChildViews();
-
-  // Creates the "Choose an account" button, showing some IDP domains as well.
-  // Prioritizes showing any IDPs for which there was a login status mismatch.
-  std::unique_ptr<views::View> CreateChooseAnAccountButton(
-      const std::vector<std::u16string>& mismatch_idps,
-      const std::vector<std::u16string>& non_mismatch_idps);
 
   // The current title for the dialog.
   std::u16string title_;

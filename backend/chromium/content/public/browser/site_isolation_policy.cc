@@ -33,17 +33,10 @@ namespace content {
 
 namespace {
 
-bool g_disable_flag_caching_for_tests = false;
-bool g_ignore_origin_keyed_process_overrides_for_testing = false;
-
 bool IsDisableSiteIsolationFlagPresent() {
   static const bool site_isolation_disabled =
       base::CommandLine::ForCurrentProcess()->HasSwitch(
           switches::kDisableSiteIsolation);
-  if (g_disable_flag_caching_for_tests) {
-    return base::CommandLine::ForCurrentProcess()->HasSwitch(
-        switches::kDisableSiteIsolation);
-  }
   return site_isolation_disabled;
 }
 
@@ -52,10 +45,6 @@ bool IsDisableSiteIsolationForPolicyFlagPresent() {
   static const bool site_isolation_disabled_by_policy =
       base::CommandLine::ForCurrentProcess()->HasSwitch(
           switches::kDisableSiteIsolationForPolicy);
-  if (g_disable_flag_caching_for_tests) {
-    return base::CommandLine::ForCurrentProcess()->HasSwitch(
-        switches::kDisableSiteIsolationForPolicy);
-  }
   return site_isolation_disabled_by_policy;
 }
 #endif
@@ -116,39 +105,6 @@ bool SiteIsolationPolicy::IsSitePerProcessOrStricter() {
   // early return true, so AreOriginKeyedProcessesEnabledByDefault() doesn't
   // need to be checked here.
   return UseDedicatedProcessesForAllSites();
-}
-
-// static
-SiteIsolationDisabledReason
-SiteIsolationPolicy::GetSiteIsolationDisabledReason() {
-  if (IsSitePerProcessOrStricter()) {
-    return SiteIsolationDisabledReason::kNotDisabled;
-  }
-
-  if (IsDisableSiteIsolationFlagPresent()) {
-    return SiteIsolationDisabledReason::kDisabledBySwitch;
-  }
-
-#if BUILDFLAG(IS_ANDROID)
-  // Desktop platforms no longer support disabling Site Isolation by policy.
-  if (IsDisableSiteIsolationForPolicyFlagPresent()) {
-    return SiteIsolationDisabledReason::kDisabledByPolicy;
-  }
-#endif
-
-  if (GetContentClient() &&
-      GetContentClient()->browser()->ShouldDisableSiteIsolation(
-          SiteIsolationMode::kStrictSiteIsolation)) {
-    return SiteIsolationDisabledReason::kDisabledByEmbedder;
-  }
-
-  if (GetContentClient() &&
-      !GetContentClient()->browser()->ShouldEnableStrictSiteIsolation()) {
-    return SiteIsolationDisabledReason::kNotEnabledByDefault;
-  }
-
-  // If we get here, site isolation is not enabled, but we don't know why.
-  return SiteIsolationDisabledReason::kUnknownReason;
 }
 
 // static
@@ -226,8 +182,7 @@ bool SiteIsolationPolicy::AreOriginKeyedProcessesEnabledByDefault(
   // policy. This will ignore memory limits.
   std::optional<bool> overridden_value =
       GetContentClient()->browser()->GetOverrideValueForOriginKeyedProcesses();
-  if (overridden_value.has_value() &&
-      !g_ignore_origin_keyed_process_overrides_for_testing) {
+  if (overridden_value.has_value()) {
     return overridden_value.value();
   }
 
@@ -298,25 +253,6 @@ void SiteIsolationPolicy::ApplyGlobalIsolatedOrigins() {
   policy->AddFutureIsolatedOrigins(
       from_embedder,
       ChildProcessSecurityPolicy::IsolatedOriginSource::BUILT_IN);
-}
-
-// static
-bool SiteIsolationPolicy::ShouldUrlUseApplicationIsolationLevel(
-    BrowserContext* browser_context,
-    const GURL& url) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return GetContentClient()->browser()->ShouldUrlUseApplicationIsolationLevel(
-      browser_context, url);
-}
-
-// static
-void SiteIsolationPolicy::DisableFlagCachingForTesting() {
-  g_disable_flag_caching_for_tests = true;
-}
-
-// static
-void SiteIsolationPolicy::IgnoreOriginKeyedProcessOverridesForTesting() {
-  g_ignore_origin_keyed_process_overrides_for_testing = true;
 }
 
 }  // namespace content

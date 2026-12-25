@@ -50,13 +50,11 @@ class V8_EXPORT_PRIVATE ConstantExpressionInterface {
 
   ConstantExpressionInterface(
       const WasmModule* module, Isolate* isolate,
-      DirectHandle<WasmTrustedInstanceData> trusted_instance_data,
-      DirectHandle<WasmTrustedInstanceData> shared_trusted_instance_data)
+      DirectHandle<WasmTrustedInstanceData> trusted_instance_data)
       : module_(module),
         outer_module_(nullptr),
         isolate_(isolate),
-        trusted_instance_data_(trusted_instance_data),
-        shared_trusted_instance_data_(shared_trusted_instance_data) {
+        trusted_instance_data_(trusted_instance_data) {
     DCHECK_NOT_NULL(isolate);
   }
 
@@ -113,7 +111,6 @@ class V8_EXPORT_PRIVATE ConstantExpressionInterface {
   WasmModule* outer_module_;
   Isolate* isolate_;
   DirectHandle<WasmTrustedInstanceData> trusted_instance_data_;
-  DirectHandle<WasmTrustedInstanceData> shared_trusted_instance_data_;
 };
 
 }  // namespace wasm

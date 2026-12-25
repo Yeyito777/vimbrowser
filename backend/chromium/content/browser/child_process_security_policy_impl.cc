@@ -626,8 +626,6 @@ class ChildProcessSecurityPolicyImpl::SecurityState {
     return webview_origin_exemption_set_.contains(origin);
   }
 
-  void GrantPermissionForMidi() { can_send_midi_ = true; }
-
   void GrantPermissionForMidiSysEx() {
     can_send_midi_ = true;
     can_send_midi_sysex_ = true;
@@ -790,26 +788,6 @@ class ChildProcessSecurityPolicyImpl::SecurityState {
 
   bool has_web_ui_bindings() const {
     return enabled_bindings_.HasAny(kWebUIBindingsPolicySet);
-  }
-
-  bool CanSendMidi() const {
-    if (base::FeatureList::IsEnabled(blink::features::kBlockMidiByDefault)) {
-      // Ensure the flags are in a consistent state: we can only send SysEx
-      // messages if we can also send non-SysEx messages
-      CHECK(can_send_midi_ || !can_send_midi_sysex_);
-      return can_send_midi_;
-    } else {
-      return true;
-    }
-  }
-
-  bool CanSendMidiSysEx() const {
-    if (base::FeatureList::IsEnabled(blink::features::kBlockMidiByDefault)) {
-      // Ensure the flags are in a consistent state: we can only send SysEx
-      // messages if we can also send non-SysEx messages
-      CHECK(can_send_midi_ || !can_send_midi_sysex_);
-    }
-    return can_send_midi_sysex_;
   }
 
   BrowserContext* browser_context() const {
@@ -1150,14 +1128,6 @@ bool ChildProcessSecurityPolicyImpl::IsPseudoScheme(const std::string& scheme) {
   return pseudo_schemes_.contains(scheme);
 }
 
-void ChildProcessSecurityPolicyImpl::ClearRegisteredSchemeForTesting(
-    const std::string& scheme) {
-  base::AutoLock lock(schemes_lock_);
-  schemes_okay_to_request_in_any_process_.erase(scheme);
-  schemes_okay_to_commit_in_any_process_.erase(scheme);
-  pseudo_schemes_.erase(scheme);
-}
-
 void ChildProcessSecurityPolicyImpl::GrantCommitURL(int child_id,
                                                     const GURL& url) {
   // Can't grant the capability to commit invalid URLs.
@@ -1251,29 +1221,6 @@ void ChildProcessSecurityPolicyImpl::GrantReadFile(ChildProcessId child_id,
   GrantPermissionsForFile(child_id, file, READ_FILE_GRANT);
 }
 
-void ChildProcessSecurityPolicyImpl::GrantCreateReadWriteFile(
-    int child_id,
-    const base::FilePath& file) {
-  // TODO(crbug.com/379869738) Remove FromUnsafeValue.
-  GrantPermissionsForFile(ChildProcessId::FromUnsafeValue(child_id), file,
-                          CREATE_READ_WRITE_FILE_GRANT);
-}
-
-void ChildProcessSecurityPolicyImpl::GrantCopyInto(int child_id,
-                                                   const base::FilePath& dir) {
-  // TODO(crbug.com/379869738) Remove FromUnsafeValue.
-  GrantPermissionsForFile(ChildProcessId::FromUnsafeValue(child_id), dir,
-                          COPY_INTO_FILE_GRANT);
-}
-
-void ChildProcessSecurityPolicyImpl::GrantDeleteFrom(
-    int child_id,
-    const base::FilePath& dir) {
-  // TODO(crbug.com/379869738) Remove FromUnsafeValue.
-  GrantPermissionsForFile(ChildProcessId::FromUnsafeValue(child_id), dir,
-                          DELETE_FILE_GRANT);
-}
-
 void ChildProcessSecurityPolicyImpl::GrantPermissionsForFile(
     ChildProcessId child_id,
     const base::FilePath& file,
@@ -1324,40 +1271,12 @@ void ChildProcessSecurityPolicyImpl::GrantCreateFileForFileSystem(
                                 filesystem_id, CREATE_NEW_FILE_GRANT);
 }
 
-void ChildProcessSecurityPolicyImpl::GrantCreateReadWriteFileSystem(
-    int child_id,
-    const std::string& filesystem_id) {
-  // TODO(crbug.com/379869738) Remove FromUnsafeValue.
-  GrantPermissionsForFileSystem(ChildProcessId::FromUnsafeValue(child_id),
-                                filesystem_id, CREATE_READ_WRITE_FILE_GRANT);
-}
-
-void ChildProcessSecurityPolicyImpl::GrantCopyIntoFileSystem(
-    int child_id,
-    const std::string& filesystem_id) {
-  // TODO(crbug.com/379869738) Remove FromUnsafeValue.
-  GrantPermissionsForFileSystem(ChildProcessId::FromUnsafeValue(child_id),
-                                filesystem_id, COPY_INTO_FILE_GRANT);
-}
-
 void ChildProcessSecurityPolicyImpl::GrantDeleteFromFileSystem(
     int child_id,
     const std::string& filesystem_id) {
   // TODO(crbug.com/379869738) Remove FromUnsafeValue.
   GrantPermissionsForFileSystem(ChildProcessId::FromUnsafeValue(child_id),
                                 filesystem_id, DELETE_FILE_GRANT);
-}
-
-void ChildProcessSecurityPolicyImpl::GrantSendMidiMessage(int child_id) {
-  if (base::FeatureList::IsEnabled(blink::features::kBlockMidiByDefault)) {
-    base::AutoLock lock(lock_);
-
-    // TODO(crbug.com/379869738) Remove FromUnsafeValue.
-    if (auto* state = security_states_.GetSecurityStateForMutation(
-            ChildProcessId::FromUnsafeValue(child_id))) {
-      state->GrantPermissionForMidi();
-    }
-  }
 }
 
 void ChildProcessSecurityPolicyImpl::GrantSendMidiSysExMessage(int child_id) {
@@ -1718,47 +1637,6 @@ bool ChildProcessSecurityPolicyImpl::CanReadRequestBody(
       body);
 }
 
-bool ChildProcessSecurityPolicyImpl::CanCreateReadWriteFile(
-    int child_id,
-    const base::FilePath& file) {
-  // TODO(crbug.com/379869738) Remove FromUnsafeValue.
-  return HasPermissionsForFile(ChildProcessId::FromUnsafeValue(child_id), file,
-                               CREATE_READ_WRITE_FILE_GRANT);
-}
-
-bool ChildProcessSecurityPolicyImpl::CanReadFileSystem(
-    int child_id,
-    const std::string& filesystem_id) {
-  // TODO(crbug.com/379869738) Remove FromUnsafeValue.
-  return HasPermissionsForFileSystem(ChildProcessId::FromUnsafeValue(child_id),
-                                     filesystem_id, READ_FILE_GRANT);
-}
-
-bool ChildProcessSecurityPolicyImpl::CanReadWriteFileSystem(
-    int child_id,
-    const std::string& filesystem_id) {
-  // TODO(crbug.com/379869738) Remove FromUnsafeValue.
-  return HasPermissionsForFileSystem(ChildProcessId::FromUnsafeValue(child_id),
-                                     filesystem_id,
-                                     READ_FILE_GRANT | WRITE_FILE_GRANT);
-}
-
-bool ChildProcessSecurityPolicyImpl::CanCopyIntoFileSystem(
-    int child_id,
-    const std::string& filesystem_id) {
-  // TODO(crbug.com/379869738) Remove FromUnsafeValue.
-  return HasPermissionsForFileSystem(ChildProcessId::FromUnsafeValue(child_id),
-                                     filesystem_id, COPY_INTO_FILE_GRANT);
-}
-
-bool ChildProcessSecurityPolicyImpl::CanDeleteFromFileSystem(
-    int child_id,
-    const std::string& filesystem_id) {
-  // TODO(crbug.com/379869738) Remove FromUnsafeValue.
-  return HasPermissionsForFileSystem(ChildProcessId::FromUnsafeValue(child_id),
-                                     filesystem_id, DELETE_FILE_GRANT);
-}
-
 bool ChildProcessSecurityPolicyImpl::HasPermissionsForFile(
     ChildProcessId child_id,
     const base::FilePath& file,
@@ -1854,20 +1732,6 @@ bool ChildProcessSecurityPolicyImpl::CanCreateFileSystemFile(
                                          CREATE_NEW_FILE_GRANT);
 }
 
-bool ChildProcessSecurityPolicyImpl::CanCreateReadWriteFileSystemFile(
-    ChildProcessId child_id,
-    const storage::FileSystemURL& filesystem_url) {
-  return HasPermissionsForFileSystemFile(child_id, filesystem_url,
-                                         CREATE_READ_WRITE_FILE_GRANT);
-}
-
-bool ChildProcessSecurityPolicyImpl::CanCopyIntoFileSystemFile(
-    ChildProcessId child_id,
-    const storage::FileSystemURL& filesystem_url) {
-  return HasPermissionsForFileSystemFile(child_id, filesystem_url,
-                                         COPY_INTO_FILE_GRANT);
-}
-
 bool ChildProcessSecurityPolicyImpl::CanDeleteFileSystemFile(
     ChildProcessId child_id,
     const storage::FileSystemURL& filesystem_url) {
@@ -1911,31 +1775,6 @@ bool ChildProcessSecurityPolicyImpl::ChildProcessHasPermissionsForFile(
     int permissions) {
   if (auto* state = security_states_.GetSecurityStateForQuery(child_id)) {
     return state->HasPermissionsForFile(file, permissions);
-  }
-  return false;
-}
-
-size_t ChildProcessSecurityPolicyImpl::BrowsingInstanceIdCountForTesting(
-    ChildProcessId child_id) {
-  base::AutoLock lock(lock_);
-
-  if (auto* security_state =
-          security_states_.GetSecurityStateForQuery(child_id)) {
-    return security_state->browsing_instance_default_isolation_states().size();
-  }
-  return 0;
-}
-
-bool ChildProcessSecurityPolicyImpl::MatchesCommittedOriginForTesting(
-    ChildProcessId child_id,
-    const GURL& url,
-    bool url_is_for_precursor_origin) {
-  base::AutoLock lock(lock_);
-
-  if (auto* security_state =
-          security_states_.GetSecurityStateForQuery(child_id)) {
-    return security_state->MatchesCommittedOrigin(url,
-                                                  url_is_for_precursor_origin);
   }
   return false;
 }
@@ -2561,15 +2400,6 @@ void ChildProcessSecurityPolicyImpl::LockProcess(
   state->SetProcessLock(process_lock, context, is_process_used);
 }
 
-void ChildProcessSecurityPolicyImpl::LockProcessForTesting(
-    const IsolationContext& isolation_context,
-    ChildProcessId child_id,
-    const GURL& url) {
-  SiteInfo site_info = SiteInfo::CreateForTesting(isolation_context, url);
-  LockProcess(isolation_context, child_id, /* is_process_used=*/false,
-              ProcessLock::FromSiteInfo(site_info));
-}
-
 ProcessLock ChildProcessSecurityPolicyImpl::GetProcessLock(
     ChildProcessId child_id) {
   base::AutoLock lock(lock_);
@@ -2611,26 +2441,6 @@ void ChildProcessSecurityPolicyImpl::RegisterFileSystemPermissionPolicy(
     int policy) {
   base::AutoLock lock(lock_);
   file_system_policy_map_[type] = policy;
-}
-
-bool ChildProcessSecurityPolicyImpl::CanSendMidiMessage(
-    ChildProcessId child_id) {
-  base::AutoLock lock(lock_);
-
-  if (auto* state = security_states_.GetSecurityStateForQuery(child_id)) {
-    return state->CanSendMidi();
-  }
-  return false;
-}
-
-bool ChildProcessSecurityPolicyImpl::CanSendMidiSysExMessage(
-    ChildProcessId child_id) {
-  base::AutoLock lock(lock_);
-
-  if (auto* state = security_states_.GetSecurityStateForQuery(child_id)) {
-    return state->CanSendMidiSysEx();
-  }
-  return false;
 }
 
 void ChildProcessSecurityPolicyImpl::AddFutureIsolatedOrigins(
@@ -2806,11 +2616,6 @@ bool ChildProcessSecurityPolicyImpl::IsIsolatedOrigin(
       isolation_context, origin, origin_requests_isolation, &unused_result);
 }
 
-bool ChildProcessSecurityPolicyImpl::IsGloballyIsolatedOriginForTesting(
-    const url::Origin& origin) {
-  return std::ranges::contains(GetIsolatedOrigins(), origin);
-}
-
 std::vector<url::Origin> ChildProcessSecurityPolicyImpl::GetIsolatedOrigins(
     std::optional<IsolatedOriginSource> source,
     BrowserContext* browser_context) {
@@ -2843,24 +2648,6 @@ std::vector<url::Origin> ChildProcessSecurityPolicyImpl::GetIsolatedOrigins(
     }
   }
   return origins;
-}
-
-bool ChildProcessSecurityPolicyImpl::IsIsolatedSiteFromSource(
-    const url::Origin& origin,
-    IsolatedOriginSource source) {
-  base::AutoLock isolated_origins_lock(isolated_origins_lock_);
-  GURL site_url = SiteInfo::GetSiteForOrigin(origin);
-  auto it = isolated_origins_.find(site_url);
-  if (it == isolated_origins_.end()) {
-    return false;
-  }
-  url::Origin site_origin = url::Origin::Create(site_url);
-  for (const auto& entry : it->second) {
-    if (entry.source() == source && entry.origin() == site_origin) {
-      return true;
-    }
-  }
-  return false;
 }
 
 bool ChildProcessSecurityPolicyImpl::GetMatchingProcessIsolatedOrigin(
@@ -3062,14 +2849,6 @@ ChildProcessSecurityPolicyImpl::LookupOriginIsolationState(
     return &(it_origin_list->oac_isolation_state);
   }
   return nullptr;
-}
-
-OriginAgentClusterIsolationState*
-ChildProcessSecurityPolicyImpl::LookupOriginIsolationStateForTesting(
-    const BrowsingInstanceId& browsing_instance_id,
-    const url::Origin& origin) {
-  base::AutoLock lock(origins_isolation_opt_in_lock_);
-  return LookupOriginIsolationState(browsing_instance_id, origin);
 }
 
 void ChildProcessSecurityPolicyImpl::AddDefaultIsolatedOriginIfNeeded(
@@ -3305,25 +3084,6 @@ bool ChildProcessSecurityPolicyImpl::UpdateOriginIsolationOptInListIfNecessary(
 
   origin_isolation_opt_ins_and_outs_[browser_context].insert(origin);
   return true;
-}
-
-void ChildProcessSecurityPolicyImpl::RemoveIsolatedOriginForTesting(
-    const url::Origin& origin) {
-  GURL key(SiteInfo::GetSiteForOrigin(origin));
-  base::AutoLock isolated_origins_lock(isolated_origins_lock_);
-  std::erase_if(isolated_origins_[key],
-                [&origin](const IsolatedOriginEntry& entry) {
-                  // Remove if origin matches.
-                  return (entry.origin() == origin);
-                });
-  if (isolated_origins_[key].empty()) {
-    isolated_origins_.erase(key);
-  }
-}
-
-void ChildProcessSecurityPolicyImpl::ClearIsolatedOriginsForTesting() {
-  base::AutoLock isolated_origins_lock(isolated_origins_lock_);
-  isolated_origins_.clear();
 }
 
 void ChildProcessSecurityPolicyImpl::

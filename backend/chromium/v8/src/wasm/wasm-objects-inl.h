@@ -252,8 +252,6 @@ ACCESSORS(WasmTrustedInstanceData, tables, Tagged<FixedArray>, kTablesOffset)
 OPTIONAL_ACCESSORS(WasmTrustedInstanceData, interpreter_object, Tagged<Tuple2>,
                    kInterpreterObjectOffset)
 #endif  // V8_ENABLE_DRUMBRAKE
-PROTECTED_POINTER_ACCESSORS(WasmTrustedInstanceData, shared_part,
-                            WasmTrustedInstanceData, kProtectedSharedPartOffset)
 PROTECTED_POINTER_ACCESSORS(WasmTrustedInstanceData, dispatch_table0,
                             WasmDispatchTable, kProtectedDispatchTable0Offset)
 PROTECTED_POINTER_ACCESSORS(WasmTrustedInstanceData, dispatch_tables,
@@ -678,8 +676,7 @@ DirectHandle<Object> WasmObject::ReadValueAt(Isolate* isolate,
       int16_t value = base::Memory<int16_t>(field_address);
       return direct_handle(Smi::FromInt(value), isolate);
     }
-    case wasm::kI32:
-    case wasm::kWaitQueue: {
+    case wasm::kI32: {
       int32_t value = base::Memory<int32_t>(field_address);
       return isolate->factory()->NewNumberFromInt(value);
     }

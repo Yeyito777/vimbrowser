@@ -10,7 +10,6 @@
 #include "base/trace_event/trace_event.h"
 #include "content/browser/loader/cached_navigation_url_loader.h"
 #include "content/browser/loader/navigation_loader_interceptor.h"
-#include "content/browser/loader/navigation_url_loader_factory.h"
 #include "content/browser/loader/navigation_url_loader_impl.h"
 #include "content/browser/renderer_host/navigation_request_info.h"
 #include "content/browser/web_package/prefetched_signed_exchange_cache.h"
@@ -18,8 +17,6 @@
 #include "services/network/public/cpp/features.h"
 
 namespace content {
-
-static NavigationURLLoaderFactory* g_loader_factory = nullptr;
 
 // static
 std::unique_ptr<NavigationURLLoader> NavigationURLLoader::Create(
@@ -40,13 +37,6 @@ std::unique_ptr<NavigationURLLoader> NavigationURLLoader::Create(
     std::vector<std::unique_ptr<NavigationLoaderInterceptor>>
         initial_interceptors) {
   TRACE_EVENT0("navigation", "NavigationURLLoader::Create");
-  if (g_loader_factory) {
-    return g_loader_factory->CreateLoader(
-        storage_partition, std::move(request_info),
-        std::move(navigation_ui_data), service_worker_handle, delegate,
-        loader_type);
-  }
-
   if (loader_type == LoaderType::kNoopForBackForwardCache) {
     DCHECK(cached_response_head);
     return CachedNavigationURLLoader::Create(loader_type,
@@ -61,13 +51,6 @@ std::unique_ptr<NavigationURLLoader> NavigationURLLoader::Create(
       std::move(cookie_observer),
       std::move(url_loader_network_observer), std::move(devtools_observer),
       std::move(initial_interceptors));
-}
-
-// static
-void NavigationURLLoader::SetFactoryForTesting(
-    NavigationURLLoaderFactory* factory) {
-  DCHECK(g_loader_factory == nullptr || factory == nullptr);
-  g_loader_factory = factory;
 }
 
 // static

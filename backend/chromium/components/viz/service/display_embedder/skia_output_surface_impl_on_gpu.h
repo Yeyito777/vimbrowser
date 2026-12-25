@@ -30,7 +30,7 @@
 #include "components/viz/service/display/output_surface_frame.h"
 #include "components/viz/service/display/overlay_processor_interface.h"
 #include "components/viz/service/display_embedder/skia_output_device.h"
-#include "components/viz/service/display_embedder/skia_output_surface_dependency.h"
+#include "components/viz/service/display_embedder/skia_output_surface_dependency_impl.h"
 #include "components/viz/service/display_embedder/skia_render_copy_results.h"
 #include "gpu/command_buffer/common/mailbox.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
@@ -50,16 +50,7 @@
 #include "third_party/skia/include/gpu/graphite/GraphiteTypes.h"
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_CHROMEOS) && \
-    BUILDFLAG(USE_V4L2_CODEC)
-#include "media/gpu/chromeos/vulkan_overlay_adaptor.h"
-#endif
-
-
 namespace gfx {
-namespace mojom {
-class DelegatedInkPointRenderer;
-}  // namespace mojom
 class ColorSpace;
 }  // namespace gfx
 
@@ -90,7 +81,7 @@ namespace viz {
 class AsyncReadResultHelper;
 class AsyncReadResultLock;
 class ImageContextImpl;
-class SkiaOutputSurfaceDependency;
+class SkiaOutputSurfaceDependencyImpl;
 class VulkanContextProvider;
 
 namespace copy_output {
@@ -116,7 +107,7 @@ class SkiaOutputSurfaceImplOnGpu
 
   // Callbacks will only be called via |deps->PostTaskToClientThread|.
   static std::unique_ptr<SkiaOutputSurfaceImplOnGpu> Create(
-      SkiaOutputSurfaceDependency* deps,
+      SkiaOutputSurfaceDependencyImpl* deps,
       const RendererSettings& renderer_settings,
       gpu::DisplayCompositorMemoryAndTaskControllerOnGpu* shared_gpu_deps,
       DidSwapBufferCompleteCallback did_swap_buffer_complete_callback,
@@ -127,7 +118,7 @@ class SkiaOutputSurfaceImplOnGpu
 
   SkiaOutputSurfaceImplOnGpu(
       base::PassKey<SkiaOutputSurfaceImplOnGpu> pass_key,
-      SkiaOutputSurfaceDependency* deps,
+      SkiaOutputSurfaceDependencyImpl* deps,
       scoped_refptr<gpu::gles2::FeatureInfo> feature_info,
       const RendererSettings& renderer_settings,
       gpu::DisplayCompositorMemoryAndTaskControllerOnGpu* shared_gpu_deps,
@@ -165,9 +156,6 @@ class SkiaOutputSurfaceImplOnGpu
       base::OnceClosure on_finished,
       base::OnceCallback<void(gfx::GpuFenceHandle)> return_release_fence_cb);
   void SwapBuffers(OutputSurfaceFrame frame);
-
-  void SetDependenciesResolvedTimings(base::TimeTicks task_ready);
-  void SetDrawTimings(base::TimeTicks task_ready);
 
   // Runs |deferred_framebuffer_draw_closure| when SwapBuffers() or CopyOutput()
   // will not.
@@ -218,9 +206,7 @@ class SkiaOutputSurfaceImplOnGpu
 
   void SetVSyncDisplayID(int64_t display_id);
 
-
   bool was_context_lost() { return context_state_->context_lost(); }
-
 
   // gpu::SharedContextState::ContextLostObserver implementation:
   void OnContextLost() override;
@@ -241,11 +227,6 @@ class SkiaOutputSurfaceImplOnGpu
   // It will do nothing when Vulkan is used.
   bool MakeCurrent(bool need_framebuffer);
 
-
-  void InitDelegatedInkPointRendererReceiver(
-      mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
-          pending_receiver);
-
   const scoped_refptr<AsyncReadResultLock> GetAsyncReadResultLock() const;
 
   void AddAsyncReadResultHelperWithLock(AsyncReadResultHelper* helper);
@@ -265,7 +246,6 @@ class SkiaOutputSurfaceImplOnGpu
   void DestroySharedImage(gpu::Mailbox mailbox);
   void SetSharedImagePurgeable(const gpu::Mailbox& mailbox, bool purgeable);
 
-
   // Checks the relevant context for completed tasks and, indirectly, causes
   // associated completion callbacks to run.
   void CheckAsyncWorkCompletion();
@@ -277,19 +257,6 @@ class SkiaOutputSurfaceImplOnGpu
   gpu::SharedImageFactory* shared_image_factory() const {
     return shared_image_factory_.get();
   }
-
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_CHROMEOS) && \
-    BUILDFLAG(USE_V4L2_CODEC)
-  void DetileOverlay(gpu::Mailbox input,
-                     const gfx::Size& input_visible_size,
-                     gpu::Mailbox output,
-                     const gfx::RectF& display_rect,
-                     const gfx::RectF& crop_rect,
-                     gfx::OverlayTransform transform,
-                     bool is_10bit);
-
-  void CleanupImageProcessor();
-#endif
 
   void ReadbackForTesting(
       CopyOutputRequest::CopyOutputRequestCallback result_callback);
@@ -482,7 +449,7 @@ class SkiaOutputSurfaceImplOnGpu
   // dtors are called first.
   std::optional<ReleaseCurrent> release_current_last_;
 
-  const raw_ptr<SkiaOutputSurfaceDependency> dependency_;
+  const raw_ptr<SkiaOutputSurfaceDependencyImpl> dependency_;
   raw_ptr<gpu::DisplayCompositorMemoryAndTaskControllerOnGpu> shared_gpu_deps_;
   scoped_refptr<gpu::gles2::FeatureInfo> feature_info_;
   std::unique_ptr<gpu::SharedImageFactory> shared_image_factory_;
@@ -601,12 +568,6 @@ class SkiaOutputSurfaceImplOnGpu
   base::flat_set<gpu::Mailbox> solid_color_images_;
 
   THREAD_CHECKER(thread_checker_);
-
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_CHROMEOS) && \
-    BUILDFLAG(USE_V4L2_CODEC)
-  std::unique_ptr<media::VulkanOverlayAdaptor> vulkan_overlay_adaptor_ =
-      nullptr;
-#endif
 
   base::WeakPtr<SkiaOutputSurfaceImplOnGpu> weak_ptr_;
   base::WeakPtrFactory<SkiaOutputSurfaceImplOnGpu> weak_ptr_factory_{this};

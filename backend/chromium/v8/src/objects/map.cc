@@ -296,8 +296,6 @@ VisitorId Map::GetVisitorId(Tagged<Map> map) {
     case JS_SET_VALUE_ITERATOR_TYPE:
     case JS_SYNC_DISPOSABLE_STACK_TYPE:
     case JS_SHADOW_REALM_TYPE:
-    case JS_SHARED_ARRAY_TYPE:
-    case JS_SHARED_STRUCT_TYPE:
     case JS_STRING_ITERATOR_PROTOTYPE_TYPE:
     case JS_STRING_ITERATOR_TYPE:
 #ifdef V8_TEMPORAL_SUPPORT
@@ -364,10 +362,6 @@ VisitorId Map::GetVisitorId(Tagged<Map> map) {
 
     case JS_FINALIZATION_REGISTRY_TYPE:
       return kVisitJSFinalizationRegistry;
-
-    case JS_ATOMICS_MUTEX_TYPE:
-    case JS_ATOMICS_CONDITION_TYPE:
-      return kVisitJSSynchronizationPrimitive;
 
     case HEAP_NUMBER_TYPE:
       return kVisitHeapNumber;

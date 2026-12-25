@@ -237,7 +237,6 @@ source_set("profiles_extra_parts_impl") {
   deps += [
     "//chrome/browser/devtools",
     "//chrome/browser/feedback",
-    "//chrome/browser/search",
     "//chrome/browser/themes",
   ]
 

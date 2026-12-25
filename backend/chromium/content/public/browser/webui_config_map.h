@@ -46,14 +46,6 @@ class CONTENT_EXPORT WebUIConfigMap {
   // chrome-untrusted:// WebUIConfig.
   void AddWebUIConfig(std::unique_ptr<WebUIConfig> config);
 
-  // Adds a chrome-untrusted:// WebUIConfig. CHECKs if the WebUIConfig is
-  // for a chrome:// WebUIConfig.
-  //
-  // Although the scheme is included as part of the WebUIConfig, having
-  // two separate methods for chrome:// and chrome-untrusted:// helps
-  // readers tell what type of WebUIConfig is being added.
-  void AddUntrustedWebUIConfig(std::unique_ptr<WebUIConfig> config);
-
   // Returns the WebUIConfig for |url| if it's registered and the WebUI is
   // enabled. (WebUIs can be disabled based on the profile or feature flags.)
   WebUIConfig* GetConfig(BrowserContext* browser_context, const GURL& url);

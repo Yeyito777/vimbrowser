@@ -15,7 +15,6 @@ devtools_entrypoint("entrypoint") {
     "../../models/logs:meta",
     "../../models/persistence:meta",
     "../../models/workspace:meta",
-    "../../panels/ai_assistance:meta",
     "../../panels/browser_debugger:meta",
     "../../panels/developer_resources:meta",
     "../../panels/mobile_throttling:meta",

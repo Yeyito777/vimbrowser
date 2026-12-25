@@ -19,7 +19,6 @@
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/native_library.h"
 #include "base/numerics/safe_conversions.h"
@@ -80,8 +79,7 @@ GpuWatchdogThread::GpuWatchdogThread(base::TimeDelta timeout,
   watched_thread_id_str_ =
       base::NumberToString(base::PlatformThread::CurrentId().raw());
 
-
-#if BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CASTOS)
+#if BUILDFLAG(IS_LINUX)
   tty_file_.reset(base::OpenFile(
       base::FilePath(FILE_PATH_LITERAL("/sys/class/tty/tty0/active")), "r"));
   UpdateActiveTTY();
@@ -103,7 +101,6 @@ GpuWatchdogThread::~GpuWatchdogThread() {
 
   base::CurrentThread::Get()->RemoveTaskObserver(this);
   base::PowerMonitor::GetInstance()->RemovePowerSuspendObserver(this);
-  GpuWatchdogThreadEventHistogram(GpuWatchdogThreadEvent::kGpuWatchdogEnd);
 }
 
 // static
@@ -426,23 +423,12 @@ void GpuWatchdogThread::OnWatchdogTimeout() {
   DCHECK(!in_power_suspension_);
   DCHECK(!is_paused_);
 
-  // If this metric is added too early (eg. watchdog creation time), it cannot
-  // be persistent. The histogram data will be lost after crash or browser exit.
-  // Delay the recording of kGpuWatchdogStart until the firs
-  // OnWatchdogTimeout() to ensure this metric is created in the persistent
-  // memory.
-  if (!is_watchdog_start_histogram_recorded_) {
-    is_watchdog_start_histogram_recorded_ = true;
-    GpuWatchdogThreadEventHistogram(GpuWatchdogThreadEvent::kGpuWatchdogStart);
-  }
-
-  GpuWatchdogTimeoutHistogram(GpuWatchdogTimeoutEvent::kTimeout);
   if (power_resumed_event_)
     num_of_timeout_after_power_resume_++;
   if (foregrounded_event_)
     num_of_timeout_after_foregrounded_++;
 
-#if BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CASTOS)
+#if BUILDFLAG(IS_LINUX)
   UpdateActiveTTY();
 #endif
 
@@ -488,15 +474,8 @@ bool GpuWatchdogThread::SlowWatchdogThread() {
   // If it takes 15 more seconds than the expected time between two
   // OnWatchdogTimeout() calls, the system is considered slow and it's not a GPU
   // hang.
-  bool slow_watchdog_thread =
-      (base::Time::Now() - next_on_watchdog_timeout_time_) >=
-      kUnreasonableTimeoutDelay;
-
-  // Record this case only when a GPU hang is detected and the thread is slow.
-  if (slow_watchdog_thread)
-    GpuWatchdogTimeoutHistogram(GpuWatchdogTimeoutEvent::kSlowWatchdogThread);
-
-  return slow_watchdog_thread;
+  return (base::Time::Now() - next_on_watchdog_timeout_time_) >=
+         kUnreasonableTimeoutDelay;
 }
 
 bool GpuWatchdogThread::WatchedThreadNeedsMoreThreadTime(
@@ -560,19 +539,11 @@ void GpuWatchdogThread::DeliberatelyTerminateToRecoverFromHang() {
   // Create a crash dump first
   base::debug::DumpWithoutCrashing();
 
-  // A kKill event is triggered and DumpWithoutCrashing() is called in the
-  // watchdog timeout routine OnWatchdogTimeout(). If it turns out
-  // gpu does not hang after the crash dump, another histogram
-  // kNoKillForGpuProgressDuringCrashDumping will be recorded later.
-  GpuWatchdogTimeoutHistogram(GpuWatchdogTimeoutEvent::kKill);
-
   // Final check after the crash dump. If the watched thread makes a progress
   // (disarmed) during generating crash dump, no need to crash the GPU process.
   bool gpu_hang = IsArmed();
   if (gpu_hang) {
     // Still armed without any progress. The GPU process is now killed.
-    GpuWatchdogThreadEventHistogram(GpuWatchdogThreadEvent::kGpuWatchdogKill);
-
     // Use RESULT_CODE_HUNG so this crash is separated from other
     // EXCEPTION_ACCESS_VIOLATION buckets for UMA analysis.
     // TerminateCurrentProcessImmediately itself will not generate a dump.
@@ -585,61 +556,7 @@ void GpuWatchdogThread::DeliberatelyTerminateToRecoverFromHang() {
     crash_keys::num_of_processors.Clear();
     crash_keys::gpu_thread.Clear();
 
-    GpuWatchdogTimeoutHistogram(
-        GpuWatchdogTimeoutEvent::kNoKillForGpuProgressDuringCrashDumping);
-
     ContinueWithNextWatchdogTimeoutTask();
-  }
-}
-
-void GpuWatchdogThread::GpuWatchdogThreadEventHistogram(
-    GpuWatchdogThreadEvent thread_event) {
-  base::UmaHistogramEnumeration("GPU.WatchdogThread.Event", thread_event);
-  base::UmaHistogramEnumeration(
-      "GPU.WatchdogThread.Event" + watched_thread_name_str_uma_, thread_event);
-}
-
-void GpuWatchdogThread::GpuWatchdogTimeoutHistogram(
-    GpuWatchdogTimeoutEvent timeout_event) {
-  base::UmaHistogramEnumeration("GPU.WatchdogThread.Timeout", timeout_event);
-  base::UmaHistogramEnumeration(
-      "GPU.WatchdogThread.Timeout" + watched_thread_name_str_uma_,
-      timeout_event);
-
-  bool recorded = false;
-  if (in_gpu_initialization_) {
-    base::UmaHistogramEnumeration("GPU.WatchdogThread.Timeout.Init",
-                                  timeout_event);
-    base::UmaHistogramEnumeration(
-        "GPU.WatchdogThread.Timeout.Init" + watched_thread_name_str_uma_,
-        timeout_event);
-    recorded = true;
-  }
-
-  if (WithinOneMinFromPowerResumed()) {
-    base::UmaHistogramEnumeration("GPU.WatchdogThread.Timeout.PowerResume",
-                                  timeout_event);
-    base::UmaHistogramEnumeration(
-        "GPU.WatchdogThread.Timeout.PowerResume" + watched_thread_name_str_uma_,
-        timeout_event);
-    recorded = true;
-  }
-
-  if (WithinOneMinFromForegrounded()) {
-    base::UmaHistogramEnumeration("GPU.WatchdogThread.Timeout.Foregrounded",
-                                  timeout_event);
-    base::UmaHistogramEnumeration("GPU.WatchdogThread.Timeout.Foregrounded" +
-                                      watched_thread_name_str_uma_,
-                                  timeout_event);
-    recorded = true;
-  }
-
-  if (!recorded) {
-    base::UmaHistogramEnumeration("GPU.WatchdogThread.Timeout.Normal",
-                                  timeout_event);
-    base::UmaHistogramEnumeration(
-        "GPU.WatchdogThread.Timeout.Normal" + watched_thread_name_str_uma_,
-        timeout_event);
   }
 }
 
@@ -649,12 +566,7 @@ bool GpuWatchdogThread::WithinOneMinFromPowerResumed() {
   return power_resumed_event_ && num_of_timeout_after_power_resume_ <= count;
 }
 
-bool GpuWatchdogThread::WithinOneMinFromForegrounded() {
-  size_t count = base::ClampFloor<size_t>(base::Minutes(1) / watchdog_timeout_);
-  return foregrounded_event_ && num_of_timeout_after_foregrounded_ <= count;
-}
-
-#if BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CASTOS)
+#if BUILDFLAG(IS_LINUX)
 void GpuWatchdogThread::UpdateActiveTTY() {
   last_active_tty_ = active_tty_;
 
@@ -671,17 +583,12 @@ void GpuWatchdogThread::UpdateActiveTTY() {
 #endif
 
 bool GpuWatchdogThread::ContinueOnNonHostX11ServerTty() {
-#if BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CASTOS)
+#if BUILDFLAG(IS_LINUX)
   if (host_tty_ == -1 || active_tty_ == -1)
     return false;
 
   // Don't crash if we're not on the TTY of our host X11 server.
   if (active_tty_ != host_tty_) {
-    // Only record for the time there is a change on TTY
-    if (last_active_tty_ == active_tty_) {
-      GpuWatchdogTimeoutHistogram(
-          GpuWatchdogTimeoutEvent::kContinueOnNonHostServerTty);
-    }
     return true;
   }
 #endif

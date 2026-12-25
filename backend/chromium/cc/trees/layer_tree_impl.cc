@@ -20,12 +20,10 @@
 #include "base/json/json_writer.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/stack_allocated.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/parameter_pack.h"
 #include "base/strings/stringprintf.h"
 #include "base/time/time.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/traced_value.h"
 #include "cc/base/devtools_instrumentation.h"
@@ -1088,17 +1086,6 @@ ElementListType LayerTreeImpl::GetElementTypeForAnimation() const {
   return IsActiveTree() ? ElementListType::ACTIVE : ElementListType::PENDING;
 }
 
-void LayerTreeImpl::ValidateEffectTreeMapping(ElementId element_id,
-                                              PropertyMutation mutation) {
-  auto count = property_trees()->effect_tree().element_id_to_node_index().count(
-      element_id);
-
-  if (count != 1) {
-    UMA_HISTOGRAM_ENUMERATION(
-        "Compositing.Animation.MissingPropertyNodeForElementId", mutation);
-  }
-}
-
 void LayerTreeImpl::RequestCommitForPropertyMutationIfNeeded(
     PropertyMutation mutation) {
   // If the animation isn't active on the sync tree then it has been invalidated
@@ -1128,7 +1115,6 @@ void LayerTreeImpl::RequestCommitForPropertyMutationIfNeeded(
 
 void LayerTreeImpl::SetTransformMutated(ElementId element_id,
                                         const gfx::Transform& transform) {
-  ValidateEffectTreeMapping(element_id, PropertyMutation::kTransform);
   if (property_trees()->transform_tree_mutable().OnTransformAnimated(
           element_id, transform)) {
     set_needs_update_draw_properties();
@@ -1137,7 +1123,6 @@ void LayerTreeImpl::SetTransformMutated(ElementId element_id,
 }
 
 void LayerTreeImpl::SetOpacityMutated(ElementId element_id, float opacity) {
-  ValidateEffectTreeMapping(element_id, PropertyMutation::kOpacity);
   if (property_trees()->effect_tree_mutable().OnOpacityAnimated(element_id,
                                                                 opacity)) {
     set_needs_update_draw_properties();
@@ -1147,7 +1132,6 @@ void LayerTreeImpl::SetOpacityMutated(ElementId element_id, float opacity) {
 
 void LayerTreeImpl::SetFilterMutated(ElementId element_id,
                                      const FilterOperations& filters) {
-  ValidateEffectTreeMapping(element_id, PropertyMutation::kFilter);
   if (property_trees()->effect_tree_mutable().OnFilterAnimated(element_id,
                                                                filters)) {
     set_needs_update_draw_properties();
@@ -1158,7 +1142,6 @@ void LayerTreeImpl::SetFilterMutated(ElementId element_id,
 void LayerTreeImpl::SetBackdropFilterMutated(
     ElementId element_id,
     const FilterOperations& backdrop_filters) {
-  ValidateEffectTreeMapping(element_id, PropertyMutation::kBackdropFilter);
   if (property_trees()->effect_tree_mutable().OnBackdropFilterAnimated(
           element_id, backdrop_filters)) {
     set_needs_update_draw_properties();
@@ -1669,7 +1652,6 @@ bool LayerTreeImpl::UpdateDrawProperties(
     return false;
 
   {
-    base::ElapsedTimer timer;
     TRACE_EVENT2("cc,benchmark",
                  "LayerTreeImpl::UpdateDrawProperties::CalculateDrawProperties",
                  "IsActive", IsActiveTree(), "SourceFrameNumber",

@@ -18,7 +18,6 @@
 #include "net/base/completion_once_callback.h"
 #include "net/base/host_port_pair.h"
 #include "net/base/net_export.h"
-#include "net/base/proxy_chain.h"
 #include "net/http/http_auth_controller.h"
 #include "net/http/http_request_headers.h"
 #include "net/http/http_request_info.h"
@@ -37,7 +36,6 @@
 namespace net {
 
 class IOBuffer;
-class ProxyDelegate;
 class SpdyStream;
 
 // Tunnels a stream socket over an HTTP/2 connection.
@@ -49,12 +47,10 @@ class NET_EXPORT_PRIVATE SpdyProxyClientSocket : public ProxyClientSocket,
   // data read/written to the socket will be transferred in data frames. This
   // object will set itself as |spdy_stream|'s delegate.
   SpdyProxyClientSocket(const base::WeakPtr<SpdyStream>& spdy_stream,
-                        const ProxyChain& proxy_chain,
                         const std::string& user_agent,
                         const HostPortPair& endpoint,
                         const NetLogWithSource& source_net_log,
-                        scoped_refptr<HttpAuthController> auth_controller,
-                        ProxyDelegate* proxy_delegate);
+                        scoped_refptr<HttpAuthController> auth_controller);
 
   SpdyProxyClientSocket(const SpdyProxyClientSocket&) = delete;
   SpdyProxyClientSocket& operator=(const SpdyProxyClientSocket&) = delete;
@@ -112,13 +108,9 @@ class NET_EXPORT_PRIVATE SpdyProxyClientSocket : public ProxyClientSocket,
     STATE_DISCONNECTED,
     STATE_GENERATE_AUTH_TOKEN,
     STATE_GENERATE_AUTH_TOKEN_COMPLETE,
-    STATE_CALCULATE_HEADERS,
-    STATE_CALCULATE_HEADERS_COMPLETE,
     STATE_SEND_REQUEST,
     STATE_SEND_REQUEST_COMPLETE,
     STATE_READ_REPLY_COMPLETE,
-    STATE_PROCESS_RESPONSE_HEADERS,
-    STATE_PROCESS_RESPONSE_HEADERS_COMPLETE,
     STATE_PROCESS_RESPONSE_CODE,
     STATE_OPEN,
     STATE_CLOSED
@@ -130,20 +122,12 @@ class NET_EXPORT_PRIVATE SpdyProxyClientSocket : public ProxyClientSocket,
 
   void OnIOComplete(int result);
 
-  // Callback for proxy_delegate_->OnBeforeTunnelRequest().
-  void OnBeforeTunnelRequestComplete(
-      base::expected<HttpRequestHeaders, Error> result);
-
   int DoLoop(int last_io_result);
   int DoGenerateAuthToken();
   int DoGenerateAuthTokenComplete(int result);
-  int DoCalculateHeaders();
-  int DoCalculateHeadersComplete(int result);
   int DoSendRequest();
   int DoSendRequestComplete(int result);
   int DoReadReplyComplete(int result);
-  int DoProcessResponseHeaders();
-  int DoProcessResponseHeadersComplete(int result);
   int DoProcessResponseCode();
 
   // Populates `data` with as much read data as possible
@@ -168,18 +152,10 @@ class NET_EXPORT_PRIVATE SpdyProxyClientSocket : public ProxyClientSocket,
   HttpRequestInfo request_;
   HttpResponseInfo response_;
 
-  HttpRequestHeaders authorization_headers_;
-  HttpRequestHeaders proxy_delegate_headers_;
-
   // The hostname and port of the endpoint.  This is not necessarily the one
   // specified by the URL, due to Alternate-Protocol or fixed testing ports.
   const HostPortPair endpoint_;
   scoped_refptr<HttpAuthController> auth_;
-
-  const ProxyChain proxy_chain_;
-
-  // This delegate must outlive this proxy client socket.
-  const raw_ptr<ProxyDelegate> proxy_delegate_;
 
   std::string user_agent_;
 

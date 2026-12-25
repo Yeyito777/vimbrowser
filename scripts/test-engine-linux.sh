@@ -141,6 +141,7 @@ shell_tests=(
   columns
   endless_layout
   inline_container
+  box_moves
   list_numbers
   nested_css
   tokenizer
@@ -170,6 +171,7 @@ shell_tests=(
   menu
   tracing
   tab_switch
+  gpu_handles
   pointer_lock
   screen_share
 )
@@ -183,7 +185,7 @@ fi
 shell_test eval --limit
 run python3 scripts/test-engine-pdf.py "$build"
 run python3 scripts/test-engine-host.py "$build" --devtools-contexts
-run python3 scripts/test-engine-platform.py "$build" --renderer --prediction --histograms --features forced --crash
+run python3 scripts/test-engine-platform.py "$build" --renderer --prediction --features forced --crash
 private_display python3 scripts/test-engine-blink.py --browser "$binary" --software-gl --decode-history
 private_display python3 scripts/test-engine-playback.py "$release"
 private_display python3 scripts/test-engine-reports.py "$binary"

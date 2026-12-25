@@ -64,7 +64,6 @@ class DeviceChooserContentView : public views::View,
   // instance of DeviceChooserContentView, this method is only called once to
   // initially set the window title.
   std::u16string GetWindowTitle() const;
-  std::unique_ptr<views::View> CreateExtraView();
   bool IsDialogButtonEnabled(ui::mojom::DialogButton button) const;
   void Accept();
   void Cancel();
@@ -75,12 +74,6 @@ class DeviceChooserContentView : public views::View,
   void ShowThrobber();
   void HideThrobber();
   void ShowReScanButton(bool enable);
-
-  // Test-only accessors to children.
-  views::TableView* table_view_for_testing() { return table_view_; }
-  views::LabelButton* ReScanButtonForTesting();
-  views::Throbber* ThrobberForTesting();
-  views::Label* ThrobberLabelForTesting();
 
  private:
   friend class DeviceChooserContentViewTest;

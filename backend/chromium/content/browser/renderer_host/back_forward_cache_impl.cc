@@ -158,10 +158,6 @@ WebSchedulerTrackedFeatures GetDisallowedWebSchedulerTrackedFeatures() {
           WebSchedulerTrackedFeature::kParserAborted,
           WebSchedulerTrackedFeature::kSharedWorkerMessage};
 }
-WebSchedulerTrackedFeatures GetInjectionWebSchedulerTrackedFeatures() {
-  return {WebSchedulerTrackedFeature::kInjectedJavascript,
-          WebSchedulerTrackedFeature::kInjectedStyleSheet};
-}
 WebSchedulerTrackedFeatures GetNetworkWebSchedulerTrackedFeatures() {
   return {WebSchedulerTrackedFeature::kOutstandingNetworkRequestOthers,
           WebSchedulerTrackedFeature::kOutstandingNetworkRequestFetch,
@@ -175,32 +171,6 @@ WebSchedulerTrackedFeatures GetDisallowedForCacheControlNoStoreFeatures() {
           WebSchedulerTrackedFeature::kWebTransportSticky,
           WebSchedulerTrackedFeature::
               kJsNetworkRequestReceivedCacheControlNoStoreResource};
-}
-// A list of WebSchedulerTrackedFeatures that should never block back/forward
-// cache.
-WebSchedulerTrackedFeatures GetAllowedWebSchedulerTrackedFeatures() {
-  return {
-      WebSchedulerTrackedFeature::kDocumentLoaded,
-      WebSchedulerTrackedFeature::kMainResourceHasCacheControlNoCache,
-      // This is handled in |UpdateCanStoreToIncludeCacheControlNoStore()|,
-      // and no need to include in |GetDisallowedFeatures()|.
-      WebSchedulerTrackedFeature::kMainResourceHasCacheControlNoStore,
-      // TODO(crbug.com/40236669): Figure out if these two should be allowed.
-      WebSchedulerTrackedFeature::kOutstandingNetworkRequestDirectSocket,
-      WebSchedulerTrackedFeature::kRequestedStorageAccessGrant,
-      // We don't block on subresource cache-control:no-store or no-cache.
-      WebSchedulerTrackedFeature::kSubresourceHasCacheControlNoCache,
-      WebSchedulerTrackedFeature::kSubresourceHasCacheControlNoStore,
-      // TODO(crbug.com/40236669): Figure out if this should be allowed.
-      WebSchedulerTrackedFeature::kWebNfc,
-  };
-}
-
-// WebSchedulerTrackedFeatures that do not affect back/forward cache, but
-// affects other scheduling policies (e.g. aggressive throttling).
-WebSchedulerTrackedFeatures
-GetNonBackForwardCacheAffectingWebSchedulerTrackedFeatures() {
-  return {WebSchedulerTrackedFeature::kWebSerial};
 }
 
 // The BackForwardCache feature is controlled via an experiment. This function
@@ -252,8 +222,6 @@ base::flat_set<std::string> ParseBlockedCgiParams(
   return base::SplitString(cgi_params_string, "|", base::TRIM_WHITESPACE,
                            base::SplitResult::SPLIT_WANT_NONEMPTY);
 }
-
-BackForwardCacheTestDelegate* g_bfcache_disabled_test_observer = nullptr;
 
 void RestoreBrowserControlsState(RenderFrameHostImpl* cached_rfh) {
   auto* current_rfh =
@@ -350,37 +318,6 @@ void MarkNoWithMultipleFeatures(BackForwardCacheCanStoreDocumentResult* result,
 }  // namespace
 
 // static
-BlockListedFeatures BackForwardCacheImpl::GetAllowedFeatures(
-    RequestedFeatures requested_features,
-    CacheControlNoStoreContext ccns_context) {
-  WebSchedulerTrackedFeatures result =
-      Union(GetAllowedWebSchedulerTrackedFeatures(),
-            GetNonBackForwardCacheAffectingWebSchedulerTrackedFeatures());
-  result.PutAll(GetInjectionWebSchedulerTrackedFeatures());
-  if (IgnoresOutstandingNetworkRequestForTesting()) {
-    result.PutAll(GetNetworkWebSchedulerTrackedFeatures());
-  }
-  if (requested_features == RequestedFeatures::kOnlySticky) {
-    // Add non-sticky disallowed features.
-    WebSchedulerTrackedFeatures non_sticky =
-        Difference(GetDisallowedWebSchedulerTrackedFeatures(),
-                   blink::scheduler::StickyFeatures());
-    if (!IgnoresOutstandingNetworkRequestForTesting()) {
-      non_sticky.PutAll(Difference(GetNetworkWebSchedulerTrackedFeatures(),
-                                   blink::scheduler::StickyFeatures()));
-    }
-    result.PutAll(non_sticky);
-  }
-  // When not under "Cache-Control: no-store" context, the features listed in
-  // `GetDisallowedForCacheControlNoStoreFeatures()` should be considered as
-  // allowed features.
-  if (ccns_context == kNotInCCNSContext) {
-    result.PutAll(GetDisallowedForCacheControlNoStoreFeatures());
-  }
-  return result;
-}
-
-// static
 BlockListedFeatures BackForwardCacheImpl::GetDisallowedFeatures(
     RequestedFeatures requested_features,
     CacheControlNoStoreContext ccns_context) {
@@ -438,16 +375,6 @@ void BackForwardCacheImpl::Entry::WriteIntoTrace(
     perfetto::TracedValue context) {
   auto dict = std::move(context).WriteDictionary();
   dict.Add("render_frame_host", render_frame_host());
-}
-
-BackForwardCacheTestDelegate::BackForwardCacheTestDelegate() {
-  DCHECK(!g_bfcache_disabled_test_observer);
-  g_bfcache_disabled_test_observer = this;
-}
-
-BackForwardCacheTestDelegate::~BackForwardCacheTestDelegate() {
-  DCHECK_EQ(g_bfcache_disabled_test_observer, this);
-  g_bfcache_disabled_test_observer = nullptr;
 }
 
 BackForwardCacheImpl::BackForwardCacheImpl(BrowserContext* browser_context)
@@ -1131,40 +1058,6 @@ size_t BackForwardCacheImpl::EnforceCacheSizeLimitInternal(
   return count;
 }
 
-void BackForwardCacheImpl::SetEmbedderSuppliedCacheSize(
-    size_t embedder_supplied_cache_size) {
-  if (embedder_supplied_cache_size == GetCacheSize()) {
-    return;
-  }
-  embedder_supplied_cache_size_ = embedder_supplied_cache_size;
-  EnforceCacheSizeLimit();
-}
-
-void BackForwardCacheImpl::SetEmbedderSuppliedTimeToLive(
-    base::TimeDelta embedder_supplied_time_to_live) {
-  if (embedder_supplied_time_to_live ==
-      GetTimeToLiveInBackForwardCache(
-          CacheControlNoStoreContext::kNotInCCNSContext)) {
-    return;
-  }
-  embedder_supplied_time_to_live_ = embedder_supplied_time_to_live;
-  Flush();
-}
-
-void BackForwardCacheImpl::SetEmbedderSuppliedCacheForwardEntriesAllowed(
-    bool embedder_supplied_cache_forward_entries_allowed) {
-  if (embedder_supplied_cache_forward_entries_allowed ==
-      IsCachingForwardEntriesAllowed()) {
-    return;
-  }
-
-  embedder_supplied_cache_forward_entries_allowed_ =
-      embedder_supplied_cache_forward_entries_allowed;
-  if (!embedder_supplied_cache_forward_entries_allowed && !entries_.empty()) {
-    PruneForwardEntries(GetNavigationController().GetLastCommittedEntryIndex());
-  }
-}
-
 bool BackForwardCacheImpl::IsCachingForwardEntriesAllowed() const {
   if (embedder_supplied_cache_forward_entries_allowed_.has_value()) {
     return embedder_supplied_cache_forward_entries_allowed_.value();
@@ -1305,10 +1198,6 @@ void BackForwardCache::DisableForRenderFrameHost(
     DisabledReason reason,
     std::optional<ukm::SourceId> source_id) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (g_bfcache_disabled_test_observer) {
-    g_bfcache_disabled_test_observer->OnDisabledForFrameWithReason(id, reason);
-  }
-
   if (auto* rfh = RenderFrameHostImpl::FromID(id)) {
     rfh->DisableBackForwardCache(reason, source_id);
   }

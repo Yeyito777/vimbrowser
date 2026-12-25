@@ -13,24 +13,16 @@ namespace gpu {
 
 namespace {
 
-BASE_FEATURE(kGrCacheLimitsFeature, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Limits for the Graphite client image provider which is responsible for
 // uploading non-GPU backed images (e.g. raster, lazy/generated) to Graphite.
 // The limits are smallish since only a small number of images take this path
 // instead of being uploaded via the transfer cache.
-BASE_FEATURE_PARAM(size_t, kMaxGpuMainGraphiteImageProviderBytes,
-                    &kGrCacheLimitsFeature,
-                    "MaxGpuMainGraphiteImageProviderBytes",
-                    16 * 1024 * 1024);
+constexpr size_t kMaxGpuMainGraphiteImageProviderBytes = 16 * 1024 * 1024;
 
 // The limits for the Viz compositor's image provider are even smaller since
 // the only time we encounter such images is via reference image filters on
 // composited layers which is a pretty uncommon case.
-BASE_FEATURE_PARAM(size_t, kMaxVizCompositorGraphiteImageProviderBytes,
-                    &kGrCacheLimitsFeature,
-                    "MaxVizCompositorGraphiteImageProviderBytes",
-                    4 * 1024 * 1024);
+constexpr size_t kMaxVizCompositorGraphiteImageProviderBytes = 4 * 1024 * 1024;
 
 }  // namespace
 
@@ -38,9 +30,9 @@ void DetermineGraphiteImageProviderCacheLimits(
     size_t* max_gpu_main_image_provider_cache_bytes,
     size_t* max_viz_compositor_image_provider_cache_bytes) {
   *max_gpu_main_image_provider_cache_bytes =
-      kMaxGpuMainGraphiteImageProviderBytes.Get();
+      kMaxGpuMainGraphiteImageProviderBytes;
   *max_viz_compositor_image_provider_cache_bytes =
-      kMaxVizCompositorGraphiteImageProviderBytes.Get();
+      kMaxVizCompositorGraphiteImageProviderBytes;
 }
 
 void DetermineGrCacheLimitsFromAvailableMemory(

@@ -44,7 +44,6 @@ perfetto_component("base") {
     "intrusive_tree.cc",
     "log_ring_buffer.h",
     "logging.cc",
-    "metatrace.cc",
     "paged_memory.cc",
     "periodic_task.cc",
     "pipe.cc",

@@ -77,18 +77,6 @@ class VIZ_SERVICE_EXPORT FrameIntervalMatcher {
     base::flat_set<base::TimeDelta> supported_intervals;  // Cannot be empty.
   };
 
-  // Settings for configuration where display supports a continuous range of
-  // frame intervals.
-  struct VIZ_SERVICE_EXPORT ContinuousRangeSettings {
-    ContinuousRangeSettings();
-    ContinuousRangeSettings(const ContinuousRangeSettings&);
-    ~ContinuousRangeSettings();
-
-    base::TimeDelta default_interval;  // Used for FrameIntervalClass::kDefault.
-    base::TimeDelta min_interval;
-    base::TimeDelta max_interval;
-  };
-
   struct VIZ_SERVICE_EXPORT Settings {
     Settings();
     ~Settings();
@@ -107,8 +95,7 @@ class VIZ_SERVICE_EXPORT FrameIntervalMatcher {
     // FrameIntervalClass result, and instead should pick one of the
     // supported intervals. If this is set to `monostate`, then
     // `FrameIntervalClass` as well as any frame interval can be returned.
-    std::variant<std::monostate, FixedIntervalSettings, ContinuousRangeSettings>
-        interval_settings;
+    std::variant<std::monostate, FixedIntervalSettings> interval_settings;
 
     // Timeout to wait for when increasing frame interval, to avoid blip when
     // rapidly switching frame intervals..

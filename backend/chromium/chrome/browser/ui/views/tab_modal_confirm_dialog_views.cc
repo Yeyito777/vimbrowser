@@ -92,14 +92,6 @@ const views::Widget* TabModalConfirmDialogViews::GetWidget() const {
 
 TabModalConfirmDialogViews::~TabModalConfirmDialogViews() = default;
 
-void TabModalConfirmDialogViews::AcceptTabModalDialog() {
-  AcceptDialog();
-}
-
-void TabModalConfirmDialogViews::CancelTabModalDialog() {
-  CancelDialog();
-}
-
 void TabModalConfirmDialogViews::CloseDialog() {
   GetWidget()->Close();
 }

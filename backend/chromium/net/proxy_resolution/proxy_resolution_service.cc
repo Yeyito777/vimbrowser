@@ -27,7 +27,6 @@
 #include "net/base/net_info_source_list.h"
 #include "net/base/network_anonymization_key.h"
 #include "net/base/proxy_chain.h"
-#include "net/base/proxy_delegate.h"
 #include "net/base/proxy_server.h"
 #include "net/base/proxy_string_util.h"
 #include "net/base/url_util.h"
@@ -55,25 +54,15 @@ namespace net {
 namespace {
 
 void ProcessProxyRetryInfo(const ProxyRetryInfoMap& new_retry_info,
-                           ProxyRetryInfoMap& proxy_retry_info,
-                           ProxyDelegate* proxy_delegate) {
+                           ProxyRetryInfoMap& proxy_retry_info) {
   if (new_retry_info.empty()) {
     return;
-  }
-
-  if (proxy_delegate) {
-    proxy_delegate->OnSuccessfulRequestAfterFailures(new_retry_info);
   }
 
   for (const auto& [proxy_chain, retry_info] : new_retry_info) {
     auto [it, inserted] = proxy_retry_info.try_emplace(proxy_chain, retry_info);
 
-    if (inserted) {
-      if (proxy_delegate) {
-        DCHECK(!proxy_chain.is_direct());
-        proxy_delegate->OnFallback(proxy_chain, retry_info.net_error);
-      }
-    } else if (it->second.bad_until < retry_info.bad_until) {
+    if (!inserted && it->second.bad_until < retry_info.bad_until) {
       it->second.bad_until = retry_info.bad_until;
     }
   }
@@ -959,7 +948,6 @@ std::unique_ptr<ProxyResolutionService> ProxyResolutionService::CreateDirect() {
 
 int ProxyResolutionService::ResolveProxy(
     const GURL& raw_url,
-    const std::string& method,
     const NetworkAnonymizationKey& network_anonymization_key,
     ProxyInfo* result,
     CompletionOnceCallback callback,
@@ -1000,13 +988,12 @@ int ProxyResolutionService::ResolveProxy(
   int rv = TryToCompleteSynchronously(url, /*bypass_override_rules=*/false,
                                       net_log, result);
   if (rv != ERR_IO_PENDING) {
-    rv = DidFinishResolvingProxy(url, network_anonymization_key, method, result,
-                                 rv, net_log);
+    rv = DidFinishResolvingProxy(result, rv, net_log);
     return rv;
   }
 
   auto req = std::make_unique<ProxyResolutionRequest>(
-      this, url, method, network_anonymization_key, result, std::move(callback),
+      this, url, network_anonymization_key, result, std::move(callback),
       net_log, priority);
 
   if (IsReady()) {
@@ -1240,7 +1227,7 @@ void ProxyResolutionService::ReportSuccess(const ProxyInfo& result) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 
   const ProxyRetryInfoMap& new_retry_info = result.proxy_retry_info();
-  ProcessProxyRetryInfo(new_retry_info, proxy_retry_info_, proxy_delegate_);
+  ProcessProxyRetryInfo(new_retry_info, proxy_retry_info_);
   if (!new_retry_info.empty() && net_log_) {
     net_log_->AddGlobalEntry(NetLogEventType::BAD_PROXY_LIST_REPORTED, [&] {
       return NetLogBadProxyListParams(&new_retry_info);
@@ -1259,9 +1246,6 @@ void ProxyResolutionService::RemovePendingRequest(ProxyResolutionRequest* req) {
 }
 
 int ProxyResolutionService::DidFinishResolvingProxy(
-    const GURL& url,
-    const NetworkAnonymizationKey& network_anonymization_key,
-    const std::string& method,
     ProxyInfo* result,
     int result_code,
     const NetLogWithSource& net_log) {
@@ -1269,13 +1253,6 @@ int ProxyResolutionService::DidFinishResolvingProxy(
 
   // Log the result of the proxy resolution.
   if (result_code == OK) {
-    // Allow the proxy delegate to interpose on the resolution decision,
-    // possibly modifying the ProxyInfo.
-    if (proxy_delegate_) {
-      proxy_delegate_->OnResolveProxy(url, network_anonymization_key, method,
-                                      proxy_retry_info_, result);
-    }
-
     net_log.AddEvent(
         NetLogEventType::PROXY_RESOLUTION_SERVICE_RESOLVED_PROXY_LIST, [&] {
           base::DictValue dict;
@@ -1321,10 +1298,6 @@ int ProxyResolutionService::DidFinishResolvingProxy(
         // resolver failures.
         result->UseDirect();
         result_code = OK;
-        if (proxy_delegate_) {
-          proxy_delegate_->OnResolveProxy(url, network_anonymization_key,
-                                          method, proxy_retry_info_, result);
-        }
       } else {
         // Mandatory PAC: surface mandatory failure (unless original was a
         // crash that triggers reset; mapping still needed for callers).
@@ -1356,12 +1329,6 @@ void ProxyResolutionService::SetPacFileFetcher(
   if (previous_state != STATE_NONE) {
     ApplyProxyConfigIfAvailable();
   }
-}
-
-void ProxyResolutionService::SetProxyDelegate(ProxyDelegate* delegate) {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  DCHECK(!proxy_delegate_ || !delegate);
-  proxy_delegate_ = delegate;
 }
 
 void ProxyResolutionService::OnShutdown() {

@@ -94,20 +94,6 @@ class CONTENT_EXPORT FirstPartySetsHandlerImplInstance
       const net::FirstPartySetsContextConfig& config,
       base::FunctionRef<bool(const net::SchemefulSite&,
                              const net::FirstPartySetEntry&)> f) const override;
-  void GetPersistedSetsForTesting(
-      const std::string& browser_context_id,
-      base::OnceCallback<
-          void(std::optional<std::pair<net::GlobalFirstPartySets,
-                                       net::FirstPartySetsContextConfig>>)>
-          callback);
-  void HasBrowserContextClearedForTesting(
-      const std::string& browser_context_id,
-      base::OnceCallback<void(std::optional<bool>)> callback);
-
-  void SynchronouslyResetDBHelperForTesting() {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    db_helper_.SynchronouslyResetForTest();  // IN-TEST
-  }
 
  private:
   friend class base::NoDestructor<FirstPartySetsHandlerImplInstance>;

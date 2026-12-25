@@ -65,15 +65,6 @@ class GPU_IPC_CLIENT_EXPORT CommandBufferProxyImpl
       public gpu::GpuControl,
       public mojom::CommandBufferClient {
  public:
-  class DeletionObserver {
-   public:
-    // Called during the destruction of the CommandBufferProxyImpl.
-    virtual void OnWillDeleteImpl() = 0;
-
-   protected:
-    virtual ~DeletionObserver() = default;
-  };
-
   CommandBufferProxyImpl(
       scoped_refptr<GpuChannelHost> channel,
       int32_t stream_id,
@@ -213,8 +204,6 @@ class GPU_IPC_CLIENT_EXPORT CommandBufferProxyImpl
   }
   const gpu::CommandBufferSharedState* shared_state() const;
 
-  base::HistogramBase* GetUMAHistogramEnsureWorkVisibleDuration();
-
   // The shared memory region used to update state.
   base::UnsafeSharedMemoryRegion shared_state_shm_;
   base::WritableSharedMemoryMapping shared_state_mapping_;
@@ -234,9 +223,6 @@ class GPU_IPC_CLIENT_EXPORT CommandBufferProxyImpl
 
   // Client that wants to listen for important events on the GpuControl.
   raw_ptr<gpu::GpuControlClient> gpu_control_client_ = nullptr;
-
-  // Unowned list of DeletionObservers.
-  base::ObserverList<DeletionObserver>::Unchecked deletion_observers_;
 
   scoped_refptr<GpuChannelHost> channel_;
   bool disconnected_ = false;
@@ -267,10 +253,6 @@ class GPU_IPC_CLIENT_EXPORT CommandBufferProxyImpl
 
   gpu::Capabilities capabilities_;
   gpu::GLCapabilities gl_capabilities_;
-
-  // Cache pointer to EnsureWorkVisibleDuration custom UMA histogram.
-  raw_ptr<base::HistogramBase> uma_histogram_ensure_work_visible_duration_ =
-      nullptr;
 
   // Optional shared memory mapper to use when creating transfer buffers.
   // TODO(crbug.com/40837434) remove this member and instead let callers of

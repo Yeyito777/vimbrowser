@@ -75,8 +75,6 @@ class HttpsUpgradesInterceptor : public content::URLLoaderRequestInterceptor,
 
   // Sets the ports used by the EmbeddedTestServer (which uses random ports)
   // to determine the correct port to upgrade/fallback to in tests.
-  static void SetHttpsPortForTesting(int port);
-  static void SetHttpPortForTesting(int port);
   static int GetHttpsPortForTesting();
   static int GetHttpPortForTesting();
 

@@ -67,8 +67,7 @@ int main(int argc, char** argv) {
   // connections is usable, and message pipes which span a process boundary will
   // continue to function.
   mojo::core::ScopedIPCSupport ipc_support(
-      ipc_thread.task_runner(),
-      mojo::core::ScopedIPCSupport::ShutdownPolicy::CLEAN);
+      ipc_thread.task_runner());
 
   return 0;
 }

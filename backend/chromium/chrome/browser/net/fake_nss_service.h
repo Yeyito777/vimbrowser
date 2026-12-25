@@ -30,8 +30,6 @@ class FakeNssService : public NssService {
   FakeNssService(content::BrowserContext* context, bool enable_system_slot);
   ~FakeNssService() override;
 
-  NssCertDatabaseGetter CreateNSSCertDatabaseGetterForIOThread() override;
-
   PK11SlotInfo* GetPublicSlot() const;
 
  private:

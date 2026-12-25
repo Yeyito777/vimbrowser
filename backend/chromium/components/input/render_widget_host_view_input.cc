@@ -156,10 +156,6 @@ blink::mojom::InputEventResultState RenderWidgetHostViewInput::FilterInputEvent(
   return blink::mojom::InputEventResultState::kNotConsumed;
 }
 
-void RenderWidgetHostViewInput::WheelEventAck(
-    const blink::WebMouseWheelEvent& event,
-    blink::mojom::InputEventResultState ack_result) {}
-
 void RenderWidgetHostViewInput::GestureEventAck(
     const blink::WebGestureEvent& event,
     blink::mojom::InputEventResultSource ack_source,

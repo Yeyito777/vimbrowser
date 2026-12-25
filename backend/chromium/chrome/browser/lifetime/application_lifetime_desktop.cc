@@ -72,11 +72,6 @@ void ShutdownIfNoBrowsers() {
 
 }  // namespace
 
-void CloseAllBrowsersAndQuit() {
-  browser_shutdown::SetTryingToQuit(true);
-  CloseAllBrowsers();
-}
-
 void CloseAllBrowsers() {
   // If there are no browsers and closing the last browser would quit the
   // application, send the APP_TERMINATING action here. Otherwise, it will be
@@ -101,9 +96,6 @@ void CloseAllBrowsers() {
 
 void AttemptRestart() {
   AttemptRestartInternal(IgnoreUnloadHandlers(false));
-}
-void RelaunchIgnoreUnloadHandlers() {
-  AttemptRestartInternal(IgnoreUnloadHandlers(true));
 }
 
 void SessionEnding() {
@@ -178,12 +170,6 @@ void OnAppExiting() {
 
 void OnClosingAllBrowsers(bool closing) {
   GetClosingAllBrowsersCallbackList().Notify(closing);
-}
-
-base::CallbackListSubscription AddClosingAllBrowsersCallback(
-    base::RepeatingCallback<void(bool)> closing_all_browsers_callback) {
-  return GetClosingAllBrowsersCallbackList().Add(
-      std::move(closing_all_browsers_callback));
 }
 
 }  // namespace chrome

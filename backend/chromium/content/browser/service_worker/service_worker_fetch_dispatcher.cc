@@ -720,9 +720,7 @@ bool ServiceWorkerFetchDispatcher::MaybeStartNavigationPreload(
   // Create the network factory.
   scoped_refptr<network::SharedURLLoaderFactory> factory =
       service_worker_client->CreateNetworkURLLoaderFactory(
-          ServiceWorkerClient::CreateNetworkURLLoaderFactoryType::
-              kNavigationPreload,
-          context_wrapper->storage_partition(), resource_request);
+          context_wrapper->storage_partition());
 
   // Create the DelegatingURLLoaderClient, which becomes the
   // URLLoaderClient for the navigation preload network request.

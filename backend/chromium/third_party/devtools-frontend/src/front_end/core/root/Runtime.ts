@@ -414,98 +414,9 @@ export class HostExperiment {
 /** This must be constructed after the query parameters have been parsed. **/
 export const experiments = new ExperimentsSupport();
 
-export enum GenAiEnterprisePolicyValue {
-  ALLOW = 0,
-  ALLOW_WITHOUT_LOGGING = 1,
-  DISABLE = 2,
-}
-
-export interface AidaAvailability {
-  enabled: boolean;
-  blockedByAge: boolean;
-  blockedByEnterprisePolicy: boolean;
-  blockedByGeo: boolean;
-  disallowLogging: boolean;
-  enterprisePolicyValue: number;
-}
-
 type Channel = 'stable'|'beta'|'dev'|'canary';
 
-export interface HostConfigConsoleInsights {
-  modelId: string;
-  temperature: number;
-  enabled: boolean;
-}
-
-export enum HostConfigFreestylerExecutionMode {
-  ALL_SCRIPTS = 'ALL_SCRIPTS',
-  SIDE_EFFECT_FREE_SCRIPTS_ONLY = 'SIDE_EFFECT_FREE_SCRIPTS_ONLY',
-  NO_SCRIPTS = 'NO_SCRIPTS',
-}
-
-export interface HostConfigFreestyler {
-  modelId: string;
-  temperature: number;
-  enabled: boolean;
-  userTier: string;
-  executionMode?: HostConfigFreestylerExecutionMode;
-  patching?: boolean;
-  multimodal?: boolean;
-  multimodalUploadInput?: boolean;
-  functionCalling?: boolean;
-}
-
-export interface HostConfigAiAssistanceNetworkAgent {
-  modelId: string;
-  temperature: number;
-  enabled: boolean;
-  userTier: string;
-}
-
-export interface HostConfigAiAssistancePerformanceAgent {
-  modelId: string;
-  temperature: number;
-  enabled: boolean;
-  userTier: string;
-}
-
-export interface HostConfigAiAssistanceFileAgent {
-  modelId: string;
-  temperature: number;
-  enabled: boolean;
-  userTier: string;
-}
-
-export interface HostConfigAiCodeCompletion {
-  modelId: string;
-  temperature: number;
-  enabled: boolean;
-  userTier: string;
-}
-
-export interface HostConfigAiCodeGeneration {
-  modelId: string;
-  temperature: number;
-  enabled: boolean;
-  userTier: string;
-}
-
-export interface HostConfigAiCodeCompletionStyles {
-  modelId: string;
-  temperature: number;
-  enabled: boolean;
-  userTier: string;
-}
-
 export interface HostConfigDeepLinksViaExtensibilityApi {
-  enabled: boolean;
-}
-
-export interface HostConfigGreenDevUi {
-  enabled: boolean;
-}
-
-export interface HostConfigGeminiRebranding {
   enabled: boolean;
 }
 
@@ -545,21 +456,8 @@ export interface HostConfigThirdPartyCookieControls {
   managedBlockThirdPartyCookies: string|boolean;
 }
 
-export interface HostConfigAiAssistanceV2 {
-  enabled: boolean;
-}
-
-interface AiGeneratedTimelineLabels {
-  enabled: boolean;
-}
-
 interface AllowPopoverForcing {
   enabled: boolean;
-}
-
-interface GlobalAiButton {
-  enabled: boolean;
-  promotionEnabled: boolean;
 }
 
 interface GdpProfiles {
@@ -596,15 +494,6 @@ export interface DevToolsEnableDurableMessages {
   enabled: boolean;
 }
 
-interface HostConfigAiAssistanceContextSelectionAgent {
-  enabled: boolean;
-}
-
-interface ConsoleInsightsTeasers {
-  enabled: boolean;
-  allowWithoutGpu: boolean;
-}
-
 interface DevToolsProtocolMonitor {
   enabled: boolean;
 }
@@ -623,19 +512,8 @@ interface DevToolsProtocolMonitor {
  * @see hostConfig
  */
 export type HostConfig = Platform.TypeScriptUtilities.RecursivePartial<{
-  aidaAvailability: AidaAvailability,
   channel: Channel,
-  devToolsConsoleInsights: HostConfigConsoleInsights,
   devToolsDeepLinksViaExtensibilityApi: HostConfigDeepLinksViaExtensibilityApi,
-  devToolsFreestyler: HostConfigFreestyler,
-  devToolsGreenDevUi: HostConfigGreenDevUi,
-  devToolsAiAssistanceNetworkAgent: HostConfigAiAssistanceNetworkAgent,
-  devToolsAiAssistanceFileAgent: HostConfigAiAssistanceFileAgent,
-  devToolsAiAssistancePerformanceAgent: HostConfigAiAssistancePerformanceAgent,
-  devToolsAiAssistanceV2: HostConfigAiAssistanceV2,
-  devToolsAiCodeCompletion: HostConfigAiCodeCompletion,
-  devToolsAiCodeGeneration: HostConfigAiCodeGeneration,
-  devToolsAiCodeCompletionStyles: HostConfigAiCodeCompletionStyles,
   devToolsVeLogging: HostConfigVeLogging,
   devToolsWellKnown: HostConfigWellKnown,
   /**
@@ -647,18 +525,13 @@ export type HostConfig = Platform.TypeScriptUtilities.RecursivePartial<{
   devToolsAnimationStylesInStylesTab: HostConfigAnimationStylesInStylesTab,
   devToolsJpegXlImageFormat: HostConfigJpegXlImageFormat,
   thirdPartyCookieControls: HostConfigThirdPartyCookieControls,
-  devToolsAiGeneratedTimelineLabels: AiGeneratedTimelineLabels,
   devToolsAllowPopoverForcing: AllowPopoverForcing,
-  devToolsGlobalAiButton: GlobalAiButton,
   devToolsGdpProfiles: GdpProfiles,
   devToolsGdpProfilesAvailability: GdpProfilesAvailability,
   devToolsLiveEdit: LiveEdit,
   devToolsFlexibleLayout: DevToolsFlexibleLayout,
   deviceBoundSessionsDebugging: DeviceBoundSessionsDebugging,
   devToolsEnableDurableMessages: DevToolsEnableDurableMessages,
-  devToolsAiAssistanceContextSelectionAgent: HostConfigAiAssistanceContextSelectionAgent,
-  devToolsConsoleInsightsTeasers: ConsoleInsightsTeasers,
-  devToolsGeminiRebranding: HostConfigGeminiRebranding,
   devToolsProtocolMonitor: DevToolsProtocolMonitor,
 }>;
 

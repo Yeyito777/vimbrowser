@@ -1489,6 +1489,12 @@ mojom::CommitResult DocumentLoader::CommitSameDocumentNavigation(
   DCHECK(!is_browser_initiated || !is_synchronously_committed);
   CHECK(frame_->IsNavigationAllowed());
 
+  if (!is_synchronously_committed) {
+    frame_->DomWindow()
+        ->navigation()
+        ->WillCommitSameDocumentNavigationFromBrowser();
+  }
+
   if (Page* page = frame_->GetPage())
     page->HistoryNavigationVirtualTimePauser().UnpauseVirtualTime();
 

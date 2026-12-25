@@ -419,12 +419,6 @@ class CONTENT_EXPORT RenderFrameHostManager {
   // pending for a cross-document navigation.
   bool HasPendingCommitForCrossDocumentNavigation() const;
 
-  // Returns the routing id for a RenderFrameHost or RenderFrameProxyHost
-  // that has the given SiteInstanceGroup and is associated with this
-  // RenderFrameHostManager. Returns IPC::mojom::kRoutingIdNone if none is
-  // found.
-  int GetRoutingIdForSiteInstanceGroup(SiteInstanceGroup* site_instance_group);
-
   // Returns the frame token for a RenderFrameHost or RenderFrameProxyHost
   // that has the given SiteInstanceGroup and is associated with this
   // RenderFrameHostManager. Returns std::nullopt if none is found. Note that
@@ -541,13 +535,6 @@ class CONTENT_EXPORT RenderFrameHostManager {
   void ExecuteRemoteFramesBroadcastMethod(
       RemoteFramesBroadcastMethodCallback callback,
       SiteInstanceGroup* group_to_skip = nullptr);
-
-  // Returns a const reference to the map of proxy hosts. The keys are
-  // SiteInstanceGroup IDs, the values are RenderFrameProxyHosts.
-  const BrowsingContextState::RenderFrameProxyHostMap&
-  GetAllProxyHostsForTesting() const {
-    return render_frame_host_->browsing_context_state()->proxy_hosts();
-  }
 
   // Called when the render process is gone for
   // `speculative_render_frame_host_`. Cancels the navigation and cleans up the

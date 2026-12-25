@@ -78,12 +78,6 @@ ChromeFeatureListCreator::TakeNetworkTimeTracker() {
   return std::move(network_time_tracker_);
 }
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-std::unique_ptr<installer::InitialPreferences>
-ChromeFeatureListCreator::TakeInitialPrefs() {
-  return std::move(installer_initial_prefs_);
-}
-#endif
 
 ChromeFeatureListCreator::ChromeFeatureListCreator() {
   CreateNetworkTimeTracker();

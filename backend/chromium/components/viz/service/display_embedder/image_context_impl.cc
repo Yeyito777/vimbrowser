@@ -8,7 +8,6 @@
 
 #include "base/check.h"
 #include "base/check_op.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/trace_event/trace_event.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
@@ -68,31 +67,6 @@ const char* CreateFallbackImageResultToString(
       return "FailedCreateTexture";
   }
 }
-
-#if BUILDFLAG(IS_ANDROID) && BUILDFLAG(SKIA_USE_DAWN)
-bool DawnYCbCrVkDescriptorsAreCompatible(const wgpu::YCbCrVkDescriptor& left,
-                                         const wgpu::YCbCrVkDescriptor& right) {
-  // NOTE: We deliberately do not compare the swizzle components as those
-  // components are not plumbed through the Chrome-level information and thus
-  // could cause spurious equality failures. By the Vulkan spec, those
-  // components should not be set for external formats, but some drivers do not
-  // adhere to the spec here.
-  // Mismatch of model, range and chroma fields happens often enough to be
-  // problematic if we skip drawing the video for those frames. While the video
-  // may not draw 100% correctly it will still be better than not drawing it at
-  // all.
-  if (left.vkFormat != right.vkFormat) {
-    return false;
-  }
-  if (left.forceExplicitReconstruction != right.forceExplicitReconstruction) {
-    return false;
-  }
-  if (left.externalFormat != right.externalFormat) {
-    return false;
-  }
-  return true;
-}
-#endif
 
 SkColor4f GetFallbackColorForPlane(viz::SharedImageFormat format,
                                    int plane_index) {
@@ -207,8 +181,7 @@ void ImageContextImpl::CreateFallbackImage(
   TRACE_EVENT_BEGIN("viz", "ImageContextImpl::CreateFallbackImage");
 
   CreateFallbackImageResult result = CreateFallbackImageResult::kSuccess;
-  absl::Cleanup record_results = [&result] {
-    base::UmaHistogramEnumeration("Viz.CreateFallbackImageResult", result);
+  absl::Cleanup trace_result = [&result] {
     TRACE_EVENT_END("viz", "result", CreateFallbackImageResultToString(result));
   };
 
@@ -420,33 +393,6 @@ bool ImageContextImpl::BeginAccessIfNecessaryInternal(
       format().PrefersExternalSampler() ? 1 : format().NumberOfPlanes();
 #if BUILDFLAG(SKIA_USE_DAWN)
   if (context_state->graphite_shared_context()) {
-#if BUILDFLAG(IS_ANDROID)
-    // In the case of video decoding, it is possible for there to be a mismatch
-    // between the YCbCr info passed to Viz at the time of creating the promise
-    // texture and that computed at the time of fulfilling the promise texture.
-    // Detect such mismatches and error out, as Skia/Dawn will raise errors.
-    graphite_ycbcr_info_mismatch_ = false;
-
-    skgpu::graphite::DawnTextureInfo fulfillment_texture_info;
-    CHECK(skgpu::graphite::TextureInfos::GetDawnTextureInfo(
-        representation_scoped_read_access_->graphite_texture(0).info(),
-        &fulfillment_texture_info));
-
-    wgpu::YCbCrVkDescriptor promise_texture_ycbcr_desc = {};
-    if (ycbcr_info()) {
-      promise_texture_ycbcr_desc =
-          gpu::ToDawnYCbCrVkDescriptor(ycbcr_info().value());
-    }
-    wgpu::YCbCrVkDescriptor fulfillment_texture_ycbcr_desc =
-        fulfillment_texture_info.fYcbcrVkDescriptor;
-
-    if (!DawnYCbCrVkDescriptorsAreCompatible(promise_texture_ycbcr_desc,
-                                             fulfillment_texture_ycbcr_desc)) {
-      graphite_ycbcr_info_mismatch_ = true;
-      representation_scoped_read_access_.reset();
-      return false;
-    }
-#endif
 
     for (int plane_index = 0; plane_index < num_planes; plane_index++) {
       graphite_textures_.push_back(

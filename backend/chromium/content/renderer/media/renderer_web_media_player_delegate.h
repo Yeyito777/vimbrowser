@@ -79,18 +79,6 @@ class CONTENT_EXPORT RendererWebMediaPlayerDelegate final
   // delegate.
   size_t web_media_player_count() const { return id_map_.size(); }
 
-  // Zeros out |idle_cleanup_interval_|, sets |idle_timeout_| to |idle_timeout|,
-  // and |is_low_end_| to |is_low_end|. A zero cleanup interval
-  // will cause the idle timer to run with each run of the message loop.
-  void SetIdleCleanupParamsForTesting(base::TimeDelta idle_timeout,
-                                      base::TimeDelta idle_cleanup_interval,
-                                      const base::TickClock* tick_clock,
-                                      bool is_low_end);
-  bool IsIdleCleanupTimerRunningForTesting() const;
-
-  // Note: Does not call OnFrameHidden()/OnFrameShown().
-  void SetFrameHiddenForTesting(bool is_frame_hidden);
-
   friend class RendererWebMediaPlayerDelegateTest;
 
  private:
@@ -115,9 +103,6 @@ class CONTENT_EXPORT RendererWebMediaPlayerDelegate final
 
   base::IDMap<Observer*> id_map_;
 
-  // Flag for gating if players should ever transition to a stale state after a
-  // period of inactivity.
-  bool allow_idle_cleanup_ = true;
 
   // Tracks which players have entered an idle state. After some period of
   // inactivity these players will be notified and become stale.

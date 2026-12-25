@@ -9,7 +9,6 @@
 
 #include "base/memory/memory_pressure_listener.h"
 #include "base/memory/raw_ptr.h"
-#include "base/observer_list.h"
 #include "base/time/time.h"
 #include "base/timer/elapsed_timer.h"
 #include "base/timer/timer.h"
@@ -73,15 +72,10 @@ class CONTENT_EXPORT SpareRenderProcessHostManagerImpl
 
   static SpareRenderProcessHostManagerImpl& Get();
 
-  // SpareRenderProcessHostManager:
-  void AddObserver(Observer* observer) override;
-  void RemoveObserver(Observer* observer) override;
   // Starts a spare renderer immediately, only if there is none. The spare
   // renderer is kept until used by some navigation or cleaned up.
   RenderProcessHost* WarmupSpare(BrowserContext* browser_context) override;
   const std::vector<RenderProcessHost*>& GetSpares() override;
-  std::vector<ChildProcessId> GetSpareIds() override;
-  void CleanupSparesForTesting() override;
 
   // RenderProcessHostImpl should call
   // SpareRenderProcessHostManager::MaybeTakeSpare when creating a new RPH. In
@@ -148,7 +142,6 @@ class CONTENT_EXPORT SpareRenderProcessHostManagerImpl
 
   // The clients who want to know when the spare render process host has
   // changed.
-  base::ObserverList<Observer> observer_list_;
 
   // All spare RPHs. RPH instances are self-owned, hence the raw pointers.
   std::vector<RenderProcessHost*> spare_rphs_;

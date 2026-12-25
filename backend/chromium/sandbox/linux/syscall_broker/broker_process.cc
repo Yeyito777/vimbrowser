@@ -21,7 +21,6 @@
 #include "base/functional/callback.h"
 #include "base/logging.h"
 #include "base/posix/eintr_wrapper.h"
-#include "base/process/process_metrics.h"
 #include "build/build_config.h"
 #include "sandbox/linux/syscall_broker/broker_channel.h"
 #include "sandbox/linux/syscall_broker/broker_client.h"
@@ -98,10 +97,6 @@ bool BrokerProcess::ForkSignalBasedBroker(
 
 bool BrokerProcess::Fork(BrokerSideCallback broker_process_init_callback) {
   CHECK(!initialized_);
-
-#if !defined(THREAD_SANITIZER)
-  DCHECK_EQ(1, base::GetNumberOfThreads(base::GetCurrentProcessHandle()));
-#endif
 
   return ForkSignalBasedBroker(std::move(broker_process_init_callback));
 }

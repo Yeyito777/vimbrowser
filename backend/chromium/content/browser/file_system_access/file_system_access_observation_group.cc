@@ -129,11 +129,4 @@ void FileSystemAccessObservationGroup::NotifyOfUsageChange(size_t old_usage,
   }
 }
 
-void FileSystemAccessObservationGroup::SetOnUsageCallbackForTesting(
-    OnUsageChangeCallback on_usage_change_callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  on_usage_change_callback_ = std::move(on_usage_change_callback);
-}
-
 }  // namespace content

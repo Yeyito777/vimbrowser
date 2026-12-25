@@ -43,8 +43,8 @@ Local history, bookmarks, cookies, storage, permission checks, existing
 account preference values, managed and recommended OS policies and in-memory
 private contexts keep their own lifetimes. Google cloud enrollment, sync,
 Finch seed fetching, model delivery, Chrome session restore and the Chrome
-extension host have been removed. Local histograms, Perfetto and DevTools
-remain available. Child histogram deltas are requested from live processes.
+extension host have been removed, and so has all recording of metrics.
+Perfetto and DevTools remain available.
 
 JavaScript's `Temporal` is not built (`v8_enable_temporal_support=false` in
 `scripts/build-chromium-cef.sh`); it needs 41 more Rust crates. `chrome://flags`
@@ -98,16 +98,19 @@ The sandbox needs unprivileged user namespaces, not the setuid
 | Process | With the sandbox |
 | --- | --- |
 | Renderer, storage, Widevine and other services | own user, process and network namespaces, empty root, system call filter |
-| GPU | system call filter, and a broker that opens a fixed list of files, or none: see below. The drivers need the real `/dev` and `/sys` |
+| GPU | system call filter, and a broker that opens a fixed list of files; not with every driver, see below. The drivers need the real `/dev` and `/sys` |
 | Zygote | namespaces and an empty root, no filter: it forks the processes above |
 | Plain zygote | none. It forks the GPU process, which confines itself after it has loaded its drivers |
 | Network, audio, video capture | none, as in Chrome on Linux. They reach the network, the sound server and cameras for the others |
 | Browser | none |
 
-The GPU process confines itself after it has loaded its driver, and only while it
-has a single thread. Mesa's drivers start their own, so on an AMD GPU it always
-runs without the filter, and with software rendering it sometimes does.
-Chromium only logs `InitializeSandbox() called with multiple threads`.
+The GPU process confines itself after it has loaded its driver. Mesa's drivers
+have started threads by then. Chromium leaves a GPU process with threads without
+a filter and only logs `InitializeSandbox() called with multiple threads`. Here
+the filter goes on all threads with AMD GPUs and with software rendering
+(`StartSandboxLinux` in `content/gpu/gpu_main.cc`). With other vendors' GPUs it
+is as in Chromium, because nobody has tried their drivers behind the filter.
+Mesa then can't use its shader cache in `~/.cache`, which all programs share.
 `--gpu-sandbox-start-early` confines it first, but then it cannot load the
 driver and the browser draws in software.
 
@@ -229,8 +232,8 @@ The test verifies the arm64 signature, five helper bundles, names and
 library dependencies, then runs CTest, installer checks and hidden browser
 sessions with temporary profiles. It checks repainting during activity
 leases, screenshot capture, renderer changes, session restore, local network
-requests, worker feature settings and live histograms. The offscreen test
-also checks that drawing stops after the last lease ends.
+requests and worker feature settings. The offscreen test also checks that
+drawing stops after the last lease ends.
 
 The PDF check uses the staged tab's own pixels at the display's backing
 scale. It compares each direction of scrolling with a full repaint and

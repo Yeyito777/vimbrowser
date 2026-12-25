@@ -55,41 +55,6 @@ class EmergencyTraceFinalisationCoordinator {
 
   void OnTracingStopped() { finalisation_.Signal(); }
 
-  // May be called multiple times per session, e.g. if a second thread
-  // encounters a crash after the first.
-  void StopAndBlockUntilStopped() {
-    // If DCHECK fires before tracing has started, there isn't much for us to
-    // do.
-    if (!tracing_started_.IsSet())
-      return;
-
-    base::OnceClosure stop_tracing;
-    scoped_refptr<base::SequencedTaskRunner> task_runner;
-    {
-      base::AutoLock lock(lock_);
-      task_runner = startup_tracing_controller_task_runner_;
-      stop_tracing = std::move(stop_tracing_);
-    }
-
-    if (task_runner->RunsTasksInCurrentSequence()) {
-      VLOG(0) << "Ignored an emergency tracing stop request from the "
-                 "StartupTracingController sequence";
-      return;
-    }
-
-    if (stop_tracing)
-      task_runner->PostTask(FROM_HERE, std::move(stop_tracing));
-
-    base::ScopedAllowBaseSyncPrimitivesOutsideBlockingScope allow_wait;
-
-    // Wait for the tracing to be finished before processing.
-    // Note that we should wait even if |stop_tracing| is null — if a second
-    // thread hits DCHECK while the first has posted a task and waits for the
-    // trace to be written, the second one should wait as well to avoid crashing
-    // the process.
-    finalisation_.Wait();
-  }
-
  private:
   base::WaitableEvent finalisation_;
   base::AtomicFlag tracing_started_;
@@ -447,43 +412,6 @@ void StartupTracingController::OnStoppedOnUIThread() {
   tracing::TraceStartupConfig::GetInstance().SetDisabled();
 }
 
-void StartupTracingController::SetUsingTemporaryFile(
-    StartupTracingController::TempFilePolicy temp_file_policy) {
-  DCHECK_EQ(state_, State::kNotEnabled) << "Should be called before Start()";
-  temp_file_policy_ = temp_file_policy;
-}
-
-void StartupTracingController::SetDefaultBasename(
-    std::string basename,
-    ExtensionType extension_type) {
-  if (!tracing::TraceStartupConfig::GetInstance().IsEnabled()) {
-    return;
-  }
-
-  if (basename_for_test_set_)
-    return;
-
-  if (extension_type == ExtensionType::kAppendAppropriate) {
-    switch (tracing::TraceStartupConfig::GetInstance().GetOutputFormat()) {
-      case tracing::TraceStartupConfig::OutputFormat::kLegacyJSON:
-        basename += ".json";
-        break;
-      case tracing::TraceStartupConfig::OutputFormat::kProto:
-        basename += ".pftrace";
-        break;
-    }
-  }
-  default_basename_ = basename;
-}
-
-void StartupTracingController::SetDefaultBasenameForTest(
-    std::string basename,
-    ExtensionType extension_type) {
-  basename_for_test_set_ = false;
-  SetDefaultBasename(basename, extension_type);
-  basename_for_test_set_ = true;
-}
-
 void StartupTracingController::WaitUntilStopped() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
@@ -499,18 +427,6 @@ void StartupTracingController::ShutdownAndWaitForStopIfNeeded() {
     return;
 
   WaitUntilStopped();
-}
-
-// static
-void StartupTracingController::EmergencyStop() {
-  if (GetIOThreadTaskRunner({})->RunsTasksInCurrentSequence()) {
-    VLOG(0) << "Emergency tracing stop request from IO thread is ignored - not "
-               "possible to finalise trace without running tasks on IO thread";
-    return;
-  }
-
-  EmergencyTraceFinalisationCoordinator::GetInstance()
-      .StopAndBlockUntilStopped();
 }
 
 }  // namespace content

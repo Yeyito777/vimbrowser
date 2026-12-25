@@ -142,11 +142,6 @@ bool ShouldIgnoreUnloadHandlers() {
          g_shutdown_type == ShutdownType::kSilentExit;
 }
 
-ShutdownType GetShutdownType() {
-  CheckAccessedOnCorrectThread();
-  return g_shutdown_type;
-}
-
 bool ShutdownPreThreadsStop() {
   bool restart_last_session = RecordShutdownInfoPrefs();
   g_browser_process->local_state()->CommitPendingWrite();
@@ -272,23 +267,6 @@ void SetTryingToQuit(bool quitting) {
 bool IsTryingToQuit() {
   CheckAccessedOnCorrectThread();
   return g_trying_to_quit;
-}
-
-base::AutoReset<ShutdownType> SetShutdownTypeForTesting(
-    ShutdownType shutdown_type) {
-  CheckAccessedOnCorrectThread();
-  return base::AutoReset<ShutdownType>(&g_shutdown_type, shutdown_type);
-}
-
-void ResetShutdownGlobalsForTesting() {
-  CheckAccessedOnCorrectThread();
-  if (g_shutdown_started) {
-    delete g_shutdown_started;
-    g_shutdown_started = nullptr;
-  }
-
-  g_trying_to_quit = false;
-  g_shutdown_type = ShutdownType::kNotValid;
 }
 
 }  // namespace browser_shutdown

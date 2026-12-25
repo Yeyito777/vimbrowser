@@ -15,7 +15,6 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/location.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/run_loop.h"
 #include "base/strings/stringprintf.h"
 #include "base/system/sys_info.h"
@@ -122,9 +121,7 @@ GpuChannelManager::GpuChannelManager(
     scoped_refptr<gl::GLSurface> default_offscreen_surface,
     viz::VulkanContextProvider* vulkan_context_provider,
     DawnContextProvider* dawn_context_provider,
-    webgpu::DawnCachingInterfaceFactory* dawn_caching_interface_factory,
-    const SharedContextState::GrContextOptionsProvider*
-        gr_context_options_provider)
+    webgpu::DawnCachingInterfaceFactory* dawn_caching_interface_factory)
     : task_runner_(task_runner),
       io_task_runner_(io_task_runner),
       gpu_preferences_(gpu_preferences),
@@ -144,8 +141,7 @@ GpuChannelManager::GpuChannelManager(
           this),
       dawn_caching_interface_factory_(dawn_caching_interface_factory),
       vulkan_context_provider_(vulkan_context_provider),
-      dawn_context_provider_(dawn_context_provider),
-      gr_context_options_provider_(gr_context_options_provider) {
+      dawn_context_provider_(dawn_context_provider) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   DCHECK(task_runner->BelongsToCurrentThread());
   DCHECK(io_task_runner);
@@ -156,7 +152,6 @@ GpuChannelManager::GpuChannelManager(
            .status_values[GPU_FEATURE_TYPE_GPU_TILE_RASTERIZATION] ==
        gpu::kGpuFeatureStatusEnabled) &&
       !gpu_preferences_.disable_gpu_shader_disk_cache;
-  UMA_HISTOGRAM_BOOLEAN("Gpu.GrShaderCacheEnabled", enable_gr_shader_cache);
   if (enable_gr_shader_cache) {
     size_t gr_shader_cache_size = gpu_preferences.gpu_program_cache_size;
     gr_shader_cache_.emplace(gr_shader_cache_size, this);
@@ -554,7 +549,7 @@ scoped_refptr<SharedContextState> GpuChannelManager::GetSharedContextState(
       base::BindOnce(&GpuChannelManager::OnContextLost, base::Unretained(this),
                      context_lost_count_ + 1),
       gpu_preferences_.gr_context_type, vulkan_context_provider_,
-      dawn_context_provider_, gr_context_options_provider_);
+      dawn_context_provider_);
 
   // Initialize GL context, so Vulkan and GL interop can work properly.
   if (!shared_context_state->InitializeGL(

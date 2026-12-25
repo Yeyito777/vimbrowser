@@ -797,32 +797,6 @@ ProfileNetworkContextService::CertificatePoliciesForView&
 ProfileNetworkContextService::CertificatePoliciesForView::operator=(
     CertificatePoliciesForView&& other) = default;
 
-ProfileNetworkContextService::CertificatePoliciesForView
-ProfileNetworkContextService::GetCertificatePolicyForView() {
-  // This method is called by the certificate manager WebUI, which should be
-  // destroyed before this service begins shutting down (and therefore can't
-  // call this method after shutdown has started).
-  CHECK(!is_shutting_down_);
-  CertificatePoliciesForView policies;
-  policies.certificate_policies =
-      GetCertificatePolicy(profile_->GetDefaultStoragePartition()->GetPath());
-
-  auto* prefs = profile_->GetPrefs();
-  for (const base::Value& cert_b64 :
-       prefs->GetList(prefs::kCADistrustedCertificates)) {
-    std::optional<std::vector<uint8_t>> decoded_opt =
-        base::Base64Decode(cert_b64.GetString());
-
-    if (decoded_opt.has_value()) {
-      policies.full_distrusted_certs.push_back(std::move(*decoded_opt));
-    }
-  }
-
-  policies.is_include_system_trust_store_managed =
-      prefs->FindPreference(prefs::kCAPlatformIntegrationEnabled)->IsManaged();
-  return policies;
-}
-
 bool ProfileNetworkContextService::ShouldSplitAuthCacheByNetworkIsolationKey()
     const {
   if (profile_->GetPrefs()->GetBoolean(
@@ -919,18 +893,11 @@ void ProfileNetworkContextService::FlushCachedClientCertIfNeeded(
       });
 }
 
-void ProfileNetworkContextService::FlushProxyConfigMonitorForTesting() {
-  proxy_config_monitor_->FlushForTesting();  // IN-TEST
-}
-
 
 std::unique_ptr<net::ClientCertStore>
 ProfileNetworkContextService::CreateClientCertStore() {
   if (is_shutting_down_) {
     return nullptr;
-  }
-  if (!client_cert_store_factory_for_testing_.is_null()) {
-    return client_cert_store_factory_for_testing_.Run();
   }
 
 

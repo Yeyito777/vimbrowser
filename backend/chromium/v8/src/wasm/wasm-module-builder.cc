@@ -298,9 +298,6 @@ void WriteHeapType(ZoneBuffer* buffer, HeapType type) {
 }
 void WriteValueType(ZoneBuffer* buffer, const ValueType& type) {
   buffer->write_u8(type.value_type_code());
-  if (type.encoding_needs_shared()) {
-    buffer->write_u8(kSharedFlagCode);
-  }
   if (type.encoding_needs_heap_type()) {
     WriteHeapType(buffer, type.heap_type());
   }
@@ -482,7 +479,7 @@ ModuleTypeIndex WasmModuleBuilder::ForceAddSignature(
     const FunctionSig* sig, bool is_final, ModuleTypeIndex supertype) {
   ModuleTypeIndex index{static_cast<uint32_t>(types_.size())};
   signature_map_.emplace(*sig, index);
-  types_.emplace_back(sig, supertype, is_final, false);
+  types_.emplace_back(sig, supertype, is_final);
   return index;
 }
 
@@ -506,14 +503,14 @@ ModuleTypeIndex WasmModuleBuilder::AddStructType(StructType* type,
                                                  bool is_final,
                                                  ModuleTypeIndex supertype) {
   uint32_t index = static_cast<uint32_t>(types_.size());
-  types_.emplace_back(type, supertype, is_final, false);
+  types_.emplace_back(type, supertype, is_final);
   return ModuleTypeIndex{index};
 }
 
 ModuleTypeIndex WasmModuleBuilder::AddArrayType(ArrayType* type, bool is_final,
                                                 ModuleTypeIndex supertype) {
   uint32_t index = static_cast<uint32_t>(types_.size());
-  types_.emplace_back(type, supertype, is_final, false);
+  types_.emplace_back(type, supertype, is_final);
   return ModuleTypeIndex{index};
 }
 
@@ -704,9 +701,6 @@ void WasmModuleBuilder::WriteTo(ZoneBuffer* buffer) const {
         buffer->write_u8(kWasmSubtypeCode);
         buffer->write_u8(0);
       }
-      if (type.is_shared) {
-        buffer->write_u8(kSharedFlagCode);
-      }
       if (type.is_descriptor()) {
         buffer->write_u8(kWasmDescribesCode);
         buffer->write_u32v(type.describes);
@@ -804,9 +798,8 @@ void WasmModuleBuilder::WriteTo(ZoneBuffer* buffer) const {
         buffer->write_u8(0x00);  // reserved byte
       }
       WriteValueType(buffer, table.type);
-      uint8_t limits_byte = (table.is_table64() ? 4 : 0) |
-                            (table.is_shared ? 2 : 0) |
-                            (table.has_maximum ? 1 : 0);
+      uint8_t limits_byte =
+          (table.is_table64() ? 4 : 0) | (table.has_maximum ? 1 : 0);
       buffer->write_u8(limits_byte);
       auto WriteValToBuffer = [&](uint32_t val) {
         table.is_table64() ? buffer->write_u64v(val) : buffer->write_u32v(val);

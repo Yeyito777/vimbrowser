@@ -206,9 +206,6 @@ Status UpdateEarliestCompactionTime(LevelDBDirectTransaction* txn);
 // Initialize global times for compaction and tombstone sweeping.
 void InitializeGlobalSweepAndCompactionTimes();
 
-// Forcibly reset global times for compaction and tombstone sweeping for tests.
-CONTENT_EXPORT void ResetGlobalSweepAndCompactionTimesForTest();
-
 CONTENT_EXPORT const leveldb::Comparator* GetDefaultLevelDBComparator();
 
 }  // namespace content::indexed_db

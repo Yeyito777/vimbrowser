@@ -28,7 +28,6 @@
 #include "services/network/cookie_settings.h"
 #include "services/network/network_context.h"
 #include "services/network/network_service.h"
-#include "services/network/network_service_proxy_delegate.h"
 #include "services/network/pending_callback_chain.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/url_loader.h"

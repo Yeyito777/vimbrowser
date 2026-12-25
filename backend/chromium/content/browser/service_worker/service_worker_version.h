@@ -143,9 +143,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
       base::OnceCallback<void(blink::ServiceWorkerStatusCode)>;
   using SimpleEventCallback =
       base::OnceCallback<void(blink::mojom::ServiceWorkerEventStatus)>;
-  using PushEventCallback =
-      base::OnceCallback<void(blink::mojom::ServiceWorkerEventStatus,
-                              const std::optional<std::vector<GURL>>&)>;
   using FetchHandlerExistence = blink::mojom::FetchHandlerExistence;
   using FetchHandlerType = blink::mojom::ServiceWorkerFetchHandlerType;
 
@@ -185,7 +182,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
 
   class Observer {
    public:
-    virtual void OnStartWorkerMessageSent(ServiceWorkerVersion* version) {}
     virtual void OnRunningStateChanged(ServiceWorkerVersion* version) {}
     virtual void OnVersionStateChanged(ServiceWorkerVersion* version) {}
     virtual void OnDevToolsRoutingIdChanged(ServiceWorkerVersion* version) {}
@@ -201,9 +197,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
         const std::u16string& message,
         int line_number,
         const GURL& source_url) {}
-    virtual void OnCachedMetadataUpdated(ServiceWorkerVersion* version,
-                                         size_t size) {}
-    virtual void OnNoWork(ServiceWorkerVersion* version) {}
 
    protected:
     virtual ~Observer() {}
@@ -380,19 +373,11 @@ class CONTENT_EXPORT ServiceWorkerVersion
   // TODO(mek): Use something other than a bool for event status.
   bool FinishRequest(int request_id, bool was_handled);
 
-  // Finishes an external request that was started by StartExternalRequest().
-  ServiceWorkerExternalRequestResult FinishExternalRequest(
-      const base::Uuid& request_uuid);
-
   // Creates a callback that is to be used for marking simple events dispatched
   // through blink::mojom::ServiceWorker as finished for the |request_id|.
   // Simple event means those events expecting a response with only a status
   // code and the dispatch time. See service_worker.mojom.
   SimpleEventCallback CreateSimpleEventCallback(int request_id);
-
-  // Creates a callback for handling the completion of push events dispatched
-  // through blink::mojom::ServiceWorker as finished for the |request_id|.
-  PushEventCallback CreatePushEventCallback(int request_id);
 
   // This must be called when is_endpoint_ready() returns true, which is after
   // InitializeGlobalScope() is called.
@@ -466,10 +451,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   content::ServiceWorkerHost* worker_host() {
     CHECK(worker_host_);
     return worker_host_.get();
-  }
-
-  const std::optional<blink::ServiceWorkerToken>& start_worker_token() const {
-    return start_worker_token_;
   }
 
   base::WeakPtr<ServiceWorkerContextCore> context() const { return context_; }
@@ -551,23 +532,12 @@ class CONTENT_EXPORT ServiceWorkerVersion
   bool main_script_fetched() const;
   const MainScriptResponse* GetMainScriptResponse();
 
-  // Simulate ping timeout. Should be used for tests-only.
-  void SimulatePingTimeoutForTesting();
-
   // Used to allow tests to change time for testing.
   void SetTickClockForTesting(const base::TickClock* tick_clock);
-
-  // Run user tasks for testing. Used for stopping a service worker.
-  void RunUserTasksForTesting();
 
   // Returns true when the service worker isn't handling any events or stream
   // responses, initiated from either the browser or the renderer.
   bool HasNoWork() const;
-
-  // Returns the number of pending external request count of this worker.
-  size_t GetExternalRequestCountForTest() const {
-    return external_request_uuid_to_request_id_.size();
-  }
 
   // Returns the amount of time left until the request with the latest
   // expiration time expires.
@@ -665,11 +635,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   // Rebinds the mojo remote to the Storage Service. Called during a recovery
   // step of the Storage Service.
   storage::mojom::ServiceWorkerLiveVersionInfoPtr RebindStorageReference();
-
-  mojo::AssociatedReceiver<blink::mojom::ServiceWorkerHost>&
-  service_worker_host_receiver_for_testing() {
-    return receiver_;
-  }
 
   void SetPolicyContainerHost(
       scoped_refptr<PolicyContainerHost> policy_container_host);
@@ -875,7 +840,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   void OnScriptLoaded() override;
   void OnProcessAllocated() override;
   void OnStarting() override;
-  void OnStartWorkerMessageSent() override;
   void OnStarted(blink::mojom::ServiceWorkerStartStatus status,
                  FetchHandlerType new_fetch_handler_type,
                  bool new_has_hid_event_handlers,
@@ -1021,10 +985,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   void NotifyWindowOpened(const GURL& script_url, const GURL& url);
   void NotifyClientNavigated(const GURL& script_url, const GURL& url);
 
-  void GetClientOnExecutionReady(const std::string& client_uuid,
-                                 GetClientCallback callback,
-                                 bool success);
-
   const int64_t version_id_;
   const int64_t registration_id_;
   const GURL script_url_;
@@ -1152,9 +1112,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   // always valid as long as this version is running.
   std::unique_ptr<content::ServiceWorkerHost> worker_host_;
 
-  // A token that uniquely identifies this running instance of the Service
-  // Worker. It is valid from worker started until stopped.
-  std::optional<blink::ServiceWorkerToken> start_worker_token_;
 
   // |controllee_map_| and |bfcached_controllee_map_| should not share the same
   // controllee.  ServiceWorkerClient in the controllee maps should be

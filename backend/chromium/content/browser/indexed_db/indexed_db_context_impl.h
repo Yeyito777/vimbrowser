@@ -117,7 +117,6 @@ class CONTENT_EXPORT IndexedDBContextImpl
     return idb_task_runner_;
   }
 
-  const base::FilePath GetFirstPartyDataPathForTesting() const;
   base::SequenceBound<BucketContext>* GetBucketContextForTesting(
       const storage::BucketId& id);
 
@@ -197,8 +196,6 @@ class CONTENT_EXPORT IndexedDBContextImpl
       GetAllBucketsDetailsCallback callback,
       std::vector<storage::QuotaErrorOr<storage::BucketInfo>> bucket_infos);
 
-  size_t GetOpenBucketCountForTesting() const;
-
   // Finishes filling in `info` with data relevant to idb-internals and passes
   // the result back via `result`. The bucket is described by
   // `info->bucket_locator`.
@@ -208,9 +205,6 @@ class CONTENT_EXPORT IndexedDBContextImpl
 
   void EnsureBucketContext(const storage::BucketInfo& bucket,
                            const base::FilePath& data_directory);
-
-  void CompactBackingStoreForTesting(
-      const storage::BucketLocator& bucket_locator);
 
   // Returns all paths owned by this database, in arbitrary order.
   std::vector<base::FilePath> GetStoragePaths(

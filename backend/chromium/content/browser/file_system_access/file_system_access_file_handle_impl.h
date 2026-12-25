@@ -73,16 +73,6 @@ class CONTENT_EXPORT FileSystemAccessFileHandleImpl
 
   const std::string& display_name() const { return display_name_; }
 
-  void set_max_swap_files_for_testing(int max) { max_swap_files_ = max; }
-#if BUILDFLAG(IS_MAC)
-  void set_swap_file_cloning_will_fail_for_testing() {
-    swap_file_cloning_will_fail_for_testing_ = true;
-  }
-  const std::optional<base::File::Error>&
-  get_swap_file_clone_result_for_testing() const {
-    return swap_file_clone_result_for_testing_;
-  }
-#endif  // BUILDFLAG(IS_MAC)
 
  private:
 #if BUILDFLAG(IS_MAC)
@@ -189,14 +179,9 @@ class CONTENT_EXPORT FileSystemAccessFileHandleImpl
   int max_swap_files_ = 100;
 
 #if BUILDFLAG(IS_ANDROID)
-  // Directory in app cache dir for writing swap files.
-  base::FilePath swap_dir_;
 #endif
 
 #if BUILDFLAG(IS_MAC)
-  // Used to test that swap file creation attempts to use file cloning in some
-  // circumstances, and gracefully handles file cloning errors.
-  bool swap_file_cloning_will_fail_for_testing_ = false;
   std::optional<base::File::Error> swap_file_clone_result_for_testing_ =
       std::nullopt;
 #endif  // BUILDFLAG(IS_MAC)

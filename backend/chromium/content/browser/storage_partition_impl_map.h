@@ -43,19 +43,6 @@ class CONTENT_EXPORT StoragePartitionImplMap
   StoragePartitionImpl* Get(const StoragePartitionConfig& partition_config,
                             bool can_create);
 
-  // Starts an asynchronous best-effort attempt to delete all on-disk storage
-  // related to |partition_domain|, avoiding any directories that are known to
-  // be in use.
-  //
-  // |on_gc_required| is called if the AsyncObliterate() call was unable to
-  // fully clean the on-disk storage requiring a call to GarbageCollect() on
-  // the next browser start.
-  // |done_callback| is synchronously invoked once all on-disk storage
-  // (excluding paths that are known to still be in use) are deleted.
-  void AsyncObliterate(const std::string& partition_domain,
-                       base::OnceClosure on_gc_required,
-                       base::OnceClosure done_callback);
-
   // See BrowserContext::GarbageCollectStoragePartitions().
   void GarbageCollect(std::unordered_set<base::FilePath> active_paths,
                       base::OnceClosure done);

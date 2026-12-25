@@ -59,7 +59,7 @@ class GLES2_IMPL_EXPORT ImplementationBase
   static const uint32_t kResultBucketId = 1;
 
   ImplementationBase(CommandBufferHelper* helper,
-                     TransferBufferInterface* transfer_buffer,
+                     TransferBuffer* transfer_buffer,
                      GpuControl* gpu_control);
 
   ImplementationBase(const ImplementationBase&) = delete;
@@ -132,7 +132,7 @@ class GLES2_IMPL_EXPORT ImplementationBase
 
   void RunIfContextNotLost(base::OnceClosure callback);
 
-  raw_ptr<TransferBufferInterface> transfer_buffer_;
+  raw_ptr<TransferBuffer> transfer_buffer_;
 
   std::unique_ptr<MappedMemoryManager> mapped_memory_;
 

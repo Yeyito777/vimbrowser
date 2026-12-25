@@ -25,14 +25,5 @@ void ShowCertExportDialog(content::WebContents* web_contents,
                           std::vector<bssl::UniquePtr<CRYPTO_BUFFER>> certs,
                           const std::string& cert_title);
 
-#if BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
-// Show a dialog to save all the certs provided; certs are not necessarily part
-// of any chain.
-void ShowCertExportDialogSaveAll(
-    content::WebContents* web_contents,
-    gfx::NativeWindow parent,
-    std::vector<bssl::UniquePtr<CRYPTO_BUFFER>> certs,
-    const std::string& suggested_file_name);
-#endif  // BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
 
 #endif  // CHROME_BROWSER_UI_CERTIFICATE_DIALOGS_H_

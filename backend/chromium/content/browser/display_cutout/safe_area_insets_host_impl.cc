@@ -78,18 +78,6 @@ void SafeAreaInsetsHostImpl::DidFinishNavigation(
   }
 }
 
-void SafeAreaInsetsHostImpl::SetDisplayCutoutSafeArea(gfx::Insets insets) {
-  RenderFrameHostImpl* rfh = active_render_frame_host();
-  if (rfh) {
-    // Skip sending the safe area to frame if the values match the latest sent
-    // values.
-    if (insets != insets_) {
-      MaybeSendSafeAreaToFrame(rfh, insets);
-    }
-  }
-  insets_ = insets;
-}
-
 void SafeAreaInsetsHostImpl::ViewportFitChangedForFrame(
     RenderFrameHost* rfh,
     blink::mojom::ViewportFit value) {

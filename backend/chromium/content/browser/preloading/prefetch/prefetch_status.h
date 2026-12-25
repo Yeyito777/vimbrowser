@@ -35,10 +35,6 @@ enum class PrefetchStatus {
   // The interceptor used a prefetch after successfully probing the origin.
   // kPrefetchUsedProbeSuccess = 1,
 
-  // The interceptor was not able to use an available prefetch because the
-  // origin probe failed.
-  kPrefetchNotUsedProbeFailed = 2,
-
   // The url was eligible to be prefetched, but the network request was never
   // made.
   kPrefetchNotStarted = 3,
@@ -85,9 +81,6 @@ enum class PrefetchStatus {
 
   // The prefetch failed with a non-2XX HTTP response code.
   kPrefetchFailedNon2XX = 12,
-
-  // The prefetch's Content-Type header was not supported.
-  kPrefetchFailedMIMENotSupported = 13,
 
   // The prefetch finished successfully but was never used.
   kPrefetchSuccessful = 14,
@@ -143,11 +136,6 @@ enum class PrefetchStatus {
   // right now.
   kPrefetchIneligiblePrefetchProxyNotAvailable = 28,
 
-  // The prefetch was not eligible, but was put on the network anyways and not
-  // used to disguise that the user had some kind of previous relationship with
-  // the origin.
-  kPrefetchIsPrivacyDecoy = 29,
-
   // The prefetch was eligible, but too much time elapsed between the prefetch
   // and the interception.
   kPrefetchIsStale = 30,
@@ -166,11 +154,6 @@ enum class PrefetchStatus {
   // The prefetch was redirected, but following redirects was disabled.
   // See crbug.com/1266876 for more details.
   // kPrefetchFailedRedirectsDisabled = 35,
-
-  // The url was not eligible to be prefetched because its host was not unique
-  // (e.g., a non publicly routable IP address or a hostname which is not
-  // registry-controlled) but the prefetch was to be proxied.
-  kPrefetchIneligibleHostIsNonUnique = 36,
 
   // The prefetch was not made because the user requested that the browser use
   // less data.
@@ -206,14 +189,6 @@ enum class PrefetchStatus {
   // The prefetch was not made because prefetches exceeded the limit per
   // page.
   // kPrefetchFailedPerPageLimitExceeded = 45,
-
-  // The prefetch needed to fetch a same-site cross-origin URL and required the
-  // use of the prefetch proxy. These prefetches are blocked since the default
-  // network context cannot be configured to use the prefetch proxy for a single
-  // prefetch request.
-  // TODO(crbug.com/40265797): Allow same-site cross-origin prefetches
-  // that require the prefetch proxy to be made.
-  kPrefetchIneligibleSameSiteCrossOriginPrefetchRequiredProxy = 46,
 
   // The prefetch was not made because the `Battery Saver` setting was enabled.
   kPrefetchIneligibleBatterySaverEnabled = 47,

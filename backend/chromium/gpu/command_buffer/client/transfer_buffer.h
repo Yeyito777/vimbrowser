@@ -25,100 +25,58 @@ class CommandBufferHelper;
 template <typename>
 class ScopedResultPtr;
 
-// Interface for managing the transfer buffer.
-class GPU_COMMAND_BUFFER_CLIENT_EXPORT TransferBufferInterface {
+// Class that manages the transfer buffer.
+class GPU_COMMAND_BUFFER_CLIENT_EXPORT TransferBuffer {
  public:
-  TransferBufferInterface() = default;
-  virtual ~TransferBufferInterface() = default;
+  TransferBuffer(CommandBufferHelper* helper);
+  ~TransferBuffer();
 
   // Returns 128-bit GUID of the shared memory's region when the back end is
   // base::UnsafeSharedMemoryRegion. Otherwise, this returns an empty GUID.
-  virtual base::UnguessableToken shared_memory_guid() const = 0;
-
-  virtual bool Initialize(unsigned int buffer_size,
-                          unsigned int result_size,
-                          unsigned int min_buffer_size,
-                          unsigned int max_buffer_size,
-                          unsigned int alignment) = 0;
-
-  virtual int GetShmId() = 0;
-
-  virtual void Free() = 0;
-
-  virtual bool HaveBuffer() const = 0;
-
-  // Allocates up to size bytes. The actual allocated size will be the span's
-  // size().
-  virtual base::span<uint8_t> AllocUpTo(unsigned int size) = 0;
-
-  // Allocates size bytes.
-  // Note: Alloc will fail if it can not return size bytes.
-  virtual base::span<uint8_t> Alloc(unsigned int size) = 0;
-
-  virtual RingBuffer::Offset GetOffset(void* pointer) const = 0;
-
-  virtual void DiscardBlock(void* p) = 0;
-
-  virtual void FreePendingToken(void* p, unsigned int token) = 0;
-
-  virtual unsigned int GetSize() const = 0;
-
-  virtual unsigned int GetFreeSize() const = 0;
-
-  virtual unsigned int GetFragmentedFreeSize() const = 0;
-
-  virtual void ShrinkLastBlock(unsigned int new_size) = 0;
-
-  virtual unsigned int GetMaxSize() const = 0;
-
- protected:
-  template <typename>
-  friend class ScopedResultPtr;
-  // Use ScopedResultPtr instead of calling these directly. The acquire/release
-  // semantics allow TransferBuffer to detect if there is an outstanding result
-  // pointer when the buffer is resized, which would otherwise cause a
-  // use-after-free bug.
-  virtual void* AcquireResultBuffer() = 0;
-  virtual void ReleaseResultBuffer() = 0;
-  virtual int GetResultOffset() = 0;
-};
-
-// Class that manages the transfer buffer.
-class GPU_COMMAND_BUFFER_CLIENT_EXPORT TransferBuffer
-    : public TransferBufferInterface {
- public:
-  TransferBuffer(CommandBufferHelper* helper);
-  ~TransferBuffer() override;
-
-  // Overridden from TransferBufferInterface.
-  base::UnguessableToken shared_memory_guid() const override;
+  base::UnguessableToken shared_memory_guid() const;
   bool Initialize(unsigned int default_buffer_size,
                   unsigned int result_size,
                   unsigned int min_buffer_size,
                   unsigned int max_buffer_size,
-                  unsigned int alignment) override;
-  int GetShmId() override;
-  void* AcquireResultBuffer() override;
-  void ReleaseResultBuffer() override;
-  int GetResultOffset() override;
-  void Free() override;
-  bool HaveBuffer() const override;
-  base::span<uint8_t> AllocUpTo(unsigned int size) override;
-  base::span<uint8_t> Alloc(unsigned int size) override;
-  RingBuffer::Offset GetOffset(void* pointer) const override;
-  void DiscardBlock(void* p) override;
-  void FreePendingToken(void* p, unsigned int token) override;
-  unsigned int GetSize() const override;
-  unsigned int GetFreeSize() const override;
-  unsigned int GetFragmentedFreeSize() const override;
-  void ShrinkLastBlock(unsigned int new_size) override;
-  unsigned int GetMaxSize() const override;
+                  unsigned int alignment);
+  int GetShmId();
+  // Use ScopedResultPtr instead of calling these directly. The acquire/release
+  // semantics allow TransferBuffer to detect if there is an outstanding result
+  // pointer when the buffer is resized, which would otherwise cause a
+  // use-after-free bug.
+  void Free();
+  bool HaveBuffer() const;
+  // Allocates up to size bytes. The actual allocated size will be the span's
+  // size().
+  base::span<uint8_t> AllocUpTo(unsigned int size);
+  // Allocates size bytes.
+  // Note: Alloc will fail if it can not return size bytes.
+  base::span<uint8_t> Alloc(unsigned int size);
+  RingBuffer::Offset GetOffset(void* pointer) const;
+  void DiscardBlock(void* p);
+  void FreePendingToken(void* p, unsigned int token);
+  unsigned int GetSize() const;
+  unsigned int GetFreeSize() const;
+  unsigned int GetFragmentedFreeSize() const;
+  void ShrinkLastBlock(unsigned int new_size);
+  unsigned int GetMaxSize() const;
 
   // We will attempt to shrink the ring buffer once the number of bytes
   // allocated reaches this threshold times the high water mark.
   static const int kShrinkThreshold = 120;
 
  private:
+  template <typename>
+  friend class ScopedResultPtr;
+
+  // Use ScopedResultPtr instead of calling these directly. The acquire/release
+  // semantics allow TransferBuffer to detect if there is an outstanding result
+  // pointer when the buffer is resized, which would otherwise cause a
+  // use-after-free bug.
+  void* AcquireResultBuffer();
+  void ReleaseResultBuffer();
+  int GetResultOffset();
+
   // Tries to reallocate the ring buffer if it's not large enough for size.
   void ReallocateRingBuffer(unsigned int size, bool shrink = false);
 
@@ -183,14 +141,14 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT ScopedTransferBufferPtr {
  public:
   ScopedTransferBufferPtr(unsigned int size,
                           CommandBufferHelper* helper,
-                          TransferBufferInterface* transfer_buffer)
+                          TransferBuffer* transfer_buffer)
       : helper_(helper), transfer_buffer_(transfer_buffer) {
     Reset(size);
   }
 
   // Constructs an empty and invalid allocation that should be Reset() later.
   ScopedTransferBufferPtr(CommandBufferHelper* helper,
-                          TransferBufferInterface* transfer_buffer)
+                          TransferBuffer* transfer_buffer)
       : helper_(helper), transfer_buffer_(transfer_buffer) {}
 
   ScopedTransferBufferPtr(const ScopedTransferBufferPtr&) = delete;
@@ -240,18 +198,18 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT ScopedTransferBufferPtr {
   // WebGPUCachingTraceTest_ComputePipelineMainThread`.
   raw_ptr<CommandBufferHelper, DanglingUntriaged> helper_;
 
-  raw_ptr<TransferBufferInterface, DanglingUntriaged> transfer_buffer_;
+  raw_ptr<TransferBuffer, DanglingUntriaged> transfer_buffer_;
 };
 
 template <typename T>
 class ScopedTransferBufferArray : public ScopedTransferBufferPtr {
  public:
-  ScopedTransferBufferArray(
-      unsigned int num_elements,
-      CommandBufferHelper* helper, TransferBufferInterface* transfer_buffer)
-      : ScopedTransferBufferPtr(
-          num_elements * sizeof(T), helper, transfer_buffer) {
-  }
+  ScopedTransferBufferArray(unsigned int num_elements,
+                            CommandBufferHelper* helper,
+                            TransferBuffer* transfer_buffer)
+      : ScopedTransferBufferPtr(num_elements * sizeof(T),
+                                helper,
+                                transfer_buffer) {}
 
   T* elements() {
     return static_cast<T*>(address());
@@ -267,7 +225,7 @@ class ScopedTransferBufferArray : public ScopedTransferBufferPtr {
 template <typename T>
 class ScopedResultPtr {
  public:
-  explicit ScopedResultPtr(TransferBufferInterface* tb)
+  explicit ScopedResultPtr(TransferBuffer* tb)
       : result_(static_cast<T*>(tb->AcquireResultBuffer())),
         transfer_buffer_(tb) {}
 
@@ -298,7 +256,7 @@ class ScopedResultPtr {
 
  private:
   raw_ptr<T> result_;
-  raw_ptr<TransferBufferInterface> transfer_buffer_;
+  raw_ptr<TransferBuffer> transfer_buffer_;
 };
 
 }  // namespace gpu

@@ -16,10 +16,8 @@
 #include "components/language/core/browser/pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "components/search_engines/default_search_engine.h"
-#include "components/unified_consent/pref_names.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/web_contents.h"
-#include "google_apis/google_api_keys.h"
 #include "net/http/http_util.h"
 #include "url/gurl.h"
 #include "url/origin.h"
@@ -37,22 +35,6 @@ std::string ChromePrefetchServiceDelegate::GetAcceptLanguageHeader() {
       profile_->GetPrefs()->GetString(language::prefs::kAcceptLanguages));
 }
 
-GURL ChromePrefetchServiceDelegate::GetDefaultPrefetchProxyHost() {
-  return GURL("https://tunnel.googlezip.net/");
-}
-
-std::string ChromePrefetchServiceDelegate::GetAPIKey() {
-  return google_apis::GetAPIKey();
-}
-
-GURL ChromePrefetchServiceDelegate::GetDefaultDNSCanaryCheckURL() {
-  return GURL("http://dns-tunnel-check.googlezip.net/connect");
-}
-
-GURL ChromePrefetchServiceDelegate::GetDefaultTLSCanaryCheckURL() {
-  return GURL("http://tls-tunnel-check.googlezip.net/connect");
-}
-
 void ChromePrefetchServiceDelegate::ReportOriginRetryAfter(
     const GURL& url,
     base::TimeDelta retry_after) {
@@ -66,13 +48,6 @@ bool ChromePrefetchServiceDelegate::IsOriginOutsideRetryAfterWindow(
 
 void ChromePrefetchServiceDelegate::ClearData() {
   origin_decider_->OnBrowsingDataCleared();
-}
-
-bool ChromePrefetchServiceDelegate::DisableDecoysBasedOnUserSettings() {
-  // If the user has opted-in to Make Search and Browsing Better, then there is
-  // no need to send decoy requests.
-  return profile_->GetPrefs()->GetBoolean(
-      unified_consent::prefs::kUrlKeyedAnonymizedDataCollectionEnabled);
 }
 
 content::PreloadingEligibility

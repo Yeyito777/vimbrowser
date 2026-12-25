@@ -117,9 +117,6 @@ class BookmarkFaviconFetcher : public base::SupportsUserData::Data {
 
   ~BookmarkFaviconFetcher() override = default;
 
-  // Executes bookmark export process.
-  void ExportBookmarks();
-
  private:
   // Recursively extracts URLs from bookmarks.
   void ExtractUrls(const bookmarks::BookmarkNode* node);
@@ -553,34 +550,6 @@ BookmarkFaviconFetcher::BookmarkFaviconFetcher(
   DCHECK(!profile->IsOffTheRecord());
 }
 
-void BookmarkFaviconFetcher::ExportBookmarks() {
-  bookmarks::BookmarkModel* model =
-      BookmarkModelFactory::GetForBrowserContext(profile_);
-  ExtractUrls(model->bookmark_bar_node());
-  ExtractUrls(model->other_node());
-  ExtractUrls(model->mobile_node());
-
-  if (model->account_bookmark_bar_node()) {
-    CHECK(model->account_other_node());
-    CHECK(model->account_mobile_node());
-    ExtractUrls(model->account_bookmark_bar_node());
-    ExtractUrls(model->account_other_node());
-    ExtractUrls(model->account_mobile_node());
-  } else {
-    CHECK(!model->account_other_node());
-    CHECK(!model->account_mobile_node());
-  }
-
-  if (!bookmark_urls_.empty()) {
-    // There are bookmarks for which to fetch favicons, and the favicon map is
-    // empty (since it was just created). There is therefore async work to do.
-    CHECK(favicons_map_.empty());
-    CHECK(FetchNextFavicon());
-  } else {
-    ExecuteWriter();
-  }
-}
-
 void BookmarkFaviconFetcher::ExtractUrls(const BookmarkNode* node) {
   CHECK(node);
   if (node->is_url()) {
@@ -651,20 +620,5 @@ void BookmarkFaviconFetcher::OnFaviconDataAvailable(
 }
 
 namespace bookmark_html_writer {
-
-void WriteBookmarks(Profile* profile,
-                    const base::FilePath& path,
-                    BookmarksExportCallback callback) {
-  // We allow only one concurrent bookmark export operation per profile.
-  if (profile->GetUserData(kBookmarkFaviconFetcherKey)) {
-    return;
-  }
-
-  auto fetcher = std::make_unique<BookmarkFaviconFetcher>(profile, path,
-                                                          std::move(callback));
-  auto* fetcher_ptr = fetcher.get();
-  profile->SetUserData(kBookmarkFaviconFetcherKey, std::move(fetcher));
-  fetcher_ptr->ExportBookmarks();
-}
 
 }  // namespace bookmark_html_writer

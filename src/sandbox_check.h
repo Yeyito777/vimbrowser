@@ -4,8 +4,9 @@
 // VIMBROWSER_SANDBOX=1 elsewhere; 0 turns it off. On Linux Chromium ends without
 // user namespaces and goes on without some other parts, so check first what the
 // kernel can do. If something is missing, a sandbox that was asked for is an
-// error, and the default gives way and the window says so. The GPU process can
-// still end up without its filter, see docs/engine.md.
+// error, and the default gives way and the window says so. With other
+// GPUs than AMD's the GPU process can still end up without its filter, see
+// docs/engine.md.
 
 #include <cstdlib>
 #include <string>

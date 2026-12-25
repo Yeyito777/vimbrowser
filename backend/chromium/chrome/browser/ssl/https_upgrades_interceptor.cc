@@ -751,16 +751,6 @@ bool HttpsUpgradesInterceptor::MaybeCreateLoaderForResponse(
 }
 
 // static
-void HttpsUpgradesInterceptor::SetHttpsPortForTesting(int port) {
-  g_https_port_for_testing = port;
-}
-
-// static
-void HttpsUpgradesInterceptor::SetHttpPortForTesting(int port) {
-  g_http_port_for_testing = port;
-}
-
-// static
 int HttpsUpgradesInterceptor::GetHttpsPortForTesting() {
   return g_https_port_for_testing;
 }

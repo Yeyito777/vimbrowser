@@ -72,24 +72,6 @@ struct CONTENT_EXPORT LoadCommittedDetails {
   bool should_stay_as_initial_entry = false;
 };
 
-// Provides the details for a NOTIFICATION_NAV_ENTRY_CHANGED notification.
-struct EntryChangedDetails {
-  // The changed navigation entry after it has been updated.
-  raw_ptr<NavigationEntry> changed_entry;
-
-  // Indicates the current index in the back/forward list of the entry.
-  int index;
-};
-
-// Details sent for NOTIFY_NAV_LIST_PRUNED.
-struct PrunedDetails {
-  // Index starting which |count| entries were removed.
-  int index;
-
-  // Number of items removed.
-  int count;
-};
-
 }  // namespace content
 
 #endif  // CONTENT_PUBLIC_BROWSER_NAVIGATION_DETAILS_H_

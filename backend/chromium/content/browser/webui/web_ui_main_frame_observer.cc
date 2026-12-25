@@ -33,7 +33,6 @@ void WebUIMainFrameObserver::ReadyToCommitNavigation(
 
 void WebUIMainFrameObserver::PrimaryPageChanged(Page& page) {
   web_ui_->DisallowJavascriptOnAllHandlers();
-  web_ui_->GetController()->WebUIPrimaryPageChanged(page);
 }
 
 }  // namespace content

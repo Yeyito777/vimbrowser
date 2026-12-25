@@ -251,16 +251,7 @@ class CONTENT_EXPORT FilePathWatcher {
       const UsageChangeCallback& usage_callback);
 
 
-  static base::AutoReset<size_t> SetQuotaLimitForTesting(
-      size_t quota_limit_override) {
-    return base::AutoReset<size_t>(&quota_limit_override_for_testing_,
-                                   quota_limit_override);
-  }
-
  private:
-  // The quota limit returned by `quota_limit()` in tests if it is non-zero.
-  static size_t quota_limit_override_for_testing_;
-
   explicit FilePathWatcher(std::unique_ptr<PlatformDelegate> delegate);
 
   static size_t GetQuotaLimitImpl();

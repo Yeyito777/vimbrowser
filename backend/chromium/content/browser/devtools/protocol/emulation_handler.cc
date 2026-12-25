@@ -988,7 +988,6 @@ void EmulationHandler::UpdateTouchEventEmulationState() {
       touch_emulator->Disable();
     }
   }
-  GetWebContents()->SetForceDisableOverscrollContent(touch_emulation_enabled_);
 }
 
 void EmulationHandler::UpdateDeviceEmulationState(

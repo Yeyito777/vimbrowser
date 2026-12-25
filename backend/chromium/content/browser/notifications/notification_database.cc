@@ -281,15 +281,6 @@ NotificationDatabase::ForEachNotificationDataForServiceWorkerRegistration(
 }
 
 NotificationDatabase::Status
-NotificationDatabase::ReadAllNotificationDataForOrigin(
-    const GURL& origin,
-    std::vector<NotificationDatabaseData>* notification_data_vector) const {
-  return ReadAllNotificationDataInternal(
-      origin, blink::mojom::kInvalidServiceWorkerRegistrationId,
-      std::nullopt /* is_shown_by_browser */, notification_data_vector);
-}
-
-NotificationDatabase::Status
 NotificationDatabase::ReadAllNotificationDataForServiceWorkerRegistration(
     const GURL& origin,
     int64_t service_worker_registration_id,

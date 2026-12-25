@@ -1553,7 +1553,6 @@ void WebAssemblyTableImpl(const v8::FunctionCallbackInfo<v8::Value>& info) {
           "Descriptor property 'element' must be a WebAssembly reference type");
       return;
     }
-    // TODO(14616): Support shared types.
   }
 
   // Parse the 'address' property of the `descriptor`.
@@ -1963,7 +1962,6 @@ void WebAssemblyGlobalImpl(const v8::FunctionCallbackInfo<v8::Value>& info) {
     }
     case i::wasm::kI8:
     case i::wasm::kI16:
-    case i::wasm::kWaitQueue:
     case i::wasm::kVoid:
     case i::wasm::kTop:
     case i::wasm::kBottom:
@@ -2135,7 +2133,6 @@ V8_WARN_UNUSED_RESULT bool EncodeExceptionValues(
         return false;
       case i::wasm::kI8:
       case i::wasm::kI16:
-      case i::wasm::kWaitQueue:
       case i::wasm::kVoid:
       case i::wasm::kTop:
       case i::wasm::kBottom:
@@ -2251,24 +2248,22 @@ i::DirectHandle<i::JSFunction> NewPromisingWasmExportedFunction(
 
   int num_imported_functions = module->num_imported_functions;
   i::DirectHandle<i::TrustedObject> implicit_arg;
-  constexpr bool kShared = false;
   if (func_index >= num_imported_functions) {
     implicit_arg = trusted_instance_data;
   } else {
-    implicit_arg = i_isolate->factory()->NewWasmImportData(
-        direct_handle(i::TrustedCast<i::WasmImportData>(
-                          trusted_instance_data->dispatch_table_for_imports()
-                              ->implicit_arg(func_index)),
-                      i_isolate),
-        kShared);
+    implicit_arg = i_isolate->factory()->NewWasmImportData(direct_handle(
+        i::TrustedCast<i::WasmImportData>(
+            trusted_instance_data->dispatch_table_for_imports()->implicit_arg(
+                func_index)),
+        i_isolate));
   }
 
   i::DirectHandle<i::WasmInternalFunction> internal =
       i_isolate->factory()->NewWasmInternalFunction(
-          implicit_arg, func_index, kShared,
+          implicit_arg, func_index,
           trusted_instance_data->GetCallTarget(func_index), sig);
   i::DirectHandle<i::WasmFuncRef> func_ref =
-      i_isolate->factory()->NewWasmFuncRef(internal, rtt, kShared);
+      i_isolate->factory()->NewWasmFuncRef(internal, rtt);
   if (func_index < num_imported_functions) {
     i::TrustedCast<i::WasmImportData>(implicit_arg)->set_call_origin(*internal);
   }
@@ -2663,7 +2658,6 @@ void WebAssemblyExceptionGetArgImpl(
         break;
       case i::wasm::kI8:
       case i::wasm::kI16:
-      case i::wasm::kWaitQueue:
       case i::wasm::kVoid:
       case i::wasm::kTop:
       case i::wasm::kBottom:
@@ -2716,7 +2710,6 @@ void WebAssemblyExceptionGetArgImpl(
       return;
     case i::wasm::kI8:
     case i::wasm::kI16:
-    case i::wasm::kWaitQueue:
     case i::wasm::kVoid:
     case i::wasm::kTop:
     case i::wasm::kBottom:
@@ -2776,7 +2769,6 @@ void WebAssemblyGlobalGetValueCommon(WasmJSApiScope& js_api_scope) {
       break;
     case i::wasm::kI8:
     case i::wasm::kI16:
-    case i::wasm::kWaitQueue:
     case i::wasm::kTop:
     case i::wasm::kBottom:
     case i::wasm::kVoid:
@@ -2871,7 +2863,6 @@ void WebAssemblyGlobalSetValueImpl(
     }
     case i::wasm::kI8:
     case i::wasm::kI16:
-    case i::wasm::kWaitQueue:
     case i::wasm::kTop:
     case i::wasm::kBottom:
     case i::wasm::kVoid:

@@ -185,10 +185,6 @@ class BackForwardCacheMetrics
   // The DisabledReason's source and id combined to give a unique uint64.
   CONTENT_EXPORT static uint64_t MetricValue(BackForwardCache::DisabledReason);
 
-  // Injects a clock for mocking time.
-  // Should be called only from the UI thread.
-  CONTENT_EXPORT static void OverrideTimeForTesting(base::TickClock* clock);
-
   class TestObserver {
    public:
     virtual ~TestObserver() = default;
@@ -204,9 +200,6 @@ class BackForwardCacheMetrics
   // Returns if |navigation| is cross-document main frame history navigation.
   static bool IsCrossDocumentMainFrameHistoryNavigation(
       NavigationRequest* navigation);
-
-  // Returns the debug string for `page_stored_result_`.
-  std::string GetPageStoredResultString();
 
  private:
   friend class base::RefCounted<BackForwardCacheMetrics>;
@@ -244,14 +237,6 @@ class BackForwardCacheMetrics
                                   bool back_forward_cache_allowed) const;
   // Records UKM for a history navigation.
   void RecordHistoryNavigationUKM(NavigationRequest* navigation);
-
-  // Record metrics for the number of reloads after history navigation. In
-  // particular we are interested in number of reloads after a restore from
-  // the back-forward cache as a proxy for detecting whether the page was
-  // broken or not.
-  void RecordHistogramForReloadsAfterHistoryNavigations(
-      bool is_reload,
-      bool back_forward_cache_allowed) const;
 
   // Whether the last navigation swapped BrowsingInstance or not. Returns true
   // if the last navigation did swap BrowsingInstance, or if it's unknown

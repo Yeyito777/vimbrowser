@@ -102,11 +102,6 @@ void RenderFrameMetadataProviderImpl::OnFrameTokenFrameSubmissionForTesting(
     observer.OnRenderFrameSubmission();
 }
 
-void RenderFrameMetadataProviderImpl::SetLastRenderFrameMetadataForTest(
-    cc::RenderFrameMetadata metadata) {
-  last_render_frame_metadata_ = metadata;
-}
-
 void RenderFrameMetadataProviderImpl::DidProcessFrame(
     uint32_t frame_token,
     base::TimeTicks activation_time) {

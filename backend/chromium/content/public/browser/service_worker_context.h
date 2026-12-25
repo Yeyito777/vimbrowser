@@ -93,46 +93,6 @@ using ServiceWorkerScriptExecutionCallback =
     base::OnceCallback<void(base::Value value,
                             const std::optional<std::string>& error)>;
 
-// An observer very similar to `ServiceWorkerContextCoreObserver`, but meant to
-// only be used by extension service workers. Its methods are called
-// synchronously with changes in //content.
-class ServiceWorkerContextObserverSynchronous : public base::CheckedObserver {
- public:
-  // Called after a service worker registration is persisted to storage with
-  // registration ID `registration_id` and scope `scope`.
-  virtual void OnRegistrationStoredSync(int64_t registration_id,
-                                        const GURL& scope) {}
-
-  // Called after the message to start the service worker has been sent.
-  virtual void OnStartWorkerMessageSentSync(int64_t version_id,
-                                            const GURL& scope) {}
-
-  // Called when a console message is reported for the service worker with id
-  // |version_id|.
-  virtual void OnReportConsoleMessageSync(int render_process_id,
-                                          int64_t version_id,
-                                          const GURL& scope,
-                                          const ConsoleMessage& message) {}
-
-  // Called when the service worker with id `version_id` will be stopped.
-  virtual void OnStoppingSync(
-      int64_t version_id,
-      const GURL& scope,
-      const blink::ServiceWorkerToken& service_worker_token) {}
-  // Called when the service worker with id `version_id` has stopped running.
-  virtual void OnStoppedSync(
-      int64_t version_id,
-      const GURL& scope,
-      const blink::ServiceWorkerToken& service_worker_token) {}
-
-  // Called when `context` is destroyed. Observers must no longer use |context|.
-  virtual void OnDestructSync(ServiceWorkerContext* context) {}
-
-  // Called before the URLLoaderFactory used to fetch the worker script is
-  // constructed.
-  virtual void OnWillCreateURLLoaderFactorySync(const GURL& scope) {}
-};
-
 // Represents the per-StoragePartition service worker data.
 //
 // See service_worker_context_wrapper.cc for the implementation
@@ -174,9 +134,6 @@ class CONTENT_EXPORT ServiceWorkerContext {
                               int thread_id,
                               const blink::ServiceWorkerToken& token)>;
 
-  // Returns true if |url| is within the service worker |scope|.
-  static bool ScopeMatches(const GURL& scope, const GURL& url);
-
   // Runs a |task| on task |runner| making sure that
   // |service_worker_context| is alive while the task is being run.
   static void RunTask(scoped_refptr<base::SequencedTaskRunner> runner,
@@ -187,11 +144,6 @@ class CONTENT_EXPORT ServiceWorkerContext {
   // Add/remove an observer that is asynchronously notified.
   virtual void AddObserver(ServiceWorkerContextObserver* observer) = 0;
   virtual void RemoveObserver(ServiceWorkerContextObserver* observer) = 0;
-  // Add/remove an observer that is synchronously notified.
-  virtual void AddSyncObserver(
-      ServiceWorkerContextObserverSynchronous* observer) {}
-  virtual void RemoveSyncObserver(
-      ServiceWorkerContextObserverSynchronous* observer) {}
 
   // Equivalent to calling navigator.serviceWorker.register(script_url,
   // options) for a given `key`. `callback` is passed true when the JS promise
@@ -221,32 +173,6 @@ class CONTENT_EXPORT ServiceWorkerContext {
   virtual void UnregisterServiceWorker(const GURL& scope,
                                        const blink::StorageKey& key,
                                        StatusCodeCallback callback) = 0;
-  // As above, but clears the service worker registration immediately rather
-  // than waiting if the service worker is active and has controllees.
-  virtual void UnregisterServiceWorkerImmediately(
-      const GURL& scope,
-      const blink::StorageKey& key,
-      StatusCodeCallback callback) = 0;
-
-  // Mechanism for embedder to increment/decrement ref count of a service
-  // worker.
-  //
-  // Embedders can call StartingExternalRequest() while it is performing some
-  // work with the worker. The worker is considered to be working until embedder
-  // calls FinishedExternalRequest(). This ensures that content/ does not
-  // shut the worker down while embedder is expecting the worker to be kept
-  // alive.
-  virtual ServiceWorkerExternalRequestResult StartingExternalRequest(
-      int64_t service_worker_version_id,
-      ServiceWorkerExternalRequestTimeoutType timeout_type,
-      const base::Uuid& request_uuid) = 0;
-  virtual ServiceWorkerExternalRequestResult FinishedExternalRequest(
-      int64_t service_worker_version_id,
-      const base::Uuid& request_uuid) = 0;
-
-  // Returns the pending external request count for the worker with the
-  // specified `key`.
-  virtual size_t CountExternalRequestsForTest(const blink::StorageKey& key) = 0;
 
   // Executes the given `script` in the context of the worker specified by the
   // given `service_worker_version_id`. If non-empty, `callback` is invoked
@@ -263,10 +189,6 @@ class CONTENT_EXPORT ServiceWorkerContext {
   // returns true if it doesn't know (registrations are not yet initialized).
   virtual bool MaybeHasRegistrationForStorageKey(
       const blink::StorageKey& key) = 0;
-
-  // Used in response to browsing data and quota manager requests to get
-  // the per-StorageKey size and last time used data.
-  virtual void GetAllStorageKeysInfo(GetUsageInfoCallback callback) = 0;
 
   // Deletes all registrations for `key` and clears all service workers
   // belonging to the registrations. All clients controlled by those service
@@ -288,30 +210,6 @@ class CONTENT_EXPORT ServiceWorkerContext {
   // existing service worker will not affect the succeeding tests.
   virtual void ClearAllServiceWorkersForTest(base::OnceClosure callback) = 0;
 
-  // Starts the active worker of the registration for the given `scope` and
-  // `key`. If there is no active worker, starts the installing worker.
-  // `info_callback` is passed information about the started worker if
-  // successful, otherwise `failure_callback` is passed information about the
-  // error.
-  //
-  // There is no guarantee about whether the callback is called synchronously or
-  // asynchronously.
-  virtual void StartWorkerForScope(
-      const GURL& scope,
-      const blink::StorageKey& key,
-      StartWorkerCallback info_callback,
-      StatusCodeResponseCallback failure_callback) = 0;
-
-  // Starts the active worker of the registration for the given `scope` and
-  // `key` and dispatches the given `message` to the service worker.
-  // `result_callback` is passed a success boolean indicating whether the
-  // message was dispatched successfully.
-  virtual void StartServiceWorkerAndDispatchMessage(
-      const GURL& scope,
-      const blink::StorageKey& key,
-      blink::TransferableMessage message,
-      ResultCallback result_callback) = 0;
-
   // Starts the service worker for `document_url` and `key`. Called when a
   // navigation to that URL is predicted to occur soon.
   virtual void StartServiceWorkerForNavigationHint(
@@ -328,10 +226,6 @@ class CONTENT_EXPORT ServiceWorkerContext {
                                    const blink::StorageKey& key,
                                    WarmUpServiceWorkerCallback callback) = 0;
 
-  // Stops all running workers on the given `key`.
-  virtual void StopAllServiceWorkersForStorageKey(
-      const blink::StorageKey& key) = 0;
-
   // Stops all running service workers.
   virtual void StopAllServiceWorkers(base::OnceClosure callback) = 0;
 
@@ -341,29 +235,8 @@ class CONTENT_EXPORT ServiceWorkerContext {
   GetRunningServiceWorkerInfos() = 0;
 
   // Returns true if the ServiceWorkerVersion for `service_worker_version_id` is
-  // live and starting.
-  virtual bool IsLiveStartingServiceWorker(
-      int64_t service_worker_version_id) = 0;
-
-  // Returns true if the ServiceWorkerVersion for `service_worker_version_id` is
   // live and running.
   virtual bool IsLiveRunningServiceWorker(
-      int64_t service_worker_version_id) = 0;
-
-  // Returns true if the ServiceWorkerVersion for `service_worker_version_id` is
-  // live (starting or running, but NOT stopping) and its associated worker
-  // instance matches the `token`. This can be used to ensure that IPC messages
-  // are not from a stale worker instance that has already been stopped, or is
-  // already stopping.
-  virtual bool IsLiveServiceWorkerWithToken(
-      int64_t service_worker_version_id,
-      const blink::ServiceWorkerToken& token) = 0;
-
-  // Returns the InterfaceProvider for the worker specified by
-  // `service_worker_version_id`. The caller can use InterfaceProvider to bind
-  // interfaces exposed by the Service Worker. CHECKs if
-  // `IsLiveRunningServiceWorker()` returns false.
-  virtual service_manager::InterfaceProvider& GetRemoteInterfaces(
       int64_t service_worker_version_id) = 0;
 
   // Returns the AssociatedInterfaceProvider for the worker specified by
@@ -372,11 +245,6 @@ class CONTENT_EXPORT ServiceWorkerContext {
   // `IsLiveRunningServiceWorker()` returns false.
   virtual blink::AssociatedInterfaceProvider& GetRemoteAssociatedInterfaces(
       int64_t service_worker_version_id) = 0;
-
-  // Sets the devtools force update on page load flag for service workers. See
-  // ServiceWorkerContextCore::force_update_on_page_load() for details.
-  virtual void SetForceUpdateOnPageLoadForTesting(
-      bool force_update_on_page_load) = 0;
 
   // Adds `message` to a service worker's DevTools console.
   virtual void AddMessageToConsole(int64_t service_worker_version_id,
@@ -402,22 +270,6 @@ struct ScopedObservationTraits<content::ServiceWorkerContext,
   static void RemoveObserver(content::ServiceWorkerContext* source,
                              content::ServiceWorkerContextObserver* observer) {
     source->RemoveObserver(observer);
-  }
-};
-
-template <>
-struct ScopedObservationTraits<
-    content::ServiceWorkerContext,
-    content::ServiceWorkerContextObserverSynchronous> {
-  static void AddObserver(
-      content::ServiceWorkerContext* source,
-      content::ServiceWorkerContextObserverSynchronous* observer) {
-    source->AddSyncObserver(observer);
-  }
-  static void RemoveObserver(
-      content::ServiceWorkerContext* source,
-      content::ServiceWorkerContextObserverSynchronous* observer) {
-    source->RemoveSyncObserver(observer);
   }
 };
 

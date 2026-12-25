@@ -6,7 +6,6 @@
 
 #include <string>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/trace_event/trace_event.h"
@@ -51,7 +50,6 @@ void DelegatedInkTrailData::PredictPoints(
     gfx::DelegatedInkMetadata* metadata) {
   TRACE_EVENT0("delegated_ink_trails", "DelegatedInkTrailData::PredictPoints");
 
-  base::TimeDelta latency_improvement_with_prediction;
   if (predictor_->HasPrediction()) {
     for (int i = 0; i < kPointsToPredict; ++i) {
       base::TimeTicks timestamp =
@@ -59,15 +57,10 @@ void DelegatedInkTrailData::PredictPoints(
           base::Milliseconds(kMillisecondsIntoFuturePerPoint);
       std::unique_ptr<ui::InputPredictor::InputData> predicted_point =
           predictor_->GeneratePrediction(timestamp, base::Seconds(0));
-      latency_improvement_with_prediction =
-          predicted_point->time_stamp - metadata->timestamp();
       ink_points_to_draw->emplace_back(
           predicted_point->pos, predicted_point->time_stamp, pointer_id_);
     }
   }
-  base::UmaHistogramTimes(
-      "Renderer.DelegatedInkTrail.LatencyImprovement.Skia.WithPrediction",
-      latency_improvement_with_prediction);
 }
 
 void DelegatedInkTrailData::Reset() {
@@ -79,12 +72,6 @@ bool DelegatedInkTrailData::ContainsMatchingPoint(
   const auto& point = points_.find(metadata->timestamp());
   return point != points_.end() &&
          point->second.MatchesDelegatedInkMetadata(metadata);
-}
-
-gfx::DelegatedInkPoint DelegatedInkTrailData::GetMatchingPoint(
-    gfx::DelegatedInkMetadata* metadata) const {
-  CHECK(ContainsMatchingPoint(metadata));
-  return points_.find(metadata->timestamp())->second;
 }
 
 void DelegatedInkTrailData::ErasePointsOlderThanMetadata(

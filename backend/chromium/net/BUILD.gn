@@ -256,8 +256,6 @@ component("net") {
     "base/privacy_mode.h",
     "base/proxy_chain.cc",
     "base/proxy_chain.h",
-    "base/proxy_delegate.cc",
-    "base/proxy_delegate.h",
     "base/proxy_server.cc",
     "base/proxy_server.h",
     "base/proxy_string_util.cc",

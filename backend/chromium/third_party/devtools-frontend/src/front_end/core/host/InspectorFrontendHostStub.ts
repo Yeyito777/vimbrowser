@@ -8,15 +8,12 @@ import * as Platform from '../platform/platform.js';
 import type * as Root from '../root/root.js';
 
 import {
-  type AidaClientResult,
-  type AidaCodeCompleteResult,
   type CanShowSurveyResult,
   type ChangeEvent,
   type ClickEvent,
   type ContextMenuDescriptor,
   type DispatchHttpRequestRequest,
   type DispatchHttpRequestResult,
-  type DoAidaConversationResult,
   type DragEvent,
   type EnumeratedHistogram,
   Events,
@@ -509,24 +506,6 @@ export class InspectorFrontendHostStub implements InspectorFrontendHostAPI {
 
   async initialTargetId(): Promise<string|null> {
     return null;
-  }
-
-  doAidaConversation(_request: string, _streamId: number, callback: (result: DoAidaConversationResult) => void): void {
-    callback({
-      error: 'Not implemented',
-    });
-  }
-
-  registerAidaClientEvent(_request: string, callback: (result: AidaClientResult) => void): void {
-    callback({
-      error: 'Not implemented',
-    });
-  }
-
-  aidaCodeComplete(_request: string, callback: (result: AidaCodeCompleteResult) => void): void {
-    callback({
-      error: 'Not implemented',
-    });
   }
 
   dispatchHttpRequest(_request: DispatchHttpRequestRequest, callback: (result: DispatchHttpRequestResult) => void):

@@ -7,8 +7,6 @@
 #include <algorithm>
 
 #include "base/debug/dump_without_crashing.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/trace_event/trace_event.h"
 #include "components/viz/service/display/delegated_ink_trail_data.h"
 #include "third_party/perfetto/include/perfetto/tracing/track_event_args.h"
@@ -39,8 +37,6 @@ void DelegatedInkPointRendererBase::SetDelegatedInkMetadata(
   // at time of creation, so confirm that it was actually set.
   CHECK_NE(metadata->frame_time(), base::TimeTicks());
   metadata_ = std::move(metadata);
-  const bool metadata_is_new = previous_metadata_ != *metadata_;
-  previous_metadata_ = *metadata_;
 
   TRACE_EVENT("delegated_ink_trails",
               "DelegatedInkPointRendererBase::SetDelegatedInkMetadata",
@@ -52,11 +48,6 @@ void DelegatedInkPointRendererBase::SetDelegatedInkMetadata(
   if (pointer_id_.has_value() &&
       pointer_ids_[pointer_id_.value()].ContainsMatchingPoint(
           metadata_.get())) {
-    if (metadata_is_new) {
-      metadata_paint_time_ = pointer_ids_[pointer_id_.value()]
-                                 .GetMatchingPoint(metadata_.get())
-                                 .paint_timestamp();
-    }
     return;
   }
 
@@ -64,8 +55,6 @@ void DelegatedInkPointRendererBase::SetDelegatedInkMetadata(
   for (auto& it : pointer_ids_) {
     if (it.second.ContainsMatchingPoint(metadata_.get())) {
       pointer_id_ = it.first;
-      metadata_paint_time_ =
-          it.second.GetMatchingPoint(metadata_.get()).paint_timestamp();
       return;
     }
   }
@@ -165,38 +154,6 @@ void DelegatedInkPointRendererBase::ResetPrediction() {
   TRACE_EVENT_INSTANT0("delegated_ink_trails",
                        "Delegated ink prediction reset.",
                        TRACE_EVENT_SCOPE_THREAD);
-}
-
-void DelegatedInkPointRendererBase::ReportPointsDrawn() {
-  const base::TimeTicks now = base::TimeTicks::Now();
-  // If there is a point that matches the metadata and the histogram has not yet
-  // been fired, then this is the first frame that the metadata point will be
-  // recorded by `updateInkTrailStartPoint`.
-  if (metadata_paint_time_.has_value()) {
-    base::UmaHistogramCustomTimes(
-        "Renderer.DelegatedInkTrail.Skia.TimeFromDelegatedInkToApiPaint",
-        now - metadata_paint_time_.value(), base::Milliseconds(1),
-        base::Seconds(1), 50);
-    metadata_paint_time_ = std::nullopt;
-  }
-
-  if (!pointer_id_.has_value()) {
-    return;
-  }
-  CHECK(pointer_ids_.contains(pointer_id_.value()));
-  auto& points_trail = pointer_ids_.at(pointer_id_.value()).GetPoints();
-  base::UmaHistogramCounts100(
-      "Renderer.DelegatedInkTrail.Skia.OutstandingPointsToDraw",
-      points_trail.size());
-
-  for (auto& [_, point] : points_trail) {
-    UMA_HISTOGRAM_TIMES(
-        "Renderer.DelegatedInkTrail.Skia.TimeToDrawPointsMillis",
-        now - point.timestamp());
-    if (!point.paint_timestamp().has_value()) {
-      point.set_paint_timestamp(now);
-    }
-  }
 }
 
 void DelegatedInkPointRendererBase::StoreDelegatedInkPoint(

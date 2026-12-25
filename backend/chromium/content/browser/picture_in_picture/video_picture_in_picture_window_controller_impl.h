@@ -51,15 +51,12 @@ class CONTENT_EXPORT VideoPictureInPictureWindowControllerImpl
 
   ~VideoPictureInPictureWindowControllerImpl() override;
 
-  using PlayerSet = std::set<int>;
-
   // PictureInPictureWindowController:
   void Show() override;
   void FocusInitiator() override;
   void Close(bool should_pause_video) override;
   void CloseAndFocusInitiator() override;
   void OnWindowDestroyed(bool should_pause_video) override;
-  VideoOverlayWindow* GetWindowForTesting() override;
   void UpdateLayerBounds() override;
   bool IsPlayerActive() override;
   WebContents* GetWebContents() override;
@@ -79,7 +76,6 @@ class CONTENT_EXPORT VideoPictureInPictureWindowControllerImpl
   void SetOnWindowCreatedNotifyObserversCallback(
       base::OnceClosure on_window_created_notify_observers_callback) override;
 
-  const gfx::Rect& GetSourceBounds() const override;
   void GetMediaImage(
       const media_session::MediaImage& image,
       int minimum_size_px,
@@ -150,10 +146,6 @@ class CONTENT_EXPORT VideoPictureInPictureWindowControllerImpl
   // destroyed. It allows |this| to close the |active_session_| if it is
   // associated with the service.
   void OnServiceDeleted(PictureInPictureServiceImpl* service);
-
-  PictureInPictureSession* active_session_for_testing() const {
-    return active_session_.get();
-  }
 
  protected:
   // Use VideoPictureInPictureWindowControllerImpl::GetOrCreateForWebContents()

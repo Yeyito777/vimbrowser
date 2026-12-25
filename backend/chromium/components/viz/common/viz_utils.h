@@ -7,7 +7,7 @@
 
 #include <string>
 
-#include "base/timer/elapsed_timer.h"
+#include "base/time/time.h"
 #include "build/build_config.h"
 #include "cc/paint/filter_operations.h"
 #include "components/viz/common/quads/draw_quad.h"
@@ -22,14 +22,6 @@ namespace viz {
 class CompositorRenderPassDrawQuad;
 class CopyOutputRequest;
 class AggregatedRenderPassDrawQuad;
-
-// Returns File Descriptor (FD) stats for current process.
-// Rendering resources can consume FDs. This this function can be used to
-// determine if the process is low on FDs or find an FD leak.
-VIZ_COMMON_EXPORT bool GatherFDStats(base::TimeDelta* delta_time_taken,
-                                     int* fd_max,
-                                     int* active_fd_count,
-                                     int* rlim_cur);
 
 VIZ_COMMON_EXPORT gfx::RectF ClippedQuadRectangleF(const DrawQuad* quad);
 
@@ -89,16 +81,5 @@ VIZ_COMMON_EXPORT void SetCopyOutputRequestResultSize(
     const gfx::Size& surface_size_in_pixels);
 
 }  // namespace viz
-
-#define VIZ_HIT_PATH(path_name)                                         \
-  do {                                                                  \
-    static bool init = false;                                           \
-    if (!init) {                                                        \
-      std::string name =                                                \
-          "Compositing.Display.VizCodePath." + std::string(#path_name); \
-      UMA_HISTOGRAM_BOOLEAN(name, true);                                \
-      init = true;                                                      \
-    }                                                                   \
-  } while (0)
 
 #endif  // COMPONENTS_VIZ_COMMON_VIZ_UTILS_H_

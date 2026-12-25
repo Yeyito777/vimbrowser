@@ -52,7 +52,6 @@ const char* GetPrefNameForType(UserSelectableType type) {
 
 void RegisterSyncPolicyPrefs(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(prefs::internal::kSyncManaged, false);
-  registry->RegisterFilePathPref(prefs::kLocalSyncBackendDir, base::FilePath());
   for (UserSelectableType type : UserSelectableTypeSet::All()) {
     registry->RegisterBooleanPref(GetPrefNameForType(type), false);
   }

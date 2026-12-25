@@ -105,18 +105,6 @@ HostResolverManager::RequestImpl::GetEndpointResults() const {
   return endpoint_results_;
 }
 
-base::span<const std::string> HostResolverManager::RequestImpl::GetTextResults()
-    const {
-  DCHECK(complete_);
-  return results_ ? results_->text_records() : base::span<const std::string>();
-}
-
-base::span<const HostPortPair>
-HostResolverManager::RequestImpl::GetHostnameResults() const {
-  DCHECK(complete_);
-  return results_ ? results_->hostnames() : base::span<const HostPortPair>();
-}
-
 const std::set<std::string>&
 HostResolverManager::RequestImpl::GetDnsAliasResults() const {
   DCHECK(complete_);

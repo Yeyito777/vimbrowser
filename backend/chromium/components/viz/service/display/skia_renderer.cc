@@ -51,8 +51,6 @@
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "components/viz/common/skia_helper.h"
 #include "components/viz/common/viz_utils.h"
-#include "components/viz/service/debugger/viz_debugger.h"
-#include "components/viz/service/display/delegated_ink_handler.h"
 #include "components/viz/service/display/delegated_ink_point_renderer_skia.h"
 #include "components/viz/service/display/display_resource_provider.h"
 #include "components/viz/service/display/display_resource_provider_skia.h"
@@ -392,66 +390,6 @@ bool RenderPassRemainsTransparent(SkBlendMode blendMode) {
 }
 
 }  // namespace
-
-// A helper class to emit Viz debugger messages that has access to SkiaRenderer
-// internals.
-class SkiaRenderer::VizDebuggerLog {
- public:
-  static void DebugLogDumpRenderPassBackings(
-      const base::flat_map<AggregatedRenderPassId, RenderPassBacking>&
-          render_pass_backings) {
-    bool enabled;
-    DBG_CONNECTED_OR_TRACING(enabled);
-    if (enabled) {
-      DBG_LOG("renderer.skia.render_pass_backings",
-              "render_pass_backings_ = [");
-      for (auto& [render_pass_id, backing] : render_pass_backings) {
-        base::trace_event::TracedValueJSON value;
-        base::trace_event::TracedValue::Dictionary(
-            {
-                {"size", backing.size.ToString()},
-                {"generate_mipmap", backing.generate_mipmap},
-                {"color_space", backing.color_space.ToString()},
-                {"alpha_type",
-                 backing.alpha_type == RenderPassAlphaType::kPremul ? "premul"
-                                                                    : "opaque"},
-                {"format", backing.format.ToString()},
-                {"mailbox", backing.mailbox.ToDebugString()},
-                {"is_root", backing.is_root},
-                {"is_scanout", backing.is_scanout},
-                {"drawn_rect", backing.drawn_rect.ToString()},
-            })
-            .WriteToValue(&value);
-        DBG_LOG("renderer.skia.render_pass_backings", "%" PRIu64 ": %s",
-                render_pass_id.value(), value.ToFormattedJSON().c_str());
-      }
-      DBG_LOG("renderer.skia.render_pass_backings", "]");
-    }
-  }
-
-  static void DebugLogNewRenderPassBacking(
-      const AggregatedRenderPassId& render_pass_id,
-      const RenderPassRequirements& requirements) {
-    bool enabled;
-    DBG_CONNECTED_OR_TRACING(enabled);
-    if (enabled) {
-      base::trace_event::TracedValueJSON value;
-      base::trace_event::TracedValue::Dictionary(
-          {
-              {"size", requirements.size.ToString()},
-              {"generate_mipmap", requirements.generate_mipmap},
-              {"format", requirements.format.ToString()},
-              {"color_space", requirements.color_space.ToString()},
-              {"alpha_type", static_cast<int>(requirements.alpha_type)},
-              {"is_scanout", requirements.is_scanout},
-          })
-          .WriteToValue(&value);
-      DBG_LOG("renderer.skia.render_pass_backings",
-              "allocate backing for render_pass %" PRIu64 ", %s",
-              render_pass_id.value(), value.ToFormattedJSON().c_str());
-    }
-  }
-};
 
 SkiaRenderer::RenderPassBacking::RenderPassBacking() = default;
 
@@ -967,30 +905,22 @@ void SkiaRenderer::FinishDrawingFrame() {
 
   swap_buffer_rect_ = current_frame()->root_damage_rect;
 
-  VizDebuggerLog::DebugLogDumpRenderPassBackings(render_pass_backings_);
-
   ScheduleOverlays();
   debug_tint_modulate_count_++;
 }
 
 void SkiaRenderer::SwapBuffers(SwapFrameData swap_frame_data) {
   DCHECK(visible_);
-  DCHECK(output_surface_->capabilities().supports_viewporter ||
-         viewport_size_for_swap_buffers() == surface_size_for_swap_buffers());
   TRACE_EVENT0("viz,benchmark", "SkiaRenderer::SwapBuffers");
 
   OutputSurfaceFrame output_frame;
   output_frame.latency_info = std::move(swap_frame_data.latency_info);
-  output_frame.size = viewport_size_for_swap_buffers();
+  output_frame.size = surface_size_for_swap_buffers();
   output_frame.data.seq = swap_frame_data.seq;
   output_frame.data.swap_trace_id = swap_frame_data.swap_trace_id;
   if (use_partial_swap_) {
     swap_buffer_rect_.Intersect(gfx::Rect(surface_size_for_swap_buffers()));
     output_frame.sub_buffer_rect = swap_buffer_rect_;
-  }
-  if (delegated_ink_handler_ && !UsingSkiaForDelegatedInk()) {
-    output_frame.delegated_ink_metadata =
-        delegated_ink_handler_->TakeMetadata();
   }
   output_frame.data.display_hdr_headroom = swap_frame_data.display_hdr_headroom;
 #if BUILDFLAG(IS_APPLE)
@@ -1105,9 +1035,6 @@ void SkiaRenderer::SwapBuffersComplete(
     DisplayResourceProvider::ScopedBatchReturnResources returner(
         resource_provider_.get(), /*allow_access_to_gpu_thread=*/true);
     committed_overlay_locks_.clear();
-  }
-  if (delegated_ink_handler_ && UsingSkiaForDelegatedInk()) {
-    delegated_ink_handler_->GetInkRenderer()->ReportPointsDrawn();
   }
   std::swap(committed_overlay_locks_, pending_overlay_locks_.front());
   pending_overlay_locks_.pop_front();
@@ -2489,9 +2416,6 @@ void SkiaRenderer::ScheduleOverlays() {
       if (auto backing = GetRenderPassBackingForDirectScanout(
               overlay.rpdq->render_pass_id);
           backing) {
-        DBG_LOG("delegated.overlay.log",
-                "Pass %" PRIu64 ": RPDQ overlay can scanout directly",
-                overlay.rpdq->render_pass_id.value());
 
         // SkiaRenderer might've allocated a larger backing than our render
         // pass' requested size.
@@ -2534,10 +2458,6 @@ void SkiaRenderer::ScheduleOverlays() {
     if (overlay.is_solid_color) {
       DCHECK(overlay.color);
       DCHECK(!overlay.resource_id);
-      // All other platforms must support solid color overlays
-      DCHECK(output_surface_->capabilities()
-                 .supports_non_backed_solid_color_overlays ||
-             output_surface_->capabilities().supports_single_pixel_buffer);
       continue;
     }
 
@@ -2586,14 +2506,8 @@ SkColorMatrix ToColorMatrix(const SkM44& mat) {
 }  // namespace
 
 sk_sp<SkColorFilter> SkiaRenderer::GetContentColorFilter() {
-  sk_sp<SkColorFilter> color_transform = nullptr;
   bool is_root =
       current_frame()->current_render_pass == current_frame()->root_render_pass;
-
-  if (is_root && output_surface_->color_matrix() != SkM44()) {
-    color_transform =
-        SkColorFilters::Matrix(ToColorMatrix(output_surface_->color_matrix()));
-  }
 
   sk_sp<SkColorFilter> tint_transform = nullptr;
   if (is_root && debug_settings_->tint_composited_content) {
@@ -2614,12 +2528,7 @@ sk_sp<SkColorFilter> SkiaRenderer::GetContentColorFilter() {
     }
   }
 
-  if (color_transform) {
-    return tint_transform ? color_transform->makeComposed(tint_transform)
-                          : color_transform;
-  } else {
-    return tint_transform;
-  }
+  return tint_transform;
 }
 
 SkiaRenderer::DrawRPDQParams SkiaRenderer::CalculateRPDQParams(
@@ -3026,9 +2935,9 @@ void SkiaRenderer::FinishDrawingRenderPass() {
   // Drawing the delegated ink trail must happen after the final
   // FlushBatchedQuads() call so that the trail can always be on top of
   // everything else that has already been drawn on the page.
-  if (UsingSkiaForDelegatedInk()) {
-    if (const auto pass_id = delegated_ink_handler_->GetInkRenderer()
-                                 ->GetLatestMetadataRenderPassId();
+  if (delegated_ink_renderer_) {
+    if (const auto pass_id =
+            delegated_ink_renderer_->GetLatestMetadataRenderPassId();
         current_frame()->current_render_pass->id == pass_id) {
       gfx::Transform root_target_to_render_pass_draw_transform;
       if (current_frame()
@@ -3094,9 +3003,6 @@ void SkiaRenderer::UpdateRenderPassTextures(
     auto render_pass_it = render_passes_in_frame.find(backing_id);
     if (render_pass_it == render_passes_in_frame.end()) {
       passes_to_delete.push_back(backing_id);
-      DBG_LOG("renderer.skia.render_pass_backings",
-              "render_pass %" PRIu64 " is no longer in frame",
-              backing_id.value());
       continue;
     }
 
@@ -3120,15 +3026,6 @@ void SkiaRenderer::UpdateRenderPassTextures(
         !no_change_in_alpha_type || !no_change_in_color_space ||
         !scanout_appropriate) {
       passes_to_delete.push_back(backing_id);
-      DBG_LOG("renderer.skia.render_pass_backings",
-              "render_pass %" PRIu64
-              " allocation part not appropriate:%s%s%s%s%s%s",
-              backing_id.value(), !size_appropriate ? " size" : "",
-              !mipmap_appropriate ? " mipmap" : "",
-              !no_change_in_format ? " format" : "",
-              !no_change_in_alpha_type ? " alpha_type" : "",
-              !no_change_in_color_space ? " color_space" : "",
-              !scanout_appropriate ? " scanout" : "");
     }
   }
 
@@ -3197,8 +3094,6 @@ void SkiaRenderer::AllocateRenderPassResourceIfNeeded(
       requirements.format, requirements.size, requirements.color_space,
       requirements.alpha_type, usage, "RenderPassBacking",
       gpu::kNullSurfaceHandle);
-
-  VizDebuggerLog::DebugLogNewRenderPassBacking(render_pass_id, requirements);
 
   render_pass_backings_.emplace(
       render_pass_id,
@@ -3661,35 +3556,23 @@ void SkiaRenderer::SetRenderPassBackingDrawnRect(
   return;
 }
 
-void SkiaRenderer::SetDelegatedInkPointRendererSkiaForTest(
-    std::unique_ptr<DelegatedInkPointRendererSkia> renderer) {
-  DCHECK(!delegated_ink_handler_);
-  delegated_ink_handler_ = std::make_unique<DelegatedInkHandler>(
-      output_surface_->capabilities().supports_delegated_ink);
-  delegated_ink_handler_->SetDelegatedInkPointRendererForTest(
-      std::move(renderer));
-}
-
 void SkiaRenderer::DrawDelegatedInkTrail(
     const gfx::Transform& root_target_to_render_pass_transform) {
-  if (!delegated_ink_handler_ || !delegated_ink_handler_->GetInkRenderer())
+  if (!delegated_ink_renderer_) {
     return;
+  }
 
-  delegated_ink_handler_->GetInkRenderer()->DrawDelegatedInkTrail(
+  delegated_ink_renderer_->DrawDelegatedInkTrail(
       current_canvas_, root_target_to_render_pass_transform);
 }
 
 DelegatedInkPointRendererBase* SkiaRenderer::GetDelegatedInkPointRenderer(
     bool create_if_necessary) {
-  if (!delegated_ink_handler_ && !create_if_necessary)
-    return nullptr;
-
-  if (!delegated_ink_handler_) {
-    delegated_ink_handler_ = std::make_unique<DelegatedInkHandler>(
-        output_surface_->capabilities().supports_delegated_ink);
+  if (!delegated_ink_renderer_ && create_if_necessary) {
+    delegated_ink_renderer_ = std::make_unique<DelegatedInkPointRendererSkia>();
   }
 
-  return delegated_ink_handler_->GetInkRenderer();
+  return delegated_ink_renderer_.get();
 }
 
 bool SkiaRenderer::SupportsBGRA() const {
@@ -3698,15 +3581,8 @@ bool SkiaRenderer::SupportsBGRA() const {
 
 void SkiaRenderer::SetDelegatedInkMetadata(
     std::unique_ptr<gfx::DelegatedInkMetadata> metadata) {
-  if (!delegated_ink_handler_) {
-    delegated_ink_handler_ = std::make_unique<DelegatedInkHandler>(
-        output_surface_->capabilities().supports_delegated_ink);
-  }
-  delegated_ink_handler_->SetDelegatedInkMetadata(std::move(metadata));
-}
-
-bool SkiaRenderer::UsingSkiaForDelegatedInk() const {
-  return delegated_ink_handler_ && delegated_ink_handler_->GetInkRenderer();
+  GetDelegatedInkPointRenderer(/*create_if_necessary=*/true)
+      ->SetDelegatedInkMetadata(std::move(metadata));
 }
 
 gfx::Rect SkiaRenderer::GetCurrentFramebufferDamage() const {

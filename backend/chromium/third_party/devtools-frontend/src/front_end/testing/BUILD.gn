@@ -85,7 +85,6 @@ ts_library("testing") {
     "../panels/common:bundle",
     "../panels/console:bundle",
     "../panels/elements:meta",
-    "../panels/explain:bundle",
     "../panels/sensors:meta",
     "../panels/timeline:bundle",
     "../services/trace_bounds:bundle",

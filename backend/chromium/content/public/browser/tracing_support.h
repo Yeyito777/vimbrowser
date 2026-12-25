@@ -22,13 +22,6 @@ namespace content {
 CONTENT_EXPORT perfetto::Track GetChildProcessTracingTrack(
     ChildProcessId process_id);
 
-// Returns a perfetto NamedTrack nested under a child process identified by
-// `process_id`. This may be used to emit events relating to a child process.
-CONTENT_EXPORT perfetto::NamedTrack CreateTracingTrackUnderChildProcess(
-    ChildProcessId process_id,
-    perfetto::StaticString name,
-    uint64_t id = 0);
-
 // Returns a perfetto Track that represents a local frame identified by
 // `frame_token` within `process_id`. This may be used to emit events relating
 // to a specific frame. It can be used to create new perfetto tracks nested

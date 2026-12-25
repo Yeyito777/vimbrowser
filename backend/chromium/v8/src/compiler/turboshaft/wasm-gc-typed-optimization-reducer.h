@@ -178,11 +178,6 @@ class WasmGCTypedOptimizationReducer : public Next {
       return;
     }
 
-    if (type.is_shared()) {
-      // TODO(mliedtke): Extend this for shared types.
-      return;
-    }
-
     if (type == wasm::kWasmBottom) {
       // The analyzer uses kWasmBottom as a sentinel to mark "this operation
       // shall always trap" Therefore, kWasmBottom may indicate that the type is
@@ -461,7 +456,7 @@ class WasmGCTypedOptimizationReducer : public Next {
       return __ StructGet(__ MapToNewGraph(struct_get.object()),
                           struct_get.type, struct_get.type_index,
                           struct_get.field_index, struct_get.is_signed,
-                          kWithoutNullCheck, struct_get.memory_order);
+                          kWithoutNullCheck);
     }
     goto no_change;
   }
@@ -489,8 +484,7 @@ class WasmGCTypedOptimizationReducer : public Next {
       __ StructSet(__ MapToNewGraph(struct_set.object()),
                    __ MapToNewGraph(struct_set.value()), struct_set.type,
                    struct_set.type_index, struct_set.field_index,
-                   kWithoutNullCheck, struct_set.memory_order,
-                   struct_set.write_barrier);
+                   kWithoutNullCheck, struct_set.write_barrier);
       return OpIndex::Invalid();
     }
     goto no_change;
@@ -515,10 +509,8 @@ class WasmGCTypedOptimizationReducer : public Next {
 
   // TODO(14108): This isn't a type optimization and doesn't fit well into this
   // reducer.
-  V<Object> REDUCE(AnyConvertExtern)(V<Object> object, bool is_shared) {
-    LABEL_BLOCK(no_change) {
-      return Next::ReduceAnyConvertExtern(object, is_shared);
-    }
+  V<Object> REDUCE(AnyConvertExtern)(V<Object> object) {
+    LABEL_BLOCK(no_change) { return Next::ReduceAnyConvertExtern(object); }
     if (ShouldSkipOptimizationStep()) goto no_change;
 
     if (object.valid()) {

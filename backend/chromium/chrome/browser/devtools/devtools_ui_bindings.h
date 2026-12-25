@@ -76,10 +76,6 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
     virtual void SetOpenNewWindowForPopups(bool value) = 0;
     virtual void RenderProcessGone(bool crashed) = 0;
     virtual void ShowCertificateViewer(const std::string& cert_chain) = 0;
-
-    virtual int GetDockStateForLogging() = 0;
-    virtual int GetOpenedByForLogging() = 0;
-    virtual int GetClosedByForLogging() = 0;
   };
 
   static DevToolsUIBindings* ForWebContents(content::WebContents* web_contents);
@@ -105,7 +101,6 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
 
   // Takes ownership over the |delegate|.
   void SetDelegate(Delegate* delegate);
-  void TransferDelegate(DevToolsUIBindings& other);
   void CallClientMethod(
       const std::string& object_name,
       const std::string& method_name,
@@ -115,8 +110,6 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
       base::OnceCallback<void(base::Value)> completion_callback =
           base::OnceCallback<void(base::Value)>());
   void AttachTo(const scoped_refptr<content::DevToolsAgentHost>& agent_host);
-  void AttachViaBrowserTarget(
-      const scoped_refptr<content::DevToolsAgentHost>& agent_host);
   void Detach();
   bool IsAttachedTo(content::DevToolsAgentHost* agent_host);
 
@@ -243,13 +236,6 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
                   const std::string& trigger) override;
   void CanShowSurvey(DispatchCallback callback,
                      const std::string& trigger) override;
-  void DoAidaConversation(DispatchCallback callback,
-                          const std::string& request,
-                          int stream_id) override;
-  void AidaCodeComplete(DispatchCallback callback,
-                        const std::string& request) override;
-  void RegisterAidaClientEvent(DispatchCallback callback,
-                               const std::string& request) override;
   void SetChromeFlag(const std::string& flag_name, bool value) override;
   void RequestRestart() override;
 
@@ -305,7 +291,6 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
       const std::string& directory_path,
       base::OnceCallback<void(bool)> callback);
   void MaybeStartLogging();
-  base::TimeDelta GetTimeSinceSessionStart();
 
   static DevToolsUIBindingsList& GetDevToolsUIBindings();
 

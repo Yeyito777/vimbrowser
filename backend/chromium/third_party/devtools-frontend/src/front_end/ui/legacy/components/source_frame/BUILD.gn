@@ -71,7 +71,6 @@ devtools_entrypoint("bundle") {
     ":*",
     "../../../../panels/application/*",
     "../../../../panels/coverage/*",
-    "../../../../panels/explain/*",
     "../../../../panels/media/*",
     "../../../../panels/network/*",
     "../../../../panels/protocol_monitor/*",

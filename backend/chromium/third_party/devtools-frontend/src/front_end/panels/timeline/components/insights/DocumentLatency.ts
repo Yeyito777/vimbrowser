@@ -16,10 +16,6 @@ const {widgetConfig} = UI.Widget;
 export class DocumentLatency extends BaseInsightComponent<DocumentLatencyInsightModel> {
   override internalName = 'document-latency';
 
-  protected override hasAskAiSupport(): boolean {
-    return true;
-  }
-
   override getEstimatedSavingsTime(): Trace.Types.Timing.Milli|null {
     return this.model?.metricSavings?.FCP ?? null;
   }

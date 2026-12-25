@@ -198,7 +198,6 @@ class CONTENT_EXPORT UrlInfoInit {
 
   UrlInfoInit& WithOACHeaderRequest(
       std::optional<OriginAgentClusterIsolationState> oac_header_request);
-  UrlInfoInit& WithCOOPSiteIsolation(bool requests_coop_isolation);
   UrlInfoInit& WithCrossSitePrefetchContamination(bool contaminated);
   UrlInfoInit& WithOrigin(const url::Origin& origin);
   UrlInfoInit& WithSandbox(bool is_sandboxed);

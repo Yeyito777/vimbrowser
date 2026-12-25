@@ -85,8 +85,6 @@ class CONTENT_EXPORT BrowserChildProcessHost {
   using BindHostReceiverInterceptor =
       base::RepeatingCallback<void(BrowserChildProcessHost* process_host,
                                    mojo::GenericPendingReceiver* receiver)>;
-  static void InterceptBindHostReceiverForTesting(
-      BindHostReceiverInterceptor callback);
 };
 
 }  // namespace content

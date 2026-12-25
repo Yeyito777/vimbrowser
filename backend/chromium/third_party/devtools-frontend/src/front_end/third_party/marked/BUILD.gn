@@ -24,8 +24,6 @@ devtools_entrypoint("bundle") {
 
   visibility = [
     "../../models/issues_manager/*",
-    "../../panels/ai_assistance/*",
-    "../../panels/explain/*",
     "../../panels/timeline/*",
     "../../panels/whats_new/*",
     "../../ui/components/docs/ai_assistance/*",

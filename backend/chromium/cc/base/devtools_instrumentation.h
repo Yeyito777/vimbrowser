@@ -10,7 +10,6 @@
 #include <memory>
 #include <utility>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/traced_value.h"
@@ -69,67 +68,22 @@ class CC_BASE_EXPORT ScopedLayerTask {
   const char* event_name_;
 };
 
-class CC_BASE_EXPORT ScopedImageTask {
+class CC_BASE_EXPORT ScopedImageUploadTask {
  public:
-  enum class ImageType {
-    kAvif,
-    kBmp,
-    kGif,
-    kIco,
-    kJpeg,
-    kJxl,
-    kPng,
-    kWebP,
-    kOther
-  };
-
-  explicit ScopedImageTask(ImageType image_type)
-      : image_type_(image_type), start_time_(base::TimeTicks::Now()) {}
-  ScopedImageTask(const ScopedImageTask&) = delete;
-  ~ScopedImageTask() = default;
-  ScopedImageTask& operator=(const ScopedImageTask&) = delete;
-
-  // Prevents logging duration metrics. Used in cases where a task performed
-  // uninteresting work or was terminated early.
-  void SuppressMetrics() { suppress_metrics_ = true; }
-
- protected:
-  bool suppress_metrics_ = false;
-  const ImageType image_type_;
-  const base::TimeTicks start_time_;
-
-  // UMA histogram parameters
-  const uint32_t bucket_count_ = 50;
-  base::TimeDelta hist_min_ = base::Microseconds(1);
-  base::TimeDelta hist_max_ = base::Milliseconds(1000);
-};
-
-class CC_BASE_EXPORT ScopedImageUploadTask : public ScopedImageTask {
- public:
-  ScopedImageUploadTask(const void* image_ptr, ImageType image_type);
+  explicit ScopedImageUploadTask(const void* image_ptr);
   ScopedImageUploadTask(const ScopedImageUploadTask&) = delete;
   ~ScopedImageUploadTask();
 
   ScopedImageUploadTask& operator=(const ScopedImageUploadTask&) = delete;
 };
 
-class CC_BASE_EXPORT ScopedImageDecodeTask : public ScopedImageTask {
+class CC_BASE_EXPORT ScopedImageDecodeTask {
  public:
-  enum class TaskType { kInRaster, kOutOfRaster };
-  enum class DecodeType { kSoftware, kGpu };
-
-  ScopedImageDecodeTask(const void* image_ptr,
-                        DecodeType decode_type,
-                        TaskType task_type,
-                        ImageType image_type);
+  explicit ScopedImageDecodeTask(const void* image_ptr);
   ScopedImageDecodeTask(const ScopedImageDecodeTask&) = delete;
   ~ScopedImageDecodeTask();
 
   ScopedImageDecodeTask& operator=(const ScopedImageDecodeTask&) = delete;
-
- private:
-  const DecodeType decode_type_;
-  const TaskType task_type_;
 };
 
 class CC_BASE_EXPORT ScopedLayerTreeTask {

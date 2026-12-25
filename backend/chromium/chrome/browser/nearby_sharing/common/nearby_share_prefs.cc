@@ -135,7 +135,3 @@ void RegisterNearbySharingPrefs(PrefRegistrySimple* registry) {
       prefs::kNearbySharingSchedulerUploadLocalDeviceCertificatesPrefName);
 }
 
-void RegisterNearbySharingLocalPrefs(PrefRegistrySimple* local_state) {
-  local_state->RegisterFilePathPref(prefs::kNearbySharingActiveProfilePrefName,
-                                    /*default_value=*/base::FilePath());
-}

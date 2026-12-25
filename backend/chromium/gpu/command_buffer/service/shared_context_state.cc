@@ -7,7 +7,6 @@
 #include "base/compiler_specific.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/immediate_crash.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notimplemented.h"
 #include "base/notreached.h"
 #include "base/observer_list.h"
@@ -62,7 +61,7 @@
 #include "gpu/vulkan/vulkan_implementation.h"
 #include "gpu/vulkan/vulkan_util.h"
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_LINUX)
 #include "gpu/command_buffer/service/external_semaphore_pool.h"
 #endif
 
@@ -202,8 +201,7 @@ SharedContextState::SharedContextState(
     ContextLostCallback context_lost_callback,
     GrContextType gr_context_type,
     viz::VulkanContextProvider* vulkan_context_provider,
-    DawnContextProvider* dawn_context_provider,
-    const GrContextOptionsProvider* gr_context_options_provider)
+    DawnContextProvider* dawn_context_provider)
     : context_lost_callback_(std::move(context_lost_callback)),
       gr_context_type_(gr_context_type),
       memory_tracker_(base::MakeRefCounted<MemoryTracker>(
@@ -215,7 +213,6 @@ SharedContextState::SharedContextState(
       memory_type_tracker_(memory_tracker_.get()),
       vk_context_provider_(vulkan_context_provider),
       dawn_context_provider_(dawn_context_provider),
-      gr_context_options_provider_(gr_context_options_provider),
       share_group_(std::move(share_group)),
       context_(std::move(context)),
       sk_surface_cache_(MaxNumSkSurface()) {
@@ -225,8 +222,7 @@ SharedContextState::SharedContextState(
 #endif
   ) {
     if (vk_context_provider_) {
-#if BUILDFLAG(ENABLE_VULKAN) && \
-    (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_WIN))
+#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_LINUX)
       external_semaphore_pool_ = std::make_unique<ExternalSemaphorePool>(this);
 #endif
     }
@@ -257,8 +253,7 @@ SharedContextState::~SharedContextState() {
   DCHECK(IsCurrent(nullptr) || context_lost());
   transfer_cache_.reset();
 
-#if BUILDFLAG(ENABLE_VULKAN) && \
-    (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_WIN))
+#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_LINUX)
   external_semaphore_pool_.reset();
 #endif
 
@@ -310,25 +305,6 @@ bool SharedContextState::IsGraphiteDawnMetal() const {
 #if BUILDFLAG(SKIA_USE_DAWN)
   return IsGraphiteDawn() &&
          dawn_context_provider()->backend_type() == wgpu::BackendType::Metal;
-#else
-  return false;
-#endif
-}
-
-bool SharedContextState::IsGraphiteDawnD3D() const {
-#if BUILDFLAG(SKIA_USE_DAWN)
-  return IsGraphiteDawn() &&
-         (dawn_context_provider()->backend_type() == wgpu::BackendType::D3D11 ||
-          dawn_context_provider()->backend_type() == wgpu::BackendType::D3D12);
-#else
-  return false;
-#endif
-}
-
-bool SharedContextState::IsGraphiteDawnD3D11() const {
-#if BUILDFLAG(SKIA_USE_DAWN)
-  return IsGraphiteDawn() &&
-         dawn_context_provider()->backend_type() == wgpu::BackendType::D3D11;
 #else
   return false;
 #endif
@@ -410,10 +386,6 @@ bool SharedContextState::InitializeGanesh(
   options.fShaderErrorHandler = this;
   if (gpu_preferences.force_max_texture_size)
     options.fMaxTextureSizeOverride = gpu_preferences.force_max_texture_size;
-
-  if (gr_context_options_provider_) {
-    gr_context_options_provider_->SetCustomGrContextOptions(options);
-  }
 
   if (gr_context_type_ == GrContextType::kGL) {
     DCHECK(context_->IsCurrent(nullptr));
@@ -672,8 +644,6 @@ void SharedContextState::FlushAndSubmit(bool sync_to_cpu) {
 
 void SharedContextState::FlushWriteAccess(
     SkiaImageRepresentation::ScopedWriteAccess* access) {
-  static int flush_count = 0;
-  const base::TimeTicks start = base::TimeTicks::Now();
   if (graphite_shared_context()) {
     // The only way to flush GPU work with Graphite is to snap and insert a
     // recording here. It's also necessary to submit before dropping the scoped
@@ -695,12 +665,6 @@ void SharedContextState::FlushWriteAccess(
         skgpu::ganesh::Flush(surface);
       }
     }
-  }
-  if (flush_count < 100) {
-    ++flush_count;
-    base::UmaHistogramCustomMicrosecondsTimes(
-        "GPU.RasterDecoder.TimeToFlush", base::TimeTicks::Now() - start,
-        base::Microseconds(1), base::Seconds(1), 100);
   }
 }
 

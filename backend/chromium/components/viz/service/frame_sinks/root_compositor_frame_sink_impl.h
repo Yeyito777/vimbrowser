@@ -35,11 +35,10 @@
 namespace viz {
 
 class Display;
-class OutputSurfaceProvider;
+class OutputSurfaceProviderImpl;
 class ExternalBeginFrameSource;
 class FrameSinkManagerImpl;
 class SyntheticBeginFrameSource;
-class VSyncParameterListener;
 
 // The viz portion of a root CompositorFrameSink. Holds the Binding/InterfacePtr
 // for the mojom::CompositorFrameSink interface and owns the Display.
@@ -52,7 +51,7 @@ class VIZ_SERVICE_EXPORT RootCompositorFrameSinkImpl
   static std::unique_ptr<RootCompositorFrameSinkImpl> Create(
       mojom::RootCompositorFrameSinkParamsPtr params,
       FrameSinkManagerImpl* frame_sink_manager,
-      OutputSurfaceProvider* output_surface_provider,
+      OutputSurfaceProviderImpl* output_surface_provider,
       uint32_t restart_id,
       bool run_all_compositor_stages_before_draw,
       const DebugRendererSettings* debug_settings);
@@ -70,29 +69,19 @@ class VIZ_SERVICE_EXPORT RootCompositorFrameSinkImpl
   // mojom::DisplayPrivate:
   void SetDisplayVisible(bool visible) override;
   void Resize(const gfx::Size& size) override;
-  void SetDisplayColorMatrix(const gfx::Transform& color_matrix) override;
   void SetDisplayColorSpaces(
       const gfx::DisplayColorSpaces& display_color_spaces) override;
 #if BUILDFLAG(IS_MAC)
   void SetVSyncDisplayID(int64_t display_id) override;
 #endif
-  void SetOutputIsSecure(bool secure) override;
   void SetDisplayVSyncParameters(base::TimeTicks timebase,
                                  base::TimeDelta interval) override;
   void ForceImmediateDrawAndSwapIfPossible() override;
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
-  void SetSupportedRefreshRates(
-      const std::vector<float>& supported_refresh_rates) override;
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
-  void AddVSyncParameterObserver(
-      mojo::PendingRemote<mojom::VSyncParameterObserver> observer) override;
   void SetDelegatedInkPointRenderer(
       mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer> receiver)
       override;
   void SetStandaloneBeginFrameObserver(
       mojo::PendingRemote<mojom::BeginFrameObserver> observer) override;
-  void SetMaxVSyncAndVrr(std::optional<base::TimeDelta> max_vsync_interval,
-                         display::VariableRefreshRateState vrr_state) override;
 
   // mojom::CompositorFrameSink:
   void SetParams(mojom::CompositorFrameSinkParamsPtr params) override;
@@ -124,8 +113,7 @@ class VIZ_SERVICE_EXPORT RootCompositorFrameSinkImpl
       mojo::Remote<mojom::DisplayClient> display_client,
       std::unique_ptr<SyntheticBeginFrameSource> synthetic_begin_frame_source,
       std::unique_ptr<ExternalBeginFrameSource> external_begin_frame_source,
-      std::unique_ptr<Display> display,
-      bool hw_support_for_multiple_refresh_rates);
+      std::unique_ptr<Display> display);
 
   void UpdateFrameIntervalDeciderSettings();
   void FrameIntervalDeciderResultCallback(
@@ -155,8 +143,6 @@ class VIZ_SERVICE_EXPORT RootCompositorFrameSinkImpl
   [[maybe_unused]] mojo::Remote<mojom::DisplayClient> display_client_;
   mojo::AssociatedReceiver<mojom::DisplayPrivate> display_private_receiver_;
 
-  std::unique_ptr<VSyncParameterListener> vsync_listener_;
-
   // Must be destroyed before |compositor_frame_sink_client_|. This must never
   // change for the lifetime of RootCompositorFrameSinkImpl.
   const std::unique_ptr<CompositorFrameSinkSupport> support_;
@@ -180,9 +166,6 @@ class VIZ_SERVICE_EXPORT RootCompositorFrameSinkImpl
   std::unique_ptr<StandaloneBeginFrameObserver>
       standalone_begin_frame_observer_;
 
-  // |use_preferred_interval_| indicates if we should use the preferred interval
-  // from FrameRateDecider to tick.
-  bool use_preferred_interval_ = false;
   base::TimeTicks display_frame_timebase_;
   base::TimeDelta display_frame_interval_ = BeginFrameArgs::DefaultInterval();
   base::TimeDelta preferred_frame_interval_;
@@ -198,16 +181,6 @@ class VIZ_SERVICE_EXPORT RootCompositorFrameSinkImpl
   // did not change.
   base::TimeTicks next_forced_ca_layer_params_update_time_;
 #endif
-
-
-  // Map which retains the exact supported refresh rates, keyed by their
-  // interval conversion value which may be subject to precision loss.
-  base::flat_map<base::TimeDelta, float> exact_supported_refresh_rates_;
-  // The maximum interval that the display supports. Used for VRR (variable
-  // refresh rate) or continuous range framerate selection in
-  // `FrameIntervalDecider`. Absent if the display does not support those
-  // features.
-  std::optional<base::TimeDelta> max_vsync_interval_ = std::nullopt;
 };
 
 }  // namespace viz

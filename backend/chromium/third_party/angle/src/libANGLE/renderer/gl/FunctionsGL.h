@@ -50,7 +50,9 @@ class FunctionsGL : public DispatchTableGL
     std::vector<std::string> extensions;
     bool hasExtension(const std::string &ext) const;
     bool hasGLExtension(const std::string &ext) const;
+    bool hasGLExtension(const char *ext) const;
     bool hasGLESExtension(const std::string &ext) const;
+    bool hasGLESExtension(const char *ext) const;
 
   private:
     void *loadProcAddress(const std::string &function) const override = 0;

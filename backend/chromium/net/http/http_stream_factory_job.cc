@@ -23,7 +23,6 @@
 #include "net/base/load_flags.h"
 #include "net/base/port_util.h"
 #include "net/base/proxy_chain.h"
-#include "net/base/proxy_delegate.h"
 #include "net/base/session_usage.h"
 #include "net/base/task/task_runner.h"
 #include "net/base/url_util.h"
@@ -1167,8 +1166,7 @@ void HttpStreamFactory::Job::OnSpdySessionAvailable(
 
 int HttpStreamFactory::Job::ReconsiderProxyAfterError(int error) {
   // Check if the error was a proxy failure.
-  if (!CanFalloverToNextProxy(proxy_info_.proxy_chain(), error, &error,
-                              session_->context().proxy_delegate)) {
+  if (!CanFalloverToNextProxy(proxy_info_.proxy_chain(), error, &error)) {
     return error;
   }
 

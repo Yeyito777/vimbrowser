@@ -483,15 +483,6 @@ bool RenderViewHostImpl::CreateRenderView(
   params->window_was_opened_by_another_window =
       window_was_opened_by_another_window;
   params->base_background_color = delegate_->GetBaseBackgroundColor();
-  if (auto* parent_rfh = frame_tree_node->GetParentOrOuterDocument()) {
-    url::Origin outermost_origin =
-        parent_rfh->GetOutermostMainFrame()->GetLastCommittedOrigin();
-    if (GetContentClient()->browser()->ShouldSendOutermostOriginToRenderer(
-            outermost_origin)) {
-      params->outermost_origin = outermost_origin;
-    }
-  }
-
   params->type = ViewWidgetType();
   if (params->type == mojom::ViewWidgetType::kFencedFrame) {
     params->fenced_frame_mode =
@@ -548,9 +539,6 @@ void RenderViewHostImpl::SetMainFrameRoutingId(int routing_id) {
 }
 
 void RenderViewHostImpl::EnterBackForwardCache() {
-  if (!will_enter_back_forward_cache_callback_for_testing_.is_null())
-    will_enter_back_forward_cache_callback_for_testing_.Run();
-
   TRACE_EVENT("navigation", "RenderViewHostImpl::EnterBackForwardCache",
               ChromeTrackEvent::kRenderViewHost, *this);
   DCHECK(registered_with_frame_tree_);
@@ -778,9 +766,6 @@ bool RenderViewHostImpl::MayRenderWidgetForwardKeyboardEvent(
 
 void RenderViewHostImpl::SendWebPreferencesToRenderer() {
   if (auto& broadcast = GetAssociatedPageBroadcast()) {
-    if (!will_send_web_preferences_callback_for_testing_.is_null()) {
-      will_send_web_preferences_callback_for_testing_.Run();
-    }
     broadcast->UpdateWebPreferences(delegate_->GetOrCreateWebPreferences(this));
   }
 }
@@ -788,17 +773,7 @@ void RenderViewHostImpl::SendWebPreferencesToRenderer() {
 void RenderViewHostImpl::SendRendererPreferencesToRenderer(
     const blink::RendererPreferences& preferences) {
   if (auto& broadcast = GetAssociatedPageBroadcast()) {
-    if (!will_send_renderer_preferences_callback_for_testing_.is_null())
-      will_send_renderer_preferences_callback_for_testing_.Run(preferences);
     broadcast->UpdateRendererPreferences(preferences);
-  }
-}
-
-void RenderViewHostImpl::EnablePreferredSizeMode() {
-  if (is_active()) {
-    GetMainRenderFrameHost()
-        ->GetAssociatedLocalMainFrame()
-        ->EnablePreferredSizeChangedMode();
   }
 }
 
@@ -860,25 +835,6 @@ std::vector<viz::SurfaceId> RenderViewHostImpl::CollectSurfaceIdsForEviction() {
   }
 
   return ids;
-}
-
-bool RenderViewHostImpl::IsTestRenderViewHost() const {
-  return false;
-}
-
-void RenderViewHostImpl::SetWillEnterBackForwardCacheCallbackForTesting(
-    const WillEnterBackForwardCacheCallbackForTesting& callback) {
-  will_enter_back_forward_cache_callback_for_testing_ = callback;
-}
-
-void RenderViewHostImpl::SetWillSendRendererPreferencesCallbackForTesting(
-    const WillSendRendererPreferencesCallbackForTesting& callback) {
-  will_send_renderer_preferences_callback_for_testing_ = callback;
-}
-
-void RenderViewHostImpl::SetWillSendWebPreferencesCallbackForTesting(
-    const WillSendWebPreferencesCallbackForTesting& callback) {
-  will_send_web_preferences_callback_for_testing_ = callback;
 }
 
 void RenderViewHostImpl::WriteIntoTrace(

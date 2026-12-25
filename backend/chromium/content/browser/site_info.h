@@ -86,13 +86,6 @@ class CONTENT_EXPORT SiteInfo : public SecurityPrincipal {
       const std::optional<AgentClusterKey::CrossOriginIsolationKey>&
           cross_origin_isolation_key);
 
-  // Helper to create a SiteInfo for a <webview> guest.  This helper can be
-  // used for a new guest associated with a specific StoragePartitionConfig
-  // (prior to navigations).
-  static SiteInfo CreateForGuest(
-      BrowserContext* browser_context,
-      const StoragePartitionConfig& partition_config);
-
   // This function returns a SiteInfo with the appropriate site_url and
   // process_lock_url computed. This function can only be called on the UI
   // thread because it must be able to compute an effective URL.
@@ -162,12 +155,6 @@ class CONTENT_EXPORT SiteInfo : public SecurityPrincipal {
       bool is_sandboxed,
       bool is_pdf,
       bool cross_origin_isolated_through_dip);
-
-  // Exposes functionality of `GetSiteForURLInternal so tests can do effective
-  // URL translation.
-  static GURL GetSiteForURLForTest(const IsolationContext& isolation_context,
-                                   const UrlInfo& url_info,
-                                   bool should_use_effective_urls);
 
   // A specific opaque origin used in origin-keyed AgentClusterKeys to represent
   // the fact that the ProcessLock is not locked and allows any origin. When the

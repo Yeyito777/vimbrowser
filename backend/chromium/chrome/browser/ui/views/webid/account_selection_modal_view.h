@@ -108,8 +108,6 @@ class AccountSelectionModalView : public views::BoxLayoutView,
   void UpdateTitleAndSubtitle(
       const content::RelyingPartyData& rp_data) override;
 
-  std::u16string GetQueuedAnnouncementForTesting();
-
  private:
   friend class AccountSelectionModalViewTest;
 
@@ -242,9 +240,6 @@ class AccountSelectionModalView : public views::BoxLayoutView,
 
   // Whether a spinner is present.
   bool has_spinner_{false};
-
-  // Whether the title has been announced for accessibility.
-  bool has_announced_title_{false};
 
   // The announcement that should be made upon view focus, if screen reader is
   // turned on.

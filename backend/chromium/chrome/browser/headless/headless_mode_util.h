@@ -23,10 +23,6 @@ class HeadlessModeHandle {
 // running without any visible UI.
 bool IsHeadlessMode();
 
-// Returns positive if headless mode can access any URL whose scheme is
-// chrome://.
-bool IsChromeSchemeUrlAllowed();
-
 // Initializes headless mode returning a handle that would clean up the state
 // upon destruction or a meaningful error message.
 base::expected<std::unique_ptr<HeadlessModeHandle>, std::string>

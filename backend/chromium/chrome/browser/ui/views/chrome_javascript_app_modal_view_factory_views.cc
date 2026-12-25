@@ -64,7 +64,3 @@ void InstallChromeJavaScriptAppModalDialogViewFactory() {
           base::BindRepeating(&CreateViewsJavaScriptDialog));
 }
 
-void SetChromeAppModalDialogManagerDelegate() {
-  javascript_dialogs::AppModalDialogManager::GetInstance()->SetDelegate(
-      std::make_unique<ChromeAppModalDialogManagerDelegate>());
-}

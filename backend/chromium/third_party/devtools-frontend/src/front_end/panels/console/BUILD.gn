@@ -11,7 +11,6 @@ import("../visibility.gni")
 generate_css("css_files") {
   sources = [
     "consoleContextSelector.css",
-    "consoleInsightTeaser.css",
     "consolePinPane.css",
     "consolePrompt.css",
     "consoleSidebar.css",
@@ -24,7 +23,6 @@ devtools_ui_module("console") {
     "ConsoleContextSelector.ts",
     "ConsoleFilter.ts",
     "ConsoleFormat.ts",
-    "ConsoleInsightTeaser.ts",
     "ConsolePanel.ts",
     "ConsolePinPane.ts",
     "ConsolePrompt.ts",
@@ -33,7 +31,6 @@ devtools_ui_module("console") {
     "ConsoleViewMessage.ts",
     "ConsoleViewport.ts",
     "ErrorStackParser.ts",
-    "PromptBuilder.ts",
   ]
 
   deps = [
@@ -45,8 +42,6 @@ devtools_ui_module("console") {
     "../../core/root:bundle",
     "../../core/sdk:bundle",
     "../../generated:protocol",
-    "../../models/ai_assistance:bundle",
-    "../../models/ai_code_completion:bundle",
     "../../models/badges:bundle",
     "../../models/bindings:bundle",
     "../../models/breakpoints:bundle",
@@ -57,7 +52,6 @@ devtools_ui_module("console") {
     "../../models/stack_trace:bundle",
     "../../models/text_utils:bundle",
     "../../models/workspace:bundle",
-    "../../panels/ai_assistance:bundle",
     "../../third_party/codemirror.next:bundle",
     "../../ui/components/buttons:bundle",
     "../../ui/components/code_highlighter:bundle",
@@ -93,7 +87,6 @@ devtools_entrypoint("bundle") {
     ":*",
     "../../../test/e2e/console/*",
     "../../entrypoints/*",
-    "../../panels/explain/*",
     "../../testing:*",
   ]
 
@@ -119,14 +112,12 @@ devtools_ui_module("unittests") {
   sources = [
     "ConsoleContextSelector.test.ts",
     "ConsoleFormat.test.ts",
-    "ConsoleInsightTeaser.test.ts",
     "ConsolePrompt.test.ts",
     "ConsoleSidebar.test.ts",
     "ConsoleView.test.ts",
     "ConsoleViewMessage.test.ts",
     "ConsoleViewport.test.ts",
     "ErrorStackParser.test.ts",
-    "PromptBuilder.test.ts",
   ]
 
   deps = [

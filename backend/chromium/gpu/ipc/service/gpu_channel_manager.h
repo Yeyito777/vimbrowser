@@ -89,9 +89,7 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
       viz::VulkanContextProvider* vulkan_context_provider = nullptr,
       DawnContextProvider* dawn_context_provider = nullptr,
       webgpu::DawnCachingInterfaceFactory* dawn_caching_interface_factory =
-          nullptr,
-      const SharedContextState::GrContextOptionsProvider*
-          gr_context_options_provider = nullptr);
+          nullptr);
 
   GpuChannelManager(const GpuChannelManager&) = delete;
   GpuChannelManager& operator=(const GpuChannelManager&) = delete;
@@ -115,8 +113,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   void PopulateCache(const gpu::GpuDiskCacheHandle& handle,
                      const std::string& key,
                      const std::string& program);
-#if BUILDFLAG(IS_ANDROID)
-#endif
   void DestroyAllChannels();
 
   // Remove the channel for a particular renderer.
@@ -143,10 +139,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   GpuProcessShmCount* use_shader_cache_shm_count() {
     return use_shader_cache_shm_count_;
   }
-
-#if BUILDFLAG(IS_ANDROID)
-  void OnBackgroundCleanup();
-#endif
 
   void OnApplicationBackgrounded();
   void OnApplicationForegounded();
@@ -184,9 +176,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
  private:
   friend class GpuChannelManagerTest;
 
-#if BUILDFLAG(IS_ANDROID)
-#endif
-
   void OnMemoryPressure(
       base::MemoryPressureLevel memory_pressure_level) override;
 
@@ -213,10 +202,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   std::unique_ptr<gles2::ProgramCache> program_cache_;
   scoped_refptr<gl::GLSurface> default_offscreen_surface_;
   GpuFeatureInfo gpu_feature_info_;
-#if BUILDFLAG(IS_ANDROID)
-  // Last time we know the GPU was powered on. Global for tracking across all
-  // transport surfaces.
-#endif
 
   // A count in shared memory that's non-zero for the duration of loading
   // shaders. Read by the browser process on GPU process crash.
@@ -248,9 +233,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   // With features::SkiaGraphite, |dawn_context_provider_| will be set from
   // viz::GpuServiceImpl. The raster decoders may use it for rasterization.
   raw_ptr<DawnContextProvider> dawn_context_provider_ = nullptr;
-
-  raw_ptr<const SharedContextState::GrContextOptionsProvider>
-      gr_context_options_provider_ = nullptr;
 
   // Creation time of GpuChannelManger.
   const base::TimeTicks creation_time_ = base::TimeTicks::Now();

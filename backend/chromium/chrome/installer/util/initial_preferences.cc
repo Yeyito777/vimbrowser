@@ -227,14 +227,6 @@ bool InitialPreferences::GetPath(const std::string& name,
   return true;
 }
 
-std::vector<std::string> InitialPreferences::GetFirstRunTabs() const {
-  return GetNamedList(kFirstRunTabs, *initial_dictionary_);
-}
-
-const base::DictValue* InitialPreferences::GetBookmarksBlock() const {
-  return initial_dictionary_->FindDict(initial_preferences::kBookmarksBlock);
-}
-
 // static
 const InitialPreferences& InitialPreferences::ForCurrentProcess() {
   return g_initial_preferences.Get();

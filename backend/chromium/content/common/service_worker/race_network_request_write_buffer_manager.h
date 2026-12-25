@@ -16,9 +16,6 @@
 namespace content {
 class CONTENT_EXPORT RaceNetworkRequestWriteBufferManager {
  public:
-  // The static function to override the data pipe buffer size from tests.
-  static void SetDataPipeCapacityBytesForTesting(uint32_t size);
-
   RaceNetworkRequestWriteBufferManager();
   RaceNetworkRequestWriteBufferManager(
       const RaceNetworkRequestWriteBufferManager&) = delete;
@@ -45,7 +42,6 @@ class CONTENT_EXPORT RaceNetworkRequestWriteBufferManager {
                                           size_t max_num_bytes_to_consume);
 
  private:
-  static uint32_t data_pipe_size_for_test_;
   uint32_t GetDataPipeCapacityBytes();
 
   size_t EndWriteData(base::span<const char> read_buffer,

@@ -207,22 +207,6 @@ void V8ValueConverterImpl::SetRegExpAllowed(bool val) {
   reg_exp_allowed_ = val;
 }
 
-void V8ValueConverterImpl::SetFunctionAllowed(bool val) {
-  function_allowed_ = val;
-}
-
-void V8ValueConverterImpl::SetStripNullFromObjects(bool val) {
-  strip_null_from_objects_ = val;
-}
-
-void V8ValueConverterImpl::SetConvertNegativeZeroToInt(bool val) {
-  convert_negative_zero_to_int_ = val;
-}
-
-void V8ValueConverterImpl::SetStrategy(Strategy* strategy) {
-  strategy_ = strategy;
-}
-
 v8::Local<v8::Value> V8ValueConverterImpl::ToV8Value(
     base::ValueView value,
     v8::Local<v8::Context> context) {

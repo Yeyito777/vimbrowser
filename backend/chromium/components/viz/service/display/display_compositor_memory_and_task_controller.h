@@ -16,23 +16,23 @@ class WaitableEvent;
 }
 
 namespace viz {
-class SkiaOutputSurfaceDependency;
+class SkiaOutputSurfaceDependencyImpl;
 
 // This class holds ownership of task posting sequence to the gpu thread and
 // memory tracking for the display compositor. This class has a 1:1 relationship
 // to the display compositor class. This class is only used for gpu compositing.
-// TODO(weiliangc): This should merge with SkiaOutputSurfaceDependency.
+// TODO(weiliangc): This should merge with SkiaOutputSurfaceDependencyImpl.
 class VIZ_SERVICE_EXPORT DisplayCompositorMemoryAndTaskController {
  public:
   explicit DisplayCompositorMemoryAndTaskController(
-      std::unique_ptr<SkiaOutputSurfaceDependency> skia_dependency);
+      std::unique_ptr<SkiaOutputSurfaceDependencyImpl> skia_dependency);
   DisplayCompositorMemoryAndTaskController(
       const DisplayCompositorMemoryAndTaskController&) = delete;
   DisplayCompositorMemoryAndTaskController& operator=(
       const DisplayCompositorMemoryAndTaskController&) = delete;
   ~DisplayCompositorMemoryAndTaskController();
 
-  SkiaOutputSurfaceDependency* skia_dependency() {
+  SkiaOutputSurfaceDependencyImpl* skia_dependency() {
     return skia_dependency_.get();
   }
   gpu::GpuTaskSchedulerHelper* gpu_task_scheduler() {
@@ -44,12 +44,12 @@ class VIZ_SERVICE_EXPORT DisplayCompositorMemoryAndTaskController {
   }
 
  private:
-  void InitializeOnGpu(SkiaOutputSurfaceDependency* skia_dependency,
+  void InitializeOnGpu(SkiaOutputSurfaceDependencyImpl* skia_dependency,
                        base::WaitableEvent* event);
   void DestroyOnGpu(base::WaitableEvent* event);
 
   // Accessed on viz compositor thread.
-  std::unique_ptr<SkiaOutputSurfaceDependency> skia_dependency_;
+  std::unique_ptr<SkiaOutputSurfaceDependencyImpl> skia_dependency_;
 
   std::unique_ptr<gpu::GpuTaskSchedulerHelper> gpu_task_scheduler_;
 

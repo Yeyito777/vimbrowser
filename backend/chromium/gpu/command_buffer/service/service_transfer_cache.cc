@@ -11,7 +11,6 @@
 #include "base/auto_reset.h"
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/stringprintf.h"
 #include "base/system/sys_info.h"
 #include "base/task/single_thread_task_runner.h"
@@ -36,32 +35,19 @@ size_t DiscardableCacheSizeLimit() {
 // Cache size values are designed to roughly correspond to existing image cache
 // sizes for 1-1.5 renderers. These will be updated as more types of data are
 // moved to this cache.
-#if BUILDFLAG(IS_ANDROID)
-  const size_t kLowEndCacheSizeBytes = 1024 * 1024;
-  const size_t kNormalCacheSizeBytes = 128 * 1024 * 1024;
-#else
   const size_t kNormalCacheSizeBytes = 192 * 1024 * 1024;
   const size_t kLargeCacheSizeBytes = 256 * 1024 * 1024;
   // Device ram threshold at which we move from a normal cache to a large cache.
   // While this is a GPU memory cache, we can't read GPU memory reliably, so we
   // use system ram as a proxy.
   constexpr base::ByteCount kLargeCacheSizeMemoryThreshold = base::GiB(4);
-#endif  // BUILDFLAG(IS_ANDROID)
 
-#if BUILDFLAG(IS_ANDROID)
-  if (base::SysInfo::IsLowEndDevice()) {
-    return kLowEndCacheSizeBytes;
-  } else {
-    return kNormalCacheSizeBytes;
-  }
-#else
   if (base::SysInfo::AmountOfPhysicalMemory() <
       kLargeCacheSizeMemoryThreshold) {
     return kNormalCacheSizeBytes;
   } else {
     return kLargeCacheSizeBytes;
   }
-#endif
 }
 
 size_t DiscardableCacheSizeLimitForPressure(
@@ -180,13 +166,7 @@ ServiceTransferCache::CacheEntryInternal::CacheEntryInternal(
     std::unique_ptr<cc::ServiceTransferCacheEntry> entry)
     : handle(handle), entry(std::move(entry)) {}
 
-ServiceTransferCache::CacheEntryInternal::~CacheEntryInternal() {
-  if (entry) {
-    UMA_HISTOGRAM_COUNTS_1M("GPU.TransferCache.ReusedTimes", num_reuse);
-    UMA_HISTOGRAM_LONG_TIMES("GPU.TransferCache.TimeSinceLastUseOnDelete",
-                             base::TimeTicks::Now() - last_use);
-  }
-}
+ServiceTransferCache::CacheEntryInternal::~CacheEntryInternal() = default;
 
 ServiceTransferCache::CacheEntryInternal::CacheEntryInternal(
     CacheEntryInternal&& other) = default;
@@ -302,22 +282,9 @@ bool ServiceTransferCache::DeleteEntry(const EntryKey& key) {
 cc::ServiceTransferCacheEntry* ServiceTransferCache::GetEntry(
     const EntryKey& key) {
   auto entry = entries_.Get(key);
-  bool found = entry != entries_.end();
-  UMA_HISTOGRAM_BOOLEAN("GPU.TransferCache.EntryFound", found);
-  if (!found) {
+  if (entry == entries_.end()) {
     return nullptr;
   }
-  base::TimeTicks now = base::TimeTicks::Now();
-  base::TimeDelta last_use_delta = now - entry->second.last_use;
-  if (last_use_delta > entry->second.max_last_use_delta) {
-    entry->second.max_last_use_delta = last_use_delta;
-  }
-  entry->second.last_use = now;
-  entry->second.num_reuse++;
-  UMA_HISTOGRAM_LONG_TIMES("GPU.TransferCache.TimeSinceLastUse",
-                           last_use_delta);
-  UMA_HISTOGRAM_LONG_TIMES("GPU.TransferCache.MaxHistoricalTimeSinceLastUse",
-                           entry->second.max_last_use_delta);
   return entry->second.entry.get();
 }
 

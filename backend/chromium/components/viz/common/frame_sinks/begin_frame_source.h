@@ -134,16 +134,6 @@ class VIZ_COMMON_EXPORT DynamicBeginFrameDeadlineOffsetSource {
 // all BeginFrameSources *must* provide.
 class VIZ_COMMON_EXPORT BeginFrameSource {
  public:
-  // The `InputClient` will be notified of the `BeginFrame` before any
-  // `BeginFrameObservers` have been notified. This is used for prioritizing
-  // input handling (e.g. flings) to minimize latency. Only one `InputClient`
-  // can be registered at a time.
-  class VIZ_COMMON_EXPORT InputClient {
-   public:
-    virtual ~InputClient() = default;
-    virtual void OnBeginFrameForInput(const BeginFrameArgs& args) = 0;
-  };
-
   BeginFrameSource();
 
   class VIZ_COMMON_EXPORT BeginFrameArgsGenerator {
@@ -231,13 +221,6 @@ class VIZ_COMMON_EXPORT BeginFrameSource {
   // dispatched to clients again.
   bool RequestCallbackOnGpuAvailable();
   virtual void OnGpuNoLongerBusy() = 0;
-#if BUILDFLAG(IS_MAC)
-  void RecordBeginFrameSourceAccuracy(base::TimeDelta delta);
-#endif
-
-  // Notify the `InputClient` of the `BeginFrame`. This is to be called by
-  // subclasses before notifying any observers.
-  void IssueBeginFrameToInputClient(const BeginFrameArgs& args);
 
  private:
   // The higher 32 bits are used for a process restart id that changes if a
@@ -248,7 +231,6 @@ class VIZ_COMMON_EXPORT BeginFrameSource {
   // The BeginFrameSource should not send the begin-frame messages to clients if
   // gpu is busy.
   bool is_gpu_busy_ = false;
-  base::TimeTicks gpu_busy_start_time_;
 
   // Keeps track of whether a begin-frame was paused, and whether
   // OnGpuNoLongerBusy() should be invoked when the gpu is no longer busy.
@@ -264,14 +246,6 @@ class VIZ_COMMON_EXPORT BeginFrameSource {
   };
   GpuBusyThrottlingState gpu_busy_response_state_ =
       GpuBusyThrottlingState::kIdle;
-
-#if BUILDFLAG(IS_MAC)
-  base::TimeDelta total_delta_;
-  // The frame count since this histogram was recorded last time. It is recorded
-  // every 3600 frames, which is equivalent to every minute on a 60Hz monitors .
-  int frames_since_last_recording_ = 0;
-#endif
-  raw_ptr<InputClient> input_client_ = nullptr;
 };
 
 // A BeginFrameSource that does nothing.
@@ -293,11 +267,6 @@ class VIZ_COMMON_EXPORT SyntheticBeginFrameSource : public BeginFrameSource {
 
   virtual void OnUpdateVSyncParameters(base::TimeTicks timebase,
                                        base::TimeDelta interval) = 0;
-  // Sets the maximum interval allowable for use with VRR (variable refresh
-  // rates). When set, this value should correspond to the maximum vsync
-  // interval supported by the display. Absent when VRR is not enabled.
-  virtual void SetMaxVrrInterval(
-      const std::optional<base::TimeDelta>& max_vrr_interval) = 0;
 };
 
 // A frame source which calls BeginFrame (at the next possible time) as soon as
@@ -324,8 +293,6 @@ class VIZ_COMMON_EXPORT BackToBackBeginFrameSource
   // SyntheticBeginFrameSource implementation.
   void OnUpdateVSyncParameters(base::TimeTicks timebase,
                                base::TimeDelta interval) override;
-  void SetMaxVrrInterval(
-      const std::optional<base::TimeDelta>& max_vrr_interval) override;
 
   // DelayBasedTimeSourceClient implementation.
   void OnTimerTick() override;
@@ -337,7 +304,6 @@ class VIZ_COMMON_EXPORT BackToBackBeginFrameSource
       pending_begin_frame_observers_;
   uint64_t next_sequence_number_;
   base::TimeDelta vsync_interval_ = BeginFrameArgs::DefaultInterval();
-  std::optional<base::TimeDelta> max_vrr_interval_ = std::nullopt;
 };
 
 // A frame source which is locked to an external parameters provides from a
@@ -364,15 +330,9 @@ class VIZ_COMMON_EXPORT DelayBasedBeginFrameSource
   // SyntheticBeginFrameSource implementation.
   void OnUpdateVSyncParameters(base::TimeTicks timebase,
                                base::TimeDelta interval) override;
-  void SetMaxVrrInterval(
-      const std::optional<base::TimeDelta>& max_vrr_interval) override;
 
   // DelayBasedTimeSourceClient implementation.
   void OnTimerTick() override;
-
-  const BeginFrameArgs& last_begin_frame_args() const {
-    return last_begin_frame_args_;
-  }
   const DelayBasedTimeSource* time_source() const { return time_source_.get(); }
 
  private:
@@ -389,8 +349,6 @@ class VIZ_COMMON_EXPORT DelayBasedBeginFrameSource
   std::unique_ptr<DelayBasedTimeSource> time_source_;
   base::flat_set<raw_ptr<BeginFrameObserver, CtnExperimental>> observers_;
   base::TimeDelta last_vsync_interval_;
-  std::optional<base::TimeDelta> max_vrr_interval_ = std::nullopt;
-  int vrr_tick_count_ = 0;
   BeginFrameArgs last_begin_frame_args_;
   BeginFrameArgsGenerator begin_frame_args_generator_;
 };
@@ -430,16 +388,6 @@ class VIZ_COMMON_EXPORT ExternalBeginFrameSource : public BeginFrameSource {
   void OnSetBeginFrameSourcePaused(bool paused);
   void OnBeginFrame(const BeginFrameArgs& args);
 
-  const BeginFrameArgs& last_begin_frame_args() const {
-    return last_begin_frame_args_;
-  }
-
-#if BUILDFLAG(IS_ANDROID)
-  // Notifies when the refresh rate of the display is updated. |refresh_rate| is
-  // the rate in frames per second.
-  virtual void UpdateRefreshRate(float refresh_rate) {}
-#endif
-
   // Notifies the begin frame source of the desired frame interval for the
   // observers.
   virtual void SetPreferredInterval(base::TimeDelta interval) {}
@@ -464,7 +412,6 @@ class VIZ_COMMON_EXPORT ExternalBeginFrameSource : public BeginFrameSource {
 
  private:
   BeginFrameArgs pending_begin_frame_args_;
-  base::MetricsSubSampler metrics_sub_sampler_;
 };
 
 }  // namespace viz

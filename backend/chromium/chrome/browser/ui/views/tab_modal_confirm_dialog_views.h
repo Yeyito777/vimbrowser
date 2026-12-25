@@ -47,8 +47,6 @@ class TabModalConfirmDialogViews : public TabModalConfirmDialog,
   ~TabModalConfirmDialogViews() override;
 
   // TabModalConfirmDialog:
-  void AcceptTabModalDialog() override;
-  void CancelTabModalDialog() override;
   void CloseDialog() override;
 
   void LinkClicked(const ui::Event& event);

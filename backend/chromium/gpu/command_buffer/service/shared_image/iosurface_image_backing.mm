@@ -1146,8 +1146,6 @@ void IOSurfaceImageBacking::WaitForCommandsToBeScheduled(
     id<MTLDevice> waiting_device) {
   AssertLockAcquired();
   TRACE_EVENT0("gpu", "IOSurfaceImageBacking::WaitForCommandsToBeScheduled");
-  base::TimeDelta dawn_wait_time;
-  base::TimeDelta angle_wait_time;
 
   base::flat_map<wgpu::Device, wgpu::Future, WGPUDeviceCompare> futures_to_keep;
   for (const auto& [device, future] : wgpu_commands_scheduled_futures_) {
@@ -1159,13 +1157,11 @@ void IOSurfaceImageBacking::WaitForCommandsToBeScheduled(
 
     TRACE_EVENT0("gpu",
                  "IOSurfaceImageBacking::WaitForCommandsToBeScheduled::Dawn");
-    base::TimeTicks start_time = base::TimeTicks::Now();
     wgpu::WaitStatus status =
         device.GetAdapter().GetInstance().WaitAny(future, UINT64_MAX);
     if (status != wgpu::WaitStatus::Success) {
       LOG(ERROR) << "WaitAny on commandsScheduledFuture failed with " << status;
     }
-    dawn_wait_time += base::TimeTicks::Now() - start_time;
   }
   wgpu_commands_scheduled_futures_ = std::move(futures_to_keep);
 
@@ -1178,39 +1174,9 @@ void IOSurfaceImageBacking::WaitForCommandsToBeScheduled(
 
     TRACE_EVENT0("gpu",
                  "IOSurfaceImageBacking::WaitForCommandsToBeScheduled::ANGLE");
-    base::TimeTicks start_time = base::TimeTicks::Now();
     fence->ClientWait();
-    angle_wait_time += base::TimeTicks::Now() - start_time;
   }
   egl_commands_scheduled_fences_ = std::move(fences_to_keep);
-
-  // Record the time it takes to schedule the commands on Dawn and ANGLE.
-  // Here we use the same kWaitTimeMax from Compositing.Display.DrawToSwapUs.
-  static constexpr base::TimeDelta kWaitTimeMin = base::Microseconds(5);
-  static constexpr base::TimeDelta kWaitTimeMax = base::Milliseconds(50);
-  static constexpr uint32_t kCommandsScheduledBuckets = 50;
-
-  const base::TimeDelta total_wait_time = dawn_wait_time + angle_wait_time;
-
-  if (total_wait_time.is_positive() &&
-      base::ShouldRecordSubsampledMetric(0.01)) {
-    if (dawn_wait_time.is_positive()) {
-      UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-          "GPU.IOSurface.WaitForCommandsToBeScheduledTimeUs.Dawn",
-          dawn_wait_time, kWaitTimeMin, kWaitTimeMax,
-          kCommandsScheduledBuckets);
-    }
-    if (angle_wait_time.is_positive()) {
-      UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-          "GPU.IOSurface.WaitForCommandsToBeScheduledTimeUs.ANGLE",
-          angle_wait_time, kWaitTimeMin, kWaitTimeMax,
-          kCommandsScheduledBuckets);
-    }
-
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "GPU.IOSurface.WaitForCommandsToBeScheduledTimeUs", total_wait_time,
-        kWaitTimeMin, kWaitTimeMax, kCommandsScheduledBuckets);
-  }
 }
 
 IOSurfaceRef IOSurfaceImageBacking::GetIOSurface() {
@@ -1412,20 +1378,6 @@ bool IOSurfaceImageBacking::IsPurgeable() const {
 
 void IOSurfaceImageBacking::Update(std::unique_ptr<gfx::GpuFence> in_fence) {
   AutoLock auto_lock(this);
-#if BUILDFLAG(IS_IOS)
-  {
-    // On iOS, we can't use IOKit to access IOSurfaces in the renderer process,
-    // so we share the memory segment backing the IOSurface as shared memory
-    // which is then mapped in the renderer process. We need to signal that the
-    // IOSurface was updated on the CPU so we do an IOSurfaceLock+Unlock here in
-    // case there are other consumers of the IOSurface that rely on its internal
-    // seed value to detect updates - the lock+unlock updates the seed value.
-    // TODO(crbug.com/40254930): Assert that we have CPU_WRITE_ONLY usage so
-    // that we never have the client's CPU-written data overwritten due to a
-    // shadow copy from the GPU - we can also use kIOSurfaceLockAvoidSync then.
-    ScopedIOSurfaceLock io_surface_lock(io_surface_.get(), /*options=*/0);
-  }
-#endif
   for (auto iter : egl_state_map_) {
     iter.second->set_bind_pending();
   }

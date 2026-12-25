@@ -81,11 +81,6 @@ class DesktopMediaList {
 
   virtual ~DesktopMediaList() = default;
 
-  // Sets time interval between updates. By default list of sources and their
-  // thumbnail are updated once per second. If called after StartUpdating() then
-  // it will take effect only after the next update.
-  virtual void SetUpdatePeriod(base::TimeDelta period) = 0;
-
   // Sets size to which the thumbnails should be scaled. If called after
   // StartUpdating() then some thumbnails may be still scaled to the old size
   // until they are updated.

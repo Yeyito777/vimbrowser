@@ -273,9 +273,6 @@ class CONTENT_EXPORT KeepAliveURLLoader
   // corresponding error code.
   net::Error WillFollowRedirect(const net::RedirectInfo& redirect_info) const;
 
-  // Called when `forwarding_client_`, Browser->Renderer pipe, is disconnected.
-  void OnForwardingClientDisconnected();
-
   // Called when `disconnected_loader_timer_` is fired.
   void OnDisconnectedLoaderTimerFired();
 

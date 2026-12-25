@@ -427,20 +427,6 @@ std::vector<GURL> NavigationEarlyHintsManager::TakePreloadedResourceURLs() {
   return std::move(preloaded_urls_);
 }
 
-bool NavigationEarlyHintsManager::HasInflightPreloads() const {
-  return inflight_preloads_.size() > 0;
-}
-
-void NavigationEarlyHintsManager::WaitForPreloadsFinishedForTesting(
-    base::OnceCallback<void(PreloadedResources)> callback) {
-  DCHECK(!preloads_completion_callback_for_testing_);
-  if (inflight_preloads_.empty()) {
-    std::move(callback).Run(preloaded_resources_);
-  } else {
-    preloads_completion_callback_for_testing_ = std::move(callback);
-  }
-}
-
 void NavigationEarlyHintsManager::SetNetworkContextForTesting(
     network::mojom::NetworkContext* network_context) {
   DCHECK(!network_context_for_testing_);
@@ -579,11 +565,6 @@ void NavigationEarlyHintsManager::OnPreloadComplete(
   DCHECK(!preloaded_resources_.contains(url));
   preloaded_resources_[url] = result;
   inflight_preloads_.erase(url);
-
-  if (inflight_preloads_.empty() && preloads_completion_callback_for_testing_) {
-    std::move(preloads_completion_callback_for_testing_)
-        .Run(preloaded_resources_);
-  }
 
   // TODO(crbug.com/40496584): Consider to delete `this` when there is no
   // inflight preloads.

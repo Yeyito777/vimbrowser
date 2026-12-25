@@ -6,7 +6,6 @@
 
 #include <algorithm>
 #include <array>
-#include <string_view>
 #include <utility>
 
 #include "base/compiler_specific.h"
@@ -15,27 +14,17 @@
 #include "base/memory/ref_counted.h"
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
-#include "mojo/buildflags.h"
 #include "mojo/core/broker_messages.h"
 #include "mojo/core/ipcz_driver/envelope.h"
 #include "mojo/core/platform_handle_utils.h"
 
-
 namespace mojo {
 namespace core {
 
-BrokerHost::BrokerHost(base::Process client_process,
-                       ConnectionParams connection_params,
-                       const ProcessErrorCallback& process_error_callback)
-    : process_error_callback_(process_error_callback)
-{
+BrokerHost::BrokerHost(PlatformChannelEndpoint endpoint) {
   base::CurrentThread::Get()->AddDestructionObserver(this);
-  CHECK(connection_params.endpoint().is_valid());
-  channel_ = Channel::Create(this, std::move(connection_params),
-                             client_process
-                                     .IsValid()
-                                 ? Channel::HandlePolicy::kAcceptHandles
-                                 : Channel::HandlePolicy::kRejectHandles,
+  CHECK(endpoint.is_valid());
+  channel_ = Channel::Create(this, std::move(endpoint),
                              base::SingleThreadTaskRunner::GetCurrentDefault());
   channel_->Start();
 }
@@ -49,57 +38,24 @@ BrokerHost::~BrokerHost() {
   }
 }
 
-bool BrokerHost::PrepareHandlesForClient(
-    std::vector<PlatformHandleInTransit>* handles) {
-  return true;
-}
-
-bool BrokerHost::SendChannel(PlatformHandle handle) {
-  CHECK(handle.is_valid());
-  CHECK(channel_);
-
-  Channel::MessagePtr message =
-      CreateBrokerMessage(BrokerMessageType::INIT, 1, nullptr);
-  std::vector<PlatformHandleInTransit> handles(1);
-  handles[0] = PlatformHandleInTransit(std::move(handle));
-
-  // This may legitimately fail on Windows if the client process is in another
-  // session, e.g., is an elevated process.
-  if (!PrepareHandlesForClient(&handles)) {
-    return false;
-  }
-
-  message->SetHandles(std::move(handles));
-  channel_->Write(std::move(message));
-  return true;
-}
-
-
 void BrokerHost::OnBufferRequest(uint32_t num_bytes) {
   base::subtle::PlatformSharedMemoryRegion region =
       base::subtle::PlatformSharedMemoryRegion::CreateWritable(num_bytes);
 
-  std::vector<PlatformHandleInTransit> handles;
+  std::vector<PlatformHandle> handles;
   handles.reserve(2);
   if (region.IsValid()) {
     std::array<PlatformHandle, 2> h;
     ExtractPlatformHandlesFromSharedMemoryRegionHandle(
         region.PassPlatformHandle(), &h[0], &h[1]);
     handles.emplace_back(std::move(h[0]));
-#if !BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_ANDROID) || \
-    BUILDFLAG(MOJO_USE_APPLE_CHANNEL)
-    // Non-POSIX systems, as well as Android and Mac, only use a single handle
-    // to represent a writable region.
-    DCHECK(!h[1].is_valid());
-#else
     DCHECK(h[1].is_valid());
     handles.emplace_back(std::move(h[1]));
-#endif
   }
 
   BufferResponseData* response;
-  Channel::MessagePtr message = CreateBrokerMessage(
-      BrokerMessageType::BUFFER_RESPONSE, handles.size(), 0, &response);
+  auto message =
+      BrokerMessage::Create(BrokerMessageType::BUFFER_RESPONSE, &response);
   if (handles.empty()) {
     response->guid_high = 0;
     response->guid_low = 0;
@@ -107,7 +63,6 @@ void BrokerHost::OnBufferRequest(uint32_t num_bytes) {
     const base::UnguessableToken& guid = region.GetGUID();
     response->guid_high = guid.GetHighForSerialization();
     response->guid_low = guid.GetLowForSerialization();
-    PrepareHandlesForClient(&handles);
     message->SetHandles(std::move(handles));
   }
 
@@ -142,11 +97,6 @@ void BrokerHost::OnChannelMessage(
 }
 
 void BrokerHost::OnChannelError(Channel::Error error) {
-  if (process_error_callback_ &&
-      error == Channel::Error::kReceivedMalformedData) {
-    process_error_callback_.Run("Broker host received malformed message");
-  }
-
   delete this;
 }
 

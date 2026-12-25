@@ -42,13 +42,11 @@ import * as i18n from '../../core/i18n/i18n.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
-import * as AiAssistance from '../../models/ai_assistance/ai_assistance.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import type * as HAR from '../../models/har/har.js';
 import * as Logs from '../../models/logs/logs.js';
 import type * as NetworkTimeCalculator from '../../models/network_time_calculator/network_time_calculator.js';
 import * as NetworkForward from '../../panels/network/forward/forward.js';
-import * as Buttons from '../../ui/components/buttons/buttons.js';
 import {createIcon} from '../../ui/kit/kit.js';
 import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
 import * as PerfUI from '../../ui/legacy/components/perf_ui/perf_ui.js';
@@ -1220,12 +1218,6 @@ export class NetworkRequestNode extends NetworkNode {
       const iconElement = PanelUtils.getIconForNetworkRequest(this.requestInternal);
       // eslint-disable-next-line @devtools/no-lit-render-outside-of-view
       render(iconElement, cell);
-
-      // render Ask AI button
-      const aiButtonContainer = this.createAiButtonIfAvailable();
-      if (aiButtonContainer) {
-        cell.appendChild(aiButtonContainer);
-      }
     }
 
     if (columnId === 'name') {
@@ -1609,29 +1601,6 @@ export class NetworkRequestNode extends NetworkNode {
     cellElement.appendChild(subtitleElement);
   }
 
-  private createAiButtonIfAvailable(): HTMLSpanElement|void {
-    if (UI.ActionRegistry.ActionRegistry.instance().hasAction('drjones.network-floating-button')) {
-      const action = UI.ActionRegistry.ActionRegistry.instance().getAction('drjones.network-floating-button');
-      const aiButtonContainer = document.createElement('span');
-      aiButtonContainer.classList.add('ai-button-container');
-      const icon = AiAssistance.AiUtils.getIconName();
-      const floatingButton = Buttons.FloatingButton.create(icon, action.title(), 'ask-ai');
-      floatingButton.addEventListener('click', ev => {
-        ev.stopPropagation();
-        this.select();
-        void action.execute();
-      }, {capture: true});
-      // We need this as else the images get open under it.
-      floatingButton.addEventListener('dblclick', ev => {
-        ev.stopPropagation();
-      }, {capture: true});
-      floatingButton.addEventListener('mousedown', ev => {
-        ev.stopPropagation();
-      }, {capture: true});
-      aiButtonContainer.appendChild(floatingButton);
-      return aiButtonContainer;
-    }
-  }
 }
 
 export class NetworkGroupNode extends NetworkNode {

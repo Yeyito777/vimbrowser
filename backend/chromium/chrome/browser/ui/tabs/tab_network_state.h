@@ -18,7 +18,4 @@ enum class TabNetworkState {
   kError,    // Encountered a network error.
 };
 
-// Computes tthe TabNetworkState for the given WebContents.
-TabNetworkState TabNetworkStateForWebContents(content::WebContents* contents);
-
 #endif  // CHROME_BROWSER_UI_TABS_TAB_NETWORK_STATE_H_

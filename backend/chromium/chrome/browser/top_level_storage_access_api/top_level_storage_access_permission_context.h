@@ -67,11 +67,6 @@ class TopLevelStorageAccessPermissionContext
 
   ~TopLevelStorageAccessPermissionContext() override;
 
-  // Exposes `DecidePermission` for tests.
-  void DecidePermissionForTesting(
-      std::unique_ptr<permissions::PermissionRequestData> request_data,
-      permissions::BrowserPermissionCallback callback);
-
  private:
   // PermissionContextBase:
   void DecidePermission(

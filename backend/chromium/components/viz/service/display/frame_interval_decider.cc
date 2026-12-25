@@ -10,8 +10,6 @@
 #include <variant>
 
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/rand_util.h"
 #include "base/trace_event/trace_event.h"
 #include "components/viz/common/quads/frame_interval_inputs.h"
 #include "components/viz/service/surfaces/surface.h"
@@ -51,10 +49,6 @@ void FrameIntervalDecider::UpdateSettings(
                  [](const std::monostate& monostate) {},
                  [](const FixedIntervalSettings& fixed_interval_settings) {
                    CHECK(!fixed_interval_settings.supported_intervals.empty());
-                 },
-                 [](const ContinuousRangeSettings& continuous_range_settings) {
-                   CHECK_LE(continuous_range_settings.min_interval,
-                            continuous_range_settings.max_interval);
                  }),
              settings.interval_settings);
 
@@ -90,18 +84,6 @@ void FrameIntervalDecider::Decide(
     }
   }
 
-  if (base::ShouldRecordSubsampledMetric(0.001)) {
-    base::UmaHistogramEnumeration("Viz.FrameIntervalDecider.ResultMatcherType",
-                                  matcher_type);
-    if (match_result &&
-        std::holds_alternative<ResultInterval>(match_result.value())) {
-      base::UmaHistogramCustomTimes(
-          "Viz.FrameIntervalDecider.ResultTimeDelta",
-          std::get<ResultInterval>(match_result.value()).interval,
-          base::Milliseconds(0), base::Milliseconds(500), 50);
-    }
-  }
-
   // If nothing matched, use the default.
   if (!match_result) {
     match_result = std::visit(
@@ -111,10 +93,6 @@ void FrameIntervalDecider::Decide(
             },
             [](const FixedIntervalSettings& fixed_interval_settings) -> Result {
               return ResultInterval{fixed_interval_settings.default_interval};
-            },
-            [](const ContinuousRangeSettings& continuous_range_settings)
-                -> Result {
-              return ResultInterval{continuous_range_settings.default_interval};
             }),
         settings_.interval_settings);
   }

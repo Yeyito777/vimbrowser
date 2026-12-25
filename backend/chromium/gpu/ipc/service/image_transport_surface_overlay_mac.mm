@@ -30,10 +30,6 @@
 #include "ui/gfx/overlay_plane_data.h"
 #include "ui/gl/ca_renderer_layer_params.h"
 
-#if BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS)
-#include "gpu/ipc/common/ios/be_layer_hierarchy_transport.h"
-#endif
-
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include "gpu/command_buffer/service/dawn_context_provider.h"
 #endif
@@ -48,21 +44,6 @@
 namespace gpu {
 
 namespace {
-constexpr base::TimeDelta kHistogramMinTime = base::Microseconds(5);
-constexpr base::TimeDelta kHistogramMaxTime = base::Milliseconds(16);
-constexpr int kHistogramTimeBuckets = 50;
-
-#if BUILDFLAG(IS_MAC)
-
-// Record the delay from the system CVDisplayLink or CADisplaylink source to
-// CrGpuMain OnVSyncPresentation().
-void RecordVSyncCallbackDelay(base::TimeDelta delay) {
-  UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-      "GPU.Presentation.VSyncCallbackDelay", delay,
-      /*min=*/base::Microseconds(10),
-      /*max=*/base::Milliseconds(33), /*bucket_count=*/50);
-}
-#endif  // BUILDFLAG(IS_MAC)
 
 id<MTLDevice> GetMTLDevice(scoped_refptr<SharedContextState> context_state) {
 #if BUILDFLAG(SKIA_USE_DAWN)
@@ -107,24 +88,6 @@ ImageTransportSurfaceOverlayMacEGL::ImageTransportSurfaceOverlayMacEGL(
       std::move(buffer_presented_callback), std::move(gl_make_current_callback),
       GetMTLDevice(context_state));
 
-#if BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS)
-  // The BELayerHierarchy needs to be created on a thread that supports
-  // libdispatch, so we proxy over to the main dispatch queue to do that.
-  CALayer* root_ca_layer = ca_layer_tree_coordinator_->root_ca_layer();
-  __block xpc_object_t ipc_representation;
-  dispatch_sync(dispatch_get_main_queue(), ^{
-    NSError* error = nullptr;
-    layer_hierarchy_ = [BELayerHierarchy layerHierarchyWithError:&error];
-    layer_hierarchy_.layer = root_ca_layer;
-    ipc_representation = [layer_hierarchy_.handle createXPCRepresentation];
-  });
-
-  BELayerHierarchyTransport* transport =
-      BELayerHierarchyTransport::GetInstance();
-  CHECK(transport);
-  transport->ForwardBELayerHierarchyToBrowser(surface_handle,
-                                              ipc_representation);
-#endif
 }
 
 // For testing
@@ -145,17 +108,6 @@ ImageTransportSurfaceOverlayMacEGL::ImageTransportSurfaceOverlayMacEGL(
 ImageTransportSurfaceOverlayMacEGL::~ImageTransportSurfaceOverlayMacEGL() {
   ca_layer_tree_coordinator_.reset();
 
-#if BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS)
-  // Capture and retain the BELayerHierarchy in a local __block var before
-  // dropping the member var ref. Do this before dispatch_async() to avoid a
-  // dealloc race between the block and the member var releasing the last ref.
-  __block BELayerHierarchy* layer_hierarchy =
-      std::exchange(layer_hierarchy_, nil);
-  dispatch_async(dispatch_get_main_queue(), ^{
-    [layer_hierarchy invalidate];
-    layer_hierarchy = nil;
-  });
-#endif
 }
 
 void ImageTransportSurfaceOverlayMacEGL::BufferPresented(
@@ -220,13 +172,7 @@ void ImageTransportSurfaceOverlayMacEGL::Present(
 
 void ImageTransportSurfaceOverlayMacEGL::CommitPresentedFrameToCA() {
   //  Do a GL fence for flush to apply back-pressure before drawing.
-  {
-    base::TimeTicks start_time = base::TimeTicks::Now();
-    ca_layer_tree_coordinator_->ApplyBackpressure();
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "Gpu.Mac.BackpressureUs", base::TimeTicks::Now() - start_time,
-        kHistogramMinTime, kHistogramMaxTime, kHistogramTimeBuckets);
-  }
+  ca_layer_tree_coordinator_->ApplyBackpressure();
 
   // Update the CALayer tree in the GPU process.
   {
@@ -343,11 +289,6 @@ void ImageTransportSurfaceOverlayMacEGL::OnVSyncPresentation(
   if (params.display_times_valid) {
     next_display_time_ = params.display_timebase;
     frame_interval_ = params.display_interval;
-  }
-
-  if (params.callback_times_valid &&
-      base::ShouldRecordSubsampledMetric(0.001)) {
-    RecordVSyncCallbackDelay(base::TimeTicks::Now() - params.callback_timebase);
   }
 
   if (ca_layer_tree_coordinator_->NumPendingSwaps()) {

@@ -140,14 +140,6 @@ class DocumentService : public Interface, public internal::DocumentServiceBase {
     delete this;
   }
 
-  // Resets the `mojo::Receiver` with a `reason` and `description` and deletes
-  // `this`.
-  void ResetWithReasonAndDeleteThis(uint32_t reason,
-                                    std::string_view description) {
-    receiver_.ResetWithReason(reason, description);
-    delete this;
-  }
-
   // Returns a reference to the RenderFrameHost tracked by this object.
   using DocumentServiceBase::render_frame_host;
 

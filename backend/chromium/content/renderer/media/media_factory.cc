@@ -345,10 +345,6 @@ std::unique_ptr<blink::WebMediaPlayer> MediaFactory::CreateMediaPlayer(
     return nullptr;
   }
 
-  std::unique_ptr<media::Demuxer> demuxer_override =
-      GetContentClient()->renderer()->OverrideDemuxerForUrl(render_frame_, url,
-                                                            media_task_runner);
-
   if (!media_player_builder_) {
     media_player_builder_ = std::make_unique<blink::WebMediaPlayerBuilder>(
         *web_frame,
@@ -376,8 +372,7 @@ std::unique_ptr<blink::WebMediaPlayer> MediaFactory::CreateMediaPlayer(
       render_frame_->GetRenderFrameMediaPlaybackOptions()
           .is_background_video_playback_enabled,
       render_frame_->GetRenderFrameMediaPlaybackOptions()
-          .is_background_video_track_optimization_supported,
-      std::move(demuxer_override));
+          .is_background_video_track_optimization_supported);
 }
 
 blink::WebEncryptedMediaClient* MediaFactory::EncryptedMediaClient() {

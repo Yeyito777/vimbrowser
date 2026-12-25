@@ -389,17 +389,12 @@ void BtmServiceImpl::RemoveEvents(const base::Time& delete_begin,
       .WithArgs(delete_begin, delete_end, std::move(filter), type);
 }
 
-void BtmServiceImpl::HandleRedirectChain(
-    std::vector<BtmRedirectPtr> redirects,
-    BtmRedirectChainPtr chain,
-    StatefulBounceCallback stateful_bounce_callback) {
+void BtmServiceImpl::HandleRedirectChain(std::vector<BtmRedirectPtr> redirects,
+                                         BtmRedirectChainPtr chain) {
   DCHECK_LE(redirects.size(), chain->length);
 
   if (redirects.empty()) {
     DCHECK(!chain->is_partial_chain);
-    for (auto& observer : observers_) {
-      observer.OnChainHandled(redirects, chain);
-    }
     return;
   }
 
@@ -429,13 +424,12 @@ void BtmServiceImpl::HandleRedirectChain(
       .WithArgs(redirect_sites)
       .Then(base::BindOnce(&BtmServiceImpl::HandleRedirects,
                            weak_factory_.GetWeakPtr(), std::move(redirects),
-                           std::move(chain), stateful_bounce_callback));
+                           std::move(chain)));
 }
 
 void BtmServiceImpl::HandleRedirects(
     std::vector<BtmRedirectPtr> redirects,
     BtmRedirectChainPtr chain,
-    StatefulBounceCallback stateful_bounce_callback,
     std::pair<std::set<std::string>, std::set<std::string>>
         sites_with_protective_events) {
   const auto& [sites_with_user_activation, sites_with_webauthn_assertion] =
@@ -471,23 +465,14 @@ void BtmServiceImpl::HandleRedirects(
       continue;
     }
 
-    RecordBounce(stateful_bounce_callback, redirect, *chain);
-  }
-
-  // All redirects handled.
-  if (!chain->is_partial_chain) {
-    for (auto& observer : observers_) {
-      observer.OnChainHandled(redirects, chain);
-    }
+    RecordBounce(redirect, *chain);
   }
 }
 
 void BtmServiceImpl::RecordBounce(
-    StatefulBounceCallback stateful_bounce_callback,
     const BtmRedirect& redirect,
     const BtmRedirectChain& chain) {
   const GURL& url = redirect.redirector_url;
-  bool stateful = redirect.access_type > BtmDataAccessType::kRead;
 
   // If the bounced URL has a 3PC exception when embedded under the initial or
   // final URL in the redirect, then clear the tracking site from the BTM
@@ -514,21 +499,8 @@ void BtmServiceImpl::RecordBounce(
     return;
   }
 
-  // If the bounce is stateful and not excepted by cookie settings, run the
-  // callback.
-  if (stateful) {
-    stateful_bounce_callback.Run(chain.final_url);
-  }
-
   // Record the bounce at the storage layer.
   storage_.AsyncCall(&BtmStorage::RecordBounce).WithArgs(url, redirect.time);
-}
-
-// static
-void BtmServiceImpl::RecordRedirectMetricsForTesting(
-    const BtmRedirect& redirect,
-    const BtmRedirectChain& chain) {
-  RecordRedirectMetrics(redirect, chain);
 }
 
 void BtmServiceImpl::OnTimerFired() {
@@ -594,19 +566,6 @@ void BtmServiceImpl::RunDeletionTaskOnUIThread(std::vector<std::string> sites,
                             std::move(sites), remove_mask, std::move(callback));
 }
 
-void BtmServiceImpl::AddObserver(Observer* observer) {
-  observers_.AddObserver(observer);
-}
-
-void BtmServiceImpl::RemoveObserver(const Observer* observer) {
-  observers_.RemoveObserver(observer);
-}
-
-void BtmServiceImpl::RecordUserActivationForTesting(const GURL& url) {
-  storage_.AsyncCall(&BtmStorage::RecordUserActivation)
-      .WithArgs(url, base::Time::Now());
-}
-
 void BtmServiceImpl::DidSiteHaveUserActivationSince(
     const GURL& url,
     base::Time bound,
@@ -614,19 +573,6 @@ void BtmServiceImpl::DidSiteHaveUserActivationSince(
   storage_.AsyncCall(&BtmStorage::DidSiteHaveUserActivationSince)
       .WithArgs(url, bound)
       .Then(std::move(callback));
-}
-
-void BtmServiceImpl::RecordBrowserSignIn(std::string_view domain) {
-  storage()
-      ->AsyncCall(&BtmStorage::RecordUserActivation)
-      .WithArgs(url::SchemeHostPort("http", domain, 80).GetURL(),
-                base::Time::Now());
-}
-
-void BtmServiceImpl::NotifyStatefulBounce(WebContents* web_contents) {
-  for (auto& observer : observers_) {
-    observer.OnStatefulBounce(web_contents);
-  }
 }
 
 }  // namespace content

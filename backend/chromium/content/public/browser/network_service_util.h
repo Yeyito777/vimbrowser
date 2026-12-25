@@ -20,12 +20,7 @@ CONTENT_EXPORT bool IsInProcessNetworkService();
 
 // Sets the flag of whether the network service is forced to be running in the
 // browser process. The flag will be checked in |IsInProcessNetworkService()|.
-CONTENT_EXPORT void ForceOutOfProcessNetworkService();
 CONTENT_EXPORT void ForceInProcessNetworkService();
-
-// Sets whether or not the network service process will crash early in process
-// bootstrap, on the next launch, for testing.
-CONTENT_EXPORT void SetNetworkServiceCrashOnNextStartupForTesting();
 
 }  // namespace content
 

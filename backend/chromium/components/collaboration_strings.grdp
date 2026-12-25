@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<grit-part>
-
-  <!-- Recent Activity -->
-  <message name="DATA_SHARING_GROUP_LABEL_NEW_ACTIVITY" desc="Accessibility text for a shared group that states that it has updates from other members in the group.">
-    new activity
-  </message>
-  <!-- Recent Activity -->
-</grit-part>

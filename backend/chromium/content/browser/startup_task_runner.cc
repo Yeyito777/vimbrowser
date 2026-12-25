@@ -24,24 +24,6 @@ void StartupTaskRunner::AddTask(StartupTask callback) {
   task_list_.push_back(std::move(callback));
 }
 
-void StartupTaskRunner::StartRunningTasksAsync() {
-  DCHECK(proxy_.get());
-  int result = 0;
-  if (task_list_.empty()) {
-    if (!startup_complete_callback_.is_null()) {
-      std::move(startup_complete_callback_)
-          .Run(result, /*longest_duration_of_posted_startup_tasks=*/
-               longest_duration_of_posted_startup_tasks_,
-               /* total_duration_of_posted_startup_tasks= */
-               total_duration_of_posted_startup_tasks_);
-    }
-  } else {
-    base::OnceClosure next_task =
-        base::BindOnce(&StartupTaskRunner::WrappedTask, base::Unretained(this));
-    proxy_->PostNonNestableTask(FROM_HERE, std::move(next_task));
-  }
-}
-
 void StartupTaskRunner::RunAllTasksNow(bool was_posted) {
   int result = 0;
   base::ElapsedTimer timer;

@@ -34,14 +34,13 @@
 #include "components/viz/common/resources/release_callback.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "components/viz/common/resources/transferable_resource.h"
-#include "components/viz/service/debugger/viz_debugger.h"
 #include "components/viz/service/display/external_use_client.h"
 #include "components/viz/service/display/output_surface_client.h"
 #include "components/viz/service/display/output_surface_frame.h"
 #include "components/viz/service/display/overlay_candidate.h"
 #include "components/viz/service/display/render_pass_alpha_type.h"
 #include "components/viz/service/display_embedder/image_context_impl.h"
-#include "components/viz/service/display_embedder/skia_output_surface_dependency.h"
+#include "components/viz/service/display_embedder/skia_output_surface_dependency_impl.h"
 #include "components/viz/service/display_embedder/skia_output_surface_impl_on_gpu.h"
 #include "components/viz/service/display_embedder/skia_output_surface_shared_image_interface.h"
 #include "gpu/command_buffer/client/shared_image_interface.h"
@@ -741,9 +740,6 @@ SkiaOutputSurfaceImpl::CreateImageContext(const TransferableResource& resource,
                                             client_id);
 }
 
-DBG_FLAG_FBOOL("skia_gpu.swap_buffers.force_disable_makecurrent",
-               force_disable_makecurrent)
-
 void SkiaOutputSurfaceImpl::SwapBuffers(OutputSurfaceFrame frame) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(!current_paint_);
@@ -757,9 +753,7 @@ void SkiaOutputSurfaceImpl::SwapBuffers(OutputSurfaceFrame frame) {
   // unconditionally, both for historical reasons and edge cases too.
   // Now, we call MakeCurrent here only appropriated, and delay it in some other
   // circumstances.
-  bool make_current =
-      capabilities_.present_requires_make_current &&
-      !force_disable_makecurrent();  // Defaults to false.
+  bool make_current = capabilities_.present_requires_make_current;
 
   EnqueueGpuTask(std::move(callback), std::move(resource_sync_tokens_),
                  make_current,
@@ -1144,13 +1138,12 @@ void SkiaOutputSurfaceImpl::InitializeOnGpuThread(bool* result) {
   }
 #if BUILDFLAG(SKIA_USE_DAWN)
   graphite_recorder_ = shared_context_state->viz_compositor_graphite_recorder();
-  // On Dawn/Metal & Dawn/D3D, it is possible to use non-volatile promise images
+  // On Dawn/Metal, it is possible to use non-volatile promise images
   // as Dawn textures are cached between BeginAccess() calls on a per-usage
   // basis. Other platforms/backends cannot use non-volatile promise images as
   // Dawn textures live only for the duration of a scoped access.
   const bool can_use_non_volatile_images =
-      shared_context_state->IsGraphiteDawnMetal() ||
-      shared_context_state->IsGraphiteDawnD3D();
+      shared_context_state->IsGraphiteDawnMetal();
   graphite_use_volatile_promise_images_ = can_use_non_volatile_images
                                               ? skgpu::graphite::Volatile::kNo
                                               : skgpu::graphite::Volatile::kYes;
@@ -1357,8 +1350,8 @@ void SkiaOutputSurfaceImpl::FlushGpuTasksWithImpl(
                sync_mode);
 
   // impl_on_gpu will only be null during initialization. If we need to make
-  // context current, or measure timings then impl_on_gpu must exist.
-  DCHECK(impl_on_gpu || (!make_current_ && !should_measure_next_post_task_));
+  // context current then impl_on_gpu must exist.
+  DCHECK(impl_on_gpu || !make_current_);
 
   // If |wait_for_finish| is true, a GPU task will be always scheduled to make
   // sure all pending tasks are finished on the GPU thread.
@@ -1374,22 +1367,13 @@ void SkiaOutputSurfaceImpl::FlushGpuTasksWithImpl(
                    ? std::make_unique<base::WaitableEvent>()
                    : nullptr;
 
-  base::TimeTicks post_task_timestamp;
-  if (should_measure_next_post_task_) {
-    post_task_timestamp = base::TimeTicks::Now();
-  }
-
   auto callback = base::BindOnce(
       [](std::vector<GpuTask> tasks, SyncMode sync_mode,
          base::WaitableEvent* event, SkiaOutputSurfaceImplOnGpu* impl_on_gpu,
-         bool make_current, bool need_framebuffer,
-         base::TimeTicks post_task_timestamp) {
+         bool make_current, bool need_framebuffer) {
         if (sync_mode == SyncMode::kWaitForTasksStarted)
           event->Signal();
         gpu::ContextUrl::SetActiveUrl(GetActiveUrl());
-        if (!post_task_timestamp.is_null()) {
-          impl_on_gpu->SetDrawTimings(post_task_timestamp);
-        }
         if (make_current) {
           // MakeCurrent() will mark context lost in SkiaOutputSurfaceImplOnGpu,
           // if it fails.
@@ -1411,25 +1395,13 @@ void SkiaOutputSurfaceImpl::FlushGpuTasksWithImpl(
           event->Signal();
       },
       std::move(gpu_tasks_), sync_mode, event.get(), impl_on_gpu, make_current_,
-      need_framebuffer_, post_task_timestamp);
+      need_framebuffer_);
 
-  gpu::ReportingCallback reporting_callback;
-  if (should_measure_next_post_task_) {
-    // Note that the usage of base::Unretained() with the impl_on_gpu_ is
-    // considered safe as it is also owned by |callback| and share the same
-    // lifetime.
-    reporting_callback = base::BindOnce(
-        &SkiaOutputSurfaceImplOnGpu::SetDependenciesResolvedTimings,
-        base::Unretained(impl_on_gpu_.get()));
-  }
-
-  gpu_task_scheduler_->ScheduleGpuTask(std::move(callback),
-                                       std::move(gpu_task_sync_tokens_),
-                                       release, std::move(reporting_callback));
+  gpu_task_scheduler_->ScheduleGpuTask(
+      std::move(callback), std::move(gpu_task_sync_tokens_), release);
 
   make_current_ = false;
   need_framebuffer_ = false;
-  should_measure_next_post_task_ = false;
   gpu_task_sync_tokens_.clear();
   gpu_tasks_.clear();
 
@@ -1477,14 +1449,14 @@ GrBackendFormat SkiaOutputSurfaceImpl::GetGrBackendFormatForTexture(
                                         VK_IMAGE_TILING_OPTIMAL, vk_format,
                                         si_format, image_context->color_space(),
                                         image_context->ycbcr_info());
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
     // Textures that were allocated _on linux_ with ycbcr info came from
     // VaapiVideoDecoder, which exports using DRM format modifiers.
     return GrBackendFormats::MakeVk(gr_ycbcr_info,
                                     /*willUseDRMFormatModifiers=*/true);
 #else
     return GrBackendFormats::MakeVk(gr_ycbcr_info);
-#endif  // BUILDFLAG(IS_LINUX)
+#endif
   } else {
 #else
   {
@@ -1552,20 +1524,6 @@ gfx::Rect SkiaOutputSurfaceImpl::GetCurrentFramebufferDamage() const {
   return gfx::Rect();
 }
 
-void SkiaOutputSurfaceImpl::SetNeedsMeasureNextDrawLatency() {
-  should_measure_next_post_task_ = true;
-}
-
-void SkiaOutputSurfaceImpl::InitDelegatedInkPointRendererReceiver(
-    mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
-        pending_receiver) {
-  auto task = base::BindOnce(
-      &SkiaOutputSurfaceImplOnGpu::InitDelegatedInkPointRendererReceiver,
-      base::Unretained(impl_on_gpu_.get()), std::move(pending_receiver));
-  EnqueueGpuTask(std::move(task), {}, /*make_current=*/false,
-                 /*need_framebuffer=*/false);
-}
-
 gpu::Mailbox SkiaOutputSurfaceImpl::CreateSharedImage(
     SharedImageFormat format,
     const gfx::Size& size,
@@ -1630,32 +1588,6 @@ bool SkiaOutputSurfaceImpl::SupportsBGRA() const {
                              GrRenderable::kYes)
       .isValid();
 }
-
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_CHROMEOS) && \
-    BUILDFLAG(USE_V4L2_CODEC)
-void SkiaOutputSurfaceImpl::DetileOverlay(gpu::Mailbox input,
-                                          const gfx::Size& input_visible_size,
-                                          gpu::SyncToken input_sync_token,
-                                          gpu::Mailbox output,
-                                          const gfx::RectF& display_rect,
-                                          const gfx::RectF& crop_rect,
-                                          gfx::OverlayTransform transform,
-                                          bool is_10bit) {
-  auto task = base::BindOnce(&SkiaOutputSurfaceImplOnGpu::DetileOverlay,
-                             base::Unretained(impl_on_gpu_.get()), input,
-                             input_visible_size, output, display_rect,
-                             crop_rect, transform, is_10bit);
-  EnqueueGpuTask(std::move(task), {input_sync_token}, /*make_current=*/false,
-                 /*need_framebuffer=*/false);
-}
-
-void SkiaOutputSurfaceImpl::CleanupImageProcessor() {
-  auto task = base::BindOnce(&SkiaOutputSurfaceImplOnGpu::CleanupImageProcessor,
-                             base::Unretained(impl_on_gpu_.get()));
-  EnqueueGpuTask(std::move(task), {}, /*make_current=*/false,
-                 /*need_framebuffer=*/false);
-}
-#endif
 
 void SkiaOutputSurfaceImpl::ReadbackForTesting(
     CopyOutputRequest::CopyOutputRequestCallback result_callback) {

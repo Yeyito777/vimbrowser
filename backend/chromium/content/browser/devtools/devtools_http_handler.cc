@@ -41,7 +41,6 @@
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/content_browser_client.h"
-#include "content/public/browser/devtools_external_agent_proxy_delegate.h"
 #include "content/public/browser/devtools_frontend_host.h"
 #include "content/public/browser/devtools_manager_delegate.h"
 #include "content/public/browser/devtools_socket_factory.h"
@@ -390,19 +389,7 @@ static bool TimeComparator(scoped_refptr<DevToolsAgentHost> host1,
 
 // DevToolsHttpHandler -------------------------------------------------------
 
-net::IPEndPoint DevToolsHttpHandler::GetServerIpAddress() const {
-  if (server_ip_address_) {
-    return *server_ip_address_;
-  }
-  return net::IPEndPoint();
-}
-
 DevToolsHttpHandler::~DevToolsHttpHandler() {
-  if (delegate_ &&
-      mode_ ==
-          DevToolsAgentHost::RemoteDebuggingServerMode::kWithApprovalOnly) {
-    delegate_->SetActiveWebSocketConnections(0);
-  }
   // Disconnecting sessions might lead to the last minute messages generated
   // by the targets. It is essential that this happens before we issue delete
   // soon for the server wrapper.
@@ -607,7 +594,7 @@ void DevToolsHttpHandler::OnJsonRequest(
     base::DictValue version;
     version.Set("Protocol-Version", DevToolsAgentHost::GetProtocolVersion());
     version.Set("WebKit-Version", GetWebKitVersion());
-    version.Set("Browser", GetContentClient()->browser()->GetChromeProduct());
+    version.Set("Browser", GetContentClient()->browser()->GetProduct());
     version.Set("User-Agent", GetContentClient()->browser()->GetUserAgent());
     version.Set("V8-Version", V8_VERSION_STRING);
     std::string host = info.GetHeaderValue("host");
@@ -628,15 +615,8 @@ void DevToolsHttpHandler::OnJsonRequest(
   bool for_tab = std::ranges::contains(query_components, "for_tab");
 
   if (command == "list") {
-    DevToolsManager* manager = DevToolsManager::GetInstance();
-    DevToolsAgentHost::List list =
-        manager->delegate() ? manager->delegate()->RemoteDebuggingTargets(
-                                  for_tab ? DevToolsManagerDelegate::kTab
-                                          : DevToolsManagerDelegate::kFrame)
-            : DevToolsAgentHost::GetOrCreateAll();
-
     RespondToJsonList(connection_id, info.GetHeaderValue("host"),
-                      std::move(list), for_tab);
+                      DevToolsAgentHost::GetOrCreateAll(), for_tab);
     return;
   }
 
@@ -750,8 +730,7 @@ void DevToolsHttpHandler::OnDiscoveryPageRequest(int connection_id) {
   }
   net::HttpServerResponseInfo response(net::HTTP_OK);
   response.AddHeader("X-Frame-Options", "DENY");
-  response.SetBody(delegate_->GetDiscoveryPageHTML(),
-                   "text/html; charset=UTF-8");
+  response.SetBody(std::string(), "text/html; charset=UTF-8");
 
   thread_->task_runner()->PostTask(
       FROM_HERE, base::BindOnce(&ServerWrapper::SendResponse,
@@ -876,12 +855,7 @@ void DevToolsHttpHandler::OnWebSocketMessage(int connection_id,
 }
 
 void DevToolsHttpHandler::OnClose(int connection_id) {
-  auto removed_count = connection_to_client_.erase(connection_id);
-  if (delegate_ && removed_count > 0 &&
-      mode_ ==
-          DevToolsAgentHost::RemoteDebuggingServerMode::kWithApprovalOnly) {
-    delegate_->SetActiveWebSocketConnections(connection_to_client_.size());
-  }
+  connection_to_client_.erase(connection_id);
 }
 
 DevToolsHttpHandler::DevToolsHttpHandler(
@@ -891,12 +865,9 @@ DevToolsHttpHandler::DevToolsHttpHandler(
     const base::FilePath& debug_frontend_dir,
     DevToolsAgentHost::RemoteDebuggingServerMode mode)
     : mode_(mode), delegate_(delegate) {
-  browser_guid_ =
-      delegate_->IsBrowserTargetDiscoverable()
-          ? kBrowserUrlPrefix
-          : base::StringPrintf(
-                "%s/%s", kBrowserUrlPrefix,
-                base::Uuid::GenerateRandomV4().AsLowercaseString().c_str());
+  browser_guid_ = base::StringPrintf(
+      "%s/%s", kBrowserUrlPrefix,
+      base::Uuid::GenerateRandomV4().AsLowercaseString().c_str());
   std::unique_ptr<base::Thread> thread(
       new base::Thread(kDevToolsHandlerThreadName));
   base::Thread::Options options;
@@ -1006,10 +977,6 @@ void DevToolsHttpHandler::AcceptWebSocket(
     const net::HttpServerRequestInfo& request) {
   if (!thread_)
     return;
-  if (mode_ ==
-      DevToolsAgentHost::RemoteDebuggingServerMode::kWithApprovalOnly) {
-    delegate_->SetActiveWebSocketConnections(connection_to_client_.size());
-  }
   thread_->task_runner()->PostTask(
       FROM_HERE, base::BindOnce(&ServerWrapper::AcceptWebSocket,
                                 base::Unretained(server_wrapper_.get()),

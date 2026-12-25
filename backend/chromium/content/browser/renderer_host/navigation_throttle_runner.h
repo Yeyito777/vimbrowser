@@ -51,8 +51,6 @@ class CONTENT_EXPORT NavigationThrottleRunner
   // Records UKM about the deferring throttle when the navigation is resumed.
   void RecordDeferTimeUKM();
 
-  void ReportStuckThrottle();
-
   const raw_ref<NavigationThrottleRegistryBase> registry_;
 
   // The index of the next throttle to check.

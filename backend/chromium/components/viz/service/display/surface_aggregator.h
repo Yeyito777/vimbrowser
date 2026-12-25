@@ -82,8 +82,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
     return previous_contained_frame_sinks_;
   }
   void SetFullDamageForSurface(const SurfaceId& surface_id);
-  void set_output_is_secure(bool secure) { output_is_secure_ = secure; }
-  void set_take_copy_requests(bool value) { take_copy_requests_ = value; }
 
   // Set the color spaces for the created RenderPasses, which is propagated
   // to the output surface.
@@ -107,14 +105,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
 
  private:
   struct PrewalkResult;
-
-  struct AggregateStatistics {
-    // True if the current frame contains a pixel-moving foreground filter
-    // render pass.
-    bool has_pixel_moving_filter = false;
-    // True if the current frame contains a unembedded render pass.
-    bool has_unembedded_pass = false;
-  };
 
   // SurfaceObserver implementation.
   void OnSurfaceDestroyed(const SurfaceId& surface_id) override;
@@ -269,10 +259,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
   static bool CanPotentiallyMergePass(const SurfaceDrawQuad& surface_quad);
 
   // Logs the surface information for debugging purposes.
-  void DebugLogSurface(const Surface* surface, bool will_draw);
-
-  // Records UMA histograms and resets |stats_|.
-  void RecordStatHistograms();
 
   // Resets member variables that were used during Aggregate().
   void ResetAfterAggregate();
@@ -285,11 +271,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
 
   // Will be true for duration of Aggregate() function.
   bool is_inside_aggregate_ = false;
-
-  bool output_is_secure_ = false;
-
-  // Whether |CopyOutputRequests| should be moved over to the aggregated frame.
-  bool take_copy_requests_ = true;
 
   // The color space for the root render pass. If this is different from its
   // blending color space (e.g. for HDR), then a final render pass to convert
@@ -314,8 +295,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
 
   SurfaceId root_surface_id_;
   gfx::Transform root_surface_transform_;
-
-  std::optional<AggregateStatistics> stats_;
 
   // For each Surface used in the last aggregation, gives the frame_index at
   // that time.
@@ -348,20 +327,12 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
   // This is valid during Aggregate after PrewalkSurface is called.
   bool has_copy_requests_ = false;
 
-  // True if any RenderPasses in the aggregated frame have a backdrop filter
-  // that moves pixels. This is valid during Aggregate after PrewalkSurface is
-  // called.
-  bool has_pixel_moving_backdrop_filter_ = false;
-
   // For each FrameSinkId, contains a vector of SurfaceRanges that will damage
   // the display if they're damaged.
   base::flat_map<FrameSinkId, std::vector<SurfaceRange>> damage_ranges_;
 
   // Used to annotate the aggregated frame for debugging.
   std::unique_ptr<FrameAnnotator> frame_annotator_;
-
-  // Used to avoid excessive UMA logging per frame.
-  base::MetricsSubSampler metrics_subsampler_;
 
   // The metadata used for drawing a delegated ink trail on the end of a normal
   // ink stroke. It needs to be transformed to root coordinates and then put on

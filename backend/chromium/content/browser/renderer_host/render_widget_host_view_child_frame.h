@@ -102,17 +102,6 @@ class CONTENT_EXPORT RenderWidgetHostViewChildFrame
   void TakeFallbackContentFrom(RenderWidgetHostView* view) override;
 
   // RenderWidgetHostViewBase implementation.
-#if BUILDFLAG(IS_ANDROID)
-  bool IsTouchSequencePotentiallyActiveOnViz() override;
-  void RequestInputBackForDragAndDrop(
-      blink::mojom::DragDataPtr drag_data,
-      const url::Origin& source_origin,
-      blink::DragOperationsMask drag_operations_mask,
-      SkBitmap bitmap,
-      gfx::Vector2d cursor_offset_in_dip,
-      gfx::Rect drag_obj_rect_in_dip,
-      blink::mojom::DragEventSourceInfoPtr event_info) override;
-#endif
   RenderWidgetHostViewBase* GetRootView() override;
   uint32_t GetCaptureSequenceNumber() const override;
   gfx::Size GetCompositorViewportPixelSize() override;
@@ -180,7 +169,6 @@ class CONTENT_EXPORT RenderWidgetHostViewChildFrame
   void SetActive(bool active) override;
   void ShowDefinitionForSelection() override;
   void SpeakSelection() override;
-  void SetWindowFrameInScreen(const gfx::Rect& rect) override;
   uint64_t GetNSViewId() const override;
 #endif  // BUILDFLAG(IS_MAC)
 
@@ -206,10 +194,6 @@ class CONTENT_EXPORT RenderWidgetHostViewChildFrame
   void OnFirstSurfaceActivation(const viz::SurfaceInfo& surface_info) override;
   void OnFrameTokenChanged(uint32_t frame_token,
                            base::TimeTicks activation_time) override;
-
-  CrossProcessFrameConnector* FrameConnectorForTesting() const {
-    return frame_connector_;
-  }
 
   RenderWidgetHostViewBase* GetParentViewInput() override;
 
@@ -249,11 +233,6 @@ class CONTENT_EXPORT RenderWidgetHostViewChildFrame
   // parent was already set then it also unregisters hierarchy.
   void SetParentFrameSinkId(const viz::FrameSinkId& parent_frame_sink_id);
 
-  // Clears current compositor surface, if one is in use.
-  void ClearCompositorSurfaceIfNecessary();
-
-  void ProcessFrameSwappedCallbacks();
-
   // RenderWidgetHostViewBase:
   void UpdateFrameSinkIdRegistration() override;
   void UpdateBackgroundColor() override;
@@ -275,7 +254,6 @@ class CONTENT_EXPORT RenderWidgetHostViewChildFrame
   viz::FrameSinkId frame_sink_id_;
 
   // Surface-related state.
-  viz::SurfaceInfo last_activated_surface_info_;
   gfx::Rect last_screen_rect_;
 
   // frame_connector_ provides a platform abstraction. Messages
@@ -287,11 +265,6 @@ class CONTENT_EXPORT RenderWidgetHostViewChildFrame
   }
 
   ui::Compositor* GetCompositor() override;
-
-  void SetInputHelperForTesting(
-      std::unique_ptr<input::ChildFrameInputHelper> input_helper) {
-    input_helper_ = std::move(input_helper);
-  }
 
  protected:
   ~RenderWidgetHostViewChildFrame() override;
@@ -334,8 +307,6 @@ class CONTENT_EXPORT RenderWidgetHostViewChildFrame
   // Whether a swipe-to-move-cursor gesture is activated.
   bool swipe_to_move_cursor_activated_ = false;
 #endif
-
-  std::vector<base::OnceClosure> frame_swapped_callbacks_;
 
   std::unique_ptr<input::ChildFrameInputHelper> input_helper_;
 

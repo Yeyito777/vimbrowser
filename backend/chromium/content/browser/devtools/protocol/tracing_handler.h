@@ -90,7 +90,6 @@ class TracingHandler : public DevToolsDomainHandler, public Tracing::Backend {
       std::unique_ptr<RequestMemoryDumpCallback> callback) override;
   Response RecordClockSyncMarker(const std::string& sync_id) override;
 
-  bool did_initiate_recording() { return did_initiate_recording_; }
   void ReadyToCommitNavigation(NavigationRequest* navigation_request);
   void FrameDeleted(FrameTreeNodeId frame_tree_node_id);
 
@@ -133,7 +132,6 @@ class TracingHandler : public DevToolsDomainHandler, public Tracing::Backend {
       const scoped_refptr<TracingController::TraceDataEndpoint>& endpoint);
   bool IsTracing() const;
   void EmitFrameTree();
-  static bool IsStartupTracingActive();
   CONTENT_EXPORT static base::trace_event::TraceConfig
   GetTraceConfigFromDevToolsConfig(const base::Value& devtools_config);
   perfetto::TraceConfig CreatePerfettoConfiguration(

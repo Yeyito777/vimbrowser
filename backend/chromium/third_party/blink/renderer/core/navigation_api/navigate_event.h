@@ -96,6 +96,10 @@ class NavigateEvent final : public Event,
 
   void Abort(ScriptState*, ScriptValue error);
 
+  // The browser has asked for another commit, which has already answered the
+  // request behind this event, if there was one.
+  void BrowserCommitReplaced() { browser_commit_replaced_ = true; }
+
   // FocusedElementChangeObserver implementation:
   void DidChangeFocus() final;
 
@@ -114,6 +118,10 @@ class NavigateEvent final : public Event,
   class FulfillReaction;
   class RejectReaction;
   void ReactDone(ScriptState*, ScriptValue, bool did_fulfill);
+
+  // Tells the browser that the commit will not happen, if this event is for one
+  // that it asked for and still waits for.
+  void ReportFailedCommit();
 
   void DelayedLoadStartTimerFired();
 
@@ -152,6 +160,8 @@ class NavigateEvent final : public Event,
       navigation_action_handlers_list_;
 
   bool did_change_focus_during_intercept_ = false;
+
+  bool browser_commit_replaced_ = false;
 
   // Used to delay the start of the loading UI when the navigation is
   // intercepted, in order to minimize jittering if any handlers are short.

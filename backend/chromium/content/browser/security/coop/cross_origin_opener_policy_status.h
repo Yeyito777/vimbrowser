@@ -90,11 +90,6 @@ class CrossOriginOpenerPolicyStatus : public RenderProcessHostObserver {
     return current_coop_;
   }
 
-  const std::vector<base::UnguessableToken>&
-  TransientReportingSourcesForTesting() {
-    return transient_reporting_sources_;
-  }
-
   std::unique_ptr<CrossOriginOpenerPolicyReporter> TakeCoopReporter();
 
   // Called when a RenderFrameHost has been created to use its process's

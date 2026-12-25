@@ -184,8 +184,4 @@ void FedCmModalDialogView::ResetObserver() {
   observer_ = nullptr;
 }
 
-FedCmModalDialogView::Observer* FedCmModalDialogView::GetObserverForTesting() {
-  return observer_;
-}
-
 }  // namespace webid

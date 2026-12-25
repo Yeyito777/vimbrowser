@@ -50,15 +50,9 @@ class ProfileManager : public Profile::Delegate {
   // Only the first call can synchronously load a profile.
   static Profile* GetPrimaryProfile();
   static Profile* GetPrimaryProfileIfLoaded();
-  static Profile* GetPrimaryProfileAllowedByPolicy();
 
   // Start any configured on-exit deletion while CEF still owns the UI loop.
   void ClearBrowsingDataOnExit();
-
-  // Helper function that returns the OffTheRecord profile if it is forced for
-  // `profile` (normal mode is not available for browsing).
-  // Returns nullptr if `profile` is nullptr.
-  static Profile* MaybeForceOffTheRecordMode(Profile* profile);
 
   void AddObserver(ProfileManagerObserver* observer);
   void RemoveObserver(ProfileManagerObserver* observer);
@@ -73,9 +67,6 @@ class ProfileManager : public Profile::Delegate {
   // TODO(bauerb): Migrate calls from other code to `GetProfileByPath()`, then
   // make this method private.
   Profile* GetProfile(const base::FilePath& profile_dir);
-
-  // Returns regular or off-the-record profile given its profile key.
-  static Profile* GetProfileFromProfileKey(ProfileKey* profile_key);
 
   // Creates or loads the profile located at |profile_path|.
   // Should be called on the UI thread.
@@ -129,15 +120,6 @@ class ProfileManager : public Profile::Delegate {
                                  Profile::CreateMode create_mode,
                                  bool success,
                                  bool is_new_profile) override;
-
-  // Used for testing. Returns true if |profile| has at least one ref of type
-  // |origin|.
-  bool HasKeepAliveForTesting(Profile* profile, ProfileKeepAliveOrigin origin);
-
-  // Returns ProfileKeepAliveOrigin map for the profile associated with given
-  // |path|, if the profile is registered. Otherwise returns an empty map.
-  std::map<ProfileKeepAliveOrigin, int> GetKeepAlivesByPath(
-      const base::FilePath& path);
 
   // Removes the kWaitingForFirstBrowserWindow keepalive. This allows a
   // Profile* to be deleted from now on, even if it never had a visible
@@ -315,16 +297,6 @@ class ProfileManager : public Profile::Delegate {
   // enough to do as part of the mass refactor CL which introduced
   // |thread_checker_|, ref. https://codereview.chromium.org/2907253003/#msg37.
   THREAD_CHECKER(thread_checker_);
-};
-
-// Same as the ProfileManager, but doesn't initialize some services of the
-// profile. This one is useful in unittests.
-class ProfileManagerWithoutInit : public ProfileManager {
- public:
-  explicit ProfileManagerWithoutInit(const base::FilePath& user_data_dir);
-  ProfileManagerWithoutInit(const ProfileManagerWithoutInit&) = delete;
-  ProfileManagerWithoutInit& operator=(const ProfileManagerWithoutInit&) =
-      delete;
 };
 
 #endif  // CHROME_BROWSER_PROFILES_PROFILE_MANAGER_H_

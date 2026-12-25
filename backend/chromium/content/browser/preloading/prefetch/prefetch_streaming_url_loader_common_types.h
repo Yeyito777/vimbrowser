@@ -49,11 +49,10 @@ enum class PrefetchStreamingURLLoaderStatus {
 
   // Failure reasons based on the head of the response, corresponding to
   // `PrefetchErrorOnResponseReceived`.
-  kPrefetchWasDecoy = 6,
+  kPrefetchGone = 6,
   // DEPRECATED kFailedInvalidHead = 7,
   kFailedInvalidHeaders = 8,
   kFailedNon2XX = 9,
-  kFailedMIMENotSupported = 10,
 
   // Failure reasons where the head of the response was good, but an error
   // occurred while receiving the body of the response.
@@ -85,11 +84,10 @@ using PrefetchRequestHandler = base::OnceCallback<void(
 // the callback should return `std::nullopt`. Otherwise it should return a
 // failure reason.
 enum class PrefetchErrorOnResponseReceived {
-  kPrefetchWasDecoy,
+  kPrefetchGone,
   // DEPRECATED kFailedInvalidHead,
   kFailedInvalidHeaders,
-  kFailedNon2XX,
-  kFailedMIMENotSupported
+  kFailedNon2XX
 };
 using OnPrefetchResponseStartedCallback =
     base::OnceCallback<std::optional<PrefetchErrorOnResponseReceived>(

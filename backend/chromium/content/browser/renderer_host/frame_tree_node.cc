@@ -37,7 +37,6 @@
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/frame/fenced_frame_sandbox_flags.h"
-#include "third_party/blink/public/common/loader/loader_constants.h"
 #include "third_party/blink/public/mojom/frame/user_activation_update_types.mojom.h"
 #include "third_party/blink/public/mojom/security_context/insecure_request_policy.mojom.h"
 
@@ -548,15 +547,6 @@ void FrameTreeNode::DidStartLoading(
   frame_tree().LoadingTree()->NodeLoadingStateChanged(
       *this, previous_frame_tree_loading_state);
 
-  // Set initial load progress and update overall progress. This will notify
-  // the WebContents of the load progress change.
-  //
-  // Only notify when the load is triggered from primary/prerender main frame as
-  // we only update load progress for these nodes which happens when the frame
-  // tree matches the loading tree.
-  if (&frame_tree() == frame_tree().LoadingTree())
-    DidChangeLoadProgress(blink::kInitialLoadProgress);
-
   // Notify the proxies of the event.
   current_frame_host()->browsing_context_state()->OnDidStartLoading();
   devtools_instrumentation::DidChangeFrameLoadingState(*this);
@@ -569,15 +559,6 @@ void FrameTreeNode::DidStartLoading(
 void FrameTreeNode::DidStopLoading() {
   TRACE_EVENT1("navigation", "FrameTreeNode::DidStopLoading", "frame_tree_node",
                frame_tree_node_id());
-  // Set final load progress and update overall progress. This will notify
-  // the WebContents of the load progress change.
-  //
-  // Only notify when the load is triggered from primary/prerender main frame as
-  // we only update load progress for these nodes which happens when the frame
-  // tree matches the loading tree.
-  if (&frame_tree() == frame_tree().LoadingTree())
-    DidChangeLoadProgress(blink::kFinalLoadProgress);
-
   // Notify the proxies of the event.
   current_frame_host()->browsing_context_state()->OnDidStopLoading();
 
@@ -600,12 +581,6 @@ void FrameTreeNode::DidStopLoading() {
   devtools_instrumentation::DidChangeFrameLoadingState(*this);
 }
 
-void FrameTreeNode::DidChangeLoadProgress(double load_progress) {
-  DCHECK_GE(load_progress, blink::kInitialLoadProgress);
-  DCHECK_LE(load_progress, blink::kFinalLoadProgress);
-  current_frame_host()->DidChangeLoadProgress(load_progress);
-}
-
 bool FrameTreeNode::StopLoading() {
   if (navigation_request_ && navigation_request_->IsNavigationStarted())
     navigation_request_->set_net_error(net::ERR_ABORTED);
@@ -620,8 +595,6 @@ bool FrameTreeNode::StopLoading() {
 
 void FrameTreeNode::DidFocus() {
   last_focus_time_ = base::TimeTicks::Now();
-  for (auto& observer : observers_)
-    observer.OnFrameTreeNodeFocused(this);
 }
 
 void FrameTreeNode::BeforeUnloadCanceled() {

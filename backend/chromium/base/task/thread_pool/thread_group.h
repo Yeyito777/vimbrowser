@@ -134,18 +134,6 @@ class BASE_EXPORT ThreadGroup {
   virtual void PushTaskSourceAndWakeUpWorkers(
       RegisteredTaskSourceAndTransaction transaction_with_task_source) = 0;
 
-  // Move all task sources at least `min_thread_type`, from this
-  // ThreadGroup's PriorityQueue to the |destination_thread_group|'s.
-  void HandoffTaskSourcesToOtherThreadGroupAtLeastThreadType(
-      ThreadType min_thread_type,
-      ThreadGroup* destination_thread_group);
-
-  // Move all task sources at most `max_thread_type`, from this
-  // ThreadGroup's PriorityQueue to the |destination_thread_group|'s.
-  void HandoffTaskSourcesToOtherThreadGroupAtMostThreadType(
-      ThreadType max_thread_type,
-      ThreadGroup* destination_thread_group);
-
   // Returns true if a task with |sort_key| running in this thread group should
   // return ASAP, either because its priority is not allowed to run or because
   // work of higher priority is pending. Thread-safe but may return an outdated
@@ -338,9 +326,6 @@ class BASE_EXPORT ThreadGroup {
   // concurrency limits.
   size_t GetDesiredNumAwakeWorkersLockRequired() const
       EXCLUSIVE_LOCKS_REQUIRED(lock_);
-
-  // Enqueues all task sources from `new_priority_queue` into this thread group.
-  void EnqueueAllTaskSources(PriorityQueue* new_priority_queue);
 
   // Returns the threshold after which the max tasks is increased to compensate
   // for a worker that is within a MAY_BLOCK ScopedBlockingCall.

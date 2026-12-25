@@ -37,8 +37,7 @@ void GpuTaskSchedulerHelper::Initialize(
 void GpuTaskSchedulerHelper::ScheduleGpuTask(
     base::OnceClosure callback,
     std::vector<gpu::SyncToken> sync_token_fences,
-    const SyncToken& release,
-    ReportingCallback report_callback) {
+    const SyncToken& release) {
   // There are two places where this function is called: inside
   // SkiaOutputSurface, where |using_command_buffer_| is false, or by other
   // users when sharing with command buffer, where we should have
@@ -49,8 +48,7 @@ void GpuTaskSchedulerHelper::ScheduleGpuTask(
     command_buffer_helper_->Flush();
 
   task_sequence_->ScheduleTask(std::move(callback),
-                               std::move(sync_token_fences), release,
-                               std::move(report_callback));
+                               std::move(sync_token_fences), release);
 }
 
 void GpuTaskSchedulerHelper::ScheduleOrRetainGpuTask(

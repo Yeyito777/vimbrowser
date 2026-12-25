@@ -47,7 +47,7 @@ void ProxyLookupRequest::Start(const GURL& url) {
       network_context_->url_request_context()
           ->proxy_resolution_service()
           ->ResolveProxy(
-              url, std::string(), network_anonymization_key_, &proxy_info_,
+              url, network_anonymization_key_, &proxy_info_,
               base::BindOnce(&ProxyLookupRequest::OnResolveComplete,
                              base::Unretained(this)),
               &request_, net::NetLogWithSource(), net::DEFAULT_PRIORITY);

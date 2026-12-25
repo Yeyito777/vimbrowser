@@ -1725,7 +1725,6 @@ void PushArgs(const i::wasm::CanonicalSig* sig, const vec<Val>& args,
         UNIMPLEMENTED();
       case i::wasm::kI8:
       case i::wasm::kI16:
-      case i::wasm::kWaitQueue:
       case i::wasm::kVoid:
       case i::wasm::kTop:
       case i::wasm::kBottom:
@@ -1766,7 +1765,6 @@ void PopArgs(const i::wasm::CanonicalSig* sig, vec<Val>& results,
         UNIMPLEMENTED();
       case i::wasm::kI8:
       case i::wasm::kI16:
-      case i::wasm::kWaitQueue:
       case i::wasm::kVoid:
       case i::wasm::kTop:
       case i::wasm::kBottom:
@@ -2067,7 +2065,6 @@ WASM_EXPORT auto Global::get() const -> Val {
       UNIMPLEMENTED();
     case i::wasm::kI8:
     case i::wasm::kI16:
-    case i::wasm::kWaitQueue:
     case i::wasm::kVoid:
     case i::wasm::kTop:
     case i::wasm::kBottom:

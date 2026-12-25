@@ -28,10 +28,6 @@
 #include "ui/gfx/mac/io_surface.h"
 #endif
 
-#if BUILDFLAG(IS_ANDROID)
-#include "base/android/scoped_hardware_buffer_fence_sync.h"
-#endif
-
 namespace gfx {
 class ColorSpace;
 class VSyncProvider;
@@ -180,10 +176,6 @@ class GL_EXPORT GLSurface : public base::RefCounted<GLSurface> {
   virtual bool IsSurfaceless() const;
 
   virtual gfx::SurfaceOrigin GetOrigin() const;
-
-  // Returns true if we are allowed to adopt a size different from the
-  // platform's proposed surface size.
-  virtual bool SupportsOverridePlatformSize() const;
 
   // Support for eglGetFrameTimestamps.
   virtual bool SupportsSwapTimestamps() const;

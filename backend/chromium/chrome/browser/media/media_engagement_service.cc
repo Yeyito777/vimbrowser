@@ -236,11 +236,6 @@ void MediaEngagementService::Clear(const url::Origin& origin) {
           });
 }
 
-double MediaEngagementService::GetEngagementScore(
-    const url::Origin& origin) const {
-  return CreateEngagementScore(origin).actual_score();
-}
-
 bool MediaEngagementService::HasHighEngagement(
     const url::Origin& origin) const {
   MediaEngagementScore score = CreateEngagementScore(origin);
@@ -257,35 +252,6 @@ bool MediaEngagementService::HasHighEngagement(
       origin);
 }
 
-std::map<url::Origin, double> MediaEngagementService::GetScoreMapForTesting()
-    const {
-  std::map<url::Origin, double> score_map;
-  for (MediaEngagementScore& score : GetAllStoredScores())
-    score_map[score.origin()] = score.actual_score();
-  return score_map;
-}
-
-void MediaEngagementService::RecordVisit(const url::Origin& origin) {
-  if (!ShouldRecordEngagement(origin))
-    return;
-
-  MediaEngagementScore score = CreateEngagementScore(origin);
-  score.IncrementVisits();
-  score.Commit();
-}
-
-std::vector<media::mojom::MediaEngagementScoreDetailsPtr>
-MediaEngagementService::GetAllScoreDetails() const {
-  std::vector<MediaEngagementScore> data = GetAllStoredScores();
-
-  std::vector<media::mojom::MediaEngagementScoreDetailsPtr> details;
-  details.reserve(data.size());
-  for (MediaEngagementScore& score : data)
-    details.push_back(score.GetScoreDetails());
-
-  return details;
-}
-
 MediaEngagementScore MediaEngagementService::CreateEngagementScore(
     const url::Origin& origin) const {
   // If we are in incognito, |settings| will automatically have the data from
@@ -299,13 +265,6 @@ MediaEngagementContentsObserver* MediaEngagementService::GetContentsObserverFor(
     content::WebContents* web_contents) const {
   const auto& it = contents_observers_.find(web_contents);
   return it == contents_observers_.end() ? nullptr : it->second;
-}
-
-void MediaEngagementService::SetHistoryServiceForTesting(
-    history::HistoryService* history) {
-  history_service_observation_.Reset();
-  if (history)
-    history_service_observation_.Observe(history);
 }
 
 Profile* MediaEngagementService::profile() const {

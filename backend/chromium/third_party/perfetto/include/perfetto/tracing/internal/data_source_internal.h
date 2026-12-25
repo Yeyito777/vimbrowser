@@ -34,7 +34,6 @@
 namespace perfetto {
 
 class DataSourceBase;
-class InterceptorBase;
 class TraceWriterBase;
 
 namespace internal {
@@ -60,10 +59,6 @@ struct DataSourceState {
   // dereference the DataSourceState* pointer in the trace fast-path without
   // doing extra pointr arithmetic.
   std::atomic<bool> trace_lambda_enabled{false};
-
-  // The overall TracingMuxerImpl instance id, which gets incremented by
-  // ResetForTesting.
-  uint32_t muxer_id_for_testing = 0;
 
   // The central buffer id that all TraceWriter(s) created by this data source
   // must target.
@@ -99,13 +94,6 @@ struct DataSourceState {
   // is stopped.
   std::unique_ptr<DataSourceConfig> config;
 
-  // If this data source is being intercepted (see Interceptor), this field
-  // contains the non-zero id of a registered interceptor which should receive
-  // trace packets for this session. Note: interceptor id 1 refers to the first
-  // element of TracingMuxerImpl::interceptors_ with successive numbers using
-  // the following slots.
-  uint32_t interceptor_id = 0;
-
   // This is set to true when the datasource is in the process of async stop.
   // The flag is checked by the tracing muxer to avoid calling OnStop for the
   // second time.
@@ -128,11 +116,8 @@ struct DataSourceState {
   // This is to prevent that accessing the data source on an arbitrary embedder
   // thread races with the internal IPC thread destroying the data source
   // because of a end-of-tracing notification from the service.
-  // This lock is also used to protect access to a possible interceptor for this
-  // data source session.
   std::recursive_mutex lock;
   std::unique_ptr<DataSourceBase> data_source;
-  std::unique_ptr<InterceptorBase> interceptor;
 };
 
 // This is to allow lazy-initialization and avoid static initializers and
@@ -175,13 +160,6 @@ struct DataSourceStaticState {
     static_assert(sizeof(valid_instances.load()) * 8 >= kMaxDataSourceInstances,
                   "kMaxDataSourceInstances too high");
   }
-
-  void ResetForTesting() {
-    id = 0;
-    index = kMaxDataSources;
-    valid_instances.store(0, std::memory_order_release);
-    instances = {};
-  }
 };
 
 // Per-DataSource-instance thread-local state.
@@ -193,12 +171,10 @@ struct DataSourceInstanceThreadLocalState {
   ObjectWithDeleter incremental_state = {nullptr, [](void*) {}};
   ObjectWithDeleter data_source_custom_tls = {nullptr, [](void*) {}};
   uint32_t incremental_state_generation = 0;
-  uint32_t muxer_id_for_testing = 0;
   TracingBackendId backend_id = 0;
   uint32_t backend_connection_id = 0;
   BufferId buffer_id = 0;
   uint64_t data_source_instance_id = 0;
-  bool is_intercepted = false;
   uint64_t last_empty_packet_position = 0;
   uint16_t startup_target_buffer_reservation = 0;
 };

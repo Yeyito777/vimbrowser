@@ -42,29 +42,8 @@ COMPONENT_EXPORT(MOJO_CORE_EMBEDDER) void ShutDown();
 COMPONENT_EXPORT(MOJO_CORE_EMBEDDER)
 scoped_refptr<base::SingleThreadTaskRunner> GetIOTaskRunner();
 
-// InitFeatures will be called as soon as the base::FeatureList is initialized.
-// NOTE: This is temporarily necessary because of how Mojo is started with
-// respect to base::FeatureList.
-//
-// TODO(rockot): Remove once a long term solution is in place for using
-// base::Features inside of Mojo.
-COMPONENT_EXPORT(MOJO_CORE_EMBEDDER) void InitFeatures();
-
-// Enables MojoIpcz. Called before Init() is called. Only call this if the
-// current program doesn't have base::FeatureList integration, since otherwise
-// InitFeatures() will do the work.
-//
-// TODO(crbug.com/40058840): Remove once MojoIpcz becomes the default
-// implementation.
-COMPONENT_EXPORT(MOJO_CORE_EMBEDDER) void EnableMojoIpcz();
-
-// Indicates whether the ipcz-based Mojo implementation is enabled. This can be
-// done by enabling the MojoIpcz feature.
-COMPONENT_EXPORT(MOJO_CORE_EMBEDDER) bool IsMojoIpczEnabled();
-
 // Installs base shared shared memory allocation hooks appropriate for use in
-// a sandboxed environment when MojoIpcz is enabled on platforms where such
-// processes cannot allocate shared memory directly through the OS. Must be
+// a sandboxed environment on platforms where such processes cannot allocate shared memory directly through the OS. Must be
 // called before any shared memory allocation is attempted in the process.
 COMPONENT_EXPORT(MOJO_CORE_EMBEDDER)
 void InstallMojoIpczBaseSharedMemoryHooks();

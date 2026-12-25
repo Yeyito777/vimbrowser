@@ -14,17 +14,6 @@
 
 class SiteEngagementUI;
 
-class SiteEngagementUIConfig
-    : public content::DefaultWebUIConfig<SiteEngagementUI> {
- public:
-  SiteEngagementUIConfig()
-      : DefaultWebUIConfig(content::kChromeUIScheme,
-                           chrome::kChromeUISiteEngagementHost) {}
-
-  // content::WebUIConfig:
-  bool IsWebUIEnabled(content::BrowserContext* browser_context) override;
-};
-
 // The UI for chrome://site-engagement/.
 class SiteEngagementUI : public ui::MojoWebUIController {
  public:

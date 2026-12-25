@@ -35,7 +35,6 @@ class DesktopMediaListBase : public DesktopMediaList {
   ~DesktopMediaListBase() override;
 
   // DesktopMediaList interface.
-  void SetUpdatePeriod(base::TimeDelta period) override;
   void SetThumbnailSize(const gfx::Size& thumbnail_size) override;
   void SetViewDialogWindowId(content::DesktopMediaID dialog_id) override;
   void StartUpdating(DesktopMediaListObserver* observer) override;
@@ -82,9 +81,6 @@ class DesktopMediaListBase : public DesktopMediaList {
   // Update a thumbnail to observer.
   void UpdateSourceThumbnail(const content::DesktopMediaID& id,
                              const gfx::ImageSkia& image);
-
-  void UpdateSourcePreview(const content::DesktopMediaID& id,
-                           const gfx::ImageSkia& image);
 
   // Called when a refresh is complete.  Invokes |refresh_callback_| unless it
   // is null.  Postcondition: |refresh_callback_| is null.

@@ -63,6 +63,9 @@ class DispatchTableGL : angle::NonCopyable
   protected:
     virtual void *loadProcAddress(const std::string &function) const = 0;
 
+    // Out of line, so that the thousands of lookups do not each build a std::string in place.
+    void *loadProc(const char *function) const;
+
     void initProcsDesktopGL(const gl::Version &version, const std::set<std::string> &extensions);
     void initProcsGLES(const gl::Version &version, const std::set<std::string> &extensions);
     void initProcsSharedExtensions(const std::set<std::string> &extensions);
@@ -98,11 +101,24 @@ dispatch_table_source_template = """// GENERATED FILE - DO NOT EDIT.
 #include "libANGLE/Version.h"
 #include "libANGLE/renderer/gl/FunctionsGL.h"
 
-#define ASSIGN(NAME, FP) do {{ FP = reinterpret_cast<decltype(FP)>(loadProcAddress(NAME)); }} while (0)
+#define ASSIGN(NAME, FP) do {{ FP = reinterpret_cast<decltype(FP)>(loadProc(NAME)); }} while (0)
 
 namespace rx
 {{
+namespace
+{{
+ANGLE_NOINLINE bool HasExtension(const std::set<std::string> &extensions, const char *name)
+{{
+    return extensions.count(name) != 0;
+}}
+}}  // anonymous namespace
+
 DispatchTableGL::DispatchTableGL() = default;
+
+ANGLE_NOINLINE void *DispatchTableGL::loadProc(const char *function) const
+{{
+    return loadProcAddress(function);
+}}
 
 void DispatchTableGL::initProcsDesktopGL(const gl::Version &version, const std::set<std::string> &extensions)
 {{
@@ -142,7 +158,7 @@ def format_requirements_lines(required, entry_points):
 
 
 def format_extension_requirements_lines(extension, entry_points, api):
-    lines = ['    if (extensions.count("' + extension + '") != 0)', '    {']
+    lines = ['    if (HasExtension(extensions, "' + extension + '"))', '    {']
     lines += [format_assign_ep(entry_point, ep) for entry_point, ep in sorted(entry_points)]
     lines += ['    }']
     return '\n'.join(lines)

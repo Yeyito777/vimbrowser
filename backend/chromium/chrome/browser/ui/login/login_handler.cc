@@ -71,17 +71,6 @@ LoginHandler::~LoginHandler() {
   }
 }
 
-// static
-std::vector<LoginHandler*> LoginHandler::GetAllLoginHandlersForTest() {
-  std::vector<LoginHandler*> output;
-  for (auto& weak_ptr : GetAllLoginHandlers()) {
-    if (weak_ptr) {
-      output.push_back(weak_ptr.get());
-    }
-  }
-  return output;
-}
-
 void LoginHandler::SetAuth(std::u16string_view username,
                            std::u16string_view password) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);

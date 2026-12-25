@@ -45,14 +45,6 @@ class PosixFileDescriptorInfo {
   virtual base::FileHandleMappingVector GetMappingWithIDAdjustment(
       int delta) = 0;
 
-  // API for iterating over the registered ID-FD pairs.
-  virtual base::PlatformFile GetFDAt(size_t i) = 0;
-  virtual int GetIDAt(size_t i) = 0;
-  virtual const base::MemoryMappedFile::Region& GetRegionAt(size_t i) = 0;
-  virtual size_t GetMappingSize() = 0;
-
-  // Returns true if |this| has ownership of |file|.
-  virtual bool OwnsFD(base::PlatformFile file) = 0;
   // Assuming |OwnsFD(file)|, releases the ownership.
   virtual base::ScopedFD ReleaseFD(base::PlatformFile file) = 0;
 };

@@ -24,7 +24,6 @@
 #include "third_party/blink/public/mojom/devtools/console_message.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/devtools/inspector_issue.mojom-blink.h"
 #include "third_party/blink/public/mojom/frame/frame_owner_properties.mojom-blink.h"
-#include "third_party/blink/public/mojom/frame/media_player_action.mojom-blink.h"
 #include "third_party/blink/public/mojom/opengraph/metadata.mojom-blink.h"
 #include "third_party/blink/public/mojom/timing/resource_timing.mojom-blink-forward.h"
 #include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
@@ -45,7 +44,6 @@
 #include "third_party/blink/renderer/core/dom/static_node_list.h"
 #include "third_party/blink/renderer/core/editing/editing_utilities.h"
 #include "third_party/blink/renderer/core/editing/frame_selection.h"
-#include "third_party/blink/renderer/core/editing/surrounding_text.h"
 #include "third_party/blink/renderer/core/exported/web_plugin_container_impl.h"
 #include "third_party/blink/renderer/core/frame/csp/content_security_policy.h"
 #include "third_party/blink/renderer/core/frame/frame_console.h"
@@ -234,9 +232,6 @@ mojom::blink::VimbrowserElementActivationResult ResolveInspectedElement(
   }
   return Result::kDispatched;
 }
-
-constexpr char kInvalidWorldID[] =
-    "JavaScriptExecuteRequestInIsolatedWorld gets an invalid world id.";
 
 #if BUILDFLAG(IS_MAC)
 size_t GetCurrentCursorPositionInFrame(LocalFrame* local_frame) {
@@ -657,27 +652,6 @@ void LocalFrameMojoHandler::BindToMainFrameReceiver(
                             frame_->GetTaskRunner(TaskType::kInternalDefault));
   main_frame_receiver_.SetFilter(
       std::make_unique<ActiveURLMessageFilter>(frame_));
-}
-
-void LocalFrameMojoHandler::GetTextSurroundingSelection(
-    uint32_t max_length,
-    GetTextSurroundingSelectionCallback callback) {
-  SurroundingText surrounding_text(frame_, max_length);
-
-  // |surrounding_text| might not be correctly initialized, for example if
-  // |frame_->SelectionRange().IsNull()|, in other words, if there was no
-  // selection.
-  if (surrounding_text.IsEmpty()) {
-    // Don't use blink::String's default constructor so that we make sure that
-    // we always send a valid empty string over the wire instead of a null
-    // pointer.
-    std::move(callback).Run(g_empty_string, 0, 0);
-    return;
-  }
-
-  std::move(callback).Run(surrounding_text.TextContent(),
-                          surrounding_text.StartOffsetInTextContent(),
-                          surrounding_text.EndOffsetInTextContent());
 }
 
 void LocalFrameMojoHandler::SendInterventionReport(
@@ -1148,15 +1122,6 @@ void LocalFrameMojoHandler::BeforeUnload(bool is_reload,
       before_unload_dialog_opened_time, before_unload_dialog_closed_time);
 }
 
-void LocalFrameMojoHandler::MediaPlayerActionAt(
-    const gfx::Point& window_point,
-    blink::mojom::blink::MediaPlayerActionPtr action) {
-  gfx::Point viewport_position =
-      frame_->GetWidgetForLocalRoot()->DIPsToRoundedBlinkSpace(window_point);
-  frame_->MediaPlayerActionAtViewportPoint(viewport_position, action->type,
-                                           action->enable);
-}
-
 void LocalFrameMojoHandler::RequestVideoFrameAtWithBoundsHint(
     const gfx::Point& window_point,
     const gfx::Size& max_size,
@@ -1373,43 +1338,6 @@ void LocalFrameMojoHandler::JavaScriptExecuteRequestForTests(
   handler->SendException(script_state, error);
 }
 
-void LocalFrameMojoHandler::JavaScriptExecuteRequestInIsolatedWorld(
-    const String& javascript,
-    bool wants_result,
-    int32_t world_id,
-    JavaScriptExecuteRequestInIsolatedWorldCallback callback) {
-  TRACE_EVENT_INSTANT0("test_tracing",
-                       "JavaScriptExecuteRequestInIsolatedWorld",
-                       TRACE_EVENT_SCOPE_THREAD);
-
-  if (world_id <= DOMWrapperWorld::kMainWorldId ||
-      world_id > DOMWrapperWorld::kDOMWrapperWorldEmbedderWorldIdLimit) {
-    // Returns if the world_id is not valid. world_id is passed as a plain int
-    // over IPC and needs to be verified here, in the IPC endpoint.
-    std::move(callback).Run(base::Value());
-    mojo::ReportBadMessage(kInvalidWorldID);
-    return;
-  }
-
-  WebScriptSource web_script_source(javascript);
-  frame_->RequestExecuteScript(
-      world_id, base::span_from_ref(web_script_source),
-      mojom::blink::UserActivationOption::kDoNotActivate,
-      mojom::blink::EvaluationTiming::kSynchronous,
-      mojom::blink::LoadEventBlockingOption::kDoNotBlock,
-      blink::BindOnce(
-          [](JavaScriptExecuteRequestInIsolatedWorldCallback callback,
-             std::optional<base::Value> value, base::TimeTicks start_time) {
-            std::move(callback).Run(value ? std::move(*value) : base::Value());
-          },
-          std::move(callback)),
-      BackForwardCacheAware::kAllow,
-      wants_result
-          ? mojom::blink::WantResultOption::kWantResultDateAndRegExpAllowed
-          : mojom::blink::WantResultOption::kNoResult,
-      mojom::blink::PromiseResultOption::kDoNotWait);
-}
-
 #if BUILDFLAG(IS_MAC)
 void LocalFrameMojoHandler::GetCharacterIndexAtPoint(
     const base::UnguessableToken& request_token,
@@ -1525,32 +1453,6 @@ void LocalFrameMojoHandler::HandleRendererDebugURL(const KURL& url) {
     frame_->Client()->DidStopLoading();
 }
 
-void LocalFrameMojoHandler::GetCanonicalUrlForSharing(
-    GetCanonicalUrlForSharingCallback callback) {
-#if BUILDFLAG(IS_ANDROID)
-  base::TimeTicks start_time = base::TimeTicks::Now();
-#endif
-  KURL canon_url;
-  HTMLLinkElement* link_element = GetDocument()->LinkCanonical();
-  if (link_element) {
-    canon_url = link_element->Href();
-    KURL doc_url = GetDocument()->Url();
-    // When sharing links to pages, the fragment identifier often serves to mark a specific place
-    // within the page that the user wishes to point the recipient to. Canonical URLs generally
-    // don't and can't contain this state, so try to match user expectations a little more closely
-    // here by splicing the fragment identifier (if there is one) into the shared URL.
-    if (doc_url.HasFragmentIdentifier() && !canon_url.HasFragmentIdentifier()) {
-      canon_url.SetFragmentIdentifier(doc_url.FragmentIdentifier().ToString());
-    }
-  }
-  std::move(callback).Run(canon_url.IsNull() ? std::nullopt
-                                             : std::make_optional(canon_url));
-#if BUILDFLAG(IS_ANDROID)
-  base::UmaHistogramMicrosecondsTimes("Blink.Frame.GetCanonicalUrlRendererTime",
-                                      base::TimeTicks::Now() - start_time);
-#endif
-}
-
 void LocalFrameMojoHandler::GetOpenGraphMetadata(
     GetOpenGraphMetadataCallback callback) {
   auto metadata = mojom::blink::OpenGraphMetadata::New();
@@ -1661,36 +1563,6 @@ void LocalFrameMojoHandler::GetFullPageSize(
       gfx::ScaleToFlooredSize(full_page_size, physical_to_css);
   std::move(callback).Run(
       gfx::Size(css_full_page_size.width(), css_full_page_size.height()));
-}
-
-void LocalFrameMojoHandler::PluginActionAt(
-    const gfx::Point& location,
-    mojom::blink::PluginActionType action) {
-  // TODO(bokan): Location is probably in viewport coordinates
-  HitTestResult result =
-      HitTestResultForRootFramePos(frame_, PhysicalOffset(location));
-  Node* node = result.InnerNode();
-  if (!IsA<HTMLObjectElement>(*node) && !IsA<HTMLEmbedElement>(*node))
-    return;
-
-  auto* embedded = DynamicTo<LayoutEmbeddedContent>(node->GetLayoutObject());
-  if (!embedded)
-    return;
-
-  WebPluginContainerImpl* plugin_view = embedded->Plugin();
-  if (!plugin_view)
-    return;
-
-  switch (action) {
-    case mojom::blink::PluginActionType::kRotate90Clockwise:
-      plugin_view->Plugin()->RotateView(WebPlugin::RotationType::k90Clockwise);
-      return;
-    case mojom::blink::PluginActionType::kRotate90Counterclockwise:
-      plugin_view->Plugin()->RotateView(
-          WebPlugin::RotationType::k90Counterclockwise);
-      return;
-  }
-  NOTREACHED();
 }
 
 void LocalFrameMojoHandler::SetInitialFocus(bool reverse) {

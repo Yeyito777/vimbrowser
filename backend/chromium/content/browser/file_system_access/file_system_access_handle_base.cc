@@ -65,24 +65,11 @@ FileSystemAccessHandleBase::FileSystemAccessHandleBase(
     DCHECK(url_.mount_type() == storage::kFileSystemTypeLocal ||
            url_.mount_type() == storage::kFileSystemTypeExternal)
         << url_.mount_type();
-
-    WebContents* web_contents =
-        WebContentsImpl::FromRenderFrameHostID(context_.frame_id);
-    if (web_contents) {
-      web_contents_ = web_contents->GetWeakPtr();
-      static_cast<WebContentsImpl*>(web_contents_.get())
-          ->IncrementFileSystemAccessHandleCount();
-    }
   }
 }
 
 FileSystemAccessHandleBase::~FileSystemAccessHandleBase() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (ShouldTrackUsage(url_) && web_contents_) {
-    static_cast<WebContentsImpl*>(web_contents_.get())
-        ->DecrementFileSystemAccessHandleCount();
-  }
 }
 
 FileSystemAccessHandleBase::PermissionStatus
@@ -637,22 +624,6 @@ void FileSystemAccessHandleBase::DidRemove(
   // Destroy lock so it is released by the time the callback runs.
   lock.reset();
   std::move(callback).Run(file_system_access_error::FromFileError(result));
-}
-
-// Calculates the parent URL fom current context, propagating any
-// storage bucket overrides from the child.
-storage::FileSystemURL FileSystemAccessHandleBase::GetParentURL() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  const storage::FileSystemURL child = url();
-  storage::FileSystemURL parent =
-      file_system_context()->CreateCrackedFileSystemURL(
-          child.storage_key(), child.mount_type(),
-          storage::VirtualPath::DirName(child.virtual_path()));
-  if (child.bucket()) {
-    parent.SetBucket(child.bucket().value());
-  }
-  return parent;
 }
 
 void FileSystemAccessHandleBase::MaybeNotifyEntryModified(

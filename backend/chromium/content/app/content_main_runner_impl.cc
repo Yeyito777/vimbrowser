@@ -74,7 +74,6 @@
 #include "content/child/field_trial.h"
 #include "content/child/memory_coordinator/child_memory_coordinator.h"
 #include "content/common/content_constants_internal.h"
-#include "content/common/process_priority_tracker.h"
 #include "content/common/pseudonymization_salt.h"
 #include "content/common/url_schemes.h"
 #include "content/gpu/in_process_gpu_thread.h"
@@ -100,7 +99,6 @@
 #include "media/base/media.h"
 #include "media/media_buildflags.h"
 #include "mojo/core/embedder/embedder.h"
-#include "mojo/public/cpp/base/shared_memory_utils.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "mojo/public/cpp/bindings/sync_call_restrictions.h"
 #include "mojo/public/cpp/platform/platform_channel.h"
@@ -379,18 +377,6 @@ void PreSandboxInit() {
 
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 
-mojo::ScopedMessagePipeHandle MaybeAcceptMojoInvitation() {
-  const auto& command_line = *base::CommandLine::ForCurrentProcess();
-  if (!mojo::PlatformChannel::CommandLineHasPassedEndpoint(command_line))
-    return {};
-
-  mojo::PlatformChannelEndpoint endpoint =
-      mojo::PlatformChannel::RecoverPassedEndpointFromCommandLine(command_line);
-  auto invitation = mojo::IncomingInvitation::Accept(std::move(endpoint));
-  return invitation.ExtractMessagePipe(0);
-}
-
-
 void CreateChildThreadPool(const std::string& process_type) {
   // Thread pool should only be initialized once.
   DCHECK(!base::ThreadPoolInstance::Get());
@@ -532,7 +518,6 @@ NO_STACK_PROTECTOR int RunZygote(ContentMainDelegate* delegate) {
 
   // Once Zygote forks and feature list initializes we can start a thread to
   // begin tracing immediately.
-  if (delegate->ShouldInitializePerfetto(invoked_in_child)) {
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
     if (process_type == switches::kGpuProcess) {
       tracing::InitTracing(/*is_browser=*/false,
@@ -544,7 +529,6 @@ NO_STACK_PROTECTOR int RunZygote(ContentMainDelegate* delegate) {
     tracing::InitTracing(/*is_browser=*/false,
                                         /*will_trace_thread_restart=*/false);
 #endif
-  }
 
   for (const MainFunction& main_function : kMainFunctions) {
     if (process_type == main_function.name) {
@@ -644,10 +628,6 @@ ContentMainRunnerImpl::~ContentMainRunnerImpl() {
     Shutdown();
 }
 
-int ContentMainRunnerImpl::TerminateForFatalInitializationError() {
-  return delegate_->TerminateForFatalInitializationError();
-}
-
 int ContentMainRunnerImpl::Initialize(ContentMainParams params) {
   // ContentMainDelegate is used by this class, not forwarded to embedders.
   delegate_ = std::exchange(params.delegate, nullptr);
@@ -736,8 +716,7 @@ int ContentMainRunnerImpl::Initialize(ContentMainParams params) {
         process_type);
   }
 
-
-  RegisterContentSchemes(delegate_->ShouldLockSchemeRegistry());
+  RegisterContentSchemes();
   ContentClientInitializer::Set(process_type, delegate_);
 
   // If we are on a platform where the default allocator is overridden (e.g.
@@ -766,11 +745,16 @@ int ContentMainRunnerImpl::Initialize(ContentMainParams params) {
 
   RegisterPathProvider();
 
-  if (!base::i18n::InitializeICU())
-    return TerminateForFatalInitializationError();
+  if (!base::i18n::InitializeICU()) {
+    NOTREACHED();
+  }
 
 #if defined(V8_USE_EXTERNAL_STARTUP_DATA)
-  if (delegate_->ShouldLoadV8Snapshot(process_type)) {
+  // The gpu does not need v8, and the browser only needs v8 when in single
+  // process mode.
+  if (process_type != switches::kGpuProcess &&
+      (!process_type.empty() ||
+       command_line.HasSwitch(switches::kSingleProcess))) {
     LoadV8SnapshotFile(command_line);
   }
 #endif  // V8_USE_EXTERNAL_STARTUP_DATA
@@ -891,8 +875,6 @@ NO_STACK_PROTECTOR int ContentMainRunnerImpl::Run() {
               ContentMainDelegate::InvokedInChildProcess())) {
         InitializeFieldTrialAndFeatureList();
       }
-      if (delegate_->ShouldInitializePerfetto(
-              ContentMainDelegate::InvokedInChildProcess())) {
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
         if (process_type == switches::kGpuProcess) {
           tracing::InitTracing(
@@ -906,7 +888,6 @@ NO_STACK_PROTECTOR int ContentMainRunnerImpl::Run() {
             /*is_browser=*/false,
             /*will_trace_thread_restart=*/false);
 #endif
-      }
       if (delegate_->ShouldInitializeMojo(
               ContentMainDelegate::InvokedInChildProcess())) {
         InitializeMojoCore();
@@ -914,10 +895,8 @@ NO_STACK_PROTECTOR int ContentMainRunnerImpl::Run() {
       delegate_->PostEarlyInitialization(
           ContentMainDelegate::InvokedInChildProcess());
 
-      if (delegate_->ShouldReconfigurePartitionAlloc()) {
         base::allocator::PartitionAllocSupport::Get()
             ->ReconfigureAfterFeatureListInit(process_type);
-      }
     }
   }
 
@@ -1000,12 +979,8 @@ int ContentMainRunnerImpl::RunBrowser(MainFunctionParams main_params,
     if (post_early_initialization_exit_code.has_value())
       return post_early_initialization_exit_code.value();
 
-    // WebView may have already initialized perfetto, so check if we should do
-    // it here.
-    if (delegate_->ShouldInitializePerfetto(invoked_in_browser)) {
       tracing::InitTracing(
           /*is_browser=*/true, /*will_trace_thread_restart=*/false);
-    }
 
     if (!delegate_->IsInitFeatureListEarly()) {
       // The FeatureList needs to be created before starting the ThreadPool.
@@ -1019,10 +994,6 @@ int ContentMainRunnerImpl::RunBrowser(MainFunctionParams main_params,
     // initializing it again if it has already been initialized.
     base::PowerMonitor::GetInstance()->Initialize(
         MakePowerMonitorDeviceSource(), /*emit_global_event=*/true);
-
-    // Ensure the visibility tracker is created on the main thread.
-    ProcessPriorityTracker::GetInstance();
-
 
     GetContentClient()->browser()->SetIsMinimalMode(start_minimal_browser);
     if (start_minimal_browser) {
@@ -1038,9 +1009,6 @@ int ContentMainRunnerImpl::RunBrowser(MainFunctionParams main_params,
 
     mojo_ipc_support_ =
         std::make_unique<MojoIpcSupport>(BrowserTaskExecutor::CreateIOThread());
-
-    GetContentClient()->browser()->BindBrowserControlInterface(
-        MaybeAcceptMojoInvitation());
 
     download::SetIOTaskRunner(mojo_ipc_support_->io_thread()->task_runner());
 

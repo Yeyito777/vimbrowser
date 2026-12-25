@@ -61,17 +61,6 @@ class PERFETTO_EXPORT_COMPONENT Consumer {
   virtual void OnTraceData(std::vector<TracePacket>, bool has_more) = 0;
 
   // Called back by the Service (or transport layer) after invoking
-  // TracingService::ConsumerEndpoint::Detach().
-  // The consumer can disconnect at this point and the trace session will keep
-  // on going. A new consumer can later re-attach passing back the same |key|
-  // passed to Detach(), but only if the two requests come from the same uid.
-  virtual void OnDetach(bool success) = 0;
-
-  // Called back by the Service (or transport layer) after invoking
-  // TracingService::ConsumerEndpoint::Attach().
-  virtual void OnAttach(bool success, const TraceConfig&) = 0;
-
-  // Called back by the Service (or transport layer) after invoking
   // TracingService::ConsumerEndpoint::GetTraceStats().
   virtual void OnTraceStats(bool success, const TraceStats&) = 0;
 
@@ -80,16 +69,6 @@ class PERFETTO_EXPORT_COMPONENT Consumer {
   // ObservableEvents of enabled event types occur.
   virtual void OnObservableEvents(const ObservableEvents&) = 0;
 
-  // Called back by the Service (or transport layer) after invoking
-  // TracingService::ConsumerEndpoint::CloneSession().
-  // TODO(primiano): make pure virtual after various 3way patches.
-  struct OnSessionClonedArgs {
-    bool success;
-    std::string error;
-    base::Uuid uuid;  // UUID of the cloned session.
-    bool was_write_into_file;
-  };
-  virtual void OnSessionCloned(const OnSessionClonedArgs&);
 };
 
 }  // namespace perfetto

@@ -6,23 +6,13 @@
 
 #include "net/base/net_errors.h"
 #include "net/base/proxy_chain.h"
-#include "net/base/proxy_delegate.h"
 #include "net/base/proxy_server.h"
 
 namespace net {
 
 NET_EXPORT bool CanFalloverToNextProxy(const ProxyChain& proxy_chain,
                                        int error,
-                                       int* final_error,
-                                       ProxyDelegate* proxy_delegate) {
-  if (proxy_delegate) {
-    std::optional<bool> can_fallover =
-        proxy_delegate->CanFalloverToNextProxyOverride(proxy_chain, error);
-    if (can_fallover.has_value()) {
-      return *can_fallover;
-    }
-  }
-
+                                       int* final_error) {
   *final_error = error;
 
   // TODO(eroman): Split up these error codes across the relevant proxy types.
@@ -54,22 +44,7 @@ NET_EXPORT bool CanFalloverToNextProxy(const ProxyChain& proxy_chain,
     // ERR_SSL_PROTOCOL_ERROR can happen when trying to talk SSL to a non-SSL
     // server (like a captive portal).
     case ERR_SSL_PROTOCOL_ERROR:
-    // ERR_PROXY_DELEGATE_CANCELED_CONNECT_{REQUEST, RESPONSE} are used by
-    // ProxyDelegates that rely on a separate entity to decide whether to cancel
-    // tunnels being established. In these scenarios the expectation is to
-    // always fall onto the next ProxyChain in the list.
-    case ERR_PROXY_DELEGATE_CANCELED_CONNECT_REQUEST:
-    case ERR_PROXY_DELEGATE_CANCELED_CONNECT_RESPONSE:
       return true;
-    // A failure while establishing a tunnel through the proxy can fail for
-    // reasons related to the request itself (for instance, failing to resolve
-    // the hostname of the request) or because of issues with the proxy itself.
-    // A ProxyDelegate differentiates the two based on response codes and/or
-    // response headers. The delegate signals a destination-related error by
-    // returning ERR_PROXY_UNABLE_TO_CONNECT_TO_DESTINATION, which prevents
-    // fallback.
-    case ERR_PROXY_UNABLE_TO_CONNECT_TO_DESTINATION:
-      return false;
     case ERR_TUNNEL_CONNECTION_FAILED:
       // Tunnel connection failures are not grounds for fallback. Other browsers
       // similarly don't fallback, and some client's PAC configurations rely on

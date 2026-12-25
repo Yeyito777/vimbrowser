@@ -223,15 +223,6 @@ void SSLManager::DidCommitProvisionalLoad(const LoadCommittedDetails& details) {
 
 void SSLManager::DidDisplayMixedContent() {
   OPTIONAL_TRACE_EVENT0("content", "SSLManager::DidDisplayMixedContent");
-  NavigationEntryImpl* entry = controller_->GetLastCommittedEntry();
-  if (entry && entry->GetURL().SchemeIsCryptographic() &&
-      entry->GetSSL().certificate) {
-    RenderFrameHostImpl* main_frame = controller_->frame_tree().GetMainFrame();
-    WebContents* contents = WebContents::FromRenderFrameHost(main_frame);
-    if (contents) {
-      GetContentClient()->browser()->OnDisplayInsecureContent(contents);
-    }
-  }
   UpdateLastCommittedEntry(SSLStatus::DISPLAYED_INSECURE_CONTENT, 0);
 }
 

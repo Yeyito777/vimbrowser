@@ -193,37 +193,7 @@ UtilityProcessHost::Options::WithGpuClientAllowed() {
   return *this;
 }
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
-UtilityProcessHost::Options& UtilityProcessHost::Options::WithFileToPreload(
-    std::string key,
-    std::variant<base::FilePath, base::ScopedFD> file) {
-  DCHECK_EQ(file_data_->files_to_preload.count(key), 0u);
-  file_data_->files_to_preload.insert({std::move(key), std::move(file)});
-  return *this;
-}
-#endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
 
-UtilityProcessHost::Options& UtilityProcessHost::Options::WithEnvironment(
-    const base::EnvironmentMap& env) {
-  env_ = env;
-  return *this;
-}
-
-#if BUILDFLAG(USE_ZYGOTE)
-UtilityProcessHost::Options& UtilityProcessHost::Options::WithZygoteForTesting(
-    ZygoteCommunication* handle) {
-  zygote_for_testing_ = handle;
-  return *this;
-}
-#endif  // BUILDFLAG(USE_ZYGOTE)
-
-UtilityProcessHost::Options&
-UtilityProcessHost::Options::WithBoundReceiverOnChildProcessForTesting(
-    mojo::GenericPendingReceiver receiver) {
-  CHECK(!receiver_to_bind_.has_value()) << "Can only bind one receiver.";
-  receiver_to_bind_.emplace(std::move(receiver));
-  return *this;
-}
 
 UtilityProcessHost::Options&
 UtilityProcessHost::Options::WithBoundServiceInterfaceOnChildProcess(

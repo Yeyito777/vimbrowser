@@ -257,10 +257,6 @@ class GPU_GLES2_EXPORT CompoundImageBacking
   std::unique_ptr<MemoryImageRepresentation> ProduceMemory(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker) override;
-  std::unique_ptr<VideoImageRepresentation> ProduceVideo(
-      SharedImageManager* manager,
-      MemoryTypeTracker* tracker,
-      VideoDevice device) override;
 
 #if BUILDFLAG(ENABLE_VULKAN)
   std::unique_ptr<VulkanImageRepresentation> ProduceVulkan(
@@ -396,10 +392,6 @@ class GPU_GLES2_EXPORT CompoundImageBacking
   base::OnceCallback<void(bool)> pending_copy_to_gmb_callback_;
   scoped_refptr<SharedImageCopyManager> copy_manager_;
   bool has_shm_backing_ = false;
-  // Tracks the maximum number of SharedImageBacking elements that were
-  // allocated within this CompoundImageBacking instance during its lifetime.
-  // This value is recorded in a UMA histogram in the destructor.
-  size_t max_elements_allocated_ = 0;
 };
 
 }  // namespace gpu

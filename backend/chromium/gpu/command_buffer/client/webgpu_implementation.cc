@@ -132,11 +132,10 @@ void DawnWireServices::FreeMappedResources(WebGPUCmdHelper* helper) {
 // instead of having to edit some template or the code generator.
 #include "gpu/command_buffer/client/webgpu_implementation_impl_autogen.h"
 
-WebGPUImplementation::WebGPUImplementation(
-    WebGPUCmdHelper* helper,
-    TransferBufferInterface* transfer_buffer,
-    GpuControl* gpu_control,
-    bool support_locking)
+WebGPUImplementation::WebGPUImplementation(WebGPUCmdHelper* helper,
+                                           TransferBuffer* transfer_buffer,
+                                           GpuControl* gpu_control,
+                                           bool support_locking)
     : ImplementationBase(helper, transfer_buffer, gpu_control),
       helper_(helper),
       main_task_runner_(support_locking

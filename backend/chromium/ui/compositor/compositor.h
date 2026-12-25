@@ -39,9 +39,7 @@
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "services/viz/privileged/mojom/compositing/display_private.mojom.h"
-#include "services/viz/privileged/mojom/compositing/vsync_parameter_observer.mojom-forward.h"
 #include "third_party/skia/include/core/SkColor.h"
-#include "third_party/skia/include/core/SkM44.h"
 #include "ui/base/ozone_buildflags.h"
 #include "ui/compositor/compositor_animation_observer.h"
 #include "ui/compositor/compositor_export.h"
@@ -49,7 +47,6 @@
 #include "ui/compositor/compositor_observer.h"
 #include "ui/compositor/host_begin_frame_observer.h"
 #include "ui/compositor/layer_animator_collection.h"
-#include "ui/display/types/display_constants.h"
 #include "ui/gfx/display_color_spaces.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/geometry/vector2d.h"
@@ -192,11 +189,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   // compositing layers on.
   float device_scale_factor() const { return device_scale_factor_; }
 
-  // Gets and sets the color matrix used to transform the output colors of what
-  // this compositor renders.
-  const SkM44& display_color_matrix() const { return display_color_matrix_; }
-  void SetDisplayColorMatrix(const SkM44& matrix);
-
   // Where possible, draws are scissored to a damage region calculated from
   // changes to layer properties.  This bypasses that and indicates that
   // the whole frame needs to be drawn.
@@ -266,16 +258,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   // update it via the BrowserCompositorLayerTreeFrameSink directly.
   void SetDisplayVSyncParameters(base::TimeTicks timebase,
                                  base::TimeDelta interval);
-  void AddVSyncParameterObserver(
-      mojo::PendingRemote<viz::mojom::VSyncParameterObserver> observer);
-
-  // Sets and caches the |max_vsync_interval| and |vrr_state|, to be applied to
-  // the |display_private_| when possible, for use with variable refresh rates
-  // and/or virtual modes. An absent |max_vsync_interval| value indicates that
-  // the display is not capable of utilizing such features.
-  void SetMaxVSyncAndVrr(
-      const std::optional<base::TimeDelta>& max_vsync_interval,
-      display::VariableRefreshRateState vrr_state);
 
   // Sets the widget for the compositor to render into.
   void SetAcceleratedWidget(gfx::AcceleratedWidget widget);
@@ -404,9 +386,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
 
   bool IsLocked() { return lock_manager_.IsLocked(); }
 
-  bool output_is_secure() const { return output_is_secure_; }
-  void SetOutputIsSecure(bool output_is_secure);
-
   const cc::LayerTreeDebugState& GetLayerTreeDebugState() const;
   void SetLayerTreeDebugState(const cc::LayerTreeDebugState& debug_state);
 
@@ -439,14 +418,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
       ui::HostBeginFrameObserver::SimpleBeginFrameObserver* obs);
   void RemoveSimpleBeginFrameObserver(
       ui::HostBeginFrameObserver::SimpleBeginFrameObserver* obs);
-
-  const std::optional<base::TimeDelta>& max_vsync_interval_for_testing() const {
-    return max_vsync_interval_;
-  }
-
-  display::VariableRefreshRateState vrr_state_for_testing() const {
-    return vrr_state_;
-  }
 
   // While there are outstanding `ScopedKeepSurfaceAlive`, Compositor will
   // attempt to ensure any pending `viz::CopyOutputRequest` in any part of the
@@ -537,9 +508,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   base::TimeTicks vsync_timebase_;
   base::TimeDelta vsync_interval_ = viz::BeginFrameArgs::DefaultInterval();
   bool has_vsync_params_ = false;
-  std::optional<base::TimeDelta> max_vsync_interval_ = std::nullopt;
-  display::VariableRefreshRateState vrr_state_ =
-      display::VariableRefreshRateState::kVrrNotCapable;
   const bool force_software_compositor_;
 
   // The device scale factor of the monitor that this compositor is compositing
@@ -550,10 +518,8 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   scoped_refptr<cc::AnimationTimeline> animation_timeline_;
   std::unique_ptr<gfx::ScopedAnimationDurationScaleMode> slow_animations_;
 
-  SkM44 display_color_matrix_;
   gfx::DisplayColorSpaces display_color_spaces_;
 
-  bool output_is_secure_ = false;
 
   CompositorLockManager lock_manager_;
 

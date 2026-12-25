@@ -129,7 +129,6 @@ class CONTENT_EXPORT WebTransportThrottleContext final
     bool PendingQueueTimerIsRunning() {
       return pending_queue_timer_.IsRunning();
     }
-    bool PendingQueueIsEmpty() { return pending_queue_.empty(); }
 
    private:
     // Start the timer for removing items from `pending_queue_timer_`, to fire

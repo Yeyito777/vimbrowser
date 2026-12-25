@@ -388,7 +388,7 @@ void DedicatedWorkerHost::StartScriptLoad(
       std::move(outside_fetch_client_settings_object),
       network::mojom::RequestDestination::kWorker,
       storage_partition_impl->GetServiceWorkerContext(),
-      service_worker_handle_.get(), std::move(blob_url_loader_factory), nullptr,
+      service_worker_handle_.get(), std::move(blob_url_loader_factory),
       storage_partition_impl, DedicatedWorkerDevToolsAgentHost::GetFor(this),
       token_.value(),
       /*require_cross_site_request_for_cookies=*/false,

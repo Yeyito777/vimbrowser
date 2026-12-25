@@ -19,7 +19,7 @@
 #include "components/viz/common/features.h"
 #include "components/viz/common/switches.h"
 #include "components/viz/service/display/overlay_candidate.h"
-#include "components/viz/service/display_embedder/skia_output_surface_dependency.h"
+#include "components/viz/service/display_embedder/skia_output_surface_dependency_impl.h"
 #include "gpu/command_buffer/common/capabilities.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
 #include "gpu/command_buffer/service/feature_info.h"
@@ -132,7 +132,7 @@ class SkiaOutputDeviceBufferQueue::OverlayData {
 
 SkiaOutputDeviceBufferQueue::SkiaOutputDeviceBufferQueue(
     std::unique_ptr<OutputPresenter> presenter,
-    SkiaOutputSurfaceDependency* deps,
+    SkiaOutputSurfaceDependencyImpl* deps,
     gpu::SharedImageRepresentationFactory* representation_factory,
     scoped_refptr<gpu::MemoryTracker> memory_tracker,
     const DidSwapBufferCompleteCallback& did_swap_buffer_complete_callback,
@@ -145,28 +145,10 @@ SkiaOutputDeviceBufferQueue::SkiaOutputDeviceBufferQueue(
       presenter_(std::move(presenter)),
       context_state_(deps->GetSharedContextState()),
       representation_factory_(representation_factory) {
-#if BUILDFLAG(IS_OZONE)
-  capabilities_.needs_background_image = ui::OzonePlatform::GetInstance()
-                                             ->GetPlatformRuntimeProperties()
-                                             .needs_background_image;
-  capabilities_.supports_single_pixel_buffer =
-      ui::OzonePlatform::GetInstance()
-          ->GetPlatformRuntimeProperties()
-          .supports_single_pixel_buffer;
-
-#elif BUILDFLAG(IS_APPLE)
-  capabilities_.supports_non_backed_solid_color_overlays = true;
-#endif  // BUILDFLAG(IS_OZONE)
-
   capabilities_.uses_default_gl_framebuffer = false;
   capabilities_.number_of_buffers = 3;
   capabilities_.renderer_allocates_images = true;
 
-#if BUILDFLAG(IS_ANDROID)
-  if (::features::IncreaseBufferCountForHighFrameRate()) {
-    capabilities_.number_of_buffers = 5;
-  }
-#endif
   capabilities_.orientation_mode = OutputSurface::OrientationMode::kHardware;
 
   // Force the number of max pending frames to one when the switch
@@ -176,26 +158,9 @@ SkiaOutputDeviceBufferQueue::SkiaOutputDeviceBufferQueue(
   base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
   if (command_line->HasSwitch(switches::kDoubleBufferCompositing))
     capabilities_.number_of_buffers = 2;
-  capabilities_.pending_swap_params.max_pending_swaps =
-      capabilities_.number_of_buffers - 1;
-#if BUILDFLAG(IS_ANDROID)
-  if (::features::IncreaseBufferCountForHighFrameRate() &&
-      capabilities_.number_of_buffers == 5) {
-    capabilities_.pending_swap_params.max_pending_swaps = 2;
-    capabilities_.pending_swap_params.max_pending_swaps_72hz = 3;
-    capabilities_.pending_swap_params.max_pending_swaps_90hz = 3;
-    capabilities_.pending_swap_params.max_pending_swaps_120hz = 4;
-  }
-#endif
+  capabilities_.max_pending_swaps = capabilities_.number_of_buffers - 1;
 
-  DCHECK_LT(capabilities_.pending_swap_params.max_pending_swaps,
-            capabilities_.number_of_buffers);
-  DCHECK_LT(
-      capabilities_.pending_swap_params.max_pending_swaps_90hz.value_or(0),
-      capabilities_.number_of_buffers);
-  DCHECK_LT(
-      capabilities_.pending_swap_params.max_pending_swaps_120hz.value_or(0),
-      capabilities_.number_of_buffers);
+  DCHECK_LT(capabilities_.max_pending_swaps, capabilities_.number_of_buffers);
 
   presenter_->InitializeCapabilities(&capabilities_);
 
@@ -203,8 +168,7 @@ SkiaOutputDeviceBufferQueue::SkiaOutputDeviceBufferQueue(
     capabilities_.supports_target_damage = true;
 
 #if BUILDFLAG(IS_MAC)
-  presenter_->SetMaxPendingSwaps(
-      capabilities_.pending_swap_params.max_pending_swaps);
+  presenter_->SetMaxPendingSwaps(capabilities_.max_pending_swaps);
 #endif
 }
 
@@ -294,8 +258,6 @@ void SkiaOutputDeviceBufferQueue::ScheduleOverlays(
 #if BUILDFLAG(IS_OZONE)
     if (overlay.is_solid_color) {
       DCHECK(overlay.color.has_value());
-      DCHECK(capabilities_.supports_non_backed_solid_color_overlays ||
-        capabilities_.supports_single_pixel_buffer);
       presenter_->ScheduleOverlayPlane(overlay, nullptr);
       continue;
     }
@@ -446,13 +408,9 @@ void SkiaOutputDeviceBufferQueue::ReleaseOverlays() {
 
     // SkiaRenderer wants to unlock resources for these released overlays as
     // well, so store their mailboxes here.
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_OZONE)
     // The root render pass buffers are managed by SkiaRenderer so we don't need
     // to explicitly return them via callback.
     released_overlays.push_back(overlay.mailbox());
-#else
-    (void)released_overlays;
-#endif
     return true;
   });
 

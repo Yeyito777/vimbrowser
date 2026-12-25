@@ -42,12 +42,6 @@ class PictureInPictureWidgetFadeAnimator {
   // exists.
   void CancelAndReset();
 
-  views::WidgetFadeAnimator* GetWidgetFadeAnimatorForTesting() {
-    return fade_animator_.get();
-  }
-
-  int GetFadeInCallsCountForTesting() { return fade_in_calls_count_; }
-
  private:
   std::unique_ptr<views::WidgetFadeAnimator> fade_animator_;
   int fade_in_calls_count_ = 0;

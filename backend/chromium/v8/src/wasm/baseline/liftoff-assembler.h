@@ -708,11 +708,6 @@ class LiftoffAssembler : public MacroAssembler {
                                 Register offset_reg, int32_t offset_imm,
                                 uint32_t* protected_load_pc = nullptr,
                                 bool offset_reg_needs_shift = false);
-  inline void AtomicLoadTaggedPointer(Register dst, Register src_addr,
-                                      Register offset_reg, int32_t offset_imm,
-                                      AtomicMemoryOrder memory_order,
-                                      uint32_t* protected_load_pc = nullptr,
-                                      bool offset_reg_needs_shift = false);
   inline void LoadProtectedPointer(Register dst, Register src_addr,
                                    int32_t offset);
   inline void LoadFullPointer(Register dst, Register src_addr,
@@ -729,11 +724,6 @@ class LiftoffAssembler : public MacroAssembler {
       Register dst_addr, Register offset_reg, int32_t offset_imm, Register src,
       LiftoffRegList pinned, uint32_t* protected_store_pc = nullptr,
       compiler::WriteBarrierKind = compiler::kFullWriteBarrier);
-  inline void AtomicStoreTaggedPointer(Register dst_addr, Register offset_reg,
-                                       int32_t offset_imm, Register src,
-                                       LiftoffRegList pinned,
-                                       AtomicMemoryOrder memory_order,
-                                       uint32_t* protected_store_pc = nullptr);
   // Warning: may clobber {dst} on some architectures!
   inline void IncrementSmi(LiftoffRegister dst, int offset);
   inline void Load(LiftoffRegister dst, Register src_addr, Register offset_reg,
@@ -792,10 +782,6 @@ class LiftoffAssembler : public MacroAssembler {
                              LiftoffRegister result, StoreType type,
                              uint32_t* protected_load_pc, bool i64_offset,
                              Endianness endianness = kLittle);
-  inline void AtomicExchangeTaggedPointer(
-      Register dst_addr, Register offset_reg, uintptr_t offset_imm,
-      LiftoffRegister value, LiftoffRegister result,
-      uint32_t* protected_load_pc, LiftoffRegList pinned);
 
   inline void AtomicCompareExchange(
       Register dst_addr, Register offset_reg, uintptr_t offset_imm,
@@ -803,14 +789,7 @@ class LiftoffAssembler : public MacroAssembler {
       LiftoffRegister result, StoreType type, uint32_t* protected_load_pc,
       bool i64_offset, Endianness endianness = kLittle);
 
-  inline void AtomicCompareExchangeTaggedPointer(
-      Register dst_addr, Register offset_reg, uintptr_t offset_imm,
-      LiftoffRegister expected, LiftoffRegister new_value,
-      LiftoffRegister result, uint32_t* protected_load_pc,
-      LiftoffRegList pinned);
-
   inline void AtomicFence();
-  inline void Pause();
 
   inline void LoadCallerFrameSlot(LiftoffRegister, uint32_t caller_slot_idx,
                                   ValueKind);

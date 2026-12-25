@@ -53,12 +53,6 @@ class PlatformNotificationContext
   using DeleteAllResultCallback =
       base::OnceCallback<void(bool /* success */, size_t /* deleted_count */)>;
 
-  using WriteResourcesResultCallback =
-      base::OnceCallback<void(bool /* success */)>;
-
-  using ReDisplayNotificationsResultCallback =
-      base::OnceCallback<void(size_t /* display_count */)>;
-
   using CountResultCallback =
       base::OnceCallback<void(bool /* success */, int /* count */)>;
 
@@ -126,19 +120,6 @@ class PlatformNotificationContext
       const NotificationDatabaseData& database_data,
       WriteResultCallback callback) = 0;
 
-  // Writes the resources passed in |resource_data| to the database. |callback|
-  // will be invoked with the success status when the operation has completed.
-  virtual void WriteNotificationResources(
-      std::vector<NotificationResourceData> resource_data,
-      WriteResourcesResultCallback callback) = 0;
-
-  // Displays all notifications that should be on screen for the given
-  // |origins|. When this action is completed, |callback| will be invoked with
-  // the number of notifications displayed again.
-  virtual void ReDisplayNotifications(
-      std::vector<GURL> origins,
-      ReDisplayNotificationsResultCallback callback) = 0;
-
   // Deletes all data associated with |notification_id| belonging to |origin|
   // from the database. Closes the notification if |close_notification| is true.
   // |callback| will be invoked with the success status when the operation has
@@ -148,34 +129,10 @@ class PlatformNotificationContext
                                       bool close_notification,
                                       DeleteResultCallback callback) = 0;
 
-  // Deletes all data of notifications with |tag|, optionally filtered by
-  // |is_shown_by_browser|, belonging to |origin| from the database and closes
-  // the notifications. |callback| will be invoked with the success status and
-  // the number of closed notifications when the operation has completed.
-  virtual void DeleteAllNotificationDataWithTag(
-      const std::string& tag,
-      std::optional<bool> is_shown_by_browser,
-      const GURL& origin,
-      DeleteAllResultCallback callback) = 0;
-
   // Checks permissions for all notifications in the database and deletes all
   // that do not have the permission anymore.
   virtual void DeleteAllNotificationDataForBlockedOrigins(
       DeleteAllResultCallback callback) = 0;
-
-  // Trigger all pending notifications.
-  virtual void TriggerNotifications() = 0;
-
-  // Updates metadata map of the database entry for `notification_id` and
-  // `origin` with an entry using `metadata_key` as the key and
-  // `metadata_value`. `callback` will be invoked with the success status when
-  // the operation has completed.
-  virtual void WriteNotificationMetadata(
-      const std::string& notification_id,
-      const GURL& origin,
-      const std::string& metadata_key,
-      const std::string& metadata_value,
-      WriteResourcesResultCallback callback) = 0;
 
  protected:
   friend class base::DeleteHelper<PlatformNotificationContext>;

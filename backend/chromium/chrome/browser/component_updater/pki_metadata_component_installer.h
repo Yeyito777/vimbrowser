@@ -73,16 +73,6 @@ class PKIMetadataComponentInstallerService final {
   // Called when the Fastpush component is ready to be installed.
   void OnFastpushComponentReady(base::FilePath install_dir);
 
-  // Writes arbitrary data to the CT config component.
-  [[nodiscard]] bool WriteCTDataForTesting(const base::FilePath& path,
-                                           const std::string& contents);
-
-#if BUILDFLAG(CHROME_ROOT_STORE_SUPPORTED)
-  [[nodiscard]] bool WriteCRSDataForTesting(const base::FilePath& path,
-                                            const std::string& contents);
-  [[nodiscard]] bool WriteMtcMetadataForTesting(const base::FilePath& path,
-                                                const std::string& contents);
-#endif
 
   void AddObserver(Observer* observer);
   void RemoveObserver(Observer* observer);

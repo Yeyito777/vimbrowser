@@ -30,7 +30,6 @@ MainThreadSchedulerHelper::MainThreadSchedulerHelper(
   InitDefaultTaskRunner(default_task_queue_->CreateTaskRunner(
       TaskType::kMainThreadTaskQueueDefault));
 
-  sequence_manager_->EnableCrashKeys("blink_scheduler_async_stack");
 }
 
 MainThreadSchedulerHelper::~MainThreadSchedulerHelper() {

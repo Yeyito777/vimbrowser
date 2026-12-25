@@ -280,12 +280,6 @@ void MediaDevicesDispatcherHost::SetCaptureHandleConfig(
     }
   }
 
-  if (capture_handle_config_callback_for_testing_) {
-    capture_handle_config_callback_for_testing_.Run(
-        render_frame_host_id_.child_id, render_frame_host_id_.frame_routing_id,
-        config->Clone());
-  }
-
   GetUIThreadTaskRunner({})->PostTask(
       FROM_HERE,
       base::BindOnce(
@@ -589,33 +583,7 @@ void MediaDevicesDispatcherHost::ReceivedBadMessage(
     bad_message::BadMessageReason reason) {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
 
-  if (bad_message_callback_for_testing_) {
-    bad_message_callback_for_testing_.Run(render_process_id, reason);
-  }
-
   bad_message::ReceivedBadMessage(render_process_id, reason);
-}
-
-void MediaDevicesDispatcherHost::SetBadMessageCallbackForTesting(
-    base::RepeatingCallback<void(ChildProcessId, bad_message::BadMessageReason)>
-        callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  DCHECK(!bad_message_callback_for_testing_);
-  bad_message_callback_for_testing_ = callback;
-}
-
-void MediaDevicesDispatcherHost::SetCaptureHandleConfigCallbackForTesting(
-    base::RepeatingCallback<
-        void(ChildProcessId, int, blink::mojom::CaptureHandleConfigPtr)>
-        callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  DCHECK(!capture_handle_config_callback_for_testing_);
-  capture_handle_config_callback_for_testing_ = std::move(callback);
-}
-
-void MediaDevicesDispatcherHost::SetAuthorizationForTesting(
-    AuthorizationHandlerCreateFactoryCallback authorization_handler) {
-  authorization_handler_factory_callback_ = std::move(authorization_handler);
 }
 
 }  // namespace content

@@ -11,7 +11,6 @@
 #include "base/sequence_token.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/common/checked_lock.h"
-#include "base/task/task_features.h"
 #include "base/task/thread_pool/worker_thread.h"
 #include "base/threading/platform_thread_metrics.h"
 #include "base/threading/scoped_blocking_call.h"
@@ -45,6 +44,8 @@ namespace {
 // Currently, only 1. is true as the configuration is per thread group.
 // TODO(crbug.com/40612168): Fix racy condition when MayBlockThreshold ==
 // BlockedWorkersPoll.
+constexpr TimeDelta kForegroundMayBlockThreshold = Milliseconds(1000);
+constexpr TimeDelta kForegroundBlockedWorkersPoll = Milliseconds(1200);
 constexpr TimeDelta kBackgroundMayBlockThreshold = Seconds(10);
 constexpr TimeDelta kBackgroundBlockedWorkersPoll = Seconds(12);
 
@@ -260,12 +261,12 @@ void ThreadGroupImpl::Start(
       may_block_threshold_for_testing
           ? may_block_threshold_for_testing.value()
           : (thread_type_hint_ != ThreadType::kBackground
-                 ? kThreadPoolForegroundMayBlockThresholdParam.Get()
+                 ? kForegroundMayBlockThreshold
                  : kBackgroundMayBlockThreshold);
 
   TimeDelta blocked_workers_poll_period =
       thread_type_hint_ != ThreadType::kBackground
-          ? kThreadPoolForegroundBlockedWorkersPollParam.Get()
+          ? kForegroundBlockedWorkersPoll
           : kBackgroundBlockedWorkersPoll;
 
   {

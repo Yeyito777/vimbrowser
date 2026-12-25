@@ -1238,7 +1238,6 @@ group("strings") {
   public_deps = [
     "//chrome/app:branded_strings",
     "//chrome/app:generated_resources",
-    "//chrome/app/resources:locale_settings",
   ]
 }
 

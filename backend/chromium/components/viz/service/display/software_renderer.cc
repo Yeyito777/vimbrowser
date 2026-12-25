@@ -30,7 +30,6 @@
 #include "components/viz/common/quads/tile_draw_quad.h"
 #include "components/viz/common/skia_helper.h"
 #include "components/viz/common/viz_utils.h"
-#include "components/viz/service/debugger/viz_debugger.h"
 #include "components/viz/service/display/output_surface.h"
 #include "components/viz/service/display/output_surface_frame.h"
 #include "components/viz/service/display/renderer_utils.h"
@@ -143,14 +142,12 @@ void SoftwareRenderer::SetClipRect(const gfx::Rect& rect) {
   // Checks below are incompatible with WebView as the canvas size and clip
   // provided by Android or embedder app. And Chrome doesn't use
   // SoftwareRenderer on Android.
-#if !BUILDFLAG(IS_ANDROID)
   // SetClipRect is assumed to be applied temporarily, on an
   // otherwise-unclipped canvas.
   DCHECK_EQ(current_canvas_->getDeviceClipBounds().width(),
             current_canvas_->imageInfo().width());
   DCHECK_EQ(current_canvas_->getDeviceClipBounds().height(),
             current_canvas_->imageInfo().height());
-#endif
   current_canvas_->clipRect(gfx::RectToSkRect(rect));
   current_canvas_->setMatrix(current_matrix);
 }
@@ -413,8 +410,6 @@ void SoftwareRenderer::DrawTextureQuad(const TextureDrawQuad* quad) {
                                  SkCanvas::kStrict_SrcRectConstraint);
 }
 
-DBG_FLAG_FBOOL("software.toggle.capture", software_toggle_capture)
-
 void SoftwareRenderer::DrawTileQuad(const TileDrawQuad* quad) {
   DCHECK(resource_provider_);
   DCHECK(IsSoftwareResource(quad->resource_id));
@@ -433,27 +428,6 @@ void SoftwareRenderer::DrawTileQuad(const TileDrawQuad* quad) {
   current_canvas_->drawImageRect(
       lock.sk_image(), uv_rect, gfx::RectToSkRect(quad->visible_rect), sampling,
       &current_paint_, SkCanvas::kStrict_SrcRectConstraint);
-
-  if (software_toggle_capture()) {
-    SkPixmap pixmap;
-    if (lock.sk_image()->peekPixels(&pixmap)) {
-      int buff_id = 0;
-      auto& transform = quad->shared_quad_state->quad_to_target_transform;
-      auto display_rect = gfx::RectF(quad->visible_rect);
-      display_rect = transform.MapRect(display_rect);
-      visible_tex_coord_rect.Scale(1.0f / pixmap.width(),
-                                   1.0f / pixmap.height());
-      DBG_DRAW_RECT_BUFF_UV("software.tile.buffer", display_rect, &buff_id,
-                            visible_tex_coord_rect);
-      VizDebugger::BufferInfo buffer_info;
-      buffer_info.bitmap.setInfo(
-          SkImageInfo::Make(pixmap.width(), pixmap.height(),
-                            kBGRA_8888_SkColorType, kPremul_SkAlphaType));
-      buffer_info.bitmap.allocPixels();
-      buffer_info.bitmap.writePixels(pixmap);
-      DBG_COMPLETE_BUFFERS(buff_id, buffer_info);
-    }
-  }
 }
 
 void SoftwareRenderer::DrawRenderPassQuad(

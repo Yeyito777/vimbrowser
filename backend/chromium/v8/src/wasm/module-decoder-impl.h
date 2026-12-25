@@ -506,8 +506,7 @@ class ModuleDecoderImpl : public Decoder {
     }
   }
 
-  TypeDefinition consume_base_type_definition(bool is_descriptor,
-                                              bool is_shared) {
+  TypeDefinition consume_base_type_definition(bool is_descriptor) {
     const bool is_final = true;
     uint8_t kind = consume_u8(" kind", tracer_);
     if (tracer_) {
@@ -522,16 +521,16 @@ class ModuleDecoderImpl : public Decoder {
           return {};
         }
 
-        return {sig, kNoSuperType, is_final, is_shared};
+        return {sig, kNoSuperType, is_final};
       }
       case kWasmStructTypeCode: {
         module_->is_wasm_gc = true;
-        const StructType* type = consume_struct(is_descriptor, is_shared);
+        const StructType* type = consume_struct(is_descriptor);
         if (type == nullptr) {
           CHECK(!ok());
           return {};
         }
-        return {type, kNoSuperType, is_final, is_shared};
+        return {type, kNoSuperType, is_final};
       }
       case kWasmArrayTypeCode: {
         module_->is_wasm_gc = true;
@@ -540,7 +539,7 @@ class ModuleDecoderImpl : public Decoder {
           CHECK(!ok());
           return {};
         }
-        return {type, kNoSuperType, is_final, is_shared};
+        return {type, kNoSuperType, is_final};
       }
       default:
         if (tracer_) tracer_->NextLine();
@@ -549,7 +548,7 @@ class ModuleDecoderImpl : public Decoder {
     }
   }
 
-  TypeDefinition consume_described_type(bool is_descriptor, bool is_shared) {
+  TypeDefinition consume_described_type(bool is_descriptor) {
     uint8_t kind = read_u8<Decoder::FullValidationTag>(pc(), "type kind");
     if (kind == kWasmDescriptorCode) {
       if (!enabled_features_.has_custom_descriptors()) {
@@ -567,8 +566,7 @@ class ModuleDecoderImpl : public Decoder {
       }
       if (tracer_) tracer_->Description(descriptor);
       if (tracer_) tracer_->NextLine();
-      TypeDefinition type =
-          consume_base_type_definition(is_descriptor, is_shared);
+      TypeDefinition type = consume_base_type_definition(is_descriptor);
       if (type.kind != TypeDefinition::kStruct) {
         error(pos - 1, "'descriptor' may only be used with structs");
         return {};
@@ -576,12 +574,11 @@ class ModuleDecoderImpl : public Decoder {
       type.descriptor = ModuleTypeIndex{descriptor};
       return type;
     } else {
-      return consume_base_type_definition(is_descriptor, is_shared);
+      return consume_base_type_definition(is_descriptor);
     }
   }
 
-  TypeDefinition consume_describing_type(size_t current_type_index,
-                                         bool is_shared) {
+  TypeDefinition consume_describing_type(size_t current_type_index) {
     uint8_t kind = read_u8<Decoder::FullValidationTag>(pc(), "type kind");
     if (kind == kWasmDescribesCode) {
       if (!enabled_features_.has_custom_descriptors()) {
@@ -599,7 +596,7 @@ class ModuleDecoderImpl : public Decoder {
       }
       if (tracer_) tracer_->Description(describes);
       if (tracer_) tracer_->NextLine();
-      TypeDefinition type = consume_described_type(true, is_shared);
+      TypeDefinition type = consume_described_type(true);
       if (type.kind != TypeDefinition::kStruct) {
         error(pos - 1, "'describes' may only be used with structs");
         return {};
@@ -607,31 +604,7 @@ class ModuleDecoderImpl : public Decoder {
       type.describes = ModuleTypeIndex{describes};
       return type;
     } else {
-      return consume_described_type(false, is_shared);
-    }
-  }
-
-  TypeDefinition consume_shared_type(size_t current_type_index) {
-    uint8_t kind = read_u8<Decoder::FullValidationTag>(pc(), "type kind");
-    if (kind == kSharedFlagCode) {
-      if (!enabled_features_.has_shared()) {
-        errorf(pc() - 1,
-               "unknown type form: %d, enable with --experimental-wasm-shared",
-               kind);
-        return {};
-      }
-      module_->has_shared_part = true;
-      consume_bytes(1, " shared", tracer_);
-      TypeDefinition type = consume_describing_type(current_type_index, true);
-      DCHECK(type.is_shared || failed());
-      if (type.kind == TypeDefinition::kFunction) {
-        // TODO(42204563): Support shared functions.
-        error(pc() - 1, "shared functions are not supported yet");
-        return {};
-      }
-      return type;
-    } else {
-      return consume_describing_type(current_type_index, false);
+      return consume_described_type(false);
     }
   }
 
@@ -660,12 +633,12 @@ class ModuleDecoderImpl : public Decoder {
           tracer_->NextLine();
         }
       }
-      TypeDefinition type = consume_shared_type(current_type_index);
+      TypeDefinition type = consume_describing_type(current_type_index);
       type.supertype = ModuleTypeIndex{supertype};
       type.is_final = is_final;
       return type;
     } else {
-      return consume_shared_type(current_type_index);
+      return consume_describing_type(current_type_index);
     }
   }
 
@@ -713,13 +686,12 @@ class ModuleDecoderImpl : public Decoder {
     // initialize additional data, and canonicalize it:
     // - check supertype validity
     // - propagate subtyping depths
-    // - validate is_shared bits and set up RefTypeKind fields
+    // - set up RefTypeKind fields
     WasmModule* module = module_.get();
     uint32_t end_index = static_cast<uint32_t>(module->types.size());
     uint32_t start_index = end_index - group_size;
     for (uint32_t i = start_index; ok() && i < end_index; ++i) {
       TypeDefinition& type_def = module_->types[i];
-      bool is_shared = type_def.is_shared;
       switch (type_def.kind) {
         case TypeDefinition::kFunction: {
           base::Vector<const ValueType> all = type_def.function_sig->all();
@@ -728,22 +700,6 @@ class ModuleDecoderImpl : public Decoder {
           for (uint32_t j = 0; j < count; j++) {
             value_type_reader::Populate(&storage[j], module);
             ValueType type = storage[j];
-            if (is_shared && !type.is_shared()) {
-              DCHECK(enabled_features_.has_shared());
-              uint32_t retcount =
-                  static_cast<uint32_t>(type_def.function_sig->return_count());
-              const char* param_or_return =
-                  j < retcount ? "return" : "parameter";
-              uint32_t index = j < retcount ? j : j - retcount;
-              // {pc_} isn't very accurate, it's pointing at the end of the
-              // recgroup. So to ease debugging, we print the type's index.
-              errorf(pc_,
-                     "Type %u: shared signature must have shared %s types, "
-                     "actual type for %s %d is %s",
-                     i, param_or_return, param_or_return, index,
-                     type.name().c_str());
-              return;
-            }
           }
           break;
         }
@@ -754,13 +710,6 @@ class ModuleDecoderImpl : public Decoder {
           for (uint32_t j = 0; j < count; j++) {
             value_type_reader::Populate(&storage[j], module);
             ValueType type = storage[j];
-            if (is_shared && !type.is_shared()) {
-              errorf(pc_,
-                     "Type %u: shared struct must have shared field types, "
-                     "actual type for field %d is %s",
-                     i, j, type.name().c_str());
-              return;
-            }
           }
           if (type_def.descriptor.valid()) {
             const TypeDefinition& descriptor =
@@ -770,12 +719,6 @@ class ModuleDecoderImpl : public Decoder {
               errorf(pc_,
                      "Type %u has descriptor %u but %u doesn't describe %u", i,
                      d, d, i);
-              return;
-            }
-            if (descriptor.is_shared != type_def.is_shared) {
-              errorf(pc_,
-                     "Type %u and its descriptor %u must have same sharedness",
-                     i, type_def.descriptor.index);
               return;
             }
           }
@@ -796,13 +739,6 @@ class ModuleDecoderImpl : public Decoder {
                   ->element_type_writable_ptr(),
               module);
           ValueType type = type_def.array_type->element_type();
-          if (is_shared && !type.is_shared()) {
-            errorf(pc_,
-                   "Type %u: shared array must have shared element type, "
-                   "actual element type is %s",
-                   i, type.name().c_str());
-            return;
-          }
           break;
         }
       }
@@ -901,18 +837,6 @@ class ModuleDecoderImpl : public Decoder {
           });
           WasmTable* table = &module_->tables.back();
           consume_table_flags(table);
-          DCHECK_IMPLIES(table->shared,
-                         enabled_features_.has_shared() || !ok());
-          if (table->shared && enabled_features_.has_shared()) {
-            module_->has_shared_part = true;
-            if (!type.is_shared()) {
-              errorf(type_position,
-                     "Shared table %i must have shared element type, actual "
-                     "type %s",
-                     i, type.name().c_str());
-              break;
-            }
-          }
           // Note that we should not throw an error if the declared maximum size
           // is oob. We will instead fail when growing at runtime.
           uint64_t kNoMaximum = kMaxUInt64;
@@ -952,21 +876,15 @@ class ModuleDecoderImpl : public Decoder {
           // ===== Imported global =============================================
           import->index = static_cast<uint32_t>(module_->globals.size());
           ValueType type = consume_value_type(module_.get());
-          auto [mutability, shared] = consume_global_flags();
+          bool mutability = consume_global_flags();
           if (V8_UNLIKELY(failed())) break;
-          if (V8_UNLIKELY(shared && !type.is_shared())) {
-            error("shared imported global must have shared type");
-            break;
-          }
           module_->globals.push_back(WasmGlobal{
               .type = type,
               .mutability = mutability,
               .index_in_buffer = 0,  // set later in CalculateGlobalOffsets
-              .shared = shared,
               .imported = true});
           module_->num_imported_globals++;
           DCHECK_EQ(module_->globals.size(), module_->num_imported_globals);
-          if (shared) module_->has_shared_part = true;
           if (mutability) module_->num_imported_mutable_globals++;
           if (tracer_) tracer_->NextLine();
           break;
@@ -1067,17 +985,6 @@ class ModuleDecoderImpl : public Decoder {
       table->type = table_type;
 
       consume_table_flags(table);
-      DCHECK_IMPLIES(table->shared, enabled_features_.has_shared() || !ok());
-      if (table->shared && enabled_features_.has_shared()) {
-        module_->has_shared_part = true;
-        if (!table_type.is_shared()) {
-          errorf(
-              type_position,
-              "Shared table %i must have shared element type, actual type %s",
-              i + module_->num_imported_tables, table_type.name().c_str());
-          break;
-        }
-      }
       // Note that we should not throw an error if the declared maximum size is
       // oob. We will instead fail when growing at runtime.
       uint64_t kNoMaximum = kMaxUInt64;
@@ -1087,8 +994,7 @@ class ModuleDecoderImpl : public Decoder {
           table->is_table64() ? k64BitLimits : k32BitLimits);
 
       if (has_initializer) {
-        table->initial_value =
-            consume_init_expr(module_.get(), table_type, table->shared);
+        table->initial_value = consume_init_expr(module_.get(), table_type);
       }
     }
   }
@@ -1145,27 +1051,17 @@ class ModuleDecoderImpl : public Decoder {
       if (tracer_) tracer_->GlobalOffset(pc_offset());
       const uint8_t* pos = pc_;
       ValueType type = consume_value_type(module_.get());
-      auto [mutability, shared] = consume_global_flags();
+      bool mutability = consume_global_flags();
       if (failed()) return;
-      if (shared && !type.is_shared()) {
-        CHECK(enabled_features_.has_shared());
-        errorf(pos, "Shared global %i must have shared type, actual type %s",
-               i + imported_globals, type.name().c_str());
-        return;
-      }
-      // Validation that {type} and {shared} are compatible will happen in
-      // {consume_init_expr}.
       bool ends_with_struct_new = false;
       ConstantExpression init =
-          consume_init_expr(module_.get(), type, shared, &ends_with_struct_new);
+          consume_init_expr(module_.get(), type, &ends_with_struct_new);
       module_->globals.push_back(WasmGlobal{
           .type = type,
           .mutability = mutability,
           .init = init,
           .index_in_buffer = 0,  // set later in CalculateGlobalOffsets
-          .shared = shared,
           .initializer_ends_with_struct_new = ends_with_struct_new});
-      if (shared) module_->has_shared_part = true;
     }
   }
 
@@ -1398,7 +1294,6 @@ class ModuleDecoderImpl : public Decoder {
 
   struct DataSegmentHeader {
     bool is_active;
-    bool is_shared;
     uint32_t memory_index;
     ConstantExpression dest_addr;
   };
@@ -1432,8 +1327,8 @@ class ModuleDecoderImpl : public Decoder {
 
       if (failed()) break;
       module_->data_segments.emplace_back(
-          header.is_active, header.is_shared, header.memory_index,
-          header.dest_addr, WireBytesRef{source_offset, source_length});
+          header.is_active, header.memory_index, header.dest_addr,
+          WireBytesRef{source_offset, source_length});
     }
   }
 
@@ -1664,8 +1559,6 @@ class ModuleDecoderImpl : public Decoder {
       CalculateGlobalOffsets(module_.get());
     }
 
-    if (module_->has_shared_part) detected_features_->add_shared();
-
     return toResult(std::move(module_));
   }
 
@@ -1735,7 +1628,7 @@ class ModuleDecoderImpl : public Decoder {
   ConstantExpression consume_element_segment_entry(
       WasmModule* module, const WasmElemSegment& segment) {
     if (segment.element_type == WasmElemSegment::kExpressionElements) {
-      return consume_init_expr(module, segment.type, segment.shared);
+      return consume_init_expr(module, segment.type);
     } else {
       return ConstantExpression::RefFunc(
           consume_element_func_index(module, segment.type));
@@ -1908,13 +1801,8 @@ class ModuleDecoderImpl : public Decoder {
         if (!limits.has_maximum()) {
           error(pc() - 1, "shared memory must have a maximum defined");
         }
-        // TODO(42204563): Implement proper handling of shared memories when
-        // Shared Everything is enabled.
-      } else if (!enabled_features_.has_shared()) {  // table
+      } else {  // table
         error(pc() - 1, "invalid table limits flags");
-      } else {
-        // TODO(42204563): Support shared tables.
-        error(pc() - 1, "shared tables are not supported yet");
       }
     }
 
@@ -1934,7 +1822,6 @@ class ModuleDecoderImpl : public Decoder {
   void consume_table_flags(WasmTable* table) {
     LimitsByte limits = consume_limits_byte<kTable>();
     table->has_maximum_size = limits.has_maximum();
-    table->shared = limits.is_shared();
     table->address_type = limits.address_type();
 
     if (table->is_table64()) detected_features_->add_memory64();
@@ -1950,29 +1837,19 @@ class ModuleDecoderImpl : public Decoder {
     if (memory->is_memory64()) detected_features_->add_memory64();
   }
 
-  std::pair<bool, bool> consume_global_flags() {
+  // Returns whether the global is mutable.
+  bool consume_global_flags() {
     uint8_t flags = consume_u8("global flags");
-    if (flags & ~0b11) {
+    if (flags & ~0b1) {
       errorf(pc() - 1, "invalid global flags 0x%x", flags);
-      return {false, false};
+      return false;
     }
     bool mutability = flags & 0b1;
-    bool shared = flags & 0b10;
     if (tracer_) {
       tracer_->Bytes(pc_ - 1, 1);  // The flags byte.
-      if (shared) tracer_->Description(" shared");
       tracer_->Description(mutability ? " mutable" : " immutable");
     }
-    if (shared && !enabled_features_.has_shared()) {
-      errorf(pc() - 1, "invalid global flags 0x%x", flags);
-      return {false, false};
-    }
-    if (shared) {
-      // TODO(42204563): Support shared globals.
-      error(pc() - 1, "shared globals are not supported yet");
-      return {false, false};
-    }
-    return {mutability, shared};
+    return mutability;
   }
 
   enum ResizableLimitsType : bool { k32BitLimits, k64BitLimits };
@@ -2036,7 +1913,6 @@ class ModuleDecoderImpl : public Decoder {
   }
 
   ConstantExpression consume_init_expr(WasmModule* module, ValueType expected,
-                                       bool is_shared,
                                        bool* ends_with_struct_new = nullptr) {
     // The error message mimics the one generated by the {WasmFullDecoder}.
 #define TYPE_CHECK(found)                                                \
@@ -2083,19 +1959,13 @@ class ModuleDecoderImpl : public Decoder {
             return {};
           }
           ModuleTypeIndex functype{module->functions[index].sig_index};
-          bool functype_is_shared = module->type(functype).is_shared;
-          ValueType type = ValueType::Ref(functype, functype_is_shared,
-                                          RefTypeKind::kFunction);
+          ValueType type = ValueType::Ref(functype, RefTypeKind::kFunction);
           if (enabled_features_.has_custom_descriptors() &&
               (index >= module->num_imported_functions ||
                module->functions[index].exact)) {
             type = type.AsExact();
           }
           TYPE_CHECK(type)
-          if (V8_UNLIKELY(is_shared && !type.is_shared())) {
-            error(pc(), "ref.func does not have a shared type");
-            return {};
-          }
           module->functions[index].declared = true;
           if (tracer_) {
             tracer_->InitializerExpression(pc_, pc_ + length + 2, type);
@@ -2115,10 +1985,6 @@ class ModuleDecoderImpl : public Decoder {
         value_type_reader::Populate(&type, module);
         if (V8_LIKELY(lookahead(1 + length, kExprEnd))) {
           TYPE_CHECK(ValueType::RefNull(type))
-          if (V8_UNLIKELY(is_shared && !type.is_shared())) {
-            error(pc(), "ref.null does not have a shared type");
-            return {};
-          }
           if (tracer_) {
             tracer_->InitializerExpression(pc_, pc_ + length + 2,
                                            ValueType::RefNull(type));
@@ -2134,7 +2000,7 @@ class ModuleDecoderImpl : public Decoder {
 #undef TYPE_CHECK
 
     auto sig = FixedSizeSignature<ValueType>::Returns(expected);
-    FunctionBody body(&sig, this->pc_offset(), pc_, end_, is_shared);
+    FunctionBody body(&sig, this->pc_offset(), pc_, end_);
     WasmDetectedFeatures detected;
     ConstantExpression result;
     {
@@ -2248,16 +2114,6 @@ class ModuleDecoderImpl : public Decoder {
       case kI16Code:
         consume_bytes(1, " i16", tracer_);
         return kWasmI16;
-      case kWaitQueueCode:
-        if (!enabled_features_.has_shared()) {
-          error(
-              "invalid storage type 'waitqueue', enable with "
-              "--experimental-wasm-shared");
-          consume_bytes(1, " waitqueue", tracer_);
-          return kWasmBottom;
-        }
-        consume_bytes(1, " waitqueue", tracer_);
-        return kWasmWaitQueue;
       default:
         // It is not a packed type, so it has to be a value type.
         return consume_value_type();
@@ -2299,7 +2155,7 @@ class ModuleDecoderImpl : public Decoder {
     return sig_builder.Get();
   }
 
-  const StructType* consume_struct(bool is_descriptor, bool is_shared) {
+  const StructType* consume_struct(bool is_descriptor) {
     uint32_t field_count =
         consume_count(", field count", kV8MaxWasmStructFields);
     if (failed()) return nullptr;
@@ -2316,17 +2172,13 @@ class ModuleDecoderImpl : public Decoder {
     uint32_t* offsets =
         module_->signature_storage.AllocateArray<uint32_t>(field_count);
     StructType* result = module_->signature_storage.New<StructType>(
-        field_count, offsets, fields, mutabilities, is_descriptor, is_shared);
+        field_count, offsets, fields, mutabilities, is_descriptor);
     result->InitializeOffsets();
     return result;
   }
 
   const ArrayType* consume_array() {
     ValueType element_type = consume_storage_type();
-    if (element_type == kWasmWaitQueue) {
-      error("arrays of waitqueue not supported yet");
-      return nullptr;
-    }
     bool mutability = consume_mutability();
     if (tracer_) tracer_->NextLine();
     if (failed()) return nullptr;
@@ -2358,30 +2210,15 @@ class ModuleDecoderImpl : public Decoder {
     // The mask for the bit in the flag which indicates if the functions of this
     // segment are defined as function indices (0) or constant expressions (1).
     constexpr uint8_t kExpressionsAsElementsMask = 1 << 2;
-    // The mask for the bit which denotes whether this segment is shared.
-    constexpr uint8_t kSharedFlag = 1 << 3;
     constexpr uint8_t kFullMask = kNonActiveMask |
                                   kHasTableIndexOrIsDeclarativeMask |
-                                  kExpressionsAsElementsMask | kSharedFlag;
+                                  kExpressionsAsElementsMask;
 
     uint32_t flag = consume_u32v("flag", tracer_);
     if ((flag & kFullMask) != flag) {
       errorf(pos, "illegal flag value %u", flag);
       return {};
     }
-
-    bool is_shared = flag & kSharedFlag;
-    if (is_shared && !enabled_features_.has_shared()) {
-      errorf(pos, "illegal flag value %u", flag);
-      return {};
-    }
-    if (is_shared) {
-      // TODO(42204563): Support shared element segments.
-      error(pos, "shared element segments are not supported yet.");
-      return {};
-    }
-
-    if (is_shared) module_->has_shared_part = true;
 
     const WasmElemSegment::Status status =
         (flag & kNonActiveMask) ? (flag & kHasTableIndexOrIsDeclarativeMask)
@@ -2428,8 +2265,7 @@ class ModuleDecoderImpl : public Decoder {
       }
       offset = consume_init_expr(
           module_.get(),
-          module_->tables[table_index].is_table64() ? kWasmI64 : kWasmI32,
-          is_shared);
+          module_->tables[table_index].is_table64() ? kWasmI64 : kWasmI32);
       // Failed to parse offset initializer, return early.
       if (failed()) return {};
     }
@@ -2471,23 +2307,14 @@ class ModuleDecoderImpl : public Decoder {
       return {};
     }
 
-    // TODO(14616): Is this too restrictive?
-    if (V8_UNLIKELY(is_active &&
-                    (is_shared != module_->tables[table_index].shared))) {
-      error(pos,
-            "Shared (resp. non-shared) element segments must refer to shared "
-            "(resp. non-shared) tables");
-      return {};
-    }
-
     uint32_t num_elem =
         consume_count(" number of elements", max_table_init_entries());
 
     if (is_active) {
-      return {is_shared,    type,     table_index, std::move(offset),
-              element_type, num_elem, pc_offset()};
+      return {type,         table_index, std::move(offset),
+              element_type, num_elem,    pc_offset()};
     } else {
-      return {status, is_shared, type, element_type, num_elem, pc_offset()};
+      return {status, type, element_type, num_elem, pc_offset()};
     }
   }
 
@@ -2495,7 +2322,7 @@ class ModuleDecoderImpl : public Decoder {
     const uint8_t* pos = pc();
     uint32_t flag = consume_u32v("flag", tracer_);
 
-    if (flag & ~0b1011) {
+    if (flag & ~0b11) {
       errorf(pos, "illegal flag value %u", flag);
       return {};
     }
@@ -2518,22 +2345,7 @@ class ModuleDecoderImpl : public Decoder {
       return {};
     }
 
-    bool is_shared = flag & 0b1000;
-
-    if (V8_UNLIKELY(is_shared && !enabled_features_.has_shared())) {
-      errorf(pos, "illegal flag value %u.", flag);
-      return {};
-    }
-    if (V8_UNLIKELY(is_shared)) {
-      // TODO(42204563): Support shared data segments.
-      error(pos, "shared data segments are not supported yet.");
-      return {};
-    }
-
-    if (is_shared) module_->has_shared_part = true;
-
     if (tracer_) {
-      if (is_shared) tracer_->Description(" shared");
       tracer_->NextLine();
     }
 
@@ -2554,10 +2366,10 @@ class ModuleDecoderImpl : public Decoder {
       }
       ValueType expected_type =
           module_->memories[mem_index].is_memory64() ? kWasmI64 : kWasmI32;
-      offset = consume_init_expr(module_.get(), expected_type, is_shared);
+      offset = consume_init_expr(module_.get(), expected_type);
     }
 
-    return {is_active, is_shared, mem_index, offset};
+    return {is_active, mem_index, offset};
   }
 
   uint32_t consume_element_func_index(WasmModule* module, ValueType expected) {
@@ -2569,10 +2381,8 @@ class ModuleDecoderImpl : public Decoder {
     DCHECK_NOT_NULL(func);
     DCHECK_EQ(index, func->func_index);
     ValueType entry_type =
-        ValueType::Ref(func->sig_index, module->type(func->sig_index).is_shared,
-                       RefTypeKind::kFunction);
-    if (V8_LIKELY(expected == kWasmFuncRef &&
-                  !enabled_features_.has_shared())) {
+        ValueType::Ref(func->sig_index, RefTypeKind::kFunction);
+    if (V8_LIKELY(expected == kWasmFuncRef)) {
       DCHECK(module->type(func->sig_index).kind == TypeDefinition::kFunction);
       DCHECK(IsSubtypeOf(entry_type, expected, module));
     } else if (V8_UNLIKELY(!IsSubtypeOf(entry_type, expected, module))) {

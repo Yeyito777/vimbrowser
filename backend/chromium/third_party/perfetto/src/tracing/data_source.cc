@@ -51,19 +51,11 @@ bool DataSourceBase::CanAdoptStartupSession(
 
   startup_config_stripped.set_target_buffer(0);
   startup_config_stripped.set_tracing_session_id(0);
-  startup_config_stripped.set_session_initiator(
-      DataSourceConfig::SESSION_INITIATOR_UNSPECIFIED);
   startup_config_stripped.set_trace_duration_ms(0);
-  startup_config_stripped.set_stop_timeout_ms(0);
-  startup_config_stripped.set_enable_extra_guardrails(false);
 
   service_config_stripped.set_target_buffer(0);
   service_config_stripped.set_tracing_session_id(0);
-  service_config_stripped.set_session_initiator(
-      DataSourceConfig::SESSION_INITIATOR_UNSPECIFIED);
   service_config_stripped.set_trace_duration_ms(0);
-  service_config_stripped.set_stop_timeout_ms(0);
-  service_config_stripped.set_enable_extra_guardrails(false);
 
   return startup_config_stripped == service_config_stripped;
 }
@@ -75,7 +67,6 @@ void DataSourceType::PopulateTlsInst(
     DataSourceState* instance_state,
     uint32_t instance_index) {
   auto* tracing_impl = TracingMuxer::Get();
-  tls_inst->muxer_id_for_testing = instance_state->muxer_id_for_testing;
   tls_inst->backend_id = instance_state->backend_id;
   tls_inst->backend_connection_id = instance_state->backend_connection_id;
   tls_inst->buffer_id = instance_state->buffer_id;
@@ -83,7 +74,6 @@ void DataSourceType::PopulateTlsInst(
       instance_state->startup_target_buffer_reservation.load(
           std::memory_order_relaxed);
   tls_inst->data_source_instance_id = instance_state->data_source_instance_id;
-  tls_inst->is_intercepted = instance_state->interceptor_id != 0;
   tls_inst->trace_writer =
       tracing_impl->CreateTraceWriter(&state_, instance_index, instance_state,
                                       instance_state->buffer_exhausted_policy);

@@ -7,7 +7,8 @@
 
 #include <memory>
 
-#include "components/viz/service/frame_sinks/gmb_video_frame_pool_context_provider.h"
+#include "base/functional/callback.h"
+#include "base/memory/scoped_refptr.h"
 #include "components/viz/service/viz_service_export.h"
 #include "media/video/renderable_mappable_shared_image_video_frame_pool.h"
 
@@ -15,8 +16,7 @@ namespace viz {
 
 class GpuServiceImpl;
 
-class VIZ_SERVICE_EXPORT GmbVideoFramePoolContextProviderImpl
-    : public GmbVideoFramePoolContextProvider {
+class VIZ_SERVICE_EXPORT GmbVideoFramePoolContextProviderImpl {
  public:
   explicit GmbVideoFramePoolContextProviderImpl(GpuServiceImpl* gpu_service);
 
@@ -25,10 +25,10 @@ class VIZ_SERVICE_EXPORT GmbVideoFramePoolContextProviderImpl
   GmbVideoFramePoolContextProviderImpl& operator=(
       const GmbVideoFramePoolContextProviderImpl& other) = delete;
 
-  ~GmbVideoFramePoolContextProviderImpl() override;
+  ~GmbVideoFramePoolContextProviderImpl();
 
   std::unique_ptr<media::RenderableMappableSharedImageVideoFramePool::Context>
-  CreateContext(base::OnceClosure on_context_lost) override;
+  CreateContext(base::OnceClosure on_context_lost);
 
  private:
   const raw_ptr<GpuServiceImpl> gpu_service_;

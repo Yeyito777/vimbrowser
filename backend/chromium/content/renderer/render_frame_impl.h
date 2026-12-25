@@ -271,10 +271,6 @@ class CONTENT_EXPORT RenderFrameImpl
 
   using CreateRenderFrameImplFunction = RenderFrameImpl* (*)(CreateParams);
 
-  // Web tests override the creation of RenderFrames in order to inject a
-  // partial testing fake.
-  static void InstallCreateHook(CreateRenderFrameImplFunction create_frame);
-
   // Overwrites the given URL to use an HTML5 embed if possible.
   blink::WebURL OverrideFlashEmbedWithHTML(const blink::WebURL& url) override;
 
@@ -304,16 +300,6 @@ class CONTENT_EXPORT RenderFrameImpl
   void DidStartLoading() override;
   void DidStopLoading() override;
 
-  // Returns the object implementing the RenderAccessibility mojo interface and
-  // serves as a bridge between RenderFrameImpl and RenderAccessibilityImpl.
-  RenderAccessibilityManager* GetRenderAccessibilityManager() {
-    return render_accessibility_manager_.get();
-  }
-
-  // Called from RenderAccessibilityManager to let the RenderFrame know when the
-  // accessibility mode has changed, so that it can notify its observers.
-  void NotifyAccessibilityModeChange(ui::AXMode new_mode);
-
   // Whether or not the frame is currently swapped into the frame tree.  If
   // this is false, this is a provisional frame which has not committed yet,
   // and which will swap with a proxy when it commits.
@@ -327,9 +313,6 @@ class CONTENT_EXPORT RenderFrameImpl
 
   // RenderFrame implementation:
   RenderFrame* GetMainRenderFrame() override;
-  RenderAccessibility* GetRenderAccessibility() override;
-  std::unique_ptr<AXTreeSnapshotter> CreateAXTreeSnapshotter(
-      ui::AXMode ax_mode) override;
   blink::WebLocalFrame* GetWebFrame() override;
   const blink::WebLocalFrame* GetWebFrame() const override;
   blink::WebView* GetWebView() override;
@@ -351,22 +334,11 @@ class CONTENT_EXPORT RenderFrameImpl
   void AddMessageToConsole(blink::mojom::ConsoleMessageLevel level,
                            const std::string& message) override;
   bool IsPasting() override;
-  bool IsRequestingNavigation() override;
-  void LoadHTMLStringForTesting(std::string_view html,
-                                const GURL& base_url,
-                                const std::string& text_encoding,
-                                const GURL& unreachable_url,
-                                bool replace_current_item) override;
   scoped_refptr<base::SingleThreadTaskRunner> GetTaskRunner(
       blink::TaskType task_type) override;
   BindingsPolicySet GetEnabledBindings() override;
-  void SetAccessibilityModeForTest(ui::AXMode new_mode) override;
   const RenderFrameMediaPlaybackOptions& GetRenderFrameMediaPlaybackOptions()
       override;
-  void SetRenderFrameMediaPlaybackOptions(
-      const RenderFrameMediaPlaybackOptions& opts) override;
-  [[nodiscard]] gfx::Rect ConvertViewportToWindow(
-      const gfx::Rect& rect) override;
   float GetDeviceScaleFactor() override;
   blink::scheduler::WebAgentGroupScheduler& GetAgentGroupScheduler() override;
 
@@ -503,10 +475,8 @@ class CONTENT_EXPORT RenderFrameImpl
       blink::WebDocumentLoader* document_loader) override;
   void DidClearWindowObject() override;
   void DidCreateDocumentElement() override;
-  void RunScriptsAtDocumentElementAvailable() override;
   void DidReceiveTitle(const blink::WebString& title) override;
   void DidDispatchDOMContentLoadedEvent() override;
-  void RunScriptsAtDocumentReady() override;
   void RunScriptsAtDocumentIdle() override;
   void DidHandleOnloadEvents() override;
   void DidFinishLoad() override;
@@ -631,10 +601,6 @@ class CONTENT_EXPORT RenderFrameImpl
   void BindMhtmlFileWriter(
       mojo::PendingAssociatedReceiver<mojom::MhtmlFileWriter> receiver);
 
-#if BUILDFLAG(IS_ANDROID)
-  void BindGinJavaBridge(
-      mojo::PendingAssociatedReceiver<mojom::GinJavaBridge> receiver);
-#endif
 
   // Binds to the autoplay configuration service in the browser.
   void BindAutoplayConfiguration(
@@ -658,36 +624,17 @@ class CONTENT_EXPORT RenderFrameImpl
   // Sends the current frame's navigation state to the browser.
   void SendUpdateState();
 
-  // Creates a MojoBindingsController if Mojo bindings have been enabled for
-  // this frame. For WebUI, this allows the page to communicate with the browser
-  // process; for layout tests, this allows the test to mock out services at
-  // the Mojo IPC layer.
-  void MaybeEnableMojoBindings();
-
   // If resource metadata is present, construct an in-process resource loader
   // and have it intercept requests it may be able to service.
   std::unique_ptr<blink::PendingURLLoaderFactoryBundle>
   MaybeSetUpLocalResourceLoader(
       std::unique_ptr<blink::PendingURLLoaderFactoryBundle> factory_bundle);
 
-  void NotifyObserversOfFailedProvisionalLoad();
-
   const blink::RendererPreferences& GetRendererPreferences() const;
 
   // Called when an ongoing renderer-initiated navigation was dropped by the
   // browser.
   void OnDroppedNavigation();
-
-  // Used in tests to install a fake URLLoaderFactory via
-  // RenderViewTest::CreateFakeURLLoaderFactory().
-  void SetURLLoaderFactoryOverrideForTest(
-      scoped_refptr<network::SharedURLLoaderFactory> factory);
-
-  url::Origin GetSecurityOriginOfTopFrame();
-
-  void set_send_content_state_immediately(bool value) {
-    send_content_state_immediately_ = value;
-  }
 
   base::WeakPtr<media::DecoderFactory> GetMediaDecoderFactory();
 
@@ -711,7 +658,6 @@ class CONTENT_EXPORT RenderFrameImpl
   explicit RenderFrameImpl(CreateParams params);
 
   bool IsLocalRoot() const;
-  const RenderFrameImpl* GetLocalRoot() const;
 
   base::WeakPtr<RenderFrameImpl> GetWeakPtr();
 
@@ -939,8 +885,6 @@ class CONTENT_EXPORT RenderFrameImpl
 
   void RegisterMojoInterfaces();
 
-
-  void BindWebUIReceiver(mojo::PendingReceiver<mojom::WebUI> receiver);
 
   // Build DidCommitProvisionalLoadParams based on the frame internal state.
   mojom::DidCommitProvisionalLoadParamsPtr MakeDidCommitProvisionalLoadParams(
@@ -1379,9 +1323,6 @@ class CONTENT_EXPORT RenderFrameImpl
 
   class MHTMLBodyLoaderClient;
   std::unique_ptr<MHTMLBodyLoaderClient> mhtml_body_loader_client_;
-
-  scoped_refptr<network::SharedURLLoaderFactory>
-      url_loader_factory_override_for_test_;
 
   // When the browser asks the renderer to commit a navigation, it should always
   // result in a committed navigation reported via DidCommitProvisionalLoad().

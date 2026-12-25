@@ -91,7 +91,6 @@ class CONTENT_EXPORT SignedExchangeHandler {
 
   static void SetNetworkContextForTesting(
       network::mojom::NetworkContext* network_context);
-  static void SetShouldIgnoreCertValidityPeriodErrorForTesting(bool ignore);
 
   // Once constructed |this| starts reading the |body| and parses the response
   // as a signed HTTP exchange. The response body of the exchange can be read
@@ -213,19 +212,6 @@ class CONTENT_EXPORT SignedExchangeHandler {
   net::IPAddress cert_server_ip_address_;
 
   base::WeakPtrFactory<SignedExchangeHandler> weak_factory_{this};
-};
-
-// Used only for testing.
-class SignedExchangeHandlerFactory {
- public:
-  virtual ~SignedExchangeHandlerFactory() {}
-
-  virtual std::unique_ptr<SignedExchangeHandler> Create(
-      const GURL& outer_url,
-      std::unique_ptr<net::SourceStream> body,
-      SignedExchangeHandler::ExchangeHeadersCallback headers_callback,
-      std::unique_ptr<SignedExchangeCertFetcherFactory>
-          cert_fetcher_factory) = 0;
 };
 
 }  // namespace content

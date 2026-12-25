@@ -5,13 +5,11 @@
 #include "base/task/sequence_manager/thread_controller_with_message_pump_impl.h"
 
 #include <algorithm>
-#include <atomic>
 #include <memory>
 #include <optional>
 #include <utility>
 
 #include "base/auto_reset.h"
-#include "base/feature_list.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/stack_allocated.h"
@@ -22,7 +20,6 @@
 #include "base/synchronization/lock.h"
 #include "base/synchronization/lock_metrics_recorder.h"
 #include "base/task/sequence_manager/tasks.h"
-#include "base/task/task_features.h"
 #include "base/time/tick_clock.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
@@ -42,36 +39,7 @@ TimeTicks CapAtOneDay(TimeTicks next_run_time, LazyNow* lazy_now) {
   return std::min(next_run_time, lazy_now->Now() + Days(1));
 }
 
-BASE_FEATURE(kAvoidScheduleWorkDuringNativeEventProcessing,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-std::atomic_bool g_run_tasks_by_batches = false;
-std::atomic_bool g_avoid_schedule_calls_during_native_event_processing = false;
-
-base::TimeDelta GetLeewayForWakeUp(std::optional<WakeUp> wake_up) {
-  if (!wake_up || wake_up->delay_policy == subtle::DelayPolicy::kPrecise) {
-    return TimeDelta();
-  }
-  return wake_up->leeway;
-}
-
 }  // namespace
-
-// static
-void ThreadControllerWithMessagePumpImpl::InitializeFeatures() {
-  g_run_tasks_by_batches.store(FeatureList::IsEnabled(base::kRunTasksByBatches),
-                               std::memory_order_relaxed);
-  g_avoid_schedule_calls_during_native_event_processing.store(
-      FeatureList::IsEnabled(kAvoidScheduleWorkDuringNativeEventProcessing),
-      std::memory_order_relaxed);
-}
-
-// static
-void ThreadControllerWithMessagePumpImpl::ResetFeatures() {
-  g_run_tasks_by_batches.store(
-      base::kRunTasksByBatches.default_state == FEATURE_ENABLED_BY_DEFAULT,
-      std::memory_order_relaxed);
-}
 
 ThreadControllerWithMessagePumpImpl::ThreadControllerWithMessagePumpImpl(
     const SequenceManager::Settings& settings)
@@ -166,11 +134,6 @@ void ThreadControllerWithMessagePumpImpl::ScheduleWork() {
 void ThreadControllerWithMessagePumpImpl::BeginNativeWorkBeforeDoWork() {
   do_work_needed_before_wait_ = true;
 
-  if (!g_avoid_schedule_calls_during_native_event_processing.load(
-          std::memory_order_relaxed)) {
-    return;
-  }
-
   // Native nested loops don't guarantee that `DoWork()` will be called after
   // executing native work. This is the invariant that is needed to avoid
   // calls to `ScheduleWork()`. Since these calls can't be skipped there is
@@ -194,11 +157,7 @@ void ThreadControllerWithMessagePumpImpl::SetNextDelayedDoWork(
       ShouldScheduleWork::kScheduleImmediate) {
     return;
   }
-  TimeTicks run_time =
-      wake_up.has_value()
-          ? pump_->AdjustDelayedRunTime(wake_up->earliest_time(), wake_up->time,
-                                        wake_up->latest_time())
-          : TimeTicks::Max();
+  TimeTicks run_time = wake_up.has_value() ? wake_up->time : TimeTicks::Max();
   DCHECK_LT(lazy_now->Now(), run_time);
 
   if (!run_time.is_max()) {
@@ -207,8 +166,7 @@ void ThreadControllerWithMessagePumpImpl::SetNextDelayedDoWork(
   // |pump_| can't be null as all postTasks are cross-thread before binding,
   // and delayed cross-thread postTasks do the thread hop through an immediate
   // task.
-  pump_->ScheduleDelayedWork(
-      {run_time, GetLeewayForWakeUp(wake_up), lazy_now->Now()});
+  pump_->ScheduleDelayedWork({run_time, lazy_now->Now()});
 }
 
 bool ThreadControllerWithMessagePumpImpl::RunsTasksInCurrentSequence() {
@@ -336,9 +294,7 @@ ThreadControllerWithMessagePumpImpl::DoWork() {
 
   // The MessagePump will schedule the wake up on our behalf, so we need to
   // update |next_work_info.delayed_run_time|.
-  TimeTicks next_delayed_do_work = pump_->AdjustDelayedRunTime(
-      next_wake_up->earliest_time(), next_wake_up->time,
-      next_wake_up->latest_time());
+  TimeTicks next_delayed_do_work = next_wake_up->time;
 
   // Don't request a run time past |main_thread_only().quit_runloop_after|.
   if (next_delayed_do_work > main_thread_only().quit_runloop_after) {
@@ -352,7 +308,6 @@ ThreadControllerWithMessagePumpImpl::DoWork() {
 
   next_work_info.delayed_run_time =
       CapAtOneDay(next_delayed_do_work, &continuation_lazy_now);
-  next_work_info.leeway = GetLeewayForWakeUp(next_wake_up);
   next_work_info.recent_now = continuation_lazy_now.Now();
   return next_work_info;
 }
@@ -495,8 +450,11 @@ std::optional<WakeUp> ThreadControllerWithMessagePumpImpl::DoWorkImpl(
 }
 
 bool ThreadControllerWithMessagePumpImpl::RunsTasksByBatches() const {
-  return can_run_tasks_by_batches_ &&
-         g_run_tasks_by_batches.load(std::memory_order_relaxed);
+#if BUILDFLAG(IS_MAC)
+  return can_run_tasks_by_batches_;
+#else
+  return false;
+#endif
 }
 
 void ThreadControllerWithMessagePumpImpl::DoIdleWork() {

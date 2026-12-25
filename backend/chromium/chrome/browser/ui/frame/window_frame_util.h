@@ -15,21 +15,8 @@ class Size;
 // that need to be accessible outside of /browser/ui/views.
 class WindowFrameUtil {
  public:
-  static constexpr int kWindowsCaptionButtonWidth = 45;
-  static constexpr int kWindowsCaptionButtonHeightRestored = 29;
-  static constexpr int kWindowsCaptionButtonVisualSpacing = 1;
-
   WindowFrameUtil(const WindowFrameUtil&) = delete;
   WindowFrameUtil& operator=(const WindowFrameUtil&) = delete;
-
-  // Returns the alpha that the WindowsCaptionButton should use to blend the
-  // color provided by the theme in determining the button's 'base color'.
-  static SkAlpha CalculateWindowsCaptionButtonBackgroundAlpha(
-      SkAlpha theme_alpha);
-
-  // Returns the size of the area occupied by the caption buttons in the glass
-  // browser frame view.
-  static gfx::Size GetWindowsCaptionButtonAreaSize();
 
  private:
   WindowFrameUtil() = default;

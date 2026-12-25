@@ -787,11 +787,6 @@ storage::QuotaClientTypes StoragePartitionImpl::GenerateQuotaClientTypes(
   return quota_client_types;
 }
 
-// static
-void StoragePartitionImpl::ForceInProcessStorageServiceForTesting() {
-  g_force_in_process_storage_service = true;
-}
-
 // Helper for deleting all sorts of data from a partition, keeps track of
 // deletion status.
 //
@@ -1307,14 +1302,10 @@ void StoragePartitionImpl::CreateRestrictedCookieManager(
     mojo::PendingReceiver<network::mojom::RestrictedCookieManager> receiver,
     mojo::PendingRemote<network::mojom::CookieAccessObserver> cookie_observer) {
   DCHECK(initialized_);
-  if (!GetContentClient()->browser()->WillCreateRestrictedCookieManager(
-          role, browser_context_, origin, isolation_info, is_service_worker,
-          process_id, routing_id, &receiver)) {
     GetNetworkContext()->GetRestrictedCookieManager(
         std::move(receiver), role, origin, isolation_info,
         cookie_setting_overrides, devtools_cookie_setting_overrides,
         std::move(cookie_observer));
-  }
 }
 
 storage::QuotaManager* StoragePartitionImpl::GetQuotaManager() {
@@ -1358,12 +1349,6 @@ storage::mojom::IndexedDBControl& StoragePartitionImpl::GetIndexedDBControl() {
   return indexed_db_control_wrapper_->GetIndexedDBControl();
 }
 
-FileSystemAccessEntryFactory*
-StoragePartitionImpl::GetFileSystemAccessEntryFactory() {
-  DCHECK(initialized_);
-  return file_system_access_manager_.get();
-}
-
 QuotaContext* StoragePartitionImpl::GetQuotaContext() {
   DCHECK(initialized_);
   return quota_context_.get();
@@ -1394,11 +1379,6 @@ HostZoomMap* StoragePartitionImpl::GetHostZoomMap() {
   DCHECK(initialized_);
   DCHECK(host_zoom_level_context_.get());
   return host_zoom_level_context_->GetHostZoomMap();
-}
-
-HostZoomLevelContext* StoragePartitionImpl::GetHostZoomLevelContext() {
-  DCHECK(initialized_);
-  return host_zoom_level_context_.get();
 }
 
 ZoomLevelDelegate* StoragePartitionImpl::GetZoomLevelDelegate() {
@@ -1473,24 +1453,12 @@ FontAccessManager* StoragePartitionImpl::GetFontAccessManager() {
   return font_access_manager_.get();
 }
 
-void StoragePartitionImpl::SetFontAccessManagerForTesting(
-    std::unique_ptr<FontAccessManager> font_access_manager) {
-  DCHECK(initialized_);
-  DCHECK(font_access_manager);
-  font_access_manager_ = std::move(font_access_manager);
-}
-
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
 CdmStorageDataModel* StoragePartitionImpl::GetCdmStorageDataModel() {
   DCHECK(initialized_);
   return cdm_storage_manager_.get();
 }
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
-
-InterestGroupManager* StoragePartitionImpl::GetInterestGroupManager() {
-  // vimbrowser: Protected Audience is removed.
-  return nullptr;
-}
 
 leveldb_proto::ProtoDatabaseProvider*
 StoragePartitionImpl::GetProtoDatabaseProvider() {
@@ -1506,39 +1474,6 @@ void StoragePartitionImpl::SetProtoDatabaseProvider(
     std::unique_ptr<leveldb_proto::ProtoDatabaseProvider> proto_db_provider) {
   DCHECK(!proto_database_provider_);
   proto_database_provider_ = std::move(proto_db_provider);
-}
-
-leveldb_proto::ProtoDatabaseProvider*
-StoragePartitionImpl::GetProtoDatabaseProviderForTesting() {
-  return proto_database_provider_.get();
-}
-
-PrivateAggregationDataModel*
-StoragePartitionImpl::GetPrivateAggregationDataModel() {
-  // vimbrowser: Private Aggregation is removed.
-  return nullptr;
-}
-
-void StoragePartitionImpl::DeleteStaleSessionData() {
-  GetDOMStorageContext()->StartScavengingUnusedSessionStorage();
-  // We need to delay deleting stale session cookies until after the cookie db
-  // has initialized, otherwise we will bypass lazy loading and block.
-  // See crbug.com/40285083 for more info.
-  CHECK(BrowserThread::CurrentlyOn(BrowserThread::UI));
-  GetUIThreadTaskRunner({})->PostDelayedTask(
-      FROM_HERE,
-      base::BindOnce(
-          &StoragePartitionImpl::DeleteStaleSessionOnlyCookiesAfterDelay,
-          weak_factory_.GetWeakPtr()),
-      delete_stale_session_only_cookies_delay_);
-}
-
-void StoragePartitionImpl::DeleteStaleSessionOnlyCookiesAfterDelay() {
-  GetCookieManagerForBrowserProcess()->DeleteStaleSessionOnlyCookies(
-      base::BindOnce([](const uint32_t num_deleted) {
-        base::UmaHistogramCounts10M(
-            "Cookie.StaleSessionCookiesDeletedOnStartup", num_deleted);
-      }));
 }
 
 void StoragePartitionImpl::OpenLocalStorage(
@@ -2207,14 +2142,6 @@ void StoragePartitionImpl::ClearDataImpl(
       filter_builder ? filter_builder->BuildStorageKeyFilter()
                      : StorageKeyMatcherFunction();
 
-  for (auto& observer : data_removal_observers_) {
-    auto filter = CreateGenericStorageKeyMatcher(
-        storage_key, storage_key_matcher, storage_key_policy_matcher,
-        special_storage_policy_);
-    observer.OnStorageKeyDataCleared(remove_mask, std::move(filter), begin,
-                                     end);
-  }
-
   DataDeletionHelper* helper = new DataDeletionHelper(
       remove_mask,
       base::BindOnce(&StoragePartitionImpl::DeletionHelperDone,
@@ -2609,58 +2536,12 @@ void StoragePartitionImpl::ResetURLLoaderFactories() {
   network_context_owner_->factory_reset_callbacks.Notify();
 }
 
-void StoragePartitionImpl::AddObserver(DataRemovalObserver* observer) {
-  data_removal_observers_.AddObserver(observer);
-}
-
-void StoragePartitionImpl::RemoveObserver(DataRemovalObserver* observer) {
-  data_removal_observers_.RemoveObserver(observer);
-}
-
-void StoragePartitionImpl::FlushNetworkInterfaceForTesting() {
-  CHECK(initialized_);
-  DCHECK(network_context_owner_->network_context);
-  network_context_owner_->network_context.FlushForTesting();  // IN-TEST
-  shared_url_loader_factory_for_browser_process_->factory()
-      ->FlushForTesting();  // IN-TEST
-  if (cookie_manager_for_browser_process_) {
-    cookie_manager_for_browser_process_.FlushForTesting();  // IN-TEST
-  }
-}
-
-void StoragePartitionImpl::FlushNetworkInterfaceOnIOThreadForTesting() {
-  CHECK(initialized_);
-  CHECK(shared_url_loader_factory_for_browser_process_);
-  shared_url_loader_factory_for_browser_process_->factory_for_io_thread()
-      ->FlushForTesting();  // IN-TEST
-}
-
-void StoragePartitionImpl::FlushCertVerifierInterfaceForTesting() {
-  DCHECK(initialized_);
-  DCHECK(cert_verifier_service_updater_);
-  cert_verifier_service_updater_.FlushForTesting();  // IN-TEST
-}
-
-void StoragePartitionImpl::WaitForDeletionTasksForTesting() {
-  DCHECK(initialized_);
-  if (deletion_helpers_running_) {
-    base::RunLoop loop;
-    on_deletion_helpers_done_callback_ = loop.QuitClosure();
-    loop.Run();
-  }
-}
-
 void StoragePartitionImpl::SetNetworkContextForTesting(
     mojo::PendingRemote<network::mojom::NetworkContext>
         network_context_remote) {
   network_context_owner_->network_context.reset();
   network_context_owner_->network_context.Bind(
       std::move(network_context_remote));
-}
-
-void StoragePartitionImpl::OverrideDeleteStaleSessionOnlyCookiesDelayForTesting(
-    const base::TimeDelta& delay) {
-  delete_stale_session_only_cookies_delay_ = delay;
 }
 
 base::WeakPtr<StoragePartitionImpl> StoragePartitionImpl::GetWeakPtr() {
@@ -2736,39 +2617,6 @@ void StoragePartitionImpl::UnbindDomStorage(mojo::ReceiverId receiver_id) {
   DCHECK(initialized_);
   dom_storage_receivers_.Remove(receiver_id);
   dom_storage_clients_.erase(receiver_id);
-}
-
-void StoragePartitionImpl::OverrideQuotaManagerForTesting(
-    storage::QuotaManager* quota_manager) {
-  DCHECK(initialized_);
-  quota_manager_ = quota_manager;
-}
-
-void StoragePartitionImpl::OverrideSpecialStoragePolicyForTesting(
-    storage::SpecialStoragePolicy* special_storage_policy) {
-  DCHECK(initialized_);
-  special_storage_policy_ = special_storage_policy;
-}
-
-void StoragePartitionImpl::ShutdownBackgroundSyncContextForTesting() {
-  DCHECK(initialized_);
-  if (GetBackgroundSyncContext()) {
-    GetBackgroundSyncContext()->Shutdown();
-  }
-}
-
-void StoragePartitionImpl::OverrideBackgroundSyncContextForTesting(
-    BackgroundSyncContextImpl* background_sync_context) {
-  DCHECK(initialized_);
-  DCHECK(!GetBackgroundSyncContext() ||
-         !GetBackgroundSyncContext()->background_sync_manager());
-  background_sync_context_ = background_sync_context;
-}
-
-void StoragePartitionImpl::OverrideSharedWorkerServiceForTesting(
-    std::unique_ptr<SharedWorkerServiceImpl> shared_worker_service) {
-  DCHECK(initialized_);
-  shared_worker_service_ = std::move(shared_worker_service);
 }
 
 void StoragePartitionImpl::GetQuotaSettings(
@@ -2897,11 +2745,6 @@ void StoragePartitionImpl::CreateURLLoaderFactoryForBrowserProcessInternal(
       std::move(factory_builder)
           .Finish<mojo::PendingRemote<network::mojom::URLLoaderFactory>>(
               GetNetworkContext(), CreateURLLoaderFactoryParams());
-}
-
-void StoragePartition::SetDefaultQuotaSettingsForTesting(
-    const storage::QuotaSettings* settings) {
-  g_test_quota_settings = settings;
 }
 
 mojo::PendingRemote<network::mojom::CookieAccessObserver>

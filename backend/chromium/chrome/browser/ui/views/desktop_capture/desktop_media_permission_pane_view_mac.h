@@ -27,8 +27,6 @@ class DesktopMediaPermissionPaneViewMac : public views::View {
 
   bool WasPermissionButtonClicked() const;
 
-  void SimulateClickForTesting();
-
  private:
   void OpenScreenRecordingSettingsPane();
 

@@ -9,7 +9,6 @@
 
 #include "base/containers/flat_set.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram.h"
 #include "base/types/optional_ref.h"
 #include "components/download/public/common/download_item.h"
 #include "content/browser/devtools/protocol/browser.h"
@@ -122,14 +121,6 @@ class BrowserHandler : public DevToolsDomainHandler,
 
   void SetDownloadEventsEnabled(bool enabled);
 
-  // Retrieves the data for the given histogram, returning it in the converted
-  // format. If `get_delta` is true, returns the only the new data since the
-  // last `get_delta` true call for the given histogram, or all data if it's
-  // the first such call.
-  std::unique_ptr<Browser::Histogram> GetHistogramData(
-      const base::HistogramBase& histogram,
-      bool get_delta);
-
   std::unique_ptr<Browser::Frontend> frontend_;
   base::flat_set<std::string> contexts_with_overridden_permissions_;
   base::flat_set<std::string> contexts_with_overridden_downloads_;
@@ -137,9 +128,6 @@ class BrowserHandler : public DevToolsDomainHandler,
   const bool allow_set_download_behavior_;
   base::flat_set<raw_ptr<download::DownloadItem, CtnExperimental>>
       pending_downloads_;
-  // Stores past histogram snapshots for producing histogram deltas.
-  std::map<std::string, std::unique_ptr<base::HistogramSamples>, std::less<>>
-      histograms_snapshots_;
 
   base::WeakPtrFactory<BrowserHandler> weak_ptr_factory_{this};
 };

@@ -820,9 +820,6 @@
 
 #define FIELD_ADDR(p, offset) ((p).ptr() + offset - kHeapObjectTag)
 
-#define SEQ_CST_READ_FIELD(p, offset) \
-  TaggedField<Object>::SeqCst_Load(p, offset)
-
 #define ACQUIRE_READ_FIELD(p, offset) \
   TaggedField<Object>::Acquire_Load(p, offset)
 
@@ -835,9 +832,6 @@
 #define WRITE_FIELD(p, offset, value) \
   TaggedField<Object>::store(p, offset, value)
 
-#define SEQ_CST_WRITE_FIELD(p, offset, value) \
-  TaggedField<Object>::SeqCst_Store(p, offset, value)
-
 #define RELEASE_WRITE_FIELD(p, offset, value) \
   TaggedField<Object>::Release_Store(p, offset, value)
 
@@ -846,12 +840,6 @@
 
 #define RELAXED_WRITE_WEAK_FIELD(p, offset, value) \
   TaggedField<MaybeObject>::Relaxed_Store(p, offset, value)
-
-#define SEQ_CST_SWAP_FIELD(p, offset, value) \
-  TaggedField<Object>::SeqCst_Swap(p, offset, value)
-
-#define SEQ_CST_COMPARE_AND_SWAP_FIELD(p, offset, expected, value) \
-  TaggedField<Object>::SeqCst_CompareAndSwap(p, offset, expected, value)
 
 #ifdef V8_DISABLE_WRITE_BARRIERS
 #define WRITE_BARRIER(object, offset, value)

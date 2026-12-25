@@ -11,7 +11,6 @@
 #include "base/location.h"
 #include "base/memory/ptr_util.h"
 #include "base/no_destructor.h"
-#include "base/observer_list.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
@@ -21,9 +20,6 @@ namespace content {
 
 namespace {
 
-using WorkerThreadObservers =
-    base::ObserverList<WorkerThread::Observer>::Unchecked;
-
 struct WorkerThreadData {
   WorkerThreadData() {
     // Worker thread ID starts with 1 (0 is reserved for the main thread).
@@ -32,33 +28,9 @@ struct WorkerThreadData {
   }
 
   int thread_id = 0;
-  WorkerThreadObservers observers;
 };
 
 constinit thread_local WorkerThreadData* worker_data = nullptr;
-
-// A task-runner that refuses to run any tasks.
-class DoNothingTaskRunner : public base::SequencedTaskRunner {
- public:
-  DoNothingTaskRunner() {}
-
- private:
-  ~DoNothingTaskRunner() override {}
-
-  bool PostDelayedTask(const base::Location& from_here,
-                       base::OnceClosure task,
-                       base::TimeDelta delay) override {
-    return false;
-  }
-
-  bool PostNonNestableDelayedTask(const base::Location& from_here,
-                                  base::OnceClosure task,
-                                  base::TimeDelta delay) override {
-    return false;
-  }
-
-  bool RunsTasksInCurrentSequence() const override { return false; }
-};
 
 }  // namespace
 
@@ -68,24 +40,9 @@ int WorkerThread::GetCurrentId() {
   return worker_data ? worker_data->thread_id : 0;
 }
 
-void WorkerThread::PostTask(int id, base::OnceClosure task) {
-  WorkerThreadRegistry::Instance()->PostTask(id, std::move(task));
-}
-
-void WorkerThread::AddObserver(Observer* observer) {
-  DCHECK(worker_data);
-  worker_data->observers.AddObserver(observer);
-}
-
-void WorkerThread::RemoveObserver(Observer* observer) {
-  DCHECK(worker_data);
-  worker_data->observers.RemoveObserver(observer);
-}
-
 // WorkerThreadRegistry implementation:
 
-WorkerThreadRegistry::WorkerThreadRegistry()
-    : task_runner_for_dead_worker_(new DoNothingTaskRunner()) {}
+WorkerThreadRegistry::WorkerThreadRegistry() = default;
 
 int WorkerThreadRegistry::PostTaskToAllThreads(
     const base::RepeatingClosure& closure) {
@@ -115,33 +72,12 @@ void WorkerThreadRegistry::DidStartCurrentWorkerThread() {
 
 void WorkerThreadRegistry::WillStopCurrentWorkerThread() {
   DCHECK(worker_data);
-  for (auto& observer : worker_data->observers) {
-    observer.WillStopCurrentWorkerThread();
-  }
   {
     base::AutoLock locker(task_runner_map_lock_);
     task_runner_map_.erase(worker_data->thread_id);
   }
   delete worker_data;
   worker_data = nullptr;
-}
-
-base::SequencedTaskRunner* WorkerThreadRegistry::GetTaskRunnerFor(
-    int worker_id) {
-  base::AutoLock locker(task_runner_map_lock_);
-  return task_runner_map_.contains(worker_id)
-             ? task_runner_map_[worker_id]
-             : task_runner_for_dead_worker_.get();
-}
-
-bool WorkerThreadRegistry::PostTask(int id, base::OnceClosure closure) {
-  DCHECK(id > 0);
-  base::AutoLock locker(task_runner_map_lock_);
-  auto found = task_runner_map_.find(id);
-  if (found == task_runner_map_.end()) {
-    return false;
-  }
-  return found->second->PostTask(FROM_HERE, std::move(closure));
 }
 
 }  // namespace content

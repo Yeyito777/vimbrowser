@@ -10,7 +10,6 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/trace_event.h"
@@ -51,17 +50,6 @@ BASE_FEATURE(kUseVideoFrameSinkBundle, base::FEATURE_ENABLED_BY_DEFAULT);
 // trigger a clean of recycled video frames.
 BASE_FEATURE(kClearVideoFrameResourcesInBackground,
              base::FEATURE_ENABLED_BY_DEFAULT);
-
-void RecordUmaPreSubmitBufferingDelay(bool is_media_stream,
-                                      base::TimeDelta delay) {
-  if (is_media_stream) {
-    base::UmaHistogramTimes("Media.VideoFrameSubmitter.Rtc.PreSubmitBuffering",
-                            delay);
-  } else {
-    base::UmaHistogramTimes(
-        "Media.VideoFrameSubmitter.Video.PreSubmitBuffering", delay);
-  }
-}
 
 }  // namespace
 
@@ -206,8 +194,6 @@ void VideoFrameSubmitter::Initialize(cc::VideoFrameProvider* provider,
 
   DCHECK(!video_frame_provider_);
   video_frame_provider_ = provider;
-  is_media_stream_ = is_media_stream;
-  roughness_reporter_->set_is_media_stream(is_media_stream_);
 
   task_runner_ = base::SingleThreadTaskRunner::GetCurrentDefault();
   context_provider_callback_.Run(
@@ -862,9 +848,6 @@ viz::CompositorFrame VideoFrameSubmitter::CreateCompositorFrame(
           perfetto::NamedTrack("VideoFrameSubmitter", frame_token), value);
       TRACE_EVENT_END("media", /*Pre-submit buffering*/
                       perfetto::NamedTrack("VideoFrameSubmitter", frame_token));
-
-      RecordUmaPreSubmitBufferingDelay(is_media_stream_,
-                                       base::TimeTicks::Now() - value);
     }
   }
 

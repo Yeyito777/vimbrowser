@@ -288,6 +288,34 @@ void AddAmdGpuPermissions(std::vector<BrokerFilePermission>* permissions) {
   }
 }
 
+// What Mesa's radeonsi and its VA-API driver open after the sandbox started, on
+// a desktop: they set up a further screen for each video decoder and for GBM.
+// Mesa's shader cache is left out: every program of the user reads it.
+void AddDesktopAmdGpuPermissions(
+    std::vector<BrokerFilePermission>* permissions) {
+  AddDrmGpuPermissions(permissions);
+
+  static const char* const kReadOnlyList[] = {
+      "/etc/ld.so.cache", "/etc/libva.conf", "/usr/share/drirc.d",
+      "/usr/share/libdrm/amdgpu.ids"};
+  for (const char* item : kReadOnlyList) {
+    permissions->push_back(BrokerFilePermission::ReadOnly(item));
+  }
+
+  static const char* const kReadOnlyDirectories[] = {
+      "/usr/share/drirc.d/", "/usr/lib/gbm/", "/usr/lib64/gbm/",
+      "/usr/lib/x86_64-linux-gnu/gbm/"};
+  for (const char* item : kReadOnlyDirectories) {
+    permissions->push_back(BrokerFilePermission::ReadOnlyRecursive(item));
+  }
+
+  base::FilePath home;
+  if (base::PathService::Get(base::DIR_HOME, &home) && home.IsAbsolute()) {
+    permissions->push_back(
+        BrokerFilePermission::ReadOnly(home.Append(".drirc").value()));
+  }
+}
+
 void AddNvidiaGpuPermissions(std::vector<BrokerFilePermission>* permissions) {
   static const char* const kReadOnlyList[] = {
       // To support threads in mesa we use --gpu-sandbox-start-early and
@@ -665,6 +693,9 @@ std::vector<BrokerFilePermission> FilePermissionsForGpu(
   }
 
   AddStandardGpuPermissions(&permissions);
+  if (options.use_amd_specific_policies) {
+    AddDesktopAmdGpuPermissions(&permissions);
+  }
   return permissions;
 }
 

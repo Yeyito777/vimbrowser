@@ -25,10 +25,6 @@ const {widgetConfig} = UI.Widget;
 export class DOMSize extends BaseInsightComponent<DOMSizeInsightModel> {
   override internalName = 'dom-size';
 
-  protected override hasAskAiSupport(): boolean {
-    return true;
-  }
-
   #renderNodeTable(domStatsData: Trace.Types.Events.DOMStats['args']['data']): Lit.LitTemplate {
     const rows: TableDataRow[] = [];
 

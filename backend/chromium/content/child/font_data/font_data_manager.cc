@@ -258,19 +258,6 @@ sk_sp<SkTypeface> FontDataManager::onLegacyMakeTypeface(
   return typeface;
 }
 
-void FontDataManager::SetFontServiceForTesting(
-    mojo::PendingRemote<font_data_service::mojom::FontDataService>
-        font_data_service) {
-  mojo::Remote<font_data_service::mojom::FontDataService>& remote =
-      font_data_service_slot_.GetOrCreateValue();
-  remote.Bind(std::move(font_data_service));
-}
-
-size_t FontDataManager::GetMappedFilesCountForTesting() const {
-  base::AutoLock locked(mapped_files_lock_);
-  return mapped_files_.size();
-}
-
 font_data_service::mojom::FontDataService&
 FontDataManager::GetRemoteFontDataService() const {
   mojo::Remote<font_data_service::mojom::FontDataService>& remote =

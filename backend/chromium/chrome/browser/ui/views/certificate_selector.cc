@@ -200,10 +200,6 @@ void CertificateSelector::InitWithText(
       ->SetPreferredSize(gfx::Size(kTableViewWidth, kTableViewHeight));
 }
 
-ui::TableModel* CertificateSelector::table_model_for_testing() const {
-  return model_.get();
-}
-
 net::ClientCertIdentity* CertificateSelector::GetSelectedCert() const {
   const std::optional<size_t> selected = table_->GetFirstSelectedRow();
   if (!selected.has_value()) {

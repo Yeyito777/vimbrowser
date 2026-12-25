@@ -10,7 +10,6 @@ import("//build/config/linux/pangocairo/pangocairo.gni")
 import("//build/config/ozone.gni")
 import("//build/config/pch.gni")
 import("//build/config/ui.gni")
-import("//components/viz/common/debugger/viz_debugger.gni")
 import("//content/browser/devtools/features.gni")
 import("//content/common/features.gni")
 import("//content/public/common/features.gni")
@@ -558,12 +557,8 @@ source_set("browser") {
     "devtools/devtools_url_loader_interceptor.h",
     "devtools/devtools_video_consumer.cc",
     "devtools/devtools_video_consumer.h",
-    "devtools/forwarding_agent_host.cc",
-    "devtools/forwarding_agent_host.h",
     "devtools/frame_auto_attacher.cc",
     "devtools/frame_auto_attacher.h",
-    "devtools/mojom_devtools_agent_host.cc",
-    "devtools/mojom_devtools_agent_host.h",
     "devtools/network_service_devtools_observer.cc",
     "devtools/network_service_devtools_observer.h",
     "devtools/protocol/audits_handler.cc",
@@ -835,7 +830,6 @@ source_set("browser") {
     "loader/navigation_url_loader.h",
     "loader/navigation_url_loader_delegate.cc",
     "loader/navigation_url_loader_delegate.h",
-    "loader/navigation_url_loader_factory.h",
     "loader/navigation_url_loader_impl.cc",
     "loader/navigation_url_loader_impl.h",
     "loader/object_navigation_fallback_body_loader.cc",
@@ -955,10 +949,6 @@ source_set("browser") {
     "memory_coordinator/browser_memory_coordinator.h",
     "memory_coordinator/child_memory_consumer_registry_host.cc",
     "memory_coordinator/child_memory_consumer_registry_host.h",
-    "metrics/histograms_internals_ui.cc",
-    "metrics/histograms_internals_ui.h",
-    "metrics/histograms_monitor.cc",
-    "metrics/histograms_monitor.h",
     "mime_registry_impl.cc",
     "mime_registry_impl.h",
     "navigation_or_document_handle.cc",
@@ -1041,16 +1031,12 @@ source_set("browser") {
     "preloading/prefetch/contamination_delay_navigation_throttle.h",
     "preloading/prefetch/no_vary_search_helper.cc",
     "preloading/prefetch/no_vary_search_helper.h",
-    "preloading/prefetch/prefetch_canary_checker.cc",
-    "preloading/prefetch/prefetch_canary_checker.h",
     "preloading/prefetch/prefetch_container.cc",
     "preloading/prefetch/prefetch_container.h",
     "preloading/prefetch/prefetch_cookie_listener.cc",
     "preloading/prefetch/prefetch_cookie_listener.h",
     "preloading/prefetch/prefetch_data_pipe_tee.cc",
     "preloading/prefetch/prefetch_data_pipe_tee.h",
-    "preloading/prefetch/prefetch_dns_prober.cc",
-    "preloading/prefetch/prefetch_dns_prober.h",
     "preloading/prefetch/prefetch_document_manager.cc",
     "preloading/prefetch/prefetch_document_manager.h",
     "preloading/prefetch/prefetch_features.cc",
@@ -1063,16 +1049,8 @@ source_set("browser") {
     "preloading/prefetch/prefetch_key.h",
     "preloading/prefetch/prefetch_match_resolver.cc",
     "preloading/prefetch/prefetch_match_resolver.h",
-    "preloading/prefetch/prefetch_network_context_client.cc",
-    "preloading/prefetch/prefetch_network_context_client.h",
-    "preloading/prefetch/prefetch_origin_prober.cc",
-    "preloading/prefetch/prefetch_origin_prober.h",
     "preloading/prefetch/prefetch_params.cc",
     "preloading/prefetch/prefetch_params.h",
-    "preloading/prefetch/prefetch_probe_result.cc",
-    "preloading/prefetch/prefetch_probe_result.h",
-    "preloading/prefetch/prefetch_proxy_configurator.cc",
-    "preloading/prefetch/prefetch_proxy_configurator.h",
     "preloading/prefetch/prefetch_request.cc",
     "preloading/prefetch/prefetch_request.h",
     "preloading/prefetch/prefetch_resource_request_utils.cc",
@@ -1206,7 +1184,6 @@ source_set("browser") {
     "renderer_host/input/motion_event_web.h",
     "renderer_host/input/mouse_wheel_phase_handler.cc",
     "renderer_host/input/mouse_wheel_phase_handler.h",
-    "renderer_host/input/stylus_text_selector.h",
     "renderer_host/input/synthetic_gesture_target_aura.cc",
     "renderer_host/input/synthetic_gesture_target_aura.h",
     "renderer_host/input/synthetic_gesture_target_base.cc",
@@ -1219,8 +1196,6 @@ source_set("browser") {
     "renderer_host/input/touch_selection_controller_client_child_frame.h",
     "renderer_host/ipc_utils.cc",
     "renderer_host/ipc_utils.h",
-    "renderer_host/isolated_web_app_throttle.cc",
-    "renderer_host/isolated_web_app_throttle.h",
     "renderer_host/keep_alive_handle_factory.cc",
     "renderer_host/keep_alive_handle_factory.h",
     "renderer_host/local_network_access_util.cc",
@@ -1320,11 +1295,6 @@ source_set("browser") {
     "renderer_host/navigator_delegate.h",
     "renderer_host/origin_trial_state_host_impl.cc",
     "renderer_host/origin_trial_state_host_impl.h",
-    "renderer_host/overscroll_configuration.cc",
-    "renderer_host/overscroll_controller.cc",
-    "renderer_host/overscroll_controller.h",
-    "renderer_host/overscroll_controller_delegate.cc",
-    "renderer_host/overscroll_controller_delegate.h",
     "renderer_host/page_delegate.h",
     "renderer_host/page_factory.cc",
     "renderer_host/page_factory.h",
@@ -1477,8 +1447,6 @@ source_set("browser") {
     "service_worker/service_worker_context_wrapper.h",
     "service_worker/service_worker_controllee_request_handler.cc",
     "service_worker/service_worker_controllee_request_handler.h",
-    "service_worker/service_worker_device_delegate_observer.cc",
-    "service_worker/service_worker_device_delegate_observer.h",
     "service_worker/service_worker_fetch_dispatcher.cc",
     "service_worker/service_worker_fetch_dispatcher.h",
     "service_worker/service_worker_host.cc",
@@ -1601,9 +1569,6 @@ source_set("browser") {
     "wake_lock/wake_lock_context_host.h",
     "wake_lock/wake_lock_service_impl.cc",
     "wake_lock/wake_lock_service_impl.h",
-    "web_contents/aura/gesture_nav_simple.cc",
-    "web_contents/aura/gesture_nav_simple.h",
-    "web_contents/aura/types.h",
     "web_contents/file_chooser_impl.cc",
     "web_contents/file_chooser_impl.h",
     "web_contents/java_script_dialog_commit_deferring_condition.cc",
@@ -1667,7 +1632,6 @@ source_set("browser") {
     "webid/config_fetcher.h",
     "webid/disconnect_request.cc",
     "webid/disconnect_request.h",
-    "webid/document_metadata.h",
     "webid/fake_identity_request_dialog_controller.cc",
     "webid/fake_identity_request_dialog_controller.h",
     "webid/flags.cc",
@@ -1727,7 +1691,6 @@ source_set("browser") {
     "webui/web_ui_impl.h",
     "webui/web_ui_main_frame_observer.cc",
     "webui/web_ui_main_frame_observer.h",
-    "webui/web_ui_managed_interface.h",
     "webui/web_ui_message_handler.cc",
     "webui/web_ui_url_loader_factory.cc",
     "worker_host/dedicated_worker_host.cc",
@@ -1775,14 +1738,6 @@ source_set("browser") {
     "permissions/permission_util.h",
   ]
 
-  if (use_viz_debugger) {
-    sources += [
-      "$target_gen_dir/devtools/protocol/visual_debugger.cc",
-      "$target_gen_dir/devtools/protocol/visual_debugger.h",
-      "devtools/protocol/visual_debugger_handler.cc",
-      "devtools/protocol/visual_debugger_handler.h",
-    ]
-  }
   if (toolkit_views) {
     deps += [ "//ui/events" ]
   }
@@ -2163,8 +2118,6 @@ source_set("browser") {
       "renderer_host/input/touch_selection_controller_client_aura.h",
       "renderer_host/render_widget_host_view_aura.cc",
       "renderer_host/render_widget_host_view_aura.h",
-      "web_contents/aura/gesture_nav_simple.cc",
-      "web_contents/aura/gesture_nav_simple.h",
       "web_contents/web_contents_view_aura.cc",
       "web_contents/web_contents_view_aura.h",
     ]

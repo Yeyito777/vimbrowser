@@ -37,11 +37,6 @@ class CONTENT_EXPORT BrowserAccessibilityState {
   // directly or targeting their BrowserContext.
   virtual ui::AXMode GetAccessibilityMode() = 0;
 
-  // Returns the accessibility mode for `browser_context`, which is the union of
-  // all mode flags applied to the process and to `browser_context` itself.
-  virtual ui::AXMode GetAccessibilityModeForBrowserContext(
-      BrowserContext* browser_context) = 0;
-
   // The following methods apply `mode` throughout the lifetime of the returned
   // scoper to a) the process, b) a specific BrowserContext, or c) a specific
   // WebContents (colloquially referred to as the "target" of the scoper).
@@ -53,12 +48,6 @@ class CONTENT_EXPORT BrowserAccessibilityState {
   // `AXMode::kFromPlatform` flag in addition to other flags.
   virtual std::unique_ptr<ScopedAccessibilityMode> CreateScopedModeForProcess(
       ui::AXMode mode) = 0;
-  virtual std::unique_ptr<ScopedAccessibilityMode>
-  CreateScopedModeForBrowserContext(BrowserContext* browser_context,
-                                    ui::AXMode mode) = 0;
-  virtual std::unique_ptr<ScopedAccessibilityMode>
-  CreateScopedModeForWebContents(WebContents* web_contents,
-                                 ui::AXMode mode) = 0;
 
   // Return the last active assistive technology. If multiple ATs are
   // running concurrently (rare case), the result will prefer a screen reader.
@@ -67,13 +56,6 @@ class CONTENT_EXPORT BrowserAccessibilityState {
   // AXModeObserver::OnAssistiveTechChanged() to get notifications for changes
   // to this state.
   virtual ui::AssistiveTech ActiveAssistiveTech() const = 0;
-
-  // Update BrowserAccessibilityState with the current status of performance
-  // filtering.
-  virtual void SetPerformanceFilteringAllowed(bool allowed) = 0;
-
-  // Returns whether performance filtering is allowed.
-  virtual bool IsPerformanceFilteringAllowed() = 0;
 
   // Allows or disallows changes to the AXMode. This is useful for tests that
   // want to ensure that the AXMode is not changed after a certain point.
@@ -86,18 +68,10 @@ class CONTENT_EXPORT BrowserAccessibilityState {
   // `CreateScopedModeForProcess()` are ignored when the `AXMode` contains the
   // `AXMode::kFromPlatform` flag.
   virtual void SetActivationFromPlatformEnabled(bool enabled) = 0;
-  virtual bool IsActivationFromPlatformEnabled() = 0;
 
   // Notifies web contents that preferences have changed.
   virtual void NotifyWebContentsPreferencesChanged() const = 0;
 
-  using FocusChangedCallback =
-      base::RepeatingCallback<void(const FocusedNodeDetails&)>;
-
-  // Registers a callback method that is called whenever the focused element
-  // has changed inside a WebContents.
-  virtual base::CallbackListSubscription RegisterFocusChangedCallback(
-      FocusChangedCallback callback) = 0;
 };
 
 }  // namespace content

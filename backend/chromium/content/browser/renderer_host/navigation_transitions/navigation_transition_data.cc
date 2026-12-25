@@ -23,16 +23,4 @@ int GenerateUniqueId() {
 NavigationTransitionData::NavigationTransitionData()
     : unique_id_(GenerateUniqueId()) {}
 
-void NavigationTransitionData::SetSameDocumentNavigationEntryScreenshotToken(
-    const std::optional<blink::SameDocNavigationScreenshotDestinationToken>&
-        token) {
-  viz::HostFrameSinkManager* manager = GetHostFrameSinkManager();
-  CHECK(manager);
-  if (same_document_navigation_entry_screenshot_token_.has_value()) {
-    manager->InvalidateCopyOutputReadyCallback(
-        same_document_navigation_entry_screenshot_token_.value());
-  }
-  same_document_navigation_entry_screenshot_token_ = token;
-}
-
 }  // namespace content

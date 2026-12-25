@@ -9,7 +9,7 @@
 #include "base/functional/bind.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/threading/thread_restrictions.h"
-#include "components/viz/service/display_embedder/skia_output_surface_dependency.h"
+#include "components/viz/service/display_embedder/skia_output_surface_dependency_impl.h"
 #include "gpu/command_buffer/service/scheduler_sequence.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
 
@@ -17,7 +17,7 @@ namespace viz {
 
 DisplayCompositorMemoryAndTaskController::
     DisplayCompositorMemoryAndTaskController(
-        std::unique_ptr<SkiaOutputSurfaceDependency> skia_dependency)
+        std::unique_ptr<SkiaOutputSurfaceDependencyImpl> skia_dependency)
     : skia_dependency_(std::move(skia_dependency)),
       gpu_task_scheduler_(std::make_unique<gpu::GpuTaskSchedulerHelper>(
           skia_dependency_->CreateSequence())) {
@@ -51,7 +51,7 @@ DisplayCompositorMemoryAndTaskController::
 }
 
 void DisplayCompositorMemoryAndTaskController::InitializeOnGpu(
-    SkiaOutputSurfaceDependency* skia_dependency,
+    SkiaOutputSurfaceDependencyImpl* skia_dependency,
     base::WaitableEvent* event) {
   DCHECK(event);
   controller_on_gpu_ =

@@ -91,21 +91,15 @@ class GPU_GLES2_EXPORT SchedulerSequence : public SingleTaskSequence {
   // SingleTaskSequence implementation.
   SequenceId GetSequenceId() override;
   bool ShouldYield() override;
-  void ScheduleTask(
-      gpu::TaskCallback task,
-      std::vector<SyncToken> sync_token_fences,
-      const SyncToken& release,
-      ReportingCallback report_callback = ReportingCallback()) override;
-  void ScheduleTask(
-      base::OnceClosure task,
-      std::vector<SyncToken> sync_token_fences,
-      const SyncToken& release,
-      ReportingCallback report_callback = ReportingCallback()) override;
-  void ScheduleOrRetainTask(
-      base::OnceClosure task,
-      std::vector<SyncToken> sync_token_fences,
-      const SyncToken& release,
-      ReportingCallback report_callback = ReportingCallback()) override;
+  void ScheduleTask(gpu::TaskCallback task,
+                    std::vector<SyncToken> sync_token_fences,
+                    const SyncToken& release) override;
+  void ScheduleTask(base::OnceClosure task,
+                    std::vector<SyncToken> sync_token_fences,
+                    const SyncToken& release) override;
+  void ScheduleOrRetainTask(base::OnceClosure task,
+                            std::vector<SyncToken> sync_token_fences,
+                            const SyncToken& release) override;
   void ContinueTask(gpu::TaskCallback task) override;
   void ContinueTask(base::OnceClosure task) override;
   [[nodiscard]] ScopedSyncPointClientState CreateSyncPointClientState(

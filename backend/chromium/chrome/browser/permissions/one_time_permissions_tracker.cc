@@ -225,35 +225,6 @@ void OneTimePermissionsTracker::CleanupStateForExpiredContentSetting(
   }
 }
 
-void OneTimePermissionsTracker::FireRunningTimersForTesting() {
-  // The loops in this method require manual 'forward-looking' iteration because
-  // the methods executing upon timer expiration might erase elements from the
-  // map that is being iterated over.
-  for (auto i = origin_tracker_.begin(), e = origin_tracker_.end(); i != e;) {
-    auto origin_entry = i++;
-    if (origin_entry->second.background_expiration_timer->IsRunning()) {
-      origin_entry->second.background_expiration_timer->FireNow();
-    }
-  }
-
-  for (auto i_outer = origin_tracker_.begin(), e_outer = origin_tracker_.end();
-       i_outer != e_outer;) {
-    auto origin_entry = i_outer++;
-    for (auto
-             i_inner =
-                 origin_entry->second
-                     .content_setting_specific_expiration_timer_map.begin(),
-             e_inner = origin_entry->second
-                           .content_setting_specific_expiration_timer_map.end();
-         i_inner != e_inner;) {
-      auto timer_entry = i_inner++;
-      if (timer_entry->second->IsRunning()) {
-        timer_entry->second->FireNow();
-      }
-    }
-  }
-}
-
 void OneTimePermissionsTracker::NotifyLastPageFromOriginClosed(
     const url::Origin& origin) {
   for (auto& observer : observer_list_) {

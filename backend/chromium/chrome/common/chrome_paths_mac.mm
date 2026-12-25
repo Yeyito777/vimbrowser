@@ -178,10 +178,6 @@ base::FilePath GetFrameworkBundlePath() {
   return path;
 }
 
-bool GetLocalLibraryDirectory(base::FilePath* result) {
-  return base::apple::GetLocalDirectory(NSLibraryDirectory, result);
-}
-
 bool GetGlobalApplicationSupportDirectory(base::FilePath* result) {
   return base::apple::GetLocalDirectory(NSApplicationSupportDirectory, result);
 }

@@ -722,35 +722,6 @@ void LiftoffAssembler::AtomicLoad(LiftoffRegister dst, Register src_addr,
                      ->IsLoad());
 }
 
-void LiftoffAssembler::AtomicLoadTaggedPointer(Register dst, Register src_addr,
-                                               Register offset_reg,
-                                               int32_t offset_imm,
-                                               AtomicMemoryOrder memory_order,
-                                               uint32_t* protected_load_pc,
-                                               bool needs_shift) {
-  // TODO(rezvan): pass memory_order when implementing AcqRel semantic for
-  // shared-everything-thread proposal.
-  if (memory_order != AtomicMemoryOrder::kSeqCst) {
-    UNIMPLEMENTED();
-  }
-  int dbar_hint = 0x10;
-  BlockTrampolinePoolScope block_trampoline_pool(this);
-  MemOperand src_op = liftoff::GetMemOp(this, src_addr, offset_reg, offset_imm);
-
-#if V8_COMPRESS_POINTERS
-  Ld_w(dst, src_op, reinterpret_cast<int*>(protected_load_pc));
-  dbar(dbar_hint);
-  DecompressTagged(dst, dst);
-#else
-  Ld_d(dst, src_op, reinterpret_cast<int*>(protected_load_pc));
-  dbar(dbar_hint);
-#endif
-  DCHECK_IMPLIES(protected_load_pc != nullptr,
-                 Instruction::At(reinterpret_cast<uint8_t*>(*protected_load_pc +
-                                                            buffer_start_))
-                     ->IsLoad());
-}
-
 void LiftoffAssembler::AtomicStore(Register dst_addr, Register offset_reg,
                                    uintptr_t offset_imm, LiftoffRegister src,
                                    StoreType type, uint32_t* protected_store_pc,
@@ -797,57 +768,6 @@ void LiftoffAssembler::AtomicStore(Register dst_addr, Register offset_reg,
                  Instruction::At(reinterpret_cast<uint8_t*>(
                                      *protected_store_pc + buffer_start_))
                      ->IsStore());
-}
-
-void LiftoffAssembler::AtomicStoreTaggedPointer(
-    Register dst_addr, Register offset_reg, int32_t offset_imm, Register src,
-    LiftoffRegList pinned, AtomicMemoryOrder memory_order,
-    uint32_t* protected_store_pc) {
-  // TODO(rezvan): pass memory_order when implementing AcqRel semantic for
-  // shared-everything-thread proposal.
-  if (memory_order != AtomicMemoryOrder::kSeqCst) {
-    UNIMPLEMENTED();
-  }
-  int dbar_hint = 0x10;
-  BlockTrampolinePoolScope block_trampoline_pool(this);
-  MemOperand dst_op = liftoff::GetMemOp(this, dst_addr, offset_reg, offset_imm);
-
-  if (COMPRESS_POINTERS_BOOL) {
-    dbar(dbar_hint);
-    St_w(src, dst_op, reinterpret_cast<int*>(protected_store_pc));
-    dbar(dbar_hint);
-  } else {
-    dbar(dbar_hint);
-    St_d(src, dst_op, reinterpret_cast<int*>(protected_store_pc));
-    dbar(dbar_hint);
-  }
-  DCHECK_IMPLIES(protected_store_pc != nullptr,
-                 Instruction::At(reinterpret_cast<uint8_t*>(
-                                     *protected_store_pc + buffer_start_))
-                     ->IsStore());
-
-  if (v8_flags.disable_write_barriers) return;
-  // The write barrier.
-  Label exit;
-  JumpIfSmi(src, &exit);
-  CheckPageFlag(dst_addr, MemoryChunk::kPointersFromHereAreInterestingMask,
-                kZero, &exit);
-  CheckPageFlag(src, MemoryChunk::kPointersToHereAreInterestingMask, kZero,
-                &exit);
-
-  Operand offset_op = Operand(offset_imm);
-  UseScratchRegisterScope temps(this);
-  if (offset_reg.is_valid()) {
-    Register scratch = temps.Acquire();
-    bstrpick_d(scratch, offset_reg, 31, 0);
-    if (offset_imm) {
-      Add_d(scratch, scratch, Operand(offset_imm));
-    }
-    offset_op = Operand(scratch);
-  }
-  CallRecordWriteStubSaveRegisters(dst_addr, offset_op, SaveFPRegsMode::kSave,
-                                   StubCallMode::kCallWasmRuntimeStub);
-  bind(&exit);
 }
 
 #define ASSEMBLE_ATOMIC_BINOP_EXT(load_linked, store_conditional, size, \
@@ -1060,53 +980,6 @@ void LiftoffAssembler::AtomicExchange(
 }
 #undef ASSEMBLE_ATOMIC_EXCHANGE_INTEGER_EXT
 
-void LiftoffAssembler::AtomicExchangeTaggedPointer(
-    Register dst_addr, Register offset_reg, uintptr_t offset_imm,
-    LiftoffRegister value, LiftoffRegister result, uint32_t* protected_load_pc,
-    LiftoffRegList pinned) {
-  // Perform the atomic exchange.
-  {
-    UseScratchRegisterScope temps(this);
-    Register actual_addr = liftoff::CalculateActualAddress(
-        this, temps, dst_addr, offset_reg, offset_imm);
-    if (protected_load_pc) *protected_load_pc = pc_offset();
-    if constexpr (COMPRESS_POINTERS_BOOL) {
-      amswap_db_w(result.gp(), value.gp(), actual_addr);
-      Bstrpick_d(result.gp(), result.gp(), 31, 0);
-      add_d(result.gp(), result.gp(), kPtrComprCageBaseRegister);
-    } else {
-      amswap_db_d(result.gp(), value.gp(), actual_addr);
-    }
-  }
-  DCHECK_IMPLIES(protected_load_pc != nullptr,
-                 Instruction::At(reinterpret_cast<uint8_t*>(*protected_load_pc +
-                                                            buffer_start_))
-                     ->IsLoad());
-
-  if (v8_flags.disable_write_barriers) return;
-  // Emit the write barrier.
-  Label exit;
-  JumpIfSmi(value.gp(), &exit);
-  CheckPageFlag(dst_addr, MemoryChunk::kPointersFromHereAreInterestingMask,
-                kZero, &exit);
-  CheckPageFlag(value.gp(), MemoryChunk::kPointersToHereAreInterestingMask,
-                kZero, &exit);
-
-  Operand offset_op = Operand(offset_imm);
-  UseScratchRegisterScope temps(this);
-  if (offset_reg.is_valid()) {
-    Register scratch = temps.Acquire();
-    bstrpick_d(scratch, offset_reg, 31, 0);
-    if (offset_imm) {
-      Add_d(scratch, scratch, Operand(offset_imm));
-    }
-    offset_op = Operand(scratch);
-  }
-  CallRecordWriteStubSaveRegisters(dst_addr, offset_op, SaveFPRegsMode::kSave,
-                                   StubCallMode::kCallWasmRuntimeStub);
-  bind(&exit);
-}
-
 #define ASSEMBLE_ATOMIC_COMPARE_EXCHANGE_INTEGER(load_linked,       \
                                                  store_conditional) \
   do {                                                              \
@@ -1200,46 +1073,7 @@ void LiftoffAssembler::AtomicCompareExchange(
 #undef ASSEMBLE_ATOMIC_COMPARE_EXCHANGE_INTEGER
 #undef ASSEMBLE_ATOMIC_COMPARE_EXCHANGE_INTEGER_EXT
 
-void LiftoffAssembler::AtomicCompareExchangeTaggedPointer(
-    Register dst_addr, Register offset_reg, uintptr_t offset_imm,
-    LiftoffRegister expected, LiftoffRegister new_value, LiftoffRegister result,
-    uint32_t* protected_load_pc, LiftoffRegList pinned) {
-  AtomicCompareExchange(
-      dst_addr, offset_reg, offset_imm, expected, new_value, result,
-      COMPRESS_POINTERS_BOOL ? StoreType::kI32Store : StoreType::kI64Store,
-      protected_load_pc, false);
-
-  if constexpr (COMPRESS_POINTERS_BOOL) {
-    add_d(result.gp(), result.gp(), kPtrComprCageBaseRegister);
-  }
-
-  if (v8_flags.disable_write_barriers) return;
-  // Emit the write barrier.
-  Label exit;
-  JumpIfSmi(new_value.gp(), &exit);
-  CheckPageFlag(dst_addr, MemoryChunk::kPointersFromHereAreInterestingMask,
-                kZero, &exit);
-  CheckPageFlag(new_value.gp(), MemoryChunk::kPointersToHereAreInterestingMask,
-                kZero, &exit);
-
-  UseScratchRegisterScope temps(this);
-  Operand offset_op = Operand(offset_imm);
-  if (offset_reg.is_valid()) {
-    Register scratch = temps.Acquire();
-    bstrpick_d(scratch, offset_reg, 31, 0);
-    if (offset_imm) {
-      Add_d(scratch, scratch, offset_op);
-    }
-    offset_op = Operand(scratch);
-  }
-  CallRecordWriteStubSaveRegisters(dst_addr, offset_op, SaveFPRegsMode::kSave,
-                                   StubCallMode::kCallWasmRuntimeStub);
-  bind(&exit);
-}
-
 void LiftoffAssembler::AtomicFence() { dbar(0); }
-
-void LiftoffAssembler::Pause() { ibar(0); }
 
 void LiftoffAssembler::LoadCallerFrameSlot(LiftoffRegister dst,
                                            uint32_t caller_slot_idx,

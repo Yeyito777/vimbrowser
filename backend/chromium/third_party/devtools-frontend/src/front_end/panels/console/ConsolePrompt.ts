@@ -67,9 +67,6 @@ export class ConsolePrompt extends Common.ObjectWrapper.eventMixin<EventTypes, t
   #selfXssWarningShown = false;
   #javaScriptCompletionCompartment: CodeMirror.Compartment = new CodeMirror.Compartment();
 
-  private aiCodeCompletionConfig?: TextEditor.AiCodeCompletionProvider.AiCodeCompletionConfig;
-  private aiCodeCompletionProvider?: TextEditor.AiCodeCompletionProvider.AiCodeCompletionProvider;
-
   #getJavaScriptCompletionExtensions(): CodeMirror.Extension {
     if (this.#selfXssWarningShown) {
       // No (JavaScript) completions at all while showing the self-XSS warning.
@@ -90,7 +87,7 @@ export class ConsolePrompt extends Common.ObjectWrapper.eventMixin<EventTypes, t
     this.editor.dispatch({effects});
   }
 
-  constructor(aiCodeCompletionConfig?: TextEditor.AiCodeCompletionProvider.AiCodeCompletionConfig) {
+  constructor() {
     super({
       jslog: `${VisualLogging.textField('console-prompt').track({
         change: true,
@@ -154,25 +151,10 @@ export class ConsolePrompt extends Common.ObjectWrapper.eventMixin<EventTypes, t
       this.#javaScriptCompletionCompartment.of(this.#getJavaScriptCompletionExtensions()),
     ];
 
-    this.aiCodeCompletionConfig = aiCodeCompletionConfig;
-    if (this.aiCodeCompletionConfig) {
-      this.aiCodeCompletionProvider =
-          TextEditor.AiCodeCompletionProvider.AiCodeCompletionProvider.createInstance(this.aiCodeCompletionConfig);
-      extensions.push(...this.aiCodeCompletionProvider.extension());
-    }
-
     const doc = this.initialText;
     const editorState = CodeMirror.EditorState.create({doc, extensions});
 
     this.editor = new TextEditor.TextEditor.TextEditor(editorState);
-
-    if (this.aiCodeCompletionProvider) {
-      this.aiCodeCompletionProvider.editorInitialized(this.editor);
-      this.editor.editor.dispatch({
-        effects: TextEditor.AiCodeCompletionProvider.setAiCodeCompletionTeaserMode.of(
-            TextEditor.AiCodeCompletionProvider.AiCodeCompletionTeaserMode.ONLY_SHOW_ON_EMPTY)
-      });
-    }
 
     this.editor.addEventListener('keydown', event => {
       if (event.defaultPrevented) {
@@ -257,10 +239,6 @@ export class ConsolePrompt extends Common.ObjectWrapper.eventMixin<EventTypes, t
 
   clearAutocomplete(): void {
     CodeMirror.closeCompletion(this.editor.editor);
-  }
-
-  clearAiCodeCompletionCache(): void {
-    this.aiCodeCompletionProvider?.clearCache();
   }
 
   moveCaretToEndOfPrompt(): void {
@@ -384,16 +362,6 @@ export class ConsolePrompt extends Common.ObjectWrapper.eventMixin<EventTypes, t
         changes: {from: 0, to: this.editor.state.doc.length},
         scrollIntoView: true,
       });
-      if (this.aiCodeCompletionProvider) {
-        const teaserMode =
-            this.editor.editor.state.field(TextEditor.AiCodeCompletionProvider.aiCodeCompletionTeaserModeState);
-        if (teaserMode !== TextEditor.AiCodeCompletionProvider.AiCodeCompletionTeaserMode.OFF) {
-          this.editor.editor.dispatch({
-            effects: TextEditor.AiCodeCompletionProvider.setAiCodeCompletionTeaserMode.of(
-                TextEditor.AiCodeCompletionProvider.AiCodeCompletionTeaserMode.OFF)
-          });
-        }
-      }
     } else if (this.editor.state.doc.length) {
       CodeMirror.insertNewlineAndIndent(this.editor.editor);
     } else {

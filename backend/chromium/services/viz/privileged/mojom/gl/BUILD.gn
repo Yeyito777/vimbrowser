@@ -15,8 +15,6 @@ mojom("gl") {
     "gpu_service.mojom",
   ]
 
-  parser_deps = [ "//components/viz/common:buildflags" ]
-
   public_deps = [
     "//gpu/ipc/common:interfaces",
     "//gpu/ipc/common:surface_handle",
@@ -34,10 +32,6 @@ mojom("gl") {
   }
   if (use_clang_profiling_inside_sandbox) {
     enabled_features += [ "use_clang_profiling_inside_sandbox" ]
-  }
-
-  if (is_chromeos && use_linux_video_acceleration) {
-    enabled_features += [ "enable_arc_media" ]
   }
 
   cpp_typemaps = [

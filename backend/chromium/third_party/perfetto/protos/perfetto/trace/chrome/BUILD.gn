@@ -16,24 +16,9 @@ import("../../../../gn/proto_library.gni")
 
 perfetto_proto_library("@TYPE@") {
   sources = [
-    "chrome_benchmark_metadata.proto",
     "chrome_metadata.proto",
     "chrome_trace_event.proto",
-    "chrome_trigger.proto",
     "v8.proto",
   ]
 }
 
-perfetto_proto_library("minimal_complete_@TYPE@") {
-  proto_generators = [ "lite" ]
-  deps = [
-    ":@TYPE@",
-    "../:minimal_@TYPE@",
-    "../../common:@TYPE@",
-    "../../config:@TYPE@",
-    "../interned_data:@TYPE@",
-    "../profiling:@TYPE@",
-    "../track_event:@TYPE@",
-  ]
-  sources = [ "chrome_trace_packet.proto" ]
-}

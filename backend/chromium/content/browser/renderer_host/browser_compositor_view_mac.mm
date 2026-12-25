@@ -320,10 +320,6 @@ BrowserCompositorMac::CollectSurfaceIdsForEviction() {
   return ids;
 }
 
-bool BrowserCompositorMac::ShouldShowStaleContentOnEviction() {
-  return false;
-}
-
 cc::DeadlinePolicy BrowserCompositorMac::GetResizeDeadlinePolicy() const {
   // For remote windows (PWA app shim), use the default deadline to give the
   // renderer time to produce a correctly-sized frame. With deadline=0, the
@@ -385,13 +381,6 @@ void BrowserCompositorMac::SetParentUiLayer(ui::Layer* new_parent_ui_layer) {
   parent_ui_layer_ = new_parent_ui_layer;
   UpdateState();
   DCHECK_EQ(root_layer_->parent(), parent_ui_layer_);
-}
-
-void BrowserCompositorMac::ForceNewSurfaceForTesting() {
-  float current_device_scale_factor =
-      client_->GetCurrentScreenInfo().device_scale_factor;
-  client_->SetCurrentDeviceScaleFactor(current_device_scale_factor * 2.0f);
-  UpdateSurfaceFromNSView(dfh_size_dip_);
 }
 
 viz::ScopedSurfaceIdAllocator

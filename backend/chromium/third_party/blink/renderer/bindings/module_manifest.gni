@@ -281,9 +281,6 @@ blink_module_manifest = [
     ]
   },
   {
-    name = "document_metadata"
-  },
-  {
     name = "document_picture_in_picture"
     interfaces = [
       "document_picture_in_picture",

@@ -13,17 +13,14 @@
 #include <sys/resource.h>
 
 #include <algorithm>
-#include <atomic>
 
 #include "base/apple/foundation_util.h"
 #include "base/apple/mach_logging.h"
-#include "base/feature_list.h"
 #include "base/lazy_instance.h"
 #include "base/logging.h"
 #include "base/mac/mac_util.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/threading/thread_id_name_manager.h"
-#include "base/threading/threading_features.h"
 #include "build/blink_buildflags.h"
 #include "build/build_config.h"
 
@@ -83,83 +80,26 @@ void PlatformThreadBase::SetName(const std::string& name) {
   pthread_setname_np(shortened_name.c_str());
 }
 
-// Whether optimized real-time thread config should be used for audio.
-BASE_FEATURE(kOptimizedRealtimeThreadingMac,
-#if BUILDFLAG(IS_MAC)
-             FEATURE_ENABLED_BY_DEFAULT
-#else
-             FEATURE_DISABLED_BY_DEFAULT
-#endif
-);
-
 namespace {
 
-bool IsOptimizedRealtimeThreadingMacEnabled() {
-  return FeatureList::IsEnabled(kOptimizedRealtimeThreadingMac);
-}
+// Optimized real-time thread config, used for audio threads with a known
+// period.
 
-}  // namespace
-
-// Fine-tuning optimized real-time thread config:
 // Whether or not the thread should be preemptible.
-BASE_FEATURE_PARAM(bool,
-                   kOptimizedRealtimeThreadingMacPreemptible,
-                   &kOptimizedRealtimeThreadingMac,
-                   "preemptible",
-                   true);
+constexpr bool kRealtimeThreadPreemptible = true;
 // Portion of the time quantum the thread is expected to be busy, (0, 1].
-BASE_FEATURE_PARAM(double,
-                   kOptimizedRealtimeThreadingMacBusy,
-                   &kOptimizedRealtimeThreadingMac,
-                   "busy",
-                   0.5);
+constexpr double kRealtimeThreadBusy = 0.5;
 // Maximum portion of the time quantum the thread is expected to be busy,
-// (kOptimizedRealtimeThreadingMacBusy, 1].
-BASE_FEATURE_PARAM(double,
-                   kOptimizedRealtimeThreadingMacBusyLimit,
-                   &kOptimizedRealtimeThreadingMac,
-                   "busy_limit",
-                   1.0);
-
-namespace {
-
-struct TimeConstraints {
-  bool preemptible{kOptimizedRealtimeThreadingMacPreemptible.default_value};
-  double busy{kOptimizedRealtimeThreadingMacBusy.default_value};
-  double busy_limit{kOptimizedRealtimeThreadingMacBusyLimit.default_value};
-
-  static TimeConstraints ReadFromFeatureParams() {
-    double busy_limit = kOptimizedRealtimeThreadingMacBusyLimit.Get();
-    return TimeConstraints{
-        kOptimizedRealtimeThreadingMacPreemptible.Get(),
-        std::min(busy_limit, kOptimizedRealtimeThreadingMacBusy.Get()),
-        busy_limit};
-  }
-};
-
-// Use atomics to access FeatureList values when setting up a thread, since
-// there are cases when FeatureList initialization is not synchronized with
-// PlatformThread creation.
-std::atomic<bool> g_use_optimized_realtime_threading(
-    kOptimizedRealtimeThreadingMac.default_state == FEATURE_ENABLED_BY_DEFAULT);
-std::atomic<TimeConstraints> g_time_constraints;
+// (kRealtimeThreadBusy, 1].
+constexpr double kRealtimeThreadBusyLimit = 1.0;
 
 }  // namespace
-
-// static
-void PlatformThreadApple::InitializeFeatures() {
-  g_time_constraints.store(TimeConstraints::ReadFromFeatureParams());
-  g_use_optimized_realtime_threading.store(
-      IsOptimizedRealtimeThreadingMacEnabled());
-}
 
 // static
 void PlatformThreadApple::SetCurrentThreadRealtimePeriodValue(
     TimeDelta realtime_period) {
-  if (g_use_optimized_realtime_threading.load()) {
-    NSThread.currentThread.threadDictionary[kRealtimePeriodNsKey] =
-        @(realtime_period.InNanoseconds());
-  }
+  NSThread.currentThread.threadDictionary[kRealtimePeriodNsKey] =
+      @(realtime_period.InNanoseconds());
 }
 
 namespace {
@@ -187,14 +127,14 @@ thread_time_constraint_policy_data_t GetTimeConstraints(
     uint32_t abs_realtime_period = saturated_cast<uint32_t>(
         std::max(realtime_period.InNanoseconds(), 2900000LL) *
         (double(tb_info.denom) / tb_info.numer));
-    TimeConstraints config = g_time_constraints.load();
     time_constraints.period = abs_realtime_period;
-    time_constraints.constraint = std::min(
-        abs_realtime_period, uint32_t(abs_realtime_period * config.busy_limit));
+    time_constraints.constraint =
+        std::min(abs_realtime_period,
+                 uint32_t(abs_realtime_period * kRealtimeThreadBusyLimit));
     time_constraints.computation =
         std::min(time_constraints.constraint,
-                 uint32_t(abs_realtime_period * config.busy));
-    time_constraints.preemptible = config.preemptible ? YES : NO;
+                 uint32_t(abs_realtime_period * kRealtimeThreadBusy));
+    time_constraints.preemptible = kRealtimeThreadPreemptible ? YES : NO;
     return time_constraints;
   }
 

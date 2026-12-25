@@ -13,27 +13,11 @@
 
 
 namespace {
-std::optional<bool> g_override_data_saver_for_testing;
-
 }  // namespace
 
 namespace data_saver {
 
-void OverrideIsDataSaverEnabledForTesting(bool flag) {
-  g_override_data_saver_for_testing = flag;
-}
-
-void ResetIsDataSaverEnabledForTesting() {
-  g_override_data_saver_for_testing = std::nullopt;
-}
-
-void FetchDataSaverOSSettingAsynchronously() {
-}
-
 bool IsDataSaverEnabled() {
-  if (g_override_data_saver_for_testing.has_value()) {
-    return g_override_data_saver_for_testing.value();
-  }
   return false;
 }
 

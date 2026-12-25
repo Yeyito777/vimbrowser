@@ -66,12 +66,6 @@ class FailingRequestImpl : public HostResolver::ResolveHostRequest,
     return {};
   }
 
-  base::span<const std::string> GetTextResults() const override { return {}; }
-
-  base::span<const HostPortPair> GetHostnameResults() const override {
-    return {};
-  }
-
   const std::set<std::string>& GetDnsAliasResults() const override {
     static const base::NoDestructor<std::set<std::string>> kEmptyResult;
     return *kEmptyResult;
@@ -318,8 +312,6 @@ HostResolverFlags HostResolver::ParametersToHostResolverFlags(
   HostResolverFlags flags = 0;
   if (parameters.include_canonical_name)
     flags |= HOST_RESOLVER_CANONNAME;
-  if (parameters.loopback_only)
-    flags |= HOST_RESOLVER_LOOPBACK_ONLY;
   if (parameters.avoid_multicast_resolution)
     flags |= HOST_RESOLVER_AVOID_MULTICAST;
   return flags;

@@ -706,52 +706,7 @@ void TransformTree::UndoOverscroll(
 }
 
 namespace {
-[[maybe_unused]] void ApplyElasticOverscrollStretch(
-    const ScrollTree& scroll_tree,
-    float page_scale_factor,
-    const std::pair<ElementId, gfx::Vector2dF>& elastic_overscroll,
-    gfx::Transform* transform) {
-  const ScrollNode* scroll_node =
-      scroll_tree.FindNodeFromElementId(elastic_overscroll.first);
-
-  // Early out if node is invalid, bounds are empty, or there is no overscroll.
-  if (!scroll_node || scroll_tree.container_bounds(scroll_node->id).IsEmpty() ||
-      elastic_overscroll.second.IsZero()) {
-    return;
-  }
-
-  // The inner viewport container size takes into account the size change as a
-  // result of the top controls, see ScrollTree::container_bounds.
-  const gfx::Size scroller_size = scroll_tree.container_bounds(scroll_node->id);
-
-  // On Android, elastic overscroll is implemented by stretching the content
-  // from the overscrolled edge by applying a stretch transform.
-  const gfx::Vector2dF scale_factor(
-      1.f + std::abs(elastic_overscroll.second.x()) / scroller_size.width(),
-      1.f + std::abs(elastic_overscroll.second.y()) / scroller_size.height());
-
-  // If overscrolling to the right, stretch from right.
-  gfx::PointF pivot;
-  if (elastic_overscroll.second.x() > 0.f) {
-    pivot.set_x(scroller_size.width());
-  }
-
-  // If overscrolling off the bottom, stretch from bottom.
-  if (elastic_overscroll.second.y() > 0.f) {
-    pivot.set_y(scroller_size.height());
-  }
-
-  // Convert pivot to content space if this is the inner viewport.
-  if (scroll_node->scrolls_inner_viewport) {
-    pivot = MathUtil::ScalePointByInverse(pivot, page_scale_factor);
-  }
-
-  // Apply transform: Translate(Pivot) -> Scale -> Translate(-Pivot).
-  transform->Translate(pivot.OffsetFromOrigin());
-  transform->Scale(scale_factor.x(), scale_factor.y());
-  transform->Translate(-pivot.OffsetFromOrigin());
-}
-[[maybe_unused]] void ApplyElasticOverscrollTranslate(
+void ApplyElasticOverscrollTranslate(
     const ScrollTree&,
     float,
     const std::pair<ElementId, gfx::Vector2dF>& elastic_overscroll,
@@ -784,11 +739,9 @@ void TransformTree::UpdateLocalTransform(
   // Android does a stretch effect instead of translation - since we cannot do
   // a simple translation to undo the root elastic overscroll effect -
   // on Android we simply skip this.
-#if !BUILDFLAG(IS_ANDROID)
   if (node->should_undo_overscroll) {
     UndoOverscroll(node, position_adjustment, viewport_property_ids);
   }
-#endif
   transform.Translate(position_adjustment);
 
   const std::pair<ElementId, gfx::Vector2dF> elastic_overscroll =
@@ -797,14 +750,8 @@ void TransformTree::UpdateLocalTransform(
 
   if (!elastic_overscroll.second.IsZero()) {
     const auto& scroll_tree = property_trees()->scroll_tree();
-#if BUILDFLAG(IS_ANDROID)
-
-    ApplyElasticOverscrollStretch(scroll_tree, page_scale_factor(),
-                                  elastic_overscroll, &transform);
-#else
     ApplyElasticOverscrollTranslate(scroll_tree, page_scale_factor(),
                                     elastic_overscroll, &transform);
-#endif
   }
 
   // Apply scroll translate after elastic stretch so that the origin for

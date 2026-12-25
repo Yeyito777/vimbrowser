@@ -60,11 +60,6 @@ GLImplementationParts GetRequestedGLImplementation() {
       iter = allowed_impls.erase(iter);
       continue;
     }
-    if (IsWARPGLImplementation(*iter)) {
-      iter = allowed_impls.erase(iter);
-      continue;
-    }
-
     if (IsSoftwareGLImplementation(*iter)) {
       software_impls.emplace_back(*iter);
       iter = allowed_impls.erase(iter);

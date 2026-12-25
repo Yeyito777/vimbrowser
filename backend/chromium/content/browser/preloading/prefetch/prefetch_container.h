@@ -58,17 +58,6 @@ class PrefetchServingHandle;
 class PrefetchSingleRedirectHop;
 class PrefetchStreamingURLLoader;
 
-// Holds the relevant size information of the prefetched response. The struct is
-// installed onto `PrefetchContainer`, and gets passed into
-// `PrefetchFromStringURLLoader` to notify the associated `URLLoaderClient` of
-// the actual size of the response, as `PrefetchFromStringURLLoader` is not
-// aware of the prefetched request.
-struct PrefetchResponseSizes {
-  int64_t encoded_data_length;
-  int64_t encoded_body_length;
-  int64_t decoded_body_length;
-};
-
 // The primary prefetching state of `PrefetchContainer`.
 //
 // The valid transitions and correspondence to
@@ -337,11 +326,6 @@ class CONTENT_EXPORT PrefetchContainer {
   void UpdateResourceRequest(const net::RedirectInfo& redirect_info,
                              PrefetchUpdateHeadersParams params);
 
-  // Whether this prefetch is a decoy. Decoy prefetches will not store the
-  // response, and not serve any prefetched resources.
-  void SetIsDecoy(bool is_decoy) { is_decoy_ = is_decoy; }
-  bool IsDecoy() const { return is_decoy_; }
-
   // Whether this prefetch is potentially contaminated by cross-site state.
   // If so, it may need special handling for privacy.
   // See https://crbug.com/1439246.
@@ -379,8 +363,6 @@ class CONTENT_EXPORT PrefetchContainer {
   // serving purpose.
   base::WeakPtr<PrefetchStreamingURLLoader> GetStreamingURLLoader() const;
 
-  bool IsStreamingURLLoaderDeletionScheduledForTesting() const;
-
   // `GetNonRedirect*()` methods return the `PrefetchResponseReader` or
   // `ResponseHead` of the prefetched non-redirect response, respectively, if
   // already received its head. Ruturns nullptr otherwise.
@@ -406,11 +388,6 @@ class CONTENT_EXPORT PrefetchContainer {
   // dtor, so always call this asynchronously outside the dtor.
   void CancelStreamingURLLoaderIfNotServing();
 
-  // Returns whether or not this prefetch has been considered to serve for a
-  // navigation in the past. If it has, then it shouldn't be used for any future
-  // navigations.
-  bool HasPrefetchBeenConsideredToServe() const;
-
   // See `OnPrefetchResponseCompletedCallback`.
   void OnPrefetchComplete(
       bool is_success,
@@ -422,63 +399,18 @@ class CONTENT_EXPORT PrefetchContainer {
   // `PrefetchResponseReader::CreateRequestHandler()`.
   PrefetchMatchResolverAction GetMatchResolverAction() const;
 
-  // Starts blocking `PrefetchMatchResolver` until non-redirect response header
-  // is determined or timeouted. `on_maybe_determined_head_callback` will be
-  // called when
-  //
-  // - `PrefetchStreamingURLLoader` succeeded/failed to fetch non-redirect
-  //   response header.
-  // - The argument `timeout` is positive and timeouted.
-  // - `PrefetchContainer` dtor if `kPrefetchUnblockOnCancel` enabled.
-  void StartBlockUntilHead(base::OnceCallback<void(PrefetchContainer&)>
-                               on_maybe_determined_head_callback,
-                           base::TimeDelta timeout);
   // Called when non-redirect response header is determined, i.e.
   // `GetNonRedirectHead()` becomes immutable.
   //
   // This method must be called at most once in the lifecycle of
   // `PrefetchContainer`.
   void OnDeterminedHead(bool is_successful_determined_head);
-  // Unblocks waiting `PrefetchMatchResolver`.
-  //
-  // This method can be called multiple times.
-  void UnblockPrefetchMatchResolver();
 
   void StartTimeoutTimerIfNeeded(base::OnceClosure on_timeout_callback);
-
-  // Returns the container id used by test utilities.
-  const std::string& ContainerIdForTesting() const {
-    return container_id_for_testing_;
-  }
-
-  // Simulates state transitions for:
-  // - Passing eligibility check successfully (`LoadState::kEligible`),
-  // - About to start prefetching (`LoadState::kStarted`), and
-  // - Completion of prefetching.
-  // For correct transitions, the methods should be called in the following
-  // order (note that the `Simulate*()` methods here doesn't simulate the
-  // loader):
-  // - `SimulatePrefetchEligibleForTest()`
-  // - `SimulatePrefetchStartedForTest()`
-  // - `SetStreamingURLLoader()`
-  // - `SimulatePrefetchCompletedForTest()`
-  void SimulatePrefetchEligibleForTest();
-  void SimulatePrefetchStartedForTest();
-  void SimulatePrefetchRedirectedForTest(
-      const GURL& redirect_url,
-      PreloadingEligibility eligibility = PreloadingEligibility::kEligible);
-  void SimulatePrefetchCompletedForTest();
-
-  // Simulates a prefetch container that failed at the eligibility check
-  // (`LoadState::FailedIneligible`).
-  void SimulatePrefetchFailedIneligibleForTest(
-      PreloadingEligibility eligibility);
 
   // Set a callback for waiting for prefetch completion in tests.
   using PrefetchResponseCompletedCallbackForTesting =
       base::RepeatingCallback<void(base::WeakPtr<PrefetchContainer>)>;
-  static void SetPrefetchResponseCompletedCallbackForTesting(
-      PrefetchResponseCompletedCallbackForTesting callback);
 
   const std::optional<net::HttpNoVarySearchData>& GetNoVarySearchData() const {
     return no_vary_search_data_;
@@ -629,10 +561,6 @@ class CONTENT_EXPORT PrefetchContainer {
   // The current status of the prefetch.
   LoadState load_state_ = LoadState::kNotStarted;
 
-  // Whether this prefetch is a decoy or not. If the prefetch is a decoy then
-  // any prefetched resources will not be served.
-  bool is_decoy_ = false;
-
   // The redirect chain resulting from prefetching |GetURL()|.
   std::vector<std::unique_ptr<PrefetchSingleRedirectHop>> redirect_chain_;
 
@@ -657,14 +585,6 @@ class CONTENT_EXPORT PrefetchContainer {
 
   // Container id used by test utilities.
   const std::string container_id_for_testing_;
-
-  // The time at which |PrefetchService| started blocking until the head of
-  // |this| was received.
-  std::optional<base::TimeTicks> blocked_until_head_start_time_;
-
-  // A timer used to limit the maximum amount of time that a navigation can be
-  // blocked waiting for the head of this prefetch to be received.
-  std::unique_ptr<base::OneShotTimer> block_until_head_timer_;
 
   std::unique_ptr<base::OneShotTimer> timeout_timer_;
 

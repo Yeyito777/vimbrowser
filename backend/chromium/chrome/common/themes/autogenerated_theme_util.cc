@@ -6,24 +6,6 @@
 
 #include "ui/gfx/color_utils.h"
 
-SkColor GetContrastingColor(SkColor color, float luminosity_change) {
-  color_utils::HSL hsl;
-  SkColorToHSL(color, &hsl);
-
-  // If luminosity is 0, it means `color` is black. Use white for black
-  // backgrounds.
-  if (hsl.l == 0)
-    return SK_ColorWHITE;
-
-  // Decrease luminosity, unless color is already dark.
-  if (hsl.l > 0.15)
-    luminosity_change *= -1;
-
-  hsl.l *= 1 + luminosity_change;
-
-  return (hsl.l >= 0.0f && hsl.l <= 1.0f) ? HSLToSkColor(hsl, 255) : color;
-}
-
 // Decreases the lightness of the given color.
 SkColor DarkenColor(SkColor color, float change) {
   color_utils::HSL hsl;

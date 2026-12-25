@@ -56,10 +56,6 @@ class LookalikeUrlNavigationThrottle : public content::NavigationThrottle {
 
   static void MaybeCreateAndAdd(content::NavigationThrottleRegistry& registry);
 
-  // The throttle normally ignores testing profiles and returns PROCEED. This
-  // function forces unit tests to not ignore them .
-  void SetUseTestProfileForTesting() { use_test_profile_ = true; }
-
  private:
   // Performs synchronous top domain and engaged site checks on the navigated
   // and redirected urls. Uses |engaged_sites| for the engaged site checks.

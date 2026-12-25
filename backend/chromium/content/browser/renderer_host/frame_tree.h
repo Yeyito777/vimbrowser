@@ -279,9 +279,6 @@ class CONTENT_EXPORT FrameTree {
   // of this FrameTree.
   FrameTreeNode* FindByID(FrameTreeNodeId frame_tree_node_id);
 
-  // Returns the FrameTreeNode with the given renderer-specific |routing_id|.
-  FrameTreeNode* FindByRoutingID(int process_id, int routing_id);
-
   // Returns the first frame in this tree with the given |name|, or the main
   // frame if |name| is empty.
   // Note that this does NOT support pseudo-names like _self, _top, and _blank,
@@ -438,10 +435,6 @@ class CONTENT_EXPORT FrameTree {
   void NodeLoadingStateChanged(FrameTreeNode& node,
                                LoadingState previous_frame_tree_loading_state);
   void DidCancelLoading();
-
-  // Returns this FrameTree's total load progress. If the `root_` FrameTreeNode
-  // is navigating returns `blink::kInitialLoadProgress`.
-  double GetLoadProgress();
 
   // Returns true if at least one of the nodes in this frame tree or nodes in
   // any inner frame tree of the same WebContents is loading.

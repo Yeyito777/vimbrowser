@@ -202,10 +202,6 @@ class CONTENT_EXPORT RenderFrameHostDelegate {
       RenderFrameHostImpl* source,
       const std::vector<blink::mojom::FaviconURLPtr>& candidates) {}
 
-  // The frame changed its window.name property.
-  virtual void DidChangeName(RenderFrameHostImpl* render_frame_host,
-                             const std::string& name) {}
-
   // Called when a frame receives user activation. This may be called multiple
   // times for the same frame. Does not include frames activated by the
   // same-origin visibility heuristic, see `UserActivationState` for details.
@@ -222,10 +218,6 @@ class CONTENT_EXPORT RenderFrameHostDelegate {
       RenderFrameHostImpl* render_frame_host,
       mojo::PendingAssociatedReceiver<blink::mojom::DisplayCutoutHost>
           receiver) {}
-
-  // The display style of the frame has changed.
-  virtual void DidChangeDisplayState(RenderFrameHostImpl* render_frame_host,
-                                     bool is_display_none) {}
 
   // The size of the frame has changed.
   virtual void FrameSizeChanged(RenderFrameHostImpl* render_frame_host,
@@ -604,9 +596,6 @@ class CONTENT_EXPORT RenderFrameHostDelegate {
   virtual std::vector<RenderFrameHostImpl*>
   GetActiveTopLevelDocumentsInBrowsingContextGroup(
       RenderFrameHostImpl* render_frame_host);
-
-  // The load progress for the main frame was changed.
-  virtual void DidChangeLoadProgressForMainFrame(RenderFrameHostImpl* source) {}
 
   // Document load in |render_frame_host| failed.
   virtual void DidFailLoadWithError(RenderFrameHostImpl* render_frame_host,

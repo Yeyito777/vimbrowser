@@ -4,72 +4,13 @@
 
 #include "content/browser/preloading/prefetch/prefetch_params.h"
 
-#include <string>
-
-#include "base/command_line.h"
-#include "base/metrics/field_trial_params.h"
-#include "base/no_destructor.h"
-#include "base/rand_util.h"
-#include "base/strings/strcat.h"
-#include "content/browser/preloading/prefetch/prefetch_features.h"
 #include "content/browser/preloading/prefetch/prefetch_type.h"
 #include "content/browser/preloading/preloading_trigger_type_impl.h"
-#include "content/public/common/content_features.h"
 
 namespace content {
 
-GURL PrefetchProxyHost(const GURL& default_proxy_url) {
-  // Command line overrides take priority.
-  std::string cmd_line_value =
-      base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
-          "isolated-prerender-tunnel-proxy");
-  if (!cmd_line_value.empty()) {
-    GURL cmd_line_url(cmd_line_value);
-    if (cmd_line_url.is_valid()) {
-      return cmd_line_url;
-    }
-    LOG(ERROR) << "--isolated-prerender-tunnel-proxy value is invalid";
-  }
-
-  return default_proxy_url;
-}
-
-std::string PrefetchProxyServerExperimentGroup() {
-  return base::GetFieldTrialParamValueByFeature(
-      features::kPrefetchUseContentRefactor, "server_experiment_group");
-}
-
-bool PrefetchAllowAllDomains() {
-  return base::CommandLine::ForCurrentProcess()->HasSwitch(
-      "isolated-prerender-allow-all-domains");
-}
-
-bool PrefetchAllowAllDomainsForExtendedPreloading() {
-  return base::GetFieldTrialParamByFeatureAsBool(
-      features::kPrefetchUseContentRefactor,
-      "allow_all_domains_for_extended_preloading", true);
-}
-
-bool PrefetchServiceSendDecoyRequestForIneligblePrefetch(
-    bool disabled_based_on_user_settings) {
-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-          "prefetch-proxy-never-send-decoy-requests-for-testing")) {
-    return false;
-  }
-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-          "prefetch-proxy-always-send-decoy-requests-for-testing")) {
-    return true;
-  }
-
-  return !disabled_based_on_user_settings;
-}
-
 base::TimeDelta PrefetchTimeoutDuration() {
   return base::Milliseconds(10 * 1000);
-}
-
-size_t PrefetchMainframeBodyLengthLimit() {
-  return 1024 * 5 * 1024;
 }
 
 bool PrefetchStartsSpareRenderer() {
@@ -82,74 +23,8 @@ base::TimeDelta PrefetchContainerDefaultTtlInPrefetchService() {
   return base::Seconds(10 * 60);
 }
 
-bool PrefetchServiceHTMLOnly() {
-  return base::GetFieldTrialParamByFeatureAsBool(
-      features::kPrefetchUseContentRefactor, "html_only", false);
-}
-
-bool ShouldPrefetchBypassProxyForTestHost(std::string_view host) {
-  static const base::NoDestructor<std::string> bypass(
-      base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
-          "bypass-prefetch-proxy-for-host"));
-  if (bypass->empty()) {
-    return false;
-  }
-  return host == *bypass;
-}
-
 base::TimeDelta PrefetchCacheableDuration() {
   return base::Seconds(300);
-}
-
-bool PrefetchProbingEnabled() {
-  return base::GetFieldTrialParamByFeatureAsBool(
-      features::kPrefetchCanaryCheckerParams, "must_probe_origin", true);
-}
-
-bool PrefetchCanaryCheckEnabled() {
-  return base::GetFieldTrialParamByFeatureAsBool(
-      features::kPrefetchCanaryCheckerParams, "do_canary", true);
-}
-
-bool PrefetchTLSCanaryCheckEnabled() {
-  return base::GetFieldTrialParamByFeatureAsBool(
-      features::kPrefetchCanaryCheckerParams, "do_tls_canary", false);
-}
-
-GURL PrefetchTLSCanaryCheckURL(const GURL& default_tls_canary_check_url) {
-  GURL url(base::GetFieldTrialParamValueByFeature(
-      features::kPrefetchCanaryCheckerParams, "tls_canary_url"));
-  if (url.is_valid()) {
-    return url;
-  }
-
-  return default_tls_canary_check_url;
-}
-
-GURL PrefetchDNSCanaryCheckURL(const GURL& default_dns_canary_check_url) {
-  GURL url(base::GetFieldTrialParamValueByFeature(
-      features::kPrefetchCanaryCheckerParams, "dns_canary_url"));
-  if (url.is_valid()) {
-    return url;
-  }
-
-  return default_dns_canary_check_url;
-}
-
-base::TimeDelta PrefetchCanaryCheckCacheLifetime() {
-  return base::Hours(base::GetFieldTrialParamByFeatureAsInt(
-      features::kPrefetchCanaryCheckerParams, "canary_cache_hours", 24));
-}
-
-base::TimeDelta PrefetchCanaryCheckTimeout() {
-  return base::Milliseconds(base::GetFieldTrialParamByFeatureAsInt(
-      features::kPrefetchCanaryCheckerParams, "canary_check_timeout_ms",
-      5 * 1000 /* 5 seconds */));
-}
-
-int PrefetchCanaryCheckRetries() {
-  return base::GetFieldTrialParamByFeatureAsInt(
-      features::kPrefetchCanaryCheckerParams, "canary_check_retries", 1);
 }
 
 base::TimeDelta PrefetchBlockUntilHeadTimeout(

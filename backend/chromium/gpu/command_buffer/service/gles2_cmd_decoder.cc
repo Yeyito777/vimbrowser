@@ -30,7 +30,7 @@ bool GLES2Decoder::GetServiceTextureId(uint32_t client_texture_id,
 }
 
 GLES2Decoder::GLES2Decoder(DecoderClient* client,
-                           CommandBufferServiceBase* command_buffer_service,
+                           CommandBufferService* command_buffer_service,
                            Outputter* outputter)
     : CommonDecoder(client, command_buffer_service), outputter_(outputter) {
   DCHECK(outputter_);
@@ -65,7 +65,7 @@ int GLES2Decoder::GetRasterDecoderId() const {
 // static
 std::unique_ptr<GLES2Decoder> GLES2Decoder::Create(
     DecoderClient* client,
-    CommandBufferServiceBase* command_buffer_service,
+    CommandBufferService* command_buffer_service,
     Outputter* outputter,
     ContextGroup* group) {
   // ANGLE validates the commands, so the passthrough decoder is the only one.

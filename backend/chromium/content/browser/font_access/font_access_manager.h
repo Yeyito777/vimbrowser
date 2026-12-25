@@ -72,11 +72,6 @@ class CONTENT_EXPORT FontAccessManager
   // blink::mojom::FontAccessManager:
   void EnumerateLocalFonts(EnumerateLocalFontsCallback callback) override;
 
-  void SkipPrivacyChecksForTesting(bool skip) {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    skip_privacy_checks_for_testing_ = skip;
-  }
-
  private:
   struct BindingContext {
     GlobalRenderFrameHostId frame_id;
@@ -95,9 +90,6 @@ class CONTENT_EXPORT FontAccessManager
       GUARDED_BY_CONTEXT(sequence_checker_);
 
   const scoped_refptr<base::TaskRunner> results_task_runner_;
-
-  bool skip_privacy_checks_for_testing_ GUARDED_BY_CONTEXT(sequence_checker_) =
-      false;
 
   base::WeakPtrFactory<FontAccessManager> weak_ptr_factory_
       GUARDED_BY_CONTEXT(sequence_checker_){this};

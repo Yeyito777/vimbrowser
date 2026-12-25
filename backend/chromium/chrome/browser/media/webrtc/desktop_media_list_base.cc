@@ -32,12 +32,6 @@ DesktopMediaListBase::DesktopMediaListBase(base::TimeDelta update_period,
 
 DesktopMediaListBase::~DesktopMediaListBase() = default;
 
-void DesktopMediaListBase::SetUpdatePeriod(base::TimeDelta period) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  DCHECK(!observer_);
-  update_period_ = period;
-}
-
 void DesktopMediaListBase::SetThumbnailSize(const gfx::Size& thumbnail_size) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   thumbnail_size_ = thumbnail_size;
@@ -196,26 +190,6 @@ void DesktopMediaListBase::UpdateSourceThumbnail(const DesktopMediaID& id,
       sources_[i].thumbnail = image;
       if (observer_)
         observer_->OnSourceThumbnailChanged(i);
-      break;
-    }
-  }
-}
-
-void DesktopMediaListBase::UpdateSourcePreview(const DesktopMediaID& id,
-                                               const gfx::ImageSkia& image) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  // Unlike other methods that check can_refresh(), this one won't cause
-  // OnRefreshComplete() to be called, but the caller is expected to schedule a
-  // call to OnRefreshComplete() after this method and UpdateSourceThumbnail()
-  // have been called as many times as needed, so the check is still valid.
-  DCHECK(can_refresh());
-
-  for (size_t i = 0; i < sources_.size(); ++i) {
-    if (sources_[i].id == id) {
-      sources_[i].preview = image;
-      if (observer_)
-        observer_->OnSourcePreviewChanged(i);
       break;
     }
   }

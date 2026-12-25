@@ -210,6 +210,8 @@ constexpr bool IsDynamicCategory(const ::perfetto::DynamicCategory&) {
   namespace internal {                                                     \
   using ::ns::PERFETTO_TRACK_EVENT_NAMESPACE::internal::kCategoryRegistry; \
   using ::ns::PERFETTO_TRACK_EVENT_NAMESPACE::internal::                   \
+      g_category_state_storage;                                            \
+  using ::ns::PERFETTO_TRACK_EVENT_NAMESPACE::internal::                   \
       kConstExprCategoryRegistry;                                          \
   } /* namespace internal */                                               \
   } /* namespace PERFETTO_TRACK_EVENT_NAMESPACE */                         \

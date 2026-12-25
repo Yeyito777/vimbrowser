@@ -35,17 +35,6 @@ class ChromeNavigationUIData : public content::NavigationUIData {
 
   ~ChromeNavigationUIData() override;
 
-  // Creates an instance of ChromeNavigationUIData associated with the given
-  // |web_contents|.
-  // If |is_using_https_as_default_scheme|, this is a typed main frame
-  // navigation where the omnibox used HTTPS as the default URL scheme because
-  // the user didn't type a scheme (e.g. they entered "example.com" and we
-  // are navigating to https://example.com).
-  static std::unique_ptr<ChromeNavigationUIData> CreateForMainFrameNavigation(
-      content::WebContents* web_contents,
-      bool is_using_https_as_default_scheme,
-      bool force_no_https_upgrade);
-
   // Creates a new ChromeNavigationUIData that is a deep copy of the original.
   // Any changes to the original after the clone is created will not be
   // reflected in the clone.  All owned data members are deep copied.
@@ -68,14 +57,10 @@ class ChromeNavigationUIData : public content::NavigationUIData {
   bool force_no_https_upgrade() const { return force_no_https_upgrade_; }
 
   std::optional<int64_t> bookmark_id() { return bookmark_id_; }
-  void set_bookmark_id(std::optional<int64_t> id) { bookmark_id_ = id; }
 
 
   bool navigation_initiated_from_sync() {
     return navigation_initiated_from_sync_;
-  }
-  void set_navigation_initiated_from_sync(bool navigation_initiated_from_sync) {
-    navigation_initiated_from_sync_ = navigation_initiated_from_sync;
   }
 
  private:

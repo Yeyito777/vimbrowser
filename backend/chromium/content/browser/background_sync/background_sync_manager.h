@@ -109,10 +109,6 @@ class CONTENT_EXPORT BackgroundSyncManager
                              const blink::StorageKey& key) override;
   void OnStorageWiped() override;
 
-  BackgroundSyncNetworkObserver* GetNetworkObserverForTesting() {
-    return &NetworkObserver();
-  }
-
   void set_clock(base::Clock* clock) {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
     clock_ = clock;

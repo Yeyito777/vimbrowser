@@ -13,7 +13,6 @@
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notimplemented.h"
 #include "base/task/common/task_annotator.h"
 #include "base/task/single_thread_task_runner.h"
@@ -23,8 +22,7 @@
 #include "components/viz/common/frame_sinks/begin_frame_source.h"
 #include "components/viz/service/display/display.h"
 #include "components/viz/service/display/output_surface.h"
-#include "components/viz/service/display_embedder/output_surface_provider.h"
-#include "components/viz/service/display_embedder/vsync_parameter_listener.h"
+#include "components/viz/service/display_embedder/output_surface_provider_impl.h"
 #include "components/viz/service/frame_sinks/frame_sink_manager_impl.h"
 #include "components/viz/service/hit_test/hit_test_aggregator.h"
 #include "third_party/abseil-cpp/absl/functional/overload.h"
@@ -90,7 +88,7 @@ std::unique_ptr<RootCompositorFrameSinkImpl>
 RootCompositorFrameSinkImpl::Create(
     mojom::RootCompositorFrameSinkParamsPtr params,
     FrameSinkManagerImpl* frame_sink_manager,
-    OutputSurfaceProvider* output_surface_provider,
+    OutputSurfaceProviderImpl* output_surface_provider,
     uint32_t restart_id,
     bool run_all_compositor_stages_before_draw,
     const DebugRendererSettings* debug_settings) {
@@ -122,12 +120,8 @@ RootCompositorFrameSinkImpl::Create(
   // |params|.
   std::unique_ptr<ExternalBeginFrameSource> external_begin_frame_source;
   std::unique_ptr<SyntheticBeginFrameSource> synthetic_begin_frame_source;
-  bool hw_support_for_multiple_refresh_rates = false;
 #if BUILDFLAG(IS_MAC)
   bool created_external_begin_frame_source_mac = false;
-#endif
-#if !BUILDFLAG(IS_APPLE)
-  bool wants_vsync_updates = false;
 #endif
 
   if (params->disable_frame_rate_limit) {
@@ -157,9 +151,9 @@ RootCompositorFrameSinkImpl::Create(
   auto task_runner = base::SingleThreadTaskRunner::GetCurrentDefault();
 
   const auto& capabilities = output_surface->capabilities();
-  DCHECK_GT(capabilities.pending_swap_params.max_pending_swaps, 0);
+  DCHECK_GT(capabilities.max_pending_swaps, 0);
   auto scheduler = std::make_unique<DisplayScheduler>(
-      begin_frame_source, task_runner.get(), capabilities.pending_swap_params,
+      begin_frame_source, task_runner.get(), capabilities.max_pending_swaps,
       run_all_compositor_stages_before_draw);
 
 #if !BUILDFLAG(IS_APPLE)
@@ -183,13 +177,12 @@ RootCompositorFrameSinkImpl::Create(
       std::move(params->compositor_frame_sink_client),
       std::move(params->display_private), std::move(display_client),
       std::move(synthetic_begin_frame_source),
-      std::move(external_begin_frame_source), std::move(display),
-      hw_support_for_multiple_refresh_rates));
+      std::move(external_begin_frame_source), std::move(display)));
 
   // Set up the callback for updating VSyncParameters.
 #if !BUILDFLAG(IS_APPLE)
   // On Mac vsync parameter updates does not come from OutputSurface.
-  if (wants_vsync_updates || impl->synthetic_begin_frame_source_) {
+  if (impl->synthetic_begin_frame_source_) {
     // |impl| owns and outlives display, and display owns the output surface so
     // unretained is safe.
     output_surface_ptr->SetUpdateVSyncParametersCallback(base::BindRepeating(
@@ -253,13 +246,7 @@ void RootCompositorFrameSinkImpl::SetDisplayVisible(bool visible) {
 
 
 void RootCompositorFrameSinkImpl::Resize(const gfx::Size& size) {
-  if (!display_->resize_based_on_root_surface())
-    display_->Resize(size);
-}
-
-void RootCompositorFrameSinkImpl::SetDisplayColorMatrix(
-    const gfx::Transform& color_matrix) {
-  display_->SetColorMatrix(gfx::TransformToSkM44(color_matrix));
+  display_->Resize(size);
 }
 
 void RootCompositorFrameSinkImpl::SetDisplayColorSpaces(
@@ -273,50 +260,39 @@ void RootCompositorFrameSinkImpl::SetVSyncDisplayID(int64_t display_id) {
 }
 #endif
 
-void RootCompositorFrameSinkImpl::SetOutputIsSecure(bool secure) {
-  display_->SetOutputIsSecure(secure);
-}
-
 void RootCompositorFrameSinkImpl::SetDisplayVSyncParameters(
     base::TimeTicks timebase,
     base::TimeDelta interval) {
-  // If |use_preferred_interval_| is true, we should decide whether
-  // to update the |supported_intervals_| and timebase here.
-  // Otherwise, just update the display parameters (timebase & interval)
-  if (use_preferred_interval_) {
-    if (display_frame_interval_ != interval) {
-      display_frame_interval_ = interval;
-      UpdateFrameIntervalDeciderSettings();
-    }
+  if (display_frame_interval_ != interval) {
+    display_frame_interval_ = interval;
+    UpdateFrameIntervalDeciderSettings();
+  }
 
-    // If there is a meaningful |preferred_frame_interval_|, firstly
-    // determine the delta of next tick time using the current timebase
-    // and incoming timebase.
-    if (!preferred_frame_interval_.is_zero()) {
-      auto time = base::TimeTicks();
-      base::TimeDelta timebase_delta =
-          (time.SnappedToNextTick(timebase, display_frame_interval_) -
-           time.SnappedToNextTick(display_frame_timebase_,
-                                  display_frame_interval_))
-              .magnitude();
-      timebase_delta %= display_frame_interval_;
-      timebase_delta =
-          std::min(timebase_delta, display_frame_interval_ - timebase_delta);
+  // If there is a meaningful |preferred_frame_interval_|, firstly
+  // determine the delta of next tick time using the current timebase
+  // and incoming timebase.
+  if (!preferred_frame_interval_.is_zero()) {
+    auto time = base::TimeTicks();
+    base::TimeDelta timebase_delta =
+        (time.SnappedToNextTick(timebase, display_frame_interval_) -
+         time.SnappedToNextTick(display_frame_timebase_,
+                                display_frame_interval_))
+            .magnitude();
+    timebase_delta %= display_frame_interval_;
+    timebase_delta =
+        std::min(timebase_delta, display_frame_interval_ - timebase_delta);
 
-      // If delta is more than |kMaxTimebaseDelta| of the display interval,
-      // we update the timebase.
-      constexpr float kMaxTimebaseDelta = 0.05;
-      if (timebase_delta > display_frame_interval_ * kMaxTimebaseDelta)
-        display_frame_timebase_ = timebase;
-    } else {
-      // |display_frame_timebase_| should be still updated as normal in
-      // preferred interval mode without a meaningful
-      // |preferred_frame_interval_|
+    // If delta is more than |kMaxTimebaseDelta| of the display interval,
+    // we update the timebase.
+    constexpr float kMaxTimebaseDelta = 0.05;
+    if (timebase_delta > display_frame_interval_ * kMaxTimebaseDelta) {
       display_frame_timebase_ = timebase;
     }
   } else {
+    // |display_frame_timebase_| should be still updated as normal in
+    // preferred interval mode without a meaningful
+    // |preferred_frame_interval_|
     display_frame_timebase_ = timebase;
-    display_frame_interval_ = interval;
   }
 
   UpdateVSyncParameters();
@@ -324,13 +300,6 @@ void RootCompositorFrameSinkImpl::SetDisplayVSyncParameters(
 
 base::flat_set<base::TimeDelta>
 RootCompositorFrameSinkImpl::GetSupportedFrameIntervals() {
-  if (!exact_supported_refresh_rates_.empty()) {
-    base::flat_set<base::TimeDelta> supported_frame_intervals;
-    for (auto& [supported_interval, rate] : exact_supported_refresh_rates_) {
-      supported_frame_intervals.insert(supported_interval);
-    }
-    return supported_frame_intervals;
-  }
   if (external_begin_frame_source_) {
     return external_begin_frame_source_->GetSupportedFrameIntervals(
         display_frame_interval_);
@@ -342,17 +311,12 @@ RootCompositorFrameSinkImpl::GetSupportedFrameIntervals() {
 void RootCompositorFrameSinkImpl::UpdateVSyncParameters() {
   base::TimeTicks timebase = display_frame_timebase_;
 
-  // Overwrite the interval with a meaningful one here if
-  // |use_preferred_interval_|
-  base::TimeDelta interval =
-      use_preferred_interval_ && !preferred_frame_interval_.is_zero()
-          ? preferred_frame_interval_
-          : display_frame_interval_;
+  base::TimeDelta interval = !preferred_frame_interval_.is_zero()
+                                 ? preferred_frame_interval_
+                                 : display_frame_interval_;
 
   if (synthetic_begin_frame_source_) {
     synthetic_begin_frame_source_->OnUpdateVSyncParameters(timebase, interval);
-    if (vsync_listener_)
-      vsync_listener_->OnVSyncParametersUpdated(timebase, interval);
   }
   if (external_begin_frame_source_)
     external_begin_frame_source_->SetPreferredInterval(interval);
@@ -362,26 +326,6 @@ void RootCompositorFrameSinkImpl::ForceImmediateDrawAndSwapIfPossible() {
   display_->ForceImmediateDrawAndSwapIfPossible();
 }
 
-
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
-void RootCompositorFrameSinkImpl::SetSupportedRefreshRates(
-    const std::vector<float>& supported_refresh_rates) {
-
-  exact_supported_refresh_rates_.clear();
-  for (float rate : supported_refresh_rates) {
-    const base::TimeDelta interval = base::Hertz(rate);
-    exact_supported_refresh_rates_[interval] = rate;
-  }
-
-  UpdateFrameIntervalDeciderSettings();
-}
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
-
-void RootCompositorFrameSinkImpl::AddVSyncParameterObserver(
-    mojo::PendingRemote<mojom::VSyncParameterObserver> observer) {
-  vsync_listener_ =
-      std::make_unique<VSyncParameterListener>(std::move(observer));
-}
 
 void RootCompositorFrameSinkImpl::SetDelegatedInkPointRenderer(
     mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer> receiver) {
@@ -414,10 +358,6 @@ void RootCompositorFrameSinkImpl::SubmitCompositorFrame(
   if (support_->last_activated_local_surface_id() != local_surface_id &&
       !support_->IsEvicted(local_surface_id)) {
     display_->SetLocalSurfaceId(local_surface_id, frame.device_scale_factor());
-    // Resize the |display_| to the root compositor frame |output_rect| so that
-    // we won't show root surface gutters.
-    if (display_->resize_based_on_root_surface())
-      display_->Resize(frame.render_pass_list.back()->output_rect.size());
   }
 
   const auto result = support_->MaybeSubmitCompositorFrame(
@@ -443,7 +383,6 @@ void RootCompositorFrameSinkImpl::DidNotProduceFrame(
   support_->DidNotProduceFrame(begin_frame_ack);
 }
 
-
 RootCompositorFrameSinkImpl::RootCompositorFrameSinkImpl(
     FrameSinkManagerImpl* frame_sink_manager,
     const FrameSinkId& frame_sink_id,
@@ -454,8 +393,7 @@ RootCompositorFrameSinkImpl::RootCompositorFrameSinkImpl(
     mojo::Remote<mojom::DisplayClient> display_client,
     std::unique_ptr<SyntheticBeginFrameSource> synthetic_begin_frame_source,
     std::unique_ptr<ExternalBeginFrameSource> external_begin_frame_source,
-    std::unique_ptr<Display> display,
-    bool hw_support_for_multiple_refresh_rates)
+    std::unique_ptr<Display> display)
     : compositor_frame_sink_client_(std::move(frame_sink_client)),
       compositor_frame_sink_receiver_(this, std::move(frame_sink_receiver)),
       display_client_(std::move(display_client)),
@@ -474,9 +412,6 @@ RootCompositorFrameSinkImpl::RootCompositorFrameSinkImpl(
                                                support_->frame_sink_id());
   display_->Initialize(this, support_->frame_sink_manager()->surface_manager());
   support_->SetUpHitTest(display_.get());
-  if (!hw_support_for_multiple_refresh_rates) {
-    use_preferred_interval_ = true;
-  }
 
   if (external_begin_frame_source_) {
     // Start with the maximum supported refresh rate by setting
@@ -504,13 +439,6 @@ void RootCompositorFrameSinkImpl::UpdateFrameIntervalDeciderSettings() {
     // Other platforms uses the special unspecified value for default.
     fixed_interval_settings.default_interval = base::TimeDelta();
     settings.interval_settings = fixed_interval_settings;
-  } else if (max_vsync_interval_.has_value()) {
-    FrameIntervalMatcher::ContinuousRangeSettings continuous_range_settings;
-    continuous_range_settings.min_interval =
-        *GetSupportedFrameIntervals().begin();
-    continuous_range_settings.max_interval = max_vsync_interval_.value();
-    continuous_range_settings.default_interval = base::TimeDelta();
-    settings.interval_settings = continuous_range_settings;
   } else {
     settings.interval_settings = {};
   }
@@ -561,48 +489,6 @@ void RootCompositorFrameSinkImpl::DisplayWillDrawAndSwap(
     AggregatedRenderPassList* render_passes) {
   DCHECK(support_->GetHitTestAggregator());
   support_->GetHitTestAggregator()->Aggregate(display_->CurrentSurfaceId());
-
-  if (external_begin_frame_source_ &&
-      external_begin_frame_source_->last_begin_frame_args().IsValid() &&
-      base::ShouldRecordSubsampledMetric(0.001)) {
-    const BeginFrameArgs& begin_frame_args =
-        external_begin_frame_source_->last_begin_frame_args();
-    constexpr base::TimeDelta kEpsilonTimeDelta = base::Milliseconds(0.5);
-    if (decided_display_interval_.is_zero()) {
-      base::UmaHistogramCustomTimes(
-          "Viz.FrameIntervalDecider.ActualIntervalDefault",
-          begin_frame_args.interval, base::Milliseconds(0),
-          base::Milliseconds(500), 50);
-    }
-    if ((decided_display_interval_ - base::Hertz(30)).magnitude() <
-        kEpsilonTimeDelta) {
-      base::UmaHistogramCustomTimes(
-          "Viz.FrameIntervalDecider.ActualIntervalFor30hz",
-          begin_frame_args.interval, base::Milliseconds(0),
-          base::Milliseconds(500), 50);
-    }
-    if ((decided_display_interval_ - base::Hertz(25)).magnitude() <
-        kEpsilonTimeDelta) {
-      base::UmaHistogramCustomTimes(
-          "Viz.FrameIntervalDecider.ActualIntervalFor25hz",
-          begin_frame_args.interval, base::Milliseconds(0),
-          base::Milliseconds(500), 50);
-    }
-    if ((decided_display_interval_ - base::Hertz(24)).magnitude() <
-        kEpsilonTimeDelta) {
-      base::UmaHistogramCustomTimes(
-          "Viz.FrameIntervalDecider.ActualIntervalFor24hz",
-          begin_frame_args.interval, base::Milliseconds(0),
-          base::Milliseconds(500), 50);
-    }
-    if ((decided_display_interval_ - base::Hertz(20)).magnitude() <
-        kEpsilonTimeDelta) {
-      base::UmaHistogramCustomTimes(
-          "Viz.FrameIntervalDecider.ActualIntervalFor20hz",
-          begin_frame_args.interval, base::Milliseconds(0),
-          base::Milliseconds(500), 50);
-    }
-  }
 }
 
 
@@ -653,28 +539,8 @@ void RootCompositorFrameSinkImpl::DisplayDidCompleteSwapWithSize(
 void RootCompositorFrameSinkImpl::SetPreferredFrameInterval(
     base::TimeDelta interval) {
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
-  if (display_client_) {
-    float refresh_rate;
-    if (interval.is_zero()) {
-      refresh_rate = 0;
-    } else {
-      auto it = exact_supported_refresh_rates_.find(interval);
-      if (it != exact_supported_refresh_rates_.end()) {
-        refresh_rate = it->second;
-      } else {
-        refresh_rate = 1 / interval.InSecondsF();
-        LOG_IF(WARNING, interval_decider_use_fixed_intervals_)
-            << "Requested unsupported preferred frame interval " << interval
-            << " (=" << refresh_rate << "Hz)";
-      }
-    }
-    display_client_->SetPreferredRefreshRate(refresh_rate);
-  }
-#else
   preferred_frame_interval_ = interval;
   UpdateVSyncParameters();
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
 }
 
 void RootCompositorFrameSinkImpl::DisplayDidDrawAndSwap() {}
@@ -684,21 +550,6 @@ BeginFrameSource* RootCompositorFrameSinkImpl::begin_frame_source() {
     return external_begin_frame_source_.get();
   }
   return synthetic_begin_frame_source_.get();
-}
-
-void RootCompositorFrameSinkImpl::SetMaxVSyncAndVrr(
-    std::optional<base::TimeDelta> max_vsync_interval,
-    display::VariableRefreshRateState vrr_state) {
-  max_vsync_interval_ = max_vsync_interval;
-
-  if (synthetic_begin_frame_source_) {
-    synthetic_begin_frame_source_->SetMaxVrrInterval(
-        vrr_state == display::VariableRefreshRateState::kVrrEnabled
-            ? max_vsync_interval
-            : std::nullopt);
-  }
-
-  UpdateFrameIntervalDeciderSettings();
 }
 
 }  // namespace viz

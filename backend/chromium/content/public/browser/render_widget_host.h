@@ -18,7 +18,6 @@
 #include "components/input/input_event_source.h"
 #include "components/input/native_web_keyboard_event.h"
 #include "content/common/content_export.h"
-#include "content/public/browser/tracked_element_observer.h"
 #include "content/public/common/drop_data.h"
 #include "third_party/blink/public/common/input/web_gesture_event.h"
 #include "third_party/blink/public/common/input/web_input_event.h"
@@ -60,7 +59,6 @@ class RenderProcessHost;
 class RenderWidgetHostIterator;
 class RenderWidgetHostObserver;
 class RenderWidgetHostView;
-class TrackedElementObserver;
 
 // A RenderWidgetHost acts as the abstraction for compositing and input
 // functionality. It can exist in 3 different scenarios:
@@ -200,10 +198,6 @@ class CONTENT_EXPORT RenderWidgetHost {
   virtual RenderWidgetHostView* GetView() = 0;
   virtual const RenderWidgetHostView* GetView() const = 0;
 
-  virtual void AddTrackedElementObserver(TrackedElementObserver* observer) = 0;
-  virtual void RemoveTrackedElementObserver(
-      TrackedElementObserver* observer) = 0;
-
   // Returns true if the renderer is considered unresponsive.
   virtual bool IsCurrentlyUnresponsive() = 0;
 
@@ -214,10 +208,6 @@ class CONTENT_EXPORT RenderWidgetHost {
   // Add/remove a callback that can handle key presses without requiring focus.
   using KeyPressEventCallback =
       base::RepeatingCallback<bool(const input::NativeWebKeyboardEvent&)>;
-  virtual void AddKeyPressEventCallback(
-      const KeyPressEventCallback& callback) = 0;
-  virtual void RemoveKeyPressEventCallback(
-      const KeyPressEventCallback& callback) = 0;
 
   // Add/remove a callback that can handle all kinds of mouse events.
   using MouseEventCallback =
@@ -228,13 +218,6 @@ class CONTENT_EXPORT RenderWidgetHost {
   // Adds a callback that, when it returns true, will suppress IME
   // display.
   using SuppressShowingImeCallback = base::RepeatingCallback<bool()>;
-  virtual void AddSuppressShowingImeCallback(
-      const SuppressShowingImeCallback& callback) = 0;
-  // Removes the callback to suppress IME display. If `trigger_ime` is set tu
-  // true, it will also try to show the IME display after the callback removal.
-  virtual void RemoveSuppressShowingImeCallback(
-      const SuppressShowingImeCallback& callback,
-      bool trigger_ime) = 0;
 
   // Observer for WebInputEvents.
   class InputEventObserver {
@@ -251,31 +234,12 @@ class CONTENT_EXPORT RenderWidgetHost {
                                  blink::mojom::InputEventResultState state,
                                  const blink::WebInputEvent&) {}
 
-#if BUILDFLAG(IS_ANDROID)
-    // Not all key events are triggered through InputEvent on Android.
-    // InputEvents are only triggered when user typed in through number bar on
-    // Android keyboard. This function is triggered when text is committed in
-    // input form.
-    virtual void OnImeTextCommittedEvent(const std::u16string& text_str) {}
-    // This function is triggered when composing text is updated. Note that
-    // text_str contains all text that is currently under composition rather
-    // than updated text only.
-    virtual void OnImeSetComposingTextEvent(const std::u16string& text_str) {}
-    // This function is triggered when composing text is filled into the input
-    // form.
-    virtual void OnImeFinishComposingTextEvent() {}
-#endif
   };
 
   // Add/remove an input event observer.
   virtual void AddInputEventObserver(InputEventObserver* observer) = 0;
   virtual void RemoveInputEventObserver(InputEventObserver* observer) = 0;
 
-#if BUILDFLAG(IS_ANDROID)
-  // Add/remove an Ime input event observer.
-  virtual void AddImeInputEventObserver(InputEventObserver* observer) = 0;
-  virtual void RemoveImeInputEventObserver(InputEventObserver* observer) = 0;
-#endif
 
   // Add and remove observers for widget host events. The order in which
   // notifications are sent to observers is undefined. Observers must be sure to

@@ -51,10 +51,6 @@ enum class PreloadPagesState {
 // IsSomePreloadingEnabled in most cases.
 PreloadPagesState GetPreloadPagesState(const PrefService& prefs);
 
-// Converts the given PreloadPagesState to a NetworkPredictionOptions and
-// persist it in prefs.
-void SetPreloadPagesState(PrefService* prefs, PreloadPagesState state);
-
 // Returns PreloadingEligibility:kEligible if preloading is not entirely
 // disabled. Returns the first blocking reason encountered otherwise.
 content::PreloadingEligibility IsSomePreloadingEnabled(

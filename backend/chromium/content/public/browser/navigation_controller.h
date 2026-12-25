@@ -349,10 +349,6 @@ class NavigationController {
     std::optional<std::string> internal_scroll_to_text_fragment;
   };
 
-  // Disables checking for a repost and prompting the user. This is used during
-  // testing.
-  CONTENT_EXPORT static void DisablePromptOnRepost();
-
   virtual ~NavigationController() = default;
 
   // Get the browser context for this controller. It can never be nullptr.
@@ -409,9 +405,6 @@ class NavigationController {
   // Returns the index of the last committed entry.
   virtual int GetLastCommittedEntryIndex() = 0;
 
-  // Returns true if the source for the current entry can be viewed.
-  virtual bool CanViewSource() = 0;
-
   // Navigation list -----------------------------------------------------------
 
   // Returns the number of entries in the NavigationController, excluding
@@ -462,70 +455,12 @@ class NavigationController {
   // explicitly requested using SetNeedsReload().
   virtual void LoadIfNecessary() = 0;
 
-  // Reloads the current entry using the original URL used to create it. This is
-  // used for cases where the user wants to refresh a page using a different
-  // user agent after following a redirect. It is also used in the case of an
-  // intervention (e.g., preview) being served on the page and the user
-  // requesting the page without the intervention.
-  //
-  // If the current entry's original URL matches the current URL, is invalid, or
-  // contains POST data, this will result in a normal reload rather than an
-  // attempt to load the original URL.
-  virtual void LoadOriginalRequestURL() = 0;
-
-  // Navigates directly to an error page in response to an event on the last
-  // committed page (e.g., triggered by a subresource), with |error_page_html|
-  // as the contents and |url| as the URL.
-  //
-  // The error page will create a NavigationEntry that temporarily replaces the
-  // original page's entry. The original entry will be put back into the entry
-  // list after any other navigation.
-  //
-  // Returns the handle to the navigation for the error page, which may be null
-  // if the navigation is immediately canceled.
-  //
-  // TODO(crbug.com/406729265) Restrict this function to only be usable with
-  // main frame interstitial navigations. For loading an error page in any other
-  // scenario, prefer |NavigationController::NavigateFrameToErrorPage()|.
-  virtual base::WeakPtr<NavigationHandle> LoadPostCommitErrorPage(
-      RenderFrameHost* render_frame_host,
-      const GURL& url,
-      const std::string& error_page_html) = 0;
-
-  // Navigates directly to an error page in response to an event on the last
-  // committed page, with |error_page_html| as the contents and |url| as the
-  // URL. Permanently replaces the current session history item for that frame
-  // with a new one reflecting the error page navigation. The error navigation
-  // is not "sticky", meaning that if the frame is reloaded, it will attempt to
-  // load |url| normally.
-  //
-  // You should almost always prefer this function to
-  // |LoadPostCommitErrorPage()|, which only temporarily replaces the
-  // NavigationEntry. See |NavigationController::LoadPostCommitErrorPage()| for
-  // more details on this temporary replacement.
-  virtual void NavigateFrameToErrorPage(RenderFrameHost* render_frame_host,
-                                        const GURL& url,
-                                        const std::string& error_page_html) = 0;
-
   // Renavigation --------------------------------------------------------------
 
   // Navigation relative to the "current entry"
   virtual bool CanGoBack() = 0;
   virtual bool CanGoForward() = 0;
   virtual bool CanGoToOffset(int offset) = 0;
-
-  // Whether the back and forward buttons should be enabled in the browser UI.
-  // These need to be decoupled from the corresponding `CanGo*` methods; if
-  // there are only skippable entries in the navigation history for a direction,
-  // we should enable that direction's button so that the user can long-press to
-  // select a skippable entry if they choose. However, in this situation
-  // `CanGo*` will be false, and a direct click on the button will do nothing,
-  // in order to prevent a poor user experience in the case of history
-  // manipulation. See
-  // https://chromium.googlesource.com/chromium/src/+/main/docs/history_manipulation_intervention.md
-  // for more details.
-  virtual bool ShouldEnableBackButton() = 0;
-  virtual bool ShouldEnableForwardButton() = 0;
 
   // Returns a vector of weak pointers to the NavigationHandles created for this
   // navigation. There may be multiple NavigationHandles if more than one frame
@@ -544,10 +479,6 @@ class NavigationController {
   // Navigates to the specified absolute index. Should only be used for
   // browser-initiated navigations.
   virtual WeakNavigationHandleVector GoToIndex(int index) = 0;
-
-  // Navigates to the specified offset from the "current entry". Does nothing if
-  // the offset is out of bounds.
-  virtual void GoToOffset(int offset) = 0;
 
   // Reloads the current entry under the specified ReloadType.  If
   // |check_for_repost| is true and the current entry has POST data the user is
@@ -570,20 +501,9 @@ class NavigationController {
 
   // Random --------------------------------------------------------------------
 
-  // Session storage depends on dom_storage that depends on blink::WebString.
-  // Returns all the SessionStorageNamespace objects that this
-  // NavigationController knows about, the map key is a StoragePartition id.
-  virtual const SessionStorageNamespaceMap& GetSessionStorageNamespaceMap() = 0;
-
   // TODO(ajwong): Remove this once prerendering, instant, and session restore
   // are migrated.
   virtual SessionStorageNamespace* GetDefaultSessionStorageNamespace() = 0;
-
-  // Returns true if a reload happens when activated (SetActive(true) is
-  // invoked). This is true for session/tab restore, cloned tabs and tabs that
-  // requested a reload (using SetNeedsReload()) after their renderer was
-  // killed.
-  virtual bool NeedsReload() = 0;
 
   // Request a reload to happen when activated. This can be used when a renderer
   // backing a background tab is killed by the system on Android or ChromeOS.
@@ -602,10 +522,6 @@ class NavigationController {
   // Returns true if this is a newly created tab (not a clone) that has not yet
   // committed a real page.
   virtual bool IsInitialBlankNavigation() = 0;
-
-  // Broadcasts the NOTIFICATION_NAV_ENTRY_CHANGED notification for the given
-  // entry. This will keep things in sync like the saved session.
-  virtual void NotifyEntryChanged(NavigationEntry* entry) = 0;
 
   // Copies the navigation state from the given controller to this one. This one
   // should be empty (just created). |needs_reload| indicates whether a reload

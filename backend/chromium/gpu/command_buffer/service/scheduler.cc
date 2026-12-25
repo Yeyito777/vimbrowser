@@ -11,7 +11,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/synchronization/lock.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
@@ -37,34 +36,28 @@ uint64_t GetTaskFlowId(uint32_t sequence_id, uint32_t order_num) {
 Scheduler::Task::Task(SequenceId sequence_id,
                       TaskCallback task_callback,
                       std::vector<SyncToken> sync_token_fences,
-                      const SyncToken& release,
-                      ReportingCallback report_callback)
+                      const SyncToken& release)
     : sequence_id(sequence_id),
       task_callback(std::move(task_callback)),
       sync_token_fences(std::move(sync_token_fences)),
-      release(release),
-      report_callback(std::move(report_callback)) {}
+      release(release) {}
 
 Scheduler::Task::Task(SequenceId sequence_id,
                       base::OnceClosure task_closure,
                       std::vector<SyncToken> sync_token_fences,
-                      const SyncToken& release,
-                      ReportingCallback report_callback)
+                      const SyncToken& release)
     : sequence_id(sequence_id),
       task_closure(std::move(task_closure)),
       sync_token_fences(std::move(sync_token_fences)),
-      release(release),
-      report_callback(std::move(report_callback)) {}
+      release(release) {}
 
 Scheduler::Task::Task(SequenceId sequence_id,
                       base::OnceClosure task_closure,
-                      std::vector<SyncToken> sync_token_fences,
-                      ReportingCallback report_callback)
+                      std::vector<SyncToken> sync_token_fences)
     : Task(sequence_id,
            std::move(task_closure),
            std::move(sync_token_fences),
-           /*release=*/{},
-           std::move(report_callback)) {}
+           /*release=*/{}) {}
 
 Scheduler::Task::Task(Task&& other) = default;
 Scheduler::Task::~Task() = default;
@@ -340,13 +333,13 @@ void Scheduler::ScheduleTaskHelper(Task task) {
 
   uint32_t order_num;
   if (task.task_callback) {
-    order_num = sequence->AddTask(
-        std::move(task.task_callback), std::move(task.sync_token_fences),
-        task.release, std::move(task.report_callback));
+    order_num =
+        sequence->AddTask(std::move(task.task_callback),
+                          std::move(task.sync_token_fences), task.release);
   } else {
-    order_num = sequence->AddTask(
-        std::move(task.task_closure), std::move(task.sync_token_fences),
-        task.release, std::move(task.report_callback));
+    order_num =
+        sequence->AddTask(std::move(task.task_closure),
+                          std::move(task.sync_token_fences), task.release);
   }
 
   TRACE_EVENT("gpu,toplevel.flow", "Scheduler::ScheduleTask",
@@ -427,7 +420,6 @@ void Scheduler::TryScheduleSequence(Sequence* sequence) {
                         perfetto::Track::FromPointer(this));
       DVLOG(10) << "Waking up thread because there is work to do.";
       thread_state.running = true;
-      thread_state.run_next_task_scheduled = base::TimeTicks::Now();
       task_runner->PostTask(FROM_HERE, base::BindOnce(&Scheduler::RunNextTask,
                                                       base::Unretained(this)));
     }
@@ -642,7 +634,6 @@ void Scheduler::RunNextTask() {
       thread_state.running = false;
       return;
     }
-    thread_state.run_next_task_scheduled = base::TimeTicks::Now();
     task_runner->PostTask(FROM_HERE, base::BindOnce(&Scheduler::RunNextTask,
                                                     base::Unretained(this)));
   }
@@ -651,17 +642,6 @@ void Scheduler::RunNextTask() {
 void Scheduler::ExecuteSequence(const SequenceId sequence_id) {
   base::AutoLock auto_lock(lock());
   auto* task_runner = base::SingleThreadTaskRunner::GetCurrentDefault().get();
-  auto& thread_state = GetThreadState(task_runner);
-
-  // Subsampling these metrics reduced CPU utilization (crbug.com/1295441).
-  const bool log_histograms = metrics_subsampler_.ShouldSample(0.001);
-
-  if (log_histograms) {
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "GPU.SchedulerDfs.ThreadSuspendedTime",
-        base::TimeTicks::Now() - thread_state.run_next_task_scheduled,
-        base::Microseconds(10), base::Seconds(30), 100);
-  }
 
   Sequence* sequence = GetSequence(sequence_id);
   DCHECK(sequence);
@@ -669,18 +649,6 @@ void Scheduler::ExecuteSequence(const SequenceId sequence_id) {
   DCHECK_EQ(sequence->task_runner(), task_runner);
 
   DVLOG(10) << "Executing sequence " << sequence_id.value() << ".";
-
-  if (log_histograms) {
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "GPU.SchedulerDfs.TaskDependencyTime",
-        sequence->FrontTaskWaitingDependencyDelta(), base::Microseconds(10),
-        base::Seconds(30), 100);
-
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "GPU.SchedulerDfs.TaskSchedulingDelayTime",
-        sequence->FrontTaskSchedulingDelay(), base::Microseconds(10),
-        base::Seconds(30), 100);
-  }
 
   base::OnceClosure task_closure;
   const uint32_t order_num = sequence->BeginTask(&task_closure);
@@ -694,7 +662,6 @@ void Scheduler::ExecuteSequence(const SequenceId sequence_id) {
   // Unset pointers before releasing the lock to prevent accidental data race.
   sequence = nullptr;
 
-  base::TimeDelta blocked_time;
   {
     base::AutoUnlock auto_unlock(lock());
 
@@ -717,8 +684,6 @@ void Scheduler::ExecuteSequence(const SequenceId sequence_id) {
                   perfetto::TerminatingFlow::Global(task_flow_id));
     }
   }
-
-  total_blocked_time_ += blocked_time;
 
   // Reset pointers after reacquiring the lock.
   sequence = GetSequence(sequence_id);

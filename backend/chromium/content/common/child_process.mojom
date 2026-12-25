@@ -39,9 +39,6 @@ interface ChildProcessHost {
 // A control interface the browser uses to drive the behavior of all types of
 // Content child processes.
 interface ChildProcess {
-  // On-demand local diagnostics. Send only samples since the last request.
-  GetHistogramDeltas() => (array<mojo_base.mojom.ByteString> deltas);
-
   // Tells the child process that it's safe to shutdown.
   ProcessShutdown();
 
@@ -52,10 +49,6 @@ interface ChildProcess {
   // Tells the child process to begin or end IPC message logging.
   [EnableIf=ipc_logging]
   SetIPCLoggingEnabled(bool on);
-
-  // Force the child process to crash immediately (i.e. a hard crash, no
-  // cleanup, generating a crash report).
-  CrashHungProcess();
 
   // Requests that the process bind a receiving pipe targeting the service
   // interface named by |receiver|.

@@ -55,14 +55,7 @@ bool WebContentsBasedCanceller::CanShowForRFHActiveState() {
 }
 
 bool WebContentsBasedCanceller::CanShowForTabState() {
-  // Within Split View, it is possible for the tab containing a WebContents to
-  // be visible but not active. This scenario is considered a cancel condition
-  // for kVisibility rather than kActiveState because kActiveState is determined
-  // by the RenderFrameHost state, while kVisibility is determined by the
-  // WebContents state.
-  WebContentsDelegate* web_contents_delegate = web_contents()->GetDelegate();
-  return condition_ != CancelCondition::kVisibility || !web_contents_delegate ||
-         web_contents_delegate->IsContentsActive(web_contents());
+  return true;
 }
 
 void WebContentsBasedCanceller::SetCancelCallback(

@@ -311,7 +311,6 @@ ServiceWorkerContextCore::ServiceWorkerContextCore(
         non_network_pending_loader_factory_bundle_for_update_check,
     base::ObserverListThreadSafe<ServiceWorkerContextCoreObserver>*
         observer_list,
-    ServiceWorkerContextSynchronousObserverList* synchronous_observer_list,
     ServiceWorkerContextWrapper* wrapper)
     : wrapper_(wrapper),
       service_worker_client_owner_(
@@ -324,7 +323,6 @@ ServiceWorkerContextCore::ServiceWorkerContextCore(
       force_update_on_page_load_(false),
       was_service_worker_registered_(false),
       observer_list_(observer_list),
-      sync_observer_list_(synchronous_observer_list),
       quota_client_(std::make_unique<ServiceWorkerQuotaClient>(*this)),
       quota_client_wrapper_(
           std::make_unique<storage::QuotaClientCallbackWrapper>(
@@ -359,7 +357,6 @@ ServiceWorkerContextCore::ServiceWorkerContextCore(
       was_service_worker_registered_(
           old_context->was_service_worker_registered_),
       observer_list_(old_context->observer_list_),
-      sync_observer_list_(old_context->sync_observer_list_),
       next_embedded_worker_id_(old_context->next_embedded_worker_id_),
       quota_client_(std::move(old_context->quota_client_)),
       quota_client_wrapper_(std::move(old_context->quota_client_wrapper_)),
@@ -520,24 +517,11 @@ void ServiceWorkerClientOwner::OnContainerHostReceiverDisconnected() {
                                  .AsWeakPtr());
 }
 
-void ServiceWorkerContextCore::OnClientDestroyed(
-    ServiceWorkerClient& service_worker_client) {
-  observer_list_->Notify(
-      FROM_HERE, &ServiceWorkerContextCoreObserver::OnClientDestroyed,
-      service_worker_client.container_host()
-          ? service_worker_client.container_host()->ukm_source_id()
-          : ukm::kInvalidSourceId,
-      service_worker_client.GetUrlForScopeMatch(),
-      service_worker_client.GetClientType());
-}
-
 void ServiceWorkerClientOwner::DestroyServiceWorkerClient(
     base::WeakPtr<ServiceWorkerClient> service_worker_client) {
   if (!service_worker_client) {
     return;
   }
-
-  context_->OnClientDestroyed(*service_worker_client);
 
   size_t removed = service_worker_clients_by_uuid_.erase(
       service_worker_client->client_uuid());
@@ -708,16 +692,6 @@ int ServiceWorkerContextCore::GetNextEmbeddedWorkerId() {
   return next_embedded_worker_id_++;
 }
 
-void ServiceWorkerContextCore::NotifyClientIsExecutionReady(
-    const ServiceWorkerClient& service_worker_client) {
-  CHECK(service_worker_client.is_execution_ready());
-  observer_list_->Notify(
-      FROM_HERE, &ServiceWorkerContextCoreObserver::OnClientIsExecutionReady,
-      service_worker_client.container_host()->ukm_source_id(),
-      service_worker_client.GetUrlForScopeMatch(),
-      service_worker_client.GetClientType());
-}
-
 void ServiceWorkerContextCore::AddWarmUpRequest(
     const GURL& document_url,
     const blink::StorageKey& key,
@@ -777,15 +751,6 @@ ServiceWorkerContextCore::PopNextWarmUpRequest() {
   warm_up_requests_.pop_back();
   BeginProcessingWarmingUp();
   return request;
-}
-
-bool ServiceWorkerContextCore::IsWaitingForWarmUp(
-    const blink::StorageKey& key) const {
-  return std::find_if(
-             warm_up_requests_.begin(), warm_up_requests_.end(), [&](auto& it) {
-               const blink::StorageKey& warm_up_request_key = std::get<1>(it);
-               return key == warm_up_request_key;
-             }) != warm_up_requests_.end();
 }
 
 void ServiceWorkerContextCore::RegistrationComplete(
@@ -938,9 +903,6 @@ void ServiceWorkerContextCore::AddLiveVersion(ServiceWorkerVersion* version) {
   observer_list_->Notify(FROM_HERE,
                          &ServiceWorkerContextCoreObserver::OnNewLiveVersion,
                          version_info);
-  for (auto& observer : test_version_observers_) {
-    observer.OnServiceWorkerVersionCreated(version);
-  }
 }
 
 void ServiceWorkerContextCore::RemoveLiveVersion(int64_t id) {
@@ -954,10 +916,6 @@ void ServiceWorkerContextCore::RemoveLiveVersion(int64_t id) {
     // be removed from |live_versions_|.
     observer_list_->Notify(FROM_HERE,
                            &ServiceWorkerContextCoreObserver::OnStopped, id);
-    for (auto& observer : sync_observer_list_->observers) {
-      observer.OnStoppedSync(id, version->scope(),
-                             *version->start_worker_token());
-    }
   }
 
   // Send any final reports and allow the reporting configuration to be
@@ -967,9 +925,6 @@ void ServiceWorkerContextCore::RemoveLiveVersion(int64_t id) {
         ->GetNetworkContext()
         ->SendReportsAndRemoveSource(version->reporting_source());
   }
-
-  observer_list_->Notify(
-      FROM_HERE, &ServiceWorkerContextCoreObserver::OnLiveVersionDestroyed, id);
 
   live_versions_.erase(it);
 }
@@ -1022,17 +977,6 @@ void ServiceWorkerContextCore::DeleteAndStartOver(StatusCallback callback) {
 
   observer_list_->Notify(
       FROM_HERE, &ServiceWorkerContextCoreObserver::OnDeleteAndStartOver);
-  for (const auto& live_version_itr : live_versions_) {
-    ServiceWorkerVersion* live_version = live_version_itr.second;
-    if (live_version->running_status() !=
-        blink::EmbeddedWorkerStatus::kStopped) {
-      for (auto& observer : sync_observer_list_->observers) {
-        observer.OnStoppedSync(live_version->version_id(),
-                               live_version->scope(),
-                               *live_version->start_worker_token());
-      }
-    }
-  }
 
   registry().DeleteAndStartOver(std::move(callback));
 }
@@ -1102,14 +1046,6 @@ int ServiceWorkerContextCore::GetVersionFailureCount(int64_t version_id) {
   return it->second.count;
 }
 
-void ServiceWorkerContextCore::NotifyWillCreateURLLoaderFactory(
-    const GURL& scope) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  for (auto& observer : sync_observer_list_->observers) {
-    observer.OnWillCreateURLLoaderFactorySync(scope);
-  }
-}
-
 void ServiceWorkerContextCore::NotifyRegistrationStored(
     const int64_t registration_id,
     const GURL& scope,
@@ -1139,10 +1075,6 @@ void ServiceWorkerContextCore::NotifyRegistrationStored(
   observer_list_->Notify(
       FROM_HERE, &ServiceWorkerContextCoreObserver::OnRegistrationStored,
       registration_id, scope, key, std::move(service_worker_info));
-
-  for (auto& observer : sync_observer_list_->observers) {
-    observer.OnRegistrationStoredSync(registration_id, scope);
-  }
 }
 
 void ServiceWorkerContextCore::NotifyAllRegistrationsDeletedForStorageKey(
@@ -1234,47 +1166,16 @@ void ServiceWorkerContextCore::OnControlleeNavigationCommitted(
       version->version_id(), client_uuid, render_frame_host_id);
 }
 
-void ServiceWorkerContextCore::OnStartWorkerMessageSent(
-    ServiceWorkerVersion* version) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  DCHECK_EQ(this, version->context().get());
-
-  for (auto& observer : sync_observer_list_->observers) {
-    observer.OnStartWorkerMessageSentSync(version->version_id(),
-                                          version->scope());
-  }
-}
-
 void ServiceWorkerContextCore::OnRunningStateChanged(
     ServiceWorkerVersion* version) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   DCHECK_EQ(this, version->context().get());
-
-  // Protect `sync_observer_list_` and `version` from being destroyed during the
-  // synchronous observer loop.
-  scoped_refptr<ServiceWorkerContextSynchronousObserverList>
-      safe_sync_observer_list = sync_observer_list_;
-  scoped_refptr<ServiceWorkerVersion> protect_version =
-      base::WrapRefCounted(version);
-  std::optional<blink::ServiceWorkerToken> start_worker_token =
-      version->start_worker_token();
 
   switch (version->running_status()) {
     case blink::EmbeddedWorkerStatus::kStopped:
       observer_list_->Notify(FROM_HERE,
                              &ServiceWorkerContextCoreObserver::OnStopped,
                              version->version_id());
-      // It appears `start_worker_token` can sometimes be null here, which is
-      // unexpected. That can theoretically happen due to a race between a
-      // timeout and a late IPC stop/stopping message. The first call clears the
-      // token, and the second call crashes when it tries to access it.
-      // See https://crbug.com/496389117.
-      if (start_worker_token.has_value()) {
-        for (auto& observer : sync_observer_list_->observers) {
-          observer.OnStoppedSync(version->version_id(), version->scope(),
-                                 *start_worker_token);
-        }
-      }
       break;
     case blink::EmbeddedWorkerStatus::kStarting:
       observer_list_->Notify(FROM_HERE,
@@ -1292,12 +1193,6 @@ void ServiceWorkerContextCore::OnRunningStateChanged(
       observer_list_->Notify(FROM_HERE,
                              &ServiceWorkerContextCoreObserver::OnStopping,
                              version->version_id());
-      if (start_worker_token.has_value()) {
-        for (auto& observer : sync_observer_list_->observers) {
-          observer.OnStoppingSync(version->version_id(), version->scope(),
-                                  *start_worker_token);
-        }
-      }
       break;
   }
 }
@@ -1370,13 +1265,6 @@ void ServiceWorkerContextCore::OnReportConsoleMessage(
   observer_list_->Notify(
       FROM_HERE, &ServiceWorkerContextCoreObserver::OnReportConsoleMessage,
       version->version_id(), version->scope(), version->key(), console_message);
-
-  for (auto& observer : sync_observer_list_->observers) {
-    observer.OnReportConsoleMessageSync(
-        version->embedded_worker() ? version->embedded_worker()->process_id()
-                                   : ChildProcessHost::kInvalidUniqueID,
-        version->version_id(), version->scope(), console_message);
-  }
 }
 
 mojo::Remote<storage::mojom::ServiceWorkerStorageControl>&

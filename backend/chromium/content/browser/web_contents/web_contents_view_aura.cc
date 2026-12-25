@@ -34,25 +34,20 @@
 #include "content/browser/renderer_host/input/touch_selection_controller_client_aura.h"
 #include "content/browser/renderer_host/navigation_entry_impl.h"
 #include "content/browser/renderer_host/navigation_request.h"
-#include "content/browser/renderer_host/overscroll_controller.h"
-#include "content/browser/renderer_host/render_view_host_factory.h"
 #include "content/browser/renderer_host/render_view_host_impl.h"
 #include "content/browser/renderer_host/render_widget_host_impl.h"
 #include "content/browser/renderer_host/render_widget_host_view_aura.h"
-#include "content/browser/web_contents/aura/gesture_nav_simple.h"
 #include "content/browser/web_contents/web_contents_impl.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/child_process_host.h"
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/navigation_handle.h"
-#include "content/public/browser/overscroll_configuration.h"
 #include "content/public/browser/render_view_host.h"
 #include "content/public/browser/render_widget_host.h"
 #include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/web_contents_delegate.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "content/public/browser/web_contents_view_delegate.h"
-#include "content/public/browser/web_drag_dest_delegate.h"
 #include "content/public/common/buildflags.h"
 #include "content/public/common/content_client.h"
 #include "content/public/common/content_features.h"
@@ -125,11 +120,6 @@ WebContentsViewAura::RenderWidgetHostViewCreateFunction
 
 RenderWidgetHostViewAura* ToRenderWidgetHostViewAura(
     RenderWidgetHostView* view) {
-  if (RenderViewHostFactory::has_factory() &&
-      !RenderViewHostFactory::is_real_render_view_host()) {
-    return nullptr;  // Can't cast to RenderWidgetHostViewAura in unit tests.
-  }
-
   DCHECK(!view || !static_cast<RenderWidgetHostViewBase*>(view)
                        ->IsRenderWidgetHostViewChildFrame());
   return static_cast<RenderWidgetHostViewAura*>(view);
@@ -487,13 +477,6 @@ class WebContentsViewAura::WindowObserver
   std::unique_ptr<PendingWindowChanges> pending_window_changes_;
 };
 
-// static
-void WebContentsViewAura::InstallCreateHookForTests(
-    RenderWidgetHostViewCreateFunction create_render_widget_host_view) {
-  CHECK_EQ(nullptr, g_create_render_widget_host_view);
-  g_create_render_widget_host_view = create_render_widget_host_view;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // WebContentsViewAura, public:
 
@@ -502,7 +485,6 @@ WebContentsViewAura::WebContentsViewAura(
     std::unique_ptr<WebContentsViewDelegate> delegate)
     : web_contents_(web_contents),
       delegate_(std::move(delegate)),
-      drag_dest_delegate_(nullptr),
       current_rvh_for_drag_(ChildProcessHost::kInvalidUniqueID,
                             IPC::mojom::kRoutingIdNone),
       drag_in_progress_(false),
@@ -652,16 +634,6 @@ void WebContentsViewAura::EndDrag(
   web_contents_->SystemDragEnded(source_rwh);
 }
 
-void WebContentsViewAura::InstallOverscrollControllerDelegate(
-    RenderWidgetHostViewAura* view) {
-  if (!gesture_nav_simple_)
-    gesture_nav_simple_ = std::make_unique<GestureNavSimple>(web_contents_);
-  if (view) {
-    view->overscroll_controller()->set_delegate(
-        gesture_nav_simple_->GetWeakPtr());
-  }
-}
-
 ui::TouchSelectionController* WebContentsViewAura::GetSelectionController()
     const {
   RenderWidgetHostViewAura* view =
@@ -723,10 +695,9 @@ void WebContentsViewAura::SetInitialFocus() {
   if (delegate_)
     delegate_->ResetStoredFocus();
 
-  if (web_contents_->FocusLocationBarByDefault())
-    web_contents_->SetFocusToLocationBar();
-  else
+  if (!web_contents_->FocusLocationBarByDefault()) {
     Focus();
+  }
 }
 
 void WebContentsViewAura::StoreFocus() {
@@ -817,23 +788,11 @@ Visibility WebContentsViewAura::GetVisibility() const {
 
 void WebContentsViewAura::CreateView(gfx::NativeView context) {
   CreateAuraWindow(context);
-
-  // delegate_->GetDragDestDelegate() creates a new delegate on every call.
-  // Hence, we save a reference to it locally. Similar model is used on other
-  // platforms as well.
-  if (delegate_)
-    drag_dest_delegate_ = delegate_->GetDragDestDelegate();
 }
 
 RenderWidgetHostViewBase* WebContentsViewAura::CreateViewForWidget(
     RenderWidgetHost* render_widget_host) {
   if (render_widget_host->GetView()) {
-    // During testing, the view will already be set up in most cases to the
-    // test view, so we don't want to clobber it with a real one. To verify that
-    // this actually is happening (and somebody isn't accidentally creating the
-    // view twice), we check for the RVH Factory, which will be set when we're
-    // making special ones (which go along with the special views).
-    DCHECK(RenderViewHostFactory::has_factory());
     return static_cast<RenderWidgetHostViewBase*>(
         render_widget_host->GetView());
   }
@@ -854,12 +813,6 @@ RenderWidgetHostViewBase* WebContentsViewAura::CreateViewForWidget(
   // We listen to drag drop events in the newly created view's window.
   aura::client::SetDragDropDelegate(view->GetNativeView(), this);
 
-  if (view->overscroll_controller() &&
-      (!web_contents_->GetDelegate() ||
-       web_contents_->GetDelegate()->CanOverscrollContent())) {
-    InstallOverscrollControllerDelegate(view);
-  }
-
   return view;
 }
 
@@ -878,21 +831,7 @@ void WebContentsViewAura::SetPageTitle(const std::u16string& title) {
 void WebContentsViewAura::RenderViewReady() {}
 
 void WebContentsViewAura::RenderViewHostChanged(RenderViewHost* old_host,
-                                                RenderViewHost* new_host) {
-  WebContentsDelegate* delegate = web_contents_->GetDelegate();
-  SetOverscrollControllerEnabled(!delegate || delegate->CanOverscrollContent());
-}
-
-void WebContentsViewAura::SetOverscrollControllerEnabled(bool enabled) {
-  RenderWidgetHostViewAura* view =
-      ToRenderWidgetHostViewAura(web_contents_->GetRenderWidgetHostView());
-  if (view)
-    view->SetOverscrollControllerEnabled(enabled);
-  if (enabled)
-    InstallOverscrollControllerDelegate(view);
-  else
-    gesture_nav_simple_.reset();
-}
+                                                RenderViewHost* new_host) {}
 
 void WebContentsViewAura::UpdateLayerRetention() {
   // Background tabs keep their windows in the window tree. Their layers would
@@ -913,13 +852,6 @@ void WebContentsViewAura::OnCapturerCountChanged() {
 }
 
 void WebContentsViewAura::FullscreenStateChanged(bool is_fullscreen) {}
-
-BackForwardTransitionAnimationManager*
-WebContentsViewAura::GetBackForwardTransitionAnimationManager() {
-  return nullptr;
-}
-
-void WebContentsViewAura::DestroyBackForwardTransitionAnimationManager() {}
 
 ////////////////////////////////////////////////////////////////////////////////
 // WebContentsViewAura, RenderViewHostDelegateView implementation:
@@ -1216,8 +1148,6 @@ void WebContentsViewAura::OnMouseEvent(ui::MouseEvent* event) {
       return;
 #endif
   }
-
-  web_contents_->GetDelegate()->ContentsMouseEvent(web_contents_, *event);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1259,12 +1189,6 @@ void WebContentsViewAura::DragEnteredCallback(
         (delegate && delegate->IsPrivileged())) {
       return false;
     }
-
-    // Give the delegate an opportunity to cancel the drag
-    if (delegate && !delegate->CanDragEnter(
-                        web_contents_, *current_drag_data_.get(), op_mask)) {
-      return false;
-    }
     return true;
   };
 
@@ -1279,10 +1203,6 @@ void WebContentsViewAura::DragEnteredCallback(
       *current_drag_data_, transformed_pt.value(), screen_pt, op_mask,
       ui::EventFlagsToWebEventModifiers(drop_metadata.flags),
       base::DoNothing());
-
-  if (drag_dest_delegate_) {
-    drag_dest_delegate_->OnDragEnter();
-  }
 }
 
 void WebContentsViewAura::OnDragEntered(const ui::DropTargetEvent& event) {
@@ -1294,11 +1214,6 @@ void WebContentsViewAura::OnDragEntered(const ui::DropTargetEvent& event) {
   std::unique_ptr<DropData> drop_data = std::make_unique<DropData>();
   // Calling this here as event.data might become invalid inside the callback.
   PrepareDropData(drop_data.get(), event.data());
-
-  if (drag_dest_delegate_) {
-    drag_dest_delegate_->DragInitialize(web_contents_);
-    drag_dest_delegate_->OnReceiveDragData(event.data());
-  }
 
   DropMetadata drop_metadata(event);
   web_contents_->GetRenderWidgetHostAtPointAsynchronously(
@@ -1323,10 +1238,6 @@ void WebContentsViewAura::DragUpdatedCallback(
     return;
   if (!target) {
     return;
-  }
-
-  if (transformed_pt.has_value()) {
-    web_contents_->PreHandleDragUpdate(*drop_data, transformed_pt.value());
   }
 
   RenderWidgetHostImpl* target_rwh =
@@ -1370,9 +1281,6 @@ void WebContentsViewAura::DragUpdatedCallback(
       transformed_pt.value(), screen_pt, op_mask,
       ui::EventFlagsToWebEventModifiers(drop_metadata.flags),
       base::DoNothing());
-
-  if (drag_dest_delegate_)
-    drag_dest_delegate_->OnDragOver();
 }
 
 aura::client::DragUpdateInfo WebContentsViewAura::OnDragUpdated(
@@ -1420,8 +1328,6 @@ void WebContentsViewAura::OnDragExited() {
 void WebContentsViewAura::CompleteDragExit() {
   drag_in_progress_ = false;
 
-  web_contents_->PreHandleDragExit();
-
   if (current_rwh_for_drag_ && !web_contents_->IsBeingDestroyed() &&
       current_rvh_for_drag_ ==
           GetRenderViewHostID(web_contents_->GetRenderViewHost())) {
@@ -1430,10 +1336,6 @@ void WebContentsViewAura::CompleteDragExit() {
 
   if (current_rwh_for_drag_) {
     current_rwh_for_drag_.reset();
-  }
-
-  if (drag_dest_delegate_) {
-    drag_dest_delegate_->OnDragLeave();
   }
 
   current_drag_data_.reset();
@@ -1566,16 +1468,6 @@ void WebContentsViewAura::GotModifiedDropDataFromDelegate(
   }
 
   if (!drop_data.has_value()) {
-    if (!drop_callback_for_testing_.is_null()) {
-      const int key_modifiers =
-          ui::EventFlagsToWebEventModifiers(drop_context.drop_metadata.flags);
-      std::move(drop_callback_for_testing_)
-          .Run(drop_context.target_rwh.get(), *drop_context.drop_data,
-               drop_context.transformed_pt.value(), drop_context.screen_pt,
-               key_modifiers,
-               /*drop_allowed=*/false);
-    }
-
     // The drop not being continued requires this to cleanup the drag data.
     CompleteDragExit();
 
@@ -1614,17 +1506,6 @@ void WebContentsViewAura::CompleteDrop(OnPerformingDropContext drop_context) {
   drop_context.target_rwh.get()->DragTargetDrop(
       *drop_context.drop_data, drop_context.transformed_pt.value(),
       drop_context.screen_pt, key_modifiers, base::DoNothing());
-  if (drag_dest_delegate_) {
-    drag_dest_delegate_->OnDrop();
-  }
-
-  if (!drop_callback_for_testing_.is_null()) {
-    std::move(drop_callback_for_testing_)
-        .Run(drop_context.target_rwh.get(), *drop_context.drop_data,
-             drop_context.transformed_pt.value(), drop_context.screen_pt,
-             key_modifiers,
-             /*drop_allowed=*/true);
-  }
 }
 
 void WebContentsViewAura::PerformDropOrExitDrag(
@@ -1646,11 +1527,6 @@ void WebContentsViewAura::PerformDropOrExitDrag(
                      weak_ptr_factory_.GetWeakPtr(), drop_metadata,
                      std::move(data)));
   exit_drag.ReplaceClosure(base::DoNothing());
-}
-
-void WebContentsViewAura::RegisterDropCallbackForTesting(
-    DropCallbackForTesting callback) {
-  drop_callback_for_testing_ = std::move(callback);
 }
 
 

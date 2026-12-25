@@ -135,8 +135,6 @@ class CONTENT_EXPORT WebRTCInternals : public PeerConnectionTrackerHostObserver,
 
   bool IsDataChannelRecordingsEnabled() const;
 
-  int num_connected_connections() const { return num_connected_connections_; }
-
  protected:
   // Constructor/Destructor are protected to allow tests to derive from the
   // class and do per-instance testing without having to use the global
@@ -184,8 +182,6 @@ class CONTENT_EXPORT WebRTCInternals : public PeerConnectionTrackerHostObserver,
   // Enables diagnostic audio recordings on all render process hosts using
   // |audio_debug_recordings_file_path_|.
   void EnableAudioDebugRecordingsOnAllRenderProcessHosts();
-
-  void EnableDataChannelRecordingsOnAllRenderProcessHosts();
 
   // Updates the number of open PeerConnections. Called when a PeerConnection
   // is stopped or removed.

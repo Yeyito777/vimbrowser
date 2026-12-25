@@ -76,11 +76,3 @@ void ShowFileSystemAccessRestrictedDirectoryDialog(
       web_contents);
 }
 
-std::unique_ptr<ui::DialogModel>
-CreateFileSystemAccessRestrictedDirectoryDialogForTesting(  // IN-TEST
-    const url::Origin& origin,
-    HandleType handle_type,
-    base::OnceCallback<void(SensitiveEntryResult)> callback) {
-  return CreateFileSystemAccessRestrictedDirectoryDialog(
-      /*web_contents=*/nullptr, origin, handle_type, std::move(callback));
-}

@@ -74,7 +74,6 @@ class SoftwareImageDecodeCacheUtils {
     PaintImage::Id stable_id() const { return stable_id_; }
     ProcessingType type() const { return type_; }
     bool is_nearest_neighbor() const { return is_nearest_neighbor_; }
-    bool may_be_lcp_candidate() const { return may_be_lcp_candidate_; }
     gfx::Rect src_rect() const { return src_rect_; }
     gfx::Size target_size() const { return target_size_; }
     const TargetColorParams& target_color_params() const {
@@ -100,7 +99,6 @@ class SoftwareImageDecodeCacheUtils {
              PaintImage::Id stable_id,
              ProcessingType type,
              bool is_nearest_neighbor,
-             bool may_be_lcp_candidate,
              const gfx::Rect& src_rect,
              const gfx::Size& size,
              const TargetColorParams& target_color_params);
@@ -112,7 +110,6 @@ class SoftwareImageDecodeCacheUtils {
     PaintImage::Id stable_id_;
     ProcessingType type_;
     bool is_nearest_neighbor_;
-    bool may_be_lcp_candidate_;
     gfx::Rect src_rect_;
     gfx::Size target_size_;
     TargetColorParams target_color_params_;
@@ -162,10 +159,6 @@ class SoftwareImageDecodeCacheUtils {
     // An ID which uniquely identifies this CacheEntry within the image decode
     // cache. Used in memory tracing.
     uint64_t tracing_id() const { return tracing_id_; }
-    // Mark this image as being used in either a draw or as a source for a
-    // scaled image. Either case represents this decode as being valuable and
-    // not wasted.
-    void mark_cached() { cached_ = true; }
 
     // Since this is an inner class, we expose these variables publicly for
     // simplicity.
@@ -188,8 +181,6 @@ class SoftwareImageDecodeCacheUtils {
     gfx::HDRMetadata hdr_metadata_;
     SkSize src_rect_offset_;
     uint64_t tracing_id_;
-    // Indicates whether this entry was ever in the cache.
-    bool cached_ = false;
   };
 
   // |on_no_memory| is called when memory allocation fails in this function,

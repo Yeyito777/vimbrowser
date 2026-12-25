@@ -58,19 +58,9 @@ class CONTENT_EXPORT PreloadingDecider
   PreloadingDeciderObserverForTesting* SetObserverForTesting(
       PreloadingDeciderObserverForTesting* observer);
 
-  // Returns subcomponents for testing.
-  Prefetcher& GetPrefetcherForTesting() { return prefetcher_; }
-
   // Processes the received speculation rules candidates list.
   void UpdateSpeculationCandidates(
       std::vector<blink::mojom::SpeculationCandidatePtr>& candidates);
-
-  // Returns true if the |url|, |action| pair is in the on-standby list.
-  bool IsOnStandByForTesting(const GURL& url,
-                             blink::mojom::SpeculationAction action) const;
-
-  // Returns true if there are any candidates.
-  bool HasCandidatesForTesting() const;
 
   // Called by PrefetchService when a prefetch is evicted.
   void OnPreloadDiscarded(const SpeculationCandidateKey key);

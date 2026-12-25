@@ -11,11 +11,9 @@
 #include <vector>
 
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/time/time.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/trace_id_helper.h"
 #include "base/trace_event/traced_value.h"
@@ -136,27 +134,8 @@ void ProxyMain::BeginMainFrame(
     std::unique_ptr<BeginMainFrameAndCommitState> begin_main_frame_state) {
   DCHECK(IsMainThread());
   DCHECK_EQ(NO_PIPELINE_STAGE, current_pipeline_stage_);
-  // Record the final status, subsampled. Use an RAII object as this function
-  // has many early returns.
   CommitEarlyOutReason reason = CommitEarlyOutReason::kNoEarlyOut;
-  bool record_metrics = base::ShouldRecordSubsampledMetric(.01);
-  std::optional<base::ElapsedTimer> timer;
-  if (record_metrics) {
-    timer.emplace();
-  }
-  absl::Cleanup maybe_record_metrics_and_idle = [&] {
-    if (record_metrics) {
-      UMA_HISTOGRAM_ENUMERATION("Compositing.BeginMainFrame.MainResult",
-                                reason);
-      UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-          "Compositing.BeginMainFrame.TimeUs", timer->Elapsed(),
-          base::Microseconds(1), base::Seconds(10), 50);
-      if (reason == CommitEarlyOutReason::kFinishedNoUpdates) {
-        UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-            "Compositing.BeginMainFrame.TimeUs.NoUpdate", timer->Elapsed(),
-            base::Microseconds(1), base::Seconds(10), 50);
-      }
-    }
+  absl::Cleanup maybe_idle = [&] {
     if (reason != CommitEarlyOutReason::kNoEarlyOut) {
       main_frames_in_flight_--;
     }
@@ -730,7 +709,6 @@ void ProxyMain::StopDeferringCommits(PaintHoldingCommitTrigger trigger) {
     return;
   auto reason = *paint_holding_reason_;
   paint_holding_reason_.reset();
-  UMA_HISTOGRAM_ENUMERATION("PaintHolding.CommitTrigger2", trigger);
   commits_restart_time_ = base::TimeTicks();
   TRACE_EVENT_END("cc", /*"ProxyMain::SetDeferCommits"*/
                   perfetto::Track::FromPointer(this));
@@ -828,8 +806,6 @@ void ProxyMain::SetPaintWorkletLayerPainter(
 
 void ProxyMain::ReleaseLayerTreeFrameSink() {
   TRACE_EVENT0("cc", "ProxyMain::ReleaseLayerTreeFrameSink");
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.ProxyMain.ReleaseLayerTreeFrameSink");
   DCHECK(IsMainThread());
   DebugScopedSetMainThreadBlocked main_thread_blocked(task_runner_provider_);
   CompletionEvent completion;

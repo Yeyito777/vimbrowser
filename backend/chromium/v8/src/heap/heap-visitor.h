@@ -117,7 +117,6 @@ class MaybeObjectSize final {
   V(JSFunction)                             \
   V(JSObject)                               \
   V(JSRegExp)                               \
-  V(JSSynchronizationPrimitive)             \
   V(JSTypedArray)                           \
   V(JSWeakCollection)                       \
   V(JSWeakRef)                              \

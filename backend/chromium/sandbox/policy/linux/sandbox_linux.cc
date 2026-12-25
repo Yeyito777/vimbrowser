@@ -545,6 +545,12 @@ void SandboxLinux::StartBrokerProcess(
     const syscall_broker::BrokerCommandSet& allowed_command_set,
     std::vector<syscall_broker::BrokerFilePermission> permissions,
     const Options& options) {
+#if !defined(THREAD_SANITIZER)
+  // The broker allocates memory, which fork() leaves possible beside other
+  // threads: it takes the locks of malloc first.
+  DCHECK(options.allow_threads_during_sandbox_init || IsSingleThreaded());
+#endif
+
   // Use EACCES as the policy's default error number to remain consistent with
   // other LSMs like AppArmor and Landlock. Some userspace code, such as
   // glibc's |dlopen|, expect to see EACCES rather than EPERM. See

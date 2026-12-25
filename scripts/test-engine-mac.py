@@ -145,6 +145,7 @@ def main():
         run(python, "tests/engine_opaque_origin_test.py", binary)
         run(python, "tests/engine_navigate_abort_test.py", binary)
         run(python, "tests/engine_inline_container_test.py", binary)
+        run(python, "tests/engine_box_moves_test.py", binary)
         run(python, "tests/engine_google_login_test.py", binary)
         run(python, "tests/engine_network_test.py", binary, "--wrap")
         run(python, "tests/engine_speculation_test.py", binary)
@@ -154,7 +155,7 @@ def main():
         platform = (python, "scripts/test-engine-platform.py", build)
         run(*platform, "--renderer", "--features", "plain")
         run(*platform, "--features", "inline")
-        run(*platform, "--histograms", "--features", "forced", *(["--crash"] if args.crash else []))
+        run(*platform, "--features", "forced", *(["--crash"] if args.crash else []))
         if args.v8:
             run(python, "tests/engine_v8_test.py", binary)
         if args.cli:

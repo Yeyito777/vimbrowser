@@ -14,7 +14,6 @@
 #include "base/threading/thread.h"
 #include "build/build_config.h"
 #include "components/discardable_memory/client/client_discardable_shared_memory_manager.h"
-#include "components/viz/common/buildflags.h"
 #include "components/viz/service/gl/gpu_log_message_manager.h"
 #include "components/viz/service/gl/gpu_service_impl.h"
 #include "components/viz/service/main/viz_compositor_thread_runner_impl.h"
@@ -111,13 +110,6 @@ class VizMainImpl : public mojom::VizMain {
       float text_contrast,
       float text_gamma) override;
   void CreateFrameSinkManager(mojom::FrameSinkManagerParamsPtr params) override;
-#if BUILDFLAG(USE_VIZ_DEBUGGER)
-  void FilterDebugStream(base::DictValue filter_data) override;
-  void StartDebugStream(
-      mojo::PendingRemote<mojom::VizDebugOutput> debug_output) override;
-  void StopDebugStream() override;
-#endif
-
   GpuServiceImpl* gpu_service() { return gpu_service_.get(); }
   const GpuServiceImpl* gpu_service() const { return gpu_service_.get(); }
 
@@ -161,11 +153,12 @@ class VizMainImpl : public mojom::VizMain {
   // Runs the VizCompositorThread for the display compositor.
   std::unique_ptr<VizCompositorThreadRunnerImpl>
       viz_compositor_thread_runner_impl_;
-  // Note under Android WebView where VizCompositorThreadRunner is not created
-  // and owned by this, Viz does not interact with other objects in this class,
-  // such as GpuServiceImpl. Code should take care to avoid introducing such
-  // assumptions.
-  raw_ptr<VizCompositorThreadRunner> viz_compositor_thread_runner_ = nullptr;
+  // Note under Android WebView where VizCompositorThreadRunnerImpl is not
+  // created and owned by this, Viz does not interact with other objects in this
+  // class, such as GpuServiceImpl. Code should take care to avoid introducing
+  // such assumptions.
+  raw_ptr<VizCompositorThreadRunnerImpl> viz_compositor_thread_runner_ =
+      nullptr;
 
   const scoped_refptr<base::SingleThreadTaskRunner> gpu_thread_task_runner_;
 

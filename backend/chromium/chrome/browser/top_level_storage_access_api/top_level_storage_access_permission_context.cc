@@ -60,12 +60,6 @@ TopLevelStorageAccessPermissionContext::TopLevelStorageAccessPermissionContext(
 TopLevelStorageAccessPermissionContext::
     ~TopLevelStorageAccessPermissionContext() = default;
 
-void TopLevelStorageAccessPermissionContext::DecidePermissionForTesting(
-    std::unique_ptr<permissions::PermissionRequestData> request_data,
-    permissions::BrowserPermissionCallback callback) {
-  DecidePermission(std::move(request_data), std::move(callback));
-}
-
 void TopLevelStorageAccessPermissionContext::DecidePermission(
     std::unique_ptr<permissions::PermissionRequestData> request_data,
     permissions::BrowserPermissionCallback callback) {

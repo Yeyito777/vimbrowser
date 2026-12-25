@@ -131,27 +131,6 @@ void PreconnectManagerImpl::Start(
   TryToLaunchPreresolveJobs();
 }
 
-void PreconnectManagerImpl::StartPreresolveHost(
-    const GURL& url,
-    const net::NetworkAnonymizationKey& network_anonymization_key,
-    net::NetworkTrafficAnnotationTag traffic_annotation,
-    const content::StoragePartitionConfig* storage_partition_config) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  if (!delegate_ || !delegate_->IsPreconnectEnabled()) {
-    return;
-  }
-  if (!url.SchemeIsHTTPOrHTTPS()) {
-    return;
-  }
-  PreresolveJobId job_id = preresolve_jobs_.Add(std::make_unique<PreresolveJob>(
-      url.DeprecatedGetOriginAsURL(), 0, kAllowCredentialsOnPreconnectByDefault,
-      network_anonymization_key, traffic_annotation,
-      base::OptionalFromPtr(storage_partition_config), nullptr));
-  queued_jobs_.push_front(job_id);
-
-  TryToLaunchPreresolveJobs();
-}
-
 void PreconnectManagerImpl::StartPreresolveHosts(
     const std::vector<GURL>& urls,
     const net::NetworkAnonymizationKey& network_anonymization_key,

@@ -74,7 +74,6 @@ namespace {
 const char kCEFOTRProfileIDPrefix[] = "CEF::BrowserContext";
 const char kDevToolsOTRProfileIDPrefix[] = "Devtools::BrowserContext";
 const char kMediaRouterOTRProfileIDPrefix[] = "MediaRouter::Presentation";
-const char kTestOTRProfileIDPrefix[] = "Test::OTR";
 
 
 using perfetto::protos::pbzero::ChromeTrackEvent;
@@ -134,16 +133,6 @@ Profile::OTRProfileID Profile::OTRProfileID::CreateUniqueForDevTools() {
   return CreateUnique(kDevToolsOTRProfileIDPrefix);
 }
 
-// static
-Profile::OTRProfileID Profile::OTRProfileID::CreateUniqueForMediaRouter() {
-  return CreateUnique(kMediaRouterOTRProfileIDPrefix);
-}
-
-
-// static
-Profile::OTRProfileID Profile::OTRProfileID::CreateUniqueForTesting() {
-  return CreateUnique(kTestOTRProfileIDPrefix);
-}
 
 const std::string& Profile::OTRProfileID::ToString() const {
   return profile_id_;
@@ -270,24 +259,15 @@ void Profile::RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry) {
   registry->RegisterDictionaryPref(
       prefs::kProtocolHandlerPerOriginAllowedProtocols);
 
-  registry->RegisterListPref(prefs::kAutoLaunchProtocolsFromOrigins);
 
   // Instead of registering new prefs here, please create a static method and
   // invoke it from RegisterProfilePrefs() in
   // chrome/browser/prefs/browser_prefs.cc.
 }
 
-PrefService* Profile::GetReadOnlyOffTheRecordPrefs() {
-  return nullptr;
-}
-
 bool Profile::IsPrimaryOTRProfile() const {
   return otr_profile_id_.has_value() &&
          otr_profile_id_.value() == OTRProfileID::PrimaryID();
-}
-
-bool Profile::IsDevToolsOTRProfile() const {
-  return otr_profile_id_.has_value() && otr_profile_id_->IsDevTools();
 }
 
 bool Profile::CanUseDiskWhenOffTheRecord() {
@@ -316,17 +296,6 @@ void Profile::MaybeSendDestroyedNotification() {
   for (auto& observer : observers_) {
     observer.OnProfileWillBeDestroyed(this);
   }
-}
-
-bool ProfileCompare::operator()(Profile* a, Profile* b) const {
-  DCHECK(a && b);
-  if (a->IsSameOrParent(b))
-    return false;
-  return a->GetOriginalProfile() < b->GetOriginalProfile();
-}
-
-double Profile::GetDefaultZoomLevelForProfile() {
-  return GetDefaultStoragePartition()->GetHostZoomMap()->GetDefaultZoomLevel();
 }
 
 void Profile::Wipe() {
@@ -359,16 +328,7 @@ const Profile::OTRProfileID& Profile::GetOTRProfileID() const {
   return otr_profile_id_.value();
 }
 
-bool Profile::HasPrimaryOTRProfile() {
-  return HasOffTheRecordProfile(OTRProfileID::PrimaryID());
-}
-
 bool Profile::AllowsBrowserWindows() const {
-  if (allows_browser_windows_for_testing_.has_value()) {
-    CHECK_IS_TEST();
-    return allows_browser_windows_for_testing_.value();
-  }
-
   // Only OTR Browsers may be opened in guest mode.
   if (IsGuestSession() && !IsOffTheRecord()) {
     return false;

@@ -41,8 +41,6 @@ import * as Platform from '../../core/platform/platform.js';
 import * as Root from '../../core/root/root.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
-import * as AiCodeCompletion from '../../models/ai_code_completion/ai_code_completion.js';
-import * as AiCodeGeneration from '../../models/ai_code_generation/ai_code_generation.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as IssuesManager from '../../models/issues_manager/issues_manager.js';
 import * as Logs from '../../models/logs/logs.js';
@@ -50,7 +48,6 @@ import * as TextUtils from '../../models/text_utils/text_utils.js';
 import * as CodeHighlighter from '../../ui/components/code_highlighter/code_highlighter.js';
 import * as Highlighting from '../../ui/components/highlighting/highlighting.js';
 import * as IssueCounter from '../../ui/components/issue_counter/issue_counter.js';
-import type * as TextEditor from '../../ui/components/text_editor/text_editor.js';
 import {createIcon} from '../../ui/kit/kit.js';
 // eslint-disable-next-line @devtools/es-modules-import
 import objectValueStyles from '../../ui/legacy/components/object_ui/objectValue.css.js';
@@ -58,7 +55,6 @@ import * as SettingsUI from '../../ui/legacy/components/settings_ui/settings_ui.
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
-import {AiCodeCompletionSummaryToolbar} from '../common/common.js';
 
 import {ConsoleContextSelector} from './ConsoleContextSelector.js';
 import {ConsoleFilter, FilterType, type LevelsMask} from './ConsoleFilter.js';
@@ -272,9 +268,6 @@ const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 let consoleViewInstance: ConsoleView;
 
 const MIN_HISTORY_LENGTH_FOR_DISABLING_SELF_XSS_WARNING = 5;
-const DISCLAIMER_TOOLTIP_ID = 'console-ai-code-completion-disclaimer-tooltip';
-const SPINNER_TOOLTIP_ID = 'console-ai-code-completion-spinner-tooltip';
-const CITATIONS_TOOLTIP_ID = 'console-ai-code-completion-citations-tooltip';
 
 export class ConsoleView extends UI.Widget.VBox implements
     UI.SearchableView.Searchable, ConsoleViewportProvider,
@@ -337,9 +330,6 @@ export class ConsoleView extends UI.Widget.VBox implements
   private issueResolver = new IssuesManager.IssueResolver.IssueResolver();
   #isDetached = false;
   #onIssuesCountUpdateBound = this.#onIssuesCountUpdate.bind(this);
-  aiCodeCompletionConfig?: TextEditor.AiCodeCompletionProvider.AiCodeCompletionConfig;
-  private aiCodeCompletionSummaryToolbarContainer?: HTMLElement;
-  private aiCodeCompletionSummaryToolbar?: AiCodeCompletionSummaryToolbar;
 
   constructor(viewportThrottlerTimeout: number) {
     super();
@@ -555,35 +545,7 @@ export class ConsoleView extends UI.Widget.VBox implements
     this.consoleMessages = [];
     this.consoleGroupStarts = [];
 
-    const devtoolsLocale = i18n.DevToolsLocale.DevToolsLocale.instance();
-    this.aiCodeCompletionConfig =
-        AiCodeCompletion.AiCodeCompletion.AiCodeCompletion.isAiCodeCompletionEnabled(devtoolsLocale.locale) ? {
-          completionContext: {
-            getPrefix: this.getConsoleMessageHistory.bind(this),
-            additionalFiles: [{
-              path: 'devtools-console-context.js',
-              content: AiCodeCompletion.AiCodeCompletion.consoleAdditionalContextFileContent,
-              included_reason: Host.AidaClient.Reason.RELATED_FILE,
-            }],
-            stopSequences: ['\n\n'],
-          },
-          generationContext: {
-            additionalPreambleContext: AiCodeGeneration.AiCodeGeneration.additionalContextForConsole,
-          },
-          onFeatureEnabled: () => {
-            this.setupAiCodeCompletion();
-          },
-          onFeatureDisabled: () => {
-            this.cleanupAiCodeCompletion();
-          },
-          onSuggestionAccepted: this.#onAiCodeCompletionSuggestionAccepted.bind(this),
-          onRequestTriggered: this.#onAiCodeCompletionRequestTriggered.bind(this),
-          onResponseReceived: this.#onAiCodeCompletionResponseReceived.bind(this),
-          panel: AiCodeCompletion.AiCodeCompletion.ContextFlavor.CONSOLE,
-        } :
-                                                                                                              undefined;
-
-    this.prompt = new ConsolePrompt(this.aiCodeCompletionConfig);
+    this.prompt = new ConsolePrompt();
     this.prompt.show(this.promptElement);
     this.prompt.element.addEventListener('keydown', this.promptKeyDown.bind(this), true);
     this.prompt.addEventListener(ConsolePromptEvents.TEXT_CHANGED, this.promptTextChanged, this);
@@ -644,40 +606,8 @@ export class ConsoleView extends UI.Widget.VBox implements
     return consoleViewInstance;
   }
 
-  createAiCodeCompletionSummaryToolbar(): void {
-    if (this.aiCodeCompletionSummaryToolbar) {
-      return;
-    }
-    this.aiCodeCompletionSummaryToolbar = new AiCodeCompletionSummaryToolbar({
-      citationsTooltipId: CITATIONS_TOOLTIP_ID,
-      disclaimerTooltipId: DISCLAIMER_TOOLTIP_ID,
-      spinnerTooltipId: SPINNER_TOOLTIP_ID,
-      panel: AiCodeCompletion.AiCodeCompletion.ContextFlavor.CONSOLE,
-    });
-    this.aiCodeCompletionSummaryToolbarContainer =
-        this.element.createChild('div', 'ai-code-completion-summary-toolbar-container');
-    this.aiCodeCompletionSummaryToolbar.show(this.aiCodeCompletionSummaryToolbarContainer, undefined, true);
-  }
-
-  #onAiCodeCompletionSuggestionAccepted(citations: Host.AidaClient.Citation[]): void {
-    if (!this.aiCodeCompletionSummaryToolbar || citations.length === 0) {
-      return;
-    }
-    const citationsUri = citations.map(citation => citation.uri).filter((uri): uri is string => Boolean(uri));
-    this.aiCodeCompletionSummaryToolbar.updateCitations(citationsUri);
-  }
-
-  #onAiCodeCompletionRequestTriggered(): void {
-    this.aiCodeCompletionSummaryToolbar?.setLoading(true);
-  }
-
-  #onAiCodeCompletionResponseReceived(): void {
-    this.aiCodeCompletionSummaryToolbar?.setLoading(false);
-  }
-
   clearConsole(): void {
     SDK.ConsoleModel.ConsoleModel.requestClearMessages();
-    this.prompt.clearAiCodeCompletionCache();
   }
 
   #onIssuesCountUpdate(): void {
@@ -723,7 +653,6 @@ export class ConsoleView extends UI.Widget.VBox implements
 
   clearHistory(): void {
     this.prompt.history().clear();
-    this.prompt.clearAiCodeCompletionCache();
   }
 
   private consoleHistoryAutocompleteChanged(): void {
@@ -1185,7 +1114,6 @@ export class ConsoleView extends UI.Widget.VBox implements
     this.filter.clear();
     this.requestResolver.clear();
     this.consoleGroupStarts = [];
-    this.aiCodeCompletionSummaryToolbar?.clearCitations();
     if (hadFocus) {
       this.prompt.focus();
     }
@@ -1206,12 +1134,6 @@ export class ConsoleView extends UI.Widget.VBox implements
 
     if (consoleViewMessage) {
       UI.Context.Context.instance().setFlavor(ConsoleViewMessage, consoleViewMessage);
-    }
-
-    if (consoleMessage && !consoleViewMessage?.element()?.matches('.has-insight') &&
-        consoleViewMessage?.shouldShowInsights()) {
-      contextMenu.headerSection().appendAction(
-          consoleViewMessage?.getExplainActionId(), undefined, /* optional=*/ true);
     }
 
     if (consoleMessage?.url) {
@@ -1714,15 +1636,6 @@ export class ConsoleView extends UI.Widget.VBox implements
     return distanceToPromptEditorBottom <= 2;
   }
 
-  private setupAiCodeCompletion(): void {
-    this.createAiCodeCompletionSummaryToolbar();
-  }
-
-  private cleanupAiCodeCompletion(): void {
-    this.aiCodeCompletionSummaryToolbarContainer?.remove();
-    this.aiCodeCompletionSummaryToolbarContainer = undefined;
-    this.aiCodeCompletionSummaryToolbar = undefined;
-  }
 }
 
 // @ts-expect-error exported for Tests.js

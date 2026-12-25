@@ -46,12 +46,6 @@
 
 class SkNoDrawCanvas;
 
-namespace gfx {
-namespace mojom {
-class DelegatedInkPointRenderer;
-}  // namespace mojom
-}  // namespace gfx
-
 namespace gpu {
 struct SwapBuffersCompleteParams;
 }  // namespace gpu
@@ -70,7 +64,7 @@ class Recording;
 namespace viz {
 
 class ImageContextImpl;
-class SkiaOutputSurfaceDependency;
+class SkiaOutputSurfaceDependencyImpl;
 class SkiaOutputSurfaceImplOnGpu;
 class SkiaOutputSurfaceSharedImageInterface;
 
@@ -116,7 +110,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
   void SetNeedsSwapSizeNotifications(
       bool needs_swap_size_notifications) override;
   gfx::Rect GetCurrentFramebufferDamage() const override;
-  void SetNeedsMeasureNextDrawLatency() override;
 
   // SkiaOutputSurface implementation:
   SkCanvas* BeginPaintCurrentFrame() override;
@@ -181,26 +174,8 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
       bool maybe_concurrent_reads,
       uint32_t client_id) override;
 
-  void InitDelegatedInkPointRendererReceiver(
-      mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
-          pending_receiver) override;
-
   // Set the fields of |capabilities_| and propagates to |impl_on_gpu_|. Should
   // be called after BindToClient().
-
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_CHROMEOS) && \
-    BUILDFLAG(USE_V4L2_CODEC)
-  void DetileOverlay(gpu::Mailbox input,
-                     const gfx::Size& input_visible_size,
-                     gpu::SyncToken input_sync_token,
-                     gpu::Mailbox output,
-                     const gfx::RectF& display_rect,
-                     const gfx::RectF& crop_rect,
-                     gfx::OverlayTransform transform,
-                     bool is_10bit) override;
-
-  void CleanupImageProcessor() override;
-#endif
 
   void ReadbackForTesting(
       CopyOutputRequest::CopyOutputRequestCallback result_callback) override;
@@ -279,7 +254,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
   base::ObserverList<ContextLostObserver>::Unchecked observers_;
 
   scoped_refptr<SkiaOutputSurfaceSharedImageInterface> shared_image_interface_;
-  raw_ptr<SkiaOutputSurfaceDependency> dependency_;
+  raw_ptr<SkiaOutputSurfaceDependencyImpl> dependency_;
   UpdateVSyncParametersCallback update_vsync_parameters_callback_;
 
   gfx::Size size_;
@@ -410,8 +385,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
   skgpu::graphite::Volatile graphite_use_volatile_promise_images_ =
       skgpu::graphite::Volatile::kYes;
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
-
-  bool should_measure_next_post_task_ = false;
 
   // GPU tasks pending for flush.
   std::vector<GpuTask> gpu_tasks_;

@@ -59,8 +59,6 @@ class CONTENT_EXPORT WebContentsSensorProviderProxy final
   // endpoint.
   using SensorProviderBinder = base::RepeatingCallback<void(
       mojo::PendingReceiver<device::mojom::SensorProvider>)>;
-  static void OverrideSensorProviderBinderForTesting(
-      SensorProviderBinder binder);
 
   void AddObserver(Observer*);
   void RemoveObserver(Observer*);

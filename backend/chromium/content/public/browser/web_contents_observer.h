@@ -21,12 +21,10 @@
 #include "content/public/browser/reload_type.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/visibility.h"
-#include "content/public/browser/web_contents_capability_type.h"
 #include "mojo/public/cpp/system/message_pipe.h"
 #include "services/network/public/mojom/fetch_api.mojom-forward.h"
 #include "third_party/blink/public/common/input/web_input_event.h"
 #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
-#include "third_party/blink/public/mojom/css/preferred_color_scheme.mojom.h"
 #include "third_party/blink/public/mojom/devtools/console_message.mojom.h"
 #include "third_party/blink/public/mojom/favicon/favicon_url.mojom-forward.h"
 #include "third_party/blink/public/mojom/frame/lifecycle.mojom.h"
@@ -75,12 +73,10 @@ class RenderViewHost;
 class RenderWidgetHost;
 class Page;
 struct CookieAccessDetails;
-struct EntryChangedDetails;
 struct FocusedNodeDetails;
 struct GlobalRequestID;
 struct LoadCommittedDetails;
 struct MediaPlayerId;
-struct PrunedDetails;
 struct Referrer;
 class WebContents;
 
@@ -220,30 +216,12 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
       RenderFrameHost::LifecycleState old_state,
       RenderFrameHost::LifecycleState new_state) {}
 
-  // This method is invoked when something "replaces" the contents of the
-  // WebContents or otherwise changes the FrameSinkId of the contents that
-  // should be captured if capturing this WebContents, WITHOUT changing the
-  // RenderFrameHost.
-  virtual void CaptureTargetChanged() {}
-
   // This method is invoked when the capture handle config changes. This can
   // happen when:
   // 1. The web-application calls |mediaDevices.setCaptureHandleConfig|.
   // 2. The top-level frame is navigated cross-document.
   virtual void OnCaptureHandleConfigUpdate(
       const blink::mojom::CaptureHandleConfig& config) {}
-
-  // This method is invoked when a write-access Captured Surface Control API is
-  // successfully invoked by a tab-capturing Web application. These include:
-  // * CaptureController.forwardWheel()
-  // * CaptureController.increaseZoomLevel()
-  // * CaptureController.decreaseZoomLevel()
-  // * CaptureController.resetZoomLevel()
-  //
-  // Observing this occurrence allows us to update the UX accordingly; for
-  // example, show the user an indicator that the capturing tab is being
-  // controlled by the capturing tab.
-  virtual void OnCapturedSurfaceControl() {}
 
   // This method is invoked when a RenderWidget is created.
   virtual void RenderWidgetCreated(RenderWidgetHost* render_widget_host) {}
@@ -277,13 +255,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
   // down.
   virtual void RenderViewHostChanged(RenderViewHost* old_host,
                                      RenderViewHost* new_host) {}
-
-  // This method is invoked when a process in the WebContents becomes
-  // unresponsive.
-  virtual void OnRendererUnresponsive(RenderProcessHost* render_process_host) {}
-
-  // See WebContentsDelegate::RendererResponsive().
-  virtual void OnRendererResponsive(RenderProcessHost* render_process_host) {}
 
   // Navigation ----------------------------------------------------------------
 
@@ -395,10 +366,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
   //   finished.
   virtual void DidStartLoading() {}
   virtual void DidStopLoading() {}
-
-  // The page has made some progress loading. |progress| is a value between 0.0
-  // (nothing loaded) to 1.0 (page fully loaded).
-  virtual void LoadProgressChanged(double progress) {}
 
   // This method is invoked once the window.document element of the primary main
   // frame's current document (i.e., |render_frame_host|) is ready. This happens
@@ -515,31 +482,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
   virtual void NavigationEntryCommitted(
       const LoadCommittedDetails& load_details) {}
 
-  // Invoked when the NavigationController decreased its back/forward list count
-  // by removing entries from either the front or back of its list. This is
-  // usually the result of going back and then doing a new navigation, meaning
-  // all the "forward" items are deleted.
-  //
-  // This normally happens as a result of a new navigation. It will be
-  // followed by a NavigationEntryCommitted() call for the new page that
-  // caused the pruning. It could also be a result of removing an item from
-  // the list to delete history or fix up after interstitials.
-  virtual void NavigationListPruned(const PrunedDetails& pruned_details) {}
-
-  // Invoked when NavigationEntries have been deleted because of a history
-  // deletion. Observers should ensure that they remove all traces of the
-  // deleted entries.
-  virtual void NavigationEntriesDeleted() {}
-
-  // Invoked when a NavigationEntry has changed.
-  //
-  // This will NOT be sent on navigation, interested parties should also
-  // implement NavigationEntryCommitted() to handle that case. This will be
-  // sent when the entry is updated outside of navigation (like when a new
-  // title comes).
-  virtual void NavigationEntryChanged(
-      const EntryChangedDetails& change_details) {}
-
   // This method is invoked when a new WebContents was created in response to
   // an action in the observed WebContents, e.g. a link with target=_blank was
   // clicked. The |source_render_frame_host| is the frame in which the action
@@ -584,16 +526,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
   // Invoked when the primary main frame changes size.
   virtual void PrimaryMainFrameWasResized(bool width_changed) {}
 
-  // Invoked when the given frame changes its window.name property.
-  virtual void FrameNameChanged(RenderFrameHost* render_frame_host,
-                                const std::string& name) {}
-
-  // Invoked when the color scheme of the primary main document of the
-  // WebContents is updated (either because the primary main document's color
-  // has been inferred or the primary main document has changed).
-  virtual void InferredColorSchemeUpdated(
-      std::optional<blink::mojom::PreferredColorScheme> color_scheme) {}
-
   // Called when a frame receives user activation. This may be called multiple
   // times for the same frame. This should not be used to determine a
   // RenderFrameHost's user activation state. Does not include frames activated
@@ -607,10 +539,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
   virtual void WebAuthnAssertionRequestSucceeded(
       RenderFrameHost* render_frame_host) {}
 
-  // Invoked when the display state of the frame changes.
-  virtual void FrameDisplayStateChanged(RenderFrameHost* render_frame_host,
-                                        bool is_display_none) {}
-
   // Invoked when a frame changes size.
   virtual void FrameSizeChanged(RenderFrameHost* render_frame_host,
                                 const gfx::Size& frame_size) {}
@@ -618,19 +546,8 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
   // This method is invoked when the title of the WebContents is set.
   virtual void TitleWasSet(NavigationEntry* entry) {}
 
-  // Invoked when the title is changed for any main frame in the WebContents
-  // (a primary main frame of a WebContents, a fenced frame or a MPArch guest).
-  virtual void TitleWasSetForMainFrame(RenderFrameHost* render_frame_host) {}
-
   // This method is called when the viewport fit of a WebContents changes.
   virtual void ViewportFitChanged(blink::mojom::ViewportFit value) {}
-
-  // This method is called when the virtual keyboard mode of a WebContents
-  // changes. This can happen as a result of the
-  // `navigator.virtualKeyboard.overlaysContent` API or the virtual-keyboard key
-  // in the viewport meta tag.
-  virtual void VirtualKeyboardModeChanged(ui::mojom::VirtualKeyboardMode mode) {
-  }
 
   // Invoked when WebContents::Clone() was used to clone a WebContents.
   virtual void DidCloneToNewWebContents(WebContents* old_web_contents,
@@ -646,10 +563,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
   // the owner of the WebContents which is responsible for destroying the
   // WebContents.
   virtual void WebContentsDestroyed() {}
-
-  // Called when the user agent override for a WebContents has been changed.
-  virtual void UserAgentOverrideSet(
-      const blink::UserAgentOverride& ua_override) {}
 
   // Invoked when new blink::mojom::FaviconURLPtr candidates are received from
   // the renderer process. If the instance is created after the page is loaded,
@@ -696,13 +609,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
       RenderFrameHost* rfh,
       bool is_capturing_media_stream) {}
 
-  // Called when WebContents starts/stops using a capability type. The
-  // arguments indicate the capability type that starts/stops being used
-  // and whether it is in use (true if it starts being used, false if it stops).
-  virtual void OnCapabilityTypesChanged(
-      WebContentsCapabilityType capability_type,
-      bool used) {}
-
   // Invoked when the WebContents is muted/unmuted.
   virtual void DidUpdateAudioMutingState(bool muted) {}
 
@@ -718,18 +624,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
   //     this frame own the current fullscreen element again.
   virtual void DidAcquireFullscreen(RenderFrameHost* rfh) {}
 
-  // Invoked when the vertical scroll direction of the root layer is changed.
-  // Note that if a scroll in a given direction occurs, the scroll is completed,
-  // and then another scroll in the *same* direction occurs, we will not
-  // consider the second scroll event to have caused a change in direction. Also
-  // note that this API will *never* be called with |kNull| which only exists to
-  // indicate the absence of a vertical scroll direction.
-  virtual void DidChangeVerticalScrollDirection(
-      viz::VerticalScrollDirection scroll_direction) {}
-
-  // Invoked before a form repost warning is shown.
-  virtual void BeforeFormRepostWarningShow() {}
-
   // Invoked when the beforeunload handler fires. |proceed| is set to true if
   // the beforeunload can safely proceed, otherwise it should be interrupted.
   //
@@ -737,9 +631,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
   // GuestView is being attached to the current frame, and NOT used to observe
   // the BeforeUnload events triggered by navigations.
   virtual void BeforeUnloadFired(bool proceed) {}
-
-  // Invoked when a user cancels a before unload dialog.
-  virtual void BeforeUnloadDialogCancelled() {}
 
   // Called whenever the AXTreeID for the main frame has changed.
   virtual void AXTreeIDForMainFrameHasChanged() {}
@@ -792,17 +683,7 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
       const MediaPlayerId& id,
       WebContentsObserver::MediaStoppedReason reason) {}
 
-  // Invoked when the set of tracks in the media has changed. Possible reasons
-  // include adding/removing a track via MediaStream.addTrack()/removeTrack().
-  virtual void MediaMetadataChanged(const MediaPlayerInfo& video_type,
-                                    const MediaPlayerId& id) {}
-
   virtual void MediaResized(const gfx::Size& size, const MediaPlayerId& id) {}
-  // Invoked when media enters or exits fullscreen. We must use a heuristic
-  // to determine this as it is not trivial for media with custom controls.
-  // There is a slight delay between media entering or exiting fullscreen
-  // and it being detected.
-  virtual void MediaEffectivelyFullscreenChanged(bool is_fullscreen) {}
   virtual void MediaPictureInPictureChanged(bool is_picture_in_picture) {}
   virtual void MediaMutedStatusChanged(const MediaPlayerId& id, bool muted) {}
   virtual void MediaDestroyed(const MediaPlayerId& id) {}
@@ -813,9 +694,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
 
   // Invoked when the renderer process changes the page scale factor.
   virtual void OnPageScaleFactorChanged(float page_scale_factor) {}
-
-  // Invoked when a paste event occurs.
-  virtual void OnPaste() {}
 
   // Called when `copied_text` was copied to the clipboard from a given
   // `render_frame_host` within this WebContents. Use this observer instead of
@@ -881,15 +759,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
 
   // Called when WebContents has finished its discard operation.
   virtual void WasDiscarded() {}
-
-  // Called when WebContents received a request to lock the keyboard.
-  virtual void KeyboardLockRequested() {}
-
-  // Called when WebContents received a request to lock the pointer.
-  virtual void PointerLockRequested() {}
-
-  // Called when WebContents received a request to vibrate the page.
-  virtual void VibrationRequested() {}
 
   // Called when a first contentful paint happened in the primary main frame.
   virtual void OnFirstContentfulPaintInPrimaryMainFrame() {}

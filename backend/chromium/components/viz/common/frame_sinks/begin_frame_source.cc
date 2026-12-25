@@ -14,7 +14,6 @@
 #include "base/check_op.h"
 #include "base/location.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/string_number_conversions.h"
@@ -153,7 +152,6 @@ void BeginFrameSource::SetIsGpuBusy(bool busy) {
   is_gpu_busy_ = busy;
   if (is_gpu_busy_) {
     DCHECK_EQ(gpu_busy_response_state_, GpuBusyThrottlingState::kIdle);
-    gpu_busy_start_time_ = base::TimeTicks::Now();
     return;
   }
 
@@ -161,10 +159,6 @@ void BeginFrameSource::SetIsGpuBusy(bool busy) {
       gpu_busy_response_state_ == GpuBusyThrottlingState::kThrottled;
   gpu_busy_response_state_ = GpuBusyThrottlingState::kIdle;
   if (was_throttled) {
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "Viz.FrameSink.GpuBusyDuration",
-        base::TimeTicks::Now() - gpu_busy_start_time_, base::Microseconds(1),
-        base::Seconds(5), /*bucket_count=*/100);
     OnGpuNoLongerBusy();
   }
 }
@@ -195,34 +189,6 @@ void BeginFrameSource::AsProtozeroInto(
     perfetto::protos::pbzero::BeginFrameSourceStateV2* state) const {
   // The lower 32 bits of source_id are the interesting piece of |source_id_|.
   state->set_source_id(static_cast<uint32_t>(source_id_));
-}
-
-#if BUILDFLAG(IS_MAC)
-void BeginFrameSource::RecordBeginFrameSourceAccuracy(base::TimeDelta delta) {
-  total_delta_ += delta.magnitude();
-  frames_since_last_recording_++;
-
-  // Emit the histogram every 3600 frames.
-  constexpr int kFramesToEmitHistogram = 3600;
-  if (frames_since_last_recording_ < kFramesToEmitHistogram) {
-    return;
-  }
-
-  UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-      "Viz.BeginFrameSource.Accuracy.AverageDelta2",
-      total_delta_ / kFramesToEmitHistogram,
-      /*min=*/base::Microseconds(100),
-      /*max=*/base::Milliseconds(33), /*bucket_count=*/30);
-  frames_since_last_recording_ = 0;
-  total_delta_ = base::TimeDelta();
-}
-#endif
-
-void BeginFrameSource::IssueBeginFrameToInputClient(
-    const BeginFrameArgs& args) {
-  if (input_client_) {
-    input_client_->OnBeginFrameForInput(args);
-  }
 }
 
 // StubBeginFrameSource ---------------------------------------------------
@@ -288,12 +254,6 @@ void BackToBackBeginFrameSource::OnUpdateVSyncParameters(
   vsync_interval_ = interval;
 }
 
-void BackToBackBeginFrameSource::SetMaxVrrInterval(
-    const std::optional<base::TimeDelta>& max_vrr_interval) {
-  DCHECK(!max_vrr_interval.has_value() || max_vrr_interval->is_positive());
-  max_vrr_interval_ = max_vrr_interval;
-}
-
 void BackToBackBeginFrameSource::OnTimerTick() {
   if (RequestCallbackOnGpuAvailable())
     return;
@@ -301,10 +261,10 @@ void BackToBackBeginFrameSource::OnTimerTick() {
     return;
   }
   base::TimeTicks frame_time = time_source_->LastTickTime();
-  base::TimeDelta interval = max_vrr_interval_.value_or(vsync_interval_);
   BeginFrameArgs args = BeginFrameArgs::Create(
       BEGINFRAME_FROM_HERE, source_id(), next_sequence_number_, frame_time,
-      frame_time + interval, interval, BeginFrameArgs::NORMAL, vsync_interval_);
+      frame_time + vsync_interval_, vsync_interval_, BeginFrameArgs::NORMAL,
+      vsync_interval_);
   next_sequence_number_++;
 
   // This must happen after getting the LastTickTime() from the time source.
@@ -315,7 +275,6 @@ void BackToBackBeginFrameSource::OnTimerTick() {
   pending_observers.swap(pending_begin_frame_observers_);
   DCHECK(!pending_observers.empty());
 
-  IssueBeginFrameToInputClient(args);
   for (BeginFrameObserver* obs : pending_observers)
     FilterAndIssueBeginFrame(obs, args);
 }
@@ -330,12 +289,7 @@ DelayBasedBeginFrameSource::DelayBasedBeginFrameSource(
   last_vsync_interval_ = BeginFrameArgs::DefaultInterval();
 }
 
-DelayBasedBeginFrameSource::~DelayBasedBeginFrameSource() {
-  if (max_vrr_interval_.has_value()) {
-    UMA_HISTOGRAM_COUNTS_10M("Viz.BeginFrameSource.VrrFrameCount",
-                             vrr_tick_count_);
-  }
-}
+DelayBasedBeginFrameSource::~DelayBasedBeginFrameSource() = default;
 
 void DelayBasedBeginFrameSource::OnUpdateVSyncParameters(
     base::TimeTicks timebase,
@@ -350,14 +304,11 @@ void DelayBasedBeginFrameSource::OnUpdateVSyncParameters(
 
 BeginFrameArgs DelayBasedBeginFrameSource::CreateBeginFrameArgs(
     base::TimeTicks frame_time) {
-  base::TimeDelta interval =
-      max_vrr_interval_.value_or(time_source_->Interval());
   // Use `Next-` instead of `LastTickTime` because it is snapped to the
   // timebase.
-  base::TimeTicks deadline =
-      time_source_->NextTickTime() - time_source_->Interval() + interval;
   return begin_frame_args_generator_.GenerateBeginFrameArgs(
-      source_id(), frame_time, deadline, interval, time_source_->Interval());
+      source_id(), frame_time, time_source_->NextTickTime(),
+      time_source_->Interval(), time_source_->Interval());
 }
 
 void DelayBasedBeginFrameSource::AddObserver(BeginFrameObserver* obs) {
@@ -377,9 +328,7 @@ void DelayBasedBeginFrameSource::AddObserver(BeginFrameObserver* obs) {
   base::TimeTicks last_or_missed_tick_time =
       time_source_->NextTickTime() - time_source_->Interval();
   const base::TimeDelta double_tick_margin =
-      max_vrr_interval_.has_value()
-          ? base::TimeDelta()
-          : time_source_->Interval() / kDoubleTickDivisor;
+      time_source_->Interval() / kDoubleTickDivisor;
   if (!last_begin_frame_args_.IsValid() ||
       last_or_missed_tick_time >
           last_begin_frame_args_.frame_time + double_tick_margin) {
@@ -403,20 +352,6 @@ void DelayBasedBeginFrameSource::OnGpuNoLongerBusy() {
   OnTimerTick();
 }
 
-void DelayBasedBeginFrameSource::SetMaxVrrInterval(
-    const std::optional<base::TimeDelta>& max_vrr_interval) {
-  DCHECK(!max_vrr_interval.has_value() || max_vrr_interval->is_positive());
-
-  // If VRR is deactivating, record the number of frames produced.
-  if (max_vrr_interval_.has_value() && !max_vrr_interval.has_value()) {
-    UMA_HISTOGRAM_COUNTS_10M("Viz.BeginFrameSource.VrrFrameCount",
-                             vrr_tick_count_);
-    vrr_tick_count_ = 0;
-  }
-
-  max_vrr_interval_ = max_vrr_interval;
-}
-
 void DelayBasedBeginFrameSource::OnTimerTick() {
   if (RequestCallbackOnGpuAvailable())
     return;
@@ -430,11 +365,7 @@ void DelayBasedBeginFrameSource::OnTimerTick() {
       "viz", "DelayBasedBeginFrameSource::OnTimerTick", "frame_time",
       last_begin_frame_args_.frame_time.since_origin().InMicroseconds(),
       "interval", last_begin_frame_args_.interval.InMicroseconds());
-  if (max_vrr_interval_.has_value()) {
-    vrr_tick_count_++;
-  }
 
-  IssueBeginFrameToInputClient(last_begin_frame_args_);
   base::flat_set<raw_ptr<BeginFrameObserver, CtnExperimental>> observers(
       observers_);
   for (BeginFrameObserver* obs : observers) {
@@ -458,8 +389,7 @@ void DelayBasedBeginFrameSource::IssueBeginFrameToObserver(
   // Both cases can cause the double tick check below to fail and an unexpected
   // frame drop. To avoid this, we use the cached |last_vsync_interval_| here.
   const base::TimeDelta double_tick_margin =
-      max_vrr_interval_.has_value() ? base::TimeDelta()
-                                    : last_vsync_interval_ / kDoubleTickDivisor;
+      last_vsync_interval_ / kDoubleTickDivisor;
   if (!last_args.IsValid() ||
       (args.frame_time > last_args.frame_time + double_tick_margin)) {
     if (args.type == BeginFrameArgs::MISSED) {
@@ -562,19 +492,8 @@ void ExternalBeginFrameSource::OnBeginFrame(const BeginFrameArgs& args) {
                "frame_time", args.frame_time.since_origin().InMicroseconds(),
                "interval", args.interval.InMicroseconds());
 
-  if (metrics_sub_sampler_.ShouldSample(0.01)) {
-    // We do not expect anything more than 1/24th of a second, but let's support
-    // up to 1/10th.
-    //
-    // Recorded on a per-frame basis, so that the results are weighted by usage,
-    // and take into account all framerate changes.
-    UMA_HISTOGRAM_EXACT_LINEAR("Viz.ExternalBeginFrameSource.Interval",
-                               args.interval.InMilliseconds(), 100);
-  }
-
   last_begin_frame_args_ = args;
 
-  IssueBeginFrameToInputClient(args);
   base::flat_set<raw_ptr<BeginFrameObserver, CtnExperimental>> observers(
       observers_);
 

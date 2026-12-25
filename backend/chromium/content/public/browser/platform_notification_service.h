@@ -80,10 +80,6 @@ class CONTENT_EXPORT PlatformNotificationService {
   // on all PlatformNotificationContext instances.
   virtual void ScheduleTrigger(base::Time timestamp) = 0;
 
-  // Reads the value of the next notification trigger time for this profile.
-  // This will return base::Time::Max if there is no trigger set.
-  virtual base::Time ReadNextTriggerTimestamp() = 0;
-
   // Reads the value of the next persistent notification ID from the profile and
   // increments the value, as it is called once per notification write.
   virtual int64_t ReadNextPersistentNotificationId() = 0;

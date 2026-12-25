@@ -318,21 +318,6 @@ void WebUIDataSourceImpl::OverrideContentSecurityPolicy(
   csp_overrides_.insert_or_assign(directive, value);
 }
 
-void WebUIDataSourceImpl::OverrideCrossOriginOpenerPolicy(
-    const std::string& value) {
-  coop_value_ = value;
-}
-
-void WebUIDataSourceImpl::OverrideCrossOriginEmbedderPolicy(
-    const std::string& value) {
-  coep_value_ = value;
-}
-
-void WebUIDataSourceImpl::OverrideCrossOriginResourcePolicy(
-    const std::string& value) {
-  corp_value_ = value;
-}
-
 void WebUIDataSourceImpl::DisableTrustedTypesCSP() {
   // TODO(crbug.com/40137141): Trusted Type remaining WebUI
   // This removes require-trusted-types-for and trusted-types directives
@@ -341,14 +326,6 @@ void WebUIDataSourceImpl::DisableTrustedTypesCSP() {
       network::mojom::CSPDirectiveName::RequireTrustedTypesFor, std::string());
   OverrideContentSecurityPolicy(network::mojom::CSPDirectiveName::TrustedTypes,
                                 std::string());
-}
-
-void WebUIDataSourceImpl::AddFrameAncestor(const GURL& frame_ancestor) {
-  // Do not allow a wildcard to be a frame ancestor or it will allow any website
-  // to embed the WebUI.
-  CHECK(frame_ancestor.SchemeIs(kChromeUIScheme) ||
-        frame_ancestor.SchemeIs(kChromeUIUntrustedScheme));
-  frame_ancestors_.insert(frame_ancestor);
 }
 
 void WebUIDataSourceImpl::DisableDenyXFrameOptions() {
@@ -396,12 +373,6 @@ url::Origin WebUIDataSourceImpl::GetOrigin() {
   }
   CHECK(!result.opaque());
   return result;
-}
-
-void WebUIDataSourceImpl::SetSupportedScheme(std::string_view scheme) {
-  CHECK(!supported_scheme_.has_value());
-
-  supported_scheme_ = scheme;
 }
 
 std::string_view WebUIDataSourceImpl::GetMimeType(const GURL& url) const {
@@ -508,10 +479,6 @@ void WebUIDataSourceImpl::SendLocalizedStringsAsJSON(
   webui::AppendJsonJS(localized_strings_, &template_data, from_js_module);
   std::move(callback).Run(
       base::MakeRefCounted<base::RefCountedString>(std::move(template_data)));
-}
-
-const base::DictValue* WebUIDataSourceImpl::GetLocalizedStrings() const {
-  return &localized_strings_;
 }
 
 bool WebUIDataSourceImpl::ShouldReplaceI18nInJS() const {

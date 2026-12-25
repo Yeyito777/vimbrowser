@@ -41,10 +41,9 @@ void ChromeContentRendererClientCef::RenderFrameCreated(
 
 void ChromeContentRendererClientCef::WebViewCreated(
     blink::WebView* web_view,
-    bool was_created_by_renderer,
-    const url::Origin* outermost_origin) {
-  ChromeContentRendererClient::WebViewCreated(web_view, was_created_by_renderer,
-                                              outermost_origin);
+    bool was_created_by_renderer) {
+  ChromeContentRendererClient::WebViewCreated(web_view,
+                                              was_created_by_renderer);
 #if BUILDFLAG(IS_MAC)
   // The shell always hosts windowed views.
   if (!pdf::IsPdfRenderer()) {

@@ -28,8 +28,6 @@
 namespace content {
 
 namespace {
-static PrefetchService* g_prefetch_service_for_testing = nullptr;
-
 struct PrefetchUrlParams {
   explicit PrefetchUrlParams(
       const blink::mojom::SpeculationCandidatePtr& candidate)
@@ -43,12 +41,6 @@ struct PrefetchUrlParams {
         no_vary_search_hint(candidate->no_vary_search_hint.Clone()),
         tags(candidate->tags.empty() ? std::nullopt
                                      : std::make_optional(candidate->tags)) {
-    if (prefetch_type.IsProxyRequiredWhenCrossOrigin() &&
-        ShouldPrefetchBypassProxyForTestHost(prefetch_url.GetHost())) {
-      // TODO(crbug.com/40942006): Remove SetProxyBypassedForTest, since it is
-      // the only mutator of the PrefetchType.
-      prefetch_type.SetProxyBypassedForTest();  // IN-TEST
-    }
   }
 
   GURL prefetch_url;
@@ -183,17 +175,7 @@ bool PrefetchDocumentManager::IsPrefetchAttemptFailedOrDiscarded(
       PrefetchKey(document_token_, url));
 }
 
-// static
-void PrefetchDocumentManager::SetPrefetchServiceForTesting(
-    PrefetchService* prefetch_service) {
-  g_prefetch_service_for_testing = prefetch_service;
-}
-
 PrefetchService* PrefetchDocumentManager::GetPrefetchService() const {
-  if (g_prefetch_service_for_testing) {
-    return g_prefetch_service_for_testing;
-  }
-
   DCHECK(BrowserContextImpl::From(render_frame_host().GetBrowserContext())
              ->GetPrefetchService());
   return BrowserContextImpl::From(render_frame_host().GetBrowserContext())

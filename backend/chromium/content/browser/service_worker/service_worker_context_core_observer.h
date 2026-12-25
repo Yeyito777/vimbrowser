@@ -35,7 +35,6 @@ class ServiceWorkerContextCoreObserver {
                                      const GURL& scope,
                                      const blink::StorageKey& key) {}
   virtual void OnNewLiveVersion(const ServiceWorkerVersionInfo& version_info) {}
-  virtual void OnLiveVersionDestroyed(int64_t version_id) {}
   virtual void OnStarting(int64_t version_id) {}
   virtual void OnStarted(int64_t version_id,
                          const GURL& scope,
@@ -84,10 +83,6 @@ class ServiceWorkerContextCoreObserver {
       const std::string& uuid,
       GlobalRenderFrameHostId render_frame_host_id) {}
 
-  // Called before the URLLoaderFactory used to fetch the worker script is
-  // constructed.
-  virtual void OnWillCreateURLLoaderFactory(const GURL& scope) {}
-
   // Called when the ServiceWorkerContainer.register() promise is resolved.
   //
   // This is called before the service worker registration is persisted to
@@ -128,18 +123,6 @@ class ServiceWorkerContextCoreObserver {
   // Notified when the storage corruption recovery is completed and all stored
   // data is wiped out.
   virtual void OnStorageWiped() {}
-
-  // Called when a container host representing a client is execution ready. See
-  // https://html.spec.whatwg.org/multipage/webappapis.html#concept-environment-execution-ready-flag
-  virtual void OnClientIsExecutionReady(
-      ukm::SourceId source_id,
-      const GURL& url,
-      blink::mojom::ServiceWorkerClientType type) {}
-
-  // Called when a container host representing a client is destroyed.
-  virtual void OnClientDestroyed(ukm::SourceId source_id,
-                                 const GURL& url,
-                                 blink::mojom::ServiceWorkerClientType type) {}
 
   // Called when a Service Worker opens a new window.
   virtual void OnWindowOpened(const GURL& script_url, const GURL& url) {}

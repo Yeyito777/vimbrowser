@@ -16,9 +16,7 @@
 #include "base/lazy_instance.h"
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/safe_conversions.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
 #include "cc/base/math_util.h"
@@ -35,7 +33,6 @@
 #include "components/viz/common/resources/shared_image_format.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "components/viz/common/viz_utils.h"
-#include "components/viz/service/debugger/viz_debugger.h"
 #include "components/viz/service/display/bsp_tree.h"
 #include "components/viz/service/display/bsp_walk_action.h"
 #include "components/viz/service/display/output_surface.h"
@@ -55,21 +52,6 @@
 namespace viz {
 
 namespace {
-
-// Enum used for UMA histogram. These enum values must not be changed or
-// reused.
-enum class RenderPassDrawRectAssign {
-  // New assignment. The output was empty before this point.
-  kNewOutputRect = 0,
-  // Assignment to a drawn rect that already has been set. This is likely an
-  // expansion of the 'output_rect' of a render pass.
-  kReassign = 1,
-  //  Output rects match. No re-assignment was done.
-  kNoAssign = 2,
-  // Assigned 'output_rect' to drawn rect but it was full damage regardless.
-  kFullDamage = 3,
-  kMaxValue = kFullDamage,
-};
 
 }  // namespace
 
@@ -127,10 +109,6 @@ std::optional<const DrawQuad*> DirectRenderer::CanPassBeDrawnDirectly(
   return std::nullopt;
 }
 
-void DirectRenderer::SetOutputSurfaceClipRect(const gfx::Rect& clip_rect) {
-  output_surface_clip_rect_ = clip_rect;
-}
-
 void DirectRenderer::SetVisible(bool visible) {
   DCHECK(initialized_);
   if (visible_ == visible)
@@ -177,10 +155,6 @@ void DirectRenderer::DecideRenderPassAllocationsForFrame(
 
     render_passes_in_frame[pass->id] = requirements;
   }
-  UMA_HISTOGRAM_COUNTS_1000(
-      "Compositing.Display.FlattenedRenderPassCount",
-      base::saturated_cast<int>(render_passes_in_draw_order.size() -
-                                render_pass_bypass_quads_.size()));
   UpdateRenderPassTextures(render_passes_in_draw_order, render_passes_in_frame);
 }
 
@@ -219,10 +193,6 @@ void DirectRenderer::DrawFrame(
   current_frame()->device_viewport_size = device_viewport_size;
   current_frame()->display_color_spaces = display_color_spaces;
 
-  gfx::Size surface_resource_size =
-      CalculateSizeForOutputSurface(device_viewport_size);
-
-  output_surface_->SetNeedsMeasureNextDrawLatency();
   BeginDrawingFrame();
 
   gfx::ColorSpace frame_color_space =
@@ -234,13 +204,11 @@ void DirectRenderer::DrawFrame(
   if (overlay_processor_) {
     // Attempt to replace some or all of the quads of the root render pass with
     // overlays.
-    base::ElapsedTimer overlay_processing_timer;
     overlay_processor_->ProcessForOverlays(
         resource_provider_, render_passes_in_draw_order,
-        output_surface_->color_matrix(),
         OverlayProcessorInterface::PrimaryPlaneParams{
             .viewport_size = device_viewport_size,
-            .resource_size_in_pixels = surface_resource_size,
+            .resource_size_in_pixels = device_viewport_size,
             .supports_hdr =
                 current_frame()->display_color_spaces.SupportsHDR() &&
                 render_passes_in_draw_order->back()->content_color_usage ==
@@ -252,15 +220,6 @@ void DirectRenderer::DrawFrame(
         },
         &current_frame()->overlay_list, &current_frame()->root_damage_rect,
         &current_frame()->root_content_bounds);
-    auto overlay_processing_time = overlay_processing_timer.Elapsed();
-
-    constexpr auto kMinTime = base::Microseconds(5);
-    constexpr auto kMaxTime = base::Milliseconds(10);
-    constexpr int kTimeBuckets = 50;
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "Compositing.DirectRenderer.OverlayProcessingUs",
-        overlay_processing_time, kMinTime, kMaxTime, kTimeBuckets);
-
   }
 
   // Only reshape when we know we are going to draw. Otherwise, the reshape
@@ -270,7 +229,7 @@ void DirectRenderer::DrawFrame(
   bool needs_full_frame_redraw = false;
   auto display_transform = output_surface_->GetDisplayTransform();
   OutputSurface::ReshapeParams reshape_params;
-  reshape_params.size = surface_resource_size;
+  reshape_params.size = device_viewport_size;
   reshape_params.device_scale_factor = device_scale_factor;
   reshape_params.color_space = frame_color_space;
   reshape_params.format = frame_si_format;
@@ -307,7 +266,6 @@ void DirectRenderer::DrawFrame(
                                       skip_root_render_pass_allocation);
 
   // Draw all non-root render passes except for the root render pass.
-  total_pixels_rendered_this_frame_ = 0;
   for (const auto& pass : *render_passes_in_draw_order) {
     if (pass.get() == root_render_pass)
       break;
@@ -333,25 +291,6 @@ void DirectRenderer::DrawFrame(
   if (!skip_drawing_root_render_pass) {
     DrawRenderPassAndExecuteCopyRequests(root_render_pass);
   }
-
-  // Displays 4k in size or greater are relatively common.
-  constexpr uint64_t kMaxPixelCount = 30'000'000;
-  constexpr uint64_t kMinPixelCount = 1;
-  constexpr uint64_t kNumBucketsPixelCount = 50;
-  UMA_HISTOGRAM_CUSTOM_COUNTS("Compositing.DirectRenderer.TotalPixelsRendered",
-                              total_pixels_rendered_this_frame_, kMinPixelCount,
-                              kMaxPixelCount, kNumBucketsPixelCount);
-
-  // Data focused on pixel counts closer to screen resolution sizes.
-  constexpr base::Histogram::Sample32 kHistogramScale = 100 * 1024;
-  constexpr uint64_t kNumberOfBucketsLinear = 100;
-  UMA_HISTOGRAM_SCALED_EXACT_LINEAR(
-      "Compositing.DirectRenderer.TotalPixelsRenderedNarrow",
-      total_pixels_rendered_this_frame_, 1, kNumberOfBucketsLinear + 1,
-      kHistogramScale);
-
-  DBG_LOG("direct.renderer.total_pixels", "Total Pixels: %" PRIu64,
-          total_pixels_rendered_this_frame_);
 
   FinishDrawingFrame();
 
@@ -595,10 +534,6 @@ void DirectRenderer::DrawRenderPass(const AggregatedRenderPass* render_pass) {
   AddInkDamageToRenderPass(current_frame()->current_render_pass,
                            render_pass_scissor_in_draw_space);
 
-  if (is_root_render_pass && output_surface_clip_rect_) {
-    render_pass_scissor_in_draw_space.Intersect(*output_surface_clip_rect_);
-  }
-
   if (!is_root_render_pass && render_pass_scissor_in_draw_space.IsEmpty()) {
     // If the scissor rect is empty, we will end up skipping all the draw quads,
     // so there is no work to do.
@@ -612,9 +547,6 @@ void DirectRenderer::DrawRenderPass(const AggregatedRenderPass* render_pass) {
   if (!is_root_render_pass && !IsRenderPassResourceAllocated(render_pass->id)) {
     return;
   }
-
-  total_pixels_rendered_this_frame_ +=
-      render_pass_scissor_in_draw_space.size().Area64();
 
   const bool render_pass_is_clipped =
       !render_pass_scissor_in_draw_space.Contains(surface_rect_in_draw_space);
@@ -677,26 +609,11 @@ void DirectRenderer::DrawRenderPass(const AggregatedRenderPass* render_pass) {
 
   if (!is_root_render_pass) {
     const gfx::Rect drawn_rect = GetRenderPassBackingDrawnRect(render_pass->id);
-    constexpr char kDrawnRectAssignmentType[] =
-        "Compositing.DirectRenderer.DrawnRectAssignmentType";
     if (drawn_rect != render_pass->output_rect) {
       CHECK_EQ(render_pass->output_rect, render_pass_scissor_in_draw_space);
       CHECK_EQ(surface_rect_in_draw_space, render_pass_scissor_in_draw_space);
       CHECK(!render_pass_is_clipped);
-      if (render_pass->output_rect == render_pass->damage_rect) {
-        UMA_HISTOGRAM_ENUMERATION(kDrawnRectAssignmentType,
-                                  RenderPassDrawRectAssign::kFullDamage);
-      } else {
-        UMA_HISTOGRAM_ENUMERATION(kDrawnRectAssignmentType,
-                                  drawn_rect.IsEmpty()
-                                      ? RenderPassDrawRectAssign::kNewOutputRect
-                                      : RenderPassDrawRectAssign::kReassign);
-      }
-
       SetRenderPassBackingDrawnRect(render_pass->id, render_pass->output_rect);
-    } else {
-      UMA_HISTOGRAM_ENUMERATION(kDrawnRectAssignmentType,
-                                RenderPassDrawRectAssign::kNoAssign);
     }
   }
 }
@@ -789,11 +706,6 @@ void DirectRenderer::EnsureRenderPassAllocated(
 
   DirectRenderer::RenderPassRequirements requirements =
       CalculateRenderPassRequirements(render_pass);
-  // We should not change the buffer size for the root render pass.
-  if (!is_root) {
-    requirements.size.Enlarge(enlarge_pass_texture_amount_.width(),
-                              enlarge_pass_texture_amount_.height());
-  }
   AllocateRenderPassResourceIfNeeded(render_pass->id, requirements);
 }
 
@@ -814,22 +726,6 @@ gfx::Rect DirectRenderer::ComputeScissorRectForRenderPass(
         root_damage_rect.size().GetCheckedArea();
     if (display_area.IsValid() && root_damage_area.IsValid()) {
       DCHECK_GT(static_cast<int64_t>(display_area.ValueOrDie()), 0);
-      {
-        base::CheckedNumeric<int64_t> frame_buffer_damage_area =
-            frame_buffer_damage.size().GetCheckedArea();
-        int64_t percentage = ((frame_buffer_damage_area * 100ll) / display_area)
-                                 .ValueOrDefault(INT_MAX);
-        UMA_HISTOGRAM_PERCENTAGE(
-            "Compositing.DirectRenderer.PartialSwap.FrameBufferDamage",
-            percentage);
-      }
-      {
-        int64_t percentage =
-            ((root_damage_area * 100ll) / display_area).ValueOrDie();
-        UMA_HISTOGRAM_PERCENTAGE(
-            "Compositing.DirectRenderer.PartialSwap.RootDamage", percentage);
-      }
-
       root_damage_rect.Union(frame_buffer_damage);
 
       // If the root damage rect intersects any child render pass that has a
@@ -872,22 +768,6 @@ gfx::Rect DirectRenderer::ComputeScissorRectForRenderPass(
           }
         }
       }
-      // Total damage after all adjustments.
-      base::CheckedNumeric<int64_t> total_damage_area =
-          root_damage_rect.size().GetCheckedArea();
-      {
-        int64_t percentage = ((total_damage_area * 100ll) / display_area)
-                                 .ValueOrDefault(INT_MAX);
-        UMA_HISTOGRAM_PERCENTAGE(
-            "Compositing.DirectRenderer.PartialSwap.TotalDamage", percentage);
-      }
-      {
-        int64_t percentage =
-            (((total_damage_area - root_damage_area) * 100ll) / display_area)
-                .ValueOrDefault(INT_MAX);
-        UMA_HISTOGRAM_PERCENTAGE(
-            "Compositing.DirectRenderer.PartialSwap.ExtraDamage", percentage);
-      }
     }
 
     return root_damage_rect;
@@ -898,8 +778,6 @@ gfx::Rect DirectRenderer::ComputeScissorRectForRenderPass(
 
   if (GetRenderPassBackingDrawnRect(render_pass->id) ==
       render_pass->output_rect) {
-    UMA_HISTOGRAM_BOOLEAN("Compositing.DirectRenderer.RenderPassDrawnRectMatch",
-                          true);
     return render_pass->damage_rect;
   } else {
     // This is the first time we are drawing to this backing but it might not
@@ -910,8 +788,6 @@ gfx::Rect DirectRenderer::ComputeScissorRectForRenderPass(
     // the drawn area by only fully drawing the visible portion of this render
     // pass and not the entire output rect. This information is available in
     // surface aggregator as root parent clip for render passes.
-    UMA_HISTOGRAM_BOOLEAN("Compositing.DirectRenderer.RenderPassDrawnRectMatch",
-                          false);
     return render_pass->output_rect;
   }
 }
@@ -939,70 +815,6 @@ gfx::Size DirectRenderer::CalculateTextureSizeForRenderPass(
   }
 
   return gfx::Size(width, height);
-}
-
-// TODO(fangzhoug): There should be metrics recording the amount of unused
-// buffer area and number of reallocations to quantify the trade-off.
-gfx::Size DirectRenderer::CalculateSizeForOutputSurface(
-    const gfx::Size& requested_viewport_size) {
-  const gfx::Size surface_size = surface_size_for_swap_buffers();
-
-  // We're not able to clip back buffers if output surface does not support
-  // clipping. We don't round on the initial frame when a window is first shown.
-  if (requested_viewport_size == surface_size ||
-      !output_surface_->capabilities().supports_viewporter ||
-      surface_size.IsZero()) {
-    device_viewport_size_ = requested_viewport_size;
-    return requested_viewport_size;
-  }
-
-  // If 1 second has passed since last |device_viewport_size_| change, shrink
-  // OutputSurface size to |device_viewport_size_|.
-  if (device_viewport_size_ == requested_viewport_size &&
-      (base::TimeTicks::Now() - last_viewport_resize_time_) >=
-          base::Seconds(1)) {
-    return requested_viewport_size;
-  }
-
-  // Round the size of the output surface to a multiple of 256 pixels. This
-  // allows backings to be more easily reused during a resize operation.
-  const int request_width = requested_viewport_size.width();
-  const int request_height = requested_viewport_size.height();
-  int surface_width = surface_size.width();
-  int surface_height = surface_size.height();
-  constexpr int multiple = 256;
-
-  // If |request_width| or |request_height| is already a multiple of |multiple|,
-  // round up extra |multiple| pixels s.t. we always have some amount of
-  // padding.
-  if (request_width > surface_width)
-    surface_width =
-        cc::MathUtil::CheckedRoundUp(request_width + multiple - 1, multiple);
-  if (request_height > surface_height)
-    surface_height =
-        cc::MathUtil::CheckedRoundUp(request_height + multiple - 1, multiple);
-
-  if (requested_viewport_size != device_viewport_size_)
-    last_viewport_resize_time_ = base::TimeTicks::Now();
-
-  // Width & height mustn't be more than max texture size.
-  if (surface_width > output_surface_->capabilities().max_texture_size) {
-    auto old_width = surface_width;
-    surface_width = output_surface_->capabilities().max_texture_size;
-    LOG_IF(ERROR, surface_width < request_width)
-        << "Reduced surface width from " << old_width << " to "
-        << surface_width;
-  }
-  if (surface_height > output_surface_->capabilities().max_texture_size) {
-    auto old_height = surface_height;
-    surface_height = output_surface_->capabilities().max_texture_size;
-    LOG_IF(ERROR, surface_height < request_height)
-        << "Reduced surface height from " << old_height << " to "
-        << surface_height;
-  }
-
-  device_viewport_size_ = requested_viewport_size;
-  return gfx::Size(surface_width, surface_height);
 }
 
 bool DirectRenderer::ShouldApplyRoundedCorner(const DrawQuad* quad) const {
@@ -1038,12 +850,6 @@ DelegatedInkPointRendererBase* DirectRenderer::GetDelegatedInkPointRenderer(
     bool create_if_necessary) {
   return nullptr;
 }
-
-bool DirectRenderer::CompositeTimeTracingEnabled() {
-  return false;
-}
-
-void DirectRenderer::AddCompositeTimeTraces(base::TimeTicks ready_timestamp) {}
 
 gfx::Rect DirectRenderer::GetDelegatedInkTrailDamageRect() {
   if (auto* ink_renderer =

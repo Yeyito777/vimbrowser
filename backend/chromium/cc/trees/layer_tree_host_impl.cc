@@ -31,7 +31,6 @@
 #include "base/metrics/histogram.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
-#include "base/strings/stringprintf.h"
 #include "base/system/sys_info.h"
 #include "base/task/common/task_annotator.h"
 #include "base/task/sequenced_task_runner.h"
@@ -307,11 +306,6 @@ void LayerTreeHostImpl::DidEndScroll() {
     client_->SetWaitingForScrollEvent(false);
   }
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  if (render_frame_metadata_observer_) {
-    render_frame_metadata_observer_->DidEndScroll();
-  }
-#endif
 }
 
 void LayerTreeHostImpl::DidMouseEnterNonViewportScroller(ElementId element_id) {
@@ -410,7 +404,6 @@ LayerTreeHostImpl::LayerTreeHostImpl(
                     is_synchronous_single_threaded_
                         ? std::numeric_limits<size_t>::max()
                         : settings.scheduled_raster_task_limit,
-                    RunningOnRendererProcess(),
                     settings.ToTileManagerSettings()),
       memory_history_(MemoryHistory::Create()),
       debug_rect_history_(DebugRectHistory::Create()),
@@ -606,23 +599,11 @@ void LayerTreeHostImpl::PullLayerTreeHostPropertiesFrom(
   // TODO(bokan): The |external_pinch_gesture_active| should not be going
   // through the LayerTreeHost but directly from InputHandler to InputHandler.
   SetExternalPinchGestureActive(commit_state.is_external_pinch_gesture_active);
-  if (commit_state.needs_gpu_rasterization_histogram) {
-    RecordGpuRasterizationHistogram();
-  }
   SetDebugState(commit_state.debug_state);
   SetVisualDeviceViewportSize(commit_state.visual_device_viewport_size);
   set_viewport_mobile_optimized(commit_state.is_viewport_mobile_optimized);
   SetPrefersReducedMotion(commit_state.prefers_reduced_motion);
   SetMayThrottleIfUndrawnFrames(commit_state.may_throttle_if_undrawn_frames);
-}
-
-void LayerTreeHostImpl::RecordGpuRasterizationHistogram() {
-  // Record how widely gpu rasterization is enabled.
-  // This number takes device/gpu allowlist/denylist into account.
-  // Note that we do not consider the forced gpu rasterization mode, which is
-  // mostly used for debugging purposes.
-  UMA_HISTOGRAM_BOOLEAN("Renderer4.GpuRasterizationEnabled",
-                        raster_caps().use_gpu_rasterization);
 }
 
 void LayerTreeHostImpl::CommitComplete() {
@@ -2145,29 +2126,6 @@ RenderFrameMetadata LayerTreeHostImpl::MakeRenderFrameMetadata(
       browser_controls_offset_manager_->TopControlsHeight();
   metadata.top_controls_shown_ratio =
       browser_controls_offset_manager_->TopControlsShownRatio();
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  metadata.bottom_controls_height =
-      browser_controls_offset_manager_->BottomControlsHeight();
-  metadata.bottom_controls_shown_ratio =
-      browser_controls_offset_manager_->BottomControlsShownRatio();
-  metadata.top_controls_min_height_offset =
-      browser_controls_offset_manager_->TopControlsMinHeightOffset();
-  metadata.bottom_controls_min_height_offset =
-      browser_controls_offset_manager_->BottomControlsMinHeightOffset();
-  metadata.scrollable_viewport_size = active_tree_->ScrollableViewportSize();
-  metadata.min_page_scale_factor = active_tree_->min_page_scale_factor();
-  metadata.max_page_scale_factor = active_tree_->max_page_scale_factor();
-  metadata.root_layer_size = active_tree_->ScrollableSize();
-  if (InnerViewportScrollNode()) {
-    DCHECK(OuterViewportScrollNode());
-    metadata.root_overflow_y_hidden =
-        !OuterViewportScrollNode()->user_scrollable_vertical ||
-        !InnerViewportScrollNode()->user_scrollable_vertical;
-  }
-  metadata.has_transparent_background =
-      frame->render_passes.back()->has_transparent_background;
-  metadata.has_offset_tag = browser_controls_offset_manager_->HasOffsetTag();
-#endif
 
   bool allocate_new_local_surface_id = false;
 
@@ -2203,26 +2161,12 @@ RenderFrameMetadata LayerTreeHostImpl::MakeRenderFrameMetadata(
     }
 
     allocate_new_local_surface_id =
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
         last_draw_render_frame_metadata_->top_controls_height !=
             metadata.top_controls_height ||
         last_draw_render_frame_metadata_->top_controls_shown_ratio !=
             metadata.top_controls_shown_ratio ||
         last_draw_render_frame_metadata_->tracked_element_bounds !=
             metadata.tracked_element_bounds;
-#else
-        last_draw_render_frame_metadata_->top_controls_height !=
-            metadata.top_controls_height ||
-        last_draw_render_frame_metadata_->top_controls_shown_ratio !=
-            metadata.top_controls_shown_ratio ||
-        last_draw_render_frame_metadata_->bottom_controls_height !=
-            metadata.bottom_controls_height ||
-        last_draw_render_frame_metadata_->bottom_controls_shown_ratio !=
-            metadata.bottom_controls_shown_ratio ||
-        last_draw_render_frame_metadata_->selection != metadata.selection ||
-        last_draw_render_frame_metadata_->has_transparent_background !=
-            metadata.has_transparent_background;
-#endif
   }
 
   if (GetCurrentLocalSurfaceId().is_valid()) {
@@ -2623,16 +2567,6 @@ viz::CompositorFrame LayerTreeHostImpl::GenerateCompositorFrame(
   layer_tree_frame_sink_->SetLocalSurfaceId(GetCurrentLocalSurfaceId());
 
   last_draw_local_surface_id_ = GetCurrentLocalSurfaceId();
-
-  if (const char* client_name = GetClientNameForMetrics()) {
-    size_t total_quad_count = 0;
-    for (const auto& pass : compositor_frame.render_pass_list) {
-      total_quad_count += pass->quad_list.size();
-    }
-    UMA_HISTOGRAM_COUNTS_1000(
-        base::StringPrintf("Compositing.%s.CompositorFrame.Quads", client_name),
-        total_quad_count);
-  }
 
   return compositor_frame;
 }
@@ -3367,11 +3301,6 @@ void LayerTreeHostImpl::CreateTileManagerResources() {
       raster_caps(), layer_tree_frame_sink_->worker_context_provider(),
       settings_.decoded_image_working_set_budget_bytes, dark_mode_filter_);
 
-  if (raster_caps().use_gpu_rasterization) {
-    pending_raster_queries_ = std::make_unique<RasterQueryQueue>(
-        layer_tree_frame_sink_->worker_context_provider());
-  }
-
   raster_buffer_provider_ = CreateRasterBufferProvider();
 
   // Pass the single-threaded synchronous task graph runner to the worker pool
@@ -3386,8 +3315,7 @@ void LayerTreeHostImpl::CreateTileManagerResources() {
 
   tile_manager_.SetResources(resource_pool_.get(), GetImageDecodeCache(),
                              task_graph_runner, raster_buffer_provider_.get(),
-                             raster_caps().use_gpu_rasterization,
-                             pending_raster_queries_.get());
+                             raster_caps().use_gpu_rasterization);
   UpdateTileManagerMemoryPolicy(ActualManagedMemoryPolicy());
 }
 
@@ -3412,7 +3340,7 @@ LayerTreeHostImpl::CreateRasterBufferProvider() {
     return std::make_unique<GpuRasterBufferProvider>(
         worker_context_provider->SharedImageInterface(),
         compositor_context_provider, worker_context_provider,
-        raster_caps_.tile_overlay_candidate, pending_raster_queries_.get());
+        raster_caps_.tile_overlay_candidate);
   }
 
   bool use_zero_copy = settings_.use_zero_copy;
@@ -3510,7 +3438,6 @@ void LayerTreeHostImpl::CleanUpTileManagerResources() {
   single_thread_synchronous_task_graph_runner_ = nullptr;
   image_decode_cache_holder_ = nullptr;
   raster_buffer_provider_ = nullptr;
-  pending_raster_queries_ = nullptr;
   // Any resources that were allocated previously should be considered not good
   // for reuse, as the RasterBufferProvider will be replaced and it may choose
   // to allocate future resources differently.
@@ -5080,13 +5007,6 @@ void LayerTreeHostImpl::ApplyFirstScrollTracking(const ui::LatencyInfo& latency,
   // to the given `frame_token`.
   presentation_time_callbacks_.RegisterCompositorThreadSuccessfulCallbacks(
       frame_token, std::move(callbacks));
-}
-
-bool LayerTreeHostImpl::RunningOnRendererProcess() const {
-  // The browser process uses |SingleThreadProxy| whereas the renderers use
-  // |ProxyMain|. This is more of an implementation detail, but we can use
-  // that here to determine the process type.
-  return !settings().single_thread_proxy_scheduler;
 }
 
 void LayerTreeHostImpl::ResetHasInputForFrameInterval() {

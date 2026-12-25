@@ -40,6 +40,7 @@
 #include <utility>
 
 #include "base/auto_reset.h"
+#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/strings/strcat.h"
 #include "base/time/time.h"
@@ -1747,11 +1748,6 @@ void FrameLoader::DispatchDocumentElementAvailable() {
   }
 
   Client()->DocumentElementAvailable();
-}
-
-void FrameLoader::RunScriptsAtDocumentElementAvailable() {
-  Client()->RunScriptsAtDocumentElementAvailable();
-  // The frame might be detached at this point.
 }
 
 void FrameLoader::DispatchDidClearDocumentOfWindowObject() {

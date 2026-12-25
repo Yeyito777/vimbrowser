@@ -19,16 +19,16 @@ class PlatformWindowSurface;
 
 namespace viz {
 
-class SkiaOutputSurfaceDependency;
+class SkiaOutputSurfaceDependencyImpl;
 
 class VIZ_SERVICE_EXPORT OutputPresenterFuchsia : public OutputPresenter {
  public:
   static std::unique_ptr<OutputPresenterFuchsia> Create(
       ui::PlatformWindowSurface* window_surface,
-      SkiaOutputSurfaceDependency* deps);
+      SkiaOutputSurfaceDependencyImpl* deps);
 
   OutputPresenterFuchsia(ui::PlatformWindowSurface* window_surface,
-                         SkiaOutputSurfaceDependency* deps);
+                         SkiaOutputSurfaceDependencyImpl* deps);
   ~OutputPresenterFuchsia() override;
 
   // OutputPresenter implementation:
@@ -60,7 +60,7 @@ class VIZ_SERVICE_EXPORT OutputPresenterFuchsia : public OutputPresenter {
   };
 
   const raw_ptr<ui::PlatformWindowSurface> window_surface_;
-  const raw_ptr<SkiaOutputSurfaceDependency> dependency_;
+  const raw_ptr<SkiaOutputSurfaceDependencyImpl> dependency_;
 
   // The next frame to be submitted by SwapBuffers().
   std::optional<PendingFrame> next_frame_;

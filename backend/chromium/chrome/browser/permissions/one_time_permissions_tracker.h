@@ -72,9 +72,6 @@ class OneTimePermissionsTracker : public KeyedService {
       ContentSettingsPattern primary_pattern,
       ContentSettingsPattern secondary_pattern);
 
-  // Fires all running timers for testing purposes.
-  void FireRunningTimersForTesting();
-
   FRIEND_TEST_ALL_PREFIXES(OneTimePermissionsTrackerTest,
                            ShouldIgnoreOrigin_IsolatedWebApp);
   FRIEND_TEST_ALL_PREFIXES(OneTimePermissionsTrackerTest,
@@ -132,8 +129,6 @@ class OneTimePermissionsTracker : public KeyedService {
 
   bool ShouldIgnoreOrigin(const url::Origin& origin);
   bool AreAllTabsToOriginBackgroundedOrDiscarded(const url::Origin& origin);
-  void RemoveContentSettingUsedFromOrigin(const url::Origin& origin,
-                                          ContentSettingsType content_setting);
 
   void HandleUserMediaState(const url::Origin& origin,
                             ContentSettingsType content_setting);

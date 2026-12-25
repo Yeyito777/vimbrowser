@@ -8,7 +8,6 @@ module gpu.mojom;
 [EnableIf=use_ozone]
 import "mojo/public/mojom/base/message_pump_type.mojom";
 
-import "ui/gfx/mojom/buffer_types.mojom";
 
 // Corresponds to gpu::VulkanImplementationName.
 enum VulkanImplementationName {
@@ -22,7 +21,6 @@ enum VulkanImplementationName {
 // Corresponds to gpu::WebGPUAdapterName.
 enum WebGPUAdapterName {
   kDefault = 0,
-  kD3D11 = 1,
   kOpenGLES = 2,
   kSwiftShader = 3,
 };

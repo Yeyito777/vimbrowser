@@ -4,15 +4,16 @@
 
 #include "base/memory/memory_pressure_listener_registry.h"
 
-#include "base/feature_list.h"
+#include <string_view>
+
 #include "base/memory/memory_pressure_level.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/interned_args_helper.h"
 #include "base/trace_event/memory_dump_manager.h"
 #include "base/trace_event/memory_pressure_level_proto.h"
 #include "base/trace_event/trace_event.h"
 #include "base/tracing_buildflags.h"
+#include "build/build_config.h"
 
 namespace base {
 
@@ -20,24 +21,13 @@ namespace {
 
 MemoryPressureListenerRegistry* g_memory_pressure_listener_registry = nullptr;
 
-BASE_FEATURE(kSuppressMemoryListeners,
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-             FEATURE_ENABLED_BY_DEFAULT
-#else
-             FEATURE_DISABLED_BY_DEFAULT
+#if BUILDFLAG(IS_MAC)
+// Which listeners aren't notified, indexed by their tag: '0' notifies, '1'
+// suppresses non critical levels, and '2' suppresses all levels.
+constexpr std::string_view kSuppressedListenersMask =
+    "0200200202220200020020020002020020000002000000020";
 #endif
-);
 
-BASE_FEATURE_PARAM(std::string,
-                   kSuppressMemoryListenersMask,
-                   &kSuppressMemoryListeners,
-                   "suppress_memory_listeners_mask",
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-                   "0200200202220200020020020002020020000002000000020"
-#else
-                   ""
-#endif
-);
 }  // namespace
 
 // static
@@ -189,26 +179,22 @@ void MemoryPressureListenerRegistry::SendMemoryPressureNotification(
     MemoryPressureLevel memory_pressure_level) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 
-  if (FeatureList::IsEnabled(kSuppressMemoryListeners)) {
-    auto mask = kSuppressMemoryListenersMask.Get();
-    for (auto& listener : listeners_) {
-      const size_t tag_index = static_cast<size_t>(listener.tag());
-      // Only Notify observers that aren't suppressed. An observer is suppressed
-      // if its tag is present in the mask, the value is not '0'. A value of '1'
-      // suppresses non critical levels, and a value of '2' supressess all
-      // levels.
-      if (tag_index >= mask.size() || mask[tag_index] == '0' ||
-          (mask[tag_index] == '1' &&
-           memory_pressure_level == MEMORY_PRESSURE_LEVEL_CRITICAL)) {
-        listener.UpdateMemoryPressureLevel(
-            PassKey<MemoryPressureListenerRegistry>(), memory_pressure_level);
-      }
+#if BUILDFLAG(IS_MAC)
+  constexpr std::string_view mask = kSuppressedListenersMask;
+  for (auto& listener : listeners_) {
+    const size_t tag_index = static_cast<size_t>(listener.tag());
+    if (tag_index >= mask.size() || mask[tag_index] == '0' ||
+        (mask[tag_index] == '1' &&
+         memory_pressure_level == MEMORY_PRESSURE_LEVEL_CRITICAL)) {
+      listener.UpdateMemoryPressureLevel(
+          PassKey<MemoryPressureListenerRegistry>(), memory_pressure_level);
     }
-  } else {
-    listeners_.Notify(
-        &MemoryPressureListenerRegistration::UpdateMemoryPressureLevel,
-        PassKey<MemoryPressureListenerRegistry>(), memory_pressure_level);
   }
+#else
+  listeners_.Notify(
+      &MemoryPressureListenerRegistration::UpdateMemoryPressureLevel,
+      PassKey<MemoryPressureListenerRegistry>(), memory_pressure_level);
+#endif
 }
 
 bool MemoryPressureListenerRegistry::AreNotificationsSuppressedImpl() {

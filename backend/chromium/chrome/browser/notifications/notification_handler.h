@@ -78,29 +78,6 @@ class NotificationHandler {
 
   // Called when the settings page for the given origin has to be opened.
   virtual void OpenSettings(Profile* profile, const GURL& origin);
-
-  // Called when a user clicks to report a notification as safe.
-  virtual void ReportNotificationAsSafe(const std::string& notification_id,
-                                        const GURL& url,
-                                        Profile* profile);
-
-  // Called when a user clicks to report a warned notification as spam.
-  virtual void ReportWarnedNotificationAsSpam(
-      const std::string& notification_id,
-      const GURL& url,
-      Profile* profile);
-
-  // Called when a user clicks to report an unwarned notification as spam.
-  virtual void ReportUnwarnedNotificationAsSpam(
-      const std::string& notification_id,
-      const GURL& url,
-      Profile* profile);
-
-  // Called when a user taps to show the original contents of a notification
-  // after being shown a suspicious notification warning.
-  virtual void OnShowOriginalNotification(const GURL& url,
-                                          const std::string& notification_id,
-                                          Profile* profile);
 };
 
 #endif  // CHROME_BROWSER_NOTIFICATIONS_NOTIFICATION_HANDLER_H_

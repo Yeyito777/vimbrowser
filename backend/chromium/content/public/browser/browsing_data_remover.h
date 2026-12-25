@@ -215,28 +215,12 @@ class BrowsingDataRemover {
   virtual void SetEmbedderDelegate(
       BrowsingDataRemoverDelegate* embedder_delegate) = 0;
 
-  // Determines whether |origin| matches the |origin_type_mask| according to
-  // the |special_storage_policy|.
-  virtual bool DoesOriginMatchMaskForTesting(
-      uint64_t origin_type_mask,
-      const url::Origin& origin,
-      storage::SpecialStoragePolicy* special_storage_policy) = 0;
-
   // Removes browsing data within the given |time_range|, with datatypes being
   // specified by |remove_mask| and origin types by |origin_type_mask|.
   virtual void Remove(const base::Time& delete_begin,
                       const base::Time& delete_end,
                       uint64_t remove_mask,
                       uint64_t origin_type_mask) = 0;
-
-  // A version of the above that applies only removes entries that match the
-  // provided filter.
-  virtual void RemoveWithFilter(
-      const base::Time& delete_begin,
-      const base::Time& delete_end,
-      uint64_t remove_mask,
-      uint64_t origin_type_mask,
-      std::unique_ptr<BrowsingDataFilterBuilder> filter_builder) = 0;
 
   // A version of the above that in addition informs the |observer| when the
   // removal task is finished.
@@ -260,25 +244,12 @@ class BrowsingDataRemover {
   virtual void AddObserver(Observer* observer) = 0;
   virtual void RemoveObserver(Observer* observer) = 0;
 
-  // A |callback| that will be called just before a deletion task is completed
-  // and observers are notified. The receiver must respond by calling
-  // |continue_to_completion| to finish the task. Used in tests to artificially
-  // prolong execution.
-  virtual void SetWouldCompleteCallbackForTesting(
-      const base::RepeatingCallback<
-          void(base::OnceClosure continue_to_completion)>& callback) = 0;
-
   // Parameters of the last call are exposed to be used by tests. Removal and
   // origin type masks equal to -1 mean that no removal has ever been executed.
   // TODO(msramek): If other consumers than tests are interested in this,
   // consider returning them in OnBrowsingDataRemoverDone() callback. If not,
   // consider simplifying this interface by removing these methods and changing
   // the tests to record the parameters using GMock instead.
-  virtual const base::Time& GetLastUsedBeginTimeForTesting() = 0;
-  virtual uint64_t GetLastUsedRemovalMaskForTesting() = 0;
-  virtual uint64_t GetLastUsedOriginTypeMaskForTesting() = 0;
-  virtual std::optional<StoragePartitionConfig>
-  GetLastUsedStoragePartitionConfigForTesting() = 0;
   virtual uint64_t GetPendingTaskCountForTesting() = 0;
 };
 

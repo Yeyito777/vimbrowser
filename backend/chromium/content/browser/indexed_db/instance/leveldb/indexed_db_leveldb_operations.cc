@@ -621,11 +621,6 @@ void InitializeGlobalSweepAndCompactionTimes() {
       compaction_min, GenerateNextGlobalCompactionTime());
 }
 
-void ResetGlobalSweepAndCompactionTimesForTest() {
-  g_earliest_global_sweep = base::Time::Min();
-  g_earliest_global_compaction = base::Time::Min();
-}
-
 const leveldb::Comparator* GetDefaultLevelDBComparator() {
   static const base::NoDestructor<LDBComparator> ldb_comparator;
   return ldb_comparator.get();
