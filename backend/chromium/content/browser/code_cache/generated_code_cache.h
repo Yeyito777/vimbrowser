@@ -35,8 +35,8 @@ namespace content {
 // renderer is not locked to an origin (ex:SitePerProcess is disabled) and it
 // is safe to use only |resource_url| as the key in such cases.
 //
-// This stores response_time and generated code using either a simple disk_cache
-// backend or PersistentCache depending on experiment status.
+// This stores response_time and generated code using a simple disk_cache
+// backend.
 //
 // There exists one cache per storage partition and is owned by the storage
 // partition. This cache is created, accessed and destroyed on the I/O
@@ -57,12 +57,6 @@ class CONTENT_EXPORT GeneratedCodeCache {
     // more size per item than the JavaScript cache, since some
     // WebAssembly programs are very large.
     kWebAssembly,
-
-    // JavaScript from chrome and chrome-untrusted pages. The resource URLs are
-    // limited to only those fetched via chrome and chrome-untrusted schemes.
-    // The cache size is limited to disk_cache::kMaxWebUICodeCacheSize.
-    // Deduplication of very large items is disabled in this cache.
-    kWebUIJavaScript,
   };
 
   // Used for collecting statistics about cache behaviour.
@@ -95,21 +89,6 @@ class CONTENT_EXPORT GeneratedCodeCache {
   GeneratedCodeCache& operator=(const GeneratedCodeCache&) = delete;
 
   ~GeneratedCodeCache();
-
-  // Generates the cache key for the given `resource_url`.
-  // `resource_url` is the url corresponding to the requested resource.
-  static std::string GetResourceKey(
-      const GURL& resource_url,
-      GeneratedCodeCache::CodeCacheType cache_type);
-
-  // Generates the cache key for the given `origin_lock` and `nik`.
-  // `origin_lock` is the origin that the renderer which requested this
-  // resource is locked to. `nik` is the network isolation key that consists
-  // of top-level-site that initiated the request.
-  static std::string GetContextKey(
-      const GURL& origin_lock,
-      const net::NetworkIsolationKey& nik,
-      GeneratedCodeCache::CodeCacheType cache_type);
 
   // Runs the callback with a raw pointer to the backend. If we could not create
   // the backend then it will return a null. This runs the callback
@@ -217,12 +196,6 @@ class CONTENT_EXPORT GeneratedCodeCache {
                                          disk_cache::EntryResult result);
 
   void CollectStatistics(GeneratedCodeCache::CacheEntryStatus status);
-
-  // Whether very large cache entries are deduplicated in this cache.
-  // Deduplication is disabled in the WebUI code cache, as an additional defense
-  // against privilege escalation in case there is a bug in the deduplication
-  // logic.
-  bool IsDeduplicationEnabled() const;
 
   bool ShouldDeduplicateEntry(uint32_t data_size) const;
 

@@ -27,7 +27,6 @@
 #include "net/base/network_isolation_key.h"
 #include "net/base/url_util.h"
 #include "net/http/http_cache.h"
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/loader/code_cache_util.h"
 #include "third_party/blink/public/common/scheme_registry.h"
 #include "url/gurl.h"
@@ -48,87 +47,52 @@ constexpr char kSeparator[] = " \n";
 // These functions don't enforce anything in the production code. They are here
 // to make the assumptions explicit and to catch any errors when DCHECKs are
 // enabled.
-void CheckValidResource(const GURL& resource_url,
-                        GeneratedCodeCache::CodeCacheType cache_type) {
+void CheckValidResource(const GURL& resource_url) {
   // If the resource url is invalid don't cache the code.
   DCHECK(resource_url.is_valid());
-  bool resource_url_is_chrome_or_chrome_untrusted =
-      resource_url.SchemeIs(content::kChromeUIScheme) ||
-      resource_url.SchemeIs(content::kChromeUIUntrustedScheme);
   DCHECK(
       resource_url.SchemeIsHTTPOrHTTPS() ||
-      resource_url_is_chrome_or_chrome_untrusted ||
       blink::CommonSchemeRegistry::IsExtensionScheme(resource_url.GetScheme()));
-
-  if (!blink::features::IsPersistentCacheForCodeCacheEnabled()) {
-    // The chrome and chrome-untrusted schemes are only used with the WebUI code
-    // cache type when PersistentCache is not used. Otherwise, PersistentCache
-    // segments WebUI from non-WebUI in multiple ways to prevent privilege
-    // escalation, using both `GetCacheId` and
-    // `CheckSecurityForAccessingCodeCacheData`.
-    DCHECK_EQ(resource_url_is_chrome_or_chrome_untrusted,
-              cache_type == GeneratedCodeCache::kWebUIJavaScript);
-  }
 }
 
-void CheckValidContext(const GURL& origin_lock,
-                       GeneratedCodeCache::CodeCacheType cache_type) {
-  // |origin_lock| should be either empty or should have
-  // Http/Https/chrome/chrome-untrusted schemes and it should not be a URL with
-  // opaque origin. Empty origin_locks are allowed when the renderer is not
-  // locked to an origin.
-  bool origin_lock_is_chrome_or_chrome_untrusted =
-      origin_lock.SchemeIs(content::kChromeUIScheme) ||
-      origin_lock.SchemeIs(content::kChromeUIUntrustedScheme);
+void CheckValidContext(const GURL& origin_lock) {
+  // |origin_lock| should be either empty or should have Http/Https schemes and
+  // it should not be a URL with opaque origin. Empty origin_locks are allowed
+  // when the renderer is not locked to an origin.
   DCHECK(origin_lock.is_empty() ||
          ((origin_lock.SchemeIsHTTPOrHTTPS() ||
-           origin_lock_is_chrome_or_chrome_untrusted ||
            blink::CommonSchemeRegistry::IsExtensionScheme(
                origin_lock.GetScheme())) &&
           !url::Origin::Create(origin_lock).opaque()));
-
-  if (!blink::features::IsPersistentCacheForCodeCacheEnabled()) {
-    // The chrome and chrome-untrusted schemes are only used with the WebUI code
-    // cache type when PersistentCache is not used. Otherwise, PersistentCache
-    // segments WebUI from non-WebUI in multiple ways to prevent privilege
-    // escalation, using both `GetCacheId` and
-    // `CheckSecurityForAccessingCodeCacheData`.
-    DCHECK_EQ(origin_lock_is_chrome_or_chrome_untrusted,
-              cache_type == GeneratedCodeCache::kWebUIJavaScript);
-  }
 }
 
-// Generates the cache key for the given |resource_url|, |origin_lock| and
-// |nik|.
+// Generates the cache key for the given |resource_url| and |origin_lock|.
 //   |resource_url| is the url corresponding to the requested resource.
 //   |origin_lock| is the origin that the renderer which requested this
 //   resource is locked to.
-//   |nik| is the network isolation key that consists of top-level-site that
-//   initiated the request.
 // For example, if SitePerProcess is enabled and http://script.com/script1.js is
 // requested by http://example.com, then http://script.com/script.js is the
 // resource_url and http://example.com is the origin_lock.
 //
-// This returns the key by concatenating the serialized url, origin lock and nik
+// This returns the key by concatenating the serialized url and origin lock
 // with a separator in between. |origin_lock| could be empty when renderer is
 // not locked to an origin (ex: SitePerProcess is disabled) and it is safe to
 // use only |resource_url| as the key in such cases.
 // TODO(wjmaclean): Either convert this to use a SiteInfo object, or convert it
 // to something not based on URLs.
-std::string GetCacheKey(const GURL& resource_url,
-                        const GURL& origin_lock,
-                        const net::NetworkIsolationKey& nik,
-                        GeneratedCodeCache::CodeCacheType cache_type) {
-  return base::StrCat(
-      {GeneratedCodeCache::GetResourceKey(resource_url, cache_type),
+std::string GetCacheKey(const GURL& resource_url, const GURL& origin_lock) {
+  CheckValidResource(resource_url);
+  CheckValidContext(origin_lock);
 
-       // Add a separator between URL and origin to avoid any possibility of
-       // attacks by crafting the URL. URLs do not contain any control ASCII
-       // characters, and also space is encoded. So use ' \n' as a
-       // separator.
-       kSeparator,
-
-       GeneratedCodeCache::GetContextKey(origin_lock, nik, cache_type)});
+  // Add a separator between URL and origin to avoid any possibility of
+  // attacks by crafting the URL. URLs do not contain any control ASCII
+  // characters, and also space is encoded. So use ' \n' as a separator.
+  std::string key =
+      base::StrCat({blink::UrlToCodeCacheKey(resource_url), kSeparator});
+  if (origin_lock.is_valid()) {
+    key.append(net::SimplifyUrlForRequest(origin_lock).spec());
+  }
+  return key;
 }
 
 constexpr size_t kResponseTimeSizeInBytes = sizeof(int64_t);
@@ -188,38 +152,11 @@ net::CacheType CodeCacheTypeToNetCacheType(
       return net::GENERATED_BYTE_CODE_CACHE;
     case GeneratedCodeCache::CodeCacheType::kWebAssembly:
       return net::GENERATED_NATIVE_CODE_CACHE;
-    case GeneratedCodeCache::CodeCacheType::kWebUIJavaScript:
-      return net::GENERATED_WEBUI_BYTE_CODE_CACHE;
   }
   NOTREACHED();
 }
 
 }  // namespace
-
-// static
-std::string GeneratedCodeCache::GetResourceKey(
-    const GURL& resource_url,
-    GeneratedCodeCache::CodeCacheType cache_type) {
-  CheckValidResource(resource_url, cache_type);
-
-  return blink::UrlToCodeCacheKey(resource_url);
-}
-
-// static
-std::string GeneratedCodeCache::GetContextKey(
-    const GURL& origin_lock,
-    const net::NetworkIsolationKey& nik,
-    GeneratedCodeCache::CodeCacheType cache_type) {
-  CheckValidContext(origin_lock, cache_type);
-
-  std::string key;
-
-  if (origin_lock.is_valid()) {
-    key.append(net::SimplifyUrlForRequest(origin_lock).spec());
-  }
-
-  return key;
-}
 
 bool GeneratedCodeCache::IsValidHeader(
     scoped_refptr<net::IOBufferWithSize> small_buffer) const {
@@ -258,11 +195,6 @@ void GeneratedCodeCache::CollectStatistics(
   switch (cache_type_) {
     case GeneratedCodeCache::CodeCacheType::kJavaScript:
       UMA_HISTOGRAM_ENUMERATION("SiteIsolatedCodeCache.JS.Behaviour", status);
-      break;
-    case GeneratedCodeCache::CodeCacheType::kWebUIJavaScript:
-      UMA_HISTOGRAM_ENUMERATION("SiteIsolatedCodeCache.JS.Behaviour", status);
-      UMA_HISTOGRAM_ENUMERATION("SiteIsolatedCodeCache.JS.WebUI.Behaviour",
-                                status);
       break;
     case GeneratedCodeCache::CodeCacheType::kWebAssembly:
       UMA_HISTOGRAM_ENUMERATION("SiteIsolatedCodeCache.WASM.Behaviour", status);
@@ -448,7 +380,7 @@ void GeneratedCodeCache::WriteEntry(const GURL& url,
   if (data.size() >= std::numeric_limits<int32_t>::max())
     return;
 
-  const std::string key = GetCacheKey(url, origin_lock, nik, cache_type_);
+  const std::string key = GetCacheKey(url, origin_lock);
 
   scoped_refptr<net::IOBufferWithSize> small_buffer;
   scoped_refptr<BigIOBuffer> large_buffer;
@@ -525,7 +457,7 @@ void GeneratedCodeCache::FetchEntry(const GURL& url,
     return;
   }
 
-  std::string key = GetCacheKey(url, origin_lock, nik, cache_type_);
+  std::string key = GetCacheKey(url, origin_lock);
   auto op = std::make_unique<PendingOperation>(
       Operation::kFetch, url, origin_lock, key, std::move(read_data_callback));
   EnqueueOperation(std::move(op));
@@ -540,7 +472,7 @@ void GeneratedCodeCache::DeleteEntry(const GURL& url,
     return;
   }
 
-  std::string key = GetCacheKey(url, origin_lock, nik, cache_type_);
+  std::string key = GetCacheKey(url, origin_lock);
   auto op = std::make_unique<PendingOperation>(Operation::kDelete, url,
                                                origin_lock, key);
   EnqueueOperation(std::move(op));
@@ -948,15 +880,8 @@ void GeneratedCodeCache::DoPendingGetBackend(PendingOperation* op) {
   }
 }
 
-bool GeneratedCodeCache::IsDeduplicationEnabled() const {
-  // Deduplication is disabled in the WebUI code cache, as an additional defense
-  // against privilege escalation in case there is a bug in the deduplication
-  // logic.
-  return cache_type_ != kWebUIJavaScript;
-}
-
 bool GeneratedCodeCache::ShouldDeduplicateEntry(uint32_t data_size) const {
-  return data_size > kDedicatedDataLimit && IsDeduplicationEnabled();
+  return data_size > kDedicatedDataLimit;
 }
 
 void GeneratedCodeCache::SetLastUsedTimeForTest(
@@ -975,7 +900,7 @@ void GeneratedCodeCache::SetLastUsedTimeForTest(
       &GeneratedCodeCache::OpenCompleteForSetLastUsedForTest,
       weak_ptr_factory_.GetWeakPtr(), time, std::move(split.first));
 
-  std::string key = GetCacheKey(resource_url, origin_lock, nik, cache_type_);
+  std::string key = GetCacheKey(resource_url, origin_lock);
   disk_cache::EntryResult result =
       backend_->OpenEntry(key, net::LOWEST, std::move(callback));
   if (result.net_error() != net::ERR_IO_PENDING) {

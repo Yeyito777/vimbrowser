@@ -705,7 +705,6 @@ WorkerGlobalScope::WorkerGlobalScope(
       font_selector_(MakeGarbageCollected<OffscreenFontSelector>(this)),
       browser_interface_broker_proxy_(this),
       script_eval_state_(ScriptEvalState::kPauseAfterFetch),
-      ukm_source_id_(creation_params->ukm_source_id),
       top_level_frame_security_origin_(
           std::move(creation_params->top_level_frame_security_origin)) {
   // Workers should always maintain the default world of an isolate.
@@ -838,7 +837,7 @@ CodeCacheHost* WorkerGlobalScope::GetCodeCacheHost() {
     mojo::Remote<mojom::blink::CodeCacheHost> remote;
     GetBrowserInterfaceBroker().GetInterface(
         remote.BindNewPipeAndPassReceiver());
-    code_cache_host_ = CodeCacheHost::Create(std::move(remote));
+    code_cache_host_ = std::make_unique<CodeCacheHost>(std::move(remote));
   }
   return code_cache_host_.get();
 }
