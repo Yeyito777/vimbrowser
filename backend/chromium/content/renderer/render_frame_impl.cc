@@ -958,9 +958,6 @@ void FillMiscNavigationParams(
   navigation_params->ancestor_or_self_has_cspee =
       commit_params.ancestor_or_self_has_cspee;
 
-  navigation_params->browsing_context_group_token =
-      commit_params.browsing_context_group_token;
-
   navigation_params->content_settings =
       std::move(commit_params.content_settings);
 
@@ -2249,10 +2246,7 @@ void RenderFrameImpl::CommitNavigation(
 
   // Clear the `redirects` array to ensure it is not accidentally used somewhere
   // downstream of this code.
-  if (base::FeatureList::IsEnabled(
-          blink::features::kRemoveCommitRedirectUrlsArray)) {
-    commit_params->redirects.clear();
-  }
+  commit_params->redirects.clear();
 
   bool is_new_navigation_in_outermost_main_frame_with_http_or_https = false;
   if (frame_->IsOutermostMainFrame() &&
@@ -2631,10 +2625,7 @@ void RenderFrameImpl::CommitFailedNavigation(
 
   // Clear the `redirects` array to ensure it is not accidentally used somewhere
   // downstream of this code.
-  if (base::FeatureList::IsEnabled(
-          blink::features::kRemoveCommitRedirectUrlsArray)) {
-    commit_params->redirects.clear();
-  }
+  commit_params->redirects.clear();
 
   GetWebView()->SetHistoryListFromNavigation(
       commit_params->current_history_list_index,
@@ -2753,21 +2744,11 @@ void RenderFrameImpl::CommitFailedNavigation(
   // message to the browser.
   // TODO(crbug.com/40150370): Stop sending the URL back with DidCommit.
   navigation_params->unreachable_url = error.url();
-  if (base::FeatureList::IsEnabled(
-          blink::features::kRemoveCommitRedirectUrlsArray)) {
-    if (commit_params->redirect_infos.size()) {
-      navigation_params->pre_redirect_url_for_failed_navigations =
-          common_params->url;
-    } else {
-      navigation_params->pre_redirect_url_for_failed_navigations = error.url();
-    }
+  if (commit_params->redirect_infos.size()) {
+    navigation_params->pre_redirect_url_for_failed_navigations =
+        common_params->url;
   } else {
-   if (commit_params->redirects.size()) {
-     navigation_params->pre_redirect_url_for_failed_navigations =
-         commit_params->redirects[0];
-   } else {
-     navigation_params->pre_redirect_url_for_failed_navigations = error.url();
-   }
+    navigation_params->pre_redirect_url_for_failed_navigations = error.url();
   }
 
   navigation_params->policy_container =
@@ -3801,8 +3782,7 @@ bool RenderFrameImpl::SwapOutAndDeleteThis(
     // WebFrame::Swap() call, so we can call WebView's
     // DidAttachRemoteMainFrame().
     web_view->DidAttachRemoteMainFrame(
-        std::move(remote_main_frame_interfaces->main_frame_host),
-        std::move(remote_main_frame_interfaces->main_frame));
+        std::move(remote_main_frame_interfaces->main_frame_host));
   }
 
   if (!success) {
@@ -4827,9 +4807,7 @@ void RenderFrameImpl::BeginNavigation(
   }
 
   if (frame_->IsOutermostMainFrame() && url.is_valid() &&
-      url.SchemeIsHTTPOrHTTPS() &&
-      base::FeatureList::IsEnabled(
-          blink::features::kSpeculativeServiceWorkerWarmUp)) {
+      url.SchemeIsHTTPOrHTTPS()) {
     frame_->MaybeStartOutermostMainFrameNavigation(std::vector<WebURL>({url}));
   }
 
@@ -5483,10 +5461,6 @@ void RenderFrameImpl::BeginNavigationInternal(
   network::mojom::RequestDestination request_destination =
       blink::GetRequestDestinationForWebURLRequest(info->url_request);
 
-  mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
-      resume_defer_commit_listener(
-          std::move(info->resume_defer_commit_listener));
-
   blink::mojom::CommonNavigationParamsPtr common_params =
       MakeCommonNavigationParams(frame_->GetSecurityOrigin(), std::move(info),
                                  load_flags, has_download_sandbox_flag, from_ad,
@@ -5502,8 +5476,7 @@ void RenderFrameImpl::BeginNavigationInternal(
   GetFrameHost()->BeginNavigation(
       std::move(common_params), std::move(begin_params),
       std::move(blob_url_token), std::move(navigation_client_remote),
-      std::move(initiator_navigation_state_keep_alive_handle),
-      std::move(resume_defer_commit_listener));
+      std::move(initiator_navigation_state_keep_alive_handle));
 }
 
 void RenderFrameImpl::DecodeDataURL(
@@ -5673,11 +5646,6 @@ RenderFrameImpl::GetURLLoaderThrottleProvider() {
 
 scoped_refptr<blink::WebBackgroundResourceFetchAssets>
 RenderFrameImpl::MaybeGetBackgroundResourceFetchAssets() {
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kBackgroundResourceFetch)) {
-    return nullptr;
-  }
-
   if (!background_resource_fetch_context_) {
     if (!background_resource_fetch_task_runner_) {
       background_resource_fetch_task_runner_ =
@@ -5933,8 +5901,6 @@ WebView* RenderFrameImpl::CreateNewWindow(
   view_params->replication_state->frame_policy.sandbox_flags = sandbox_flags;
   view_params->replication_state->name = frame_name_utf8;
   view_params->devtools_main_frame_token = reply->devtools_main_frame_token;
-  view_params->browsing_context_group_token =
-      reply->browsing_context_group_token;
   view_params->color_provider_colors = reply->color_provider_colors;
 
   auto widget_params = mojom::CreateFrameWidgetParams::New();

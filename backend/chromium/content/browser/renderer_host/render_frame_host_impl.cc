@@ -30,7 +30,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory_coordinator/utils.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/metrics/metrics_hashes.h"
@@ -43,7 +42,6 @@
 #include "base/process/kill.h"
 #include "base/rand_util.h"
 #include "base/state_transitions.h"
-#include "base/strings/escape.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
@@ -218,7 +216,6 @@
 #include "mojo/public/cpp/bindings/urgent_message_scope.h"
 #include "mojo/public/cpp/system/data_pipe.h"
 #include "net/base/isolation_info.h"
-#include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "net/base/schemeful_site.h"
 #include "net/cert/cert_status_flags.h"
 #include "net/cookies/cookie_setting_override.h"
@@ -270,7 +267,6 @@
 #include "third_party/blink/public/mojom/frame/frame.mojom.h"
 #include "third_party/blink/public/mojom/frame/frame_owner_properties.mojom.h"
 #include "third_party/blink/public/mojom/frame/fullscreen.mojom.h"
-#include "third_party/blink/public/mojom/frame/text_autosizer_page_info.mojom.h"
 #include "third_party/blink/public/mojom/loader/local_resource_loader_config.mojom.h"
 #include "third_party/blink/public/mojom/loader/resource_load_info.mojom.h"
 #include "third_party/blink/public/mojom/loader/transferrable_url_loader.mojom.h"
@@ -864,36 +860,6 @@ bool IsDocumentLoadedWithoutUrlLoaderClient(
          url.SchemeIs(url::kDataScheme) || !IsURLHandledByNetworkStack(url);
 }
 
-std::vector<GURL> GetTargetUrlsOfBoostRenderProcessForLoading() {
-  std::optional<base::Value> json_value = base::JSONReader::Read(
-      base::UnescapeURLComponent(
-          blink::features::kBoostRenderProcessForLoadingTargetUrls.Get(),
-          base::UnescapeRule::SPACES),
-      base::JSON_PARSE_CHROMIUM_EXTENSIONS);
-
-  if (!json_value) {
-    return {};
-  }
-
-  base::ListValue* entries = json_value->GetIfList();
-  if (!entries) {
-    return {};
-  }
-
-  std::vector<GURL> result;
-  result.reserve(entries->size());
-  for (const base::Value& entry : *entries) {
-    const std::string* target_url = entry.GetIfString();
-    if (target_url) {
-      GURL url(*target_url);
-      if (url.is_valid()) {
-        result.emplace_back(std::move(url));
-      }
-    }
-  }
-  return result;
-}
-
 bool ShouldBoostRenderProcessForLoading(
     RenderFrameHostImpl::LifecycleStateImpl lifecycle_state) {
   switch (lifecycle_state) {
@@ -906,66 +872,6 @@ bool ShouldBoostRenderProcessForLoading(
     case RenderFrameHostImpl::LifecycleStateImpl::kReadyToBeDeleted:
       return false;
   }
-}
-
-bool BoostRendererInitiatedNavigation() {
-  // If this is set to true, then the renderer initiated navigation is boosted
-  // in addition to the browser initiated navigation.
-  static const bool boost_renderer_initiated_navigation =
-      base::GetFieldTrialParamByFeatureAsBool(
-          blink::features::kBoostRenderProcessForLoading,
-          "prioritize_renderer_initiated", true);
-  return boost_renderer_initiated_navigation;
-}
-
-std::optional<std::string_view> GetHostnameMinusRegistry(const GURL& url) {
-  const size_t registry_length =
-      net::registry_controlled_domains::GetRegistryLength(
-          url, net::registry_controlled_domains::EXCLUDE_UNKNOWN_REGISTRIES,
-          net::registry_controlled_domains::EXCLUDE_PRIVATE_REGISTRIES);
-
-  const std::string_view hostname = url.host();
-  if (registry_length == 0 || registry_length == std::string::npos ||
-      registry_length >= hostname.length()) {
-    return std::nullopt;
-  }
-
-  // Removes the tld and the preceding dot.
-  return hostname.substr(0, hostname.length() - (registry_length + 1));
-}
-
-bool IsSameHostnameMinusRegistry(const GURL& url1, const GURL& url2) {
-  auto hostname_minus_registry1 = GetHostnameMinusRegistry(url1);
-  auto hostname_minus_registry2 = GetHostnameMinusRegistry(url2);
-  if (!hostname_minus_registry1 || !hostname_minus_registry2) {
-    return false;
-  }
-  return *hostname_minus_registry1 == *hostname_minus_registry2;
-}
-
-bool IsTargetUrlOfBoostRenderProcessForLoading(const GURL& url) {
-  static const bool kIsEnabled = base::FeatureList::IsEnabled(
-      blink::features::kBoostRenderProcessForLoading);
-
-  if (!kIsEnabled) {
-    return false;
-  }
-
-  static const base::NoDestructor<std::vector<GURL>> kTargetUrls(
-      GetTargetUrlsOfBoostRenderProcessForLoading());
-
-  if (kTargetUrls->empty()) {
-    return true;
-  }
-
-  for (GURL target_url : *kTargetUrls) {
-    if (IsSameHostnameMinusRegistry(url, target_url) &&
-        url.path() == target_url.path()) {
-      return true;
-    }
-  }
-
-  return false;
 }
 
 void RecordIsProcessBackgrounded(const char* timing_string,
@@ -1497,17 +1403,12 @@ class PendingNavigation {
       opener_keep_alive_handle_;
   scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory_;
   mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client_;
-  mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
-      deferred_commit_resume_listener_;
 
   PendingNavigation(
       blink::mojom::CommonNavigationParamsPtr common_params,
       blink::mojom::BeginNavigationParamsPtr begin_navigation_params,
       scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory,
       mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
-      mojo::PendingReceiver<
-          blink::mojom::NavigationResumeDeferredCommitListener>
-          deferred_commit_resume_listener,
       RenderFrameHostImpl* initiator_frame);
 };
 
@@ -1516,15 +1417,11 @@ PendingNavigation::PendingNavigation(
     blink::mojom::BeginNavigationParamsPtr begin_navigation_params,
     scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory,
     mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
-    mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
-        deferred_commit_resume_listener,
     RenderFrameHostImpl* initiator_frame)
     : common_params_(std::move(common_params)),
       begin_navigation_params_(std::move(begin_navigation_params)),
       blob_url_loader_factory_(std::move(blob_url_loader_factory)),
-      navigation_client_(std::move(navigation_client)),
-      deferred_commit_resume_listener_(
-          std::move(deferred_commit_resume_listener)) {
+      navigation_client_(std::move(navigation_client)) {
   if (initiator_frame) {
     initiator_frame->IssueKeepAliveHandle(
         opener_keep_alive_handle_.BindNewPipeAndPassReceiver());
@@ -1866,9 +1763,6 @@ RenderFrameHostImpl::RenderFrameHostImpl(
       frame_(std::move(frame_remote)),
       waiting_for_init_(renderer_initiated_creation_of_main_frame),
       frame_token_(frame_token),
-      keep_alive_handle_factory_(
-          agent_scheduling_group_->GetProcess(),
-          RenderProcessHostImpl::kKeepAliveHandleFactoryTimeout),
       subframe_unload_timeout_(kUnloadTimeout),
       media_device_id_salt_base_(CreateRandomMediaDeviceIDSalt()),
       document_associated_data_(std::in_place, *this, document_token),
@@ -3830,8 +3724,7 @@ void RenderFrameHostImpl::Init() {
         std::move(pending_navigation->begin_navigation_params_),
         std::move(pending_navigation->blob_url_loader_factory_),
         std::move(pending_navigation->navigation_client_),
-        EnsurePrefetchedSignedExchangeCache(), initiator_process_id,
-        std::move(pending_navigation->deferred_commit_resume_listener_));
+        EnsurePrefetchedSignedExchangeCache(), initiator_process_id);
     // DO NOT ADD CODE after this, as `this` might be deleted if an early
     // RenderFrameHost swap was performed when starting the navigation above.
   }
@@ -5919,12 +5812,6 @@ void RenderFrameHostImpl::RunBeforeUnloadConfirm(
 
 void RenderFrameHostImpl::MaybeStartOutermostMainFrameNavigation(
     const std::vector<GURL>& urls) {
-  static const bool kWarmUpEnabled = base::FeatureList::IsEnabled(
-      blink::features::kSpeculativeServiceWorkerWarmUp);
-  if (!kWarmUpEnabled) {
-    return;
-  }
-
   TRACE_EVENT0("navigation",
                "RenderFrameHostImpl::MaybeStartOutermostMainFrameNavigation");
 
@@ -5966,9 +5853,7 @@ void RenderFrameHostImpl::MaybeStartOutermostMainFrameNavigation(
     // cases where we have already started the service worker (e.g, Prerendering
     // or the previous navigation already started the service worker), but this
     // call does nothing if the service worker already started for the URL.
-    if (kWarmUpEnabled) {
-      context->WarmUpServiceWorker(filtered_url, key, base::DoNothing());
-    }
+    context->WarmUpServiceWorker(filtered_url, key, base::DoNothing());
   }
 }
 
@@ -6011,11 +5896,6 @@ void RenderFrameHostImpl::ContentsPreferredSizeChanged(
   }
 
   delegate_->UpdateWindowPreferredSize(this, pref_size);
-}
-
-void RenderFrameHostImpl::TextAutosizerPageInfoChanged(
-    blink::mojom::TextAutosizerPageInfoPtr page_info) {
-  GetPage().OnTextAutosizerPageInfoChanged(std::move(page_info));
 }
 
 void RenderFrameHostImpl::FocusPage() {
@@ -7266,20 +7146,14 @@ bool RenderFrameHostImpl::IsInactiveAndDisallowActivation(uint64_t reason) {
 void RenderFrameHostImpl::EvictFromBackForwardCache(
     blink::mojom::RendererEvictionReason reason,
     blink::mojom::ScriptSourceLocationPtr source) {
-  if (base::FeatureList::IsEnabled(
-          blink::features::kCaptureJSExecutionLocation) &&
-      reason == blink::mojom::RendererEvictionReason::kJavaScriptExecution) {
+  if (reason == blink::mojom::RendererEvictionReason::kJavaScriptExecution) {
     if (source.is_null()) {
       mojo::ReportBadMessage(
           "Source location must be provided if it's JavaScript execution");
     }
-  } else {
-    // If `kCaptureJSExecutionLocation` is disabled, the renderer side will
-    // never capture source location for any reason.
-    if (!source.is_null()) {
-      mojo::ReportBadMessage(
-          "Source location must not be provided in this condition.");
-    }
+  } else if (!source.is_null()) {
+    mojo::ReportBadMessage(
+        "Source location must not be provided in this condition.");
   }
   // TODO(crbug.com/41485693): Use `source` to report the source location of
   // JavaScript execution.
@@ -8208,25 +8082,6 @@ void RenderFrameHostImpl::CreateNewWindow(
     return;
   }
 
-  // Fenced frames that have revoked network access can't open popups.
-  if (base::FeatureList::IsEnabled(
-          blink::features::kFencedFramesLocalUnpartitionedDataAccess)) {
-    const std::optional<FencedFrameProperties>&
-        initiator_fenced_frame_properties =
-            frame_tree_node()->GetFencedFrameProperties(
-                FencedFramePropertiesNodeSource::kFrameTreeRoot);
-    if (initiator_fenced_frame_properties.has_value() &&
-        initiator_fenced_frame_properties
-            ->HasDisabledNetworkForCurrentFrameTree()) {
-      AddMessageToConsole(
-          blink::mojom::ConsoleMessageLevel::kError,
-          "Popup creation is not allowed after the fenced frame's "
-          "network has been disabled.");
-      std::move(callback).Run(mojom::CreateNewWindowStatus::kBlocked, nullptr);
-      return;
-    }
-  }
-
   bool no_javascript_access = false;
   WindowCreatedCallback on_created;
 
@@ -8412,7 +8267,6 @@ void RenderFrameHostImpl::CreateNewWindow(
       new_main_rfh->GetDevToolsFrameToken(), wait_for_debugger,
       new_main_rfh->GetDocumentToken(), std::move(sandbox_origin_token),
       new_main_rfh->policy_container_host()->CreatePolicyContainerForBlink(),
-      new_main_rfh->GetSiteInstance()->browsing_instance_token(),
       delegate_->GetColorProviderColorMaps(),
       /*widget_screen_rect=*/std::nullopt,
       /*window_screen_rect=*/std::nullopt);
@@ -8686,16 +8540,6 @@ void RenderFrameHostImpl::CreateNewPopupWidget(
   widget->RendererWidgetCreated(/*for_frame_widget=*/false);
 }
 
-void RenderFrameHostImpl::GetKeepAliveHandleFactory(
-    mojo::PendingReceiver<blink::mojom::KeepAliveHandleFactory> receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (GetProcess()->AreRefCountsDisabled()) {
-    return;
-  }
-
-  keep_alive_handle_factory_.Bind(std::move(receiver));
-}
-
 void RenderFrameHostImpl::DidChangeSrcDoc(
     const blink::FrameToken& child_frame_token,
     const std::string& srcdoc_value) {
@@ -8725,9 +8569,7 @@ void RenderFrameHostImpl::BeginNavigation(
     mojo::PendingRemote<blink::mojom::BlobURLToken> blob_url_token,
     mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
     mojo::PendingRemote<blink::mojom::NavigationStateKeepAliveHandle>
-        initiator_navigation_state_keep_alive_handle,
-    mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
-        deferred_commit_resume_listener) {
+        initiator_navigation_state_keep_alive_handle) {
   TRACE_EVENT("navigation", "RenderFrameHostImpl::BeginNavigation",
               ChromeTrackEvent::kRenderFrameHost, this, "url",
               unvalidated_common_params->url.possibly_invalid_spec());
@@ -8823,7 +8665,7 @@ void RenderFrameHostImpl::BeginNavigation(
     pending_navigate_ = std::make_unique<PendingNavigation>(
         std::move(validated_common_params), std::move(begin_params),
         std::move(blob_url_loader_factory), std::move(navigation_client),
-        std::move(deferred_commit_resume_listener), initiator_frame);
+        initiator_frame);
     return;
   }
 
@@ -8847,7 +8689,7 @@ void RenderFrameHostImpl::BeginNavigation(
       frame_tree_node(), std::move(validated_common_params),
       std::move(begin_params), std::move(blob_url_loader_factory),
       std::move(navigation_client), EnsurePrefetchedSignedExchangeCache(),
-      initiator_process_id, std::move(deferred_commit_resume_listener));
+      initiator_process_id);
 }
 
 void RenderFrameHostImpl::SubresourceResponseStarted(
@@ -10197,9 +10039,7 @@ void RenderFrameHostImpl::CommitNavigation(
     // `subresource_proxying_loader_factory_for_renderer`.
     mojo::PendingRemote<network::mojom::URLLoaderFactory>
         keep_alive_loader_factory;
-    if (subresource_proxying_factory_bundle &&
-        base::FeatureList::IsEnabled(
-            blink::features::kKeepAliveInBrowserMigration)) {
+    if (subresource_proxying_factory_bundle) {
       // Set up URLLoaderFactory for keepalive using the same loader factories
       // `subresource_proxying_factory_bundle`.
       base::WeakPtr<KeepAliveURLLoaderService::FactoryContext> context =
@@ -10261,13 +10101,8 @@ void RenderFrameHostImpl::CommitNavigation(
         navigation_request->CreatePolicyContainerForBlink();
 
     if (common_params->url.SchemeIsHTTPOrHTTPS() && IsOutermostMainFrame() &&
-        (!navigation_request->IsRestore() ||
-         blink::features::kBoostRenderProcessForLoadingPrioritizeRestore
-             .Get()) &&
-        ShouldBoostRenderProcessForLoading(lifecycle_state_) &&
-        (!navigation_request->IsRendererInitiated() ||
-         BoostRendererInitiatedNavigation()) &&
-        IsTargetUrlOfBoostRenderProcessForLoading(common_params->url)) {
+        !navigation_request->IsRestore() &&
+        ShouldBoostRenderProcessForLoading(lifecycle_state_)) {
       BoostRenderProcessForLoading();
     }
     if (common_params->url.SchemeIsHTTPOrHTTPS() && IsOutermostMainFrame()) {
@@ -13039,9 +12874,7 @@ void RenderFrameHostImpl::TakeNewDocumentPropertiesFromNavigation(
     base::flat_map<std::string, std::string> endpoints =
         navigation_request->response()
             ->parsed_headers->reporting_endpoints.value();
-    if (base::FeatureList::IsEnabled(
-            blink::features::kOverrideCrashReportingEndpoint) &&
-        endpoints.find(kCrashReportingGroupName) != endpoints.end()) {
+    if (endpoints.find(kCrashReportingGroupName) != endpoints.end()) {
       crash_reporting_group_ = kCrashReportingGroupName;
     }
     GetStoragePartition()->GetNetworkContext()->SetDocumentReportingEndpoints(
@@ -13140,13 +12973,10 @@ void RenderFrameHostImpl::MaybeGenerateCrashReport(
 
   // Construct the crash report.
   base::DictValue body;
-  if (base::FeatureList::IsEnabled(
-          blink::features::kCrashReportingAPIMoreContextData)) {
-    body.Set("is_top_level", IsOutermostMainFrame() ? true : false);
-    body.Set("visibility_state",
-             GetVisibilityState() == PageVisibilityState::kVisible ? "visible"
-                                                                   : "hidden");
-  }
+  body.Set("is_top_level", IsOutermostMainFrame() ? true : false);
+  body.Set("visibility_state",
+           GetVisibilityState() == PageVisibilityState::kVisible ? "visible"
+                                                                 : "hidden");
 
   // Read the key/value data from the document associated data shared memory
   // buffer that the renderer may have written to; parse it as JSON, and add it
@@ -13305,13 +13135,11 @@ void RenderFrameHostImpl::SendCommitNavigation(
       navigation_request->isolation_info_for_subresources()
           .network_isolation_key(),
       code_cache_storage_key);
-  if (base::FeatureList::IsEnabled(blink::features::kBackgroundResourceFetch)) {
-    CreateCodeCacheHostWithKeys(
-        code_cache_host_for_background.InitWithNewPipeAndPassReceiver(),
-        navigation_request->isolation_info_for_subresources()
-            .network_isolation_key(),
-        code_cache_storage_key);
-  }
+  CreateCodeCacheHostWithKeys(
+      code_cache_host_for_background.InitWithNewPipeAndPassReceiver(),
+      navigation_request->isolation_info_for_subresources()
+          .network_isolation_key(),
+      code_cache_storage_key);
 
   url::Origin origin_to_commit =
       navigation_request->GetOriginToCommit().value();
@@ -13374,19 +13202,6 @@ void RenderFrameHostImpl::SendCommitNavigation(
   not_restored_reasons_for_testing_ =
       commit_params->not_restored_reasons.Clone();
 
-  // If this commit is for a main frame in another browsing context group, warn
-  // the renderer that it should update the browsing context group information
-  // of the page if this frame successfully commits. Note that the
-  // Browsing Context Group Token in the params should only be populated at
-  // commit time, and only in the case of a swap.
-  CHECK(!commit_params->browsing_context_group_token.has_value());
-  if (is_main_frame() &&
-      navigation_request->browsing_context_group_swap().ShouldSwap()) {
-    commit_params->browsing_context_group_token =
-        GetSiteInstance()->browsing_instance_token();
-  }
-
-
   {
     auto scope = MakeUrgentMessageScopeIfNeeded();
     navigation_client->CommitNavigation(
@@ -13431,17 +13246,6 @@ void RenderFrameHostImpl::SendCommitFailedNavigation(
 
   UpdateOrDisableCompositorMetricRecorder();
   IncreaseCommitNavigationCounter();
-
-  // If this commit is for a main frame in another browsing context group, warn
-  // the renderer that it should update the browsing context group information
-  // of the page. Note that the Browsing Context Group Token in the params
-  // should only be populated at commit time, and only in the case of a swap.
-  CHECK(!commit_params->browsing_context_group_token.has_value());
-  if (is_main_frame() &&
-      navigation_request->browsing_context_group_swap().ShouldSwap()) {
-    commit_params->browsing_context_group_token =
-        GetSiteInstance()->browsing_instance_token();
-  }
 
   {
     auto scope = MakeUrgentMessageScopeIfNeeded();
@@ -15087,21 +14891,6 @@ void RenderFrameHostImpl::SetLifecycleState(LifecycleStateImpl new_state) {
     if (auto* permission_service_context =
             PermissionServiceContext::GetForCurrentDocument(this)) {
       permission_service_context->NotifyPermissionResultChangedIfNeeded();
-    }
-  }
-
-  if (base::FeatureList::IsEnabled(blink::features::kFreezeSharedWorker)) {
-    // Notify the SharedWorkerService to potentially freeze or resume
-    // SharedWorkers associated with this frame.
-    if ((old_state == LifecycleStateImpl::kActive &&
-         new_state == LifecycleStateImpl::kInBackForwardCache) ||
-        (old_state == LifecycleStateImpl::kInBackForwardCache &&
-         new_state == LifecycleStateImpl::kActive)) {
-      SharedWorkerServiceImpl* service = static_cast<SharedWorkerServiceImpl*>(
-          GetStoragePartition()->GetSharedWorkerService());
-      if (service) {
-        service->OnClientStateChanged(this);
-      }
     }
   }
 

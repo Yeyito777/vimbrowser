@@ -501,9 +501,7 @@ void OriginTrialContext::AddForceEnabledTrials(
 bool OriginTrialContext::CanEnableTrialFromName(const StringView& trial_name) {
   if (trial_name == "FledgeBiddingAndAuctionServer") {
     return base::FeatureList::IsEnabled(
-               network::features::kInterestGroupStorage) &&
-           base::FeatureList::IsEnabled(
-               features::kFledgeBiddingAndAuctionServer);
+               network::features::kInterestGroupStorage);
   }
 
   if (trial_name == "AdInterestGroupAPI") {

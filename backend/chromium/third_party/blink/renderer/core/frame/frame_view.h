@@ -71,8 +71,6 @@ class CORE_EXPORT FrameView : public EmbeddedContentView {
                                             bool display_locked,
                                             bool recurse = false);
 
-  bool RectInParentIsStable(const base::TimeTicks& timestamp) const;
-
   // See kTargetFrameMovedRecentlyForIOv2 in web_input_event.h.
   bool RectInParentIsStableForIOv2(const base::TimeTicks& timestamp) const;
 
@@ -97,9 +95,7 @@ class CORE_EXPORT FrameView : public EmbeddedContentView {
   }
 
  private:
-  PhysicalRect rect_in_parent_;
   PhysicalRect rect_in_parent_for_iov2_;
-  base::TimeTicks rect_in_parent_stable_since_;
   base::TimeTicks rect_in_parent_stable_since_for_iov2_;
   // The visibility of this frame, which takes into account the intersection
   // with the viewport. Nullopt means this is not known yet.

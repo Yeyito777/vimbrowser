@@ -4995,15 +4995,6 @@ void RenderFrameHostManager::ExecutePageBroadcastMethod(
   }
 }
 
-void RenderFrameHostManager::ExecuteRemoteFramesBroadcastMethod(
-    RemoteFramesBroadcastMethodCallback callback,
-    SiteInstanceGroup* group_to_skip) {
-  DCHECK(!frame_tree_node_->parent());
-
-  render_frame_host_->browsing_context_state()
-      ->ExecuteRemoteFramesBroadcastMethod(callback, group_to_skip);
-}
-
 void RenderFrameHostManager::EnsureRenderFrameHostVisibilityConsistent() {
   RenderWidgetHostView* view = GetRenderWidgetHostView();
   if (view &&

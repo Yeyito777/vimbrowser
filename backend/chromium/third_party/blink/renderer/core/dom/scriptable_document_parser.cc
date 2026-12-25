@@ -42,35 +42,4 @@ bool ScriptableDocumentParser::IsParsingAtLineNumber() const {
   return IsParsing() && !IsWaitingForScripts() && !IsExecutingScript();
 }
 
-void ScriptableDocumentParser::AddInlineScriptStreamer(
-    const String& source,
-    scoped_refptr<BackgroundInlineScriptStreamer> streamer) {
-  base::AutoLock lock(streamers_lock_);
-  inline_script_streamers_.insert(source, std::move(streamer));
-}
-
-InlineScriptStreamer* ScriptableDocumentParser::TakeInlineScriptStreamer(
-    const String& source) {
-  scoped_refptr<BackgroundInlineScriptStreamer> streamer;
-  {
-    base::AutoLock lock(streamers_lock_);
-    streamer = inline_script_streamers_.Take(source);
-  }
-  // If the streamer hasn't started yet, cancel and just compile on the main
-  // thread.
-  if (streamer && !streamer->IsStarted()) {
-    streamer->Cancel();
-    streamer = nullptr;
-  }
-  if (streamer)
-    return InlineScriptStreamer::From(std::move(streamer));
-  return nullptr;
-}
-
-bool ScriptableDocumentParser::HasInlineScriptStreamerForTesting(
-    const String& source) {
-  base::AutoLock lock(streamers_lock_);
-  return inline_script_streamers_.Contains(source);
-}
-
 }  // namespace blink

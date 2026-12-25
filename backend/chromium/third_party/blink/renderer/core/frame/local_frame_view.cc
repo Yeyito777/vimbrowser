@@ -118,7 +118,6 @@
 #include "third_party/blink/renderer/core/layout/layout_view.h"
 #include "third_party/blink/renderer/core/layout/physical_box_fragment.h"
 #include "third_party/blink/renderer/core/layout/svg/layout_svg_root.h"
-#include "third_party/blink/renderer/core/layout/text_autosizer.h"
 #include "third_party/blink/renderer/core/layout/traced_layout_object.h"
 #include "third_party/blink/renderer/core/loader/document_loader.h"
 #include "third_party/blink/renderer/core/loader/frame_loader.h"
@@ -760,12 +759,6 @@ void LocalFrameView::PerformLayout() {
     InvalidateLayoutForViewportConstrainedObjects();
   }
 
-  if (frame_->IsMainFrame()) {
-    if (auto* text_autosizer = document->GetTextAutosizer()) {
-      if (text_autosizer->HasLayoutInlineSizeChanged())
-        text_autosizer->UpdatePageInfoInAllFrames(frame_);
-    }
-  }
 #if EXPENSIVE_DCHECKS_ARE_ON()
   DCHECK(!Lifecycle().LifecyclePostponed() && !ShouldThrottleRendering());
   document->AssertLayoutTreeUpdatedAfterLayout();
@@ -780,7 +773,6 @@ void LocalFrameView::UpdateLayout() {
 
   Lifecycle().EnsureStateAtMost(DocumentLifecycle::kStyleClean);
 
-  std::optional<RuntimeCallTimerScope> rcs_scope;
   probe::UpdateLayout probe(frame_->GetDocument());
   HeapVector<LayoutObjectWithDepth> layout_roots;
 
@@ -1628,7 +1620,7 @@ void LocalFrameView::PerformPostLayoutTasks(bool visual_viewport_size_changed) {
   Document* document = GetFrame().GetDocument();
   DCHECK(document);
 
-  document->Fetcher()->UpdateImagePrioritiesAndSpeculativeDecodes();
+  document->Fetcher()->UpdateImagePriorities();
   UpdateDocumentDraggableRegions();
   ExecutePendingStickyUpdates();
 
@@ -2066,16 +2058,9 @@ cc::PropertyChangeForcesCommitCriteria LocalFrameView::ForceCommitCriteria()
     const {
   cc::PropertyChangeForcesCommitCriteria criteria =
       cc::PropertyChangeForcesCommitCriteria::kNone;
-  if (!base::FeatureList::IsEnabled(
-          features::kCompositedAnimationsForceMainFrames)) {
-    return criteria;
-  }
   bool force_for_intersection_observer =
-      HasActiveIntersectionObservations() &&
-      features::kForceMainFramesForIntersectionObserver.Get();
-  bool force_for_anchor_transform =
-      HasRunningAnchorTransformAnimation() &&
-      features::kForceMainFramesForAnchorTransform.Get();
+      HasActiveIntersectionObservations();
+  bool force_for_anchor_transform = HasRunningAnchorTransformAnimation();
   if (force_for_intersection_observer || force_for_anchor_transform) {
     criteria = force_for_intersection_observer && NeedsOcclusionTracking()
                    ? cc::PropertyChangeForcesCommitCriteria::kAny
@@ -3342,7 +3327,6 @@ void LocalFrameView::ScheduleAnimation(base::TimeDelta delay,
     client->ScheduleAnimation(this, delay, urgent);
 }
 
-
 void LocalFrameView::AddScrollAnchoringScrollableArea(
     PaintLayerScrollableArea* scrollable_area) {
   DCHECK(scrollable_area);
@@ -3498,8 +3482,6 @@ void LocalFrameView::SetLayoutSizeInternal(const gfx::Size& size) {
   if (!document || !document->IsActive())
     return;
   document->LayoutViewportWasResized();
-  if (frame_->IsMainFrame())
-    TextAutosizer::UpdatePageInfoInAllFrames(frame_);
 }
 
 void LocalFrameView::DidChangeScrollOffset() {
@@ -4033,19 +4015,6 @@ void LocalFrameView::SetViewportIntersection(
     const mojom::blink::ViewportIntersectionState& intersection_state) {
   if (!last_intersection_state_.Equals(intersection_state)) {
     last_intersection_state_ = intersection_state;
-    int viewport_intersect_area =
-        intersection_state.viewport_intersection.size()
-            .GetCheckedArea()
-            .ValueOrDefault(INT_MAX);
-    int outermost_main_frame_area =
-        intersection_state.outermost_main_frame_size.GetCheckedArea()
-            .ValueOrDefault(INT_MAX);
-    float ratio = 1.0f * viewport_intersect_area / outermost_main_frame_area;
-    const float ratio_threshold =
-        1.0f * features::kLargeFrameSizePercentThreshold.Get() / 100;
-    if (FrameScheduler* frame_scheduler = frame_->GetFrameScheduler()) {
-      frame_scheduler->SetVisibleAreaLarge(ratio > ratio_threshold);
-    }
   }
 }
 

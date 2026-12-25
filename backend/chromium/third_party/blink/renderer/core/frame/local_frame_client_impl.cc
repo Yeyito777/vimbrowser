@@ -526,9 +526,7 @@ void LocalFrameClientImpl::BeginNavigation(
     mojo::PendingRemote<mojom::blink::NavigationStateKeepAliveHandle>
         initiator_navigation_state_keep_alive_handle,
     bool is_container_initiated,
-    bool has_rel_opener,
-    mojo::PendingReceiver<mojom::blink::NavigationResumeDeferredCommitListener>
-        resume_defer_commit_listener) {
+    bool has_rel_opener) {
   if (!web_frame_->Client()) {
     return;
   }
@@ -686,9 +684,6 @@ void LocalFrameClientImpl::BeginNavigation(
 
   navigation_info->href_translate = href_translate;
   navigation_info->is_container_initiated = is_container_initiated;
-  navigation_info->resume_defer_commit_listener = CrossVariantMojoReceiver<
-      mojom::NavigationResumeDeferredCommitListenerInterfaceBase>(
-      std::move(resume_defer_commit_listener));
 
   web_frame_->Client()->BeginNavigation(std::move(navigation_info));
 }

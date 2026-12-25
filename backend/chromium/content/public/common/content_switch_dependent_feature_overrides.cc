@@ -10,7 +10,6 @@
 #include "net/base/features.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/switches.h"
-#include "ui/gfx/switches.h"
 
 namespace content {
 
@@ -31,9 +30,6 @@ GetSwitchDependentFeatureOverrides(const base::CommandLine& command_line) {
        std::cref(features::kDocumentPolicyNegotiation),
        base::FeatureList::OVERRIDE_ENABLE_FEATURE},
       {switches::kEnableExperimentalWebPlatformFeatures,
-       std::cref(blink::features::kCreateImageBitmapOrientationNone),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-      {switches::kEnableExperimentalWebPlatformFeatures,
        std::cref(features::kCriticalClientHint),
        base::FeatureList::OVERRIDE_ENABLE_FEATURE},
       {switches::kEnableExperimentalWebPlatformFeatures,
@@ -45,10 +41,6 @@ GetSwitchDependentFeatureOverrides(const base::CommandLine& command_line) {
       {switches::kEnableExperimentalWebPlatformFeatures,
        std::cref(net::features::kHstsTopLevelNavigationsOnly),
        base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-
-      // Overrides for headless
-      {::switches::kHeadless, std::cref(blink::features::kPaintHolding),
-       base::FeatureList::OVERRIDE_DISABLE_FEATURE},
 
       // vimbrowser: the Privacy Sandbox web APIs are removed, so the switch no
       // longer turns them on.

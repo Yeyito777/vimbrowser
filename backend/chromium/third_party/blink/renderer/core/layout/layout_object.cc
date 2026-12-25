@@ -153,10 +153,6 @@ namespace blink {
 
 namespace {
 
-// Kill switch for the new GeneratingNode() algorithm traversing ancestors
-BASE_FEATURE(kGeneratingNodeTraversesAncestorsKillSwitch,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 LayoutObject* FindColumnSpannerContainer(
     const LayoutObject* spanner,
     LayoutObject::AncestorSkipInfo* skip_info) {
@@ -3823,19 +3819,14 @@ bool LayoutObject::IsRooted() const {
 
 Node* LayoutObject::GeneratingNode() const {
   NOT_DESTROYED();
-  if (base::FeatureList::IsEnabled(
-          kGeneratingNodeTraversesAncestorsKillSwitch)) {
-    Node* node = GetNode();
-    if (!node) {
-      return Parent() ? Parent()->GeneratingNode() : nullptr;
-    }
-    if (node->IsPseudoElement()) {
-      return &To<PseudoElement>(node)->UltimateOriginatingElement();
-    }
-    return node;
-  } else {
-    return IsPseudoElement() ? GetNode()->ParentOrShadowHostNode() : GetNode();
+  Node* node = GetNode();
+  if (!node) {
+    return Parent() ? Parent()->GeneratingNode() : nullptr;
   }
+  if (node->IsPseudoElement()) {
+    return &To<PseudoElement>(node)->UltimateOriginatingElement();
+  }
+  return node;
 }
 
 Node* LayoutObject::EnclosingNode() const {
@@ -4367,11 +4358,6 @@ bool LayoutObject::GetImageAnimationPolicy(
     return false;
   policy = GetDocument().GetSettings()->GetImageAnimationPolicy();
   return true;
-}
-
-InterpolationQuality LayoutObject::ComputeSpeculativeDecodeQuality() const {
-  NOT_DESTROYED();
-  return StyleRef().GetInterpolationQuality();
 }
 
 void LayoutObject::ImageChanged(ImageResourceContent* image,

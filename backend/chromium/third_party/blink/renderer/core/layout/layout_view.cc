@@ -432,10 +432,7 @@ bool LayoutView::MapToVisualRectInAncestorSpaceInternal(
     // scale + visual viewport location). The GeometryMapper viewport fast path
     // includes this transform; keep the slow path consistent.
     if (apply_viewport_transform &&
-        GetFrameView()->GetFrame().IsOutermostMainFrame() &&
-        base::FeatureList::IsEnabled(
-            blink::features::
-                kVisualRectMappingApplyLocalVisualViewportTransform)) {
+        GetFrameView()->GetFrame().IsOutermostMainFrame()) {
       // Convert from root-frame coordinates into visual-viewport coordinates.
       // This applies the visual viewport's location and page scale (pinch-zoom)
       // so viewport mapping remains consistent between the slow path and the

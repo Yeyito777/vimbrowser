@@ -31,7 +31,6 @@
 #include "third_party/blink/renderer/core/script/pending_script.h"
 #include "third_party/blink/renderer/platform/bindings/name_client.h"
 #include "third_party/blink/renderer/platform/heap/collection_support/heap_deque.h"
-#include "third_party/blink/renderer/platform/heap/collection_support/heap_hash_map.h"
 #include "third_party/blink/renderer/platform/heap/collection_support/heap_hash_set.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/wtf/deque.h"
@@ -49,24 +48,7 @@ class CORE_EXPORT ScriptRunner final : public GarbageCollected<ScriptRunner>,
   ScriptRunner(const ScriptRunner&) = delete;
   ScriptRunner& operator=(const ScriptRunner&) = delete;
 
-  // Each pending async script waits for its own subset of delay reasons.
-  // The document controls milestone delays.
-  // In-order scripts are unaffected.
-  enum class DelayReason : uint8_t {
-    // Script is loaded. Should be enabled for all scripts.
-    kLoad = 1 << 0,
-    // Milestone is reached as defined by https://crbug.com/1340837.
-    kMilestone = 1 << 1,
-
-    kTest1 = 1 << 6,
-    kTest2 = 1 << 7,
-  };
-  using DelayReasons = std::underlying_type<DelayReason>::type;
-
-  void QueueScriptForExecution(PendingScript*, DelayReasons);
-  bool IsActive(DelayReason delay_reason) const {
-    return active_delay_reasons_ & static_cast<DelayReasons>(delay_reason);
-  }
+  void QueueScriptForExecution(PendingScript*);
 
   void SetTaskRunnerForTesting(base::SingleThreadTaskRunner* task_runner) {
     task_runner_ = task_runner;
@@ -85,33 +67,16 @@ class CORE_EXPORT ScriptRunner final : public GarbageCollected<ScriptRunner>,
   // Execute the given pending script.
   void ExecutePendingScript(PendingScript*);
 
-  friend class Document;
-  void AddDelayReason(DelayReason);
-  void RemoveDelayReason(DelayReason);
-  void RemoveDelayReasonFromScript(PendingScript*, DelayReason);
-
   // https://html.spec.whatwg.org/C/#list-of-scripts-that-will-execute-in-order-as-soon-as-possible
   HeapDeque<Member<PendingScript>> pending_in_order_scripts_;
   // https://html.spec.whatwg.org/C/#set-of-scripts-that-will-execute-as-soon-as-possible
-  // The value represents the `DelayReason`s that the script is waiting for
-  // before its evaluation.
-  HeapHashMap<Member<PendingScript>, DelayReasons> pending_async_scripts_;
+  HeapHashSet<Member<PendingScript>> pending_async_scripts_;
 
   Member<Document> document_;
 
   scoped_refptr<base::SingleThreadTaskRunner> task_runner_;
   scoped_refptr<base::SingleThreadTaskRunner> low_priority_task_runner_;
-
-  DelayReasons active_delay_reasons_ = 0;
 };
-
-// This function is exported for testing purposes only.
-void CORE_EXPORT PostTaskWithLowPriorityUntilTimeoutForTesting(
-    const base::Location& from_here,
-    base::OnceClosure task,
-    base::TimeDelta timeout,
-    scoped_refptr<base::SingleThreadTaskRunner> lower_priority_task_runner,
-    scoped_refptr<base::SingleThreadTaskRunner> normal_priority_task_runner);
 
 }  // namespace blink
 

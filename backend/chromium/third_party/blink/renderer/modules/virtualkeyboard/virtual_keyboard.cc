@@ -26,11 +26,6 @@ namespace blink {
 
 namespace {
 
-// Kill switch for allowing `virtualKeyboard.show()` if this page was navigated
-// from a same-site page that had user gesture.
-BASE_FEATURE(kShowKeyboardIfLastPageHadGesture,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 }  // namespace
 
 // static
@@ -146,8 +141,7 @@ void VirtualKeyboard::show() {
   // that was consumed by a recent cross-origin navigation (which clears the
   // user activation state).
   if (window->GetFrame()->HasStickyUserActivation() ||
-      (base::FeatureList::IsEnabled(kShowKeyboardIfLastPageHadGesture) &&
-       window->GetFrame()->HadStickyUserActivationBeforeNavigation())) {
+      (window->GetFrame()->HadStickyUserActivationBeforeNavigation())) {
     window->GetInputMethodController().SetVirtualKeyboardVisibilityRequest(
         ui::mojom::VirtualKeyboardVisibilityRequest::SHOW);
   } else {

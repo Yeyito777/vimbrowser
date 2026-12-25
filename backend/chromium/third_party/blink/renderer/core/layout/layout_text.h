@@ -260,13 +260,6 @@ class CORE_EXPORT LayoutText : public LayoutObject {
 
   PhysicalRect DebugRect() const override;
 
-  void AutosizingMultiplerChanged() {
-    NOT_DESTROYED();
-    // The font size is changing, so we need to make sure to rebuild everything.
-    valid_ng_items_ = false;
-    SetNeedsCollectInlines();
-  }
-
   virtual UChar PreviousCharacter() const;
 
   // Returns the OffsetMapping object when the current text is laid out with

@@ -106,7 +106,6 @@ enum class FullscreenRequestType;
 
 namespace mojom {
 namespace blink {
-class TextAutosizerPageInfo;
 }
 }  // namespace mojom
 
@@ -127,7 +126,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
       scheduler::WebAgentGroupScheduler& agent_group_scheduler,
       const SessionStorageNamespaceId& session_storage_namespace_id,
       std::optional<SkColor> page_base_background_color,
-      const base::UnguessableToken& browsing_context_group_token,
       const ColorProviderColorMaps* color_provider_colors,
       int32_t history_index,
       int32_t history_length);
@@ -145,9 +143,7 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   void DidDetachLocalMainFrame() override;
   void DidAttachRemoteMainFrame(
       CrossVariantMojoAssociatedRemote<
-          mojom::blink::RemoteMainFrameHostInterfaceBase>,
-      CrossVariantMojoAssociatedReceiver<
-          mojom::blink::RemoteMainFrameInterfaceBase>) override;
+          mojom::blink::RemoteMainFrameHostInterfaceBase>) override;
   void DidDetachRemoteMainFrame() override;
   void SetNoStatePrefetchClient(WebNoStatePrefetchClient*) override;
   WebSettings* GetSettings() override;
@@ -307,8 +303,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
       mojom::blink::RemoteFrameInterfacesFromBrowserPtr remote_frame_interfaces,
       mojom::blink::RemoteMainFrameInterfacesPtr remote_main_frame_interfaces)
       override;
-  void UpdatePageBrowsingContextGroup(
-      const base::UnguessableToken& browsing_context_group_token) override;
   void UpdateColorProviders(
       const ColorProviderColorMaps& color_provider_colors) override;
   void SetSupportsDraggableRegions(bool supports_draggable_regions) override;
@@ -427,8 +421,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   void DidChangeContentsSize();
   void PageScaleFactorChanged();
   void OutermostMainFrameScrollOffsetChanged();
-  void TextAutosizerPageInfoChanged(
-      const mojom::blink::TextAutosizerPageInfo& page_info);
 
   bool ShouldAutoResize() const { return should_auto_resize_; }
 
@@ -706,7 +698,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
       scheduler::WebAgentGroupScheduler& agent_group_scheduler,
       const SessionStorageNamespaceId& session_storage_namespace_id,
       std::optional<SkColor> page_base_background_color,
-      const base::UnguessableToken& browsing_context_group_token,
       const ColorProviderColorMaps* color_provider_colors,
       int32_t history_index,
       int32_t history_length);

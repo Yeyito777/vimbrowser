@@ -37,7 +37,8 @@ constexpr const char kLCPCandidateForSoftNavs[] =
 void PopulateFrameTraceData(TracedValue& value, const LocalFrame& frame) {
   value.SetBoolean("isMainFrame", frame.IsMainFrame());
   value.SetBoolean("isOutermostMainFrame", frame.IsOutermostMainFrame());
-  value.SetBoolean("isEmbeddedFrame", !frame.LocalFrameRoot().IsMainFrame());
+  value.SetBoolean("isEmbeddedFrame", !frame.LocalFrameRoot().IsMainFrame() ||
+                                          frame.IsInFencedFrameTree());
 }
 
 }  // namespace

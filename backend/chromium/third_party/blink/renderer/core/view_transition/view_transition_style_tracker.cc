@@ -2084,9 +2084,7 @@ ViewTransitionState ViewTransitionStyleTracker::GetViewTransitionState() const {
   // TODO(khushalsagar): Need to send offsets to retain positioning of
   // ::view-transition.
 
-  transition_state.delay_layer_tree_view_deletion_ =
-      base::FeatureList::IsEnabled(
-          blink::features::kDelayLayerTreeViewDeletionOnLocalSwap);
+  transition_state.delay_layer_tree_view_deletion_ = true;
 
   return transition_state;
 }

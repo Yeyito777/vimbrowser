@@ -33,7 +33,6 @@
 #include <memory>
 
 #include "base/debug/alias.h"
-#include "base/feature_list.h"
 #include "base/notreached.h"
 #include "base/strings/escape.h"
 #include "base/system/sys_info.h"
@@ -279,82 +278,6 @@ FontCache::Bcp47Vector FontCache::GetBcp47LocaleForRequest(
     result.push_back(kMonoEmojiLocale);
   }
   return result;
-}
-
-// TODO(crbug/342967843): In WebTest, Fuchsia initializes fonts by calling
-// `skia::InitializeSkFontMgrForTest();` expecting that other code doesn't
-// initialize SkFontMgr beforehand. But `FontCache::MaybePreloadSystemFonts()`
-// breaks this expectation. So we don't provide
-// `FontCache::MaybePreloadSystemFonts()` feature for Fuchsia for now.
-// static
-void FontCache::MaybePreloadSystemFonts() {
-  static bool initialized = false;
-  if (initialized) {
-    return;
-  }
-
-  initialized = true;
-  CHECK(IsMainThread());
-
-  if (!base::FeatureList::IsEnabled(features::kPreloadSystemFonts)) {
-    return;
-  }
-
-  if (base::SysInfo::AmountOfPhysicalMemory().InGiB() <
-      features::kPreloadSystemFontsRequiredMemoryGB.Get()) {
-    return;
-  }
-
-  std::unique_ptr<JSONArray> targets =
-      JSONArray::From(ParseJSON(String::FromUTF8(
-          base::UnescapeURLComponent(features::kPreloadSystemFontsTargets.Get(),
-                                     base::UnescapeRule::SPACES))));
-
-  if (!targets) {
-    return;
-  }
-
-  const LayoutLocale& locale = LayoutLocale::GetDefault();
-
-  for (wtf_size_t i = 0; i < targets->size(); ++i) {
-    JSONObject* target = JSONObject::Cast(targets->at(i));
-    bool success = true;
-    String family;
-    success &= target->GetString("family", &family);
-    int weight;
-    success &= target->GetInteger("weight", &weight);
-    double specified_size;
-    success &= target->GetDouble("size", &specified_size);
-    double computed_size;
-    success &= target->GetDouble("csize", &computed_size);
-    String text;
-    success &= target->GetString("text", &text);
-    if (success) {
-      TRACE_EVENT("fonts", "PreloadSystemFonts", "family", family, "weight",
-                  weight, "specified_size", specified_size, "computed_size",
-                  computed_size, "text", text);
-      FontDescription font_description;
-      const AtomicString family_atomic_string(family);
-      FontFamily font_family(family_atomic_string,
-                             FontFamily::Type::kFamilyName);
-      font_description.SetFamily(font_family);
-      font_description.SetWeight(FontSelectionValue(weight));
-      font_description.SetLocale(&locale);
-      font_description.SetSpecifiedSize(
-          base::saturated_cast<float>(specified_size));
-      font_description.SetComputedSize(
-          base::saturated_cast<float>(computed_size));
-      font_description.SetGenericFamily(FontDescription::kSansSerifFamily);
-      const SimpleFontData* simple_font_data =
-          FontCache::Get().GetFontData(font_description, AtomicString(family));
-      if (simple_font_data) {
-        for (UChar32 c : text) {
-          Glyph glyph = simple_font_data->GlyphForCharacter(c);
-          std::ignore = simple_font_data->BoundsForGlyph(glyph);
-        }
-      }
-    }
-  }
 }
 
 FontFallbackMap& FontCache::GetFontFallbackMap() {

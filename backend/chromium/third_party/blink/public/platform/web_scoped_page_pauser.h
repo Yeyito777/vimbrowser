@@ -11,7 +11,6 @@
 
 namespace blink {
 
-class ScopedBrowsingContextGroupPauser;
 class ScopedPagePauser;
 class WebLocalFrameImpl;
 
@@ -29,8 +28,6 @@ class WebScopedPagePauser {
 
  private:
   std::unique_ptr<ScopedPagePauser> page_pauser_;
-  std::unique_ptr<ScopedBrowsingContextGroupPauser>
-      browsing_context_group_pauser_;
 };
 
 }  // namespace blink

@@ -31,9 +31,6 @@ enum class ErrorNavigationTrigger {
   // Caused by the Credentialed subresource check blocked.
   kCredentialedSubresourceBlocked,
 
-  // Caused by the embedder-initiated navigation of FencedFrame being blocked.
-  kFencedFrameEmbedderInitiatedNavigation,
-
   // Caused by the permission policy of fenced frames being blocked.
   kFencedFramesPermissionPolicyBlocked,
 

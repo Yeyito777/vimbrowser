@@ -33,7 +33,6 @@
 #include <memory>
 #include <set>
 
-#include "base/feature_list.h"
 #include "base/synchronization/lock.h"
 #include "base/unguessable_token.h"
 #include "build/build_config.h"
@@ -322,31 +321,6 @@ void MainThreadDebugger::endEnsureAllContextsInGroup(int context_group_id) {
 bool MainThreadDebugger::canExecuteScripts(int context_group_id) {
   LocalFrame* frame = WeakIdentifierMap<LocalFrame>::Lookup(context_group_id);
   if (!frame->DomWindow()->CanExecuteScripts(kNotAboutToExecuteScript)) {
-    return false;
-  }
-
-  if (base::FeatureList::IsEnabled(
-          features::kAllowDevToolsMainThreadDebuggerForMultipleMainFrames)) {
-    return true;
-  }
-
-  std::set<base::UnguessableToken> browsing_context_group_tokens;
-  for (auto& page : Page::OrdinaryPages()) {
-    if (page->MainFrame() && page->MainFrame()->IsOutermostMainFrame()) {
-      browsing_context_group_tokens.insert(page->BrowsingContextGroupToken());
-    }
-  }
-
-  if (browsing_context_group_tokens.size() > 1) {
-    String message = String(
-        "DevTools debugger is disabled because it is attached to a process "
-        "that hosts multiple top-level frames, where DevTools debugger doesn't "
-        "work properly. To enable debugger, visit "
-        "chrome://flags/#enable-process-per-site-up-to-main-frame-threshold "
-        "and disable the feature.");
-    frame->Console().AddMessage(MakeGarbageCollected<ConsoleMessage>(
-        mojom::ConsoleMessageSource::kJavaScript,
-        mojom::ConsoleMessageLevel::kError, message));
     return false;
   }
 

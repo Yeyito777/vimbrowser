@@ -143,7 +143,6 @@ class BLINK_EXPORT WebView {
       scheduler::WebAgentGroupScheduler& agent_group_scheduler,
       const SessionStorageNamespaceId& session_storage_namespace_id,
       std::optional<SkColor> page_base_background_color,
-      const base::UnguessableToken& browsing_context_group_token,
       const ColorProviderColorMaps* color_provider_colors,
       int32_t history_index,
       int32_t history_length);
@@ -161,12 +160,10 @@ class BLINK_EXPORT WebView {
   virtual void DidDetachLocalMainFrame() = 0;
 
   // Called to inform WebViewImpl that a remote main frame has been attached.
-  // Associated channels should be passed and bound.
+  // The associated channel should be passed and bound.
   virtual void DidAttachRemoteMainFrame(
       CrossVariantMojoAssociatedRemote<mojom::RemoteMainFrameHostInterfaceBase>
-          main_frame_host,
-      CrossVariantMojoAssociatedReceiver<mojom::RemoteMainFrameInterfaceBase>
-          main_frame) = 0;
+          main_frame_host) = 0;
 
   // Called to inform WebViewImpl that a remote main frame has been detached.
   virtual void DidDetachRemoteMainFrame() = 0;

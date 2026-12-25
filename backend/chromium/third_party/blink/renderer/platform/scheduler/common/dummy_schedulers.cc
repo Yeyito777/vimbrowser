@@ -92,6 +92,7 @@ class DummyFrameScheduler : public FrameScheduler {
   bool IsCrossOriginToNearestMainFrame() const override { return false; }
   void SetIsAdFrame(bool is_ad_frame) override {}
   bool IsAdFrame() const override { return false; }
+  bool IsInEmbeddedFrameTree() const override { return false; }
   void TraceUrlChange(const String&) override {}
   FrameType GetFrameType() const override { return FrameType::kMainFrame; }
   WebScopedVirtualTimePauser CreateWebScopedVirtualTimePauser(
@@ -155,6 +156,7 @@ class DummyPageScheduler : public PageScheduler {
   std::unique_ptr<FrameScheduler> CreateFrameScheduler(
       FrameScheduler::Delegate* delegate,
       const LocalFrameToken& frame_token,
+      bool is_in_embedded_frame_tree,
       FrameScheduler::FrameType) override {
     return CreateDummyFrameScheduler(agent_group_scheduler_->Isolate());
   }

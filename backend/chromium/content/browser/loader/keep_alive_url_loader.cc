@@ -199,7 +199,8 @@ bool IsRedirectAllowedByCSP(
   // `KeepAliveURLLoader::forwarding_client_` is disconnected.
   return KeepAliveURLLoaderCSPContext()
       .IsAllowedByCsp(policies, directive, url, url_before_redirects,
-                      has_followed_redirect, empty_source_location, disposition)
+                      has_followed_redirect, empty_source_location, disposition,
+                      /*is_form_submission=*/false)
       .IsAllowed();
 }
 

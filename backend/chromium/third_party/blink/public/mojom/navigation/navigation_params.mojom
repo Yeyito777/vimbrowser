@@ -92,14 +92,6 @@ enum ForceHistoryPush {
   kNo,
 };
 
-// A per-navigation interface passed along with the BeginNavigation call, used
-// to listen to commit deferral initiated by the navigation API.
-interface NavigationResumeDeferredCommitListener {
-  // This is called by the navigation API after author-provided conditions are
-  // met.
-  ResumeDeferredCommit();
-};
-
 // Provided by the renderer ----------------------------------------------------
 //
 // This struct holds parameters sent by the renderer to the browser, that are
@@ -608,13 +600,6 @@ struct CommitNavigationParams {
   // The StorageAccessApiStatus value that the target document of this
   // navigation should be loaded with.
   network.mojom.StorageAccessApiStatus load_with_storage_access = kNone;
-
-  // Indicates which browsing context group this frame belongs to. This starts
-  // as nullopt and is only set when we commit a main frame in another browsing
-  // context group. Same browsing context group navigations never set this
-  // because no update is required. Subframes navigations never set this,
-  // because they cannot change browsing context group.
-  mojo_base.mojom.UnguessableToken? browsing_context_group_token;
 
   // LCP Critical Path Predictor hint data available at navigation timing.
   blink.mojom.LCPCriticalPathPredictorNavigationTimeHint? lcpp_hint;

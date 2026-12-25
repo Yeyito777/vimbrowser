@@ -432,13 +432,6 @@ class CONTENT_EXPORT SiteInstanceImpl final : public SiteInstance {
   // is_cross_origin_isolated property of the AgentClusterKey::IsolationKey.
   bool IsCrossOriginIsolated() const;
 
-  // Returns the token uniquely identifying the BrowsingInstance this
-  // SiteInstance belongs to. Can safely be sent to the renderer unlike the
-  // BrowsingInstanceID.
-  base::UnguessableToken browsing_instance_token() const {
-    return browsing_instance_->token();
-  }
-
   // Finds an existing SiteInstance in this SiteInstance's BrowsingInstance that
   // matches this `url_info` but with the `is_sandboxed_` flag true. It's
   // assumed that `url_info.url` is 'about:srcdoc' here, so the new SiteInstance

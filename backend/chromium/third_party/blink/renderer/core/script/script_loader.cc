@@ -26,7 +26,6 @@
 
 #include <variant>
 
-#include "base/feature_list.h"
 #include "base/metrics/histogram_functions.h"
 #include "services/network/public/mojom/fetch_api.mojom-shared.h"
 #include "third_party/blink/public/common/features.h"
@@ -280,167 +279,6 @@ bool IsValidClassicScriptTypeAndLanguage(const String& type,
   }
 
   return false;
-}
-
-bool IsSameSite(const KURL& url, const Document& element_document) {
-  scoped_refptr<const SecurityOrigin> url_origin = SecurityOrigin::Create(url);
-  return url_origin->IsSameSiteWith(
-      element_document.GetExecutionContext()->GetSecurityOrigin());
-}
-
-bool IsDocumentReloadedOrFormSubmitted(const Document& element_document) {
-  Document& top_document = element_document.TopDocument();
-  return top_document.Loader() &&
-         top_document.Loader()->IsReloadedOrFormSubmitted();
-}
-
-// Common eligibility conditions for the interventions below.
-bool IsEligibleCommon(const Document& element_document) {
-  // As some interventions need parser support (e.g. defer), interventions are
-  // enabled only for HTMLDocuments, because XMLDocumentParser lacks support for
-  // e.g. defer scripts. Thus the parser document (==element document) is
-  // checked here.
-  if (!IsA<HTMLDocument>(element_document)) {
-    return false;
-  }
-
-  // Do not enable interventions on reload.
-  // No specific reason to use element document here instead of context
-  // document though.
-  if (IsDocumentReloadedOrFormSubmitted(element_document)) {
-    return false;
-  }
-
-  return true;
-}
-
-// [Intervention, DelayAsyncScriptExecution, crbug.com/1340837]
-bool IsEligibleForDelay(const Resource& resource,
-                        const Document& element_document,
-                        const ScriptElementBase& element,
-                        bool parser_inserted,
-                        bool is_in_document_write) {
-  if (!base::FeatureList::IsEnabled(features::kDelayAsyncScriptExecution)) {
-    return false;
-  }
-
-  if (!IsEligibleCommon(element_document)) {
-    return false;
-  }
-
-  if (element.IsPotentiallyRenderBlocking()) {
-    return false;
-  }
-
-  static const bool delay_async_script_execution_cross_site_only =
-      features::kDelayAsyncScriptExecutionCrossSiteOnlyParam.Get();
-  if (delay_async_script_execution_cross_site_only) {
-    // Cross-site scripts only.
-    if (IsSameSite(resource.Url(), element_document)) {
-      return false;
-    }
-  }
-
-  // We don't delay async scripts that have matched a resource in the preload
-  // cache, because we're using <link rel=preload> as a signal that the script
-  // is higher-than-usual priority, and therefore should be executed earlier
-  // rather than later.
-  if (resource.IsLinkPreload()) {
-    return false;
-  }
-
-  // Most LCP elements are provided by the main frame, and delaying subframe's
-  // resources seems not to improve LCP.
-  const bool main_frame_only =
-      features::kDelayAsyncScriptExecutionMainFrameOnlyParam.Get();
-  if (main_frame_only && !element_document.IsInOutermostMainFrame()) {
-    return false;
-  }
-
-  const base::TimeDelta feature_limit =
-      features::kDelayAsyncScriptExecutionFeatureLimitParam.Get();
-  if (!feature_limit.is_zero() &&
-      element_document.GetStartTime().Elapsed() > feature_limit) {
-    return false;
-  }
-
-  bool is_ad_resource = resource.GetResourceRequest().IsAdResource();
-  const features::AsyncScriptExperimentalSchedulingTarget target =
-      features::kDelayAsyncScriptExecutionTargetParam.Get();
-  switch (target) {
-    case features::AsyncScriptExperimentalSchedulingTarget::kAds:
-      if (!is_ad_resource) {
-        return false;
-      }
-      break;
-    case features::AsyncScriptExperimentalSchedulingTarget::kNonAds:
-      if (is_ad_resource) {
-        return false;
-      }
-      break;
-    case features::AsyncScriptExperimentalSchedulingTarget::kBoth:
-      break;
-  }
-
-  static const bool exclude_non_parser_inserted =
-      features::kDelayAsyncExecExcludeNonParserInsertedParam.Get();
-  if (exclude_non_parser_inserted && !parser_inserted) {
-    return false;
-  }
-
-  static const bool exclude_scripts_via_document_write =
-      features::kDelayAsyncExecExcludeDocumentWriteParam.Get();
-  if (exclude_scripts_via_document_write && is_in_document_write) {
-    return false;
-  }
-
-  const bool opt_out_low =
-      features::kDelayAsyncScriptExecutionOptOutLowFetchPriorityHintParam.Get();
-  const bool opt_out_auto =
-      features::kDelayAsyncScriptExecutionOptOutAutoFetchPriorityHintParam
-          .Get();
-  const bool opt_out_high =
-      features::kDelayAsyncScriptExecutionOptOutHighFetchPriorityHintParam
-          .Get();
-
-  switch (resource.GetResourceRequest().GetFetchPriorityHint()) {
-    case mojom::blink::FetchPriorityHint::kLow:
-      if (opt_out_low) {
-        return false;
-      }
-      break;
-    case mojom::blink::FetchPriorityHint::kAuto:
-      if (opt_out_auto) {
-        return false;
-      }
-      break;
-    case mojom::blink::FetchPriorityHint::kHigh:
-      if (opt_out_high) {
-        return false;
-      }
-      break;
-  }
-
-  return true;
-}
-
-ScriptRunner::DelayReasons DetermineDelayReasonsToWait(
-    ScriptRunner* script_runner,
-    bool is_eligible_for_delay) {
-  using DelayReason = ScriptRunner::DelayReason;
-  using DelayReasons = ScriptRunner::DelayReasons;
-
-  DelayReasons reasons = static_cast<DelayReasons>(DelayReason::kLoad);
-
-  // TODO(https://crbug.com/428500219): is_eligible_for_delay may not be a
-  // proper name as all elements are eligible for delay in terms of
-  // DelayReason::kLoad.
-  if (is_eligible_for_delay &&
-      script_runner->IsActive(DelayReason::kMilestone)) {
-    reasons |= static_cast<DelayReasons>(DelayReason::kMilestone);
-  }
-
-  return reasons;
 }
 
 }  // namespace
@@ -734,8 +572,6 @@ PendingScript* ScriptLoader::PrepareScript(
   ScriptState* script_state =
       ToScriptStateForMainWorld(context_window->GetFrame());
 
-  bool is_eligible_for_delay = false;
-
   // <spec step="31">If el has a src content attribute, then:</spec>
   if (element_->HasSourceAttribute()) {
     // <spec step="31.1">If el's type is "importmap", then queue an element task
@@ -860,9 +696,6 @@ PendingScript* ScriptLoader::PrepareScript(
         prepared_pending_script_ = pending_script;
         Resource* resource = pending_script->GetResource();
         resource_keep_alive_ = resource;
-        is_eligible_for_delay =
-            IsEligibleForDelay(*resource, element_document, *element_,
-                               parser_inserted_, is_in_document_write);
         break;
       }
       case ScriptTypeAtPrepare::kModule: {
@@ -1084,11 +917,8 @@ PendingScript* ScriptLoader::PrepareScript(
       {
         // TODO(hiroshige): Here the context document is used as "node document"
         // while Step 14 uses |elementDocument| as "node document". Fix this.
-        ScriptRunner* script_runner =
-            context_window->document()->GetScriptRunner();
-        script_runner->QueueScriptForExecution(
-            TakePendingScript(script_scheduling_type),
-            DetermineDelayReasonsToWait(script_runner, is_eligible_for_delay));
+        context_window->document()->GetScriptRunner()->QueueScriptForExecution(
+            TakePendingScript(script_scheduling_type));
         // The #mark-as-ready part is implemented in ScriptRunner.
       }
 

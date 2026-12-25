@@ -23,7 +23,6 @@
 
 #include "base/check.h"
 #include "base/compiler_specific.h"
-#include "base/feature_list.h"
 #include "base/memory/ref_counted.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/page/color_provider_color_maps.h"
@@ -66,7 +65,6 @@
 #include "third_party/blink/renderer/core/inspector/inspector_issue_storage.h"
 #include "third_party/blink/renderer/core/layout/layout_object_inlines.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
-#include "third_party/blink/renderer/core/layout/text_autosizer.h"
 #include "third_party/blink/renderer/core/loader/idleness_detector.h"
 #include "third_party/blink/renderer/core/page/autoscroll_controller.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
@@ -77,7 +75,6 @@
 #include "third_party/blink/renderer/core/page/page_animator.h"
 #include "third_party/blink/renderer/core/page/page_hidden_state.h"
 #include "third_party/blink/renderer/core/page/pointer_lock_controller.h"
-#include "third_party/blink/renderer/core/page/scoped_browsing_context_group_pauser.h"
 #include "third_party/blink/renderer/core/page/scoped_page_pauser.h"
 #include "third_party/blink/renderer/core/page/scrolling/scrolling_coordinator.h"
 #include "third_party/blink/renderer/core/page/scrolling/top_document_root_scroller_controller.h"
@@ -197,7 +194,6 @@ Page* Page::CreateNonOrdinary(
     const ColorProviderColorMaps* color_provider_colors) {
   return MakeGarbageCollected<Page>(
       base::PassKey<Page>(), chrome_client, agent_group_scheduler,
-      /*browsing_context_group_token=*/base::UnguessableToken::Create(),
       color_provider_colors,
       /*is_ordinary=*/false);
 }
@@ -206,24 +202,16 @@ Page* Page::CreateOrdinary(
     ChromeClient& chrome_client,
     Page* opener,
     AgentGroupScheduler& agent_group_scheduler,
-    const base::UnguessableToken& browsing_context_group_token,
     const ColorProviderColorMaps* color_provider_colors) {
   Page* page = MakeGarbageCollected<Page>(
       base::PassKey<Page>(), chrome_client, agent_group_scheduler,
-      browsing_context_group_token, color_provider_colors,
+      color_provider_colors,
       /*is_ordinary=*/true);
   page->opener_ = opener;
 
   OrdinaryPages().insert(page);
 
-  bool should_pause = false;
-  if (base::FeatureList::IsEnabled(
-          features::kPausePagesPerBrowsingContextGroup)) {
-    should_pause = ScopedBrowsingContextGroupPauser::IsActive(*page);
-  } else {
-    should_pause = ScopedPagePauser::IsActive();
-  }
-  if (should_pause) {
+  if (ScopedPagePauser::IsActive()) {
     page->SetPaused(true);
   }
 
@@ -233,7 +221,6 @@ Page* Page::CreateOrdinary(
 Page::Page(base::PassKey<Page>,
            ChromeClient& chrome_client,
            AgentGroupScheduler& agent_group_scheduler,
-           const base::UnguessableToken& browsing_context_group_token,
            const ColorProviderColorMaps* color_provider_colors,
            bool is_ordinary)
     : SettingsDelegate(std::make_unique<Settings>()),
@@ -269,9 +256,7 @@ Page::Page(base::PassKey<Page>,
       subframe_count_(0),
       next_related_page_(this),
       prev_related_page_(this),
-      autoplay_flags_(0),
-      web_text_autosizer_page_info_({0, 0, 1.f}),
-      browsing_context_group_token_(browsing_context_group_token) {
+      autoplay_flags_(0) {
   DCHECK(!AllPages().Contains(this));
   AllPages().insert(this);
 
@@ -934,11 +919,6 @@ void Page::SettingsChanged(ChangeType change_type) {
             ->GetDocument()
             ->GetViewportData()
             .UpdateViewportDescription();
-        // The text autosizer has dependencies on the viewport. Viewport
-        // description only applies to the main frame. On a viewport description
-        // change; any changes will be calculated starting from the local main
-        // frame renderer and propagated to the OOPIF renderers.
-        TextAutosizer::UpdatePageInfoInAllFrames(MainFrame());
       }
       break;
     case ChangeType::kViewportPaintProperties:
@@ -986,9 +966,6 @@ void Page::SettingsChanged(ChangeType change_type) {
     case ChangeType::kTextAutosizing:
       if (!MainFrame())
         break;
-      // We need to update even for remote main frames since this setting
-      // could be changed via InternalSettings.
-      TextAutosizer::UpdatePageInfoInAllFrames(MainFrame());
       // The text-size-adjust adjustment in style depends on the text autosizing
       // setting, so we need to invalidate style.
       InitialStyleChanged();
@@ -1405,32 +1382,6 @@ void Page::UpdateLifecycle(LocalFrame& root,
     Animator().UpdateAllLifecyclePhasesExceptPaint(root, reason);
   } else {
     Animator().UpdateAllLifecyclePhases(root, reason);
-  }
-}
-
-const base::UnguessableToken& Page::BrowsingContextGroupToken() {
-  return browsing_context_group_token_;
-}
-
-void Page::UpdateBrowsingContextGroup(
-    const base::UnguessableToken& browsing_context_group_token) {
-  if (browsing_context_group_token_ == browsing_context_group_token) {
-    return;
-  }
-
-  if (base::FeatureList::IsEnabled(
-          features::kPausePagesPerBrowsingContextGroup) &&
-      ScopedBrowsingContextGroupPauser::IsActive(*this)) {
-    CHECK(paused_);
-    SetPaused(false);
-  }
-
-  browsing_context_group_token_ = browsing_context_group_token;
-
-  if (base::FeatureList::IsEnabled(
-          features::kPausePagesPerBrowsingContextGroup) &&
-      ScopedBrowsingContextGroupPauser::IsActive(*this)) {
-    SetPaused(true);
   }
 }
 

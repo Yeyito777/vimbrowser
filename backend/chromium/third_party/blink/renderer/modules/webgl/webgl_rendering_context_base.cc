@@ -6092,15 +6092,7 @@ void WebGLRenderingContextBase::TexImageHelperVideoFrame(
 }
 
 #if BUILDFLAG(IS_ANDROID)
-// Killswitch guarding GPU upload being allowed for kTexSubImage2D on Android.
-BASE_FEATURE(kAllowGpuUploadForTexSubImageOnAndroid,
-             base::FEATURE_ENABLED_BY_DEFAULT);
 #endif
-
-// Killswitch guarding WebGL not caching the SkSurface used for
-// VideoFrame->StaticBitmapImage software draws.
-BASE_FEATURE(kWebGLVideoFrameDrawCacheSkSurface,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 void WebGLRenderingContextBase::TexImageHelperMediaVideoFrame(
     TexImageParams params,
@@ -6234,8 +6226,7 @@ void WebGLRenderingContextBase::TexImageHelperMediaVideoFrame(
   // conformance/textures/misc/texture-corner-case-videos.html
   const bool function_supports_gpu_teximage =
       params.function_id == kTexImage2D ||
-      (params.function_id == kTexSubImage2D &&
-       base::FeatureList::IsEnabled(kAllowGpuUploadForTexSubImageOnAndroid));
+      (params.function_id == kTexSubImage2D);
 #elif BUILDFLAG(IS_LINUX)
   // TODO(crbug.com/1181562): TexSubImage2D via the GPU path performs poorly on
   // Linux when used with frames backed by SharedImages holding shared memory.
@@ -6278,13 +6269,8 @@ void WebGLRenderingContextBase::TexImageHelperMediaVideoFrame(
   const bool kPreferTaggedOrientation = false;
   scoped_refptr<StaticBitmapImage> image;
   if (snapshot_provider->IsExternalBitmapProvider()) {
-    sk_sp<SkSurface> draw_surface =
-        base::FeatureList::IsEnabled(kWebGLVideoFrameDrawCacheSkSurface)
-            ? static_cast<CanvasNon2DSnapshotProviderBitmap*>(snapshot_provider)
-                  ->GetCachedSurface()
-            : nullptr;
     image = CreateUnacceleratedImageFromVideoFrame(
-        std::move(media_video_frame), info, draw_surface, video_renderer,
+        std::move(media_video_frame), info, video_renderer,
         kPreferTaggedOrientation, reinterpret_video_as_srgb);
   } else {
     image = CreateAcceleratedImageFromVideoFrame(

@@ -26,6 +26,14 @@ namespace features {
 // `RuntimeEnabledFeatures)`, they should still be ordered in this section based
 // on the identifier name of the generated feature.
 
+// Enables URN URLs like those produced by FLEDGE auctions to be displayed by
+// iframes (instead of requiring fenced frames). This is only intended to be
+// enabled as part of the FLEDGE origin trial.
+BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kAllowURNsInIframes);
+
+BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(
+    kDisplayWarningDeprecateURNIframesUseFencedFrames);
+
 // Block all MIDI access with the MIDI_SYSEX permission
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kBlockMidiByDefault);
 
@@ -41,6 +49,10 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kCompressParkableStrings);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kDropInputEventsWhilePaintHolding);
 
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kEnforceNoopenerOnBlobURLNavigation);
+
+BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kFencedFrames);
+
+BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kFencedFramesSrcPermissionsPolicy);
 
 // Switch to temporary turn back on file system url navigation.
 // TODO(https://crbug.com/1332598): Remove this feature.
@@ -95,6 +107,15 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kUACHOverrideBlank);
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kWebRtcHideLocalIpsWithMdns);
 
 // ----------------------------------------------------------------------------
+// Helper functions for querying feature status. Please declare any features or
+// constants for features in the section above.
+
+BLINK_COMMON_EXPORT bool IsAllowURNsInIframeEnabled();
+
+BLINK_COMMON_EXPORT bool DisplayWarningDeprecateURNIframesUseFencedFrames();
+
+BLINK_COMMON_EXPORT bool IsFencedFramesEnabled();
+
 // DO NOT ADD NEW FEATURES HERE.
 //
 // The section above is for helper functions for querying feature status. The

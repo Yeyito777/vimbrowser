@@ -34,6 +34,10 @@
 #include "third_party/blink/renderer/platform/mojo/heap_mojo_remote.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 
+namespace base {
+class TickClock;
+}
+
 namespace blink {
 
 class AudioContextOptions;

@@ -27,12 +27,6 @@
 
 namespace blink {
 
-BASE_FEATURE(kBreakoutBoxPreferCaptureTimestampInVideoFrames,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kBreakoutBoxInsertVideoCaptureTimestamp,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 namespace {
 
 media::VideoFrame::ID GetFrameId(
@@ -50,31 +44,25 @@ FrameQueueUnderlyingSource<NativeFrameType>::FrameQueueUnderlyingSource(
     ScriptState* script_state,
     wtf_size_t max_queue_size,
     std::string device_id,
-    wtf_size_t frame_pool_size,
-    std::optional<base::ThreadType> thread_type)
+    wtf_size_t frame_pool_size)
     : UnderlyingSourceBase(script_state),
       realm_task_runner_(ExecutionContext::From(script_state)
                              ->GetTaskRunner(TaskType::kInternalMediaRealTime)),
       frame_queue_handle_(
           base::MakeRefCounted<FrameQueue<NativeFrameType>>(max_queue_size)),
       device_id_(std::move(device_id)),
-      frame_pool_size_(frame_pool_size),
-      thread_type_(thread_type),
-      realm_is_boostable_context_(ExecutionContext::From(script_state)
-                                      ->IsDedicatedWorkerGlobalScope()) {
+      frame_pool_size_(frame_pool_size) {
   DCHECK(device_id_.empty() || frame_pool_size_ > 0);
 }
 
 template <typename NativeFrameType>
 FrameQueueUnderlyingSource<NativeFrameType>::FrameQueueUnderlyingSource(
     ScriptState* script_state,
-    wtf_size_t max_queue_size,
-    std::optional<base::ThreadType> thread_type)
+    wtf_size_t max_queue_size)
     : FrameQueueUnderlyingSource(script_state,
                                  max_queue_size,
                                  std::string(),
-                                 /*frame_pool_size=*/0,
-                                 thread_type) {}
+                                 /*frame_pool_size=*/0) {}
 
 template <typename NativeFrameType>
 FrameQueueUnderlyingSource<NativeFrameType>::FrameQueueUnderlyingSource(
@@ -85,10 +73,7 @@ FrameQueueUnderlyingSource<NativeFrameType>::FrameQueueUnderlyingSource(
                              ->GetTaskRunner(TaskType::kInternalMediaRealTime)),
       frame_queue_handle_(other_source->frame_queue_handle_.Queue()),
       device_id_(other_source->device_id_),
-      frame_pool_size_(other_source->frame_pool_size_),
-      thread_type_(other_source->thread_type_),
-      realm_is_boostable_context_(ExecutionContext::From(script_state)
-                                      ->IsDedicatedWorkerGlobalScope()) {
+      frame_pool_size_(other_source->frame_pool_size_) {
   DCHECK(device_id_.empty() || frame_pool_size_ > 0);
 }
 
@@ -170,7 +155,6 @@ void FrameQueueUnderlyingSource<NativeFrameType>::Close() {
     return;
 
   is_closed_ = true;
-  realm_thread_type_lease_ = std::nullopt;
   if (GetExecutionContext()) {
     StopFrameDelivery();
     CloseController();
@@ -326,12 +310,6 @@ void FrameQueueUnderlyingSource<
     if (!media_frame.has_value())
       return;
 
-    if (base::FeatureList::IsEnabled(features::kWebRtcUseMediaThreadTypes) &&
-        realm_is_boostable_context_ && !realm_thread_type_lease_.has_value() &&
-        thread_type_.has_value()) {
-      realm_thread_type_lease_.emplace(thread_type_.value());
-    }
-
     media::VideoFrame::ID frame_id = MustUseMonitor()
                                          ? GetFrameId(media_frame.value())
                                          : media::VideoFrame::ID();
@@ -449,19 +427,6 @@ ScriptWrappable*
 FrameQueueUnderlyingSource<scoped_refptr<media::VideoFrame>>::MakeBlinkFrame(
     scoped_refptr<media::VideoFrame> media_frame) {
   DCHECK(realm_task_runner_->RunsTasksInCurrentSequence());
-  if (base::FeatureList::IsEnabled(kBreakoutBoxInsertVideoCaptureTimestamp)) {
-    if (!first_frame_ticks_) {
-      first_frame_ticks_ = base::TimeTicks::Now() - media_frame->timestamp();
-    }
-
-    if (!media_frame->metadata().capture_begin_time &&
-        !media_frame->metadata().reference_time) {
-      media_frame->metadata().capture_begin_time =
-          *first_frame_ticks_ + media_frame->timestamp();
-      media_frame->metadata().reference_time =
-          *first_frame_ticks_ + media_frame->timestamp();
-    }
-  }
   TRACE_EVENT(
       "media", "FrameQueueUnderlyingSource::MakeBlinkFrame", "ts",
       media_frame->timestamp(), "rt",
@@ -471,8 +436,7 @@ FrameQueueUnderlyingSource<scoped_refptr<media::VideoFrame>>::MakeBlinkFrame(
       std::move(media_frame), GetExecutionContext(), device_id_,
       /*sk_image=*/nullptr,
       /*prefer_capture_timestamp=*/
-      base::FeatureList::IsEnabled(
-          kBreakoutBoxPreferCaptureTimestampInVideoFrames));
+      true);
 }
 
 template <>

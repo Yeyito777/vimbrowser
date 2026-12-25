@@ -86,22 +86,4 @@ void FencedFrameProperties::UpdateMappedURL(GURL url) {
   mapped_url_->value_ = url;
 }
 
-void FencedFrameProperties::UpdateParentParsedPermissionsPolicy(
-    const network::PermissionsPolicy* parent_policy,
-    const url::Origin& parent_origin) {
-  // Nothing fills `effective_enabled_permissions_`, so permissions always come
-  // from the parent.
-  CHECK_EQ(effective_enabled_permissions_.size(), 0u);
-  CHECK(parent_policy);
-  std::vector<network::ParsedPermissionsPolicyDeclaration> parsed_policies;
-  for (auto feature : network::kFencedFrameAllowedFeatures) {
-    const network::PermissionsPolicy::Allowlist allow_list =
-        parent_policy->GetAllowlistForFeature(feature);
-    parsed_policies.emplace_back(
-        feature, allow_list.AllowedOrigins(), allow_list.SelfIfMatches(),
-        allow_list.MatchesAll(), allow_list.MatchesOpaqueSrc());
-  }
-  parent_permissions_info_.emplace(parsed_policies, parent_origin);
-}
-
 }  // namespace content

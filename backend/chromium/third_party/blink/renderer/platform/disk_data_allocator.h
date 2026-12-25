@@ -102,9 +102,6 @@ class PLATFORM_EXPORT DiskDataAllocator : public mojom::blink::DiskAllocator {
   mojo::Receiver<mojom::blink::DiskAllocator> receiver_{this};
   base::File file_;  // May be invalid.
 
-  bool has_capacity_limit_ = false;
-  size_t max_capacity_ = 0;
-
  protected:  // For testing.
   base::Lock lock_;
   std::map<int64_t, size_t> free_chunks_ GUARDED_BY(lock_)

@@ -373,11 +373,7 @@ class CORE_EXPORT WebFrameWidgetImpl
                              const gfx::Rect& drag_obj_rect);
 
   bool DoingDragAndDrop() { return doing_drag_and_drop_; }
-  static void SetIgnoreInputEvents(
-      const base::UnguessableToken& browsing_context_group_token,
-      bool value);
-  static bool IgnoreInputEvents(
-      const base::UnguessableToken& browsing_context_group_token);
+  static void SetIgnoreInputEvents(bool value);
 
   // Makes the next `UpdateLifecycle()` report the first layout with visible
   // content and the background color again, for a new main document.
@@ -681,8 +677,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   bool WillBeDestroyed() const;
 
   bool IsScrollGestureActive() const;
-
-  void OnDevToolsSessionConnectionChanged(bool attached);
 
   void OnFirstContentfulPaint(const base::TimeTicks& first_paint_time) override;
 

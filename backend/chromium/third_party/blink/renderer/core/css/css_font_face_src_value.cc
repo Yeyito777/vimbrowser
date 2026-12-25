@@ -25,7 +25,6 @@
 
 #include "third_party/blink/renderer/core/css/css_font_face_src_value.h"
 
-#include "base/feature_list.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/loader/referrer_utils.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink.h"
@@ -156,10 +155,7 @@ FontResource& CSSFontFaceSrcValue::Fetch(ExecutionContext* context,
       options.initiator_info.referrer = referrer.referrer;
     }
     FetchParameters params(std::move(resource_request), options);
-    if (base::FeatureList::IsEnabled(
-            features::kWebFontsCacheAwareTimeoutAdaption)) {
-      params.SetCacheAwareLoadingEnabled(kIsCacheAwareLoadingEnabled);
-    }
+    params.SetCacheAwareLoadingEnabled(kIsCacheAwareLoadingEnabled);
     params.SetFromOriginDirtyStyleSheet(
         !url_data.IsFromOriginCleanStyleSheet());
     const SecurityOrigin* security_origin = context->GetSecurityOrigin();

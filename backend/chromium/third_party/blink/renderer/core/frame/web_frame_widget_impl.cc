@@ -169,7 +169,6 @@
 #include "ui/gfx/geometry/mojom/geometry.mojom-forward.h"
 #include "ui/gfx/geometry/point_conversions.h"
 
-
 #if BUILDFLAG(IS_MAC)
 #include "third_party/blink/renderer/core/editing/substring_util.h"
 #include "third_party/blink/renderer/platform/fonts/mac/attributed_string_type_converter.h"
@@ -237,13 +236,6 @@ viz::FrameSinkId GetRemoteFrameSinkId(const HitTestResult& result) {
   return remote_frame->GetFrameSinkId();
 }
 
-bool& InputDisabledPerBrowsingContextGroup(
-    const base::UnguessableToken& token) {
-  using BrowsingContextGroupMap = std::map<base::UnguessableToken, bool>;
-  DEFINE_STATIC_LOCAL(BrowsingContextGroupMap, values, ());
-  return values[token];
-}
-
 }  // namespace
 
 // WebFrameWidget ------------------------------------------------------------
@@ -251,29 +243,9 @@ bool& InputDisabledPerBrowsingContextGroup(
 bool WebFrameWidgetImpl::ignore_input_events_ = false;
 
 // static
-void WebFrameWidgetImpl::SetIgnoreInputEvents(
-    const base::UnguessableToken& browsing_context_group_token,
-    bool value) {
-  if (base::FeatureList::IsEnabled(
-          features::kPausePagesPerBrowsingContextGroup)) {
-    CHECK_NE(InputDisabledPerBrowsingContextGroup(browsing_context_group_token),
-             value);
-    InputDisabledPerBrowsingContextGroup(browsing_context_group_token) = value;
-  } else {
-    CHECK_NE(ignore_input_events_, value);
-    ignore_input_events_ = value;
-  }
-}
-
-// static
-bool WebFrameWidgetImpl::IgnoreInputEvents(
-    const base::UnguessableToken& browsing_context_group_token) {
-  if (base::FeatureList::IsEnabled(
-          features::kPausePagesPerBrowsingContextGroup)) {
-    return InputDisabledPerBrowsingContextGroup(browsing_context_group_token);
-  } else {
-    return ignore_input_events_;
-  }
+void WebFrameWidgetImpl::SetIgnoreInputEvents(bool value) {
+  CHECK_NE(ignore_input_events_, value);
+  ignore_input_events_ = value;
 }
 
 WebFrameWidgetImpl::WebFrameWidgetImpl(
@@ -359,10 +331,7 @@ void WebFrameWidgetImpl::Close(DetachReason detach_reason) {
   // for LayerTreeView if we're closing because of a navigation. This is to
   // prevent delaying the navigation commit, as releasing the LayerTreeView
   // resources blocks on the compositor thread.
-  bool delay_release =
-      (base::FeatureList::IsEnabled(
-           blink::features::kDelayLayerTreeViewDeletionOnLocalSwap) &&
-       detach_reason == DetachReason::kNavigation);
+  bool delay_release = detach_reason == DetachReason::kNavigation;
   widget_base_->Shutdown(delay_release);
   widget_base_.reset();
   // These WeakPtrs must be invalidated for WidgetInputHandlerManager at the
@@ -1297,10 +1266,6 @@ bool WebFrameWidgetImpl::IsScrollGestureActive() const {
   return is_scroll_gesture_active_;
 }
 
-void WebFrameWidgetImpl::OnDevToolsSessionConnectionChanged(bool attached) {
-  widget_base_->OnDevToolsSessionConnectionChanged(attached);
-}
-
 WebInputMethodController*
 WebFrameWidgetImpl::GetActiveWebInputMethodController() const {
   WebLocalFrameImpl* local_frame =
@@ -1403,8 +1368,7 @@ void WebFrameWidgetImpl::DidObserveFirstScrollDelay(
 }
 
 bool WebFrameWidgetImpl::ShouldIgnoreInputEvents() {
-  CHECK(GetPage());
-  return IgnoreInputEvents(GetPage()->BrowsingContextGroupToken());
+  return ignore_input_events_;
 }
 
 std::unique_ptr<cc::LayerTreeFrameSink>
@@ -3685,7 +3649,6 @@ void WebFrameWidgetImpl::GetCompositionCharacterBoundsInWindow(
   }
 }
 
-
 void WebFrameWidgetImpl::SetCompositionFromExistingText(
     int32_t start,
     int32_t end,
@@ -3982,7 +3945,6 @@ void WebFrameWidgetImpl::MoveCaret(const gfx::Point& point_in_dips) {
   focused_frame->MoveCaretSelection(
       widget_base_->DIPsToRoundedBlinkSpace(point_in_dips));
 }
-
 
 void WebFrameWidgetImpl::SelectAroundCaret(
     mojom::blink::SelectionGranularity granularity,

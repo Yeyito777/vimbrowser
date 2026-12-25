@@ -58,7 +58,6 @@ class CORE_EXPORT CustomElementRegistry final : public ScriptWrappable,
   ScriptValue get(const AtomicString& name);
   const AtomicString& getName(V8CustomElementConstructor* constructor);
   bool NameIsDefined(const AtomicString& name) const;
-  Vector<AtomicString> DefinedNames() const;
   CustomElementDefinition* DefinitionForName(const AtomicString& name) const;
   CustomElementDefinition* DefinitionForConstructor(
       V8CustomElementConstructor*) const;

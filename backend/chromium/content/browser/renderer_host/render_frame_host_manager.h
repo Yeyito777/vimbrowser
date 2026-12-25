@@ -65,9 +65,6 @@ class TestWebContents;
 using PageBroadcastMethodCallback =
     base::FunctionRef<void(RenderViewHostImpl*)>;
 
-using RemoteFramesBroadcastMethodCallback =
-    base::FunctionRef<void(RenderFrameProxyHost*)>;
-
 // Reasons that `GetFrameHostForNavigation()` might fail.
 enum class GetFrameHostForNavigationFailed {
   // Failed to reinitialize the main frame, for whatever reason.
@@ -527,14 +524,6 @@ class CONTENT_EXPORT RenderFrameHostManager {
   // `group_to_skip` won't be referenced after this method returns.
   void ExecutePageBroadcastMethod(PageBroadcastMethodCallback callback,
                                   SiteInstanceGroup* group_to_skip = nullptr);
-
-  // Executes a RemoteMainFrame Mojo method to every instance in |proxy_hosts|.
-  // This should only be called in the top-level RenderFrameHostManager.
-  // The |callback| is called synchronously and the |group_to_skip| won't
-  // be referenced after this method returns.
-  void ExecuteRemoteFramesBroadcastMethod(
-      RemoteFramesBroadcastMethodCallback callback,
-      SiteInstanceGroup* group_to_skip = nullptr);
 
   // Called when the render process is gone for
   // `speculative_render_frame_host_`. Cancels the navigation and cleans up the
