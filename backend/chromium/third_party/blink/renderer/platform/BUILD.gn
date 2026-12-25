@@ -1993,30 +1993,6 @@ fuzzer_test("blink_avif_decoder_fuzzer") {
   additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
 }
 
-if (enable_jxl_decoder) {
-  # Fuzzer for blink::JXLImageDecoder
-  fuzzer_test("blink_jxl_decoder_fuzzer") {
-    sources = [ "image-decoders/jxl/jxl_image_decoder_fuzzer.cc" ]
-    deps = [
-      ":blink_fuzzer_test_support",
-      ":blink_image_decoder_fuzzer_test_support",
-      ":platform",
-      "//third_party/rust/jxl/v0_3/wrapper:jxl_rs",
-    ]
-    seed_corpuses =
-        [ "//third_party/blink/web_tests/external/wpt/jpegxl/resources" ]
-    libfuzzer_options = [
-      "rss_limit_mb=8192",
-
-      # Large JXL images can take a while to decode under ASAN (especially when
-      # they are fuzzer generated). The default timeout is 25 seconds.
-      "timeout_per_input=50",
-    ]
-    centipede_options = [ "rss_limit_mb=8192" ]
-    additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-  }
-}
-
 # Fuzzer for blink::ICOImageDecoder.
 fuzzer_test("blink_ico_decoder_fuzzer") {
   sources = [ "image-decoders/ico/ico_image_decoder_fuzzer.cc" ]
@@ -2072,21 +2048,6 @@ fuzzer_test("blink_jpeg_decoder_fuzzer") {
 
 fuzzer_test("blink_bmp_decoder_fuzzer") {
   sources = [ "image-decoders/bmp/bmp_image_decoder_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":blink_image_decoder_fuzzer_test_support",
-    ":platform",
-  ]
-  seed_corpuses = [ "//third_party/blink/web_tests/images/bmp-suite/good" ]
-
-  # TODO: crbug.com/324586211 - raise the memory limit to avoid OOMs in the
-  # fuzzer harness. This can be removed once the global memory limit is raised.
-  libfuzzer_options = [ "rss_limit_mb=4096" ]
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-fuzzer_test("blink_bmp_rust_decoder_fuzzer") {
-  sources = [ "image-decoders/bmp/bmp_rust_image_decoder_fuzzer.cc" ]
   deps = [
     ":blink_fuzzer_test_support",
     ":blink_image_decoder_fuzzer_test_support",
