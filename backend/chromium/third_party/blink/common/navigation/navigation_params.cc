@@ -41,8 +41,7 @@ mojom::RendererContentSettingsPtr CreateDefaultRendererContentSettings() {
   //   (3) When content settings are not supported on a given platform (e.g.
   //   allow_image is not supported on Android), then these defaults are used.
   return mojom::RendererContentSettings::New(
-      /*allow_script=*/true, /*allow_image=*/true, /*allow_popup=*/false,
-      /*allow_mixed_content=*/false, /*allow_controlled_frame=*/false);
+      /*allow_script=*/true, /*allow_image=*/true, /*allow_popup=*/false);
 }
 
 }  // namespace blink

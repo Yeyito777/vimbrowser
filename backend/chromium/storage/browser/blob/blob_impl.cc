@@ -4,7 +4,6 @@
 
 #include "storage/browser/blob/blob_impl.h"
 
-#include <limits>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -108,19 +107,6 @@ void BlobImpl::Clone(mojo::PendingReceiver<blink::mojom::Blob> receiver) {
 void BlobImpl::AsDataPipeGetter(
     mojo::PendingReceiver<network::mojom::DataPipeGetter> receiver) {
   data_pipe_getter_receivers_.Add(this, std::move(receiver));
-}
-
-void BlobImpl::ReadRange(
-    uint64_t offset,
-    uint64_t length,
-    mojo::ScopedDataPipeProducerHandle handle,
-    mojo::PendingRemote<blink::mojom::BlobReaderClient> client) {
-  MojoBlobReader::Create(
-      handle_.get(),
-      (length == std::numeric_limits<uint64_t>::max())
-          ? net::HttpByteRange::RightUnbounded(offset)
-          : net::HttpByteRange::Bounded(offset, offset + length - 1),
-      std::make_unique<ReaderDelegate>(std::move(client)), std::move(handle));
 }
 
 void BlobImpl::ReadAll(

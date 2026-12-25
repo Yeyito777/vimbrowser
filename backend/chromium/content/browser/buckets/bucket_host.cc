@@ -113,25 +113,6 @@ void BucketHost::Estimate(EstimateCallback callback) {
                      weak_factory_.GetWeakPtr(), std::move(callback)));
 }
 
-void BucketHost::Durability(DurabilityCallback callback) {
-  if (bucket_info_.is_null()) {
-    std::move(callback).Run({}, false);
-    return;
-  }
-
-  GetQuotaManagerProxy()->GetBucketById(
-      bucket_id_, base::SequencedTaskRunner::GetCurrentDefault(),
-      base::BindOnce(
-          &BucketHost::DidGetBucket, weak_factory_.GetWeakPtr(),
-          base::BindOnce(&BucketHost::DidValidateForDurability,
-                         base::Unretained(this), std::move(callback))));
-}
-
-void BucketHost::DidValidateForDurability(DurabilityCallback callback,
-                                          bool bucket_exists) {
-  std::move(callback).Run(bucket_info_.durability, bucket_exists);
-}
-
 void BucketHost::SetExpires(base::Time expires, SetExpiresCallback callback) {
   GetQuotaManagerProxy()->UpdateBucketExpiration(
       bucket_id_, expires, base::SequencedTaskRunner::GetCurrentDefault(),

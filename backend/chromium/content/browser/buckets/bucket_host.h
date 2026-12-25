@@ -52,7 +52,6 @@ class BucketHost : public blink::mojom::BucketHost {
   void Persist(PersistCallback callback) override;
   void Persisted(PersistedCallback callback) override;
   void Estimate(EstimateCallback callback) override;
-  void Durability(DurabilityCallback callback) override;
   void SetExpires(base::Time expires, SetExpiresCallback callback) override;
   void Expires(ExpiresCallback callback) override;
   void GetIdbFactory(
@@ -84,8 +83,6 @@ class BucketHost : public blink::mojom::BucketHost {
   // These are used as callbacks to `GetBucketById` to validate that the bucket
   // is still active.
   void DidValidateForPersist(PersistCallback callback, bool bucket_exists);
-  void DidValidateForDurability(DurabilityCallback callback,
-                                bool bucket_exists);
   void DidValidateForExpires(ExpiresCallback callback, bool bucket_exists);
 
   SEQUENCE_CHECKER(sequence_checker_);

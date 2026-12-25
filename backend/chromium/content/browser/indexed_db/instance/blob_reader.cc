@@ -30,19 +30,16 @@ void BlobReader::AsDataPipeGetter(
   data_pipe_getter_receivers_.Add(this, std::move(receiver));
 }
 
-void BlobReader::ReadRange(
-    uint64_t offset,
-    uint64_t length,
+void BlobReader::ReadAll(
     mojo::ScopedDataPipeProducerHandle handle,
     mojo::PendingRemote<blink::mojom::BlobReaderClient> pending_client) {
-  uint64_t read_length = std::min(blob_length_, length);
   mojo::Remote<blink::mojom::BlobReaderClient> client;
   if (pending_client) {
     client.Bind(std::move(pending_client));
-    client->OnCalculatedSize(blob_length_, read_length);
+    client->OnCalculatedSize(blob_length_, blob_length_);
   }
   OpenFileAndReadIntoPipe(
-      file_path_, offset, read_length, std::move(handle),
+      file_path_, /*offset=*/0, blob_length_, std::move(handle),
       base::BindOnce(
           [](base::OnceCallback<void(net::Error)> on_read_complete,
              mojo::Remote<blink::mojom::BlobReaderClient> client,
@@ -53,13 +50,6 @@ void BlobReader::ReadRange(
             }
           },
           on_read_complete_, std::move(client)));
-}
-
-void BlobReader::ReadAll(
-    mojo::ScopedDataPipeProducerHandle handle,
-    mojo::PendingRemote<blink::mojom::BlobReaderClient> client) {
-  ReadRange(0, std::numeric_limits<uint64_t>::max(), std::move(handle),
-            std::move(client));
 }
 
 void BlobReader::Load(
