@@ -837,7 +837,7 @@ void Color::ConvertToColorSpaceForInterpolation(
 }
 
 SkColor4f Color::toSkColor4f() const {
-  auto [r, g, b] = ToSRGB(IsBakedGamutMappingEnabled());
+  auto [r, g, b] = ToSRGB(false);
   return SkColor4f{r, g, b, alpha_};
 }
 
@@ -847,13 +847,6 @@ Color::ToGradientStopSkColor4f(ColorSpace interpolation_space) const {
   // gamut mapping on a per-pixel basis internally.
   auto [r, g, b] = ToSRGB(/*gamut_map=*/false);
   return SkColor4f{r, g, b, alpha_};
-}
-
-// static
-bool Color::IsBakedGamutMappingEnabled() {
-  static bool enabled =
-      base::FeatureList::IsEnabled(blink::features::kBakedGamutMapping);
-  return enabled;
 }
 
 float Color::PremultiplyColor() {

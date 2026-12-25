@@ -82,14 +82,6 @@ namespace blink {
 
 namespace {
 
-// Controls whether the canvas resource in ExportLowLatencyCanvasResource()
-// should be created with the SyncToken returned from back color buffer
-// (when enabled) or with an empty SyncToken (when disabled). Enabling this
-// feature would prevent flickering in some cases where desynchronized canvas
-// are periodically refreshed on Windows.
-BASE_FEATURE(kUseNonEmptySyncTokenForLowLatencyCanvas,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 const float kResourceAdjustedRatio = 0.5;
 
 bool g_should_fail_drawing_buffer_creation_for_testing = false;
@@ -781,12 +773,7 @@ DrawingBuffer::ExportLowLatencyCanvasResource() {
     // Restart SharedImage access on the back buffer to ensure a write fence is
     // generated on it to guarantee display reads this frame completely.
     // Display may still read parts of subsequent frames, which is okay.
-    if (base::FeatureList::IsEnabled(
-            kUseNonEmptySyncTokenForLowLatencyCanvas)) {
-      sync_token = back_color_buffer_->EndAccess();
-    } else {
-      back_color_buffer_->EndAccess();
-    }
+    sync_token = back_color_buffer_->EndAccess();
     back_color_buffer_->BeginAccess(gpu::SyncToken(), /*readonly=*/false);
   }
 
@@ -1905,10 +1892,7 @@ scoped_refptr<DrawingBuffer::ColorBuffer> DrawingBuffer::CreateColorBuffer(
     if (SharedGpuContext::IsGpuCompositingEnabled() &&
         chromium_image_usage_ == kAllowChromiumImage) {
       should_use_chromium_image =
-          SharedGpuContext::WebGLImageChromiumEnabled() ||
-          (low_latency_enabled() &&
-           base::FeatureList::IsEnabled(
-               features::kLowLatencyWebGLImageChromium));
+          SharedGpuContext::WebGLImageChromiumEnabled();
     }
     if (should_use_chromium_image) {
       // Android's SharedImage backing for ChromiumImage does not support BGRX.

@@ -72,11 +72,6 @@ BASE_FEATURE(kCanvasResourceIsWebGPUCompatible,
 );
 #endif  // BUILDFLAG(USE_DAWN)
 
-// Controls whether CanvasResource::WaitSyncToken(const SyncToken&) should
-// defer wait (when enabled) or wait immediately (when disabled).
-BASE_FEATURE(kCanvasResourceDefersWaitSyncToken,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 }  // namespace
 
 CanvasResource::CanvasResource()
@@ -497,12 +492,6 @@ void CanvasResourceSharedImage::WaitSyncToken(
   if (sync_token.HasData()) {
     acquire_sync_token_ = sync_token;
     GetClientSharedImage()->UpdateDestructionSyncToken(acquire_sync_token_);
-    if (!base::FeatureList::IsEnabled(kCanvasResourceDefersWaitSyncToken)) {
-      if (auto* interface_base = InterfaceBase()) {
-        interface_base->WaitSyncTokenCHROMIUM(
-            acquire_sync_token_.GetConstData());
-      }
-    }
   }
 }
 

@@ -28,8 +28,7 @@ class PLATFORM_EXPORT CanvasNon2DSnapshotProviderBitmap
   static scoped_refptr<StaticBitmapImage> DoExternalDrawAndSnapshot(
       const CanvasSnapshotProvider::Info& info,
       base::FunctionRef<void(cc::PaintCanvas&)> draw_callback,
-      ImageOrientation orientation,
-      sk_sp<SkSurface> client_provided_surface = nullptr);
+      ImageOrientation orientation);
 
   // CanvasSnapshotProvider:
   bool IsGpuContextLost() const override;
@@ -46,7 +45,6 @@ class PLATFORM_EXPORT CanvasNon2DSnapshotProviderBitmap
 
   static sk_sp<SkSurface> CreateSurface(
       const CanvasSnapshotProvider::Info& info);
-  sk_sp<SkSurface> GetCachedSurface();
 
  private:
   explicit CanvasNon2DSnapshotProviderBitmap(
@@ -69,7 +67,6 @@ class PLATFORM_EXPORT CanvasNon2DSnapshotProviderBitmap
     gfx::ColorSpace color_space_;
   };
 
-  sk_sp<SkSurface> surface_;
   const CanvasSnapshotProvider::Info info_;
 };
 

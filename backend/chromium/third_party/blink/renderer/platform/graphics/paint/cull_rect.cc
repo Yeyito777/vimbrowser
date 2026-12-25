@@ -24,16 +24,11 @@ namespace {
 constexpr int kReasonablePixelLimit = LayoutUnit::kIntMax;
 
 // This is the size, in css pixels, for which we start using the minimum
-// expansion rect if kSmallScrollersUseMinCullRect is enabled.
+// expansion rect.
 constexpr int kSmallScrollerArea = 100000;
-
-constexpr int kSmallScrollerChangedEnoughDistance = 512;
 
 bool IsSmallScroller(const TransformPaintPropertyNode& local_transform,
                      float expansion_ratio) {
-  if (!features::kSmallScrollersUseMinCullRect.Get()) {
-    return false;
-  }
   // The small scroller optimization doesn't apply to the root scroller.
   if (local_transform.RequiresCompositingForRootScroller()) {
     return false;
@@ -46,27 +41,15 @@ bool IsSmallScroller(const TransformPaintPropertyNode& local_transform,
          kSmallScrollerArea * expansion_ratio * expansion_ratio;
 }
 
-int ChangedEnoughMinimumDistance(bool is_small_scroller,
-                                 float expansion_ratio) {
-  if (is_small_scroller) {
-    return kSmallScrollerChangedEnoughDistance * expansion_ratio;
-  }
-  return features::kCullRectChangedEnoughDistance.Get() * expansion_ratio;
+int ChangedEnoughMinimumDistance(float expansion_ratio) {
+  return 512 * expansion_ratio;
 }
 
-int ChangedEnoughMinimumDistance(
-    const TransformPaintPropertyNode& local_transform,
-    float expansion_ratio) {
-  return ChangedEnoughMinimumDistance(
-      IsSmallScroller(local_transform, expansion_ratio), expansion_ratio);
-}
-
-int MinimumLocalPixelDistanceToExpand(bool is_small_scroller,
-                                      float expansion_ratio) {
+int MinimumLocalPixelDistanceToExpand(float expansion_ratio) {
   // The expansion must be larger than ChangedEnoughMinimumDistance() to
   // prevent unpainted area from being scrolled into the scrollport without
   // repainting. For better user experience, use 2x.
-  return 2 * ChangedEnoughMinimumDistance(is_small_scroller, expansion_ratio);
+  return 2 * ChangedEnoughMinimumDistance(expansion_ratio);
 }
 
 // Returns a pair containing:
@@ -77,18 +60,12 @@ std::pair<int, int> LocalPixelDistanceToExpand(
     const TransformPaintPropertyNode& root_transform,
     const TransformPaintPropertyNode& local_transform,
     float expansion_ratio) {
-  const bool is_small_scroller =
-      IsSmallScroller(local_transform, expansion_ratio);
-  const int min_expansion =
-      MinimumLocalPixelDistanceToExpand(is_small_scroller, expansion_ratio);
-  if (is_small_scroller) {
+  const int min_expansion = MinimumLocalPixelDistanceToExpand(expansion_ratio);
+  if (IsSmallScroller(local_transform, expansion_ratio)) {
     return {min_expansion, min_expansion};
   }
 
-  const int pixel_distance_to_expand =
-      features::kCullRectPixelDistanceToExpand.Get();
-  int local_pixel_distance_to_expand =
-      pixel_distance_to_expand * expansion_ratio;
+  int local_pixel_distance_to_expand = 4000 * expansion_ratio;
   if (local_pixel_distance_to_expand == 0) {
     // This can happen when the expansion_ratio is very small.
     return {min_expansion, min_expansion};
@@ -423,7 +400,7 @@ bool CullRect::ApplyPaintProperties(
 
   if (old_cull_rect &&
       !ChangedEnough(expanded, *old_cull_rect, expansion_bounds,
-                     destination.Transform(), expansion_ratio)) {
+                     expansion_ratio)) {
     rect_ = old_cull_rect->Rect();
     DVLOG(3) << "!ChangedEnough, use old cull rect: " << rect_.ToString();
   }
@@ -434,7 +411,6 @@ bool CullRect::ApplyPaintProperties(
 bool CullRect::ChangedEnough(const std::pair<bool, bool>& expanded,
                              const CullRect& old_cull_rect,
                              const std::optional<gfx::Rect>& expansion_bounds,
-                             const TransformPaintPropertyNode& local_transform,
                              float expansion_ratio) const {
   const auto& new_rect = Rect();
   const auto& old_rect = old_cull_rect.Rect();
@@ -460,8 +436,7 @@ bool CullRect::ChangedEnough(const std::pair<bool, bool>& expanded,
   }
 
   auto old_rect_with_threshold = old_rect;
-  old_rect_with_threshold.Outset(
-      ChangedEnoughMinimumDistance(local_transform, expansion_ratio));
+  old_rect_with_threshold.Outset(ChangedEnoughMinimumDistance(expansion_ratio));
   if (!old_rect_with_threshold.Contains(new_rect)) {
     return true;
   }
@@ -514,7 +489,7 @@ bool CullRect::HasScrolledEnough(
     return !delta.IsZero();
   }
   int changed_enough_minimum_distance =
-      ChangedEnoughMinimumDistance(scroll_translation, expansion_ratio);
+      ChangedEnoughMinimumDistance(expansion_ratio);
   if (std::abs(delta.x()) < changed_enough_minimum_distance &&
       std::abs(delta.y()) < changed_enough_minimum_distance) {
     return false;
