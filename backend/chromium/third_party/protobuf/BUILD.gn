@@ -112,11 +112,8 @@ static_library("protobuf_full") {
       # Not included in production code.
       "//chrome/browser/ash/child_accounts/time_limit_consistency_test:usage_time_limit_unittests",
 
-      # The protobuf-based SQLite and GPU fuzzers need protobuf_full and are not
+      # The protobuf-based SQLite fuzzer needs protobuf_full and is not
       # included in Chrome.
-      "//gpu:gl_lpm_fuzzer_proto",
-      "//gpu:gl_lpm_fuzzer_proto_gen",
-      "//gpu:gl_lpm_shader_to_string_unittest",
       "//third_party/sqlite:sqlite3_lpm_corpus_gen",
 
       # The protobuf-based Mojo LPM fuzzer needs protobuf_full and is not included

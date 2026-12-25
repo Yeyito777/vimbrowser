@@ -24,12 +24,6 @@
           <include name="IDR_PRODUCT_LOGO_256" file="${branding_path_component}/product_logo_256.png" type="BINDATA" />
         </else>
       </if>
-      <if expr="_google_chrome">
-        <if expr="is_linux">
-          <include name="IDR_PRODUCT_LOGO_128_BETA" file="${branding_path_component}/linux/product_logo_128_beta.png" type="BINDATA" />
-          <include name="IDR_PRODUCT_LOGO_128_DEV" file="${branding_path_component}/linux/product_logo_128_dev.png" type="BINDATA" />
-        </if>
-      </if> <!-- _google_chrome -->
     </includes>
   </release>
 </grit>

@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <grit-part>
-  <if expr="not is_ios">
-    <message name="IDS_GEOLOCATION_INFOBAR_TEXT" desc="Text requesting permission for a site to access the user's physical location">
-      <ph name="URL">$1<ex>maps.google.com</ex></ph> wants to use your computer's location
-    </message>
-  </if>
+  <message name="IDS_GEOLOCATION_INFOBAR_TEXT" desc="Text requesting permission for a site to access the user's physical location">
+    <ph name="URL">$1<ex>maps.google.com</ex></ph> wants to use your computer's location
+  </message>
   <message name="IDS_GEOLOCATION_INFOBAR_PERMISSION_FRAGMENT" desc="Permission fragment used in the permission bubble, after 'This site wants to:' asking for permission to access the user's physical location.">
     Know your location
   </message>

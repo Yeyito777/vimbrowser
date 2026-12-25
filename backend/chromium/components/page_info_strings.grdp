@@ -4,23 +4,21 @@
   <!-- Internal page summary strings -->
 
   <!-- Strings below are not used on iOS. -->
-  <if expr="not is_ios">
 
-    <!-- Certificate exception decision UI (after clicking through an SSL certificate error) -->
+  <!-- Certificate exception decision UI (after clicking through an SSL certificate error) -->
 
-    <!-- Old connection info UI. Only used on Android, but still compiled on desktop. -->
-    <if expr="not use_titlecase">
-      <message name="IDS_PAGE_INFO_CERT_INFO_BUTTON" desc="Text of button in the page info that shows the SSL certificate.">
+  <!-- Old connection info UI. Only used on Android, but still compiled on desktop. -->
+  <if expr="not use_titlecase">
+    <message name="IDS_PAGE_INFO_CERT_INFO_BUTTON" desc="Text of button in the page info that shows the SSL certificate.">
         Certificate information
       </message>
     </if>
     <if expr="use_titlecase">
       <message name="IDS_PAGE_INFO_CERT_INFO_BUTTON" desc="In Title Case: Text of button in the page info that shows the SSL certificate.">
         Certificate Information
-      </message>
-    </if>
-
+    </message>
   </if>
+
 
   <!-- Certificate viewer dialog strings that are shared across all the platforms -->
   <message name="IDS_CERT_INFO_SUBJECT_GROUP" desc="The label of the Issued To group in the general page of the certificate info dialog">
