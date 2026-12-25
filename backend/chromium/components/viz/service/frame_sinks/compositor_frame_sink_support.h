@@ -29,11 +29,9 @@
 #include "components/viz/service/frame_sinks/begin_frame_tracker.h"
 #include "components/viz/service/frame_sinks/frame_sink_throttler.h"
 #include "components/viz/service/frame_sinks/surface_resource_holder.h"
-#include "components/viz/service/frame_sinks/surface_resource_holder_client.h"
 #include "components/viz/service/frame_sinks/video_capture/capturable_frame_sink.h"
 #include "components/viz/service/hit_test/hit_test_aggregator.h"
 #include "components/viz/service/surfaces/frame_index_constants.h"
-#include "components/viz/service/surfaces/surface_client.h"
 #include "components/viz/service/surfaces/surface_observer.h"
 #include "components/viz/service/transitions/surface_animation_manager.h"
 #include "components/viz/service/viz_service_export.h"
@@ -63,8 +61,6 @@ enum class SubmitResult {
 
 class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
     : public BeginFrameObserver,
-      public SurfaceResourceHolderClient,
-      public SurfaceClient,
       public CapturableFrameSink {
  public:
   // Determines maximum number of allowed undrawn frames. Once this limit is
@@ -130,34 +126,31 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
   // regardless of any other throttling.
   void SetAllowThrottling(bool allowed);
 
-  // SurfaceClient implementation.
-  void OnSurfaceCommitted(Surface* surface) override;
-  void OnSurfaceActivated(Surface* surface) override;
-  void OnSurfaceDestroyed(Surface* surface) override;
-  void OnSurfaceWillDraw(Surface* surface) override;
-  void RefResources(
-      const std::vector<TransferableResource>& resources) override;
-  void UnrefResources(std::vector<ReturnedResourceViz> resources) override;
-  void ReturnResources(std::vector<ReturnedResource> resources) override;
-  void ReceiveFromChild(
-      const std::vector<TransferableResource>& resources) override;
+  // Called by Surface and SurfaceResourceHolder.
+  void OnSurfaceCommitted(Surface* surface);
+  void OnSurfaceActivated(Surface* surface);
+  void OnSurfaceDestroyed(Surface* surface);
+  void OnSurfaceWillDraw(Surface* surface);
+  void RefResources(const std::vector<TransferableResource>& resources);
+  void UnrefResources(std::vector<ReturnedResourceViz> resources);
+  void ReturnResources(std::vector<ReturnedResource> resources);
+  void ReceiveFromChild(const std::vector<TransferableResource>& resources);
   // Takes the CopyOutputRequests that were requested for a surface with at
   // most |local_surface_id|.
   std::vector<std::unique_ptr<PendingCopyOutputRequest>> TakeCopyOutputRequests(
-      const LocalSurfaceId& local_surface_id) override;
-  void OnFrameTokenChanged(uint32_t frame_token) override;
-  void SendCompositorFrameAck() override;
-  void OnSurfaceAggregatedDamage(
-      Surface* surface,
-      const LocalSurfaceId& local_surface_id,
-      const CompositorFrame& frame,
-      const gfx::Rect& damage_rect,
-      base::TimeTicks expected_display_time) override;
+      const LocalSurfaceId& local_surface_id);
+  void OnFrameTokenChanged(uint32_t frame_token);
+  void SendCompositorFrameAck();
+  void OnSurfaceAggregatedDamage(Surface* surface,
+                                 const LocalSurfaceId& local_surface_id,
+                                 const CompositorFrame& frame,
+                                 const gfx::Rect& damage_rect,
+                                 base::TimeTicks expected_display_time);
   void OnSurfacePresented(uint32_t frame_token,
                           base::TimeTicks draw_start_timestamp,
                           const gfx::SwapTimings& swap_timings,
-                          const gfx::PresentationFeedback& feedback) override;
-  bool IsVideoCaptureStarted() override;
+                          const gfx::PresentationFeedback& feedback);
+  bool IsVideoCaptureStarted();
 
   // mojom::CompositorFrameSink helpers.
   void SetNeedsBeginFrame(bool needs_begin_frame);
@@ -293,7 +286,7 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
   void ScheduleSelfDestruction();
 
   void ForAllReservedResourceDelegates(
-      base::FunctionRef<void(ReservedResourceDelegate&)> func);
+      base::FunctionRef<void(SurfaceAnimationManager&)> func);
 
   void DoReturnResources(std::vector<ReturnedResource> resources);
 

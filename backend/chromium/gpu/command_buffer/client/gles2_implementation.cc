@@ -321,11 +321,6 @@ IdHandlerInterface* GLES2Implementation::GetIdHandler(
   return share_group_->GetIdHandler(namespace_id);
 }
 
-RangeIdHandlerInterface* GLES2Implementation::GetRangeIdHandler(
-    int namespace_id) const {
-  return share_group_->GetRangeIdHandler(namespace_id);
-}
-
 IdAllocator* GLES2Implementation::GetIdAllocator(
     IdNamespaces namespace_id) const {
   return id_allocators_[static_cast<int>(namespace_id)].get();

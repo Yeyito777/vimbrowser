@@ -19,6 +19,7 @@
 #include "components/viz/common/quads/offset_tag.h"
 #include "components/viz/common/quads/texture_draw_quad.h"
 #include "components/viz/common/resources/resource_id.h"
+#include "components/viz/service/frame_sinks/compositor_frame_sink_support.h"
 #include "components/viz/service/surfaces/surface.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/rect_conversions.h"
@@ -627,7 +628,8 @@ void ResolvedFrameData::ReuseActiveFrame() {
 
 void ResolvedFrameData::RegisterWithResourceProvider() {
   child_resource_id_ = resource_provider_->CreateChild(
-      base::BindRepeating(&SurfaceClient::UnrefResources, surface_->client()),
+      base::BindRepeating(&CompositorFrameSinkSupport::UnrefResources,
+                          surface_->client()),
       surface_id_);
 }
 

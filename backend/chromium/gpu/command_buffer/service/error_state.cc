@@ -8,7 +8,6 @@
 
 #include <string>
 
-#include "base/memory/raw_ptr.h"
 #include "gpu/command_buffer/common/gles2_cmd_utils.h"
 #include "gpu/command_buffer/service/logger.h"
 #include "ui/gl/gl_bindings.h"
@@ -27,62 +26,12 @@ GLenum GetErrorHelper() {
 }
 }  // namespace
 
-class ErrorStateImpl : public ErrorState {
- public:
-  explicit ErrorStateImpl(ErrorStateClient* client, Logger* logger);
-
-  ErrorStateImpl(const ErrorStateImpl&) = delete;
-  ErrorStateImpl& operator=(const ErrorStateImpl&) = delete;
-
-  ~ErrorStateImpl() override;
-
-  uint32_t GetGLError() override;
-
-  void SetGLError(const char* filename,
-                  int line,
-                  unsigned int error,
-                  const char* function_name,
-                  const char* msg) override;
-  void SetGLErrorInvalidEnum(const char* filename,
-                             int line,
-                             const char* function_name,
-                             unsigned int value,
-                             const char* label) override;
-
-  void CopyRealGLErrorsToWrapper(const char* filename,
-                                 int line,
-                                 const char* function_name) override;
-
-  void ClearRealGLErrors(const char* filename,
-                         int line,
-                         const char* function_name) override;
-
- private:
-  GLenum GetErrorHandleContextLoss();
-
-  // The last error message set.
-  std::string last_error_;
-  // Current GL error bits.
-  uint32_t error_bits_;
-
-  raw_ptr<ErrorStateClient> client_;
-  raw_ptr<Logger> logger_;
-};
-
-ErrorState::ErrorState() = default;
+ErrorState::ErrorState(ErrorStateClient* client, Logger* logger)
+    : client_(client), logger_(logger) {}
 
 ErrorState::~ErrorState() = default;
 
-ErrorState* ErrorState::Create(ErrorStateClient* client, Logger* logger) {
-  return new ErrorStateImpl(client, logger);
-}
-
-ErrorStateImpl::ErrorStateImpl(ErrorStateClient* client, Logger* logger)
-    : error_bits_(0), client_(client), logger_(logger) {}
-
-ErrorStateImpl::~ErrorStateImpl() = default;
-
-uint32_t ErrorStateImpl::GetGLError() {
+uint32_t ErrorState::GetGLError() {
   // Check the GL error first, then our wrapped error.
   GLenum error = GetErrorHandleContextLoss();
   if (error == GL_NO_ERROR && error_bits_ != 0) {
@@ -101,7 +50,7 @@ uint32_t ErrorStateImpl::GetGLError() {
   return error;
 }
 
-GLenum ErrorStateImpl::GetErrorHandleContextLoss() {
+uint32_t ErrorState::GetErrorHandleContextLoss() {
   GLenum error = GetErrorHelper();
   if (error == GL_CONTEXT_LOST_KHR) {
     client_->OnContextLostError();
@@ -113,14 +62,12 @@ GLenum ErrorStateImpl::GetErrorHandleContextLoss() {
   return error;
 }
 
-void ErrorStateImpl::SetGLError(
-    const char* filename,
-    int line,
-    unsigned int error,
-    const char* function_name,
-    const char* msg) {
+void ErrorState::SetGLError(const char* filename,
+                            int line,
+                            unsigned int error,
+                            const char* function_name,
+                            const char* msg) {
   if (msg) {
-    last_error_ = msg;
     logger_->LogMessage(
         filename, line,
         std::string("GL ERROR :") +
@@ -132,19 +79,19 @@ void ErrorStateImpl::SetGLError(
     client_->OnOutOfMemoryError();
 }
 
-void ErrorStateImpl::SetGLErrorInvalidEnum(
-    const char* filename,
-    int line,
-    const char* function_name,
-    unsigned int value,
-    const char* label) {
+void ErrorState::SetGLErrorInvalidEnum(const char* filename,
+                                       int line,
+                                       const char* function_name,
+                                       unsigned int value,
+                                       const char* label) {
   SetGLError(filename, line, GL_INVALID_ENUM, function_name,
              (std::string(label) + " was " +
              GLES2Util::GetStringEnum(value)).c_str());
 }
 
-void ErrorStateImpl::CopyRealGLErrorsToWrapper(
-    const char* filename, int line, const char* function_name) {
+void ErrorState::CopyRealGLErrorsToWrapper(const char* filename,
+                                           int line,
+                                           const char* function_name) {
   GLenum error;
   while ((error = GetErrorHandleContextLoss()) != GL_NO_ERROR) {
     SetGLError(filename, line, error, function_name,
@@ -152,8 +99,9 @@ void ErrorStateImpl::CopyRealGLErrorsToWrapper(
   }
 }
 
-void ErrorStateImpl::ClearRealGLErrors(
-    const char* filename, int line, const char* function_name) {
+void ErrorState::ClearRealGLErrors(const char* filename,
+                                   int line,
+                                   const char* function_name) {
   // Clears and logs all current gl errors.
   GLenum error;
   while ((error = GetErrorHelper()) != GL_NO_ERROR) {
