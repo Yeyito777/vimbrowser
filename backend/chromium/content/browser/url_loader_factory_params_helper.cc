@@ -291,8 +291,7 @@ URLLoaderFactoryParamsHelper::CreateForEarlyHintsPreload(
       /*coep_reporter=*/mojo::NullRemote(),
       /*dip_reporter=*/mojo::NullRemote(),
       /*allow_universal_access_from_file_urls=*/false,
-      /*is_for_isolated_world=*/false, std::move(cookie_observer),
-      std::move(url_loader_network_observer),
+      std::move(cookie_observer), std::move(url_loader_network_observer),
       /*devtools_observer=*/mojo::NullRemote(), net::CookieSettingOverrides(),
       "ParamHelper::CreateForEarlyHintsPreload",
       /*require_cross_site_request_for_cookies=*/false);

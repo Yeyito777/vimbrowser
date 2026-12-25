@@ -542,8 +542,6 @@ void VideoCaptureController::OnNewCaptureVersion(
 void VideoCaptureController::OnFrameWithEmptyRegionCapture() {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
   EmitLogMessage(__func__, 3);
-    client->event_handler->OnFrameWithEmptyRegionCapture(client->controller_id);
-  }
 }
 
 void VideoCaptureController::OnLog(const std::string& message) {

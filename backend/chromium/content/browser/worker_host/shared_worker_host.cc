@@ -529,8 +529,7 @@ SharedWorkerHost::CreateNetworkFactoryParamsForSubresources() {
           mojo::Clone(worker_client_security_state_),
           /*debug_tag=*/
           "SharedWorkerHost::CreateNetworkFactoryForSubresource",
-          instance_.DoesRequireCrossSiteRequestForCookies(),
-          /*is_for_service_worker=*/false);
+          instance_.DoesRequireCrossSiteRequestForCookies());
   return factory_params;
 }
 
