@@ -104,6 +104,7 @@ fi
 shell_test subprocess
 shell_test sandbox
 shell_test command
+shell_test late_keys
 shell_test frames --require-bfcache
 shell_test registry --frames 256
 shell_test registry --frames 100 --kind empty

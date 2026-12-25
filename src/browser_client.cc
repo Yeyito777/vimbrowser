@@ -1252,9 +1252,7 @@ bool BrowserClient::OnPreKeyEvent(CefRefPtr<CefBrowser> browser,
 bool BrowserClient::OnKeyEvent(CefRefPtr<CefBrowser> browser,
                                const CefKeyEvent &event,
                                CefEventHandle os_event) {
-  // An unhandled page key comes back asynchronously. Do not let Views
-  // replay it into a command or search prompt opened in the meantime.
-  return owner_ && owner_->IsCommandLineActive();
+  return owner_ && owner_->KeepReturnedKey(event);
 }
 
 void BrowserClient::OnBeforeContextMenu(CefRefPtr<CefBrowser> browser,
