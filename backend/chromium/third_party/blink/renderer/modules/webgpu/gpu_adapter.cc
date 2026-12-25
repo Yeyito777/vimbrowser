@@ -58,11 +58,6 @@ GPUAdapter::GPUAdapter(
     *propertiesChain = &memory_heaps_;
     propertiesChain = &(*propertiesChain)->nextInChain;
   }
-  if (GetHandle().HasFeature(
-          wgpu::FeatureName::ChromiumExperimentalSubgroupMatrix)) {
-    *propertiesChain = &subgroup_matrix_configs_;
-    propertiesChain = &(*propertiesChain)->nextInChain;
-  }
   wgpu::AdapterPropertiesD3D d3dProperties = {};
   bool supportsPropertiesD3D =
       GetHandle().HasFeature(wgpu::FeatureName::AdapterPropertiesD3D);
@@ -116,22 +111,9 @@ GPUAdapter::GPUAdapter(
 GPUAdapterInfo* GPUAdapter::CreateAdapterInfoForAdapter() {
   bool is_fallback_adapter = adapter_type_ == wgpu::AdapterType::CPU;
 
-  GPUAdapterInfo* info;
-  info = MakeGarbageCollected<GPUAdapterInfo>(
+  return MakeGarbageCollected<GPUAdapterInfo>(
       vendor_, architecture_, subgroup_min_size_, subgroup_max_size_,
       is_fallback_adapter);
-
-  // SAFETY: Required from caller
-  const auto subgroup_matrix_configs_span =
-      UNSAFE_BUFFERS(base::span<const wgpu::SubgroupMatrixConfig>(
-          subgroup_matrix_configs_.configs,
-          subgroup_matrix_configs_.configCount));
-  for (const auto& c : subgroup_matrix_configs_span) {
-    info->AppendSubgroupMatrixConfig(
-        MakeGarbageCollected<GPUSubgroupMatrixConfig>(c));
-  }
-
-  return info;
 }
 
 void GPUAdapter::AddConsoleWarning(ExecutionContext* execution_context,

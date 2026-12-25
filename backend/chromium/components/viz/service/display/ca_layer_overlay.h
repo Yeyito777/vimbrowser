@@ -50,7 +50,7 @@ class VIZ_SERVICE_EXPORT CALayerOverlayProcessor {
       const gfx::RectF& display_rect,
       OverlayCandidateList* ca_layer_overlays);
 
-  gfx::CALayerResult ca_layer_result() { return ca_layer_result_; }
+  gfx::CALayerResult ca_layer_result() const { return ca_layer_result_; }
 
  private:
   // Returns whether future candidate quads should be considered
