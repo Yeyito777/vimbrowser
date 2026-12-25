@@ -55,8 +55,6 @@ class MutatorHost {
 
   virtual void RemoveStaleTimelines() = 0;
 
-  virtual void SetScrollAnimationDurationForTesting(
-      base::TimeDelta duration) = 0;
   virtual bool NeedsTickAnimations() const = 0;
 
   virtual bool ActivateAnimations(MutatorEvents* events) = 0;

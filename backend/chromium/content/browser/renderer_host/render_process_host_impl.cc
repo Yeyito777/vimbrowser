@@ -2886,10 +2886,8 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       blink::switches::kDefaultTileHeight,
       blink::switches::kDisableImageAnimationResync,
       blink::switches::kDisablePreferCompositingToLCDText,
-      blink::switches::kDisableRGBA4444Textures,
       blink::switches::kEnableLeakDetectionHeapSnapshot,
       blink::switches::kEnablePreferCompositingToLCDText,
-      blink::switches::kEnableRGBA4444Textures,
       blink::switches::kEnableRasterSideDarkModeForImages,
       blink::switches::kEnableWebGLImageChromium,
       blink::switches::kForceGpuMemAvailableMb,
@@ -2906,12 +2904,10 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       // Please keep these in alphabetical order. Compositor switches here
       // should also be added to
       // chrome/browser/ash/login/chrome_restart_request.cc.
-      switches::kCCScrollAnimationDurationForTesting,
       switches::kDisableCheckerImaging,
       switches::kDisableCompositedAntialiasing,
       switches::kDisableThreadedAnimation,
       switches::kEnableGpuBenchmarking,
-      switches::kEnableClippedImageScaling,
       switches::kShowCompositedLayerBorders,
       switches::kShowFPSCounter,
       switches::kShowLayerAnimationBounds,

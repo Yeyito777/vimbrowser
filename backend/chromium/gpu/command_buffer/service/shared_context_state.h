@@ -89,7 +89,6 @@ class GPU_GLES2_EXPORT SharedContextState
   SharedContextState& operator=(const SharedContextState&) = delete;
 
   bool InitializeSkia(
-      const GpuPreferences& gpu_preferences,
       const GpuDriverBugWorkarounds& workarounds,
       gpu::raster::GrShaderCache* gr_cache = nullptr,
       GpuProcessShmCount* use_shader_cache_shm_count = nullptr,
@@ -252,15 +251,13 @@ class GPU_GLES2_EXPORT SharedContextState
       scoped_refptr<gles2::FeatureInfo> feature_info);
 
   bool InitializeGanesh(
-      const GpuPreferences& gpu_preferences,
       const GpuDriverBugWorkarounds& workarounds,
       gpu::raster::GrShaderCache* gr_cache = nullptr,
       GpuProcessShmCount* use_shader_cache_shm_count = nullptr,
       gl::ProgressReporter* progress_reporter = nullptr);
 
 #if BUILDFLAG(SKIA_USE_DAWN)
-  bool InitializeGraphite(const GpuPreferences& gpu_preferences,
-                          const GpuDriverBugWorkarounds& workarounds,
+  bool InitializeGraphite(const GpuDriverBugWorkarounds& workarounds,
                           GpuProcessShmCount* use_shader_cache_shm_count);
 
   void FlushGraphiteRecorder();

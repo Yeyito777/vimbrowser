@@ -10,14 +10,12 @@
 #include <utility>
 #include <vector>
 
-#include "base/command_line.h"
 #include "base/compiler_specific.h"
 #include "base/debug/alias.h"
 #include "base/feature_list.h"
 #include "base/notreached.h"
 #include "build/build_config.h"
 #include "components/viz/common/features.h"
-#include "components/viz/common/switches.h"
 #include "components/viz/service/display/overlay_candidate.h"
 #include "components/viz/service/display_embedder/skia_output_surface_dependency_impl.h"
 #include "gpu/command_buffer/common/capabilities.h"
@@ -150,13 +148,6 @@ SkiaOutputDeviceBufferQueue::SkiaOutputDeviceBufferQueue(
 
   capabilities_.orientation_mode = OutputSurface::OrientationMode::kHardware;
 
-  // Force the number of max pending frames to one when the switch
-  // "double-buffer-compositing" is passed.
-  // This will keep compositing in double buffered mode assuming |buffer_queue|
-  // allocates at most one additional buffer.
-  base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
-  if (command_line->HasSwitch(switches::kDoubleBufferCompositing))
-    capabilities_.number_of_buffers = 2;
   capabilities_.max_pending_swaps = capabilities_.number_of_buffers - 1;
 
   DCHECK_LT(capabilities_.max_pending_swaps, capabilities_.number_of_buffers);

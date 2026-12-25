@@ -33,10 +33,6 @@ const char kSlowDownRasterScaleFactor[] = "slow-down-raster-scale-factor";
 // Enables the GPU benchmarking extension
 const char kEnableGpuBenchmarking[] = "enable-gpu-benchmarking";
 
-// Disables LayerTreeHost::OnMemoryPressure
-const char kDisableLayerTreeHostMemoryPressure[] =
-    "disable-layer-tree-host-memory-pressure";
-
 // Controls the number of threads to use for raster tasks.
 const char kNumRasterThreads[] = "num-raster-threads";
 
@@ -50,8 +46,6 @@ const char kCompositedSurfaceBorders[] = "surface";
 const char kCompositedLayerBorders[] = "layer";
 
 #if DCHECK_IS_ON()
-// Checks and logs double background blur as an error if any.
-const char kLogOnUIDoubleBackgroundBlur[] = "log-on-ui-double-background-blur";
 #endif
 
 // Draws a heads-up-display showing Frames Per Second as well as GPU memory
@@ -77,21 +71,5 @@ const char kUIShowSurfaceDamageRects[] = "ui-show-surface-damage-rects";
 // layer.
 const char kShowScreenSpaceRects[] = "show-screenspace-rects";
 const char kUIShowScreenSpaceRects[] = "ui-show-screenspace-rects";
-
-// Allows scaling clipped images in GpuImageDecodeCache. Note that this may
-// cause color-bleeding.
-// TODO(crbug.com/40160880): Remove this workaround flag once the underlying
-// cache problems are solved.
-const char kEnableClippedImageScaling[] = "enable-scaling-clipped-images";
-
-// Prevents the layer tree unit tests from timing out.
-const char kCCLayerTreeTestNoTimeout[] = "cc-layer-tree-test-no-timeout";
-
-// Increases timeout for memory checkers.
-const char kCCLayerTreeTestLongTimeout[] = "cc-layer-tree-test-long-timeout";
-
-// Controls the duration of the scroll animation curve.
-const char kCCScrollAnimationDurationForTesting[] =
-    "cc-scroll-animation-duration-in-seconds";
 
 }  // namespace switches

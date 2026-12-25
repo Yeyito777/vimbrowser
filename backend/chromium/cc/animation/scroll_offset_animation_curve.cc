@@ -102,9 +102,6 @@ base::TimeDelta VelocityBasedDurationBound(gfx::Vector2dF old_delta,
 
 }  // namespace
 
-std::optional<double>
-    ScrollOffsetAnimationCurve::animation_duration_for_testing_;
-
 ScrollOffsetAnimationCurve::ScrollOffsetAnimationCurve(
     const gfx::PointF& target_value,
     AnimationType animation_type,
@@ -150,29 +147,25 @@ base::TimeDelta ScrollOffsetAnimationCurve::EaseInOutSegmentDuration(
     DurationBehavior duration_behavior,
     base::TimeDelta delayed_by) {
   double duration = kConstantDuration;
-  if (!animation_duration_for_testing_) {
-    switch (duration_behavior) {
-      case DurationBehavior::kConstant:
-        duration = kConstantDuration;
-        break;
-      case DurationBehavior::kDeltaBased: {
-        CHECK_EQ(scroll_type_, ScrollType::kProgrammatic);
-        duration =
-            std::min<double>(std::sqrt(std::abs(MaximumDimension(delta))),
-                             kMaxProgrammaticScrollDuration * kDurationDivisor);
-        break;
-      }
-      case DurationBehavior::kInverseDelta:
-        duration = kInverseDeltaOffset +
-                   std::abs(MaximumDimension(delta)) * kInverseDeltaSlope;
-        duration = std::clamp(duration, kInverseDeltaMinDuration,
-                              kInverseDeltaMaxDuration);
-        break;
+  switch (duration_behavior) {
+    case DurationBehavior::kConstant:
+      duration = kConstantDuration;
+      break;
+    case DurationBehavior::kDeltaBased: {
+      CHECK_EQ(scroll_type_, ScrollType::kProgrammatic);
+      duration =
+          std::min<double>(std::sqrt(std::abs(MaximumDimension(delta))),
+                           kMaxProgrammaticScrollDuration * kDurationDivisor);
+      break;
     }
-    duration /= kDurationDivisor;
-  } else {
-    duration = animation_duration_for_testing_.value();
+    case DurationBehavior::kInverseDelta:
+      duration = kInverseDeltaOffset +
+                 std::abs(MaximumDimension(delta)) * kInverseDeltaSlope;
+      duration = std::clamp(duration, kInverseDeltaMinDuration,
+                            kInverseDeltaMaxDuration);
+      break;
   }
+  duration /= kDurationDivisor;
 
   base::TimeDelta delay_adjusted_duration =
       base::Seconds(duration) - delayed_by;
@@ -216,10 +209,7 @@ base::TimeDelta ScrollOffsetAnimationCurve::LinearSegmentDuration(
     const gfx::Vector2dF& delta,
     base::TimeDelta delayed_by,
     float velocity) {
-  double duration_in_seconds =
-      (animation_duration_for_testing_.has_value())
-          ? animation_duration_for_testing_.value()
-          : std::abs(MaximumDimension(delta) / velocity);
+  double duration_in_seconds = std::abs(MaximumDimension(delta) / velocity);
   base::TimeDelta delay_adjusted_duration =
       base::Seconds(duration_in_seconds) - delayed_by;
   return (delay_adjusted_duration >= base::TimeDelta())
@@ -304,11 +294,6 @@ ScrollOffsetAnimationCurve::CloneToScrollOffsetAnimationCurve() const {
   curve_clone->last_retarget_ = last_retarget_;
   curve_clone->has_set_initial_value_ = has_set_initial_value_;
   return curve_clone;
-}
-
-void ScrollOffsetAnimationCurve::SetAnimationDurationForTesting(
-    base::TimeDelta duration) {
-  animation_duration_for_testing_ = duration.InSecondsF();
 }
 
 double ScrollOffsetAnimationCurve::CalculateVelocity(base::TimeDelta t) {

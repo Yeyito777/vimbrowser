@@ -159,9 +159,6 @@ Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
   settings.max_gpu_raster_tile_size = gfx::Size(512, 256);
 #endif
 
-  settings.use_rgba_4444 =
-      command_line->HasSwitch(switches::kUIEnableRGBA4444Textures);
-
 #if BUILDFLAG(IS_APPLE)
   // Using CoreAnimation to composite requires using GpuMemoryBuffers, which
   // require zero copy.
@@ -184,12 +181,6 @@ Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
       command_line->HasSwitch(switches::kRunAllCompositorStagesBeforeDraw);
 
   settings.is_layer_tree_for_ui = true;
-
-#if DCHECK_IS_ON()
-  if (command_line->HasSwitch(switches::kLogOnUIDoubleBackgroundBlur)) {
-    settings.log_on_ui_double_background_blur = true;
-  }
-#endif
 
   animation_host_ = cc::AnimationHost::CreateMainInstance();
 
@@ -225,10 +216,7 @@ Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
     power_monitor->AddPowerSuspendObserver(this);
   }
 
-  if (command_line->HasSwitch(switches::kUISlowAnimations)) {
-    slow_animations_ = std::make_unique<gfx::ScopedAnimationDurationScaleMode>(
-        gfx::ScopedAnimationDurationScaleMode::SLOW_DURATION);
-  } else if (command_line->HasSwitch(switches::kAnimationDurationScale)) {
+  if (command_line->HasSwitch(switches::kAnimationDurationScale)) {
     double animation_duration_scale = 1.0f;
     if (!base::StringToDouble(command_line->GetSwitchValueASCII(
                                   switches::kAnimationDurationScale),
