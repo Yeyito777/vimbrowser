@@ -216,10 +216,11 @@ GpuChannel* GpuChannelManager::LookupChannel(int32_t client_id) const {
   return it != gpu_channels_.end() ? it->second.get() : nullptr;
 }
 
-GpuChannel *
-GpuChannelManager::EstablishChannel(const base::UnguessableToken &channel_token,
-                                    int client_id, uint64_t client_tracing_id,
-                                    bool is_gpu_host) {
+GpuChannel* GpuChannelManager::EstablishChannel(
+    const base::UnguessableToken& channel_token,
+    int client_id,
+    uint64_t client_tracing_id,
+    bool is_gpu_host) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 
   // Remove existing GPU channel with same client id before creating

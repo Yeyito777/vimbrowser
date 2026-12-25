@@ -298,14 +298,19 @@ bool V4L2CaptureDelegate::IsControllableControl(
 }
 
 V4L2CaptureDelegate::V4L2CaptureDelegate(
-    V4L2CaptureDevice *v4l2,
-    const VideoCaptureDeviceDescriptor &device_descriptor,
-    const scoped_refptr<base::SingleThreadTaskRunner> &v4l2_task_runner,
-    int power_line_frequency, int rotation)
-    : v4l2_(v4l2), v4l2_task_runner_(v4l2_task_runner),
+    V4L2CaptureDevice* v4l2,
+    const VideoCaptureDeviceDescriptor& device_descriptor,
+    const scoped_refptr<base::SingleThreadTaskRunner>& v4l2_task_runner,
+    int power_line_frequency,
+    int rotation)
+    : v4l2_(v4l2),
+      v4l2_task_runner_(v4l2_task_runner),
       device_descriptor_(device_descriptor),
-      power_line_frequency_(power_line_frequency), device_fd_(v4l2),
-      is_capturing_(false), timeout_count_(0), rotation_(rotation) {}
+      power_line_frequency_(power_line_frequency),
+      device_fd_(v4l2),
+      is_capturing_(false),
+      timeout_count_(0),
+      rotation_(rotation) {}
 
 void V4L2CaptureDelegate::AllocateAndStart(
     int width,

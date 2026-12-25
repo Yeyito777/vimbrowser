@@ -54,13 +54,16 @@ class GPU_IPC_SERVICE_EXPORT GpuChannel : public IPC::Listener {
   GpuChannel& operator=(const GpuChannel&) = delete;
   ~GpuChannel() override;
 
-  static std::unique_ptr<GpuChannel>
-  Create(GpuChannelManager *gpu_channel_manager,
-         const base::UnguessableToken &channel_token, Scheduler *scheduler,
-         SyncPointManager *sync_point_manager,
-         scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-         scoped_refptr<base::SingleThreadTaskRunner> io_task_runner,
-         int32_t client_id, uint64_t client_tracing_id, bool is_gpu_host);
+  static std::unique_ptr<GpuChannel> Create(
+      GpuChannelManager* gpu_channel_manager,
+      const base::UnguessableToken& channel_token,
+      Scheduler* scheduler,
+      SyncPointManager* sync_point_manager,
+      scoped_refptr<base::SingleThreadTaskRunner> task_runner,
+      scoped_refptr<base::SingleThreadTaskRunner> io_task_runner,
+      int32_t client_id,
+      uint64_t client_tracing_id,
+      bool is_gpu_host);
 
   // Init() sets up the underlying IPC channel.  Use a separate method because
   // we don't want to do that in tests.
@@ -157,14 +160,15 @@ class GPU_IPC_SERVICE_EXPORT GpuChannel : public IPC::Listener {
   friend class GpuChannelMessageFilter;
 
   // Takes ownership of the renderer process handle.
-  GpuChannel(GpuChannelManager *gpu_channel_manager,
-             const base::UnguessableToken &channel_token, Scheduler *scheduler,
-             SyncPointManager *sync_point_manager,
+  GpuChannel(GpuChannelManager* gpu_channel_manager,
+             const base::UnguessableToken& channel_token,
+             Scheduler* scheduler,
+             SyncPointManager* sync_point_manager,
              scoped_refptr<base::SingleThreadTaskRunner> task_runner,
              scoped_refptr<base::SingleThreadTaskRunner> io_task_runner,
-             int32_t client_id, uint64_t client_tracing_id, bool is_gpu_host);
-
-  void OnDestroyCommandBuffer(int32_t route_id);
+             int32_t client_id,
+             uint64_t client_tracing_id,
+             bool is_gpu_host);
 
   // Message handlers for control messages.
   bool CreateSharedImageStub();

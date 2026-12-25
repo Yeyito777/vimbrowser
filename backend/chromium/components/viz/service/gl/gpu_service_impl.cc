@@ -447,7 +447,7 @@ void GpuServiceImpl::EstablishGpuChannel(int32_t client_id,
   }
 
   auto channel_token = base::UnguessableToken::Create();
-  gpu::GpuChannel *gpu_channel = gpu_channel_manager_->EstablishChannel(
+  gpu::GpuChannel* gpu_channel = gpu_channel_manager_->EstablishChannel(
       channel_token, client_id, client_tracing_id, is_gpu_host);
 
   if (!gpu_channel) {
