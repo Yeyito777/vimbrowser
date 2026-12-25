@@ -27,8 +27,7 @@ std::string ComputeUrlEncodedTokenPostData(
     const blink::mojom::RpMode& rp_mode,
     const std::optional<std::vector<std::string>>& fields,
     const std::vector<std::string>& disclosure_shown_for,
-    const std::string& params_json,
-    const std::optional<std::string>& type);
+    const std::string& params_json);
 
 struct IdentityProviderLoginUrlInfo {
   std::string login_hint;

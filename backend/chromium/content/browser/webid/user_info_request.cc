@@ -159,12 +159,8 @@ void UserInfoRequest::SetCallbackAndStart(
   // RequestService is destroyed.
   config_fetcher_ = std::make_unique<ConfigFetcher>(*render_frame_host_,
                                                     network_manager_.get());
-  // TODO(crbug.com/390626180): It seems ok to ignore the well-known checks in
-  // all cases here. However, keeping this unchanged for now when the IDP
-  // registration API is not enabled since we only really need this for that
-  // case.
   config_fetcher_->Start(
-      {{idp_config_url_, false}},
+      {idp_config_url_},
       /*icon_ideal_size=*/0,
       /*icon_minimum_size=*/0,
       base::BindOnce(&UserInfoRequest::OnAllConfigAndWellKnownFetched,

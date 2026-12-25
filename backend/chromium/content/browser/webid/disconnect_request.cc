@@ -103,12 +103,8 @@ void DisconnectRequest::SetCallbackAndStart(
   config_fetcher_ = std::make_unique<ConfigFetcher>(*render_frame_host_,
                                                     network_manager_.get());
   GURL config_url = options_->config->config_url;
-  // TODO(crbug.com/390626180): It seems ok to ignore the well-known checks in
-  // all cases here. However, keeping this unchanged for now when the IDP
-  // registration API is not enabled since we only really need this for that
-  // case.
   config_fetcher_->Start(
-      {{config_url, false}},
+      {config_url},
       /*icon_ideal_size=*/0,
       /*icon_minimum_size=*/0,
       base::BindOnce(&DisconnectRequest::OnAllConfigAndWellKnownFetched,

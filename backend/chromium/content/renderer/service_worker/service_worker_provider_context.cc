@@ -203,25 +203,17 @@ void ServiceWorkerProviderContext::SetWebServiceWorkerProvider(
   web_service_worker_provider_ = std::move(provider);
 }
 
-void ServiceWorkerProviderContext::RegisterWorkerClient(
-    mojo::PendingRemote<blink::mojom::ServiceWorkerWorkerClient>
-        pending_client) {
+void ServiceWorkerProviderContext::BindServiceWorkerWorkerClientRemote(
+    blink::CrossVariantMojoRemote<
+        blink::mojom::ServiceWorkerWorkerClientInterfaceBase> pending_client) {
   CHECK(main_thread_task_runner_->RunsTasksInCurrentSequence());
 
-  mojo::Remote<blink::mojom::ServiceWorkerWorkerClient> client(
-      std::move(pending_client));
+  mojo::Remote<blink::mojom::ServiceWorkerWorkerClient> client;
+  client.Bind(std::move(pending_client));
   client.set_disconnect_handler(base::BindOnce(
       &ServiceWorkerProviderContext::UnregisterWorkerFetchContext,
       base::Unretained(this), client.get()));
   worker_clients_.push_back(std::move(client));
-}
-
-void ServiceWorkerProviderContext::CloneWorkerClientRegistry(
-    mojo::PendingReceiver<blink::mojom::ServiceWorkerWorkerClientRegistry>
-        receiver) {
-  CHECK(main_thread_task_runner_->RunsTasksInCurrentSequence());
-
-  worker_client_registry_receivers_.Add(this, std::move(receiver));
 }
 
 void ServiceWorkerProviderContext::OnNetworkProviderDestroyed() {
@@ -263,20 +255,6 @@ void ServiceWorkerProviderContext::NotifyExecutionReady() {
   }
   sent_execution_ready_ = true;
   container_host_->OnExecutionReady();
-}
-
-void ServiceWorkerProviderContext::BindServiceWorkerWorkerClientRemote(
-    blink::CrossVariantMojoRemote<
-        blink::mojom::ServiceWorkerWorkerClientInterfaceBase> pending_client) {
-  RegisterWorkerClient(std::move(pending_client));
-}
-
-void ServiceWorkerProviderContext::
-    BindServiceWorkerWorkerClientRegistryReceiver(
-        blink::CrossVariantMojoReceiver<
-            blink::mojom::ServiceWorkerWorkerClientRegistryInterfaceBase>
-            receiver) {
-  CloneWorkerClientRegistry(std::move(receiver));
 }
 
 blink::CrossVariantMojoRemote<

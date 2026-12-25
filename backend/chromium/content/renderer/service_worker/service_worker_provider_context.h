@@ -29,7 +29,7 @@
 #include "third_party/blink/public/mojom/service_worker/service_worker_object.mojom-forward.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_registration.mojom.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_registration_options.mojom.h"
-#include "third_party/blink/public/mojom/service_worker/service_worker_worker_client_registry.mojom.h"
+#include "third_party/blink/public/mojom/service_worker/service_worker_worker_client.mojom.h"
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-forward.h"
 #include "third_party/blink/public/platform/modules/service_worker/web_service_worker_provider_context.h"
 
@@ -63,19 +63,16 @@ class WebServiceWorkerProviderImpl;
 // ServiceWorkerNetworkProviderForFrame). Providers for the same underlying
 // entity hold strong references to a shared instance of this class.
 //
-// ServiceWorkerProviderContext is also a
-// blink::mojom::ServiceWorkerWorkerClientRegistry. If it's a provider for a
-// document, then it tracks all the dedicated workers created from the document
-// (including nested workers), as dedicated workers don't yet have their own
-// providers. If it's a provider for a shared worker, then it tracks only the
-// shared worker itself.
+// If ServiceWorkerProviderContext is a provider for a document, then it tracks
+// all the dedicated workers created from the document (including nested
+// workers), as dedicated workers don't yet have their own providers. If it's a
+// provider for a shared worker, then it tracks only the shared worker itself.
 //
 // Created and destructed on the main thread. Unless otherwise noted, all
 // methods are called on the main thread.
 class CONTENT_EXPORT ServiceWorkerProviderContext
     : public blink::WebServiceWorkerProviderContext,
-      public blink::mojom::ServiceWorkerContainer,
-      public blink::mojom::ServiceWorkerWorkerClientRegistry {
+      public blink::mojom::ServiceWorkerContainer {
  public:
   // |receiver| is connected to the content::ServiceWorkerContainerHost that
   // notifies of changes to the registration's and workers' status.
@@ -143,14 +140,6 @@ class CONTENT_EXPORT ServiceWorkerProviderContext
   void SetWebServiceWorkerProvider(
       base::WeakPtr<WebServiceWorkerProviderImpl> provider);
 
-  // blink::mojom::ServiceWorkerWorkerClientRegistry:
-  void RegisterWorkerClient(
-      mojo::PendingRemote<blink::mojom::ServiceWorkerWorkerClient>
-          pending_client) override;
-  void CloneWorkerClientRegistry(
-      mojo::PendingReceiver<blink::mojom::ServiceWorkerWorkerClientRegistry>
-          receiver) override;
-
   // Called when WebServiceWorkerNetworkProvider is destructed. This function
   // severs the Mojo binding to the browser-side ServiceWorkerContainerHost. The
   // reason WebServiceWorkerNetworkProvider is special compared to the other
@@ -178,10 +167,6 @@ class CONTENT_EXPORT ServiceWorkerProviderContext
       blink::CrossVariantMojoRemote<
           blink::mojom::ServiceWorkerWorkerClientInterfaceBase> pending_client)
       override;
-  void BindServiceWorkerWorkerClientRegistryReceiver(
-      blink::CrossVariantMojoReceiver<
-          blink::mojom::ServiceWorkerWorkerClientRegistryInterfaceBase>
-          receiver) override;
   blink::CrossVariantMojoRemote<
       blink::mojom::ServiceWorkerContainerHostInterfaceBase>
   CloneRemoteContainerHost() override;
@@ -339,10 +324,6 @@ class CONTENT_EXPORT ServiceWorkerProviderContext
   //   the shared worker.
   std::vector<mojo::Remote<blink::mojom::ServiceWorkerWorkerClient>>
       worker_clients_;
-
-  // For adding new ServiceWorkerWorkerClients.
-  mojo::ReceiverSet<blink::mojom::ServiceWorkerWorkerClientRegistry>
-      worker_client_registry_receivers_;
 
   // Used in |subresource_loader_factory_| to get the connection to the
   // controller service worker.
