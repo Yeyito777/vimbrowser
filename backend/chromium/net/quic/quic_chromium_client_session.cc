@@ -70,7 +70,6 @@
 #include "net/third_party/quiche/src/quiche/quic/core/quic_types.h"
 #include "net/third_party/quiche/src/quiche/quic/core/quic_utils.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
-#include "net/websockets/websocket_quic_spdy_stream.h"
 #include "third_party/boringssl/src/include/openssl/ssl.h"
 #include "third_party/boringssl/src/pki/signature_algorithm.h"
 #include "url/origin.h"
@@ -556,23 +555,6 @@ QuicChromiumClientSession::Handle::GetDnsAliasesForSessionKey(
   return session_ ? session_->GetDnsAliasesForSessionKey(key)
                   : *emptyset_result;
 }
-
-#if BUILDFLAG(ENABLE_WEBSOCKETS)
-std::unique_ptr<WebSocketQuicStreamAdapter>
-QuicChromiumClientSession::Handle::CreateWebSocketQuicStreamAdapter(
-    WebSocketQuicStreamAdapter::Delegate* delegate,
-    base::OnceCallback<void(std::unique_ptr<WebSocketQuicStreamAdapter>)>
-        callback,
-    const NetworkTrafficAnnotationTag& traffic_annotation) {
-  DCHECK(!stream_request_);
-  // std::make_unique does not work because the StreamRequest constructor
-  // is private.
-  stream_request_ = base::WrapUnique(new StreamRequest(
-      this, /*requires_confirmation=*/false, traffic_annotation));
-  return session_->CreateWebSocketQuicStreamAdapter(
-      delegate, std::move(callback), stream_request_.get());
-}
-#endif  // BUILDFLAG(ENABLE_WEBSOCKETS)
 
 QuicChromiumClientSession::StreamRequest::StreamRequest(
     QuicChromiumClientSession::Handle* session,
@@ -1426,16 +1408,6 @@ void QuicChromiumClientSession::OnCanCreateNewOutgoingStream(
     UMA_HISTOGRAM_TIMES("Net.QuicSession.PendingStreamsWaitTime",
                         tick_clock_->NowTicks() - request->pending_start_time_);
     stream_requests_.pop_front();
-
-#if BUILDFLAG(ENABLE_WEBSOCKETS)
-    if (request->for_websockets_) {
-      std::unique_ptr<WebSocketQuicStreamAdapter> adapter =
-          CreateWebSocketQuicStreamAdapterImpl(
-              request->websocket_adapter_delegate_);
-      std::move(request->start_websocket_callback_).Run(std::move(adapter));
-      continue;
-    }
-#endif  // BUILDFLAG(ENABLE_WEBSOCKETS)
 
     request->OnRequestCompleteSuccess(
         CreateOutgoingReliableStreamImpl(request->traffic_annotation())
@@ -2713,47 +2685,5 @@ QuicChromiumClientSession::GetDnsAliasesForSessionKey(
   return session_pool_ ? session_pool_->GetDnsAliasesForSessionKey(key)
                        : *emptyset_result;
 }
-
-#if BUILDFLAG(ENABLE_WEBSOCKETS)
-std::unique_ptr<WebSocketQuicStreamAdapter>
-QuicChromiumClientSession::CreateWebSocketQuicStreamAdapterImpl(
-    WebSocketQuicStreamAdapter::Delegate* delegate) {
-  DCHECK(connection()->connected());
-  DCHECK(CanOpenNextOutgoingBidirectionalStream());
-  DCHECK(allow_extended_connect());
-  auto websocket_quic_spdy_stream = std::make_unique<WebSocketQuicSpdyStream>(
-      GetNextOutgoingBidirectionalStreamId(), this, quic::BIDIRECTIONAL);
-
-  auto adapter = std::make_unique<WebSocketQuicStreamAdapter>(
-      websocket_quic_spdy_stream.get(), delegate);
-  ActivateStream(std::move(websocket_quic_spdy_stream));
-
-  ++num_total_streams_;
-  return adapter;
-}
-
-std::unique_ptr<WebSocketQuicStreamAdapter>
-QuicChromiumClientSession::CreateWebSocketQuicStreamAdapter(
-    WebSocketQuicStreamAdapter::Delegate* delegate,
-    base::OnceCallback<void(std::unique_ptr<WebSocketQuicStreamAdapter>)>
-        callback,
-    StreamRequest* stream_request) {
-  DCHECK(connection()->connected());
-  if (!CanOpenNextOutgoingBidirectionalStream()) {
-    stream_request->pending_start_time_ = tick_clock_->NowTicks();
-    stream_request->for_websockets_ = true;
-    stream_request->websocket_adapter_delegate_ = delegate;
-    stream_request->start_websocket_callback_ = std::move(callback);
-
-    stream_requests_.push_back(stream_request);
-    UMA_HISTOGRAM_COUNTS_1000("Net.QuicSession.NumPendingStreamRequests",
-                              stream_requests_.size());
-    return nullptr;
-  }
-
-  return CreateWebSocketQuicStreamAdapterImpl(delegate);
-}
-
-#endif  // BUILDFLAG(ENABLE_WEBSOCKETS)
 
 }  // namespace net
