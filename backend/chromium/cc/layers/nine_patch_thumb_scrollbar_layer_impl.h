@@ -66,8 +66,6 @@ class CC_EXPORT NinePatchThumbScrollbarLayerImpl
     track_and_buttons_ui_resource_id_ = uid;
   }
 
-  UIResourceId thumb_ui_resource_id() const { return thumb_ui_resource_id_; }
-
  protected:
   NinePatchThumbScrollbarLayerImpl(LayerTreeImpl* tree_impl,
                                    int id,

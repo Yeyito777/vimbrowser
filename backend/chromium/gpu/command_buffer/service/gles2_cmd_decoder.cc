@@ -58,10 +58,6 @@ Outputter* GLES2Decoder::outputter() const {
   return outputter_;
 }
 
-int GLES2Decoder::GetRasterDecoderId() const {
-  NOTREACHED();
-}
-
 // static
 std::unique_ptr<GLES2Decoder> GLES2Decoder::Create(
     DecoderClient* client,

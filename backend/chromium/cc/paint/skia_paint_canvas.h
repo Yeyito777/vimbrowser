@@ -165,8 +165,6 @@ class CC_PAINT_EXPORT SkiaPaintCanvas final : public PaintCanvas {
   using PaintCanvas::drawImage;
   using PaintCanvas::drawPicture;
 
-  int pendingOpsForTesting() const { return num_of_ops_; }
-
  private:
   void FlushAfterDrawIfNeeded();
 

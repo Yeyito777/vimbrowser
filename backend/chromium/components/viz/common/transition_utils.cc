@@ -12,9 +12,9 @@
 
 #include "components/viz/common/quads/compositor_render_pass.h"
 #include "components/viz/common/quads/compositor_render_pass_draw_quad.h"
-#include "components/viz/common/quads/render_pass_io.h"
 #include "components/viz/common/quads/shared_element_draw_quad.h"
 #include "components/viz/common/quads/solid_color_draw_quad.h"
+#include "third_party/skia/include/core/SkBlendMode.h"
 #include "third_party/skia/include/core/SkColor.h"
 
 namespace viz {
@@ -73,7 +73,7 @@ std::unordered_set<uint64_t> ProcessStack(
   };
   auto write_sqs = [&str](const SharedQuadState* sqs) {
     str << "(" << sqs << ") switched to sqs with opacity=" << sqs->opacity
-        << ", blend_mode=" << BlendModeToString(sqs->blend_mode)
+        << ", blend_mode=" << SkBlendMode_Name(sqs->blend_mode)
         << " quad_layer_rect=" << sqs->quad_layer_rect.ToString() << "\n";
   };
   auto write_shared_element_quad = [&str](const SharedElementDrawQuad* quad) {
@@ -168,7 +168,7 @@ std::unordered_set<uint64_t> ProcessStack(
       }
       default:
         str << "DrawQuad, material: "
-            << DrawQuadMaterialToString((*frame.quad_iter)->material) << "\n";
+            << static_cast<int>((*frame.quad_iter)->material) << "\n";
         break;
     }
   }

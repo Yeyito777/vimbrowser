@@ -15,13 +15,6 @@ class Adapter;
 }
 
 namespace gpu {
-
-// Populate the map of fourcc formats to the list of modifiers supported by that
-// format on Dawn.
-GPU_GLES2_EXPORT void PopulateDawnDrmFormatsAndModifiers(
-    wgpu::Adapter adapter,
-    base::flat_map<uint32_t, std::vector<uint64_t>>& fourcc_modifier_map);
-
 // DRM modifiers filter object that lets clients filter out modifiers that are
 // not supported for Dawn import. The list of modifiers that the Dawn
 // implementation can import is a subset of all modifiers supported by the

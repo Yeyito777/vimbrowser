@@ -125,10 +125,6 @@ class CC_ANIMATION_EXPORT ScrollTimeline : public AnimationTimeline {
       const ScrollTree& scroll_tree,
       bool is_active_tree) override;
 
-  std::optional<ElementId> GetActiveIdForTest() const { return active_id(); }
-  std::optional<ElementId> GetPendingIdForTest() const { return pending_id(); }
-  ScrollDirection GetDirectionForTest() const { return direction(); }
-
   bool IsScrollTimeline() const override;
   bool IsLinkedToScroller(ElementId scroller) const override;
 

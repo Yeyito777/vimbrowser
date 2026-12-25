@@ -185,9 +185,6 @@ class CC_PAINT_EXPORT DisplayItemList
     return paint_op_buffer_.content_color_usage();
   }
 
-  // Ops with nested paint ops are considered as a single op.
-  size_t num_paint_ops() const { return paint_op_buffer_.size(); }
-
   bool NeedsAdditionalInvalidationForLCDText(
       const DisplayItemList& old_list) const {
     return paint_op_buffer_.NeedsAdditionalInvalidationForLCDText(

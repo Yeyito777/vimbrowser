@@ -114,15 +114,6 @@
 #define LOCAL_SET_GL_ERROR_INVALID_ENUM(function_name, value, label)      \
   ERRORSTATE_SET_GL_ERROR_INVALID_ENUM(error_state_.get(), function_name, \
                                        static_cast<uint32_t>(value), label)
-#define LOCAL_COPY_REAL_GL_ERRORS_TO_WRAPPER(function_name) \
-  ERRORSTATE_COPY_REAL_GL_ERRORS_TO_WRAPPER(error_state_.get(), function_name)
-#define LOCAL_PEEK_GL_ERROR(function_name) \
-  ERRORSTATE_PEEK_GL_ERROR(error_state_.get(), function_name)
-#define LOCAL_CLEAR_REAL_GL_ERRORS(function_name) \
-  ERRORSTATE_CLEAR_REAL_GL_ERRORS(error_state_.get(), function_name)
-#define LOCAL_PERFORMANCE_WARNING(msg) \
-  PerformanceWarning(__FILE__, __LINE__, msg)
-#define LOCAL_RENDER_WARNING(msg) RenderWarning(__FILE__, __LINE__, msg)
 
 namespace gpu {
 namespace raster {
@@ -462,12 +453,9 @@ class RasterDecoderImpl final : public RasterDecoder,
 
   // RasterDecoder implementation.
   ContextResult Initialize(bool lose_context_when_out_of_memory) override;
-  int GetRasterDecoderId() const override;
   int DecoderIdForTest() override;
   ServiceTransferCache* GetTransferCacheForTest() override;
-  void SetUpForRasterCHROMIUMForTest() override;
   void SetOOMErrorForTest() override;
-  void DisableFlushWorkaroundForTest() override;
   gles2::GLES2Util* GetGLES2Util() override { return &util_; }
 
   // DecoderContext implementation.
@@ -558,17 +546,16 @@ class RasterDecoderImpl final : public RasterDecoder,
     // This function does aggressive flushes to work around crashes in the
     // macOS OpenGL driver.
     // https://crbug.com/906453
-    if (!flush_workaround_disabled_for_test_) {
-      TRACE_EVENT0("gpu", "RasterDecoderImpl::FlushToWorkAroundMacCrashes");
-      if (gr_context())
-        gr_context()->flushAndSubmit(GrSyncCpu::kNo);
-
-      gl::GLApi* const api = gl::g_current_gl_context;
-      api->glFlushFn();
-
-      // Flushes can be expensive, yield to allow interruption after each flush.
-      ExitCommandProcessingEarly();
+    TRACE_EVENT0("gpu", "RasterDecoderImpl::FlushToWorkAroundMacCrashes");
+    if (gr_context()) {
+      gr_context()->flushAndSubmit(GrSyncCpu::kNo);
     }
+
+    gl::GLApi* const api = gl::g_current_gl_context;
+    api->glFlushFn();
+
+    // Flushes can be expensive, yield to allow interruption after each flush.
+    ExitCommandProcessingEarly();
 #endif
   }
 
@@ -791,7 +778,6 @@ class RasterDecoderImpl final : public RasterDecoder,
   float sk_surface_hdr_headroom_ = 1.f;
   std::unique_ptr<SharedImageProviderImpl> paint_op_shared_image_provider_;
 
-  sk_sp<SkSurface> sk_surface_for_testing_;
   std::vector<GrBackendSemaphore> end_semaphores_;
   std::unique_ptr<cc::ServicePaintCache> paint_cache_;
 
@@ -806,7 +792,6 @@ class RasterDecoderImpl final : public RasterDecoder,
   int raster_chromium_id_ = 0;
 
   // Workaround for https://crbug.com/906453
-  bool flush_workaround_disabled_for_test_ = false;
 
   bool is_privileged_ = false;
 
@@ -1315,10 +1300,6 @@ gles2::ErrorState* RasterDecoderImpl::GetErrorState() {
   return error_state_.get();
 }
 
-int RasterDecoderImpl::GetRasterDecoderId() const {
-  return raster_decoder_id_;
-}
-
 int RasterDecoderImpl::DecoderIdForTest() {
   return raster_decoder_id_;
 }
@@ -1327,24 +1308,9 @@ ServiceTransferCache* RasterDecoderImpl::GetTransferCacheForTest() {
   return shared_context_state_->transfer_cache();
 }
 
-void RasterDecoderImpl::SetUpForRasterCHROMIUMForTest() {
-  // Some tests use mock GL which doesn't work with skia. Just use a bitmap
-  // backed surface for raster commands.
-  auto info = SkImageInfo::MakeN32(10, 10, kPremul_SkAlphaType,
-                                   SkColorSpace::MakeSRGB());
-  SkSurfaceProps props = skia::LegacyDisplayGlobals::GetSkSurfaceProps();
-  sk_surface_for_testing_ = SkSurfaces::Raster(info, &props);
-  sk_surface_ = sk_surface_for_testing_.get();
-  raster_canvas_ = sk_surface_->getCanvas();
-}
-
 void RasterDecoderImpl::SetOOMErrorForTest() {
   LOCAL_SET_GL_ERROR(GL_OUT_OF_MEMORY, "SetOOMErrorForTest",
                      "synthetic out of memory");
-}
-
-void RasterDecoderImpl::DisableFlushWorkaroundForTest() {
-  flush_workaround_disabled_for_test_ = true;
 }
 
 void RasterDecoderImpl::OnContextLostError() {
@@ -2699,31 +2665,22 @@ void RasterDecoderImpl::DoEndRasterCHROMIUM() {
     gl::ScopedProgressReporter report_progress(
         shared_context_state_->progress_reporter());
 
-    // scoped_shared_image_write_ can be nullptr if sk_surface_ was set by
-    // SetUpForRasterCHROMIUMForTest.
-    if (scoped_shared_image_write_) {
-      shared_context_state_->FlushWriteAccess(scoped_shared_image_write_.get());
-      // Flushing surface will cause vulkan command buffer to be recorded with
-      // image layout transitions as necessary. Transitioning layout back to
-      // desired need to be happening after.
-      paint_op_shared_image_provider_->ApplyEndAccessState();
-      bool need_graphite_submit =
-          paint_op_shared_image_provider_->NeedGraphiteContextSubmit() ||
-          scoped_shared_image_write_->NeedGraphiteContextSubmit();
-      shared_context_state_->SubmitIfNecessary(std::move(end_semaphores_),
-                                               need_graphite_submit);
-    } else {
-      DCHECK(end_semaphores_.empty());
-    }
+    shared_context_state_->FlushWriteAccess(scoped_shared_image_write_.get());
+    // Flushing surface will cause vulkan command buffer to be recorded with
+    // image layout transitions as necessary. Transitioning layout back to
+    // desired need to be happening after.
+    paint_op_shared_image_provider_->ApplyEndAccessState();
+    bool need_graphite_submit =
+        paint_op_shared_image_provider_->NeedGraphiteContextSubmit() ||
+        scoped_shared_image_write_->NeedGraphiteContextSubmit();
+    shared_context_state_->SubmitIfNecessary(std::move(end_semaphores_),
+                                             need_graphite_submit);
   }
 
   sk_surface_ = nullptr;
   scoped_shared_image_write_.reset();
   shared_image_.reset();
   paint_op_shared_image_provider_.reset();
-
-  // Test only path for SetUpForRasterCHROMIUMForTest.
-  sk_surface_for_testing_.reset();
 
   // Unlock all font handles. This needs to be deferred until
   // SkSurface::flush since that flushes batched Gr operations

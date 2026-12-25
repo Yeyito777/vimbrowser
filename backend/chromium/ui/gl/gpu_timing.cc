@@ -35,7 +35,6 @@ class QueryResult : public base::RefCounted<QueryResult> {
   bool IsAvailable() const { return available_; }
   int64_t GetDelta() const { return end_value_ - start_value_; }
   int64_t GetStartValue() const { return start_value_; }
-  int64_t GetEndValue() const { return end_value_; }
 
   void SetStartValue(int64_t value) { start_value_ = value; }
   void SetEndValue(int64_t value) { available_ = true; end_value_ = value; }

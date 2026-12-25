@@ -44,8 +44,6 @@ class VIZ_SERVICE_EXPORT MappableSharedImageVideoFramePool
   media::mojom::VideoBufferHandlePtr CloneHandleForDelivery(
       const media::VideoFrame& frame) override;
 
-  size_t GetNumberOfReservedFrames() const override;
-
   // Returns the buffer format preference used to configure this pool.
   // This can be used in tests to verify how the pool was initialized.
   mojom::BufferFormatPreference buffer_format_preference() const {

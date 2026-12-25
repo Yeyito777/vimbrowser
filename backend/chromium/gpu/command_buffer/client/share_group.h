@@ -103,18 +103,6 @@ class RangeIdHandlerInterface {
   RangeIdHandlerInterface() = default;
   virtual ~RangeIdHandlerInterface() = default;
 
-  // Makes a continuous range of ids. Stores the first allocated id to
-  // |first_id| or 0 if allocation failed.
-  virtual void MakeIdRange(GLES2Implementation* gl_impl,
-                           GLsizei n,
-                           GLuint* first_id) = 0;
-
-  // Frees a continuous |range| of ids beginning at |first_id|.
-  virtual void FreeIdRange(GLES2Implementation* gl_impl,
-                           const GLuint first_id,
-                           GLsizei range,
-                           DeleteRangeFn delete_fn) = 0;
-
   // Called when a context in the share group is destructed.
   virtual void FreeContext(GLES2Implementation* gl_impl) = 0;
 };
@@ -150,8 +138,6 @@ class GLES2_IMPL_EXPORT ShareGroup
       range_id_handler->FreeContext(gl_impl);
     }
   }
-
-  uint64_t TracingGUID() const { return tracing_guid_; }
 
   // Mark the ShareGroup as lost when an error occurs on any context in the
   // group. This is thread safe as contexts may be on different threads.

@@ -26,8 +26,6 @@ class GPU_GLES2_EXPORT SharedImagePoolService {
       SharedImageFactory* factory);
   ~SharedImagePoolService();
 
-  SharedImagePoolId GetPoolId() const { return pool_id_; }
-
  private:
   // unique unguessable id to identify this pool.
   const SharedImagePoolId pool_id_;
