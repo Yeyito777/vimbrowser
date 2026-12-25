@@ -7,8 +7,6 @@ static_library("content") {
     "browsing_data_helper.cc",
     "browsing_data_helper.h",
     "browsing_data_quota_helper.h",
-    "canonical_cookie_hash.h",
-    "cookie_helper.h",
     "local_storage_helper.h",
   ]
 

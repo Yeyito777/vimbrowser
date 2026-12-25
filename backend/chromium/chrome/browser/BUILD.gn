@@ -579,7 +579,6 @@ static_library("browser") {
 
     # TODO(crbug.com/353332589): Remove this circular dependency when
     # c/b/net/system_network_context_manager.h gets componentized.
-    "//chrome/browser/assist_ranker:impl",
 
     # TODO(crbug.com/353332589): Remove once profile_manager.h has been moved
     # into the //chrome/browser/profiles target.
@@ -748,8 +747,6 @@ static_library("browser") {
 
     # TODO(crbug.com/417228688): Remove this dependency when c/b/profiles/profile_manager.h gets
     # modularized.
-    "//chrome/browser/assist_ranker",
-    "//chrome/browser/assist_ranker:impl",
     "//chrome/browser/ui/startup:startup_tab",
     "//chrome/browser/ui/tab_contents",
     "//chrome/browser/ui/tab_contents:impl",
@@ -766,7 +763,6 @@ static_library("browser") {
     "//chrome/common/net",
     "//chrome/common/notifications",
     "//components/application_locale_storage",
-    "//components/assist_ranker",
     "//components/back_forward_cache",
     "//components/background_sync",
     "//components/background_task_scheduler",

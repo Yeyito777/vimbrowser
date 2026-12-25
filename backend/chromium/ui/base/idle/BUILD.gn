@@ -19,7 +19,6 @@ component("idle") {
 
   public = [
     "idle.h",
-    "idle_polling_service.h",
   ]
 
   deps = [
@@ -30,7 +29,6 @@ component("idle") {
 
   sources = [
     "idle.h",
-    "idle_polling_service.h",
   ]
 
   if (is_mac) {

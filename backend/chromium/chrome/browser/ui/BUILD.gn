@@ -942,7 +942,6 @@ static_library("ui") {
     }
 
     sources += [
-      "idle_dialog.h",
       "views/screen_capture_notification_ui_views.cc",
     ]
     deps += [

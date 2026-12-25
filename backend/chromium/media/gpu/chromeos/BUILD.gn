@@ -60,7 +60,6 @@ source_set("common") {
     "frame_registry.h",
     "frame_resource_converter.cc",
     "frame_resource_converter.h",
-    "gl_image_processor_backend.h",
     "gpu_buffer_layout.cc",
     "gpu_buffer_layout.h",
     "image_processor.cc",

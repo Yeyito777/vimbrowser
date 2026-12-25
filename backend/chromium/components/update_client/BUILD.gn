@@ -109,7 +109,6 @@ static_library("update_client") {
     "task_traits.h",
     "task_update.cc",
     "task_update.h",
-    "timed_callback.h",
     "unpacker.cc",
     "unpacker.h",
     "unzipper.h",

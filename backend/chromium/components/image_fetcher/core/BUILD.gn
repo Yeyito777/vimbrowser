@@ -4,7 +4,6 @@
 
 static_library("core") {
   sources = [
-    "image_decoder.h",
     "image_fetcher.h",
     "image_fetcher_types.h",
     "request_metadata.h",
