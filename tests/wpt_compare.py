@@ -1366,6 +1366,17 @@ def saved_result(test):
     return WORKER["saved"] / name[:2] / f"{name}.json.gz"
 
 
+def expected_seconds(batch):
+    """The time the old build took, as far as --saved knows it."""
+    total = 0
+    for test in batch:
+        try:
+            total += json.loads(gzip.decompress(saved_result(test).read_bytes()))["seconds"]
+        except (FileNotFoundError, KeyError, TypeError):  # TypeError: without --saved.
+            total += 60 if test["long"] else 1
+    return total
+
+
 def run_old(tests):
     """The first results of the old build, from --saved where it has them."""
     results, missing = {}, tests
@@ -1514,7 +1525,8 @@ def run(options):
             todo = [(key, batch) for key, batch in batches
                     if not (out / "chunks" / f"{key}.json").exists()]
             # The slowest first, so that the last shards do not work on them alone.
-            todo.sort(key=lambda entry: -sum(test["long"] for test in entry[1]))
+            WORKER["saved"] = saved
+            todo.sort(key=lambda entry: -expected_seconds(entry[1]))
             print(f"{len(tests)} tests, {len(todo)} of {len(batches)} batches to run, "
                   f"{options.shards} shards, {server_count} servers", flush=True)
             workers.run([(first_pass, key, batch, BUILDS if i % 2 else BUILDS[::-1])
@@ -1528,6 +1540,7 @@ def run(options):
                         (rows if row["verdict"] else rendering).append(row)
             step = max(1, len(rendering) // RENDERING_RETRIES)
             rows += rendering[::step][:RENDERING_RETRIES]
+            rows.sort(key=lambda row: -sum(r.get("seconds", 0) for r in row["pair"]))
             again = [(digest(row["test"]["id"]), row) for row in rows]
             workers.run([(retry, key, row) for key, row in again
                          if not (out / "retries" / f"{key}.json").exists()], "retries")
