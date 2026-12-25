@@ -34,7 +34,6 @@ source_set("common_syncable_prefs_database") {
     "//components/content_settings/core/common",
     "//components/dom_distiller/core",
     "//components/language/core/browser",
-    "//components/metrics",
     "//components/omnibox/browser",
     "//components/safe_browsing/core/common:safe_browsing_prefs",
     "//components/saved_tab_groups/public:prefs",

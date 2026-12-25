@@ -49,7 +49,6 @@
 #include "components/enterprise/content/pref_names.h"
 #include "components/history/core/common/pref_names.h"
 #include "components/language/core/browser/pref_names.h"
-#include "components/metrics/metrics_pref_names.h"
 #include "components/network_time/network_time_pref_names.h"
 #include "components/ntp_tiles/enterprise/ntp_shortcuts_policy_handler.h"
 #include "components/omnibox/browser/omnibox_prefs.h"
@@ -638,10 +637,6 @@ const PolicyToPreferenceMapEntry kSimplePolicyMap[] = {
   { key::kIdleDetectionBlockedForUrls,
     prefs::kManagedIdleDetectionBlockedForUrls,
     base::Value::Type::LIST },
-
-  { key::kMetricsReportingEnabled,
-    metrics::prefs::kMetricsReportingEnabled,
-    base::Value::Type::BOOLEAN },
 
 #if BUILDFLAG(IS_LINUX)
   { key::kGSSAPILibraryName,

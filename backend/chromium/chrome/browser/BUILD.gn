@@ -285,11 +285,8 @@ static_library("browser") {
     "memory/enterprise_memory_limit_pref_observer.h",
     "memory_details.cc",
     "memory_details.h",
-    "metrics/cached_metrics_profile.cc",
     "metrics/chrome_feature_list_creator.cc",
     "metrics/chrome_feature_list_creator.h",
-    "metrics/metrics_memory_details.cc",
-    "metrics/metrics_memory_details.h",
     "metrics/shutdown_watcher_helper.cc",
     "metrics/shutdown_watcher_helper.h",
     "metrics/thread_watcher_report_hang.cc",
@@ -726,7 +723,6 @@ static_library("browser") {
     "//chrome/browser/media:access_handler_impl",
     "//chrome/browser/media/prefs",
     "//chrome/browser/media/webrtc",
-    "//chrome/browser/metrics",
     "//chrome/browser/navigation_predictor",
     "//chrome/browser/navigation_predictor:impl",
     "//chrome/browser/notifications",
@@ -1386,7 +1382,6 @@ static_library("browser") {
     ]
     deps += [
       "//components/device_signals/core/browser",
-      "//components/metrics",
       "//components/power_metrics",
       "//components/webapps/isolated_web_apps:scheme",
       "//services/data_decoder/public/cpp",

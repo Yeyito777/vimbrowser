@@ -49,7 +49,6 @@ static_library("core") {
     "//components/content_settings/core/browser",
     "//components/google/core/common",
     "//components/history/core/browser",
-    "//components/metrics",
     "//components/policy/core/browser",
     "//components/policy/core/common",
     "//components/prefs",

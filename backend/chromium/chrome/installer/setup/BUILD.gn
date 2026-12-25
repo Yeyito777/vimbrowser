@@ -110,8 +110,6 @@ if (is_win) {
       "//components/base32",
       "//components/crash/core/app",
       "//components/crash/core/common",
-      "//components/metrics:client_info",
-      "//components/metrics:metrics_pref_names",
       "//components/version_info:channel",
       "//third_party/crashpad/crashpad/client",
       "//third_party/crashpad/crashpad/util",

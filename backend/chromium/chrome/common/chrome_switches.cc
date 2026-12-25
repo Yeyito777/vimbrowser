@@ -383,11 +383,6 @@ const char kHelpShort[] = "h";
 #if BUILDFLAG(IS_MAC)
 
 
-// This is how the metrics client ID is passed from the browser process to its
-// children. With Crashpad, the metrics client ID is distinct from the crash
-// client ID.
-const char kMetricsClientID[] = "metrics-client-id";
-
 // A process type (switches::kProcessType) that relaunches the browser. See
 // chrome/browser/mac/relauncher.h.
 const char kRelauncherProcess[] = "relauncher";

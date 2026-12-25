@@ -116,18 +116,6 @@ std::optional<std::wstring> ReadGoogleUpdateCohortStrKey(
                                               name);
 }
 
-// Writes |value| into |name| in the app's ClientState key in HKEY_CURRENT_USER.
-// This function is only provided for legacy use. New code needing to load/store
-// per-user data should use install_details::GetRegistryPath().
-bool WriteUserGoogleUpdateStrKey(const wchar_t* const name,
-                                 const std::wstring& value) {
-  RegKey key;
-  return key.Create(HKEY_CURRENT_USER,
-                    install_static::GetClientStateKeyPath().c_str(),
-                    KEY_SET_VALUE | KEY_WOW64_32KEY) == ERROR_SUCCESS &&
-         key.WriteValue(name, value.c_str()) == ERROR_SUCCESS;
-}
-
 // Clears |name| in the app's ClientState key by writing an empty string into
 // it. Returns true if the value does not exist, is already clear, or is
 // successfully cleared.
@@ -273,51 +261,8 @@ bool GoogleUpdateSettings::SetCollectStatsConsent(bool consented) {
 
   // When opting out, clear registry backup of client id and related values.
   if (result == ERROR_SUCCESS && !consented)
-    StoreMetricsClientInfo(metrics::ClientInfo());
 
   return (result == ERROR_SUCCESS);
-}
-
-std::unique_ptr<metrics::ClientInfo>
-GoogleUpdateSettings::LoadMetricsClientInfo() {
-  std::wstring client_id_16;
-  if (!ReadUserGoogleUpdateStrKey(google_update::kRegMetricsId,
-                                  &client_id_16) ||
-      client_id_16.empty()) {
-    return nullptr;
-  }
-
-  std::unique_ptr<metrics::ClientInfo> client_info(new metrics::ClientInfo);
-  client_info->client_id = base::WideToUTF8(client_id_16);
-
-  std::wstring installation_date_str;
-  if (ReadUserGoogleUpdateStrKey(google_update::kRegMetricsIdInstallDate,
-                                 &installation_date_str)) {
-    base::StringToInt64(installation_date_str, &client_info->installation_date);
-  }
-
-  std::wstring reporting_enbaled_date_date_str;
-  if (ReadUserGoogleUpdateStrKey(google_update::kRegMetricsIdEnabledDate,
-                                 &reporting_enbaled_date_date_str)) {
-    base::StringToInt64(reporting_enbaled_date_date_str,
-                        &client_info->reporting_enabled_date);
-  }
-
-  return client_info;
-}
-
-void GoogleUpdateSettings::StoreMetricsClientInfo(
-    const metrics::ClientInfo& client_info) {
-  // Attempt a best-effort at backing |client_info| in the registry (but don't
-  // handle/report failures).
-  WriteUserGoogleUpdateStrKey(google_update::kRegMetricsId,
-                              base::UTF8ToWide(client_info.client_id));
-  WriteUserGoogleUpdateStrKey(
-      google_update::kRegMetricsIdInstallDate,
-      base::NumberToWString(client_info.installation_date));
-  WriteUserGoogleUpdateStrKey(
-      google_update::kRegMetricsIdEnabledDate,
-      base::NumberToWString(client_info.reporting_enabled_date));
 }
 
 // EULA consent is only relevant for system-level installs.

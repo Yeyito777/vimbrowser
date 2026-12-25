@@ -18,7 +18,6 @@
 #include "build/build_config.h"
 #include "chrome/installer/util/google_update_constants.h"
 #include "chrome/installer/util/util_constants.h"
-#include "components/metrics/client_info.h"
 
 namespace installer {
 class AdditionalParameters;
@@ -73,16 +72,6 @@ class GoogleUpdateSettings {
   // Sets the user consent to send UMA and crash dumps to Google. Returns
   // false if the setting could not be recorded.
   static bool SetCollectStatsConsent(bool consented);
-
-  // Returns the metrics client info backed up in the registry. nullptr
-  // if-and-only-if the client_id couldn't be retrieved (failure to retrieve
-  // other fields only makes them keep their default value). A non-null return
-  // will NEVER contain an empty client_id field.
-  static std::unique_ptr<metrics::ClientInfo> LoadMetricsClientInfo();
-
-  // Stores a backup of the metrics client info in the registry. Storing a
-  // |client_info| with an empty client id will effectively void the backup.
-  static void StoreMetricsClientInfo(const metrics::ClientInfo& client_info);
 
   // Sets the machine-wide EULA consented flag required on OEM installs.
   // Returns false if the setting could not be recorded.

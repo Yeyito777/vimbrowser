@@ -150,7 +150,6 @@ static_library("common_lib") {
     "//components/error_page/common",
     "//components/favicon_base",
     "//components/gcm_driver/common",
-    "//components/metrics",
     "//components/net_log",
     "//components/network_session_configurator/common",
     "//components/ntp_tiles",
