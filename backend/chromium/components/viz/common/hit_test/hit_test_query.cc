@@ -4,13 +4,6 @@
 
 #include "components/viz/common/hit_test/hit_test_query.h"
 
-#include <sstream>
-#include <string>
-#include <string_view>
-#include <utility>
-
-#include "base/containers/stack.h"
-#include "base/strings/string_util.h"
 #include "components/viz/common/features.h"
 #include "components/viz/common/hit_test/hit_test_region_list.h"
 #include "ui/gfx/geometry/point_conversions.h"
@@ -19,54 +12,16 @@
 namespace viz {
 namespace {
 
-// If we want to add new source type here, consider switching to use
-// ui::EventPointerType instead of EventSource.
 bool RegionMatchEventSource(EventSource event_source, uint32_t flags) {
-  if (event_source == EventSource::TOUCH)
+  if (event_source == EventSource::TOUCH) {
     return (flags & HitTestRegionFlags::kHitTestTouch) != 0u;
-  if (event_source == EventSource::MOUSE)
-    return (flags & HitTestRegionFlags::kHitTestMouse) != 0u;
-  return (flags & (HitTestRegionFlags::kHitTestMouse |
-                   HitTestRegionFlags::kHitTestTouch)) != 0u;
+  }
+  return (flags & HitTestRegionFlags::kHitTestMouse) != 0u;
 }
 
 bool CheckChildCount(int32_t child_count, size_t child_count_max) {
   return (child_count >= 0) &&
          (static_cast<size_t>(child_count) < child_count_max);
-}
-
-const std::string GetFlagNames(uint32_t flag) {
-  std::vector<std::string_view> names;
-
-  if (flag & kHitTestMine)
-    names.emplace_back("Mine");
-  if (flag & kHitTestIgnore)
-    names.emplace_back("Ignore");
-  if (flag & kHitTestChildSurface)
-    names.emplace_back("ChildSurface");
-  if (flag & kHitTestAsk)
-    names.emplace_back("Ask");
-  if (flag & kHitTestMouse)
-    names.emplace_back("Mouse");
-  if (flag & kHitTestTouch)
-    names.emplace_back("Touch");
-  if (flag & kHitTestNotActive)
-    names.emplace_back("NotActive");
-
-  return base::JoinString(std::move(names), ", ");
-}
-
-const std::string GetAsyncHitTestReasons(uint32_t async_hit_test_reasons) {
-  std::vector<std::string_view> reasons;
-
-  if (async_hit_test_reasons & kOverlappedRegion)
-    reasons.emplace_back("OverlappedRegion");
-  if (async_hit_test_reasons & kIrregularClip)
-    reasons.emplace_back("IrregularClip");
-  if (async_hit_test_reasons & kRegionNotActive)
-    reasons.emplace_back("RegionNotActive");
-
-  return reasons.empty() ? "None" : base::JoinString(std::move(reasons), ", ");
 }
 
 }  // namespace
@@ -81,24 +36,24 @@ void HitTestQuery::OnAggregatedHitTestRegionListUpdated(
   hit_test_data_ = hit_test_data;
 }
 
-Target HitTestQuery::FindTargetForLocation(
-    EventSource event_source,
-    const gfx::PointF& location_in_root) const {
-  if (hit_test_data_.empty()) {
-    return Target();
-  }
-  return FindTargetForLocationStartingFromImpl(
-      event_source, location_in_root, hit_test_data_[0].frame_sink_id,
-      /* is_location_relative_to_parent */ true);
-}
-
 Target HitTestQuery::FindTargetForLocationStartingFrom(
     EventSource event_source,
     const gfx::PointF& location,
     const FrameSinkId& frame_sink_id) const {
-  return FindTargetForLocationStartingFromImpl(
-      event_source, location, frame_sink_id,
-      /* is_location_relative_to_parent */ false);
+  if (hit_test_data_.empty()) {
+    return Target();
+  }
+
+  Target target;
+  size_t start_index = 0;
+  if (!FindIndexOfFrameSink(frame_sink_id, &start_index)) {
+    return Target();
+  }
+
+  FindTargetInRegionForLocation(event_source, location, start_index,
+                                /*is_location_relative_to_parent=*/false,
+                                frame_sink_id, &target);
+  return target;
 }
 
 bool HitTestQuery::TransformLocationForTarget(
@@ -139,37 +94,6 @@ bool HitTestQuery::GetTransformToTarget(const FrameSinkId& target,
   }
 
   return GetTransformToTargetRecursively(target, 0, transform);
-}
-
-bool HitTestQuery::ContainsActiveFrameSinkId(
-    const FrameSinkId& frame_sink_id) const {
-  for (auto& it : hit_test_data_) {
-    if (it.frame_sink_id == frame_sink_id &&
-        !(it.flags & HitTestRegionFlags::kHitTestNotActive)) {
-      return true;
-    }
-  }
-  return false;
-}
-
-Target HitTestQuery::FindTargetForLocationStartingFromImpl(
-    EventSource event_source,
-    const gfx::PointF& location,
-    const FrameSinkId& frame_sink_id,
-    bool is_location_relative_to_parent) const {
-  if (hit_test_data_.empty()) {
-    return Target();
-  }
-
-  Target target;
-  size_t start_index = 0;
-  if (!FindIndexOfFrameSink(frame_sink_id, &start_index))
-    return Target();
-
-  FindTargetInRegionForLocation(event_source, location, start_index,
-                                is_location_relative_to_parent, frame_sink_id,
-                                &target);
-  return target;
 }
 
 bool HitTestQuery::FindTargetInRegionForLocation(
@@ -357,51 +281,6 @@ bool HitTestQuery::GetTransformToTargetRecursively(
   }
 
   return false;
-}
-
-std::string HitTestQuery::PrintHitTestData() const {
-  std::ostringstream oss;
-  base::stack<uint32_t> parents;
-  std::string tabs = "";
-
-  for (uint32_t i = 0; i < hit_test_data_.size(); ++i) {
-    const AggregatedHitTestRegion& htr = hit_test_data_[i];
-
-    oss << tabs << "Index: " << i << '\n';
-    oss << tabs << "Children: " << htr.child_count << '\n';
-    oss << tabs << "Flags: " << GetFlagNames(htr.flags) << '\n';
-    oss << tabs << "AsyncHitTestReasons: "
-        << GetAsyncHitTestReasons(htr.async_hit_test_reasons) << '\n';
-    oss << tabs << "Frame Sink Id: " << htr.frame_sink_id.ToString() << '\n';
-    oss << tabs << "Rect: " << htr.rect.ToString() << '\n';
-    oss << tabs << "Transform:" << '\n';
-
-    // gfx::Transform::ToString spans multiple lines, so we use an additional
-    // stringstream.
-    {
-      std::string s;
-      std::stringstream transform_ss;
-
-      transform_ss << htr.transform.ToString() << '\n';
-
-      while (getline(transform_ss, s)) {
-        oss << tabs << s << '\n';
-      }
-    }
-
-    tabs += "\t\t";
-    parents.push(i);
-
-    while (!parents.empty() &&
-           parents.top() + hit_test_data_[parents.top()].child_count <= i) {
-      tabs.pop_back();
-      tabs.pop_back();
-
-      parents.pop();
-    }
-  }
-
-  return oss.str();
 }
 
 bool HitTestQuery::FindIndexOfFrameSink(const FrameSinkId& id,
