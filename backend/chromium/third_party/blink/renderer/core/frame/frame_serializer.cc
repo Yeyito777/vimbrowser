@@ -30,7 +30,6 @@
 
 #include "third_party/blink/renderer/core/frame/frame_serializer.h"
 
-#include "base/timer/elapsed_timer.h"
 #include "third_party/blink/public/web/web_frame_serializer.h"
 #include "third_party/blink/renderer/core/css/css_font_face_rule.h"
 #include "third_party/blink/renderer/core/css/css_font_face_src_value.h"
@@ -124,7 +123,6 @@ void AppendLinkElement(StringBuilder& markup, const KURL& url) {
   markup.Append("\" />");
 }
 
-  explicit ResourceWaiter(MultiResourcePacker* packer) : packer_(packer) {}
 // Stores the list of serialized resources which constitute the frame. The
 // first resource should be the frame's content (usually HTML).
 class MultiResourcePacker : public GarbageCollected<MultiResourcePacker> {
@@ -206,16 +204,12 @@ class MultiResourcePacker : public GarbageCollected<MultiResourcePacker> {
                    font.Url());
   }
 
-    auto* waiter = MakeGarbageCollected<ResourceWaiter>(this);
   void Finish(base::OnceCallback<void(Deque<SerializedResource>)>
                   resources_ready_callback) {
-    base::UmaHistogramTimes("PageSerialization.Mhtml.FrameSerializerTime",
-                            timer_.Elapsed());
     std::move(resources_ready_callback).Run(std::move(resources_));
   }
 
  private:
-  base::ElapsedTimer timer_;
   // This hashset is only used for de-duplicating resources to be serialized.
   HashSet<KURL> resource_urls_;
   Deque<SerializedResource> resources_;
