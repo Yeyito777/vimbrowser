@@ -5,5 +5,4 @@ include_rules = [
   "+third_party/dawn/include",
   "+third_party/microsoft_dxheaders",
   "+third_party/skia",
-  "+third_party/vulkan_headers/include/vulkan/vulkan.h",
 ]

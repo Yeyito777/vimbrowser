@@ -61,11 +61,6 @@ SkiaOutputSurfaceDependencyImpl::GetGrShaderCache() {
   return gpu_service_impl_->gr_shader_cache();
 }
 
-VulkanContextProvider*
-SkiaOutputSurfaceDependencyImpl::GetVulkanContextProvider() {
-  return gpu_service_impl_->vulkan_context_provider();
-}
-
 const gpu::GpuPreferences& SkiaOutputSurfaceDependencyImpl::GetGpuPreferences()
     const {
   return gpu_service_impl_->gpu_preferences();

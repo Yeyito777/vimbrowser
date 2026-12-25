@@ -31,7 +31,6 @@
 #include "components/viz/common/frame_sinks/copy_output_request.h"
 #include "components/viz/common/frame_sinks/copy_output_result.h"
 #include "components/viz/common/frame_sinks/copy_output_util.h"
-#include "components/viz/common/gpu/vulkan_context_provider.h"
 #include "components/viz/common/resources/release_callback.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "components/viz/common/skia_helper.h"
@@ -58,7 +57,6 @@
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/config/gpu_preferences.h"
 #include "gpu/ipc/common/gpu_client_ids.h"
-#include "gpu/vulkan/buildflags.h"
 #include "skia/buildflags.h"
 #include "skia/ext/rgba_to_yuva.h"
 #include "third_party/libyuv/include/libyuv/planar_functions.h"
@@ -96,24 +94,13 @@
 #include "components/viz/service/display_embedder/skia_output_device_gl.h"
 #endif
 
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "components/viz/service/display_embedder/skia_output_device_vulkan.h"
-#include "gpu/vulkan/vulkan_device_queue.h"
-#include "gpu/vulkan/vulkan_fence_helper.h"
-#include "gpu/vulkan/vulkan_function_pointers.h"
-#include "gpu/vulkan/vulkan_implementation.h"
-#include "gpu/vulkan/vulkan_util.h"
-#include "third_party/skia/include/gpu/ganesh/vk/GrVkBackendSemaphore.h"
-#endif
-
 #if BUILDFLAG(IS_OZONE)
 #include "ui/ozone/public/ozone_platform.h"
 #include "ui/ozone/public/platform_window_surface.h"
 #include "ui/ozone/public/surface_factory_ozone.h"
 #endif
 
-#if (BUILDFLAG(ENABLE_VULKAN) || BUILDFLAG(SKIA_USE_DAWN)) && \
-    BUILDFLAG(SUPPORTS_OZONE_X11)
+#if BUILDFLAG(SKIA_USE_DAWN) && BUILDFLAG(SUPPORTS_OZONE_X11)
 #include "components/viz/service/display_embedder/skia_output_device_x11.h"
 #endif
 
@@ -164,19 +151,6 @@ void TraceInsertRenderPassRecording(bool success) {
 }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
-#if BUILDFLAG(ENABLE_VULKAN)
-// Returns whether SkiaOutputDeviceX11 can be instantiated on this platform.
-bool MayFallBackToSkiaOutputDeviceX11() {
-#if BUILDFLAG(IS_OZONE)
-  return ui::OzonePlatform::GetInstance()
-      ->GetPlatformProperties()
-      .skia_can_fall_back_to_x11;
-#else
-  return false;
-#endif  // BUILDFLAG(IS_OZONE)
-}
-#endif  // BUILDFLAG(ENABLE_VULKAN)
-
 }  // namespace
 
 SkiaOutputSurfaceImplOnGpu::PromiseImageAccessHelper::PromiseImageAccessHelper(
@@ -192,14 +166,6 @@ void SkiaOutputSurfaceImplOnGpu::PromiseImageAccessHelper::BeginAccess(
     std::vector<raw_ptr<ImageContextImpl, VectorExperimental>> image_contexts,
     std::vector<GrBackendSemaphore>* begin_semaphores,
     std::vector<GrBackendSemaphore>* end_semaphores) {
-  // Only Vulkan needs semaphores.
-  if (impl_on_gpu_->context_state_->GrContextIsVulkan()) {
-    CHECK(begin_semaphores);
-    CHECK(end_semaphores);
-    begin_semaphores->reserve(image_contexts.size());
-    // We may need one more space for the swap buffer semaphore.
-    end_semaphores->reserve(image_contexts.size() + 1);
-  }
   image_contexts_.reserve(image_contexts.size() + image_contexts_.size());
   image_contexts_.insert(image_contexts.begin(), image_contexts.end());
   impl_on_gpu_->BeginAccessImages(std::move(image_contexts), begin_semaphores,
@@ -261,7 +227,7 @@ std::unique_ptr<SkiaOutputSurfaceImplOnGpu> SkiaOutputSurfaceImplOnGpu::Create(
     return nullptr;
   }
 
-  // Even with Vulkan/Dawn compositing, the SharedImageFactory constructor
+  // Even with Dawn compositing, the SharedImageFactory constructor
   // always initializes a GL-backed SharedImage factory to fall back on.
   // Creating the GLTextureImageBackingFactory invokes GL API calls, so
   // we need to ensure there is a current GL context.
@@ -304,7 +270,6 @@ SkiaOutputSurfaceImplOnGpu::SkiaOutputSurfaceImplOnGpu(
           CreateSharedImageRepresentationFactory(
               dependency_,
               shared_gpu_deps_->memory_tracker())),
-      vulkan_context_provider_(dependency_->GetVulkanContextProvider()),
       renderer_settings_(renderer_settings),
       did_swap_buffer_complete_callback_(
           std::move(did_swap_buffer_complete_callback)),
@@ -374,23 +339,11 @@ SkiaOutputSurfaceImplOnGpu::~SkiaOutputSurfaceImplOnGpu() {
     // This ensures any outstanding callbacks for promise images are
     // performed.
     GrFlushInfo flush_info = {};
-    gpu::AddVulkanCleanupTaskForSkiaFlush(context_state_->vk_context_provider(),
-                                          &flush_info);
     gl::ScopedProgressReporter scoped_process_reporter(
         context_state_->progress_reporter());
     gr_context()->flush(flush_info);
     gr_context()->submit(GrSyncCpu::kYes);
 
-#if BUILDFLAG(ENABLE_VULKAN)
-    // No frame will come for us, make sure that all the cleanup is done.
-    if (context_state_->GrContextIsVulkan()) {
-      DCHECK(context_state_->vk_context_provider());
-      auto* fence_helper = context_state_->vk_context_provider()
-                               ->GetDeviceQueue()
-                               ->GetFenceHelper();
-      fence_helper->PerformImmediateCleanup();
-    }
-#endif
   }
 
   // Release all ongoing AsyncReadResults.
@@ -522,8 +475,7 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintCurrentFrame(
                           end_paint_semaphores.end());
 
     const bool end_semaphores_empty = end_semaphores.empty();
-    auto result = scoped_output_device_paint_->Flush(vulkan_context_provider_,
-                                                     std::move(end_semaphores),
+    auto result = scoped_output_device_paint_->Flush(std::move(end_semaphores),
                                                      std::move(on_finished));
 
     if (result != GrSemaphoresSubmitted::kYes &&
@@ -674,7 +626,6 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
       .fNumSemaphores = end_semaphores.size(),
       .fSignalSemaphores = end_semaphores.data(),
   };
-  gpu::AddVulkanCleanupTaskForSkiaFlush(vulkan_context_provider_, &flush_info);
   if (on_finished) {
     gpu::AddCleanupTaskForSkiaFlush(std::move(on_finished), &flush_info);
   }
@@ -693,12 +644,6 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
     // TODO(penghuang): handle vulkan device lost.
     FailedSkiaFlush("offscreen.surface()->flush() failed.");
     return;
-  }
-
-  bool sync_cpu =
-      gpu::ShouldVulkanSyncCpuForSkiaSubmit(vulkan_context_provider_);
-  if (sync_cpu) {
-    gr_context()->submit(GrSyncCpu::kYes);
   }
 }
 
@@ -1099,8 +1044,6 @@ bool SkiaOutputSurfaceImplOnGpu::FlushSurface(
     flush_info.fSignalSemaphores = end_semaphores.data();
     flush_info.fFinishedProc = ganesh_finished_proc;
     flush_info.fFinishedContext = finished_context;
-    gpu::AddVulkanCleanupTaskForSkiaFlush(vulkan_context_provider_,
-                                          &flush_info);
     GrSemaphoresSubmitted flush_result =
         surface ? gr_context()->flush(surface, flush_info)
                 : gr_context()->flush(flush_info);
@@ -1610,7 +1553,6 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutput(
     }
   }
 
-  // Do not support reading back from vulkan secondary command buffer.
   if (!surface) {
     return;
   }
@@ -1811,8 +1753,7 @@ void SkiaOutputSurfaceImplOnGpu::SetVSyncDisplayID(int64_t display_id) {
 }
 
 bool SkiaOutputSurfaceImplOnGpu::Initialize() {
-  TRACE_EVENT1("viz", "SkiaOutputSurfaceImplOnGpu::Initialize",
-               "is_using_vulkan", is_using_vulkan());
+  TRACE_EVENT0("viz", "SkiaOutputSurfaceImplOnGpu::Initialize");
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 #if BUILDFLAG(IS_OZONE)
   gpu::SurfaceHandle surface_handle = dependency_->GetSurfaceHandle();
@@ -1831,11 +1772,7 @@ bool SkiaOutputSurfaceImplOnGpu::Initialize() {
     return false;
   }
 
-  if (is_using_vulkan()) {
-    if (!InitializeForVulkan()) {
-      return false;
-    }
-  } else if (context_state_->IsGraphiteDawn()) {
+  if (context_state_->IsGraphiteDawn()) {
     if (!InitializeForDawn()) {
       return false;
     }
@@ -1901,51 +1838,6 @@ bool SkiaOutputSurfaceImplOnGpu::InitializeForGL() {
 
   return true;
 }
-
-#if BUILDFLAG(ENABLE_VULKAN)
-bool SkiaOutputSurfaceImplOnGpu::InitializeForVulkan() {
-  if (dependency_->IsOffscreen()) {
-    output_device_ = std::make_unique<SkiaOutputDeviceOffscreen>(
-        context_state_, gfx::SurfaceOrigin::kBottomLeft,
-        /*has_alpha=*/false, shared_gpu_deps_->memory_tracker(),
-        GetDidSwapBuffersCompleteCallback());
-    return true;
-  }
-
-  std::unique_ptr<SkiaOutputDeviceVulkan> output_device;
-  if (!gpu_preferences_.disable_vulkan_surface) {
-    output_device = SkiaOutputDeviceVulkan::Create(
-        vulkan_context_provider_, dependency_->GetSurfaceHandle(),
-        shared_gpu_deps_->memory_tracker(),
-        GetDidSwapBuffersCompleteCallback());
-  }
-  if (MayFallBackToSkiaOutputDeviceX11()) {
-#if BUILDFLAG(SUPPORTS_OZONE_X11)
-    if (output_device) {
-      output_device_ = std::move(output_device);
-    } else {
-      output_device_ = SkiaOutputDeviceX11::Create(
-          context_state_, dependency_->GetSurfaceHandle(),
-          shared_gpu_deps_->memory_tracker(),
-          GetDidSwapBuffersCompleteCallback());
-    }
-    if (output_device_) {
-      return true;
-    }
-#endif  // BUILDFLAG(SUPPORTS_OZONE_X11)
-  }
-  if (!output_device) {
-    return false;
-  }
-
-  output_device_ = std::move(output_device);
-  return true;
-}
-#else   // BUILDFLAG(ENABLE_VULKAN)
-bool SkiaOutputSurfaceImplOnGpu::InitializeForVulkan() {
-  return false;
-}
-#endif  // !BUILDFLAG(ENABLE_VULKAN)
 
 bool SkiaOutputSurfaceImplOnGpu::InitializeForDawn() {
 #if BUILDFLAG(SKIA_USE_DAWN)
@@ -2043,14 +1935,11 @@ void SkiaOutputSurfaceImplOnGpu::SwapBuffersInternal(
   bool skip_present = draw_render_pass_failed_;
   draw_render_pass_failed_ = false;
 
-  bool sync_cpu =
-      gpu::ShouldVulkanSyncCpuForSkiaSubmit(vulkan_context_provider_);
-
   ResetStateOfImages();
   gl::ScopedProgressReporter scoped_process_reporter(
       context_state_->progress_reporter());
   output_device_->Submit(
-      context_state_, sync_cpu,
+      context_state_,
       base::BindOnce(&SkiaOutputSurfaceImplOnGpu::PostSubmit,
                      base::Unretained(this), std::move(frame), skip_present));
 }

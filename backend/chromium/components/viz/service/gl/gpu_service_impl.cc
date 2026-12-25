@@ -49,7 +49,6 @@
 #include "gpu/ipc/service/gpu_channel.h"
 #include "gpu/ipc/service/gpu_channel_manager.h"
 #include "gpu/ipc/service/gpu_watchdog_thread.h"
-#include "gpu/vulkan/buildflags.h"
 #include "media/base/media_log.h"
 #include "media/base/media_switches.h"
 #include "media/gpu/buildflags.h"
@@ -87,11 +86,6 @@
 
 #if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
 #include "base/test/clang_profiling.h"
-#endif
-
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "components/viz/common/gpu/vulkan_context_provider.h"
-#include "components/viz/common/gpu/vulkan_in_process_context_provider.h"
 #endif
 
 #if BUILDFLAG(IS_OZONE)
@@ -133,35 +127,8 @@ GpuServiceImpl::GpuServiceImpl(
           gpu_feature_info_.enabled_gpu_driver_bug_workarounds),
       gpu_info_for_hardware_gpu_(gpu_info_for_hardware_gpu),
       gpu_feature_info_for_hardware_gpu_(gpu_feature_info_for_hardware_gpu),
-#if BUILDFLAG(ENABLE_VULKAN)
-      vulkan_implementation_(init_params.vulkan_implementation),
-#endif
       gpu_extra_info_(gpu_extra_info) {
   DCHECK(!io_runner_->BelongsToCurrentThread());
-
-#if BUILDFLAG(ENABLE_VULKAN)
-  if (vulkan_implementation_) {
-    bool is_native_vulkan =
-        gpu_preferences_.use_vulkan == gpu::VulkanImplementationName::kNative ||
-        gpu_preferences_.use_vulkan ==
-            gpu::VulkanImplementationName::kForcedNative;
-    // With swiftshader the vendor_id is 0xffff. For some tests gpu_info is not
-    // initialized, so the vendor_id is 0.
-    bool is_native_gl =
-        gpu_info_.gpu.vendor_id != 0xffff && gpu_info_.gpu.vendor_id != 0;
-
-    // If GL is using a real GPU, the gpu_info will be passed in and vulkan will
-    // use the same GPU.
-    vulkan_context_provider_ = VulkanInProcessContextProvider::Create(
-        vulkan_implementation_, gpu_preferences_.vulkan_heap_memory_limit,
-        gpu_preferences_.vulkan_sync_cpu_memory_limit,
-        /*is_thread_safe=*/false,
-        (is_native_vulkan && is_native_gl) ? &gpu_info_ : nullptr);
-    if (!vulkan_context_provider_) {
-      DLOG(ERROR) << "Failed to create Vulkan context provider.";
-    }
-  }
-#endif
 
 #if BUILDFLAG(USE_DAWN) || BUILDFLAG(SKIA_USE_DAWN)
   dawn_caching_interface_factory_ =
@@ -312,8 +279,7 @@ void GpuServiceImpl::InitializeWithHostInternal(
       gpu_preferences_, this, watchdog_thread_.get(), main_runner_, io_runner_,
       scheduler_, sync_point_manager, shared_image_manager, gpu_feature_info_,
       &use_shader_cache_shm_count_->data, std::move(default_offscreen_surface),
-      vulkan_context_provider(), dawn_context_provider(),
-      dawn_caching_interface_factory());
+      dawn_context_provider(), dawn_caching_interface_factory());
 
   media_gpu_channel_manager_ = std::make_unique<media::MediaGpuChannelManager>(
       gpu_channel_manager_.get());
@@ -701,9 +667,6 @@ bool GpuServiceImpl::IsGMBNV12Supported() {
       ui::OzonePlatform::GetInstance()
           ->GetSurfaceFactoryOzone()
           ->CreateNativePixmap(gpu::kNullSurfaceHandle,
-                               vulkan_context_provider()
-                                   ? vulkan_context_provider()->GetDeviceQueue()
-                                   : nullptr,
                                size, format, buffer_usage, size);
   if (!pixmap.get() || pixmap->ExportHandle().planes.empty()) {
     return false;
@@ -722,7 +685,7 @@ gpu::SharedImageManager* GpuServiceImpl::CreateSharedImageManager(
     bool supports_overlays) {
   // The viz thread reads shared bitmaps through the manager.
   owned_shared_image_manager_ = std::make_unique<gpu::SharedImageManager>(
-      /*thread_safe=*/true, vulkan_context_provider(), io_runner_);
+      /*thread_safe=*/true, io_runner_);
 #if BUILDFLAG(IS_OZONE)
   owned_shared_image_manager_->SetSupportsOverlays(supports_overlays);
 #endif

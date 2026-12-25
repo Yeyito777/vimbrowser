@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//build/config/ui.gni")
-import("//gpu/vulkan/features.gni")
 import("//skia/features.gni")
 import("//third_party/dawn/scripts/dawn_features.gni")
 import("//third_party/protobuf/proto_library.gni")
@@ -285,7 +284,6 @@ target(link_target_type, "gles2_sources") {
     "//gpu/command_buffer/common:gles2_utils",
     "//gpu/config",
     "//gpu/ipc/common",
-    "//gpu/vulkan:buildflags",
     "//ipc:mojom_constants",
     "//skia:buildflags",
     "//third_party/dawn/include/dawn:cpp_headers",
@@ -318,61 +316,6 @@ target(link_target_type, "gles2_sources") {
       "//ui/base:features",
       "//ui/ozone",
     ]
-  }
-
-  if (enable_vulkan) {
-    deps += [
-      "//components/viz/common:vulkan_context_provider",
-      "//gpu/vulkan",
-    ]
-
-    sources += [
-      "shared_image/angle_vulkan_image_backing.cc",
-      "shared_image/angle_vulkan_image_backing.h",
-      "shared_image/angle_vulkan_image_backing_factory.cc",
-      "shared_image/angle_vulkan_image_backing_factory.h",
-      "shared_image/texture_holder_vk.cc",
-      "shared_image/texture_holder_vk.h",
-    ]
-
-    if (is_linux || is_fuchsia || is_win) {
-      sources += [
-        "external_semaphore.cc",
-        "external_semaphore.h",
-        "external_semaphore_pool.cc",
-        "external_semaphore_pool.h",
-        "shared_image/external_vk_image_backing.cc",
-        "shared_image/external_vk_image_backing.h",
-        "shared_image/external_vk_image_backing_factory.cc",
-        "shared_image/external_vk_image_backing_factory.h",
-        "shared_image/external_vk_image_gl_representation.cc",
-        "shared_image/external_vk_image_gl_representation.h",
-        "shared_image/external_vk_image_overlay_representation.cc",
-        "shared_image/external_vk_image_overlay_representation.h",
-        "shared_image/external_vk_image_skia_representation.cc",
-        "shared_image/external_vk_image_skia_representation.h",
-      ]
-    }
-
-    if (use_ozone) {
-      sources += [
-        "drm_modifiers_filter_vulkan.cc",
-        "drm_modifiers_filter_vulkan.h",
-        "shared_image/skia_vk_ozone_image_representation.cc",
-        "shared_image/skia_vk_ozone_image_representation.h",
-        "shared_image/vulkan_ozone_image_representation.cc",
-        "shared_image/vulkan_ozone_image_representation.h",
-      ]
-
-      deps += [ "//ui/ozone" ]
-    }
-
-    if (is_linux && use_dawn) {
-      sources += [
-        "shared_image/external_vk_image_dawn_representation.cc",
-        "shared_image/external_vk_image_dawn_representation.h",
-      ]
-    }
   }
 
   if (use_dawn) {

@@ -15,7 +15,6 @@ import("//content/common/features.gni")
 import("//content/public/common/features.gni")
 import("//content/public/common/zygote/features.gni")
 import("//device/bluetooth/emulation/buildflags.gni")
-import("//gpu/vulkan/features.gni")
 import("//media/gpu/args.gni")
 import("//media/media_options.gni")
 import("//net/features.gni")
@@ -144,7 +143,6 @@ source_set("browser") {
     "//gpu/command_buffer/client:gles2_interface",
     "//gpu/command_buffer/client:raster_interface",
     "//gpu/ipc/host",
-    "//gpu/vulkan:buildflags",
     "//media",
     "//media:media_buildflags",
     "//media/capture",

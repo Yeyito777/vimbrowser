@@ -47,7 +47,6 @@ class GrShaderCache;
 namespace viz {
 
 class GpuServiceImpl;
-class VulkanContextProvider;
 
 class VIZ_SERVICE_EXPORT SkiaOutputSurfaceDependencyImpl {
  public:
@@ -68,7 +67,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceDependencyImpl {
   const gpu::GpuDriverBugWorkarounds& GetGpuDriverBugWorkarounds();
   scoped_refptr<gpu::SharedContextState> GetSharedContextState();
   gpu::raster::GrShaderCache* GetGrShaderCache();
-  VulkanContextProvider* GetVulkanContextProvider();
   const gpu::GpuPreferences& GetGpuPreferences() const;
   const gpu::GpuFeatureInfo& GetGpuFeatureInfo();
   bool IsOffscreen();

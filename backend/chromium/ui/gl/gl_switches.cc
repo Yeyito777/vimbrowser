@@ -10,10 +10,6 @@
 #include "build/build_config.h"
 #include "ui/gl/buildflags.h"
 
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_LINUX)
-#include <vulkan/vulkan_core.h>
-#include "third_party/angle/src/gpu_info_util/SystemInfo.h"  // nogncheck
-#endif
 // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID))
 
 namespace gl {

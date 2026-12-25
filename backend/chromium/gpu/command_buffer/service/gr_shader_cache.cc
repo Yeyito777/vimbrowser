@@ -218,28 +218,6 @@ size_t GrShaderCache::GetCurrentCacheSizeLimit() const {
                                                     memory_pressure_level_);
 }
 
-void GrShaderCache::StoreVkPipelineCacheIfNeeded(GrDirectContext* gr_context) {
-  // This method must be called only by one gpu thread which is gpu main
-  // thread. Calling it from multiple gpu threads and hence multiple context is
-  // redundant and expensive since each GrContext will have same key. Hence
-  // adding a DCHECK here.
-  DCHECK_CALLED_ON_VALID_THREAD(gpu_main_thread_checker_);
-
-  bool need_store_pipeline_cache = false;
-  {
-    base::AutoLock auto_lock(lock_);
-    need_store_pipeline_cache = need_store_pipeline_cache_;
-  }
-
-  if (need_store_pipeline_cache) {
-    gr_context->storeVkPipelineCacheData();
-    {
-      base::AutoLock auto_lock(lock_);
-      need_store_pipeline_cache_ = false;
-    }
-  }
-}
-
 int32_t GrShaderCache::current_client_id() const {
   auto it = current_client_id_.find(base::PlatformThread::CurrentId());
   if (it != current_client_id_.end())

@@ -18,10 +18,6 @@
 #include "third_party/skia/include/gpu/ganesh/SkSurfaceGanesh.h"
 #include "third_party/skia/include/gpu/ganesh/gl/GrGLBackendSurface.h"
 
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "third_party/skia/include/gpu/ganesh/vk/GrVkBackendSurface.h"
-#endif
-
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include "gpu/command_buffer/service/graphite_shared_context.h"
 #include "third_party/skia/include/gpu/graphite/Context.h"
@@ -143,22 +139,9 @@ void SkiaOutputDeviceOffscreen::EnsureBackbuffer() {
     }
     DCHECK(backend_texture_.isValid());
 
-    if (backend_texture_.backend() == GrBackendApi::kVulkan) {
-#if BUILDFLAG(ENABLE_VULKAN)
-      GrVkImageInfo vk_image_info;
-      bool result =
-          GrBackendTextures::GetVkImageInfo(backend_texture_, &vk_image_info);
-      DCHECK(result);
-      backbuffer_estimated_size_ = vk_image_info.fAlloc.fSize;
-#else
-      DCHECK(false);
-#endif
-    } else {
-      auto info = SkImageInfo::Make(size_.width(), size_.height(),
-                                    sk_color_type_, kUnpremul_SkAlphaType);
-      size_t estimated_size = info.computeMinByteSize();
-      backbuffer_estimated_size_ = estimated_size;
-    }
+    auto info = SkImageInfo::Make(size_.width(), size_.height(), sk_color_type_,
+                                  kUnpremul_SkAlphaType);
+    backbuffer_estimated_size_ = info.computeMinByteSize();
   } else {
 #if BUILDFLAG(SKIA_USE_DAWN)
     CHECK(context_state_->graphite_shared_context());

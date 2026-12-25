@@ -214,12 +214,6 @@ base::DictValue GetGpuInfo() {
       GetBasicGpuInfo(gpu_info, gpu_feature_info, gpu_extra_info);
   info.Set("basicInfo", std::move(basic_info));
 
-#if BUILDFLAG(ENABLE_VULKAN)
-  if (gpu_info.vulkan_info) {
-    auto blob = gpu_info.SerializeVulkanInfo();
-    info.Set("vulkanInfo", base::Base64Encode(blob));
-  }
-#endif
 
   return info;
 }

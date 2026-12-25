@@ -36,16 +36,5 @@ const char kForceMaxTextureSize[] = "force-max-texture-size";
 // Sets the maximum size of the in-memory gpu program cache, in kb
 const char kGpuProgramCacheSizeKb[]         = "gpu-program-cache-size-kb";
 
-// Enable Vulkan support and select Vulkan implementation, must also have
-// ENABLE_VULKAN defined. This only initializes Vulkan, the flag
-// --enable-features=Vulkan must also be used to select Vulkan for compositing
-// and rasterization.
-const char kUseVulkan[] = "use-vulkan";
-const char kVulkanImplementationNameNative[] = "native";
-const char kVulkanImplementationNameSwiftshader[] = "swiftshader";
-
-// Disables VK_KHR_surface extension. Instead of using swapchain, bitblt will be
-// used for present render result on screen.
-const char kDisableVulkanSurface[] = "disable-vulkan-surface";
 
 }  // namespace switches

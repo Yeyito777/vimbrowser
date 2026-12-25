@@ -40,23 +40,6 @@ bool GetUintFromSwitch(const base::CommandLine* command_line,
   return base::StringToUint(switch_value, value);
 }
 
-// Parse the value of --use-vulkan from the command line.
-VulkanImplementationName ParseVulkanImplementationName(
-    const base::CommandLine* command_line) {
-
-  if (command_line->HasSwitch(switches::kUseVulkan)) {
-    auto value = command_line->GetSwitchValueASCII(switches::kUseVulkan);
-    if (value.empty() || value == switches::kVulkanImplementationNameNative) {
-      return VulkanImplementationName::kForcedNative;
-    } else if (value == switches::kVulkanImplementationNameSwiftshader) {
-      return VulkanImplementationName::kSwiftshader;
-    }
-  }
-
-  // GrContext is not going to use Vulkan.
-  return VulkanImplementationName::kNone;
-}
-
 WebGPUAdapterName ParseWebGPUAdapterName(
     const base::CommandLine* command_line) {
   if (command_line->HasSwitch(switches::kUseWebGPUAdapter)) {
@@ -225,16 +208,6 @@ GpuPreferences ParseGpuPreferences(const base::CommandLine* command_line) {
         base::KEEP_WHITESPACE, base::SPLIT_WANT_ALL);
   }
   gpu_preferences.gr_context_type = ParseGrContextType(command_line);
-  // ParseGrContextType checks Vulkan setting as well, so only parse Vulkan
-  // implementation name if gr_context_type is kVulkan.
-  gpu_preferences.use_vulkan =
-      gpu_preferences.gr_context_type == GrContextType::kVulkan
-          ? ParseVulkanImplementationName(command_line)
-          : VulkanImplementationName::kNone;
-
-  gpu_preferences.disable_vulkan_surface =
-      command_line->HasSwitch(switches::kDisableVulkanSurface);
-
 
   return gpu_preferences;
 }

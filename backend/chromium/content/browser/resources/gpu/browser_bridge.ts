@@ -47,7 +47,6 @@ interface GpuInfo {
   featureStatus: FeatureStatus;
   featureStatusForHardwareGpu: FeatureStatus;
   videoAcceleratorsInfo: any[];
-  vulkanInfo: string;
 }
 
 interface LogMessasge {

@@ -10,7 +10,6 @@
 #include "gpu/command_buffer/common/gl2_types.h"
 #include "gpu/config/gpu_preferences.h"
 #include "gpu/gpu_gles2_export.h"
-#include "gpu/vulkan/buildflags.h"
 #include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkYUVAInfo.h"
 #include "ui/gfx/buffer_types.h"
@@ -19,10 +18,6 @@
 #if BUILDFLAG(USE_DAWN) || BUILDFLAG(SKIA_USE_DAWN)
 #include <dawn/webgpu_cpp.h>
 #endif
-
-#if BUILDFLAG(ENABLE_VULKAN)
-#include <vulkan/vulkan_core.h>
-#endif  // BUILDFLAG(ENABLE_VULKAN)
 
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include "third_party/skia/include/gpu/graphite/TextureInfo.h"
@@ -35,7 +30,6 @@ class DawnTextureInfo;
 
 namespace gpu {
 
-struct VulkanYCbCrInfo;
 
 namespace gles2 {
 class FeatureInfo;
@@ -119,19 +113,6 @@ class GPU_GLES2_EXPORT GLFormatCaps {
 
 // Following functions return the appropriate Vulkan format for a
 // SharedImageFormat.
-#if BUILDFLAG(ENABLE_VULKAN)
-// Returns true if given `format` is supported by Vulkan.
-GPU_GLES2_EXPORT bool HasVkFormat(viz::SharedImageFormat format);
-// Returns vulkan format for given `format` with external sampler.
-GPU_GLES2_EXPORT VkFormat
-ToVkFormatExternalSampler(viz::SharedImageFormat format);
-// Returns vulkan format for given `format`, which must be single-planar.
-GPU_GLES2_EXPORT VkFormat ToVkFormatSinglePlanar(viz::SharedImageFormat format);
-// Returns vulkan format for given `format`, which can be single-planar or
-// multiplanar with per-plane sampling.
-GPU_GLES2_EXPORT VkFormat ToVkFormat(viz::SharedImageFormat format,
-                                     int plane_index);
-#endif
 
 #if BUILDFLAG(USE_DAWN) || BUILDFLAG(SKIA_USE_DAWN)
 // Following functions return the appropriate Dawn format for a
@@ -197,14 +178,8 @@ GPU_GLES2_EXPORT skgpu::graphite::TextureInfo GraphiteBackendTextureInfo(
 GPU_GLES2_EXPORT skgpu::graphite::TextureInfo GraphitePromiseTextureInfo(
     GrContextType gr_context_type,
     viz::SharedImageFormat format,
-    std::optional<VulkanYCbCrInfo> ycbcr_info,
     int plane_index = 0,
     bool mipmapped = false);
-
-#if BUILDFLAG(ENABLE_VULKAN)
-GPU_GLES2_EXPORT wgpu::YCbCrVkDescriptor ToDawnYCbCrVkDescriptor(
-    const VulkanYCbCrInfo& ycbcr_info);
-#endif
 
 GPU_GLES2_EXPORT skgpu::graphite::DawnTextureInfo DawnBackendTextureInfo(
     viz::SharedImageFormat format,

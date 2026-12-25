@@ -9,7 +9,6 @@ import("//build/config/features.gni")
 import("//build/config/rust.gni")
 import("//build/config/sanitizers/sanitizers.gni")
 import("//build/rust/rust_static_library.gni")
-import("//gpu/vulkan/features.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
 import("//testing/test.gni")
 import("//third_party/skia/gn/shared_sources.gni")
@@ -120,10 +119,6 @@ config("skia_config") {
     ]
     if (skia_use_gl) {
       defines += [ "SK_GL" ]
-    }
-    if (enable_vulkan) {
-      defines += [ "SK_VULKAN=1" ]
-      configs += [ "//third_party/vulkan-headers/src:vulkan_headers_config" ]
     }
 
     # Graphite. Chromium only ever creates it on top of Dawn.
@@ -424,13 +419,6 @@ component("skia") {
     if (skia_use_gl) {
       public += skia_gpu_gl_public
       sources += skia_gpu_gl_private
-    }
-    if (enable_vulkan) {
-      public += skia_gpu_vk_public
-      public += skia_gpu_vk_chromium_public
-      sources += skia_gpu_vk_private
-      sources += skia_shared_vk_sources
-      sources += skia_gpu_vk_chromium_private
     }
 
     deps += [ "//gpu/config:workaround_list" ]

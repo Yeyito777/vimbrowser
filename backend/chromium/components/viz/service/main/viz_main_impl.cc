@@ -91,12 +91,9 @@ VizMainImpl::VizMainImpl(Delegate* delegate,
   GpuServiceImpl::InitParams init_params;
   init_params.watchdog_thread = gpu_init_->TakeWatchdogThread();
   init_params.io_runner = io_task_runner();
-  init_params.vulkan_implementation = gpu_init_->vulkan_implementation();
 #if BUILDFLAG(SKIA_USE_DAWN)
   init_params.dawn_context_provider = gpu_init_->TakeDawnContextProvider();
 #endif
-
-  init_params.vulkan_implementation = gpu_init_->vulkan_implementation();
   gpu_service_ = std::make_unique<GpuServiceImpl>(
       gpu_init_->gpu_preferences(), gpu_init_->gpu_info(),
       gpu_init_->gpu_feature_info(), gpu_init_->gpu_info_for_hardware_gpu(),

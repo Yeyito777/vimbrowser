@@ -11,7 +11,6 @@
 #include "build/buildflag.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "gpu/command_buffer/service/feature_info.h"
-#include "gpu/vulkan/vulkan_ycbcr_info.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_version_info.h"
 
@@ -26,47 +25,6 @@ using ChannelFormat = viz::SharedImageFormat::ChannelFormat;
 using Subsampling = viz::SharedImageFormat::Subsampling;
 
 namespace {
-
-#if BUILDFLAG(ENABLE_VULKAN)
-VkFormat ToVkFormatSinglePlanarInternal(viz::SharedImageFormat format) {
-  CHECK(format.is_single_plane());
-  if (format == viz::SinglePlaneFormat::kRGBA_8888) {
-    return VK_FORMAT_R8G8B8A8_UNORM;  // or VK_FORMAT_R8G8B8A8_SRGB
-  } else if (format == viz::SinglePlaneFormat::kRGBA_4444) {
-    return VK_FORMAT_R4G4B4A4_UNORM_PACK16;
-  } else if (format == viz::SinglePlaneFormat::kBGRA_8888) {
-    return VK_FORMAT_B8G8R8A8_UNORM;
-  } else if (format == viz::SinglePlaneFormat::kR_8) {
-    return VK_FORMAT_R8_UNORM;
-  } else if (format == viz::SinglePlaneFormat::kBGR_565) {
-    return VK_FORMAT_R5G6B5_UNORM_PACK16;
-  } else if (format == viz::SinglePlaneFormat::kRG_88) {
-    return VK_FORMAT_R8G8_UNORM;
-  } else if (format == viz::SinglePlaneFormat::kRGBA_F16) {
-    return VK_FORMAT_R16G16B16A16_SFLOAT;
-  } else if (format == viz::SinglePlaneFormat::kR_16) {
-    return VK_FORMAT_R16_UNORM;
-  } else if (format == viz::SinglePlaneFormat::kRG_1616) {
-    return VK_FORMAT_R16G16_UNORM;
-  } else if (format == viz::SinglePlaneFormat::kRGBX_8888) {
-    return VK_FORMAT_R8G8B8A8_UNORM;
-  } else if (format == viz::SinglePlaneFormat::kBGRX_8888) {
-    return VK_FORMAT_B8G8R8A8_UNORM;
-  } else if (format == viz::SinglePlaneFormat::kRGBA_1010102) {
-    return VK_FORMAT_A2B10G10R10_UNORM_PACK32;
-  } else if (format == viz::SinglePlaneFormat::kBGRA_1010102) {
-    return VK_FORMAT_A2R10G10B10_UNORM_PACK32;
-  } else if (format == viz::SinglePlaneFormat::kALPHA_8) {
-    return VK_FORMAT_R8_UNORM;
-  } else if (format == viz::SinglePlaneFormat::kETC1) {
-    return VK_FORMAT_ETC2_R8G8B8_UNORM_BLOCK;
-  } else if (format == viz::SinglePlaneFormat::kLUMINANCE_F16 ||
-             format == viz::SinglePlaneFormat::kR_F16) {
-    return VK_FORMAT_R16_SFLOAT;
-  }
-  return VK_FORMAT_UNDEFINED;
-}
-#endif
 
 // Returns GL data format for given `format`.
 GLenum GLDataFormat(viz::SharedImageFormat format, int plane_index) {
@@ -421,82 +379,6 @@ GLenum GLFormatCaps::GetFallbackFormatIfNotSupported(GLenum gl_format) const {
   return gl_format;
 }
 
-#if BUILDFLAG(ENABLE_VULKAN)
-bool HasVkFormat(viz::SharedImageFormat format) {
-  if (format.is_single_plane()) {
-    return ToVkFormatSinglePlanarInternal(format) != VK_FORMAT_UNDEFINED;
-  }
-  if (format.PrefersExternalSampler()) {
-    return ToVkFormatExternalSampler(format) != VK_FORMAT_UNDEFINED;
-  }
-  for (int plane = 0; plane < format.NumberOfPlanes(); plane++) {
-    if (ToVkFormat(format, plane) == VK_FORMAT_UNDEFINED) {
-      return false;
-    }
-  }
-  return true;
-}
-
-VkFormat ToVkFormatExternalSampler(viz::SharedImageFormat format) {
-  CHECK(format.PrefersExternalSampler());
-
-  // Return early for unsupported kY_UV_A plane configs.
-  if (format.plane_config() == PlaneConfig::kY_UV_A) {
-    return VK_FORMAT_UNDEFINED;
-  }
-
-  switch (format.channel_format()) {
-    case ChannelFormat::k8:
-      return format.plane_config() == PlaneConfig::kY_UV
-                 ? VK_FORMAT_G8_B8R8_2PLANE_420_UNORM
-                 : VK_FORMAT_G8_B8_R8_3PLANE_420_UNORM;
-    case ChannelFormat::k10:
-      return format.plane_config() == PlaneConfig::kY_UV
-                 ? VK_FORMAT_G10X6_B10X6R10X6_2PLANE_420_UNORM_3PACK16
-                 : VK_FORMAT_G10X6_B10X6_R10X6_3PLANE_420_UNORM_3PACK16;
-    case ChannelFormat::k16:
-      return format.plane_config() == PlaneConfig::kY_UV
-                 ? VK_FORMAT_G16_B16R16_2PLANE_420_UNORM
-                 : VK_FORMAT_G16_B16_R16_3PLANE_420_UNORM;
-    case ChannelFormat::k16F:
-      return VK_FORMAT_UNDEFINED;
-  }
-}
-
-VkFormat ToVkFormatSinglePlanar(viz::SharedImageFormat format) {
-  CHECK(format.is_single_plane());
-  auto result = ToVkFormatSinglePlanarInternal(format);
-  DCHECK_NE(result, VK_FORMAT_UNDEFINED)
-      << "Unsupported format " << format.ToString();
-  return result;
-}
-
-VkFormat ToVkFormat(viz::SharedImageFormat format, int plane_index) {
-  DCHECK(format.IsValidPlaneIndex(plane_index));
-
-  if (format.is_single_plane()) {
-    return ToVkFormatSinglePlanar(format);
-  }
-
-  // Since the format has PrefersExternalSampler() false we create a separate
-  // VkImage per plane and return the single planar equivalents. NOTE: Callsites
-  // that handle formats with external sampling need to call
-  // ToVkFormatExternalSampler() if external sampling is being used.
-  CHECK(!format.PrefersExternalSampler());
-  int num_channels = format.NumChannelsInPlane(plane_index);
-  CHECK_LE(num_channels, 2);
-  switch (format.channel_format()) {
-    case ChannelFormat::k8:
-      return num_channels == 2 ? VK_FORMAT_R8G8_UNORM : VK_FORMAT_R8_UNORM;
-    case ChannelFormat::k10:
-    case ChannelFormat::k16:
-      return num_channels == 2 ? VK_FORMAT_R16G16_UNORM : VK_FORMAT_R16_UNORM;
-    case ChannelFormat::k16F:
-      return num_channels == 2 ? VK_FORMAT_R16G16_SFLOAT : VK_FORMAT_R16_SFLOAT;
-  }
-}
-#endif
-
 #if BUILDFLAG(USE_DAWN) || BUILDFLAG(SKIA_USE_DAWN)
 wgpu::TextureFormat ToDawnFormat(viz::SharedImageFormat format) {
   if (format == viz::SinglePlaneFormat::kRGBA_8888 ||
@@ -635,17 +517,12 @@ skgpu::graphite::TextureInfo GraphiteBackendTextureInfo(
 skgpu::graphite::TextureInfo GraphitePromiseTextureInfo(
     GrContextType gr_context_type,
     viz::SharedImageFormat format,
-    std::optional<VulkanYCbCrInfo> ycbcr_info,
     int plane_index,
     bool mipmapped) {
   CHECK_EQ(gr_context_type, GrContextType::kGraphiteDawn);
   skgpu::graphite::DawnTextureInfo dawn_texture_info;
-  wgpu::TextureFormat wgpu_view_format;
-  if (ycbcr_info) {
-    wgpu_view_format = wgpu::TextureFormat::OpaqueYCbCrAndroid;
-  } else {
-    wgpu_view_format = gpu::ToDawnTextureViewFormat(format, plane_index);
-  }
+  wgpu::TextureFormat wgpu_view_format =
+      gpu::ToDawnTextureViewFormat(format, plane_index);
   if (wgpu_view_format == wgpu::TextureFormat::Undefined) {
     return skgpu::graphite::TextureInfos::MakeDawn(dawn_texture_info);
   }
@@ -664,39 +541,8 @@ skgpu::graphite::TextureInfo GraphitePromiseTextureInfo(
   dawn_texture_info.fUsage = wgpu::TextureUsage::TextureBinding;
   dawn_texture_info.fMipmapped =
       mipmapped ? skgpu::Mipmapped::kYes : skgpu::Mipmapped::kNo;
-#if BUILDFLAG(ENABLE_VULKAN)
-  if (ycbcr_info) {
-    // Populate the YCbCr info of the DawnTextureInfo from the Chromium info.
-    dawn_texture_info.fYcbcrVkDescriptor =
-        ToDawnYCbCrVkDescriptor(ycbcr_info.value());
-  }
-#endif
   return skgpu::graphite::TextureInfos::MakeDawn(dawn_texture_info);
 }
-
-#if BUILDFLAG(ENABLE_VULKAN)
-wgpu::YCbCrVkDescriptor ToDawnYCbCrVkDescriptor(
-    const VulkanYCbCrInfo& ycbcr_info) {
-  wgpu::YCbCrVkDescriptor ycbcr_desc = {};
-
-  ycbcr_desc.vkFormat = ycbcr_info.image_format;
-  ycbcr_desc.vkYCbCrModel = ycbcr_info.suggested_ycbcr_model;
-  ycbcr_desc.vkYCbCrRange = ycbcr_info.suggested_ycbcr_range;
-  ycbcr_desc.vkXChromaOffset = ycbcr_info.suggested_xchroma_offset;
-  ycbcr_desc.vkYChromaOffset = ycbcr_info.suggested_ychroma_offset;
-  ycbcr_desc.vkChromaFilter =
-      ycbcr_info.format_features &
-              VK_FORMAT_FEATURE_SAMPLED_IMAGE_YCBCR_CONVERSION_LINEAR_FILTER_BIT
-          ? wgpu::FilterMode::Linear
-          : wgpu::FilterMode::Nearest;
-  ycbcr_desc.externalFormat = ycbcr_info.external_format;
-
-  // NOTE: Chromium does not use this feature.
-  ycbcr_desc.forceExplicitReconstruction = false;
-
-  return ycbcr_desc;
-}
-#endif
 
 skgpu::graphite::DawnTextureInfo DawnBackendTextureInfo(
     viz::SharedImageFormat format,

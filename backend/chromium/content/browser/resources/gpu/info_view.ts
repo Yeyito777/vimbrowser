@@ -8,9 +8,6 @@ import {CustomElement} from 'chrome://resources/js/custom_element.js';
 import type {AngleFeature, BrowserBridge, ClientInfo, FeatureStatus, Problem} from './browser_bridge.js';
 import {getTemplate} from './info_view.html.js';
 
-// <if expr="enable_vulkan">
-import {VulkanInfo} from './vulkan_info.js';
-// </if>
 
 /**
  * Given a blob and a filename, prompts user to
@@ -311,7 +308,6 @@ const kSections = {
   compositorInfo: ['Compositor Information', 'div'],
   displayInfo: ['Display(s) Information', 'div'],
   videoAccelerationInfo: ['Video Acceleration Information', 'div'],
-  vulkanInfo: ['Vulkan Information', 'div'],
   diagnostics: ['Diagnostics', 'div'],
   basicInfoForHardwareGpu: ['Driver Information for Hardware GPU', 'div'],
   featureStatusForHardwareGpu:
@@ -582,16 +578,6 @@ export class InfoViewElement extends CustomElement {
 
       this.updateSectionTable_(sections.diagnostics, gpuInfo.diagnostics);
 
-      // <if expr="enable_vulkan">
-      this.setTable_(
-          sections.vulkanInfo,
-          gpuInfo.vulkanInfo ? [{
-            'description': 'info',
-            'value': new VulkanInfo(gpuInfo.vulkanInfo).toString(),
-            'id': 'vulkan-info-value',
-          }] :
-                               []);
-      // </if>
     } else {
       sections.basicInfo.list.textContent = '... loading ...';
       sections.diagnostics.div.hidden = true;

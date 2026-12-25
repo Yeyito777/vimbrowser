@@ -57,26 +57,6 @@ const char kEnableDawnFeatures[] = "enable-dawn-features";
 // Set the Dawn features(toggles) disabled on the creation of Dawn devices.
 const char kDisableDawnFeatures[] = "disable-dawn-features";
 
-// Indicate that the this is being used by Android WebView and its draw functor
-// is using vulkan.
-const char kWebViewDrawFunctorUsesVulkan[] = "webview-draw-functor-uses-vulkan";
-
-// Enables using protected memory for vulkan resources.
-const char kEnableVulkanProtectedMemory[] = "enable-vulkan-protected-memory";
-
-// Disables falling back to GL based hardware rendering if initializing Vulkan
-// fails. This is to allow tests to catch regressions in Vulkan.
-const char kDisableVulkanFallbackToGLForTesting[] =
-    "disable-vulkan-fallback-to-gl-for-testing";
-
-// Specifies the heap limit for Vulkan memory.
-// TODO(crbug.com/40161102): Remove this switch.
-const char kVulkanHeapMemoryLimitMb[] = "vulkan-heap-memory-limit-mb";
-
-// Specifies the sync CPU limit for total Vulkan memory.
-// TODO(crbug.com/40161102): Remove this switch.
-const char kVulkanSyncCpuMemoryLimitMb[] = "vulkan-sync-cpu-memory-limit-mb";
-
 // Crash Chrome if GPU process crashes. This is to force a test to fail when
 // GPU process crashes unexpectedly.
 const char kForceBrowserCrashOnGpuCrash[] = "force-browser-crash-on-gpu-crash";

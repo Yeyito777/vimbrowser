@@ -5,7 +5,6 @@
 import("//build/config/cast.gni")
 import("//build/config/chrome_build.gni")
 import("//build/config/ui.gni")
-import("//gpu/vulkan/features.gni")
 import("//skia/features.gni")
 import("//ui/gl/features.gni")
 
@@ -120,10 +119,6 @@ component("config") {
     "//third_party/dawn/include/dawn:cpp_headers",
   ]
 
-  if (enable_vulkan) {
-    public_deps += [ "//gpu/vulkan" ]
-  }
-
   deps = [
     ":process_json",
     "//base",
@@ -132,20 +127,14 @@ component("config") {
     "//components/viz/common/resources:shared_image_format",
     "//gpu/command_buffer/common",
     "//gpu/ipc/common:gpu_preferences_interface",
-    "//gpu/vulkan:buildflags",
     "//skia:buildflags",
     "//third_party/re2",
-    "//third_party/vulkan-headers/src:vulkan_headers",
     "//ui/gfx",
     "//ui/gl",
     "//ui/gl:buildflags",
     "//ui/gl:gl_headers",
     "//ui/gl/init",
   ]
-
-  if (enable_vulkan) {
-    deps += [ "//gpu/ipc/common:vulkan_interface" ]
-  }
 
   if (use_dawn || skia_use_dawn) {
     public_deps += [ "//third_party/dawn/include/dawn:headers" ]

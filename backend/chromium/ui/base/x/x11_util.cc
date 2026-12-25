@@ -580,21 +580,6 @@ x11::Future<void> SendClientMessage(x11::Window window,
   return x11::Connection::Get()->SendEvent(event, target, event_mask);
 }
 
-bool IsVulkanSurfaceSupported() {
-  static const char* extensions[] = {
-      "DRI3",         // open source driver.
-      "ATIFGLRXDRI",  // AMD proprietary driver.
-      "NV-CONTROL",   // NVidia proprietary driver.
-  };
-  auto* connection = x11::Connection::Get();
-  for (const auto* extension : extensions) {
-    if (connection->QueryExtension(extension).Sync()) {
-      return true;
-    }
-  }
-  return false;
-}
-
 gfx::ImageSkia GetNativeWindowIcon(intptr_t target_window_id) {
   std::vector<uint32_t> data;
   if (!x11::Connection::Get()->GetArrayProperty(

@@ -67,7 +67,6 @@
 #include "gpu/command_buffer/service/skia_utils.h"
 #include "gpu/command_buffer/service/texture_base.h"
 #include "gpu/config/gpu_finch_features.h"
-#include "gpu/vulkan/buildflags.h"
 #include "skia/buildflags.h"
 #include "skia/ext/legacy_display_globals.h"
 #include "skia/ext/rgba_to_yuva.h"
@@ -94,12 +93,6 @@
 #include "ui/gl/gl_surface.h"
 #include "ui/gl/gl_version_info.h"
 
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "components/viz/common/gpu/vulkan_context_provider.h"
-#include "gpu/command_buffer/service/drm_modifiers_filter_vulkan.h"
-#include "gpu/vulkan/vulkan_device_queue.h"
-#include "gpu/vulkan/vulkan_util.h"
-#endif  // BUILDFLAG(ENABLE_VULKAN)
 
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include <dawn/webgpu_cpp.h>
@@ -991,8 +984,6 @@ Capabilities RasterDecoderImpl::GetCapabilities() {
       feature_info()->feature_flags().disable_mac_swangle_rgbx;
   caps.texture_rg = feature_info()->feature_flags().ext_texture_rg;
   caps.max_texture_size = shared_context_state_->GetMaxTextureSize();
-  caps.using_vulkan_context =
-      shared_context_state_->GrContextIsVulkan() ? true : false;
 
   caps.texture_format_etc1_npot =
       feature_info()->feature_flags().oes_compressed_etc1_rgb8_texture;
@@ -2290,8 +2281,6 @@ void RasterDecoderImpl::DoReadbackYUVImagePixelsINTERNAL(
           .fNumSemaphores = end_semaphores.size(),
           .fSignalSemaphores = end_semaphores.data(),
       };
-      AddVulkanCleanupTaskForSkiaFlush(
-          shared_context_state_->vk_context_provider(), &flush_info);
       gr_context()->flush(flush_info);
     }
   }

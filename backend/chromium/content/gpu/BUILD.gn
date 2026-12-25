@@ -4,7 +4,6 @@
 
 import("//build/config/cast.gni")
 import("//build/config/ui.gni")
-import("//gpu/vulkan/features.gni")
 import("//media/media_options.gni")
 
 # See //content/BUILD.gn for how this works.
@@ -94,10 +93,6 @@ target(link_target_type, "gpu_sources") {
 
   if (use_ozone) {
     deps += [ "//ui/ozone" ]
-  }
-
-  if (enable_vulkan) {
-    deps += [ "//gpu/vulkan" ]
   }
 
   # Use DRI on desktop Linux builds.

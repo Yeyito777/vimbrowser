@@ -30,7 +30,6 @@
 #include "gpu/config/gpu_preferences.h"
 #include "gpu/gpu_gles2_export.h"
 #include "gpu/ipc/common/command_buffer_id.h"
-#include "gpu/vulkan/buildflags.h"
 #include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkSurface.h"
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
@@ -45,7 +44,6 @@ class GLSurface;
 }  // namespace gl
 
 namespace viz {
-class VulkanContextProvider;
 }  // namespace viz
 
 namespace skgpu::graphite {
@@ -80,15 +78,12 @@ class GPU_GLES2_EXPORT SharedContextState
   using ContextLostCallback =
       base::OnceCallback<void(bool, error::ContextLostReason)>;
 
-  // TODO(vikassoni): Refactor code to have seperate constructor for GL and
-  // Vulkan and not initialize/use GL related info for vulkan and vice-versa.
   SharedContextState(
       scoped_refptr<gl::GLShareGroup> share_group,
       scoped_refptr<gl::GLSurface> surface,
       scoped_refptr<gl::GLContext> context,
       ContextLostCallback context_lost_callback,
       GrContextType gr_context_type,
-      viz::VulkanContextProvider* vulkan_context_provider = nullptr,
       DawnContextProvider* dawn_context_provider = nullptr);
 
   SharedContextState(const SharedContextState&) = delete;
@@ -102,9 +97,6 @@ class GPU_GLES2_EXPORT SharedContextState
       gl::ProgressReporter* progress_reporter = nullptr);
   bool GrContextIsGL() const {
     return gr_context_type_ == GrContextType::kGL;
-  }
-  bool GrContextIsVulkan() const {
-    return gr_context_type_ == GrContextType::kVulkan;
   }
   bool IsGraphiteDawn() const;
   bool IsGraphiteDawnMetal() const;
@@ -136,8 +128,6 @@ class GPU_GLES2_EXPORT SharedContextState
 
   void PessimisticallyResetGrContext() const;
 
-  void StoreVkPipelineCacheIfNeeded();
-
   void UseShaderCache(
       std::optional<gpu::raster::GrShaderCache::ScopedCacheUse>& cache_use,
       int32_t client_id) const;
@@ -149,9 +139,6 @@ class GPU_GLES2_EXPORT SharedContextState
   gl::GLSurface* surface() const;
   gl::GLDisplayEGL*
   display();  // non const since it calls GLSurface::GetGLDisplay
-  viz::VulkanContextProvider* vk_context_provider() const {
-    return vk_context_provider_;
-  }
   DawnContextProvider* dawn_context_provider() const {
     return dawn_context_provider_;
   }
@@ -196,9 +183,6 @@ class GPU_GLES2_EXPORT SharedContextState
   std::vector<uint8_t>* scratch_deserialization_buffer() {
     return &scratch_deserialization_buffer_;
   }
-  bool support_vulkan_external_object() const {
-    return support_vulkan_external_object_;
-  }
   bool support_gl_external_object_flags() const {
     return support_gl_external_object_flags_;
   }
@@ -207,11 +191,6 @@ class GPU_GLES2_EXPORT SharedContextState
   gpu::MemoryTypeTracker* memory_type_tracker() {
     return &memory_type_tracker_;
   }
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_LINUX)
-  ExternalSemaphorePool* external_semaphore_pool() {
-    return external_semaphore_pool_.get();
-  }
-#endif
 
   // base::trace_event::MemoryDumpProvider implementation.
   bool OnMemoryDump(const base::trace_event::MemoryDumpArgs& args,
@@ -268,8 +247,6 @@ class GPU_GLES2_EXPORT SharedContextState
   FRIEND_TEST_ALL_PREFIXES(SharedContextStateTest, InitFailsIfLostContext);
   FRIEND_TEST_ALL_PREFIXES(SharedContextStateTest,
                            GLOptionsProviderSetsCustomOptions);
-  FRIEND_TEST_ALL_PREFIXES(SharedContextStateTest,
-                           VulkanOptionsProviderSetsCustomOptions);
 
   ~SharedContextState() override;
 
@@ -293,13 +270,11 @@ class GPU_GLES2_EXPORT SharedContextState
 
   std::optional<error::ContextLostReason> GetResetStatus(bool needs_gl);
 
-  bool support_vulkan_external_object_ = false;
   bool support_gl_external_object_flags_ = false;
   ContextLostCallback context_lost_callback_;
   const GrContextType gr_context_type_;
   scoped_refptr<MemoryTracker> memory_tracker_;
   gpu::MemoryTypeTracker memory_type_tracker_;
-  const raw_ptr<viz::VulkanContextProvider> vk_context_provider_ = nullptr;
   const raw_ptr<DawnContextProvider> dawn_context_provider_ = nullptr;
   raw_ptr<GrDirectContext> gr_context_ = nullptr;
 #if BUILDFLAG(SKIA_USE_DAWN)
@@ -337,10 +312,6 @@ class GPU_GLES2_EXPORT SharedContextState
   bool device_needs_reset_ = false;
   base::Time last_gl_check_graphics_reset_status_;
   bool disable_check_reset_status_throttling_for_test_ = false;
-
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_LINUX)
-  std::unique_ptr<ExternalSemaphorePool> external_semaphore_pool_;
-#endif
 
   std::unique_ptr<raster::GrCacheController> gr_cache_controller_;
 

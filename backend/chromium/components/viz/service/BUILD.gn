@@ -5,7 +5,6 @@
 import("//build/config/ozone.gni")
 import("//build/config/ui.gni")
 import("//components/viz/viz.gni")
-import("//gpu/vulkan/features.gni")
 import("//media/gpu/args.gni")
 import("//skia/features.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
@@ -230,7 +229,6 @@ viz_component("service") {
     "//gpu/ipc/common",
     "//gpu/ipc/common:surface_handle_type",
     "//gpu/ipc/service",
-    "//gpu/vulkan:buildflags",
     "//media",
     "//media:media_buildflags",
     "//media/capture:capture_lib",
@@ -255,7 +253,6 @@ viz_component("service") {
     "//components/viz/common",
     "//gpu/command_buffer/service:gles2",
     "//gpu/ipc/service",
-    "//gpu/vulkan:buildflags",
     "//media/gpu/ipc/service",
     "//media/mojo/services",
     "//services/metrics/public/cpp:metrics_cpp",
@@ -315,36 +312,6 @@ viz_component("service") {
 
   if (use_vaapi) {
     deps += [ "//media/gpu/vaapi" ]
-  }
-
-  if (enable_vulkan) {
-    deps += [ "//gpu/vulkan" ]
-
-    sources += [
-      "display_embedder/skia_output_device_vulkan.cc",
-      "display_embedder/skia_output_device_vulkan.h",
-    ]
-
-    # TODO(crbug.com/40193891): ideally, ozone_platform_x11 should not be used outside
-    # ui/ozone.
-    if (ozone_platform_x11) {
-      sources += [
-        "display_embedder/skia_output_device_x11.cc",
-        "display_embedder/skia_output_device_x11.h",
-      ]
-
-      libs = [ "xshmfence" ]
-
-      deps += [
-        "//ui/base/x",
-        "//ui/events/platform/x11",
-        "//ui/gfx/x",
-      ]
-    }
-
-    if (is_chromeos && use_v4l2_codec) {
-      deps += [ "//media/gpu/chromeos:common" ]
-    }
   }
 
   if (skia_use_dawn) {
