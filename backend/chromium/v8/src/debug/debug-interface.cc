@@ -1044,15 +1044,12 @@ MaybeLocal<UnboundScript> CompileInspectorScript(Isolate* v8_isolate,
   i::DirectHandle<i::SharedFunctionInfo> result;
   {
     i::AlignedCachedData* cached_data = nullptr;
-    ScriptCompiler::CompilationDetails compilation_details;
     i::MaybeDirectHandle<i::SharedFunctionInfo> maybe_function_info =
         i::Compiler::GetSharedFunctionInfoForScriptWithCachedData(
             isolate, str, i::ScriptDetails(), cached_data,
             ScriptCompiler::kNoCompileOptions,
-            ScriptCompiler::kNoCacheBecauseInspector,
             i::v8_flags.expose_inspector_scripts ? i::NOT_NATIVES_CODE
-                                                 : i::INSPECTOR_CODE,
-            &compilation_details);
+                                                 : i::INSPECTOR_CODE);
     bool has_exception = !maybe_function_info.ToHandle(&result);
     if (has_exception) return {};
   }

@@ -12,7 +12,6 @@
 #include "src/compiler/turboshaft/wasm-turboshaft-compiler.h"
 #include "src/compiler/wasm-compiler.h"
 #include "src/handles/handles-inl.h"
-#include "src/logging/counters-scopes.h"
 #include "src/logging/log.h"
 #include "src/objects/code-inl.h"
 #include "src/wasm/baseline/liftoff-compiler.h"
@@ -27,15 +26,12 @@ namespace v8::internal::wasm {
 
 WasmCompilationResult WasmCompilationUnit::ExecuteCompilation(
     CompilationEnv* env, const WireBytesStorage* wire_bytes_storage,
-    DelayedCounterUpdates* counter_updates, WasmDetectedFeatures* detected) {
+    WasmDetectedFeatures* detected) {
   DCHECK_GE(func_index_, static_cast<int>(env->module->num_imported_functions));
   const WasmFunction* func = &env->module->functions[func_index_];
   base::Vector<const uint8_t> code = wire_bytes_storage->GetCode(func->code);
   wasm::FunctionBody func_body{func->sig, func->code.offset(), code.begin(),
                                code.end()};
-
-  base::ElapsedTimer compile_timer;
-  if (base::TimeTicks::IsHighResolution()) compile_timer.Start();
 
   // Before executing compilation, make sure that the function was validated.
   // Both Liftoff and TurboFan compilation do not perform validation, so can
@@ -90,7 +86,6 @@ WasmCompilationResult WasmCompilationUnit::ExecuteCompilation(
       if (V8_LIKELY(try_liftoff)) {
         LiftoffOptions options{.func_index = func_index_,
                                .for_debugging = for_debugging_,
-                               .counter_updates = counter_updates,
                                .detected_features = detected};
         // We do not use the debug side table, we only (optionally) pass it to
         // cover different code paths in Liftoff for testing.
@@ -123,8 +118,8 @@ WasmCompilationResult WasmCompilationUnit::ExecuteCompilation(
       compiler::WasmCompilationData data(func_body);
       data.func_index = func_index_;
       data.wire_bytes_storage = wire_bytes_storage;
-      result = compiler::turboshaft::ExecuteTurboshaftWasmCompilation(
-          env, data, detected, counter_updates);
+      result = compiler::turboshaft::ExecuteTurboshaftWasmCompilation(env, data,
+                                                                      detected);
       // In exceptional cases it can happen that compilation requests for
       // debugging end up being executed by Turbofan, e.g. if Liftoff bails out
       // because of unsupported features or the --wasm-tier-mask-for-testing is
@@ -137,34 +132,7 @@ WasmCompilationResult WasmCompilationUnit::ExecuteCompilation(
   }
 
   DCHECK(result.succeeded());
-  counter_updates->AddIncrement(&Counters::wasm_generated_code_size,
-                                result.code_desc.instr_size);
-  counter_updates->AddIncrement(&Counters::wasm_reloc_size,
-                                result.code_desc.reloc_size);
-  counter_updates->AddIncrement(&Counters::wasm_deopt_data_size,
-                                static_cast<int>(result.deopt_data.size()));
-
   result.func_index = func_index_;
-
-  if (compile_timer.IsStarted()) {
-    base::TimeDelta compile_time = compile_timer.Elapsed();
-    if (func_body.end - func_body.start >= 100 * KB) {
-      DelayedCounterUpdates::GetHistogramFn huge_size_histogram =
-          is_asmjs_module(env->module)
-              ? &Counters::wasm_asm_huge_function_size_bytes
-              : &Counters::wasm_wasm_huge_function_size_bytes;
-      counter_updates->AddSample(
-          huge_size_histogram,
-          static_cast<int>(func_body.end - func_body.start));
-      counter_updates->AddTimedSample(
-          &Counters::wasm_compile_huge_function_time, compile_time);
-    }
-    DelayedCounterUpdates::GetTimedHistogramFn compile_time_histogram =
-        is_asmjs_module(env->module)
-            ? &Counters::wasm_compile_asm_function_time
-            : &Counters::wasm_compile_wasm_function_time;
-    counter_updates->AddTimedSample(compile_time_histogram, compile_time);
-  }
   return result;
 }
 
@@ -188,7 +156,7 @@ void WasmCompilationUnit::CompileWasmFunction(NativeModule* native_module,
           CompileTimeImport::kDisableDenormalFloats));
   WasmCompilationResult result = unit.ExecuteCompilation(
       &env, native_module->compilation_state()->GetWireBytesStorage().get(),
-      native_module->counter_updates(), detected);
+      detected);
   if (result.succeeded()) {
     WasmCodeRefScope code_ref_scope;
     native_module->PublishCode(native_module->AddCompiledCode(result));
@@ -251,10 +219,7 @@ DirectHandle<Code> JSToWasmWrapperCompilationUnit::Finalize() {
   // Install the compiled wrapper in the cache now.
   WasmExportWrapperCache::Put(isolate_, sig_->index(), receiver_is_first_param_,
                               code);
-  Counters* counters = isolate_->counters();
-  counters->wasm_generated_code_size()->Increment(code->body_size());
-  counters->wasm_reloc_size()->Increment(code->relocation_size());
-  counters->wasm_compiled_export_wrapper()->Increment(1);
+  isolate_->counters()->wasm_compiled_export_wrapper()->Increment(1);
   return code;
 }
 

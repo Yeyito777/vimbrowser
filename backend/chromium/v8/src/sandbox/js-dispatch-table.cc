@@ -6,7 +6,6 @@
 
 #include "src/common/code-memory-access-inl.h"
 #include "src/execution/isolate.h"
-#include "src/logging/counters.h"
 #include "src/objects/code-inl.h"
 #include "src/objects/objects-inl.h"
 #include "src/sandbox/js-dispatch-table-inl.h"

@@ -128,7 +128,6 @@ class SemiSpaceNewSpace;
 class SharedReadOnlySpace;
 class Space;
 class StressScavengeObserver;
-class TimedHistogram;
 class TrustedLargeObjectSpace;
 class TrustedRange;
 class TrustedSpace;

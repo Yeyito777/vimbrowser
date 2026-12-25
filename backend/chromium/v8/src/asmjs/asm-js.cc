@@ -199,8 +199,7 @@ class AsmJsCompilationJob final : public UnoptimizedCompilationJob {
         compilation_info_(&zone_, parse_info, literal),
         module_(nullptr),
         asm_offsets_(nullptr),
-        compile_time_(0),
-        module_source_size_(0) {}
+        compile_time_(0) {}
 
   AsmJsCompilationJob(const AsmJsCompilationJob&) = delete;
   AsmJsCompilationJob& operator=(const AsmJsCompilationJob&) = delete;
@@ -215,8 +214,6 @@ class AsmJsCompilationJob final : public UnoptimizedCompilationJob {
   }
 
  private:
-  void RecordHistograms(Isolate* isolate);
-
   AccountingAllocator* allocator_;
   Zone zone_;
   UnoptimizedCompilationInfo compilation_info_;
@@ -224,8 +221,7 @@ class AsmJsCompilationJob final : public UnoptimizedCompilationJob {
   wasm::ZoneBuffer* asm_offsets_;
   wasm::AsmJsParser::StdlibSet stdlib_uses_;
 
-  double compile_time_;     // Time (milliseconds) taken to execute step [2].
-  int module_source_size_;  // Module source size in bytes.
+  double compile_time_;  // Time (milliseconds) taken to execute step [2].
 };
 
 UnoptimizedCompilationJob::Status AsmJsCompilationJob::ExecuteJobImpl() {
@@ -262,9 +258,6 @@ UnoptimizedCompilationJob::Status AsmJsCompilationJob::ExecuteJobImpl() {
   asm_offsets_ = compile_zone->New<wasm::ZoneBuffer>(compile_zone);
   parser.module_builder()->WriteAsmJsOffsetTable(asm_offsets_);
   stdlib_uses_ = *parser.stdlib_uses();
-
-  module_source_size_ = compilation_info()->literal()->end_position() -
-                        compilation_info()->literal()->start_position();
   return SUCCEEDED;
 }
 
@@ -292,14 +285,9 @@ UnoptimizedCompilationJob::Status AsmJsCompilationJob::FinalizeJobImpl(
 
   compilation_info()->SetAsmWasmData(result);
 
-  RecordHistograms(isolate);
   ReportCompilationSuccess(script, shared_info->StartPosition(), compile_time_,
                            module_->size());
   return SUCCEEDED;
-}
-
-void AsmJsCompilationJob::RecordHistograms(Isolate* isolate) {
-  isolate->counters()->asm_module_size_bytes()->AddSample(module_source_size_);
 }
 
 std::unique_ptr<UnoptimizedCompilationJob> AsmJs::NewCompilationJob(

@@ -1023,7 +1023,7 @@ BackgroundInlineScriptStreamer::BackgroundInlineScriptStreamer(
     const String& text,
     v8::ScriptCompiler::CompileOptions compile_options,
     base::TimeDelta wait_timeout)
-    : script_length_(text.length()), wait_timeout_(wait_timeout) {
+    : wait_timeout_(wait_timeout) {
   auto stream = std::make_unique<InlineSourceStream>(text);
   source_ = std::make_unique<v8::ScriptCompiler::StreamedSource>(
       std::move(stream), text.Is8Bit()

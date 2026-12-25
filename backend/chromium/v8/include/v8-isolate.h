@@ -44,10 +44,6 @@ class MicrotaskQueue;
 class ThreadLocalTop;
 }  // namespace internal
 
-namespace metrics {
-class Recorder;
-}  // namespace metrics
-
 /**
  * A set of constraints that specifies the limits of the runtime's memory use.
  * You must set the heap size before initializing the VM - the size cannot be
@@ -330,15 +326,6 @@ class V8_EXPORT Isolate {
      * statistics counters.
      */
     CounterLookupCallback counter_lookup_callback = nullptr;
-
-    /**
-     * Enables the host application to provide a mechanism for recording
-     * histograms. The CreateHistogram function returns a
-     * histogram which will later be passed to the AddHistogramSample
-     * function.
-     */
-    CreateHistogramCallback create_histogram_callback = nullptr;
-    AddHistogramSampleCallback add_histogram_sample_callback = nullptr;
 
     /**
      * The ArrayBuffer::Allocator to use for allocating and freeing the backing
@@ -1441,27 +1428,6 @@ class V8_EXPORT Isolate {
    * statistics counters.
    */
   void SetCounterFunction(CounterLookupCallback);
-
-  /**
-   * Enables the host application to provide a mechanism for recording
-   * histograms. The CreateHistogram function returns a
-   * histogram which will later be passed to the AddHistogramSample
-   * function.
-   */
-  void SetCreateHistogramFunction(CreateHistogramCallback);
-  void SetAddHistogramSampleFunction(AddHistogramSampleCallback);
-
-  /**
-   * Enables the host application to provide a mechanism for recording
-   * event based metrics. In order to use this interface
-   *   include/v8-metrics.h
-   * needs to be included and the recorder needs to be derived from the
-   * Recorder base class defined there.
-   * This method can only be called once per isolate and must happen during
-   * isolate initialization before background threads are spawned.
-   */
-  void SetMetricsRecorder(
-      const std::shared_ptr<metrics::Recorder>& metrics_recorder);
 
   /**
    * Enables the host application to provide a mechanism for recording a

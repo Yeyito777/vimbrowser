@@ -657,20 +657,6 @@ std::optional<uint64_t> EnforceBigIntUint64(Name argument_name, Local<Value> v,
   return result;
 }
 
-// The enum values need to match "WasmCompilationMethod" in
-// tools/metrics/histograms/enums.xml.
-enum CompilationMethod {
-  kSyncCompilation = 0,
-  kAsyncCompilation = 1,
-  kStreamingCompilation = 2,
-  kAsyncInstantiation = 3,
-  kStreamingInstantiation = 4,
-};
-
-void RecordCompilationMethod(i::Isolate* isolate, CompilationMethod method) {
-  isolate->counters()->wasm_compilation_method()->AddSample(method);
-}
-
 // A scope object with accessors and destructur DCHECKs to be used in
 // implementations of Wasm JS-API methods.
 class WasmJSApiScope {
@@ -721,7 +707,6 @@ class WasmJSApiScope {
 void WebAssemblyCompileImpl(const v8::FunctionCallbackInfo<v8::Value>& info) {
   WasmJSApiScope js_api_scope{info, "WebAssembly.compile()"};
   auto [isolate, i_isolate, thrower] = js_api_scope.isolates_and_thrower();
-  RecordCompilationMethod(i_isolate, kAsyncCompilation);
 
   Local<Context> context = isolate->GetCurrentContext();
   Local<Promise::Resolver> promise_resolver;
@@ -880,7 +865,6 @@ void WebAssemblyCompileStreaming(
     const v8::FunctionCallbackInfo<v8::Value>& info) {
   WasmJSApiScope js_api_scope{info, "WebAssembly.compileStreaming()"};
   auto [isolate, i_isolate, thrower] = js_api_scope.isolates_and_thrower();
-  RecordCompilationMethod(i_isolate, kStreamingCompilation);
   Local<Context> context = isolate->GetCurrentContext();
 
   // Create and assign the return value of this function.
@@ -961,7 +945,6 @@ void WebAssemblyModuleImpl(const v8::FunctionCallbackInfo<v8::Value>& info) {
   WasmJSApiScope js_api_scope{info, "WebAssembly.Module()"};
   auto [isolate, i_isolate, thrower] = js_api_scope.isolates_and_thrower();
   if (i_isolate->wasm_module_callback()(info)) return;
-  RecordCompilationMethod(i_isolate, kSyncCompilation);
 
   if (!info.IsConstructCall()) {
     thrower.TypeError("WebAssembly.Module must be invoked with 'new'");
@@ -1073,7 +1056,6 @@ void WebAssemblyModuleCustomSectionsImpl(
 void WebAssemblyInstanceImpl(const v8::FunctionCallbackInfo<v8::Value>& info) {
   WasmJSApiScope js_api_scope{info, "WebAssembly.Instance()"};
   auto [isolate, i_isolate, thrower] = js_api_scope.isolates_and_thrower();
-  RecordCompilationMethod(i_isolate, kAsyncInstantiation);
   i_isolate->CountUsage(
       v8::Isolate::UseCounterFeature::kWebAssemblyInstantiation);
 
@@ -1130,7 +1112,6 @@ void WebAssemblyInstantiateStreaming(
     const v8::FunctionCallbackInfo<v8::Value>& info) {
   WasmJSApiScope js_api_scope{info, "WebAssembly.instantiateStreaming()"};
   auto [isolate, i_isolate, thrower] = js_api_scope.isolates_and_thrower();
-  RecordCompilationMethod(i_isolate, kStreamingInstantiation);
   i_isolate->CountUsage(
       v8::Isolate::UseCounterFeature::kWebAssemblyInstantiation);
 

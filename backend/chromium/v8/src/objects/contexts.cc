@@ -735,15 +735,6 @@ bool Context::IsBootstrappingOrValidParentContext(Tagged<Object> object,
 
 #endif
 
-void NativeContext::ResetErrorsThrown() { set_errors_thrown(Smi::FromInt(0)); }
-
-void NativeContext::IncrementErrorsThrown() {
-  int previous_value = errors_thrown().value();
-  set_errors_thrown(Smi::FromInt(previous_value + 1));
-}
-
-int NativeContext::GetErrorsThrown() { return errors_thrown().value(); }
-
 static_assert(Context::MIN_CONTEXT_SLOTS == 2);
 static_assert(Context::MIN_CONTEXT_EXTENDED_SLOTS == 3);
 static_assert(NativeContext::kScopeInfoOffset ==

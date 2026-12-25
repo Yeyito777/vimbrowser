@@ -12,7 +12,6 @@
 #include <atomic>
 #include <memory>
 
-#include "include/v8-metrics.h"
 #include "src/base/platform/time.h"
 #include "src/common/globals.h"
 #include "src/handles/maybe-handles.h"
@@ -55,7 +54,7 @@ std::shared_ptr<NativeModule> CompileToNativeModule(
     WasmDetectedFeatures detected_features, CompileTimeImports compile_imports,
     ErrorThrower* thrower, std::shared_ptr<const WasmModule> module,
     base::OwnedVector<const uint8_t> wire_bytes, int compilation_id,
-    v8::metrics::Recorder::ContextId context_id, ProfileInformation* pgo_info);
+    ProfileInformation* pgo_info);
 
 V8_EXPORT_PRIVATE WasmError ValidateAndSetBuiltinImports(
     const WasmModule* module, base::Vector<const uint8_t> wire_bytes,
@@ -230,7 +229,6 @@ class AsyncCompileJob {
     IndirectHandle<NativeContext> native_context_;
     // TODO(clemensb): Move this out into the resolver.
     IndirectHandle<NativeContext> incumbent_context_;
-    v8::metrics::Recorder::ContextId context_id_;
 
     std::shared_ptr<v8::TaskRunner> foreground_task_runner_;
   };
@@ -247,8 +245,6 @@ class AsyncCompileJob {
   const WasmEnabledFeatures enabled_features_;
   WasmDetectedFeatures detected_features_;
   const CompileTimeImports compile_imports_;
-  base::TimeTicks start_time_;
-  base::TimeTicks compilation_finished_time_;
   // Copy of the module wire bytes, moved into the {new_native_module_} on its
   // creation.
   base::OwnedVector<const uint8_t> bytes_copy_;
@@ -262,11 +258,6 @@ class AsyncCompileJob {
   // Note that the finally used module can be different, if we find a module in
   // the cache.
   std::shared_ptr<NativeModule> new_native_module_;
-
-  // Outstanding counter updates / metrics events, to be published when
-  // finishing (in a foreground task).
-  DelayedCounterUpdates delayed_counters_;
-  std::optional<v8::metrics::WasmModuleDecoded> decoding_metrics_event_;
 
   std::unique_ptr<CompileStep> step_;
   CancelableTaskManager background_task_manager_;

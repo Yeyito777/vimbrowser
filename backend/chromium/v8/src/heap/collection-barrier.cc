@@ -186,10 +186,6 @@ void CollectionBarrier::StopTimeToCollectionTimer(RequestedGCKind kind) {
                          "V8.GC.TimeToCollectionOnBackground",
                          TRACE_EVENT_SCOPE_THREAD, "duration",
                          delta.InMillisecondsF(), "kind", kind);
-    heap_->isolate()
-        ->counters()
-        ->gc_time_to_collection_on_background()
-        ->AddTimedSample(delta);
     timer.Stop();
   }
 }

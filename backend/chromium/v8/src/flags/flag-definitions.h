@@ -2126,28 +2126,6 @@ DEFINE_NEG_IMPLICATION(wasm_jitless, wasm_lazy_compilation)
 DEFINE_NEG_IMPLICATION(wasm_jitless, wasm_lazy_validation)
 DEFINE_NEG_IMPLICATION(wasm_jitless, wasm_tier_up)
 
-// --wasm-enable-exec-time-histograms works both in jitted and jitless mode
-// and enables histogram V8.Jit[less]WasmExecutionPercentage, which measures
-// the percentage of time spent running Wasm code. Note that generating samples
-// for this metric causes a small performance degradation, and requires setting
-// the additional flag --slow-histograms.
-DEFINE_BOOL(wasm_enable_exec_time_histograms, false,
-            "enables histograms that track the time spent executing Wasm code")
-DEFINE_INT(wasm_exec_time_histogram_sample_duration, 1000,
-           "sample duration for V8.Jit[less]WasmExecutionPercentage, in msec")
-DEFINE_INT(wasm_exec_time_histogram_sample_period, 4000,
-           "sample period for V8.Jit[less]WasmExecutionPercentage, in msec")
-DEFINE_INT(wasm_exec_time_histogram_slow_threshold, 10000,
-           "V8.Jit[less]WasmExecutionPercentage threshold used to detect "
-           "Wasm-intensive workloads (0-100000)")
-DEFINE_INT(wasm_exec_time_slow_threshold_samples_count, 1,
-           "number of V8.Jit[less]WasmExecutionPercentage samples used to "
-           "calculate the threshold for the V8.Jit[less]WasmExecutionTooSlow "
-           "histogram")
-DEFINE_IMPLICATION(wasm_enable_exec_time_histograms, slow_histograms)
-DEFINE_NEG_IMPLICATION(wasm_enable_exec_time_histograms,
-                       turbo_inline_js_wasm_calls)
-DEFINE_NEG_IMPLICATION(wasm_enable_exec_time_histograms, wasm_generic_wrapper)
 #else   // V8_ENABLE_DRUMBRAKE
 DEFINE_BOOL_READONLY(wasm_jitless, false,
                      "execute all Wasm code in the Wasm interpreter")
@@ -2898,10 +2876,6 @@ DEFINE_BOOL(use_original_message_for_stack_trace, true,
             "use the message with which the Error constructor was called "
             "rather than the value of the \"message\" property for Error.stack")
 
-// counters.cc
-DEFINE_INT(histogram_interval, 600000,
-           "time interval in ms for aggregating memory histograms")
-
 // heap-snapshot-generator.cc
 DEFINE_BOOL(heap_profiler_trace_objects, false,
             "Dump heap object allocations/movements/size_updates")
@@ -3407,10 +3381,6 @@ DEFINE_BOOL(print_flag_values, false, "Print all flag values of V8")
 DEFINE_BOOL(print_feature_flags_json, false,
             "Print JS and Wasm feature flags grouped by in-progress, staged, "
             "and shipped")
-
-// Slow histograms are also enabled via --dump-counters in d8.
-DEFINE_BOOL(slow_histograms, false,
-            "Enable slow histograms with more overhead.")
 
 DEFINE_BOOL(use_external_strings, false, "Use external strings for source code")
 DEFINE_STRING(map_counters, "", "Map counters to a file")

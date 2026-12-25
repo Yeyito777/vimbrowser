@@ -24,8 +24,7 @@ struct WasmCompilationData;
 namespace turboshaft {
 
 wasm::WasmCompilationResult ExecuteTurboshaftWasmCompilation(
-    wasm::CompilationEnv*, WasmCompilationData&, wasm::WasmDetectedFeatures*,
-    DelayedCounterUpdates*);
+    wasm::CompilationEnv*, WasmCompilationData&, wasm::WasmDetectedFeatures*);
 
 class TurboshaftCompilationJob : public OptimizedCompilationJob {
  public:

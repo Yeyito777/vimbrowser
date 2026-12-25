@@ -18,7 +18,6 @@
 #include "src/execution/v8threads.h"
 #include "src/handles/global-handles-inl.h"
 #include "src/logging/counters.h"
-#include "src/logging/metrics.h"
 #include "src/objects/heap-number.h"
 #include "src/objects/managed-inl.h"
 #include "src/objects/objects-inl.h"
@@ -455,15 +454,10 @@ struct WasmEngine::CurrentGCInfo {
   // and >0 otherwise. It stores the {num_code_gcs_triggered} of the native
   // module which triggered the next GC.
   int8_t next_gc_sequence_index = 0;
-
-  // The start time of this GC; used for tracing and sampled via {Counters}.
-  // Can be null ({TimeTicks::IsNull()}) if timer is not high resolution.
-  base::TimeTicks start_time;
 };
 
 struct WasmEngine::IsolateInfo {
-  IsolateInfo(Isolate* isolate, bool log_code)
-      : log_codes(log_code), async_counters(isolate->async_counters()) {
+  IsolateInfo(Isolate* isolate, bool log_code) : log_codes(log_code) {
     v8::Isolate* v8_isolate = reinterpret_cast<v8::Isolate*>(isolate);
     v8::Platform* platform = V8::GetCurrentPlatform();
     foreground_task_runner = platform->GetForegroundTaskRunner(v8_isolate);
@@ -507,8 +501,6 @@ struct WasmEngine::IsolateInfo {
 
   // The foreground task runner of the isolate (can be called from background).
   std::shared_ptr<v8::TaskRunner> foreground_task_runner;
-
-  const std::shared_ptr<Counters> async_counters;
 
   // Keep new modules in debug state.
   bool keep_in_debug_state = false;
@@ -590,9 +582,8 @@ bool WasmEngine::SyncValidate(Isolate* isolate, WasmEnabledFeatures enabled,
   if (bytes.empty()) return false;
 
   WasmDetectedFeatures unused_detected_features;
-  auto result =
-      DecodeWasmModule(isolate, enabled, bytes, true, kWasmOrigin,
-                       DecodingMethod::kSync, &unused_detected_features);
+  auto result = DecodeWasmModule(enabled, bytes, true, kWasmOrigin,
+                                 &unused_detected_features);
   if (result.failed()) return false;
   WasmError error = ValidateAndSetBuiltinImports(
       result.value().get(), bytes, compile_imports, &unused_detected_features);
@@ -611,9 +602,9 @@ MaybeHandle<AsmWasmData> WasmEngine::SyncCompileTranslatedAsmJs(
                             ? kAsmJsSloppyOrigin
                             : kAsmJsStrictOrigin;
   WasmDetectedFeatures detected_features;
-  ModuleResult result = DecodeWasmModule(
-      isolate, WasmEnabledFeatures::ForAsmjs(), bytes.as_vector(), false,
-      origin, DecodingMethod::kSync, &detected_features);
+  ModuleResult result =
+      DecodeWasmModule(WasmEnabledFeatures::ForAsmjs(), bytes.as_vector(),
+                       false, origin, &detected_features);
   if (result.failed()) {
     // This happens once in a while when we have missed some limit check
     // in the asm parser. Output an error message to help diagnose, but crash.
@@ -627,12 +618,10 @@ MaybeHandle<AsmWasmData> WasmEngine::SyncCompileTranslatedAsmJs(
   // Transfer ownership of the WasmModule to the {Managed<WasmModule>} generated
   // in {CompileToNativeModule}.
   constexpr ProfileInformation* kNoProfileInformation = nullptr;
-  v8::metrics::Recorder::ContextId context_id =
-      isolate->GetOrRegisterRecorderContextId(isolate->native_context());
   std::shared_ptr<NativeModule> native_module = CompileToNativeModule(
       isolate, WasmEnabledFeatures::ForAsmjs(), detected_features,
       CompileTimeImports{}, thrower, std::move(result).value(),
-      std::move(bytes), compilation_id, context_id, kNoProfileInformation);
+      std::move(bytes), compilation_id, kNoProfileInformation);
   if (!native_module) return {};
 
   native_module->LogWasmCodes(isolate, *script);
@@ -668,17 +657,15 @@ MaybeDirectHandle<WasmModuleObject> WasmEngine::SyncCompile(
     base::OwnedVector<const uint8_t> bytes) {
   int compilation_id = next_compilation_id_.fetch_add(1);
   TRACE_EVENT1("v8.wasm", "wasm.SyncCompile", "id", compilation_id);
-  v8::metrics::Recorder::ContextId context_id =
-      isolate->GetOrRegisterRecorderContextId(isolate->native_context());
   std::shared_ptr<WasmModule> module;
   WasmDetectedFeatures detected_features;
   {
     // Normally modules are validated in {CompileToNativeModule} but in jitless
     // mode the only opportunity of validatiom is during decoding.
     bool validate_module = v8_flags.wasm_jitless;
-    ModuleResult result = DecodeWasmModule(
-        isolate, enabled_features, bytes.as_vector(), validate_module,
-        kWasmOrigin, DecodingMethod::kSync, &detected_features);
+    ModuleResult result =
+        DecodeWasmModule(enabled_features, bytes.as_vector(), validate_module,
+                         kWasmOrigin, &detected_features);
     if (result.failed()) {
       thrower->CompileFailed(result.error());
       return {};
@@ -702,7 +689,7 @@ MaybeDirectHandle<WasmModuleObject> WasmEngine::SyncCompile(
   // in {CompileToNativeModule}.
   std::shared_ptr<NativeModule> native_module = CompileToNativeModule(
       isolate, enabled_features, detected_features, std::move(compile_imports),
-      thrower, std::move(module), std::move(bytes), compilation_id, context_id,
+      thrower, std::move(module), std::move(bytes), compilation_id,
       pgo_info.get());
   if (!native_module) return {};
 
@@ -1241,45 +1228,10 @@ void WasmEngine::AddIsolate(Isolate* isolate) {
     isolates_.emplace(isolate, std::move(isolate_info));
   }
 
-  // Record memory protection key support.
-  bool has_mpk = WasmCodeManager::HasMemoryProtectionKeySupport();
-  isolate->counters()->wasm_memory_protection_keys_support()->AddSample(
-      has_mpk ? 1 : 0);
-
   if (log_code) {
     // Log existing wrappers (which are shared across isolates).
     GetWasmImportWrapperCache()->LogForIsolate(isolate);
   }
-
-  // Install sampling GC callback.
-  // TODO(v8:7424): For now we sample module sizes in a GC callback. This will
-  // bias samples towards apps with high memory pressure. We should switch to
-  // using sampling based on regular intervals independent of the GC.
-  auto callback = [](v8::Isolate* v8_isolate, v8::GCType type,
-                     v8::GCCallbackFlags flags, void* data) {
-    Isolate* isolate = reinterpret_cast<Isolate*>(v8_isolate);
-    Counters* counters = isolate->counters();
-    WasmEngine* engine = GetWasmEngine();
-    {
-      base::MutexGuard lock(&engine->mutex_);
-      DCHECK(engine->isolates_.contains(isolate));
-      for (auto* native_module : engine->isolates_[isolate]->native_modules) {
-        native_module->SampleCodeSize(counters);
-      }
-    }
-    // Also sample overall metadata size (this includes the metadata size of
-    // individual NativeModules; we are summing that up twice, which could be
-    // improved performance-wise).
-    // The engine-wide metadata also includes global storage e.g. for the type
-    // canonicalizer.
-    Histogram* metadata_histogram = counters->wasm_engine_metadata_size_kb();
-    if (metadata_histogram->Enabled()) {
-      size_t engine_meta_data = engine->EstimateCurrentMemoryConsumption();
-      metadata_histogram->AddSample(static_cast<int>(engine_meta_data / KB));
-    }
-  };
-  isolate->heap()->AddGCEpilogueCallback(callback, v8::kGCTypeMarkSweepCompact,
-                                         nullptr);
 
 #ifdef V8_ENABLE_WASM_GDB_REMOTE_DEBUGGING
   if (gdb_server_) {
@@ -1606,14 +1558,6 @@ void WasmEngine::UseNativeModuleInIsolate(NativeModule* native_module,
       if (isolate_info->log_codes && !native_module->log_code()) {
         EnableCodeLogging(native_module);
       }
-      isolate->counters()->wasm_modules_per_isolate()->AddSample(
-          static_cast<int>(isolate_info->native_modules.size()));
-      // Log the number of modules per engine only for the first isolate which
-      // uses this NativeModule, to achieve roughly one sample per NativeModule.
-      if (native_module_info->isolates.size() == 1) {
-        isolate->counters()->wasm_modules_per_engine()->AddSample(
-            static_cast<int>(native_modules_.size()));
-      }
     }
   }
   if (remove_all_code) {
@@ -1683,7 +1627,6 @@ void WasmEngine::FreeNativeModule(NativeModule* native_module) {
     // deallocated in the meantime (and hence is *not* the current isolate).
     // TODO(clemensb): Add this check to `Isolate::TryGetCurrent()` directly.
     CHECK_EQ(isolate->thread_id(), ThreadId::Current());
-    native_module->counter_updates()->Publish(isolate);
   }
   for (Isolate* isolate : module->second->isolates) {
     DCHECK(isolates_.contains(isolate));
@@ -1742,8 +1685,6 @@ void WasmEngine::ReportLiveCodeForGC(Isolate* isolate,
   // a foreground task). In that case, ignore it.
   if (current_gc_info_ == nullptr) return;
   if (!RemoveIsolateFromCurrentGC(isolate)) return;
-  isolate->counters()->wasm_module_num_triggered_code_gcs()->AddSample(
-      current_gc_info_->gc_sequence_index);
   for (WasmCode* code : live_code) current_gc_info_->dead_code.erase(code);
   PotentiallyFinishCurrentGC();
 }

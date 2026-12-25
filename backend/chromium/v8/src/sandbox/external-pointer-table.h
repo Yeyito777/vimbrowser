@@ -19,7 +19,6 @@ namespace v8 {
 namespace internal {
 
 class Isolate;
-class Counters;
 class ReadOnlyArtifacts;
 
 /**
@@ -347,10 +346,9 @@ class V8_EXPORT_PRIVATE ExternalPointerTable
   // running.
   //
   // Returns the number of live entries after sweeping.
-  uint32_t EvacuateAndSweepAndCompact(Space* to_space, Space* from_space,
-                                      Counters* counters);
-  uint32_t SweepAndCompact(Space* space, Counters* counters);
-  uint32_t Sweep(Space* space, Counters* counters);
+  uint32_t EvacuateAndSweepAndCompact(Space* to_space, Space* from_space);
+  uint32_t SweepAndCompact(Space* space);
+  uint32_t Sweep(Space* space);
 
   inline bool Contains(Space* space, ExternalPointerHandle handle) const;
 

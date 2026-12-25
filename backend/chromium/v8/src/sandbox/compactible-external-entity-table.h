@@ -15,15 +15,6 @@ namespace v8 {
 namespace internal {
 
 class Isolate;
-class Histogram;
-
-// Outcome of external pointer table compaction to use for the
-// ExternalPointerTableCompactionOutcome histogram.
-enum class ExternalEntityTableCompactionOutcome {
-  kSuccess = 0,  // Compaction was successful.
-  // Outcome 1, partial success, is no longer supported.
-  kAborted = 2,  // Compaction was aborted because the freelist grew too short.
-};
 
 /**
  * An intermediate table class that abstracts garbage collection mechanism
@@ -168,7 +159,7 @@ class V8_EXPORT_PRIVATE CompactibleExternalEntityTable
   // the new index is above the evacuation threshold, abort compaction.
   inline uint32_t AllocateEntry(Space* space);
 
-  CompactionResult FinishCompaction(Space* space, Histogram* counter);
+  CompactionResult FinishCompaction(Space* space);
 
   inline void MaybeCreateEvacuationEntry(Space* space, uint32_t index,
                                          Address handle_location);

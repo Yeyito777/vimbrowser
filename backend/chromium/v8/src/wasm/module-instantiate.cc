@@ -10,8 +10,6 @@
 #include "src/codegen/compiler.h"
 #include "src/compiler/fast-api-calls.h"
 #include "src/compiler/wasm-compiler.h"
-#include "src/logging/counters-scopes.h"
-#include "src/logging/metrics.h"
 #include "src/numbers/conversions-inl.h"
 #include "src/objects/descriptor-array-inl.h"
 #include "src/objects/property-descriptor.h"
@@ -819,8 +817,7 @@ ImportCallKind ResolvedWasmImport::ComputeKind(
 // It closes over the {Isolate}, the {ErrorThrower}, etc.
 class InstanceBuilder {
  public:
-  InstanceBuilder(Isolate* isolate, v8::metrics::Recorder::ContextId context_id,
-                  ErrorThrower* thrower,
+  InstanceBuilder(Isolate* isolate, ErrorThrower* thrower,
                   DirectHandle<WasmModuleObject> module_object,
                   MaybeDirectHandle<JSReceiver> ffi,
                   MaybeDirectHandle<JSArrayBuffer> memory_buffer);
@@ -832,7 +829,6 @@ class InstanceBuilder {
 
  private:
   Isolate* isolate_;
-  v8::metrics::Recorder::ContextId context_id_;
   const std::shared_ptr<NativeModule> native_module_;
   const base::Vector<const uint8_t> wire_bytes_;
   const WasmEnabledFeatures enabled_;
@@ -999,9 +995,7 @@ MaybeDirectHandle<WasmInstanceObject> InstantiateToInstanceObject(
     DirectHandle<WasmModuleObject> module_object,
     MaybeDirectHandle<JSReceiver> imports,
     MaybeDirectHandle<JSArrayBuffer> memory_buffer) {
-  v8::metrics::Recorder::ContextId context_id =
-      isolate->GetOrRegisterRecorderContextId(isolate->native_context());
-  InstanceBuilder builder(isolate, context_id, thrower, module_object, imports,
+  InstanceBuilder builder(isolate, thrower, module_object, imports,
                           memory_buffer);
   MaybeDirectHandle<WasmInstanceObject> instance_object = builder.Build();
   if (!instance_object.is_null()) {
@@ -1021,12 +1015,11 @@ MaybeDirectHandle<WasmInstanceObject> InstantiateToInstanceObject(
 }
 
 InstanceBuilder::InstanceBuilder(
-    Isolate* isolate, v8::metrics::Recorder::ContextId context_id,
-    ErrorThrower* thrower, DirectHandle<WasmModuleObject> module_object,
+    Isolate* isolate, ErrorThrower* thrower,
+    DirectHandle<WasmModuleObject> module_object,
     MaybeDirectHandle<JSReceiver> ffi,
     MaybeDirectHandle<JSArrayBuffer> asmjs_memory_buffer)
     : isolate_(isolate),
-      context_id_(context_id),
       native_module_(module_object->shared_native_module()),
       wire_bytes_(native_module_->wire_bytes()),
       enabled_(native_module_->enabled_features()),
@@ -1052,9 +1045,6 @@ MaybeDirectHandle<WasmInstanceObject> InstanceBuilder::Build() {
 
   // From here on, we expect the build pipeline to run without exiting to JS.
   DisallowJavascriptExecution no_js(isolate_);
-  // Remember the start of instantiation, if we have a high resolution timer.
-  base::TimeTicks start;
-  if (base::TimeTicks::IsHighResolution()) start = base::TimeTicks::Now();
 
   // Phase 1: uses a {TrustedPointerPublishingScope} to make the new,
   // partially-initialized instance inaccessible in case of failure.
@@ -1062,25 +1052,6 @@ MaybeDirectHandle<WasmInstanceObject> InstanceBuilder::Build() {
   // Phase 2: assumes that the new instance is already sufficiently
   // consistently initialized to be exposed to user code.
   if (Build_Phase2().IsNothing()) return {};
-
-  v8::metrics::WasmModuleInstantiated module_instantiated{
-      .async = false,
-      .success = true,
-      .imported_function_count = module_->num_imported_functions};
-  if (!start.IsNull()) {
-    base::TimeDelta duration = base::TimeTicks::Now() - start;
-    module_instantiated.wall_clock_duration_in_us = duration.InMicroseconds();
-    SELECT_WASM_COUNTER(isolate_->counters(), module_->origin, wasm_instantiate,
-                        module_time)
-        ->AddTimedSample(duration);
-  }
-
-  isolate_->metrics_recorder()->DelayMainThreadEvent(module_instantiated,
-                                                     context_id_);
-
-  // Publish any delayed counter updates.
-  native_module_->counter_updates()->Publish(isolate_);
-  GetWasmImportWrapperCache()->PublishCounterUpdates(isolate_);
 
   return direct_handle(trusted_data_->instance_object(), isolate_);
 }
@@ -1362,15 +1333,6 @@ Maybe<bool> InstanceBuilder::Build_Phase1(
 
   DCHECK(!isolate_->has_exception());
   TRACE("Successfully built instance for module %p\n", native_module_.get());
-
-#if V8_ENABLE_DRUMBRAKE
-  // Skip this event because not (yet) supported by Chromium.
-
-  // v8::metrics::WasmInterpreterJitStatus jit_status;
-  // jit_status.jitless = v8_flags.wasm_jitless;
-  // isolate_->metrics_recorder()->DelayMainThreadEvent(jit_status,
-  // context_id_);
-#endif  // V8_ENABLE_DRUMBRAKE
 
   publish_trusted_objects.MarkSuccess();
   Build_Phase1_Infallible();

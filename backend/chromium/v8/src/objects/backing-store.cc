@@ -37,20 +37,6 @@ constexpr size_t kFullGuardSize32 = uint64_t{8} * GB;
 
 std::atomic<uint32_t> next_backing_store_id_{1};
 
-// Allocation results are reported to UMA
-//
-// See wasm_memory_allocation_result in counters-definitions.h
-enum class AllocationStatus {
-  kSuccess,  // Succeeded on the first try
-
-  kSuccessAfterRetry,  // Succeeded after garbage collection
-
-  kAddressSpaceLimitReachedFailure,  // Failed because Wasm is at its address
-                                     // space limit
-
-  kOtherFailure  // Failed for an unknown reason
-};
-
 size_t GetReservationSize(bool has_guard_regions, size_t byte_capacity,
                           bool is_wasm_memory64) {
 #if V8_TARGET_ARCH_64_BIT && V8_ENABLE_WEBASSEMBLY
@@ -85,11 +71,6 @@ base::AddressRegion GetReservedRegion(bool has_guard_regions,
   return base::AddressRegion(
       reinterpret_cast<Address>(buffer_start),
       GetReservationSize(has_guard_regions, byte_capacity, is_wasm_memory64));
-}
-
-void RecordStatus(Isolate* isolate, AllocationStatus status) {
-  isolate->counters()->wasm_memory_allocation_result()->AddSample(
-      static_cast<int>(status));
 }
 
 }  // namespace
@@ -220,14 +201,6 @@ std::unique_ptr<BackingStore> BackingStore::Allocate(
   CHECK_NOT_NULL(allocator);
   if (byte_length > allocator->MaxAllocationSize()) return {};
   if (byte_length != 0) {
-    auto counters = isolate->counters();
-    int mb_length = static_cast<int>(byte_length / MB);
-    if (mb_length > 0) {
-      counters->array_buffer_big_allocations()->AddSample(mb_length);
-    }
-    if (shared == SharedFlag::kShared) {
-      counters->shared_array_allocations()->AddSample(mb_length);
-    }
     auto allocate_buffer = [allocator, initialized](size_t byte_length) {
       if (initialized == InitializedFlag::kUninitialized) {
         return allocator->AllocateUninitialized(byte_length);
@@ -240,7 +213,6 @@ std::unique_ptr<BackingStore> BackingStore::Allocate(
 
     if (buffer_start == nullptr) {
       // Allocation failed.
-      counters->array_buffer_new_size_failures()->AddSample(mb_length);
       return {};
     }
 #ifdef V8_ENABLE_SANDBOX
@@ -313,13 +285,9 @@ std::unique_ptr<BackingStore> BackingStore::TryAllocateAndPartiallyCommitMemory(
 #endif  // V8_ENABLE_WEBASSEMBLY
   DCHECK_IMPLIES(has_guard_regions, is_wasm_memory);
 
-  // For accounting purposes, whether a GC was necessary.
-  bool did_retry = false;
-
   auto gc_retry = [&](const std::function<bool()>& fn) {
     if (fn()) return true;
     // Collect garbage and retry.
-    did_retry = true;
     return isolate->heap()->allocator()->RetryCustomAllocate(
         fn, internal::AllocationType::kOld,
         GarbageCollectionReason::kAllocationFailure);
@@ -360,9 +328,6 @@ std::unique_ptr<BackingStore> BackingStore::TryAllocateAndPartiallyCommitMemory(
   };
   if (!gc_retry(allocate_pages)) {
     // Page allocator could not reserve enough pages.
-    if (isolate != nullptr) {
-      RecordStatus(isolate, AllocationStatus::kOtherFailure);
-    }
     TRACE_BS("BSw:try   failed to allocate pages\n");
     return {};
   }
@@ -385,11 +350,6 @@ std::unique_ptr<BackingStore> BackingStore::TryAllocateAndPartiallyCommitMemory(
     // SetPermissions put us over the process memory limit.
     // We return an empty result so that the caller can throw an exception.
     return {};
-  }
-
-  if (isolate != nullptr) {
-    RecordStatus(isolate, did_retry ? AllocationStatus::kSuccessAfterRetry
-                                    : AllocationStatus::kSuccess);
   }
 
   ResizableFlag resizable =

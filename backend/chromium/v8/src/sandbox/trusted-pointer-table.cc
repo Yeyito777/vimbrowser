@@ -5,7 +5,6 @@
 #include "src/sandbox/trusted-pointer-table.h"
 
 #include "src/execution/isolate.h"
-#include "src/logging/counters.h"
 #include "src/objects/objects-inl.h"
 #include "src/sandbox/trusted-pointer-table-inl.h"
 
@@ -14,10 +13,8 @@
 namespace v8 {
 namespace internal {
 
-uint32_t TrustedPointerTable::Sweep(Space* space, Counters* counters) {
-  uint32_t num_live_entries = GenericSweep(space);
-  counters->trusted_pointers_count()->AddSample(num_live_entries);
-  return num_live_entries;
+uint32_t TrustedPointerTable::Sweep(Space* space) {
+  return GenericSweep(space);
 }
 
 void TrustedPointerTable::Verify(Isolate* isolate, Space* space) {

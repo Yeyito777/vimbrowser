@@ -20,7 +20,6 @@
 namespace v8::internal {
 
 class Isolate;
-class Counters;
 
 /**
  * The entries of an CppHeapPointerTable.
@@ -179,7 +178,7 @@ class V8_EXPORT_PRIVATE CppHeapPointerTable
   inline void Mark(Space* space, CppHeapPointerHandle handle,
                    Address handle_location);
 
-  uint32_t SweepAndCompact(Space* space, Counters* counters);
+  uint32_t SweepAndCompact(Space* space);
 
   inline bool Contains(Space* space, CppHeapPointerHandle handle) const;
 

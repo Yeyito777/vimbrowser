@@ -12,7 +12,6 @@
 #include <memory>
 
 #include "src/common/globals.h"
-#include "src/logging/metrics.h"
 #include "src/wasm/function-body-decoder.h"
 #include "src/wasm/wasm-constants.h"
 #include "src/wasm/wasm-features.h"
@@ -22,7 +21,6 @@
 namespace v8 {
 namespace internal {
 
-class DelayedCounterUpdates;
 
 namespace wasm {
 
@@ -76,30 +74,7 @@ class DecodedNameSection {
   NameMap tag_names_;
 };
 
-enum class DecodingMethod {
-  kSync,
-  kAsync,
-  kSyncStream,
-  kAsyncStream,
-  kDeserialize
-};
-
-// Decodes the bytes of a wasm module in {wire_bytes} while recording events and
-// updating counters in the given isolate.
-V8_EXPORT_PRIVATE ModuleResult DecodeWasmModule(
-    Isolate*, WasmEnabledFeatures, base::Vector<const uint8_t> wire_bytes,
-    bool validate_functions, ModuleOrigin origin,
-    DecodingMethod decoding_method, WasmDetectedFeatures* detected_features);
-// Decodes the bytes of a wasm module in {wire_bytes} and returns delayed
-// counter updates and the metrics event to the caller.
-V8_EXPORT_PRIVATE ModuleResult DecodeWasmModule(
-    WasmEnabledFeatures enabled_features,
-    base::Vector<const uint8_t> wire_bytes, bool validate_functions,
-    ModuleOrigin origin, DelayedCounterUpdates* delayed_counters,
-    std::optional<v8::metrics::WasmModuleDecoded>* metrics_event,
-    DecodingMethod decoding_method, WasmDetectedFeatures* detected_features);
-// Decodes the bytes of a wasm module in {wire_bytes} without recording events
-// or updating counters.
+// Decodes the bytes of a wasm module in {wire_bytes}.
 V8_EXPORT_PRIVATE ModuleResult DecodeWasmModule(
     WasmEnabledFeatures enabled_features,
     base::Vector<const uint8_t> wire_bytes, bool validate_functions,

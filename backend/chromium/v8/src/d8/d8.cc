@@ -3896,16 +3896,10 @@ void Shell::ReportException(v8::Isolate* isolate,
   }
 }
 
-void Counter::Bind(const char* name, bool is_histogram) {
+void Counter::Bind(const char* name) {
   base::OS::StrNCpy(name_, kMaxNameSize, name, kMaxNameSize);
   // Explicitly null-terminate, in case {name} is longer than {kMaxNameSize}.
   name_[kMaxNameSize - 1] = '\0';
-  is_histogram_ = is_histogram;
-}
-
-void Counter::AddSample(int sample) {
-  count_.fetch_add(1, std::memory_order_relaxed);
-  sample_total_.fetch_add(sample, std::memory_order_relaxed);
 }
 
 CounterCollection::CounterCollection() {
@@ -3932,7 +3926,7 @@ void Shell::MapCounters(v8::Isolate* isolate, const char* name) {
   counters_ = static_cast<CounterCollection*>(memory);
 }
 
-Counter* Shell::GetCounter(const char* name, bool is_histogram) {
+Counter* Shell::GetCounter(const char* name) {
   Counter* counter = nullptr;
   {
     base::MutexGuard mutex_guard(&counter_mutex_);
@@ -3954,27 +3948,16 @@ Counter* Shell::GetCounter(const char* name, bool is_histogram) {
         return nullptr;
       }
       (*counter_map_)[name] = counter;
-      counter->Bind(name, is_histogram);
+      counter->Bind(name);
     }
   }
 
-  DCHECK_EQ(is_histogram, counter->is_histogram());
   return counter;
 }
 
 int* Shell::LookupCounter(const char* name) {
-  Counter* counter = GetCounter(name, false);
+  Counter* counter = GetCounter(name);
   return counter ? counter->ptr() : nullptr;
-}
-
-void* Shell::CreateHistogram(const char* name, int min, int max,
-                             size_t buckets) {
-  return GetCounter(name, true);
-}
-
-void Shell::AddHistogramSample(void* histogram, int sample) {
-  Counter* counter = reinterpret_cast<Counter*>(histogram);
-  counter->AddSample(sample);
 }
 
 // Turn a value into a human-readable string.
@@ -4873,12 +4856,7 @@ void Shell::DumpCounters() {
     for (const auto& pair : counters) {
       std::string key = pair.first;
       Counter* counter = pair.second;
-      if (counter->is_histogram()) {
-        std::cout << "\"c:" << key << "\"=" << counter->count() << "\n";
-        std::cout << "\"t:" << key << "\"=" << counter->sample_total() << "\n";
-      } else {
-        std::cout << "\"" << key << "\"=" << counter->count() << "\n";
-      }
+      std::cout << "\"" << key << "\"=" << counter->count() << "\n";
     }
     return;
   }
@@ -4895,18 +4873,9 @@ void Shell::DumpCounters() {
   for (const auto& pair : counters) {
     std::string key = pair.first;
     Counter* counter = pair.second;
-    if (counter->is_histogram()) {
-      std::cout << "c:" << std::setw(kNameBoxSize - 2) << std::left << key
-                << std::setw(kValueBoxSize) << std::right << counter->count()
-                << "\n";
-      std::cout << "t:" << std::setw(kNameBoxSize - 2) << std::left << key
-                << std::setw(kValueBoxSize) << std::right
-                << counter->sample_total() << "\n";
-    } else {
       std::cout << std::setw(kNameBoxSize) << std::left << key
                 << std::setw(kValueBoxSize) << std::right << counter->count()
                 << "\n";
-    }
   }
 }
 
@@ -7108,8 +7077,6 @@ int Shell::Main(int argc, char* argv[]) {
       i::TracingFlags::is_gc_stats_enabled() ||
       i::v8_flags.map_counters[0] != '\0') {
     create_params.counter_lookup_callback = LookupCounter;
-    create_params.create_histogram_callback = CreateHistogram;
-    create_params.add_histogram_sample_callback = AddHistogramSample;
   }
 
 #if V8_ENABLE_WEBASSEMBLY

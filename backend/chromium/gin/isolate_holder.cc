@@ -39,11 +39,7 @@ v8::OOMErrorCallback g_oom_error_callback = nullptr;
 std::unique_ptr<v8::Isolate::CreateParams> getModifiedIsolateParams(
     std::unique_ptr<v8::Isolate::CreateParams> params,
     IsolateHolder::AllowAtomicsWaitMode atomics_wait_mode,
-    v8::CreateHistogramCallback create_histogram_callback,
-    v8::AddHistogramSampleCallback add_histogram_sample_callback,
     std::unique_ptr<v8::CppHeap> cpp_heap) {
-  params->create_histogram_callback = create_histogram_callback;
-  params->add_histogram_sample_callback = add_histogram_sample_callback;
   params->allow_atomics_wait =
       atomics_wait_mode ==
       IsolateHolder::AllowAtomicsWaitMode::kAllowAtomicsWait;
@@ -77,8 +73,6 @@ IsolateHolder::IsolateHolder(
     AllowAtomicsWaitMode atomics_wait_mode,
     IsolateType isolate_type,
     IsolateCreationMode isolate_creation_mode,
-    v8::CreateHistogramCallback create_histogram_callback,
-    v8::AddHistogramSampleCallback add_histogram_sample_callback,
     scoped_refptr<base::SingleThreadTaskRunner> user_visible_task_runner,
     scoped_refptr<base::SingleThreadTaskRunner> best_effort_task_runner,
     std::unique_ptr<v8::CppHeap> cpp_heap)
@@ -87,8 +81,6 @@ IsolateHolder::IsolateHolder(
                     isolate_type,
                     getModifiedIsolateParams(getDefaultIsolateParams(),
                                              atomics_wait_mode,
-                                             create_histogram_callback,
-                                             add_histogram_sample_callback,
                                              std::move(cpp_heap)),
                     isolate_creation_mode,
                     std::move(user_visible_task_runner),

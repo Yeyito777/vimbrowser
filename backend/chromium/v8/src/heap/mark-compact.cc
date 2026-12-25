@@ -2507,7 +2507,7 @@ void MarkCompactCollector::ClearNonLiveReferences() {
             heap_->isolate()->builtins()->code(Builtin::kCompileLazy);
         jdt
             .Sweep(heap_->js_dispatch_table_space(),
-                   heap_->isolate()->counters(), [&](JSDispatchEntry& entry) {
+                   [&](JSDispatchEntry& entry) {
                      Tagged<Code> code = entry.GetCode();
                      if (MarkingHelper::IsUnmarkedAndNotAlwaysLive(
                              heap_, marking_state_, code)) {
@@ -2649,13 +2649,12 @@ void MarkCompactCollector::ClearNonLiveReferences() {
         // by definition.
         isolate->external_pointer_table().EvacuateAndSweepAndCompact(
             isolate->heap()->old_external_pointer_space(),
-            isolate->heap()->young_external_pointer_space(),
-            isolate->counters());
+            isolate->heap()->young_external_pointer_space());
         isolate->heap()->young_external_pointer_space()->AssertEmpty();
         isolate->shared_external_pointer_table().SweepAndCompact(
-            isolate->shared_external_pointer_space(), isolate->counters());
+            isolate->shared_external_pointer_space());
         isolate->cpp_heap_pointer_table().SweepAndCompact(
-            isolate->heap()->cpp_heap_pointer_space(), isolate->counters());
+            isolate->heap()->cpp_heap_pointer_space());
       })
       // The external string table needs to be processed first. Dropping
       // external strings also updates their entries in the external pointer
@@ -2677,10 +2676,9 @@ void MarkCompactCollector::ClearNonLiveReferences() {
                   GCTracer::Scope::MC_CLEAR_SWEEP_TRUSTED_POINTER_TABLE,
                   delegate);
         Isolate* isolate = heap_->isolate();
-        isolate->trusted_pointer_table().Sweep(heap_->trusted_pointer_space(),
-                                               isolate->counters());
+        isolate->trusted_pointer_table().Sweep(heap_->trusted_pointer_space());
         isolate->shared_trusted_pointer_table().Sweep(
-            isolate->shared_trusted_pointer_space(), isolate->counters());
+            isolate->shared_trusted_pointer_space());
       })
       // Flushing old SFIs modifies trusted pointer table.
       .DependsOn(process_old_code_candidates_item)
@@ -2692,7 +2690,7 @@ void MarkCompactCollector::ClearNonLiveReferences() {
         TRACE_GC1(heap_->tracer(),
                   GCTracer::Scope::MC_CLEAR_SWEEP_CODE_POINTER_TABLE, delegate);
         IsolateGroup::current()->code_pointer_table()->Sweep(
-            heap_->code_pointer_space(), heap_->isolate()->counters());
+            heap_->code_pointer_space());
       })
       // Flushing old SFIs modifies code pointer table.
       .DependsOn(process_old_code_candidates_item)
