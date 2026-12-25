@@ -563,9 +563,7 @@ class PaintArtifactCompositor::Layerizer {
   Layerizer(PaintArtifactCompositor& compositor,
             const PaintArtifact& artifact,
             wtf_size_t reserve_capacity)
-      : layer_merge_distance_limit_(base::saturated_cast<wtf_size_t>(
-            features::kLayerMergeDistanceLimit.Get())),
-        compositor_(compositor),
+      : compositor_(compositor),
         artifact_(artifact),
         chunk_cursor_(artifact.GetPaintChunks().begin()) {
     pending_layers_.reserve(reserve_capacity);
@@ -600,7 +598,6 @@ class PaintArtifactCompositor::Layerizer {
                          const EffectPaintPropertyNode& effect,
                          wtf_size_t layer_index);
 
-  const wtf_size_t layer_merge_distance_limit_;
   PaintArtifactCompositor& compositor_;
   const PaintArtifact& artifact_;
   PaintChunks::const_iterator chunk_cursor_;
@@ -793,9 +790,7 @@ void PaintArtifactCompositor::Layerizer::LayerizeGroup(
       return compositor_.NeedsCompositedScrolling(t);
     };
     wtf_size_t candidate_index = pending_layers_.size() - 1;
-    while (candidate_index > first_layer_in_current_group &&
-           pending_layers_.size() - candidate_index <=
-               layer_merge_distance_limit_) {
+    while (candidate_index > first_layer_in_current_group) {
       --candidate_index;
       PendingLayer& candidate_layer = pending_layers_[candidate_index];
       if (candidate_layer.Merge(new_layer, compositor_.lcd_text_preference_,

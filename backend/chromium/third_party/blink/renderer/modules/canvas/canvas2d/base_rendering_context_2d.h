@@ -275,7 +275,6 @@ class MODULES_EXPORT BaseRenderingContext2D : public CanvasRenderingContext,
   bool context_restorable_{true};
 
  private:
-  virtual bool IsHibernating() const { return false; }
   virtual CanvasResourceProvider* GetResourceProvider() const { NOTREACHED(); }
   void DrawTextInternal(const String& text,
                         double x,

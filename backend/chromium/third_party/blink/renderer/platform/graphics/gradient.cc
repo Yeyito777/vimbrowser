@@ -231,17 +231,13 @@ SkGradient::Interpolation Gradient::ResolveSkInterpolation() const {
       sk_interpolation.fColorSpace = sk_colorspace::kLab;
       break;
     case Color::ColorSpace::kOklab:
-      sk_interpolation.fColorSpace = Color::IsBakedGamutMappingEnabled()
-                                         ? sk_colorspace::kOKLabGamutMap
-                                         : sk_colorspace::kOKLab;
+      sk_interpolation.fColorSpace = sk_colorspace::kOKLab;
       break;
     case Color::ColorSpace::kLch:
       sk_interpolation.fColorSpace = sk_colorspace::kLCH;
       break;
     case Color::ColorSpace::kOklch:
-      sk_interpolation.fColorSpace = Color::IsBakedGamutMappingEnabled()
-                                         ? sk_colorspace::kOKLCHGamutMap
-                                         : sk_colorspace::kOKLCH;
+      sk_interpolation.fColorSpace = sk_colorspace::kOKLCH;
       break;
     case Color::ColorSpace::kSRGB:
     case Color::ColorSpace::kSRGBLegacy:
