@@ -29,13 +29,11 @@
 #include "base/trace_event/traced_value.h"
 #include "base/trace_event/typed_macros.h"
 #include "base/tracing/protos/chrome_track_event.pbzero.h"
-#include "base/types/optional_ref.h"
 #include "build/build_config.h"
 #include "cc/base/devtools_instrumentation.h"
 #include "cc/base/features.h"
 #include "cc/base/math_util.h"
 #include "cc/debug/rendering_stats_instrumentation.h"
-#include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "cc/input/layer_selection_bound.h"
 #include "cc/input/overscroll_behavior.h"
 #include "cc/input/page_scale_animation.h"
@@ -974,8 +972,7 @@ void LayerTreeHost::ApplyViewportChanges(
   if (inner_viewport_scroll_delta.IsZero() &&
       commit_data.page_scale_delta == 1.f &&
       commit_data.elastic_overscroll_delta.IsZero() &&
-      !commit_data.top_controls_delta && !commit_data.bottom_controls_delta &&
-      !commit_data.browser_controls_constraint_changed &&
+      !commit_data.top_controls_delta &&
       commit_data.scroll_end_data.done_containers.empty() &&
       commit_data.is_pinch_gesture_active ==
           is_pinch_gesture_active_from_impl_) {
@@ -1002,8 +999,7 @@ void LayerTreeHost::ApplyViewportChanges(
   client_->ApplyViewportChanges(
       {inner_viewport_scroll_delta, commit_data.elastic_overscroll_delta,
        commit_data.page_scale_delta, commit_data.is_pinch_gesture_active,
-       commit_data.top_controls_delta, commit_data.bottom_controls_delta,
-       commit_data.browser_controls_constraint,
+       commit_data.top_controls_delta,
        !commit_data.scroll_end_data.done_containers.empty()});
   SetNeedsUpdateLayers();
 }
@@ -1088,19 +1084,6 @@ LayerTreeHost::GetDelegateForInput() const {
 void LayerTreeHost::DetachInputDelegateAndRenderFrameObserver() {
   DCHECK(IsMainThread());
   proxy_->DetachInputDelegateAndRenderFrameObserver();
-}
-
-void LayerTreeHost::UpdateBrowserControlsState(
-    BrowserControlsState constraints,
-    BrowserControlsState current,
-    bool animate,
-    base::optional_ref<const BrowserControlsOffsetTagModifications>
-        offset_tag_modifications) {
-  DCHECK(IsMainThread());
-  // Browser controls are only used in threaded mode but Blink layout tests may
-  // call into this. The single threaded version is a no-op.
-  proxy_->UpdateBrowserControlsState(constraints, current, animate,
-                                     offset_tag_modifications);
 }
 
 void LayerTreeHost::AnimateLayers(base::TimeTicks monotonic_time) {
@@ -1302,34 +1285,21 @@ void LayerTreeHost::SetVisualDeviceViewportSize(
   SetNeedsCommit();
 }
 
-void LayerTreeHost::SetMaxSafeAreaInsets(
-    const gfx::InsetsF& max_safe_area_insets) {
-  if (pending_commit_state()->max_safe_area_insets == max_safe_area_insets) {
+void LayerTreeHost::SetTopControlsHeight(float height) {
+  if (pending_commit_state()->top_controls_height == height) {
     return;
   }
 
-  pending_commit_state()->max_safe_area_insets = max_safe_area_insets;
-
+  pending_commit_state()->top_controls_height = height;
   SetNeedsCommit();
 }
 
-void LayerTreeHost::SetBrowserControlsParams(
-    const BrowserControlsParams& params) {
-  if (pending_commit_state()->browser_controls_params == params)
+void LayerTreeHost::SetTopControlsShownRatio(float ratio) {
+  if (pending_commit_state()->top_controls_shown_ratio == ratio) {
     return;
+  }
 
-  pending_commit_state()->browser_controls_params = params;
-  SetNeedsCommit();
-}
-
-void LayerTreeHost::SetBrowserControlsShownRatio(float top_ratio,
-                                                 float bottom_ratio) {
-  if (pending_commit_state()->top_controls_shown_ratio == top_ratio &&
-      pending_commit_state()->bottom_controls_shown_ratio == bottom_ratio)
-    return;
-
-  pending_commit_state()->top_controls_shown_ratio = top_ratio;
-  pending_commit_state()->bottom_controls_shown_ratio = bottom_ratio;
+  pending_commit_state()->top_controls_shown_ratio = ratio;
   SetNeedsCommit();
 }
 

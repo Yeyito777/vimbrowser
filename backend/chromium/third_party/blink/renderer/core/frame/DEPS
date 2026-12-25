@@ -1,5 +1,4 @@
 include_rules = {
-  "+cc/input/browser_controls_offset_tag_modifications.h",
 }
 
 specific_include_rules = {

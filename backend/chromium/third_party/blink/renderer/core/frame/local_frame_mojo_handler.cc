@@ -11,7 +11,6 @@
 #include "base/time/time.h"
 #include "base/unguessable_token.h"
 #include "build/build_config.h"
-#include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "services/network/public/cpp/url_loader_completion_status.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
@@ -1541,23 +1540,6 @@ void LocalFrameMojoHandler::InstallCoopAccessMonitor(
 
   accessed_frame->DomWindow()->InstallCoopAccessMonitor(
       frame_, std::move(coop_reporter_params));
-}
-
-void LocalFrameMojoHandler::UpdateBrowserControlsState(
-    cc::BrowserControlsState constraints,
-    cc::BrowserControlsState current,
-    bool animate,
-    const std::optional<cc::BrowserControlsOffsetTagModifications>&
-        offset_tag_modifications) {
-  DCHECK(frame_->IsOutermostMainFrame());
-  TRACE_EVENT2("renderer", "LocalFrame::UpdateBrowserControlsState",
-               "Constraint", static_cast<int>(constraints), "Current",
-               static_cast<int>(current));
-  TRACE_EVENT_INSTANT1("renderer", "is_animated", TRACE_EVENT_SCOPE_THREAD,
-                       "animated", animate);
-
-  frame_->GetWidgetForLocalRoot()->UpdateBrowserControlsState(
-      constraints, current, animate, offset_tag_modifications);
 }
 
 void LocalFrameMojoHandler::FinalizeNavigationConfidence(

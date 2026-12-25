@@ -55,11 +55,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::VisualPropertiesDataView,
     return r.compositor_viewport_pixel_rect;
   }
 
-  static const cc::BrowserControlsParams& browser_controls_params(
-      const blink::VisualProperties& r) {
-    return r.browser_controls_params;
-  }
-
   static bool scroll_focused_node_into_view(const blink::VisualProperties& r) {
     return r.scroll_focused_node_into_view;
   }

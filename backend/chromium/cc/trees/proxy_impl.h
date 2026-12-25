@@ -12,10 +12,8 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/task/single_thread_task_runner.h"
-#include "base/types/optional_ref.h"
 #include "cc/base/completion_event.h"
 #include "cc/base/delayed_unique_notifier.h"
-#include "cc/input/browser_controls_state.h"
 #include "cc/paint/draw_image.h"
 #include "cc/scheduler/scheduler.h"
 #include "cc/trees/layer_tree_host_impl_client.h"
@@ -31,7 +29,6 @@ namespace cc {
 
 struct CommitState;
 struct CommitTimestamps;
-struct BrowserControlsOffsetTagModifications;
 class LayerTreeFrameSink;
 class LayerTreeHost;
 class LayerTreeHostImpl;
@@ -60,12 +57,6 @@ class CC_EXPORT ProxyImpl : public LayerTreeHostImplClient,
 
   ProxyImpl& operator=(const ProxyImpl&) = delete;
 
-  void UpdateBrowserControlsStateOnImpl(
-      BrowserControlsState constraints,
-      BrowserControlsState current,
-      bool animate,
-      base::optional_ref<const BrowserControlsOffsetTagModifications>
-          offset_tag_modifications);
   void InitializeLayerTreeFrameSinkOnImpl(
       LayerTreeFrameSink* layer_tree_frame_sink);
   void InitializePaintWorkletLayerPainterOnImpl(

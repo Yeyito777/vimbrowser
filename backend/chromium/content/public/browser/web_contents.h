@@ -25,7 +25,6 @@
 #include "base/supports_user_data.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
-#include "cc/input/browser_controls_state.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/frame_tree_node_id.h"
 #include "content/public/browser/invalidate_type.h"
@@ -69,7 +68,6 @@ struct RendererPreferences;
 }  // namespace blink
 
 namespace cc {
-struct BrowserControlsOffsetTagModifications;
 }  // namespace cc
 
 namespace device {
@@ -1213,15 +1211,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   virtual const std::optional<blink::mojom::PictureInPictureWindowOptions>&
   GetPictureInPictureOptions() const = 0;
 
-  // Hide or show the browser controls for the given WebContents, based on
-  // allowed states, desired state and whether the transition should be animated
-  // or not.
-  virtual void UpdateBrowserControlsState(
-      cc::BrowserControlsState constraints,
-      cc::BrowserControlsState current,
-      bool animate,
-      const std::optional<cc::BrowserControlsOffsetTagModifications>&
-          offset_tag_modifications) = 0;
 
   // Indicates that the primary main frame should collect draggable regions set
   // using the app-region CSS property.

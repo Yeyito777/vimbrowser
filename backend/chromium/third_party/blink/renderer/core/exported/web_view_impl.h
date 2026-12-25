@@ -247,19 +247,11 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   // MainFrameWidget()->Resize instead.
   void Resize(const gfx::Size&);
 
-  // This method is used for testing.
-  // Resize the view at the same time as changing the state of the top
-  // controls. If |browser_controls_shrink_layout| is true, the embedder shrunk
-  // the WebView size by the browser controls height.
-  void ResizeWithBrowserControls(const gfx::Size& main_frame_widget_size,
-                                 float top_controls_height,
-                                 float bottom_controls_height,
-                                 bool browser_controls_shrink_layout);
-  // Same as ResizeWithBrowserControls(const gfx::Size&,float,float,bool), but
-  // includes all browser controls params such as the min heights.
+  // Resizes the view at the same time as changing the height of the top
+  // controls.
   void ResizeWithBrowserControls(const gfx::Size& main_frame_widget_size,
                                  const gfx::Size& visible_viewport_size,
-                                 cc::BrowserControlsParams);
+                                 float top_controls_height);
 
   // Requests a page-scale animation based on the specified point/rect.
   void AnimateDoubleTapZoom(const gfx::Point&, const gfx::Rect& block_bounds);
@@ -469,8 +461,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   // changed.
   void DidUpdateBrowserControls();
 
-  void DidUpdateMaxSafeAreaInsets(const gfx::InsetsF& max_safe_area_insets);
-
   void AddAutoplayFlags(int32_t) override;
   void ClearAutoplayFlags() override;
 
@@ -621,9 +611,8 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   void RefreshPageScaleFactor();
   gfx::Size ContentsSize() const;
 
-  void UpdateBrowserControlsConstraint(cc::BrowserControlsState constraint);
   void UpdateICBAndResizeViewport(const gfx::Size& visible_viewport_size);
-  void ResizeViewWhileAnchored(cc::BrowserControlsParams params,
+  void ResizeViewWhileAnchored(float top_controls_height,
                                const gfx::Size& visible_viewport_size);
 
   void UpdateBaseBackgroundColor();

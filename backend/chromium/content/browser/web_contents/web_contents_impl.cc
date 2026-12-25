@@ -47,7 +47,6 @@
 #include "base/trace_event/optional_trace_event.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
-#include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "components/input/cursor_manager.h"
 #include "components/input/render_widget_host_input_event_router.h"
 #include "components/input/switches.h"
@@ -2481,33 +2480,6 @@ void WebContentsImpl::Activate() {
   OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::Activate");
   if (delegate_) {
     delegate_->ActivateContents(this);
-  }
-}
-
-void WebContentsImpl::SetTopControlsShownRatio(
-    RenderWidgetHostImpl* render_widget_host,
-    float ratio) {
-  OPTIONAL_TRACE_EVENT2("content", "WebContentsImpl::SetTopControlsShownRatio",
-                        "render_widget_host", render_widget_host, "ratio",
-                        ratio);
-  if (!delegate_) {
-    return;
-  }
-
-  RenderFrameHostImpl* rfh = GetPrimaryMainFrame();
-  if (!rfh || render_widget_host != rfh->GetRenderWidgetHost()) {
-    return;
-  }
-
-  delegate_->SetTopControlsShownRatio(this, ratio);
-}
-
-void WebContentsImpl::SetTopControlsGestureScrollInProgress(bool in_progress) {
-  OPTIONAL_TRACE_EVENT1(
-      "content", "WebContentsImpl::SetTopControlsGestureScrollInProgress",
-      "in_progress", in_progress);
-  if (delegate_) {
-    delegate_->SetTopControlsGestureScrollInProgress(in_progress);
   }
 }
 
@@ -7749,18 +7721,6 @@ void WebContentsImpl::NotifyPrimaryMainFrameProcessIsAlive() {
       view_->Focus();
     }
   }
-}
-
-void WebContentsImpl::UpdateBrowserControlsState(
-    cc::BrowserControlsState constraints,
-    cc::BrowserControlsState current,
-    bool animate,
-    const std::optional<cc::BrowserControlsOffsetTagModifications>&
-        offset_tag_modifications) {
-  // Browser controls should be synchronised with the scroll state. Therefore,
-  // they are controlled from the renderer by the main RenderFrame(Host).
-  GetPrimaryPage().UpdateBrowserControlsState(constraints, current, animate,
-                                              offset_tag_modifications);
 }
 
 void WebContentsImpl::SetSupportsDraggableRegions(

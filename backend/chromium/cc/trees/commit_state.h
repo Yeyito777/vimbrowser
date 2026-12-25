@@ -30,7 +30,6 @@
 #include "cc/paint/draw_image.h"
 #include "cc/resources/ui_resource_request.h"
 #include "cc/trees/begin_main_frame_trace_id.h"
-#include "cc/trees/browser_controls_params.h"
 #include "cc/trees/layer_tree_host_client.h"
 #include "cc/trees/presentation_time_callback_buffer.h"
 #include "cc/trees/render_frame_metadata.h"
@@ -84,16 +83,15 @@ struct CC_EXPORT CommitState {
   bool is_viewport_mobile_optimized = false;
   bool may_throttle_if_undrawn_frames = true;
   bool prefers_reduced_motion = false;
-  BrowserControlsParams browser_controls_params;
   std::array<EventListenerProperties, kEventListenerClassCount>
       event_listener_properties = {EventListenerProperties::kNone};
-  float bottom_controls_shown_ratio = 0.f;
   float device_scale_factor = 1.f;
   float external_page_scale_factor = 1.f;
   float max_page_scale_factor = 1.f;
   float min_page_scale_factor = 1.f;
   float page_scale_factor = 1.f;
   float painted_device_scale_factor = 1.f;
+  float top_controls_height = 0.f;
   float top_controls_shown_ratio = 0.f;
   gfx::DisplayColorSpaces display_color_spaces;
   // Display transform hint to tag generated compositor frames.
@@ -102,7 +100,6 @@ struct CC_EXPORT CommitState {
   gfx::Size visual_device_viewport_size;
   gfx::Vector2dF elastic_overscroll;
   // The scaled max safe area insets in physical pixels.
-  gfx::InsetsF max_safe_area_insets;
   int hud_layer_id = Layer::INVALID_ID;
   int source_frame_number = 0;
   LayerSelection selection;

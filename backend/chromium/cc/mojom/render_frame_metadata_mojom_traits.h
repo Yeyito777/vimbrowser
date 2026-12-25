@@ -86,15 +86,6 @@ struct COMPONENT_EXPORT(CC_SHARED_MOJOM_TRAITS)
     return metadata.external_page_scale_factor;
   }
 
-  static float top_controls_height(const cc::RenderFrameMetadata& metadata) {
-    return metadata.top_controls_height;
-  }
-
-  static float top_controls_shown_ratio(
-      const cc::RenderFrameMetadata& metadata) {
-    return metadata.top_controls_shown_ratio;
-  }
-
   static viz::VerticalScrollDirection new_vertical_scroll_direction(
       const cc::RenderFrameMetadata& metadata) {
     return metadata.new_vertical_scroll_direction;

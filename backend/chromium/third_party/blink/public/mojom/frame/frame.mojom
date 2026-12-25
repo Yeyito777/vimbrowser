@@ -4,8 +4,6 @@
 
 module blink.mojom;
 
-import "cc/mojom/browser_controls_state.mojom";
-import "cc/mojom/browser_controls_offset_tag_modifications.mojom";
 import "mojo/public/mojom/base/byte_string.mojom";
 import "mojo/public/mojom/base/shared_memory.mojom";
 import "mojo/public/mojom/base/string16.mojom";
@@ -1188,31 +1186,6 @@ interface LocalMainFrame {
   InstallCoopAccessMonitor(
       blink.mojom.FrameToken accessed_window,
       network.mojom.CrossOriginOpenerPolicyReporterParams coop_reporter_info);
-
-  // Notifies the renderer whether hiding/showing the browser controls is
-  // enabled, what the current state should be, and whether or not to
-  // animate to the proper state.
-  //
-  // offset_tag_modifications consists of OffsetTags and additional metadata
-  // for moving browser controls. It is passed to the renderer and used to tag the
-  // browser controls scroll offsets in the compositor frame's metadata, with
-  // the goal of allowing viz to scroll the top controls by applying the
-  // offset. The slim::Layers for the top controls in the browser must be
-  // tagged with the same token.
-  // A zero token is passed when the browser is forcing the controls to be
-  // shown/hidden. When this happens, the browser process will have removed
-  // the renderer's OffsetTagDefinition from the associated SurfaceLayer, so
-  // viz will not look for scroll offsets or OffsetTags in the compositor frame
-  // metadata anymore. The renderer should also not tag any scroll offsets with
-  // OffsetTags, as they won't be seen by viz.
-  // A null token is passed when scrolling top controls is viz is not
-  // applicable (ex. chromeos, UI elements that overlay on top of chrome,
-  // tests, etc.)
-  UpdateBrowserControlsState(
-      cc.mojom.BrowserControlsState constraints,
-      cc.mojom.BrowserControlsState current,
-      bool animate,
-      cc.mojom.BrowserControlsOffsetTagModifications? offset_tag_modifications);
 
   // Updates the frame's finalized locally differentially private
   // navigation confidence.

@@ -7,10 +7,8 @@
 
 #include "base/component_export.h"
 #include "base/pickle.h"
-#include "cc/input/browser_controls_state.h"
 #include "cc/input/overscroll_behavior.h"
 #include "cc/input/touch_action.h"
-#include "cc/trees/browser_controls_params.h"
 #include "ipc/param_traits.h"
 #include "ipc/param_traits_macros.h"
 #include "ipc/param_traits_utils.h"
@@ -28,7 +26,5 @@ IPC_STRUCT_TRAITS_END()
 
 IPC_ENUM_TRAITS_MAX_VALUE(cc::TouchAction, cc::TouchAction::kMax)
 
-IPC_ENUM_TRAITS_MAX_VALUE(cc::BrowserControlsState,
-                          cc::BrowserControlsState::kMaxValue)
 
 #endif  // CC_IPC_CC_PARAM_TRAITS_MACROS_H_

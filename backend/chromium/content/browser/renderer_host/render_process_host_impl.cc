@@ -2920,8 +2920,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kShowScreenSpaceRects,
       switches::kShowSurfaceDamageRects,
       switches::kSlowDownRasterScaleFactor,
-      switches::kBrowserControlsHideThreshold,
-      switches::kBrowserControlsShowThreshold,
       switches::kRunAllCompositorStagesBeforeDraw,
 
       network::switches::kLocalNetworkAccessPermissionsPolicyDefaultEnabled,

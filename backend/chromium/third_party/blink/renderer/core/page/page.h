@@ -497,11 +497,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
 
   int subframe_count_;
 
-  // |max_safe_area_insets_| is coming from the display cutout client.
-  // |scaled_max_safe_area_insets_| has been scaled to the size of physical
-  // pixles.
-  gfx::InsetsF scaled_max_safe_area_insets_;
-
   // The light, dark and forced_colors mode ColorProviders corresponding to the
   // top-level web container this Page is associated with, and the colors they
   // were made from. Pages with the same colors share them: every SVG image has

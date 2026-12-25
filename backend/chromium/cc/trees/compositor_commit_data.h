@@ -10,7 +10,6 @@
 #include <vector>
 
 #include "cc/cc_export.h"
-#include "cc/input/browser_controls_state.h"
 #include "cc/input/scroll_snap_data.h"
 #include "cc/input/snap_selection_strategy.h"
 #include "cc/paint/element_id.h"
@@ -76,7 +75,6 @@ struct CC_EXPORT CompositorCommitData {
   ElementId scroll_latched_element_id;
 
   float top_controls_delta = 0.f;
-  float bottom_controls_delta = 0.f;
 
   // Used to communicate scrollbar visibility from Impl thread to Blink.
   // Scrollbar input is handled by Blink but the compositor thread animates
@@ -94,9 +92,6 @@ struct CC_EXPORT CompositorCommitData {
   std::vector<ScrollbarsUpdateInfo> scrollbars;
 
   std::vector<std::unique_ptr<SwapPromise>> swap_promises;
-  BrowserControlsState browser_controls_constraint =
-      BrowserControlsState::kBoth;
-  bool browser_controls_constraint_changed = false;
 
   struct ScrollEndInfo {
     ScrollEndInfo();
