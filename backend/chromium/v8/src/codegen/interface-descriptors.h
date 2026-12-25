@@ -2940,34 +2940,6 @@ class UnaryOp_BaselineDescriptor
   DECLARE_DESCRIPTOR(UnaryOp_BaselineDescriptor)
 };
 
-class CheckTurboshaftFloat32TypeDescriptor
-    : public StaticCallInterfaceDescriptor<
-          CheckTurboshaftFloat32TypeDescriptor> {
- public:
-  INTERNAL_DESCRIPTOR()
-  SANDBOXING_MODE(kSandboxed)
-  DEFINE_RESULT_AND_PARAMETERS(1, kValue, kExpectedType, kNodeId)
-  DEFINE_RESULT_AND_PARAMETER_TYPES(MachineType::TaggedPointer(),
-                                    MachineTypeOf<Float32T>::value,
-                                    MachineType::TaggedPointer(),
-                                    MachineType::TaggedSigned())
-  DECLARE_DEFAULT_DESCRIPTOR(CheckTurboshaftFloat32TypeDescriptor)
-};
-
-class CheckTurboshaftFloat64TypeDescriptor
-    : public StaticCallInterfaceDescriptor<
-          CheckTurboshaftFloat64TypeDescriptor> {
- public:
-  INTERNAL_DESCRIPTOR()
-  SANDBOXING_MODE(kSandboxed)
-  DEFINE_RESULT_AND_PARAMETERS(1, kValue, kExpectedType, kNodeId)
-  DEFINE_RESULT_AND_PARAMETER_TYPES(MachineType::TaggedPointer(),
-                                    MachineTypeOf<Float64T>::value,
-                                    MachineType::TaggedPointer(),
-                                    MachineType::TaggedSigned())
-  DECLARE_DEFAULT_DESCRIPTOR(CheckTurboshaftFloat64TypeDescriptor)
-};
-
 #ifdef V8_ENABLE_EXPERIMENTAL_TSA_BUILTINS
 #ifndef V8_ENABLE_EXPERIMENTAL_TQ_TO_TSA
 class ToStringDescriptor

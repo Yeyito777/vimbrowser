@@ -561,14 +561,6 @@ RUNTIME_FUNCTION(Runtime_VerifyType) {
   return *obj;
 }
 
-RUNTIME_FUNCTION(Runtime_CheckTurboshaftTypeOf) {
-  // %CheckTurboshaftTypeOf has no effect in the interpreter.
-  HandleScope scope(isolate);
-  DCHECK_EQ(2, args.length());
-  DirectHandle<Object> obj = args.at(0);
-  return *obj;
-}
-
 RUNTIME_FUNCTION(Runtime_CompileOptimizedOSR) {
   HandleScope handle_scope(isolate);
   DCHECK_EQ(0, args.length());

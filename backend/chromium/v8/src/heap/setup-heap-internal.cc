@@ -50,7 +50,6 @@
 #include "src/objects/templates.h"
 #include "src/objects/torque-defined-classes-inl.h"
 #include "src/objects/turbofan-types.h"
-#include "src/objects/turboshaft-types.h"
 #include "src/regexp/regexp.h"
 #include "src/roots/roots.h"
 #include "src/utils/allocation.h"

@@ -965,13 +965,6 @@ DEFINE_BOOL(assert_types, false,
 // TODO(tebbi): Support allocating types from background thread.
 DEFINE_NEG_IMPLICATION(assert_types, concurrent_recompilation)
 DEFINE_NEG_IMPLICATION(assert_types, concurrent_builtin_generation)
-#ifdef V8_ENABLE_DEBUG_CODE
-DEFINE_EXPERIMENTAL_FEATURE(
-    turboshaft_assert_types,
-    "generate runtime type assertions to test the turboshaft type system")
-DEFINE_NEG_IMPLICATION(turboshaft_assert_types, concurrent_recompilation)
-DEFINE_NEG_IMPLICATION(turboshaft_assert_types, concurrent_builtin_generation)
-#endif  // V8_ENABLE_DEBUG_CODE
 
 // Enable verification of SimplifiedLowering in debug builds.
 DEFINE_BOOL(verify_simplified_lowering, false,
@@ -1588,12 +1581,10 @@ DEFINE_NEG_NEG_IMPLICATION(turboshaft, turbofan)
 
 #ifdef V8_ENABLE_EXPERIMENTAL_TSA_BUILTINS
 DEFINE_BOOL(turboshaft_enable_debug_features, DEBUG_BOOL,
-            "enables Turboshaft's DebugPrint, StaticAssert and "
-            "CheckTurboshaftTypeOf operations")
+            "enables Turboshaft's DebugPrint and StaticAssert operations")
 #else
 DEFINE_BOOL(turboshaft_enable_debug_features, false,
-            "enables Turboshaft's DebugPrint, StaticAssert and "
-            "CheckTurboshaftTypeOf operations")
+            "enables Turboshaft's DebugPrint and StaticAssert operations")
 #endif
 
 DEFINE_BOOL(turboshaft_wasm_load_elimination, true,
@@ -1614,11 +1605,6 @@ DEFINE_IMPLICATION(future, turboshaft_trusted_load_elimination)
 DEFINE_IMPLICATION(turboshaft_trusted_load_elimination,
                    turboshaft_load_elimination)
 
-#ifdef V8_ENABLE_DEBUG_CODE
-DEFINE_EXPERIMENTAL_FEATURE(turboshaft_typed_optimizations,
-                            "enable an additional Turboshaft phase that "
-                            "performs optimizations based on type information")
-#endif  // V8_ENABLE_DEBUG_CODE
 #if V8_TARGET_ARCH_ARM64
 DEFINE_BOOL(wasm_simd_opt, false, "enable optimizations for Webassembly SIMD")
 DEFINE_IMPLICATION(future, wasm_simd_opt)
@@ -1654,10 +1640,7 @@ DEFINE_UINT64(turboshaft_opt_bisect_break, std::numeric_limits<uint64_t>::max(),
               "abort after a specified number of steps, useful for bisecting "
               "optimization bugs")
 DEFINE_BOOL(turboshaft_verify_reductions, false,
-            "check that turboshaft reductions are correct with respect to "
-            "inferred types")
-DEFINE_BOOL(turboshaft_trace_typing, false,
-            "print typing steps of turboshaft type inference")
+            "check that turboshaft reductions keep the number of outputs")
 DEFINE_BOOL(turboshaft_trace_reduction, false,
             "trace individual Turboshaft reduction steps")
 DEFINE_BOOL(turboshaft_trace_intermediate_reductions, false,

@@ -1277,10 +1277,6 @@ class ReducerBase : public Next {
 
   void Analyze() {}
 
-#ifdef DEBUG
-  void Verify(OpIndex old_index, OpIndex new_index) {}
-#endif  // DEBUG
-
   void RemoveLast(OpIndex index_of_last_operation) {
     Asm().output_graph().RemoveLast();
   }
@@ -4077,12 +4073,6 @@ class AssemblerOpInterface : public Next {
     using element_t = base::nth_type_t<Index, Ts...>;
     DCHECK(V<element_t>::allows_representation(rep));
     return V<element_t>::Cast(Projection(tuple, Index, rep));
-  }
-  OpIndex CheckTurboshaftTypeOf(OpIndex input, RegisterRepresentation rep,
-                                Type expected_type, bool successful) {
-    CHECK(v8_flags.turboshaft_enable_debug_features);
-    return ReduceIfReachableCheckTurboshaftTypeOf(input, rep, expected_type,
-                                                  successful);
   }
 
   // This is currently only usable during graph building on the main thread.
