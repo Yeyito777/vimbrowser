@@ -1,5 +1,0 @@
-include_rules = [
-  "+gpu/ipc/client/client_shared_image_interface.h",
-  "+third_party/libyuv",
-  '+third_party/webrtc_overrides',
-]
