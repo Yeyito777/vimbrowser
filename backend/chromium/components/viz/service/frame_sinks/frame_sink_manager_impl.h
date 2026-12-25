@@ -252,6 +252,10 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
     return &reserved_resource_id_tracker_;
   }
 
+  // For FrameSinkVideoCapturerImpl.
+  CapturableFrameSink* FindCapturableFrameSink(
+      const VideoCaptureTarget& target);
+  void OnCapturerConnectionLost(FrameSinkVideoCapturerImpl* capturer);
 
  private:
   void OnViewTransitionResourcesCaptured(
@@ -314,9 +318,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
                                          BeginFrameSource* source);
   void RecursivelyDetachBeginFrameSource(const FrameSinkId& frame_sink_id,
                                          BeginFrameSource* source);
-  CapturableFrameSink* FindCapturableFrameSink(
-      const VideoCaptureTarget& target);
-  void OnCapturerConnectionLost(FrameSinkVideoCapturerImpl* capturer);
 
   // Returns true if |child framesink| is or has |search_frame_sink_id| as a
   // child.
