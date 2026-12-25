@@ -1049,8 +1049,9 @@ def launch(binary, *, url, x11_display, switches):
                                    switches=switches) as browser:
             yield browser
         return
-    with tempfile.TemporaryDirectory(prefix="chrome-", ignore_cleanup_errors=True) as tmp:
-        profile, port = Path(tmp), engine_harness.unused_port()
+    with tempfile.TemporaryDirectory(prefix="chrome-", ignore_cleanup_errors=True) as tmp, \
+            engine_harness.reserved_port() as port:
+        profile = Path(tmp)
         (profile / "data/Default").mkdir(parents=True)
         (profile / "data/Default/Preferences").write_text(json.dumps(CHROME_PREFERENCES))
         # Below the tabs and the toolbar, the page is as large as in Vimbrowser.
