@@ -9,19 +9,10 @@
 
 namespace switches {
 
-// Forces tests to produce pixel output when they normally wouldn't.
-const char kEnablePixelOutputInTests[] = "enable-pixel-output-in-tests";
-
-const char kUIEnableRGBA4444Textures[] = "ui-enable-rgba-4444-textures";
-
 const char kUIEnableZeroCopy[] = "ui-enable-zero-copy";
 const char kUIDisableZeroCopy[] = "ui-disable-zero-copy";
 
 const char kUIShowPaintRects[] = "ui-show-paint-rects";
-
-const char kUISlowAnimations[] = "ui-slow-animations";
-
-const char kDisableVsyncForTests[] = "disable-vsync-for-tests";
 
 }  // namespace switches
 

@@ -4,20 +4,10 @@
 
 #include "components/viz/common/switches.h"
 
-#include <algorithm>
-#include <string>
-
 #include "base/command_line.h"
-#include "base/logging.h"
-#include "base/strings/string_number_conversions.h"
 #include "components/viz/common/constants.h"
 
 namespace switches {
-
-// The default number of the BeginFrames to wait to activate a surface with
-// dependencies.
-const char kDeadlineToSynchronizeSurfaces[] =
-    "deadline-to-synchronize-surfaces";
 
 // Disables begin frame limiting in both cc scheduler and display scheduler.
 // Also implies --disable-gpu-vsync (see //ui/gl/gl_switches.h).
@@ -26,9 +16,6 @@ const char kDeadlineToSynchronizeSurfaces[] =
 // We should remove or change this once VRR support is implemented for
 // Windows and other platforms potentially.
 const char kDisableFrameRateLimit[] = "disable-frame-rate-limit";
-
-// Sets the number of max pending frames in the GL buffer queue to 1.
-const char kDoubleBufferCompositing[] = "double-buffer-compositing";
 
 // Effectively disables pipelining of compositor frame production stages by
 // waiting for each stage to finish before completing a frame.
@@ -54,18 +41,7 @@ std::optional<uint32_t> GetDeadlineToSynchronizeSurfaces() {
     // In full-pipeline mode, surface deadlines should always be unlimited.
     return std::nullopt;
   }
-  std::string deadline_to_synchronize_surfaces_string =
-      command_line->GetSwitchValueASCII(
-          switches::kDeadlineToSynchronizeSurfaces);
-  if (deadline_to_synchronize_surfaces_string.empty())
-    return viz::kDefaultActivationDeadlineInFrames;
-
-  uint32_t activation_deadline_in_frames;
-  if (!base::StringToUint(deadline_to_synchronize_surfaces_string,
-                          &activation_deadline_in_frames)) {
-    return std::nullopt;
-  }
-  return activation_deadline_in_frames;
+  return viz::kDefaultActivationDeadlineInFrames;
 }
 
 }  // namespace switches

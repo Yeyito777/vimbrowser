@@ -116,7 +116,6 @@ class CC_ANIMATION_EXPORT AnimationHost : public MutatorHost,
 
   void RemoveStaleTimelines() override;
 
-  void SetScrollAnimationDurationForTesting(base::TimeDelta duration) override;
   bool NeedsTickAnimations() const override;
 
   bool ActivateAnimations(MutatorEvents* events) override;

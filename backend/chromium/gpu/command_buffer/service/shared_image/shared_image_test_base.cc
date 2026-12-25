@@ -182,8 +182,7 @@ void SharedImageTestBase::InitializeContext(GrContextType context_type) {
       gpu_preferences_, gpu_workarounds_, GpuFeatureInfo());
   ASSERT_TRUE(initialize_gl);
 
-  bool initialize_skia =
-      context_state_->InitializeSkia(gpu_preferences_, gpu_workarounds_);
+  bool initialize_skia = context_state_->InitializeSkia(gpu_workarounds_);
   ASSERT_TRUE(initialize_skia);
 }
 

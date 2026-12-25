@@ -345,15 +345,6 @@ int GpuMain(MainFunctionParams parameters) {
 
   base::HighResolutionTimerManager hi_res_timer_manager;
 
-  // Adds support of wall-time based TimerKeeper metrics for the main GPU thread
-  // when command-line flag is set. CrGpuMain will be used as suffix for each
-  // metric.
-  if (command_line.HasSwitch(switches::kEnableGpuMainTimeKeeperMetrics)) {
-    base::CurrentThread::Get()->EnableMessagePumpTimeKeeperMetrics(
-        "CrGpuMain",
-        /*wall_time_based_metrics_enabled_for_testing=*/true);
-  }
-
   DCHECK(tracing::IsTracingInitialized());
 
   {

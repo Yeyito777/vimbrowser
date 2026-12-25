@@ -103,7 +103,6 @@ class CC_ANIMATION_EXPORT ScrollOffsetAnimationCurve
             gfx::KeyframeModel* keyframe_model,
             gfx::TimingFunction::LimitDirection limit_direction =
                 gfx::TimingFunction::LimitDirection::RIGHT) const override;
-  static void SetAnimationDurationForTesting(base::TimeDelta duration);
   void set_target(Target* target) { target_ = target; }
 
  private:
@@ -168,8 +167,6 @@ class CC_ANIMATION_EXPORT ScrollOffsetAnimationCurve
   std::optional<DurationBehavior> duration_behavior_;
 
   bool has_set_initial_value_;
-
-  static std::optional<double> animation_duration_for_testing_;
 
   raw_ptr<Target, DanglingUntriaged> target_ = nullptr;
 };

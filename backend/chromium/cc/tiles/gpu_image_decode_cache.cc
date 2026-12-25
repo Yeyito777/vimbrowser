@@ -10,7 +10,6 @@
 #include <limits>
 #include <string>
 
-#include "base/command_line.h"
 #include "base/containers/span.h"
 #include "base/debug/alias.h"
 #include "base/feature_list.h"
@@ -30,7 +29,6 @@
 #include "cc/base/devtools_instrumentation.h"
 #include "cc/base/features.h"
 #include "cc/base/histograms.h"
-#include "cc/base/switches.h"
 #include "cc/paint/paint_flags.h"
 #include "cc/raster/tile_task.h"
 #include "cc/tiles/mipmap_util.h"
@@ -830,9 +828,6 @@ GpuImageDecodeCache::GpuImageDecodeCache(
       context_(context),
       max_texture_size_(max_texture_size),
       generator_client_id_(PaintImage::GetNextGeneratorClientId()),
-      enable_clipped_image_scaling_(
-          base::CommandLine::ForCurrentProcess()->HasSwitch(
-              switches::kEnableClippedImageScaling)),
       persistent_cache_(PersistentCache::NO_AUTO_EVICT),
       max_working_set_bytes_(max_working_set_bytes),
       max_working_set_items_(kMaxItemsInWorkingSet),
@@ -1488,12 +1483,9 @@ int GpuImageDecodeCache::CalculateUploadScaleMipLevel(
   // Images which are being clipped will have color-bleeding if scaled.
   // TODO(ericrk): Investigate uploading clipped images to handle this case and
   // provide further optimization. crbug.com/620899
-  if (!enable_clipped_image_scaling_) {
-    const bool is_clipped =
-        draw_image.src_rect() !=
-        SkIRect::MakeSize(draw_image.paint_image().GetSkISize(aux_image));
-    if (is_clipped)
-      return 0;
+  if (draw_image.src_rect() !=
+      SkIRect::MakeSize(draw_image.paint_image().GetSkISize(aux_image))) {
+    return 0;
   }
 
   gfx::Size base_size = draw_image.paint_image().GetSize(aux_image);

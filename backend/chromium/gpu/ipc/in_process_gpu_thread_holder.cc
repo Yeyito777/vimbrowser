@@ -76,7 +76,7 @@ void InProcessGpuThreadHolder::InitializeOnGpuThread(
       gpu_preferences_.gr_context_type);
   context_state_->InitializeGL(gpu_preferences_, gpu_driver_bug_workarounds,
                                gpu_feature_info_);
-  context_state_->InitializeSkia(gpu_preferences_, gpu_driver_bug_workarounds);
+  context_state_->InitializeSkia(gpu_driver_bug_workarounds);
 
   task_executor_ = std::make_unique<GpuInProcessThreadService>(
       this, task_runner(), scheduler_.get(), sync_point_manager_.get(),
