@@ -103,7 +103,6 @@ class CC_ANIMATION_EXPORT AnimationHost : public MutatorHost,
   // MutatorHost implementation.
   std::unique_ptr<MutatorHost> CreateImplInstance() const override;
   void ClearMutators() override;
-  base::TimeDelta MinimumTickInterval() const override;
 
   void InitClientAnimationState() override;
 

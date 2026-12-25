@@ -71,11 +71,6 @@ class CC_PAINT_EXPORT PaintCanvas {
   virtual int saveLayer(const SkRect& bounds, const PaintFlags& flags) = 0;
   virtual int saveLayerAlphaf(float alpha) = 0;
   virtual int saveLayerAlphaf(const SkRect& bounds, float alpha) = 0;
-  // Opens a layer whose output texture is composited multiple times to the
-  // canvas, once for every filter in `filters`. Useful to draw a foreground and
-  // its shadow.
-  virtual int saveLayerFilters(base::span<const sk_sp<PaintFilter>> filters,
-                               const PaintFlags& flags) = 0;
 
   virtual void restore() = 0;
   virtual int getSaveCount() const = 0;

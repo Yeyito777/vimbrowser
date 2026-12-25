@@ -56,10 +56,4 @@ void OutputSurface::SetNeedsSwapSizeNotifications(
 }
 
 
-void OutputSurface::ReadbackForTesting(
-    CopyOutputRequest::CopyOutputRequestCallback result_callback) {
-  NOTIMPLEMENTED();
-}
-
-
 }  // namespace viz

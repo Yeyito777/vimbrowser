@@ -12,33 +12,15 @@
 
 namespace skia {
 
-namespace {
-
-sk_sp<SkData> EncodePngAsSkData(
-    GrDirectContext* context,
-    const SkImage* src,
-    SkPngRustEncoder::CompressionLevel compression_level) {
-  const SkPngRustEncoder::Options options = {.fCompressionLevel =
-                                                 compression_level};
-  return SkPngRustEncoder::Encode(context, src, options);
-}
-
-}  // namespace
-
 sk_sp<SkData> EncodePngAsSkData(const SkPixmap& src) {
   const SkPngRustEncoder::Options kDefaultOptions = {};
   return SkPngRustEncoder::Encode(src, kDefaultOptions);
 }
 
 sk_sp<SkData> EncodePngAsSkData(GrDirectContext* context, const SkImage* src) {
-  return EncodePngAsSkData(context, src,
-                           SkPngRustEncoder::CompressionLevel::kMedium);
-}
-
-sk_sp<SkData> FastEncodePngAsSkData(GrDirectContext* context,
-                                    const SkImage* src) {
-  return EncodePngAsSkData(context, src,
-                           SkPngRustEncoder::CompressionLevel::kLow);
+  const SkPngRustEncoder::Options options = {
+      .fCompressionLevel = SkPngRustEncoder::CompressionLevel::kMedium};
+  return SkPngRustEncoder::Encode(context, src, options);
 }
 
 void EnsurePNGDecoderRegistered() {

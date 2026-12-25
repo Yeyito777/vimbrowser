@@ -103,8 +103,6 @@ class COMPONENT_EXPORT(GFX) PlatformFont
   // Returns the actually used font name in UTF-8.
   // This string is for logging or display only. Requesting a font with this
   // name may return a different font.
-  // In tests prefer GetActualFontNames. The common names used in the tests may
-  // not be the primary actual name of the resolved font.
   virtual std::string GetActualFontName() const = 0;
 
   // Returns the font size in pixels.

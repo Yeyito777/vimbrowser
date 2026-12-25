@@ -138,11 +138,6 @@ class MutatorHost {
   virtual bool HasJSAnimation() const = 0;
   virtual bool HasSmilAnimation() const = 0;
   virtual bool HasScrollLinkedAnimation(ElementId for_scroller) const = 0;
-
-  // Iterates through all animations and returns the minimum tick interval.
-  // Returns 0 if there is a continuous animation which should be ticked
-  // as fast as possible.
-  virtual base::TimeDelta MinimumTickInterval() const = 0;
 };
 
 class MutatorEvents {

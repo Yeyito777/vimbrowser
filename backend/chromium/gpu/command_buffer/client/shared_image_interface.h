@@ -197,16 +197,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT SharedImageInterface
   virtual void CopyToGpuMemoryBuffer(const SyncToken& sync_token,
                                      const Mailbox& mailbox);
 
-  // Update the GpuMemoryBuffer associated with the shared image |mailbox| after
-  // |sync_token| is released. The |callback| is run denoting if the copy was
-  // successful and the GpuMemoryBuffer is ready to be mapped by the client.
-  // This is needed when the GpuMemoryBuffer is backed by shared memory on
-  // platforms like Windows where the renderer cannot create native GMBs.
-  virtual void CopyToGpuMemoryBufferAsync(
-      const SyncToken& sync_token,
-      const Mailbox& mailbox,
-      base::OnceCallback<void(bool)> callback);
-
   // On windows, native GMB can not be mapped in any process other than the GPU
   // process. So during GpuMemoryBuffer::Map() operation, an IPC to GPU process
   // is done to copy the content of |buffer_handle| into a shared memory
@@ -297,19 +287,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT SharedImageInterface
   // this interface on the service side. This is an async wait for all the
   // previous commands which will be sent to server on the next flush().
   virtual void WaitSyncToken(const gpu::SyncToken& sync_token) = 0;
-
-  // Informs that existing |mailbox| with the specified metadata can be passed
-  // to DestroySharedImage().
-  virtual scoped_refptr<ClientSharedImage> NotifyMailboxAdded(
-      const Mailbox& mailbox,
-      viz::SharedImageFormat format,
-      const gfx::Size& size,
-      const gfx::ColorSpace& color_space,
-      GrSurfaceOrigin surface_origin,
-      SkAlphaType alpha_type,
-      SharedImageUsageSet usage,
-      uint32_t texture_target,
-      std::string_view debug_label);
 
   // Returns true if the backing context has been lost.
   virtual bool IsLost() const;

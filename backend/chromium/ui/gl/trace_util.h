@@ -13,18 +13,6 @@
 namespace gl {
 
 GL_EXPORT base::trace_event::MemoryAllocatorDumpGuid
-GetGLTextureClientGUIDForTracing(uint64_t context_group_tracing_id,
-                                 uint32_t texture_client_id);
-
-GL_EXPORT base::trace_event::MemoryAllocatorDumpGuid
-GetGLRenderbufferGUIDForTracing(uint64_t context_group_tracing_id,
-                                uint32_t renderbuffer_id);
-
-GL_EXPORT base::trace_event::MemoryAllocatorDumpGuid GetGLBufferGUIDForTracing(
-    uint64_t context_group_tracing_id,
-    uint32_t buffer_id);
-
-GL_EXPORT base::trace_event::MemoryAllocatorDumpGuid
 GetGLTextureRasterGUIDForTracing(uint32_t texture_id);
 
 }  // namespace gl

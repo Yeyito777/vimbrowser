@@ -58,9 +58,6 @@ class GPU_GLES2_EXPORT DecoderContext : public AsyncAPIInterface {
   // Gets the associated GLContext.
   virtual gl::GLContext* GetGLContext() = 0;
 
-  // Gets the associated GLSurface.
-  virtual gl::GLSurface* GetGLSurface() = 0;
-
   // Make this decoder's GL context current.
   virtual bool MakeCurrent() = 0;
 

@@ -76,8 +76,6 @@ class GPU_GLES2_EXPORT RasterDecoder : public DecoderContext,
       bool lose_context_when_out_of_memory) = 0;
 
   virtual int DecoderIdForTest() = 0;
-  virtual ServiceTransferCache* GetTransferCacheForTest() = 0;
-  virtual void SetOOMErrorForTest() = 0;
 
  protected:
   RasterDecoder(DecoderClient* client,

@@ -422,8 +422,6 @@ class RasterDecoderImpl final : public RasterDecoder,
   // RasterDecoder implementation.
   ContextResult Initialize(bool lose_context_when_out_of_memory) override;
   int DecoderIdForTest() override;
-  ServiceTransferCache* GetTransferCacheForTest() override;
-  void SetOOMErrorForTest() override;
   gles2::GLES2Util* GetGLES2Util() override { return &util_; }
 
   // DecoderContext implementation.
@@ -431,7 +429,6 @@ class RasterDecoderImpl final : public RasterDecoder,
   void Destroy(bool have_context) override;
   bool MakeCurrent() override;
   gl::GLContext* GetGLContext() override;
-  gl::GLSurface* GetGLSurface() override;
   const gles2::FeatureInfo* GetFeatureInfo() const override {
     return feature_info();
   }
@@ -943,12 +940,6 @@ gl::GLContext* RasterDecoderImpl::GetGLContext() {
              : nullptr;
 }
 
-gl::GLSurface* RasterDecoderImpl::GetGLSurface() {
-  return shared_context_state_->GrContextIsGL()
-             ? shared_context_state_->surface()
-             : nullptr;
-}
-
 Capabilities RasterDecoderImpl::GetCapabilities() {
   // TODO(enne): reconcile this with gles2_cmd_decoder's capability settings.
   Capabilities caps;
@@ -1265,15 +1256,6 @@ gles2::ErrorState* RasterDecoderImpl::GetErrorState() {
 
 int RasterDecoderImpl::DecoderIdForTest() {
   return raster_decoder_id_;
-}
-
-ServiceTransferCache* RasterDecoderImpl::GetTransferCacheForTest() {
-  return shared_context_state_->transfer_cache();
-}
-
-void RasterDecoderImpl::SetOOMErrorForTest() {
-  LOCAL_SET_GL_ERROR(GL_OUT_OF_MEMORY, "SetOOMErrorForTest",
-                     "synthetic out of memory");
 }
 
 void RasterDecoderImpl::OnContextLostError() {

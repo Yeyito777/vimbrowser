@@ -598,9 +598,6 @@ CompoundImageBacking::CompoundImageBacking(
 }
 
 CompoundImageBacking::~CompoundImageBacking() {
-  if (pending_copy_to_gmb_callback_) {
-    std::move(pending_copy_to_gmb_callback_).Run(/*success=*/false);
-  }
 }
 
 void CompoundImageBacking::NotifyBeginAccess(SharedImageBacking* backing,
@@ -739,47 +736,6 @@ bool CompoundImageBacking::CopyToGpuMemoryBuffer() {
 
   shm_element.content_id_ = latest_content_id_;
   return true;
-}
-
-void CompoundImageBacking::CopyToGpuMemoryBufferAsync(
-    base::OnceCallback<void(bool)> callback) {
-  AutoLock auto_lock(this);
-  auto& shm_element = GetShmElement();
-
-  if (HasLatestContent(shm_element)) {
-    std::move(callback).Run(true);
-    return;
-  }
-
-  if (pending_copy_to_gmb_callback_) {
-    DLOG(ERROR) << "Existing CopyToGpuMemoryBuffer operation pending";
-    std::move(callback).Run(false);
-    return;
-  }
-
-  auto* gpu_backing = GetGpuBacking();
-  if (!gpu_backing) {
-    LOG(ERROR) << "Failed to copy from GPU backing (" << gpu_backing->GetName()
-               << ") to shared memory";
-    std::move(callback).Run(false);
-    return;
-  }
-
-  pending_copy_to_gmb_callback_ = std::move(callback);
-
-  gpu_backing->ReadbackToMemoryAsync(
-      GetSharedMemoryPixmaps(),
-      base::BindOnce(&CompoundImageBacking::OnCopyToGpuMemoryBufferComplete,
-                     base::Unretained(this)));
-}
-
-void CompoundImageBacking::OnCopyToGpuMemoryBufferComplete(bool success) {
-  AutoLock auto_lock(this);
-  if (success) {
-    auto& shm_element = GetShmElement();
-    shm_element.content_id_ = latest_content_id_;
-  }
-  std::move(pending_copy_to_gmb_callback_).Run(success);
 }
 
 gfx::Rect CompoundImageBacking::ClearedRect() const {
@@ -1019,14 +975,6 @@ base::trace_event::MemoryAllocatorDump* CompoundImageBacking::OnMemoryDump(
                           client_tracing_id);
   }
   return dump;
-}
-
-const std::vector<SkPixmap>& CompoundImageBacking::GetSharedMemoryPixmaps() {
-  AutoLock auto_lock(this);
-  auto* shm_backing = GetShmElement().GetBacking();
-  DCHECK(shm_backing);
-
-  return static_cast<SharedMemoryImageBacking*>(shm_backing)->pixmaps();
 }
 
 CompoundImageBacking::ElementHolder& CompoundImageBacking::GetShmElement() {

@@ -82,9 +82,6 @@ class SharedImageInterfaceProxy {
   void WaitSyncToken(const SyncToken& sync_token);
 
 
-  void NotifyMailboxAdded(const Mailbox& mailbox,
-                          gpu::SharedImageUsageSet usage);
-
   const gpu::SharedImageCapabilities& GetCapabilities() {
     return capabilities_;
   }

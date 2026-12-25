@@ -67,10 +67,6 @@ std::unique_ptr<FilterKeyframe> FilterKeyframe::Clone() const {
   return FilterKeyframe::Create(Time(), Value(), std::move(func));
 }
 
-base::TimeDelta KeyframedFilterAnimationCurve::TickInterval() const {
-  return ComputeTickInterval(timing_function_, scaled_duration(), keyframes_);
-}
-
 void KeyframedFilterAnimationCurve::AddKeyframe(
     std::unique_ptr<FilterKeyframe> keyframe) {
   InsertKeyframe(std::move(keyframe), &keyframes_);

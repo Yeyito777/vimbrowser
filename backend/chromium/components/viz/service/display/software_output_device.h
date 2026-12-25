@@ -80,9 +80,6 @@ class VIZ_SERVICE_EXPORT SoftwareOutputDevice {
 
   virtual int MaxFramesPending() const;
 
-  // Copy and return the contents of |surface_|.
-  SkBitmap ReadbackForTesting();
-
  protected:
   scoped_refptr<base::SequencedTaskRunner> task_runner_;
   raw_ptr<Display> client_ = nullptr;

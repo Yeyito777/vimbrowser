@@ -12,8 +12,6 @@
 #include "third_party/skia/include/core/SkColor.h"
 #include "ui/gfx/animation/keyframe/keyframe_animation_export.h"
 #include "ui/gfx/animation/keyframe/timing_function.h"
-#include "ui/gfx/geometry/rect.h"
-#include "ui/gfx/geometry/size_f.h"
 #include "ui/gfx/geometry/transform.h"
 
 namespace gfx {
@@ -32,8 +30,6 @@ class GFX_KEYFRAME_ANIMATION_EXPORT AnimationCurve {
     COLOR = 0,
     FLOAT,
     TRANSFORM,
-    SIZE,
-    RECT,
 
     // cc:: curve types.
     FILTER,
@@ -59,9 +55,6 @@ class GFX_KEYFRAME_ANIMATION_EXPORT AnimationCurve {
   // animation, of all steps (keyframes) with calculatable scale. Returns
   // false if none of the steps can calculate a scale.
   virtual bool MaximumScale(float* max_scale) const;
-
-  // Returns step interval if it's step animation. Returns 0 otherwise.
-  virtual base::TimeDelta TickInterval() const;
 };
 
 // Two methods are provided for sampling curves: GetValue and
@@ -113,17 +106,9 @@ class GFX_KEYFRAME_ANIMATION_EXPORT FloatAnimationCurve
   DECLARE_ANIMATION_CURVE_BODY(float, Float)
 };
 
-class GFX_KEYFRAME_ANIMATION_EXPORT SizeAnimationCurve : public AnimationCurve {
-  DECLARE_ANIMATION_CURVE_BODY(gfx::SizeF, Size)
-};
-
 class GFX_KEYFRAME_ANIMATION_EXPORT TransformAnimationCurve
     : public AnimationCurve {
   DECLARE_ANIMATION_CURVE_BODY(gfx::TransformOperations, Transform)
-};
-
-class GFX_KEYFRAME_ANIMATION_EXPORT RectAnimationCurve : public AnimationCurve {
-  DECLARE_ANIMATION_CURVE_BODY(gfx::Rect, Rect)
 };
 
 }  // namespace gfx

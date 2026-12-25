@@ -13,14 +13,12 @@
 #include "ui/gfx/animation/keyframe/animation_curve.h"
 #include "ui/gfx/animation/keyframe/keyframe_animation_export.h"
 #include "ui/gfx/animation/keyframe/keyframe_model.h"
-#include "ui/gfx/animation/keyframe/transition.h"
 
 namespace gfx {
 class SizeF;
 class TransformOperations;
 
 static constexpr size_t kMaxTargetPropertyId = 32u;
-using TargetProperties = std::bitset<kMaxTargetPropertyId>;
 
 // This is a simplified version of cc::KeyframeEffect. Its sole purpose is the
 // management of its collection of KeyframeModels. Ticking them, updating their
@@ -45,21 +43,9 @@ class GFX_KEYFRAME_ANIMATION_EXPORT KeyframeEffect {
   virtual void AddKeyframeModel(std::unique_ptr<KeyframeModel> keyframe_model);
   void RemoveKeyframeModel(int keyframe_model_id);
 
-  virtual bool Tick(base::TimeTicks monotonic_time);
-
   using KeyframeModels = std::vector<std::unique_ptr<KeyframeModel>>;
   const KeyframeModels& keyframe_models() const { return keyframe_models_; }
   KeyframeModels& keyframe_models() { return keyframe_models_; }
-
-  // The transition is analogous to CSS transitions. When configured, the
-  // transition object will cause subsequent calls the corresponding
-  // TransitionXXXTo functions to induce transition animations.
-  const Transition& transition() const { return transition_; }
-
-  void SetTransitionDuration(base::TimeDelta delta);
-
-  bool IsAnimatingProperty(int property) const;
-  bool IsAnimating() const;
 
   KeyframeModel* GetKeyframeModel(int target_property) const;
   KeyframeModel* GetKeyframeModelById(int id) const;
@@ -75,16 +61,7 @@ class GFX_KEYFRAME_ANIMATION_EXPORT KeyframeEffect {
                          KeyframeModel* keyframe_model);
 
  private:
-  bool TickInternal(base::TimeTicks monotonic_time,
-                    bool include_infinite_animations);
-  void StartKeyframeModels(base::TimeTicks monotonic_time,
-                           bool include_infinite_animations);
-  template <typename ValueType>
-  ValueType GetTargetValue(int target_property,
-                           const ValueType& default_value) const;
-
   KeyframeModels keyframe_models_;
-  Transition transition_;
 };
 
 }  // namespace gfx

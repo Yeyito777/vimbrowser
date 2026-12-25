@@ -12,27 +12,6 @@
 
 namespace gfx {
 
-namespace {
-
-static int s_next_keyframe_model_id = 1;
-static int s_next_group_id = 1;
-
-base::TimeDelta GetStartTime(KeyframeModel* keyframe_model) {
-  if (keyframe_model->direction() == KeyframeModel::Direction::NORMAL) {
-    return base::TimeDelta();
-  }
-  return keyframe_model->curve()->Duration();
-}
-
-base::TimeDelta GetEndTime(KeyframeModel* keyframe_model) {
-  if (keyframe_model->direction() == KeyframeModel::Direction::REVERSE) {
-    return base::TimeDelta();
-  }
-  return keyframe_model->curve()->Duration();
-}
-
-}  // namespace
-
 KeyframeEffect::KeyframeEffect() = default;
 KeyframeEffect::KeyframeEffect(KeyframeEffect&&) = default;
 KeyframeEffect::~KeyframeEffect() = default;
@@ -54,10 +33,6 @@ void KeyframeEffect::RemoveKeyframeModel(int keyframe_model_id) {
       });
 
   RemoveKeyframeModelRange(keyframe_models_to_remove, keyframe_models_.end());
-}
-
-bool KeyframeEffect::Tick(base::TimeTicks monotonic_time) {
-  return TickInternal(monotonic_time, true);
 }
 
 void KeyframeEffect::RemoveKeyframeModelRange(
@@ -84,73 +59,6 @@ void KeyframeEffect::TickKeyframeModel(base::TimeTicks monotonic_time,
               limit_direction);
 }
 
-bool KeyframeEffect::TickInternal(base::TimeTicks monotonic_time,
-                                  bool include_infinite_animations) {
-  StartKeyframeModels(monotonic_time, include_infinite_animations);
-
-  bool active = false;
-  for (auto& keyframe_model : keyframe_models_) {
-    if (!include_infinite_animations &&
-        keyframe_model->iterations() == std::numeric_limits<double>::infinity())
-      continue;
-    TickKeyframeModel(monotonic_time, keyframe_model.get());
-    active = true;
-  }
-
-  // Remove finished keyframe_models.
-  std::erase_if(
-      keyframe_models_,
-      [monotonic_time](const std::unique_ptr<KeyframeModel>& keyframe_model) {
-        return !keyframe_model->is_finished() &&
-               keyframe_model->IsFinishedAt(monotonic_time);
-      });
-
-  StartKeyframeModels(monotonic_time, include_infinite_animations);
-  return active;
-}
-
-void KeyframeEffect::SetTransitionDuration(base::TimeDelta delta) {
-  transition_.duration = delta;
-}
-
-bool KeyframeEffect::IsAnimatingProperty(int property) const {
-  for (auto& keyframe_model : keyframe_models_) {
-    if (keyframe_model->TargetProperty() == property)
-      return true;
-  }
-  return false;
-}
-
-bool KeyframeEffect::IsAnimating() const {
-  return !keyframe_models_.empty();
-}
-
-void KeyframeEffect::StartKeyframeModels(base::TimeTicks monotonic_time,
-                                         bool include_infinite_animations) {
-  TargetProperties animated_properties;
-  for (auto& keyframe_model : keyframe_models_) {
-    if (!include_infinite_animations &&
-        keyframe_model->iterations() == std::numeric_limits<double>::infinity())
-      continue;
-    if (keyframe_model->run_state() == KeyframeModel::RUNNING ||
-        keyframe_model->run_state() == KeyframeModel::PAUSED) {
-      animated_properties[keyframe_model->TargetProperty()] = true;
-    }
-  }
-  for (auto& keyframe_model : keyframe_models_) {
-    if (!include_infinite_animations &&
-        keyframe_model->iterations() == std::numeric_limits<double>::infinity())
-      continue;
-    if (!animated_properties[keyframe_model->TargetProperty()] &&
-        keyframe_model->run_state() ==
-            KeyframeModel::WAITING_FOR_TARGET_AVAILABILITY) {
-      animated_properties[keyframe_model->TargetProperty()] = true;
-      keyframe_model->SetRunState(KeyframeModel::RUNNING, monotonic_time);
-      keyframe_model->set_start_time(monotonic_time);
-    }
-  }
-}
-
 KeyframeModel* KeyframeEffect::GetKeyframeModel(int target_property) const {
   for (size_t i = 0; i < keyframe_models().size(); ++i) {
     size_t index = keyframe_models().size() - i - 1;
@@ -165,19 +73,6 @@ KeyframeModel* KeyframeEffect::GetKeyframeModelById(int id) const {
     if (keyframe_model->id() == id)
       return keyframe_model.get();
   return nullptr;
-}
-
-template <typename ValueType>
-ValueType KeyframeEffect::GetTargetValue(int target_property,
-                                         const ValueType& default_value) const {
-  KeyframeModel* running_keyframe_model = GetKeyframeModel(target_property);
-  if (!running_keyframe_model) {
-    return default_value;
-  }
-  const auto* curve = AnimationTraits<ValueType>::ToDerivedCurve(
-      running_keyframe_model->curve());
-  return curve->GetTransformedValue(GetEndTime(running_keyframe_model),
-                                    gfx::TimingFunction::LimitDirection::RIGHT);
 }
 
 }  // namespace gfx
