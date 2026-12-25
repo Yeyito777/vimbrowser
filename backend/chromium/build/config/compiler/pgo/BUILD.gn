@@ -143,10 +143,10 @@ config("pgo_optimization_flags") {
     ]
 
     # TODO(crbug.com/383537825): Try enabling on all platforms.
-    if (is_android || is_fuchsia) {
+    if (pgo_cold_func_opt != "default") {
       cflags += [
         "-mllvm",
-        "-pgo-cold-func-opt=minsize",
+        "-pgo-cold-func-opt=$pgo_cold_func_opt",
       ]
     }
 
@@ -195,6 +195,9 @@ config("pgo_optimization_flags") {
         ldflags = []
       }
       ldflags += [ "-Wl,-mllvm,-enable-ext-tsp-block-placement=1" ]
+      foreach(flag, pgo_link_flags) {
+        ldflags += [ "-Wl,-mllvm,$flag" ]
+      }
     } else {
       cflags += [
         "-mllvm",

@@ -33,6 +33,12 @@ declare_args() {
   # When using chrome_pgo_phase = 2, read profile data from this path.
   pgo_data_path = ""
 
+  # Experiment: how to compile functions the profile says are cold.
+  pgo_cold_func_opt = "default"
+
+  # Experiment: extra -mllvm flags for the ThinLTO link.
+  pgo_link_flags = []
+
   # Whether to enable temporal pgo or not (experimental).
   temporal_pgo_profile = false
 
