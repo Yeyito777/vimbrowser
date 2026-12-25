@@ -380,16 +380,12 @@ LayoutObject* LayoutObject::CreateObject(Element* element,
       return MakeGarbageCollected<LayoutTableCaption>(element);
     case EDisplay::kWebkitBox:
     case EDisplay::kWebkitInlineBox:
-      UseCounter::Count(element->GetDocument(),
-                        WebFeature::kWebkitBoxWithoutWebkitLineClamp);
       return MakeGarbageCollected<LayoutFlexibleBox>(element);
     case EDisplay::kFlex:
     case EDisplay::kInlineFlex:
-      UseCounter::Count(element->GetDocument(), WebFeature::kCSSFlexibleBox);
       return MakeGarbageCollected<LayoutFlexibleBox>(element);
     case EDisplay::kGrid:
     case EDisplay::kInlineGrid:
-      UseCounter::Count(element->GetDocument(), WebFeature::kCSSGridLayout);
       return MakeGarbageCollected<LayoutGrid>(element);
     case EDisplay::kMath:
     case EDisplay::kBlockMath:
@@ -3217,37 +3213,6 @@ void LayoutObject::StyleDidChange(
     const StyleChangeContext& style_change_context) {
   NOT_DESTROYED();
   if (HasHiddenBackface()) {
-    if (Parent() && Parent()->StyleRef().UsedTransformStyle3D() ==
-                        ETransformStyle3D::kPreserve3d) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kHiddenBackfaceWithPossible3D);
-      UseCounter::Count(GetDocument(), WebFeature::kHiddenBackfaceWith3D);
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kHiddenBackfaceWithPreserve3D);
-    } else if (style_->HasTransform()) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kHiddenBackfaceWithPossible3D);
-      // For consistency with existing code usage, this uses
-      // Has3DTransformOperation rather than the slightly narrower
-      // HasNonTrivial3DTransformOperation (which used to exist, and was only
-      // web-exposed for compositing decisions on low-end devices).  However,
-      // given the discussion in
-      // https://github.com/w3c/csswg-drafts/issues/3305 it's possible we may
-      // want to tie backface-visibility behavior to something closer to the
-      // latter.
-      if (style_->Has3DTransformOperation()) {
-        UseCounter::Count(GetDocument(), WebFeature::kHiddenBackfaceWith3D);
-      }
-    }
-  }
-
-  if (ShouldApplyStrictContainment() && style_->IsContentVisibilityVisible()) {
-    if (ShouldApplyStyleContainment()) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kCSSContainAllWithoutContentVisibility);
-    }
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kCSSContainStrictWithoutContentVisibility);
   }
 
   // See the discussion at
@@ -3269,18 +3234,9 @@ void LayoutObject::StyleDidChange(
          StyleRef().OverflowX() == EOverflow::kVisible) ||
         (StyleRef().HasExplicitOverflowYVisible() &&
          StyleRef().OverflowY() == EOverflow::kVisible)) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kExplicitOverflowVisibleOnReplacedElement);
-
       Deprecation::CountDeprecation(
           GetDocument().GetExecutionContext(),
           WebFeature::kExplicitOverflowVisibleOnReplacedElement);
-      if (!StyleRef().ObjectPropertiesPreventReplacedOverflow()) {
-        UseCounter::Count(
-            GetDocument(),
-            WebFeature::
-                kExplicitOverflowVisibleOnReplacedElementWithObjectProp);
-      }
     }
   }
 
@@ -3662,11 +3618,6 @@ void LayoutObject::GetTransformFromContainer(
   bool has_perspective = container_object && container_object->HasPerspective();
   if (has_perspective && container_object != NearestAncestorForElement()) {
     has_perspective = false;
-
-    if (StyleRef().Preserves3D() || transform.Creates3d()) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kDifferentPerspectiveCBOrParent);
-    }
   }
 
   if (has_perspective) {

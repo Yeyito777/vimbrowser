@@ -192,11 +192,6 @@ bool ContentSecurityPolicy::IsNonceableElement(const Element* element) {
     }
   }
 
-  UseCounter::Count(
-      element->GetExecutionContext(),
-      nonceable ? WebFeature::kCleanScriptElementWithNonce
-                : WebFeature::kPotentiallyInjectedScriptElementWithNonce);
-
   return nonceable;
 }
 

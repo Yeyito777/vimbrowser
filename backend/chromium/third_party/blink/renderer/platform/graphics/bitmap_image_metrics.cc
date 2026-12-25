@@ -14,24 +14,4 @@
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 
 namespace blink {
-
-void BitmapImageMetrics::CountDecodedImageType(const String& type,
-                                               UseCounter* use_counter) {
-  if (use_counter) {
-    if (type == "webp") {
-      use_counter->CountUse(WebFeature::kWebPImage);
-#if BUILDFLAG(ENABLE_AV1_DECODER)
-    } else if (type == "avif") {
-      use_counter->CountUse(WebFeature::kAVIFImage);
-#endif
-    }
-  }
-}
-
-void BitmapImageMetrics::CountDecodedImageC2PA(UseCounter* use_counter) {
-  if (use_counter) {
-    use_counter->CountUse(WebFeature::kC2PAManifest);
-  }
-}
-
 }  // namespace blink

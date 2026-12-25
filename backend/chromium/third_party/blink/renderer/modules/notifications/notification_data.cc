@@ -171,8 +171,6 @@ mojom::blink::NotificationDataPtr CreateNotificationData(
   notification_data->actions = std::move(actions);
 
   if (options->hasShowTrigger()) {
-    UseCounter::Count(context, WebFeature::kNotificationShowTrigger);
-
     auto* timestamp_trigger = options->showTrigger();
     auto timestamp = base::Time::FromMillisecondsSinceUnixEpoch(
         base::checked_cast<int64_t>(timestamp_trigger->timestamp()));

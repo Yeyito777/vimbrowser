@@ -30,10 +30,6 @@ void ElementFullscreen::webkitRequestFullscreen(Element& element) {
 void ElementFullscreen::webkitRequestFullscreen(
     Element& element,
     const FullscreenOptions* options) {
-  if (element.IsInShadowTree()) {
-    UseCounter::Count(element.GetDocument(),
-                      WebFeature::kPrefixedElementRequestFullscreenInShadow);
-  }
   Fullscreen::RequestFullscreen(element, options,
                                 FullscreenRequestType::kPrefixed);
 }

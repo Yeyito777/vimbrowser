@@ -57,7 +57,6 @@ SearchInputType::SearchInputType(HTMLInputElement& element)
           &SearchInputType::SearchEventTimerFired) {}
 
 void SearchInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeSearch);
 }
 
 AppearanceValue SearchInputType::AutoAppearance() const {

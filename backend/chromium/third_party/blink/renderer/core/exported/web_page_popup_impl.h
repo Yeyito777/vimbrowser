@@ -228,7 +228,6 @@ class CORE_EXPORT WebPagePopupImpl final : public WebPagePopup,
   bool ShouldCheckPopupPositionForTelemetry() const;
   void CheckScreenPointInOwnerWindowAndCount(const gfx::PointF& point_in_screen,
                                              WebFeature feature) const;
-  gfx::Rect OwnerWindowRectInScreen() const;
   // Returns anchor rect in screen coordinates for this popup.
   gfx::Rect GetAnchorRectInScreen() const;
 

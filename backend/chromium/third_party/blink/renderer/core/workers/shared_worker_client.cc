@@ -91,7 +91,6 @@ void SharedWorkerClient::OnReportException(
 }
 
 void SharedWorkerClient::OnFeatureUsed(mojom::WebFeature feature) {
-  UseCounter::Count(worker_->GetExecutionContext(), feature);
 }
 
 }  // namespace blink

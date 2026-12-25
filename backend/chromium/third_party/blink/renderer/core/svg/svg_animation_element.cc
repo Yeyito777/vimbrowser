@@ -50,7 +50,6 @@ SVGAnimationElement::SVGAnimationElement(const QualifiedName& tag_name,
       registered_animation_(false),
       calc_mode_(kCalcModeLinear),
       animation_mode_(kNoAnimation) {
-  UseCounter::Count(document, WebFeature::kSVGAnimationElement);
 }
 
 bool SVGAnimationElement::ParseValues(const String& value,
@@ -325,20 +324,14 @@ void SVGAnimationElement::SetCalcMode(const AtomicString& calc_mode) {
   DEFINE_STATIC_LOCAL(const AtomicString, paced, ("paced"));
   DEFINE_STATIC_LOCAL(const AtomicString, spline, ("spline"));
   if (calc_mode == discrete) {
-    UseCounter::Count(GetDocument(), WebFeature::kSVGCalcModeDiscrete);
     SetCalcMode(kCalcModeDiscrete);
   } else if (calc_mode == linear) {
-    if (IsA<SVGAnimateMotionElement>(*this))
-      UseCounter::Count(GetDocument(), WebFeature::kSVGCalcModeLinear);
     // else linear is the default.
     SetCalcMode(kCalcModeLinear);
   } else if (calc_mode == paced) {
-    if (!IsA<SVGAnimateMotionElement>(*this))
-      UseCounter::Count(GetDocument(), WebFeature::kSVGCalcModePaced);
     // else paced is the default.
     SetCalcMode(kCalcModePaced);
   } else if (calc_mode == spline) {
-    UseCounter::Count(GetDocument(), WebFeature::kSVGCalcModeSpline);
     SetCalcMode(kCalcModeSpline);
   } else {
     SetCalcMode(IsA<SVGAnimateMotionElement>(*this) ? kCalcModePaced
@@ -716,12 +709,6 @@ void SVGAnimationElement::ApplyAnimation(SMILAnimationValue& animation_value) {
     if (UpdateAnimationMode() && UpdateAnimationValues() &&
         CheckAnimationParameters()) {
       animation_valid_ = AnimationValidity::kValid;
-
-      if (IsAdditive() || GetAnimationMode() == kByAnimation ||
-          (IsAccumulated() && GetAnimationMode() != kToAnimation)) {
-        UseCounter::Count(&GetDocument(),
-                          WebFeature::kSVGSMILAdditiveAnimation);
-      }
     } else {
       animation_valid_ = AnimationValidity::kInvalid;
     }

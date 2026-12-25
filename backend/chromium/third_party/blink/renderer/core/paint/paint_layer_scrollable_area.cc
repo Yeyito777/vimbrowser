@@ -1327,8 +1327,6 @@ mojom::blink::ColorScheme PaintLayerScrollableArea::UsedColorSchemeScrollbars()
             mojom::blink::PreferredColorScheme::kDark &&
         document.GetSettings()->GetPreferredRootScrollbarColorScheme() ==
             mojom::blink::PreferredColorScheme::kDark) {
-      UseCounter::Count(GetLayoutBox()->GetDocument(),
-                        WebFeature::kUsedColorSchemeRootScrollbarsDark);
       return mojom::blink::ColorScheme::kDark;
     }
   }
@@ -2623,21 +2621,6 @@ void PaintLayerScrollableArea::UpdateScrollableAreaSet() {
        ShouldSupplyScrollbarsForVisualViewport(kVerticalScrollbar)) &&
       is_visible;
 
-  if (GetLayoutBox()->IsScrollContainer() && !scrolls_overflow_ &&
-      (GetLayoutBox()->StyleRef().OverscrollBehaviorX() !=
-           EOverscrollBehavior::kAuto ||
-       GetLayoutBox()->StyleRef().OverscrollBehaviorY() !=
-           EOverscrollBehavior::kAuto)) {
-    UseCounter::Count(
-        GetLayoutBox()->GetDocument(),
-        WebFeature::kOverscrollBehaviorOnNonScrollableScrollContainer);
-    if (GetLayoutBox()->StyleRef().OverflowX() == EOverflow::kHidden &&
-        GetLayoutBox()->StyleRef().OverflowY() == EOverflow::kHidden) {
-      UseCounter::Count(GetLayoutBox()->GetDocument(),
-                        WebFeature::kOverscrollBehaviorWithOverflowHidden);
-    }
-  }
-
   if (did_scroll_overflow == ScrollsOverflow())
     return;
 
@@ -3237,9 +3220,6 @@ void PaintLayerScrollableArea::DidScrollWithScrollbar(
   switch (part) {
     case kBackButtonEndPart:
     case kForwardButtonStartPart:
-      UseCounter::Count(
-          GetLayoutBox()->GetDocument(),
-          WebFeature::kScrollbarUseScrollbarButtonReversedDirection);
       [[fallthrough]];
     case kBackButtonStartPart:
     case kForwardButtonEndPart:
@@ -3271,10 +3251,6 @@ void PaintLayerScrollableArea::DidScrollWithScrollbar(
     default:
       return;
   }
-
-  Document& document = GetLayoutBox()->GetDocument();
-
-  UseCounter::Count(document, scrollbar_use_uma);
 }
 
 CompositorElementId PaintLayerScrollableArea::GetScrollElementId() const {

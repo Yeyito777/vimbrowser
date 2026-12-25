@@ -14,8 +14,6 @@ EXTTextureCompressionBPTC::EXTTextureCompressionBPTC(
     WebGLRenderingContextBase* context,
     ExecutionContext* execution_context)
     : WebGLExtension(context) {
-  UseCounter::CountWebDXFeature(execution_context,
-                                WebDXFeature::kExtTextureCompressionBptc);
   context->ExtensionsUtil()->EnsureExtensionEnabled(
       "GL_EXT_texture_compression_bptc");
   context->AddCompressedTextureFormat(GL_COMPRESSED_RGBA_BPTC_UNORM_EXT);

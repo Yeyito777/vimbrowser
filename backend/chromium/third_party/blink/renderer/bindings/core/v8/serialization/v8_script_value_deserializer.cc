@@ -284,8 +284,6 @@ class DummyDeserializerDelegate final : public v8::ValueDeserializer::Delegate {
 
 void V8ScriptValueDeserializer::MaskDeserializationTimings(
     v8::Local<v8::Object> value) {
-  UseCounter::Count(ExecutionContext::From(script_state_),
-                    WebFeature::kSlowDeserialization);
   V8ScriptValueSerializer::Options options;
   // Re-serialize the message while omitting script wrapped objects, so
   // that we don't have to deal wrapped objects while deserializing,

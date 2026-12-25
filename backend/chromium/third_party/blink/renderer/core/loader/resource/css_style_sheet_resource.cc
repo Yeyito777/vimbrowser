@@ -186,9 +186,6 @@ bool CSSStyleSheetResource::CanUseSheet(const CSSParserContext* parser_context,
   // URLs and see how far it gets us.
   KURL sheet_url = GetResponse().CurrentRequestUrl();
   if (sheet_url.IsLocalFile()) {
-    if (parser_context) {
-      parser_context->Count(WebFeature::kLocalCSSFile);
-    }
     String mime_type;
     // Grab |sheet_url|'s filename's extension (if present), and check whether
     // or not it maps to a `text/css` MIME type:

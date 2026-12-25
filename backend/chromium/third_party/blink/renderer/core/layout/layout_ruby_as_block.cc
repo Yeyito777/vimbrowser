@@ -11,7 +11,6 @@ namespace blink {
 
 LayoutRubyAsBlock::LayoutRubyAsBlock(Element* element)
     : LayoutBlockFlow(element) {
-  UseCounter::Count(GetDocument(), WebFeature::kRenderRuby);
 }
 
 LayoutRubyAsBlock::~LayoutRubyAsBlock() = default;

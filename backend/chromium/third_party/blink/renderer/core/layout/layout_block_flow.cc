@@ -701,10 +701,6 @@ void LayoutBlockFlow::UpdateForMulticol() {
 
   SetIsMulticolContainer(should_be_multicol);
 
-  if (IsListItem()) {
-    UseCounter::Count(GetDocument(), WebFeature::kMultiColAndListItem);
-  }
-
   // Descendants are inside multicol if this is now a multicol container, or if
   // this ex-multicol container is inside an outer multicol container.
   bool is_inside_multicol = should_be_multicol || IsInsideMulticol();

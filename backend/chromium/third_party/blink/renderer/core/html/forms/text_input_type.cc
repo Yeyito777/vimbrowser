@@ -37,16 +37,6 @@
 namespace blink {
 
 void TextInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeText);
-  if (GetElement().FastHasAttribute(html_names::kMaxlengthAttr))
-    CountUsageIfVisible(WebFeature::kInputTypeTextMaxLength);
-  const AtomicString& type =
-      GetElement().FastGetAttribute(html_names::kTypeAttr);
-  if (EqualIgnoringAsciiCase(type, input_type_names::kDatetime)) {
-    CountUsageIfVisible(WebFeature::kInputTypeDateTimeFallback);
-  } else if (EqualIgnoringAsciiCase(type, input_type_names::kWeek)) {
-    CountUsageIfVisible(WebFeature::kInputTypeWeekFallback);
-  }
 }
 
 bool TextInputType::SupportsInputModeAttribute() const {

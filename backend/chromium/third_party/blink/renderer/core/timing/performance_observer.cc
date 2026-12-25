@@ -37,12 +37,10 @@ PerformanceObserver* PerformanceObserver::Create(
   LocalDOMWindow* window = ToLocalDOMWindow(script_state->GetContext());
   ExecutionContext* context = ExecutionContext::From(script_state);
   if (window) {
-    UseCounter::Count(context, WebFeature::kPerformanceObserverForWindow);
     return MakeGarbageCollected<PerformanceObserver>(
         context, DOMWindowPerformance::performance(*window), callback);
   }
   if (auto* scope = DynamicTo<WorkerGlobalScope>(context)) {
-    UseCounter::Count(context, WebFeature::kPerformanceObserverForWorker);
     return MakeGarbageCollected<PerformanceObserver>(
         context, WorkerGlobalScopePerformance::performance(*scope), callback);
   }
@@ -180,8 +178,6 @@ void PerformanceObserver::observe(ScriptState* script_state,
   bool is_buffered = false;
   if (observer_init->hasEntryTypes()) {
     if (observer_init->hasType()) {
-      UseCounter::Count(GetExecutionContext(),
-                        WebFeature::kPerformanceObserverTypeError);
       exception_state.ThrowTypeError(
           "An observe() call must not include "
           "both entryTypes and type arguments.");
@@ -219,8 +215,6 @@ void PerformanceObserver::observe(ScriptState* script_state,
       return;
     }
     if (observer_init->buffered() || observer_init->hasDurationThreshold()) {
-      UseCounter::Count(GetExecutionContext(),
-                        WebFeature::kPerformanceObserverEntryTypesAndBuffered);
       String message =
           "The PerformanceObserver does not support buffered flag with "
           "the entryTypes argument.";
@@ -234,8 +228,6 @@ void PerformanceObserver::observe(ScriptState* script_state,
     filter_options_ = entry_types;
   } else {
     if (!observer_init->hasType()) {
-      UseCounter::Count(GetExecutionContext(),
-                        WebFeature::kPerformanceObserverTypeError);
       exception_state.ThrowTypeError(
           "An observe() call must include either "
           "entryTypes or type arguments.");
@@ -279,36 +271,6 @@ void PerformanceObserver::observe(ScriptState* script_state,
     }
     filter_options_ |= entry_type;
   }
-  if (filter_options_ & PerformanceEntry::kLayoutShift) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kLayoutShiftExplicitlyRequested);
-  }
-  if (filter_options_ & PerformanceEntry::kElement) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kElementTimingExplicitlyRequested);
-  }
-  if (filter_options_ & PerformanceEntry::kLargestContentfulPaint) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kLargestContentfulPaintExplicitlyRequested);
-  }
-  if (filter_options_ & PerformanceEntry::kResource) {
-    UseCounter::Count(GetExecutionContext(), WebFeature::kResourceTiming);
-  }
-  if (filter_options_ & PerformanceEntry::kLongTask) {
-    UseCounter::Count(GetExecutionContext(), WebFeature::kLongTaskObserver);
-  }
-  if (filter_options_ & PerformanceEntry::kVisibilityState) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kVisibilityStateObserver);
-  }
-  if (filter_options_ & PerformanceEntry::kLongAnimationFrame) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kLongAnimationFrameObserver);
-  }
-  if (filter_options_ & PerformanceEntry::kContainer) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kContainerTimingObserverRegistered);
-  }
 
   requires_dropped_entries_ = true;
   if (is_registered_)
@@ -317,8 +279,6 @@ void PerformanceObserver::observe(ScriptState* script_state,
     performance_->RegisterPerformanceObserver(*this);
   is_registered_ = true;
   if (is_buffered) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kPerformanceObserverBufferedFlag);
     performance_->ActivateObserver(*this);
   }
 }

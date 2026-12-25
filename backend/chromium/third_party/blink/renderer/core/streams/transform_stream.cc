@@ -612,10 +612,6 @@ void TransformStream::InitInternal(ScriptState* script_state,
                                    ScriptValue raw_writable_strategy,
                                    ScriptValue raw_readable_strategy,
                                    ExceptionState& exception_state) {
-  // TODO(ricea): Move this to IDL.
-  UseCounter::Count(ExecutionContext::From(script_state),
-                    WebFeature::kTransformStreamConstructor);
-
   DCHECK(!raw_transformer.IsEmpty());
   DCHECK(!raw_writable_strategy.IsEmpty());
   DCHECK(!raw_readable_strategy.IsEmpty());

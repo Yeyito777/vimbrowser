@@ -130,8 +130,6 @@ class CORE_EXPORT HTMLImageElement
   virtual void EnsurePrimaryContent();
   bool IsCollapsed() const;
 
-  void SetAutoSizesUsecounter();
-
   // CanvasImageSource interface implementation.
   gfx::SizeF DefaultDestinationSize(
       const gfx::SizeF&,
@@ -178,9 +176,6 @@ class CORE_EXPORT HTMLImageElement
   // additional conditions can prevent lazy loading even when this is true, such
   // as script being disabled (see: `LazyImageHelper::ShouldDeferImageLoad`).
   bool HasLazyLoadingAttribute() const;
-
-  // True if the `sizes` attribute is present.
-  bool HasSizesAttribute() const;
 
  protected:
   // Controls how an image element appears in the layout. See:

@@ -506,14 +506,6 @@ bool ResourceLoader::WillFollowRedirect(
         mojom::WebFeature::kAuthorizationCoveredByWildcard);
   }
 
-  if (resource_->GetResourceRequest().HttpHeaderFields().Contains(
-          http_names::kAuthorization) &&
-      !SecurityOrigin::AreSameOrigin(resource_->LastResourceRequest().Url(),
-                                     new_url)) {
-    fetcher_->GetUseCounter().CountUse(
-        mojom::WebFeature::kAuthorizationCrossOrigin);
-  }
-
   // TODO(https://crbug.com/471397, https://crbug.com/1406737): Reconsider
   // the placement of this code, together with the //net counterpart.
   if (removed_headers) {
@@ -750,27 +742,6 @@ void ResourceLoader::DidReceiveResponseInternal(
     const ResourceResponse& response,
     std::optional<mojo_base::BigBuffer> cached_metadata) {
   const ResourceRequestHead& request = resource_->GetResourceRequest();
-
-  AtomicString content_encoding =
-      response.HttpHeaderField(http_names::kContentEncoding);
-  if (EqualIgnoringAsciiCase(content_encoding, "zstd")) {
-    fetcher_->GetUseCounter().CountUse(WebFeature::kZstdContentEncoding);
-    fetcher_->GetUseCounter().CountUse(
-        WebFeature::kZstdContentEncodingForSubresource);
-  }
-
-  if (response.DidUseSharedDictionary()) {
-    fetcher_->GetUseCounter().CountUse(WebFeature::kSharedDictionaryUsed);
-    fetcher_->GetUseCounter().CountUse(
-        WebFeature::kSharedDictionaryUsedForSubresource);
-    if (EqualIgnoringAsciiCase(content_encoding, "dcb")) {
-      fetcher_->GetUseCounter().CountUse(
-          WebFeature::kSharedDictionaryUsedWithSharedBrotli);
-    } else if (EqualIgnoringAsciiCase(content_encoding, "dcz")) {
-      fetcher_->GetUseCounter().CountUse(
-          WebFeature::kSharedDictionaryUsedWithSharedZstd);
-    }
-  }
 
   if (response.HasAuthorizationCoveredByWildcardOnPreflight()) {
     fetcher_->GetUseCounter().CountDeprecation(
@@ -1046,13 +1017,6 @@ void ResourceLoader::DidFail(const WebURLError& error,
 }
 
 void ResourceLoader::HandleError(const ResourceError& error) {
-  if (error.CorsErrorStatus() &&
-      error.CorsErrorStatus()
-          ->has_authorization_covered_by_wildcard_on_preflight) {
-    fetcher_->GetUseCounter().CountUse(
-        mojom::WebFeature::kAuthorizationCoveredByWildcard);
-  }
-
   if (response_body_loader_) {
     response_body_loader_->Abort();
   }

@@ -280,9 +280,6 @@ void AnnotationAgentImpl::PerformPreAttachDOMMutation() {
     // it.
     if (DisplayLockUtilities::RevealAutoExpandableAncestors(first_node)
             .revealed_details) {
-      UseCounter::Count(
-          first_node.GetDocument(),
-          WebFeature::kAutoExpandedDetailsForScrollToTextFragment);
     }
 
     // Ensure we leave clean layout since we'll be applying markers after this.
@@ -316,9 +313,6 @@ void AnnotationAgentImpl::ProcessAttachmentFinished() {
 
     Node* anchor_node = attached_range_->StartPosition().AnchorNode();
     CHECK(anchor_node);
-    if (anchor_node->IsInShadowTree()) {
-      UseCounter::Count(document, WebFeature::kTextDirectiveInShadowDOM);
-    }
   } else {
     TRACE_EVENT_INSTANT("blink", "NotAttached");
   }

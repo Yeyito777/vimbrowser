@@ -75,10 +75,6 @@ void RecordAddressSpaceFeature(LocalFrame* client_frame,
 
   LocalDOMWindow* window = client_frame->DomWindow();
 
-  if (response.RemoteIPEndpoint().address().IsZero()) {
-    UseCounter::Count(window, WebFeature::kPrivateNetworkAccessNullIpAddress);
-  }
-
   std::optional<WebFeature> feature = AddressSpaceFeature(
       FetchType::kSubresource, response.ClientAddressSpace(),
       window->IsSecureContext(), response.AddressSpace());
@@ -86,14 +82,8 @@ void RecordAddressSpaceFeature(LocalFrame* client_frame,
     return;
   }
 
-  // This WebFeature encompasses all private network requests.
-  UseCounter::Count(window,
-                    WebFeature::kMixedContentPrivateHostnameInPublicHostname);
-
   if (IsDeprecatedAddressSpaceFeature(*feature)) {
     Deprecation::CountDeprecation(window, *feature);
-  } else {
-    UseCounter::Count(window, *feature);
   }
 }
 

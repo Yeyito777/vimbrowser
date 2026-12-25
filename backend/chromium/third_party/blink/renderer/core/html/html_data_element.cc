@@ -12,7 +12,6 @@ namespace blink {
 
 HTMLDataElement::HTMLDataElement(Document& document)
     : HTMLElement(html_names::kDataTag, document) {
-  UseCounter::Count(document, WebFeature::kDataElement);
 }
 
 }  // namespace blink

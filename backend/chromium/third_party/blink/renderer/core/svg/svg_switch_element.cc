@@ -29,7 +29,6 @@ namespace blink {
 
 SVGSwitchElement::SVGSwitchElement(Document& document)
     : SVGGraphicsElement(svg_names::kSwitchTag, document) {
-  UseCounter::Count(document, WebFeature::kSVGSwitchElement);
 }
 
 LayoutObject* SVGSwitchElement::CreateLayoutObject(const ComputedStyle&) {

@@ -71,38 +71,6 @@
 namespace blink {
 
 namespace {
-bool IsTrivialScript(const String& script) {
-  if (script.length() > 25) {
-    return false;
-  }
-
-  DEFINE_STATIC_LOCAL(Vector<String>, trivial_scripts,
-                      ({"void(0)",
-                        "void0",
-                        "void(false)",
-                        "void(null)",
-                        "void(-1)",
-                        "false",
-                        "true",
-                        "",
-                        "''",
-                        "\"\"",
-                        "undefined",
-                        "0",
-                        "1",
-                        "'1'",
-                        "print()",
-                        "window.print()",
-                        "close()",
-                        "window.close()",
-                        "history.back()",
-                        "window.history.back()",
-                        "history.go(-1)",
-                        "window.history.go(-1)"}));
-  String processed_script = script.StripWhiteSpace().Replace(";", "");
-  return trivial_scripts.Contains(processed_script);
-}
-
 }  // namespace
 
 void ScriptController::Trace(Visitor* visitor) const {
@@ -266,18 +234,6 @@ void ScriptController::ExecuteJavaScriptURL(
   v8::HandleScope handle_scope(isolate);
   v8::Local<v8::Value> v8_result =
       script->RunScriptAndReturnValue(window_).GetSuccessValueOrEmpty();
-  UseCounter::Count(window_.Get(), WebFeature::kExecutedJavaScriptURL);
-
-  // CSPDisposition::CHECK indicate that the JS URL comes from a site (and not
-  // from bookmarks or extensions). Empty v8_result indicate that the script
-  // had a failure at the time of execution.
-  if (csp_disposition == network::mojom::CSPDisposition::CHECK &&
-      !v8_result.IsEmpty()) {
-    if (!IsTrivialScript(script_source)) {
-      UseCounter::Count(window_.Get(),
-                        WebFeature::kExecutedNonTrivialJavaScriptURL);
-    }
-  }
 
   // If executing script caused this frame to be removed from the page, we
   // don't want to try to replace its document!
@@ -296,9 +252,6 @@ void ScriptController::ExecuteJavaScriptURL(
   }
   if (v8_result.IsEmpty() || !v8_result->IsString())
     return;
-
-  UseCounter::Count(window_.Get(),
-                    WebFeature::kReplaceDocumentViaJavaScriptURL);
 
   auto* previous_document_loader =
       window_->GetFrame()->Loader().GetDocumentLoader();

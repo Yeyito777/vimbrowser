@@ -90,9 +90,7 @@ Notification* Notification::Create(ExecutionContext* context,
   }
 
   auto* window = DynamicTo<LocalDOMWindow>(context);
-  if (context->IsSecureContext()) {
-    UseCounter::Count(context, WebFeature::kNotificationSecureOrigin);
-  } else {
+  if (!context->IsSecureContext()) {
     Deprecation::CountDeprecation(context,
                                   WebFeature::kNotificationInsecureOrigin);
     if (window) {

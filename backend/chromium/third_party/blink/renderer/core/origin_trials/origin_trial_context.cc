@@ -412,12 +412,6 @@ bool OriginTrialContext::InstallFeatures(
 
     installed_features_.insert(enabled_feature);
 
-    if (enabled_feature ==
-        mojom::blink::OriginTrialFeature::kBackgroundPageFreezeOptOut) {
-      UseCounter::Count(document.GetExecutionContext(),
-                        WebFeature::kPageFreezeOptOut);
-    }
-
     if (InstallSettingFeature(document, enabled_feature))
       continue;
 

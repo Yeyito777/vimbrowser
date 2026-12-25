@@ -778,7 +778,6 @@ class CORE_EXPORT StyleCascade {
   const CSSProperty& ResolveSurrogate(const CSSProperty& surrogate);
 
   void CountUse(WebFeature) {}
-  void MaybeUseCountRevert(const CSSValue&);
   void MaybeUseCountSummaryDisplayBlock();
 
   StyleResolverState& state_;

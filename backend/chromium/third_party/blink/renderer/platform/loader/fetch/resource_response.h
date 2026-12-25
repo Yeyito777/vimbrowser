@@ -287,7 +287,6 @@ class PLATFORM_EXPORT ResourceResponse final {
     did_service_worker_navigation_preload_ = value;
   }
 
-  bool DidUseSharedDictionary() const { return did_use_shared_dictionary_; }
   void SetDidUseSharedDictionary(bool value) {
     did_use_shared_dictionary_ = value;
   }

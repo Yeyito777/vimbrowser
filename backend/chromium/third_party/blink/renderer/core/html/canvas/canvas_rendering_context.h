@@ -149,8 +149,6 @@ class CORE_EXPORT CanvasRenderingContext
     return host->GetTopExecutionContext();
   }
 
-  void RecordUMACanvasRenderingAPI();
-
   static CanvasRenderingAPI RenderingAPIFromId(const String& id);
 
   CanvasRenderingContextHost* Host() const { return host_.Get(); }

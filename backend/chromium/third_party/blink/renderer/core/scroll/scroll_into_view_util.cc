@@ -224,9 +224,6 @@ BubblingScrollResult PerformBubblingScrollIntoViewWithResult(
           // ScrollIntoView caused a visible scroll in an origin that can't be
           // accessed from where the ScrollIntoView was initiated.
           DCHECK(params->cross_origin_boundaries);
-          UseCounter::Count(
-              current_box->GetFrame()->LocalFrameRoot().GetDocument(),
-              WebFeature::kCrossOriginScrollIntoView);
         }
       }
     }

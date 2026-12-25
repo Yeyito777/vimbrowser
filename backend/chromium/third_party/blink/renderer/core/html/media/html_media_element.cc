@@ -450,8 +450,6 @@ HTMLMediaElement::HTMLMediaElement(const QualifiedName& tag_name,
 
   SetHasCustomStyleCallbacks();
   AddElementToDocumentMap(this, &document);
-
-  UseCounter::Count(document, WebFeature::kHTMLMediaElement);
 }
 
 HTMLMediaElement::~HTMLMediaElement() {
@@ -714,12 +712,8 @@ void HTMLMediaElement::ParseAttribute(
       InvokeLoadAlgorithm();
     }
   } else if (name == html_names::kControlsAttr) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kHTMLMediaElementControlsAttribute);
     UpdateControlsVisibility();
   } else if (name == html_names::kControlslistAttr) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kHTMLMediaElementControlsListAttribute);
     if (params.old_value != params.new_value) {
       controls_list_->DidUpdateAttributeValue(params.old_value,
                                               params.new_value);
@@ -770,7 +764,6 @@ Node::InsertionNotificationRequest HTMLMediaElement::InsertedInto(
 
   HTMLElement::InsertedInto(insertion_point);
   if (insertion_point.isConnected()) {
-    UseCounter::Count(GetDocument(), WebFeature::kHTMLMediaElementInDocument);
     if ((!FastGetAttribute(html_names::kSrcAttr).empty() ||
          src_object_stream_descriptor_ || src_object_media_source_handle_) &&
         network_state_ == kNetworkEmpty) {
@@ -1042,14 +1035,6 @@ void HTMLMediaElement::InvokeLoadAlgorithm() {
 
     // 4.10 - Set the timeline offset to Not-a-Number (NaN).
     // 4.11 - Update the duration attribute to Not-a-Number (NaN).
-  } else if (!paused_) {
-    // TODO(foolip): There is a proposal to always reset the paused state
-    // in the media element load algorithm, to avoid a bogus play() promise
-    // rejection: https://github.com/whatwg/html/issues/869
-    // This is where that change would have an effect, and it is measured to
-    // verify the assumption that it's a very rare situation.
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kHTMLMediaElementLoadNetworkEmptyNotPaused);
   }
 
   // 7 - Set the playbackRate attribute to the value of the defaultPlaybackRate
@@ -1150,9 +1135,6 @@ void HTMLMediaElement::SelectMediaResource() {
     if (!web_media_player_ || (ready_state_ < kHaveFutureData &&
                                ready_state_maximum_ < kHaveFutureData)) {
       SetNetworkState(kNetworkEmpty);
-    } else {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kHTMLMediaElementEmptyLoadWithFutureData);
     }
     UpdateLayoutObject();
 
@@ -1495,9 +1477,6 @@ void HTMLMediaElement::StartPlayerLoad() {
   if (RuntimeEnabledFeatures::
           MediaPlaybackWhileNotVisiblePermissionPolicyEnabled(
               GetExecutionContext())) {
-    UseCounter::Count(
-        GetDocument(),
-        WebFeature::kMediaPlaybackWhileNotVisiblePermissionPolicy);
     web_media_player_->SetShouldPauseWhenFrameIsHidden(
         !GetDocument().GetExecutionContext()->IsFeatureEnabled(
             network::mojom::PermissionsPolicyFeature::
@@ -1506,14 +1485,6 @@ void HTMLMediaElement::StartPlayerLoad() {
   }
 
   if (!CanPlayWhileHidden()) {
-    // The "media-playback-while-not-visible" permission policy default value
-    // was overridden, which means that either this frame or an ancestor frame
-    // changed the permission policy's default value. This should only happen if
-    // the MediaPlaybackWhileNotVisiblePermissionPolicyEnabled runtime flag is
-    // enabled.
-    UseCounter::Count(
-        GetDocument(),
-        WebFeature::kMediaPlaybackWhileNotVisiblePermissionPolicy);
     web_media_player_->SetShouldPauseWhenFrameIsHidden(true);
   }
 
@@ -2113,8 +2084,6 @@ void HTMLMediaElement::SetReadyState(ReadyState state) {
       initial_playback_position = 0;
 
     if (!jumped && initial_playback_position > 0) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kHTMLMediaElementSeekToFragmentStart);
       Seek(initial_playback_position);
       jumped = true;
     }
@@ -2577,9 +2546,6 @@ void HTMLMediaElement::setPlaybackRate(double rate,
     return;
 
   if (!IsValidPlaybackRate(rate)) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kHTMLMediaElementMediaPlaybackRateOutOfRange);
-
     // When the proposed playbackRate is unsupported, throw a NotSupportedError
     // DOMException and don't update the value.
     exception_state.ThrowDOMException(
@@ -2642,20 +2608,15 @@ void HTMLMediaElement::setPreload(const AtomicString& preload) {
 WebMediaPlayer::Preload HTMLMediaElement::PreloadType() const {
   const AtomicString& preload = FastGetAttribute(html_names::kPreloadAttr);
   if (EqualIgnoringAsciiCase(preload, "none")) {
-    UseCounter::Count(GetDocument(), WebFeature::kHTMLMediaElementPreloadNone);
     return WebMediaPlayer::kPreloadNone;
   }
 
   if (EqualIgnoringAsciiCase(preload, "metadata")) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kHTMLMediaElementPreloadMetadata);
     return WebMediaPlayer::kPreloadMetaData;
   }
 
   // Force preload to 'metadata' on cellular connections.
   if (GetNetworkStateNotifier().IsCellularConnectionType()) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kHTMLMediaElementPreloadForcedMetadata);
     return WebMediaPlayer::kPreloadMetaData;
   }
 
@@ -2663,7 +2624,6 @@ WebMediaPlayer::Preload HTMLMediaElement::PreloadType() const {
   // https://html.spec.whatwg.org/C/#attr-media-preload
   if (EqualIgnoringAsciiCase(preload, "auto") ||
       EqualIgnoringAsciiCase(preload, "")) {
-    UseCounter::Count(GetDocument(), WebFeature::kHTMLMediaElementPreloadAuto);
     return WebMediaPlayer::kPreloadAuto;
   }
 
@@ -2673,7 +2633,6 @@ WebMediaPlayer::Preload HTMLMediaElement::PreloadType() const {
 
   // The spec does not define an invalid value default:
   // https://www.w3.org/Bugs/Public/show_bug.cgi?id=28950
-  UseCounter::Count(GetDocument(), WebFeature::kHTMLMediaElementPreloadDefault);
   return WebMediaPlayer::kPreloadMetaData;
 }
 
@@ -2832,8 +2791,6 @@ bool HTMLMediaElement::preservesPitch() const {
 }
 
 void HTMLMediaElement::setPreservesPitch(bool preserves_pitch) {
-  UseCounter::Count(GetDocument(), WebFeature::kPreservesPitch);
-
   preserves_pitch_ = preserves_pitch;
 
   if (web_media_player_)
@@ -3000,8 +2957,6 @@ void HTMLMediaElement::PlaybackProgressTimerFired() {
       GetDirectionOfPlayback() == kForward) {
     fragment_end_time_ = std::numeric_limits<double>::quiet_NaN();
     if (!paused_) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kHTMLMediaElementPauseAtFragmentEnd);
       // changes paused to true and fires a simple event named pause at the
       // media element.
       PauseInternal(WebMediaPlayer::PauseReason::kEndOfPlayback);
@@ -3147,7 +3102,6 @@ TextTrack* HTMLMediaElement::addTextTrack(const V8TextTrackKind& kind,
 
 TextTrackList* HTMLMediaElement::textTracks() {
   if (!text_tracks_) {
-    UseCounter::Count(GetDocument(), WebFeature::kMediaElementTextTrackList);
     text_tracks_ = MakeGarbageCollected<TextTrackList>(this);
   }
 
@@ -3898,8 +3852,6 @@ void HTMLMediaElement::AssertShadowRootChildren(ShadowRoot& shadow_root) {
 }
 
 TextTrackContainer& HTMLMediaElement::EnsureTextTrackContainer() {
-  UseCounter::Count(GetDocument(), WebFeature::kMediaElementTextTrackContainer);
-
   ShadowRoot& shadow_root = EnsureUserAgentShadowRoot();
   AssertShadowRootChildren(shadow_root);
 
@@ -4157,7 +4109,6 @@ void HTMLMediaElement::SetNetworkState(NetworkState state,
 
 void HTMLMediaElement::VideoWillBeDrawnToCanvas() const {
   DCHECK(IsHTMLVideoElement());
-  UseCounter::Count(GetDocument(), WebFeature::kVideoInCanvas);
 }
 
 void HTMLMediaElement::ScheduleResolvePlayPromises() {

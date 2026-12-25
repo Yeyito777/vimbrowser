@@ -2693,8 +2693,6 @@ void FlexLayoutAlgorithm::UpdateOffsetAdjustmentForSuppressedRowGap(
 
 MinMaxSizesResult
 FlexLayoutAlgorithm::ComputeMinMaxSizeOfMultilineColumnContainer() {
-  UseCounter::Count(Node().GetDocument(),
-                    WebFeature::kFlexNewColumnWrapIntrinsicSize);
   MinMaxSizes min_max_sizes;
   // The algorithm for determining the max-content width of a column-wrap
   // container is simply: Run layout on the container but give the items an

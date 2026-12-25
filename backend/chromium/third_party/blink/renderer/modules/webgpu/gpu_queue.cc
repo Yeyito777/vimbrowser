@@ -457,9 +457,6 @@ void GPUQueue::submit(ScriptState* script_state,
   // need to ensure commands are flushed. Flush immediately so the GPU process
   // eagerly processes commands to maximize throughput.
   FlushNow();
-
-  ExecutionContext* execution_context = ExecutionContext::From(script_state);
-  UseCounter::Count(execution_context, WebFeature::kWebGPUQueueSubmit);
 }
 
 void OnWorkDoneCallback(ScriptPromiseResolver<IDLUndefined>* resolver,

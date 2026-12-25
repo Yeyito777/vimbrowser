@@ -567,10 +567,6 @@ Element* Fullscreen::FullscreenElementForBindingFrom(TreeScope& scope) {
   return scope.AdjustedElement(*element);
 }
 
-bool Fullscreen::IsInFullscreenElementStack(const Element& element) {
-  return HasFullscreenFlag(const_cast<Element&>(element));
-}
-
 Fullscreen::Fullscreen(LocalDOMWindow& window)
     : Supplement<LocalDOMWindow>(window),
       ExecutionContextLifecycleObserver(&window) {}
@@ -623,18 +619,6 @@ ScriptPromise<IDLUndefined> Fullscreen::RequestFullscreen(
 
   bool for_cross_process_descendant =
       request_type & FullscreenRequestType::kForCrossProcessDescendant;
-
-  // Only increment use counters in the actual fullscreen element's process.
-  LocalDOMWindow& window = *document.domWindow();
-  if (!for_cross_process_descendant) {
-    if (window.IsSecureContext())
-      UseCounter::Count(window, WebFeature::kFullscreenSecureOrigin);
-    else
-      UseCounter::Count(window, WebFeature::kFullscreenInsecureOrigin);
-    // Coarsely measure whether this request may be specifying another screen.
-    if (options->hasScreen())
-      UseCounter::Count(window, WebFeature::kFullscreenCrossScreen);
-  }
 
   // 4. Let `error` be false.
   RequestFullscreenError error = RequestFullscreenError::kNone;
@@ -706,8 +690,6 @@ void Fullscreen::EnforceRequestFullscreenConditions(
 
   // The algorithm is triggered by a user-generated orientation change.
   if (ScopedAllowFullscreen::IsOrientationChange()) {
-    UseCounter::Count(document,
-                      WebFeature::kFullscreenAllowedByOrientationChange);
     std::move(callback).Run(RequestFullscreenError::kNone);
     return;
   }
@@ -741,8 +723,6 @@ void Fullscreen::EnforceRequestFullscreenConditions(
           [](base::OnceCallback<void(RequestFullscreenError)> callback,
              Document* document, mojom::blink::PermissionStatus status) {
             if (status == mojom::blink::PermissionStatus::GRANTED) {
-              UseCounter::Count(document,
-                                WebFeature::kFullscreenAllowedByContentSetting);
               std::move(callback).Run(RequestFullscreenError::kNone);
             } else {
               std::move(callback).Run(
@@ -780,14 +760,6 @@ void Fullscreen::ContinueRequestFullscreenAfterConditionsEnforcement(
   }
 
   LocalDOMWindow& window = *document.domWindow();
-
-  // 8. If `error` is false: then resize `pendingDoc`’s node navigable’s
-  // top-level traversable’s active document’s viewport’s dimensions, optionally
-  // taking into account options["navigationUI"].
-  // Optionally display a message how the end user can revert this.
-  if (From(window).pending_requests_.size()) {
-    UseCounter::Count(window, WebFeature::kFullscreenRequestWithPendingElement);
-  }
 
   From(window).pending_requests_.push_back(MakeGarbageCollected<PendingRequest>(
       pending, request_type, options, resolver));

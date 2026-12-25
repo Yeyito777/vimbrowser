@@ -1214,12 +1214,6 @@ gfx::Rect ChromeClientImpl::AdjustWindowRectForDisplay(
       std::min(window.y(),
                screen.bottom() - size_for_constraining_move.height())));
 
-  // Coarsely measure whether coordinates may be requesting another screen.
-  if (!screen.Contains(window)) {
-    UseCounter::Count(frame.DomWindow(),
-                      WebFeature::kDOMWindowSetWindowRectCrossScreen);
-  }
-
   return window;
 }
 

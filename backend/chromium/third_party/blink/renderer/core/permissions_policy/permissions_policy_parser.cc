@@ -179,9 +179,6 @@ ParsingContext::ParseFeatureName(const String& feature_name) {
   network::mojom::PermissionsPolicyFeature feature =
       feature_names_.at(feature_name);
 
-  if (feature == network::mojom::PermissionsPolicyFeature::kUnload) {
-    UseCounter::Count(execution_context_, WebFeature::kPermissionsPolicyUnload);
-  }
   return feature;
 }
 
@@ -391,21 +388,9 @@ PermissionsPolicyParser::Node ParsingContext::ParseFeaturePolicyToIR(
     policy_items = policy.SplitSkippingEmpty(',');
   }
 
-  if (policy_items.size() > 1) {
-    UseCounter::Count(
-        execution_context_,
-        mojom::blink::WebFeature::kFeaturePolicyCommaSeparatedDeclarations);
-  }
-
   for (const String& item : policy_items) {
     // feature_entries = [ feature_entry *( ";" [ feature_entry ] ) ]
     Vector<String> feature_entries = item.SplitSkippingEmpty(';');
-
-    if (feature_entries.size() > 1) {
-      UseCounter::Count(execution_context_,
-                        mojom::blink::WebFeature::
-                            kFeaturePolicySemicolonSeparatedDeclarations);
-    }
 
     for (const String& feature_entry : feature_entries) {
       Vector<String> tokens = SplitOnASCIIWhitespace(feature_entry);

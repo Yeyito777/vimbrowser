@@ -21,8 +21,6 @@ CORE_EXPORT bool IsMouseButtonEventType(const AtomicString& event_type);
 
 CORE_EXPORT bool IsPointerEventType(const AtomicString& event_type);
 
-CORE_EXPORT bool IsSnapEventType(const AtomicString& event_type);
-
 }  // namespace event_util
 
 }  // namespace blink

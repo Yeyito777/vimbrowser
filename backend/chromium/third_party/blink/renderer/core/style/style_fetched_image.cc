@@ -218,7 +218,6 @@ void StyleFetchedImage::ImageNotifyFinished(ImageResourceContent*) {
       // Check that the SVGImage has completed loading (i.e the 'load' event
       // has been dispatched in the SVG document).
       svg_image->CheckLoaded();
-      svg_image->UpdateUseCountersAfterLoad(*document_);
     }
     image_->RecordDecodedImageType(document_->GetExecutionContext());
   }

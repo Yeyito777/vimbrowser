@@ -28,8 +28,6 @@ std::optional<HeapVector<Member<DOMRect>>> DOMViewport::segments() const {
     return std::nullopt;
   }
 
-  UseCounter::Count(frame->GetDocument(), WebFeature::kFoldableAPIs);
-
   std::vector<gfx::Rect> web_segments =
       frame->GetWidgetForLocalRoot()->ViewportSegments();
 

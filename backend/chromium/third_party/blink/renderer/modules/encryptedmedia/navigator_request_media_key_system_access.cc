@@ -120,8 +120,6 @@ NavigatorRequestMediaKeySystemAccess::requestMediaKeySystemAccess(
   if (!window->IsFeatureEnabled(
           network::mojom::PermissionsPolicyFeature::kEncryptedMedia,
           ReportOptions::kReportOnFailure)) {
-    UseCounter::Count(window,
-                      WebFeature::kEncryptedMediaDisabledByFeaturePolicy);
     window->AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
         mojom::ConsoleMessageSource::kJavaScript,
         mojom::ConsoleMessageLevel::kWarning,
@@ -156,8 +154,6 @@ NavigatorRequestMediaKeySystemAccess::requestMediaKeySystemAccess(
         "The context provided is not associated with a page.");
     return EmptyPromise();
   }
-
-  UseCounter::Count(*window, WebFeature::kEncryptedMediaSecureOrigin);
 
   // 4. Let origin be the origin of document.
   //    (Passed with the execution context.)

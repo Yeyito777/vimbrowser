@@ -418,15 +418,6 @@ void HTMLInputElement::UpdateType(const AtomicString& type_attribute_value) {
     return;
   }
 
-  if (isConnected()) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kHTMLInputElementTypeChangedWhileConnected);
-  } else {
-    UseCounter::Count(
-        GetDocument(),
-        WebFeature::kHTMLInputElementTypeChangedWhileDisconnected);
-  }
-
   InputType* new_type = InputType::Create(*this, new_type_name);
   RemoveFromRadioButtonGroup();
 
@@ -917,29 +908,24 @@ void HTMLInputElement::ParseAttribute(
                               JSEventHandlerForContentAttribute::Create(
                                   GetExecutionContext(), name, value));
   } else if (name == html_names::kIncrementalAttr) {
-    UseCounter::Count(GetDocument(), WebFeature::kIncrementalAttribute);
   } else if (name == html_names::kMinAttr) {
     input_type_view_->MinOrMaxAttributeChanged();
     input_type_->SanitizeValueInResponseToMinOrMaxAttributeChange();
     input_type_->InRangeChanged();
     SetNeedsValidityCheck();
-    UseCounter::Count(GetDocument(), WebFeature::kMinAttribute);
   } else if (name == html_names::kMaxAttr) {
     input_type_view_->MinOrMaxAttributeChanged();
     input_type_->SanitizeValueInResponseToMinOrMaxAttributeChange();
     input_type_->InRangeChanged();
     SetNeedsValidityCheck();
-    UseCounter::Count(GetDocument(), WebFeature::kMaxAttribute);
   } else if (name == html_names::kMultipleAttr) {
     input_type_view_->MultipleAttributeChanged();
     SetNeedsValidityCheck();
   } else if (name == html_names::kStepAttr) {
     input_type_view_->StepAttributeChanged();
     SetNeedsValidityCheck();
-    UseCounter::Count(GetDocument(), WebFeature::kStepAttribute);
   } else if (name == html_names::kPatternAttr) {
     SetNeedsValidityCheck();
-    UseCounter::Count(GetDocument(), WebFeature::kPatternAttribute);
   } else if (name == html_names::kReadonlyAttr) {
     TextControlElement::ParseAttribute(params);
     input_type_view_->ReadonlyAttributeChanged();
@@ -948,10 +934,8 @@ void HTMLInputElement::ParseAttribute(
     ResetListAttributeTargetObserver();
     ListAttributeTargetChanged();
     PseudoStateChanged(CSSSelector::kPseudoHasDatalist);
-    UseCounter::Count(GetDocument(), WebFeature::kListAttribute);
   } else if (name == html_names::kWebkitdirectoryAttr) {
     TextControlElement::ParseAttribute(params);
-    UseCounter::Count(GetDocument(), WebFeature::kPrefixedDirectoryAttribute);
   } else {
     TextControlElement::ParseAttribute(params);
   }
@@ -982,9 +966,6 @@ bool HTMLInputElement::LayoutObjectIsNeeded(const DisplayStyle& style) const {
 }
 
 LayoutObject* HTMLInputElement::CreateLayoutObject(const ComputedStyle& style) {
-  if (style.IsVerticalWritingMode()) {
-    UseCounter::Count(GetDocument(), WebFeature::kVerticalFormControls);
-  }
   return input_type_view_->CreateLayoutObject(style);
 }
 
@@ -1086,7 +1067,6 @@ bool HTMLInputElement::IsCheckable() const {
 }
 
 bool HTMLInputElement::Checked() const {
-  input_type_->ReadingChecked();
   return is_checked_;
 }
 
@@ -1273,7 +1253,6 @@ void HTMLInputElement::UpdateView() {
 }
 
 ScriptObject HTMLInputElement::valueAsDate(ScriptState* script_state) const {
-  UseCounter::Count(GetDocument(), WebFeature::kInputElementValueAsDateGetter);
   // TODO(crbug.com/988343): InputType::ValueAsDate() should return
   // std::optional<base::Time>.
   double date = input_type_->ValueAsDate();
@@ -1287,7 +1266,6 @@ ScriptObject HTMLInputElement::valueAsDate(ScriptState* script_state) const {
 void HTMLInputElement::setValueAsDate(ScriptState* script_state,
                                       const ScriptObject& value,
                                       ExceptionState& exception_state) {
-  UseCounter::Count(GetDocument(), WebFeature::kInputElementValueAsDateSetter);
   std::optional<base::Time> date = ToCoreNullableDate(value, exception_state);
   if (exception_state.HadException())
     return;

@@ -72,59 +72,6 @@ FilterOperation::OperationType FilterOperationResolver::FilterOperationForType(
   }
 }
 
-static void CountFilterUse(FilterOperation::OperationType operation_type,
-                           const Document& document) {
-  std::optional<WebFeature> feature;
-  switch (operation_type) {
-    case FilterOperation::OperationType::kBoxReflect:
-    case FilterOperation::OperationType::kConvolveMatrix:
-    case FilterOperation::OperationType::kComponentTransfer:
-    case FilterOperation::OperationType::kTurbulence:
-      NOTREACHED();
-    case FilterOperation::OperationType::kReference:
-      feature = WebFeature::kCSSFilterReference;
-      break;
-    case FilterOperation::OperationType::kGrayscale:
-      feature = WebFeature::kCSSFilterGrayscale;
-      break;
-    case FilterOperation::OperationType::kSepia:
-      feature = WebFeature::kCSSFilterSepia;
-      break;
-    case FilterOperation::OperationType::kSaturate:
-      feature = WebFeature::kCSSFilterSaturate;
-      break;
-    case FilterOperation::OperationType::kHueRotate:
-      feature = WebFeature::kCSSFilterHueRotate;
-      break;
-    case FilterOperation::OperationType::kLuminanceToAlpha:
-      feature = WebFeature::kCSSFilterLuminanceToAlpha;
-      break;
-    case FilterOperation::OperationType::kColorMatrix:
-      feature = WebFeature::kCSSFilterColorMatrix;
-      break;
-    case FilterOperation::OperationType::kInvert:
-      feature = WebFeature::kCSSFilterInvert;
-      break;
-    case FilterOperation::OperationType::kOpacity:
-      feature = WebFeature::kCSSFilterOpacity;
-      break;
-    case FilterOperation::OperationType::kBrightness:
-      feature = WebFeature::kCSSFilterBrightness;
-      break;
-    case FilterOperation::OperationType::kContrast:
-      feature = WebFeature::kCSSFilterContrast;
-      break;
-    case FilterOperation::OperationType::kBlur:
-      feature = WebFeature::kCSSFilterBlur;
-      break;
-    case FilterOperation::OperationType::kDropShadow:
-      feature = WebFeature::kCSSFilterDropShadow;
-      break;
-  };
-  DCHECK(feature.has_value());
-  document.CountUse(*feature);
-}
-
 double FilterOperationResolver::ResolveNumericArgumentForFunction(
     const CSSFunctionValue& filter,
     const CSSLengthResolver& length_resolver) {
@@ -186,9 +133,6 @@ FilterOperations FilterOperationResolver::CreateFilterOperations(
   for (auto& curr_value : To<CSSValueList>(in_value)) {
     if (const auto* url_value =
             DynamicTo<cssvalue::CSSURIValue>(curr_value.Get())) {
-      CountFilterUse(FilterOperation::OperationType::kReference,
-                     state.GetDocument());
-
       operations.Operations().push_back(
           MakeGarbageCollected<ReferenceFilterOperation>(
               url_value->ValueForSerialization(),
@@ -199,7 +143,6 @@ FilterOperations FilterOperationResolver::CreateFilterOperations(
     const auto* filter_value = To<CSSFunctionValue>(curr_value.Get());
     FilterOperation::OperationType operation_type =
         FilterOperationForType(filter_value->FunctionType());
-    CountFilterUse(operation_type, state.GetDocument());
     DCHECK_LE(filter_value->length(), 1u);
     switch (filter_value->FunctionType()) {
       case CSSValueID::kGrayscale:

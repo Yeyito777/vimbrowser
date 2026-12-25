@@ -361,11 +361,6 @@ void HTMLElement::CollectStyleForPresentationAttribute(
           style, CSSPropertyID::kOverflowWrap, CSSValueID::kBreakWord);
       AddPropertyToPresentationAttributeStyle(
           style, CSSPropertyID::kWebkitLineBreak, CSSValueID::kAfterWhiteSpace);
-      UseCounter::Count(GetDocument(), WebFeature::kContentEditableTrue);
-      if (HasTagName(html_names::kHTMLTag)) {
-        UseCounter::Count(GetDocument(),
-                          WebFeature::kContentEditableTrueOnHTML);
-      }
     } else if (lower_value == keywords::kPlaintextOnly) {
       AddPropertyToPresentationAttributeStyle(
           style, CSSPropertyID::kWebkitUserModify,
@@ -374,8 +369,6 @@ void HTMLElement::CollectStyleForPresentationAttribute(
           style, CSSPropertyID::kOverflowWrap, CSSValueID::kBreakWord);
       AddPropertyToPresentationAttributeStyle(
           style, CSSPropertyID::kWebkitLineBreak, CSSValueID::kAfterWhiteSpace);
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kContentEditablePlainTextOnly);
     } else if (lower_value == keywords::kFalse) {
       AddPropertyToPresentationAttributeStyle(
           style, CSSPropertyID::kWebkitUserModify, CSSValueID::kReadOnly);
@@ -384,14 +377,11 @@ void HTMLElement::CollectStyleForPresentationAttribute(
     if (EqualIgnoringAsciiCase(value, keywords::kUntilFound)) {
       AddPropertyToPresentationAttributeStyle(
           style, CSSPropertyID::kContentVisibility, CSSValueID::kHidden);
-      UseCounter::Count(GetDocument(), WebFeature::kHiddenUntilFoundAttribute);
     } else {
       AddPropertyToPresentationAttributeStyle(style, CSSPropertyID::kDisplay,
                                               CSSValueID::kNone);
-      UseCounter::Count(GetDocument(), WebFeature::kHiddenAttribute);
     }
   } else if (name == html_names::kDraggableAttr) {
-    UseCounter::Count(GetDocument(), WebFeature::kDraggableAttribute);
     if (EqualIgnoringAsciiCase(value, keywords::kTrue)) {
       AddPropertyToPresentationAttributeStyle(
           style, CSSPropertyID::kWebkitUserDrag, CSSValueID::kElement);
@@ -884,11 +874,6 @@ void HTMLElement::ParseAttribute(const AttributeModificationParams& params) {
             GetExecutionContext(), params.name, params.new_value));
   }
 
-  if (triggers->web_feature != kNoWebFeature) {
-    // Count usage of attributes but ignore attributes in user agent shadow DOM.
-    if (!IsInUserAgentShadowRoot())
-      UseCounter::Count(GetDocument(), triggers->web_feature);
-  }
   if (triggers->function)
     ((*this).*(triggers->function))(params);
 }
@@ -1229,7 +1214,6 @@ void HTMLElement::UpdatePopoverAttribute(const AtomicString& value) {
     AddConsoleMessage(mojom::blink::ConsoleMessageSource::kOther,
                       mojom::blink::ConsoleMessageLevel::kWarning,
                       "Found a 'popover' attribute with an invalid value.");
-    UseCounter::Count(GetDocument(), WebFeature::kPopoverTypeInvalid);
   }
   if (IsPopover()) {
     if (PopoverType() == type)
@@ -1255,22 +1239,6 @@ void HTMLElement::UpdatePopoverAttribute(const AtomicString& value) {
       RemovePopoverData();
     }
     return;
-  }
-  if (!IsInUserAgentShadowRoot()) {
-    UseCounter::Count(GetDocument(), WebFeature::kValidPopoverAttribute);
-    switch (type) {
-      case PopoverValueType::kAuto:
-        UseCounter::Count(GetDocument(), WebFeature::kPopoverTypeAuto);
-        break;
-      case PopoverValueType::kHint:
-        UseCounter::Count(GetDocument(), WebFeature::kPopoverTypeHint);
-        break;
-      case PopoverValueType::kManual:
-        UseCounter::Count(GetDocument(), WebFeature::kPopoverTypeManual);
-        break;
-      case PopoverValueType::kNone:
-        NOTREACHED();
-    }
   }
   CHECK_EQ(type, GetPopoverTypeFromAttributeValue(
                      FastGetAttribute(html_names::kPopoverAttr)));
@@ -1584,10 +1552,6 @@ void HTMLElement::ShowPopoverInternal(Element* invoker,
     GetPopoverData()->setCloseWatcher(close_watcher);
   }
 
-  if (!IsInUserAgentShadowRoot()) {
-    // Don't count things like customizable-`<select>`'s use of a popover.
-    UseCounter::Count(GetDocument(), WebFeature::kPopoverShown);
-  }
   MarkPopoverInvokersDirty(*this);
   GetPopoverData()->setPreviouslyFocusedElement(nullptr);
   Element* originally_focused_element = original_document.FocusedElement();
@@ -2644,10 +2608,6 @@ void HTMLElement::setSpellcheck(bool enable) {
 
 void HTMLElement::click() {
   DispatchSimulatedClick(nullptr, SimulatedClickCreationScope::kFromScript);
-  if (IsA<HTMLInputElement>(this)) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kHTMLInputElementSimulatedClick);
-  }
 }
 
 void HTMLElement::AccessKeyAction(SimulatedClickCreationScope creation_scope) {
@@ -2892,10 +2852,6 @@ void HTMLElement::AddHTMLLengthToStyle(HeapVector<CSSPropertyValue, 8>& style,
   HTMLDimension dimension;
   if (!ParseDimensionValue(value, dimension))
     return;
-  if (property_id == CSSPropertyID::kWidth &&
-      (dimension.IsPercentage() || dimension.IsRelative())) {
-    UseCounter::Count(GetDocument(), WebFeature::kHTMLElementDeprecatedWidth);
-  }
   if (dimension.IsRelative())
     return;
   if (dimension.IsPercentage() &&
@@ -3436,7 +3392,6 @@ ElementInternals* HTMLElement::attachInternals(
   // 7. Set this's attached internals to true.
   SetDidAttachInternals();
   // 8. Return a new ElementInternals instance whose target element is this.
-  UseCounter::Count(GetDocument(), WebFeature::kElementAttachInternals);
   return &EnsureElementInternals();
 }
 
@@ -3538,110 +3493,6 @@ void HTMLElement::OnRoleAttrChanged(const AttributeModificationParams& params) {
   }
 
   const AtomicString& new_value = params.new_value;
-  if (EqualIgnoringAsciiCase(new_value, "menu")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeMenu);
-  } else if (EqualIgnoringAsciiCase(new_value, "menubar")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeMenubar);
-  } else if (EqualIgnoringAsciiCase(new_value, "menuitem")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeMenuitem);
-  } else if (EqualIgnoringAsciiCase(new_value, "menuitemcheckbox")) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kRoleAttributeMenuitemcheckbox);
-  } else if (EqualIgnoringAsciiCase(new_value, "menuitemradio")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeMenuitemradio);
-  } else if (EqualIgnoringAsciiCase(new_value, "button")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeButton);
-  } else if (EqualIgnoringAsciiCase(new_value, "cell")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeCell);
-  } else if (EqualIgnoringAsciiCase(new_value, "checkbox")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeCheckbox);
-  } else if (EqualIgnoringAsciiCase(new_value, "columnheader")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeColumnheader);
-  } else if (EqualIgnoringAsciiCase(new_value, "combobox")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeCombobox);
-  } else if (EqualIgnoringAsciiCase(new_value, "dialog")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeDialog);
-  } else if (EqualIgnoringAsciiCase(new_value, "grid")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeGrid);
-  } else if (EqualIgnoringAsciiCase(new_value, "gridcell")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeGridcell);
-  } else if (EqualIgnoringAsciiCase(new_value, "heading")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeHeading);
-  } else if (EqualIgnoringAsciiCase(new_value, "img")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeImg);
-  } else if (EqualIgnoringAsciiCase(new_value, "input")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeInput);
-  } else if (EqualIgnoringAsciiCase(new_value, "link")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeLink);
-  } else if (EqualIgnoringAsciiCase(new_value, "list")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeList);
-  } else if (EqualIgnoringAsciiCase(new_value, "listbox")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeListbox);
-  } else if (EqualIgnoringAsciiCase(new_value, "listitem")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeListitem);
-  } else if (EqualIgnoringAsciiCase(new_value, "main")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeMain);
-  } else if (EqualIgnoringAsciiCase(new_value, "marquee")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeMarquee);
-  } else if (EqualIgnoringAsciiCase(new_value, "math")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeMath);
-  } else if (EqualIgnoringAsciiCase(new_value, "meter")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeMeter);
-  } else if (EqualIgnoringAsciiCase(new_value, "navigation")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeNavigation);
-  } else if (EqualIgnoringAsciiCase(new_value, "option")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeOption);
-  } else if (EqualIgnoringAsciiCase(new_value, "progressbar")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeProgressbar);
-  } else if (EqualIgnoringAsciiCase(new_value, "radio")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeRadio);
-  } else if (EqualIgnoringAsciiCase(new_value, "radiogroup")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeRadiogroup);
-  } else if (EqualIgnoringAsciiCase(new_value, "range")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeRange);
-  } else if (EqualIgnoringAsciiCase(new_value, "row")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeRow);
-  } else if (EqualIgnoringAsciiCase(new_value, "rowgroup")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeRowgroup);
-  } else if (EqualIgnoringAsciiCase(new_value, "rowheader")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeRowheader);
-  } else if (EqualIgnoringAsciiCase(new_value, "scrollbar")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeScrollbar);
-  } else if (EqualIgnoringAsciiCase(new_value, "search")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeSearch);
-  } else if (EqualIgnoringAsciiCase(new_value, "searchbox")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeSearchbox);
-  } else if (EqualIgnoringAsciiCase(new_value, "select")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeSelect);
-  } else if (EqualIgnoringAsciiCase(new_value, "separator")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeSeparator);
-  } else if (EqualIgnoringAsciiCase(new_value, "slider")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeSlider);
-  } else if (EqualIgnoringAsciiCase(new_value, "spinbutton")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeSpinbutton);
-  } else if (EqualIgnoringAsciiCase(new_value, "switch")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeSwitch);
-  } else if (EqualIgnoringAsciiCase(new_value, "tab")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeTab);
-  } else if (EqualIgnoringAsciiCase(new_value, "table")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeTable);
-  } else if (EqualIgnoringAsciiCase(new_value, "tablist")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeTablist);
-  } else if (EqualIgnoringAsciiCase(new_value, "tabpanel")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeTabpanel);
-  } else if (EqualIgnoringAsciiCase(new_value, "textbox")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeTextbox);
-  } else if (EqualIgnoringAsciiCase(new_value, "toolbar")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeToolbar);
-  } else if (EqualIgnoringAsciiCase(new_value, "tooltip")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeTooltip);
-  } else if (EqualIgnoringAsciiCase(new_value, "tree")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeTree);
-  } else if (EqualIgnoringAsciiCase(new_value, "treegrid")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeTreegrid);
-  } else if (EqualIgnoringAsciiCase(new_value, "treeitem")) {
-    UseCounter::Count(GetDocument(), WebFeature::kRoleAttributeTreeitem);
-  }
 }
 
 bool HTMLElement::IsRenderedInTopLayer() const {

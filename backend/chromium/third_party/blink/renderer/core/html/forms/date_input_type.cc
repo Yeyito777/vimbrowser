@@ -52,7 +52,6 @@ DateInputType::DateInputType(HTMLInputElement& element)
     : BaseTemporalInputType(Type::kDate, element) {}
 
 void DateInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeDate);
 }
 
 StepRange DateInputType::CreateStepRange(

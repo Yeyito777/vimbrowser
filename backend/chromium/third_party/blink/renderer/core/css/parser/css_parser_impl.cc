@@ -335,7 +335,6 @@ static ImmutableCSSPropertyValueSet* CreateCSSPropertyValueSet(
       }
     }
     if (contains_cursor_hand && !contains_cursor_pointer) {
-      document->CountUse(WebFeature::kQuirksModeCursorHand);
       count_cursor_hand = true;
     }
   }
@@ -1083,9 +1082,6 @@ StyleRuleImport* CSSParserImpl::ConsumeImportRule(
       // Invalid layer() function can still be parsed as <general-enclosed>
     }
   }
-  if (layer.size()) {
-    context_->Count(WebFeature::kCSSCascadeLayers);
-  }
 
   stream.ConsumeWhitespace();
 
@@ -1516,7 +1512,6 @@ StyleRuleKeyframes* CSSParserImpl::ConsumeKeyframesRule(
     name = name_token.Value().ToString();
   } else if (name_token.GetType() == kStringToken &&
              !name_token.Value().empty()) {
-    context_->Count(WebFeature::kOBSOLETE_QuotedKeyframesRule);
     name = name_token.Value().ToString();
   } else {
     ConsumeErroneousAtRule(stream, CSSAtRuleID::kCSSAtRuleKeyframes);
@@ -2837,11 +2832,6 @@ StyleRuleBase* CSSParserImpl::ConsumeNestedRule(
         nesting_type, parent_rule_for_nesting);
   }
   parsed_properties_ = std::move(outer_parsed_properties);
-  if (child && parent_rule_type != StyleRule::kPage &&
-      parent_rule_type != StyleRule::kScope &&
-      parent_rule_type != StyleRule::kFunction) {
-    context_->Count(WebFeature::kCSSNesting);
-  }
   return child;
 }
 

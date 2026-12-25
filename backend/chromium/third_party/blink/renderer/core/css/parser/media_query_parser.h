@@ -150,8 +150,6 @@ class CORE_EXPORT MediaQueryParser : public ConditionalParser {
 
   MediaQuerySet* ParseImpl(CSSParserTokenStream&);
 
-  void UseCountRangeSyntax();
-
   ParserType parser_type_;
   ExecutionContext* execution_context_;
   // A fake CSSParserContext for use counter only.

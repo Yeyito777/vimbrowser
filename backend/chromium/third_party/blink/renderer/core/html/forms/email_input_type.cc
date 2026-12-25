@@ -171,15 +171,7 @@ EmailInputType::EmailInputType(HTMLInputElement& element)
     : BaseTextInputType(Type::kEmail, element) {}
 
 void EmailInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeEmail);
-  bool has_max_length =
-      GetElement().FastHasAttribute(html_names::kMaxlengthAttr);
-  if (has_max_length)
-    CountUsageIfVisible(WebFeature::kInputTypeEmailMaxLength);
   if (GetElement().Multiple()) {
-    CountUsageIfVisible(WebFeature::kInputTypeEmailMultiple);
-    if (has_max_length)
-      CountUsageIfVisible(WebFeature::kInputTypeEmailMultipleMaxLength);
   }
 }
 

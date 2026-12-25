@@ -207,10 +207,6 @@ void ClassicPendingScript::RecordThirdPartyRequestWithCookieIfNeeded(
   if (doc_registrable_domain == script_origin->RegistrableDomain()) {
     return;
   }
-
-  execution_context->CountUse(
-      mojom::blink::WebFeature::
-          kUndeferrableThirdPartySubresourceRequestWithCookie);
 }
 
 void ClassicPendingScript::DisposeInternal() {

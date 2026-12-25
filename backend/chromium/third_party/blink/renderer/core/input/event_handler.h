@@ -473,8 +473,6 @@ class CORE_EXPORT EventHandler final : public GarbageCollected<EventHandler> {
   struct {
     DOMNodeId mouse_down_target = kInvalidDOMNodeId;
     DOMNodeId tap_target = kInvalidDOMNodeId;
-    base::TimeTicks mouse_down_time;
-    base::TimeTicks tap_time;
   } discarded_events_;
 
   // ShouldShowIBeamForNode's unit tests:

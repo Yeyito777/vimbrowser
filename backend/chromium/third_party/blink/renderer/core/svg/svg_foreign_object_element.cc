@@ -56,7 +56,6 @@ SVGForeignObjectElement::SVGForeignObjectElement(Document& document)
           SVGLengthMode::kHeight,
           SVGLength::Initial::kUnitlessZero,
           CSSPropertyID::kHeight)) {
-  UseCounter::Count(document, WebFeature::kSVGForeignObjectElement);
 }
 
 void SVGForeignObjectElement::Trace(Visitor* visitor) const {

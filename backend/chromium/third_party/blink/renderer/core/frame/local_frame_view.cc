@@ -214,13 +214,6 @@ void LogCursorSizeCounter(LocalFrame* frame, const ui::Cursor& cursor) {
   auto scaled_size =
       gfx::ScaleToFlooredSize(gfx::Size(bitmap.width(), bitmap.height()),
                               1 / cursor.image_scale_factor());
-  if (scaled_size.width() > 64 || scaled_size.height() > 64) {
-    UseCounter::Count(frame->GetDocument(), WebFeature::kCursorImageGT64x64);
-  } else if (scaled_size.width() > 32 || scaled_size.height() > 32) {
-    UseCounter::Count(frame->GetDocument(), WebFeature::kCursorImageGT32x32);
-  } else {
-    UseCounter::Count(frame->GetDocument(), WebFeature::kCursorImageLE32x32);
-  }
 }
 
 // Default value for how long we want to delay the
@@ -4635,8 +4628,6 @@ bool LocalFrameView::HasPendingStickyUpdate(
 
 void LocalFrameView::ExecutePendingStickyUpdates() {
   if (pending_sticky_updates_) {
-    UseCounter::Count(frame_->GetDocument(), WebFeature::kPositionSticky);
-
     // Iteration order of the scrollable-areas doesn't matter as
     // sticky-positioned objects are contained within each scrollable-area.
     for (PaintLayerScrollableArea* scrollable_area : *pending_sticky_updates_) {

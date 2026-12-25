@@ -341,9 +341,6 @@ ExecutionContext* OffscreenCanvasRenderingContext2D::GetTopExecutionContext()
 ImageBitmap* OffscreenCanvasRenderingContext2D::TransferToImageBitmap(
     ScriptState* script_state,
     ExceptionState& exception_state) {
-  WebFeature feature = WebFeature::kOffscreenCanvasTransferToImageBitmap2D;
-  UseCounter::Count(ExecutionContext::From(script_state), feature);
-
   if (!GetOrCreateResourceProvider()) {
     return nullptr;
   }

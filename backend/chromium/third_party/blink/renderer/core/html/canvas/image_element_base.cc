@@ -68,7 +68,6 @@ scoped_refptr<Image> ImageElementBase::GetSourceImageForCanvas(
   scoped_refptr<Image> source_image = image_content->GetImage();
 
   if (auto* svg_image = DynamicTo<SVGImage>(source_image.get())) {
-    UseCounter::Count(GetElement().GetDocument(), WebFeature::kSVGInCanvas2D);
     const SVGImageViewInfo* view_info =
         SVGImageForContainer::CreateViewInfo(*svg_image, GetElement());
     const gfx::SizeF image_size = SVGImageForContainer::ConcreteObjectSize(

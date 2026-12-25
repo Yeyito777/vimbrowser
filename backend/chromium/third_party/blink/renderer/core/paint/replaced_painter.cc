@@ -281,16 +281,6 @@ void ReplacedPainter::MeasureOverflowMetrics() const {
 
   const float device_pixel_ratio =
       layout_replaced_.GetDocument().DevicePixelRatio();
-  const int overflow_outside_content_rect =
-      (overflow_area - content_area).ToInt() / pow(device_pixel_ratio, 2);
-
-  UseCounter::Count(layout_replaced_.GetDocument(),
-                    WebFeature::kReplacedElementPaintedWithOverflow);
-  constexpr int kMaxContentBreakageHeuristic = 5000;
-  if (overflow_outside_content_rect > kMaxContentBreakageHeuristic) {
-    UseCounter::Count(layout_replaced_.GetDocument(),
-                      WebFeature::kReplacedElementPaintedWithLargeOverflow);
-  }
 }
 
 void ReplacedPainter::PaintBoxDecorationBackground(

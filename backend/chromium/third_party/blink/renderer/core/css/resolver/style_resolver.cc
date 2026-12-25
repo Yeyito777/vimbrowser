@@ -927,26 +927,6 @@ PseudoId GetPseudoId(const Element& element, ElementRuleCollector* collector) {
   return collector ? collector->GetPseudoId() : kPseudoIdNone;
 }
 
-void UseCountLegacyOverlapping(Document& document,
-                               const ComputedStyle& a,
-                               const ComputedStyleBuilder& b) {
-  if (a.PerspectiveOrigin() != b.PerspectiveOrigin()) {
-    document.CountUse(WebFeature::kCSSLegacyPerspectiveOrigin);
-  }
-  if (a.GetTransformOrigin() != b.GetTransformOrigin()) {
-    document.CountUse(WebFeature::kCSSLegacyTransformOrigin);
-  }
-  if (a.BorderImage() != b.BorderImage()) {
-    document.CountUse(WebFeature::kCSSLegacyBorderImage);
-  }
-  if ((a.BorderTopWidth() != b.BorderTopWidth()) ||
-      (a.BorderRightWidth() != b.BorderRightWidth()) ||
-      (a.BorderBottomWidth() != b.BorderBottomWidth()) ||
-      (a.BorderLeftWidth() != b.BorderLeftWidth())) {
-    document.CountUse(WebFeature::kCSSLegacyBorderImageWidth);
-  }
-}
-
 void ApplyLengthConversionFlags(StyleResolverState& state) {
   using Flags = CSSToLengthConversionData::Flags;
   using Flag = CSSToLengthConversionData::Flag;
@@ -974,11 +954,6 @@ void ApplyLengthConversionFlags(StyleResolverState& state) {
   if (flags & static_cast<Flags>(Flag::kDynamicViewport)) {
     builder.SetHasDynamicViewportUnits();
   }
-  if (flags & (static_cast<Flags>(Flag::kDynamicViewport) |
-               static_cast<Flags>(Flag::kSmallLargeViewport))) {
-    UseCounter::CountWebDXFeature(state.GetDocument(),
-                                  WebDXFeature::kViewportUnitVariants);
-  }
   if (flags & static_cast<Flags>(Flag::kContainerRelative)) {
     builder.SetDependsOnSizeContainerQueries(true);
     builder.SetHasContainerRelativeValue();
@@ -992,31 +967,11 @@ void ApplyLengthConversionFlags(StyleResolverState& state) {
   if (flags & static_cast<Flags>(Flag::kLogicalDirectionRelative)) {
     builder.SetHasLogicalDirectionRelativeUnits();
   }
-  if (flags & static_cast<Flags>(Flag::kCapRelative)) {
-    UseCounter::Count(state.GetDocument(), WebFeature::kHasCapUnits);
-  }
-  if (flags & static_cast<Flags>(Flag::kRcapRelative)) {
-    UseCounter::Count(state.GetDocument(), WebFeature::kHasRcapUnits);
-  }
-  if (flags & static_cast<Flags>(Flag::kIcRelative)) {
-    UseCounter::Count(state.GetDocument(), WebFeature::kHasIcUnits);
-  }
-  if (flags & static_cast<Flags>(Flag::kRicRelative)) {
-    UseCounter::Count(state.GetDocument(), WebFeature::kHasRicUnits);
-  }
   if (flags & static_cast<Flags>(Flag::kLhRelative)) {
     builder.SetHasLineHeightRelativeUnits();
-    UseCounter::Count(state.GetDocument(), WebFeature::kHasLhUnits);
   }
   if (flags & static_cast<Flags>(Flag::kRlhRelative)) {
     builder.SetHasLineHeightRelativeUnits();
-    UseCounter::Count(state.GetDocument(), WebFeature::kHasRlhUnits);
-  }
-  if (flags & static_cast<Flags>(Flag::kChRelative)) {
-    UseCounter::Count(state.GetDocument(), WebFeature::kHasChUnits);
-  }
-  if (flags & static_cast<Flags>(Flag::kRchRelative)) {
-    UseCounter::Count(state.GetDocument(), WebFeature::kHasRchUnits);
   }
   if (flags & static_cast<Flags>(Flag::kSiblingRelative)) {
     builder.SetHasSiblingFunctions();
@@ -1951,21 +1906,6 @@ const ComputedStyle* StyleResolver::ResolveStyle(
       ApplyMathMLCustomStyleProperties(element, state);
     }
   } else if (IsHighlightPseudoElement(style_request.pseudo_id)) {
-    if (element->GetComputedStyle() &&
-        element->GetComputedStyle()->TextShadow() !=
-            state.StyleBuilder().TextShadow()) {
-      // This counts the usage of text-shadow in CSS highlight pseudos.
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kTextShadowInHighlightPseudo);
-      if (state.StyleBuilder().TextShadow()) {
-        // This counts the cases in which text-shadow is not "none" in CSS
-        // highlight pseudos, as the most common use case is using it to disable
-        // text-shadow, and that won't be need once some painting issues related
-        // to highlight pseudos are fixed.
-        UseCounter::Count(GetDocument(),
-                          WebFeature::kTextShadowNotNoneInHighlightPseudo);
-      }
-    }
   }
 
   if (Element* animating_element = state.GetAnimatingElement()) {
@@ -1980,7 +1920,6 @@ const ComputedStyle* StyleResolver::ResolveStyle(
 
   if (state.StyleBuilder().HasGlyphRelativeUnits()) {
     GetDocument().GetStyleEngine().SetUsesGlyphRelativeUnits(true);
-    UseCounter::Count(GetDocument(), WebFeature::kHasGlyphRelativeUnits);
   }
 
   if (state.StyleBuilder().HasLineHeightRelativeUnits()) {
@@ -3401,8 +3340,6 @@ void StyleResolver::ApplyPropertiesFromCascade(StyleResolverState& state,
     const ComputedStyle* non_legacy_style = state.StyleBuilder().CloneStyle();
     // Re-apply all overlapping properties (both legacy and non-legacy).
     cascade.Apply(filter.Add(CSSProperty::kOverlapping));
-    UseCountLegacyOverlapping(GetDocument(), *non_legacy_style,
-                              state.StyleBuilder());
   }
 
   if (count_computed_style_bytes_) {
@@ -3636,11 +3573,6 @@ bool StyleResolver::ShouldStopBodyPropagation(const Element& body_or_html) {
     return true;
   }
   bool contained = layout_object->ShouldApplyAnyContainment();
-  if (contained) {
-    UseCounter::Count(GetDocument(), IsA<HTMLHtmlElement>(body_or_html)
-                                         ? WebFeature::kHTMLRootContained
-                                         : WebFeature::kHTMLBodyContained);
-  }
   DCHECK_EQ(contained,
             layout_object->StyleRef().ShouldApplyAnyContainment(body_or_html))
       << "Applied containment must give the same result from LayoutObject and "
@@ -3753,13 +3685,6 @@ void StyleResolver::PropagateStyleToViewport() {
     if (body_style) {
       if (document_element_style->IsOverflowVisibleAlongBothAxes()) {
         overflow_style = body_style;
-      } else if (body_style->IsScrollContainer()) {
-        // The body element has its own scrolling box, independent from the
-        // viewport.  This is a bit of a weird edge case in the CSS spec that
-        // we might want to try to eliminate some day (e.g. for
-        // ScrollTopLeftInterop - see http://crbug.com/157855).
-        UseCounter::Count(GetDocument(),
-                          WebFeature::kBodyScrollsInAdditionToViewport);
       }
     }
 
@@ -3771,35 +3696,6 @@ void StyleResolver::PropagateStyleToViewport() {
                    SetOverscrollBehaviorX, EOverscrollBehavior::kAuto);
     PROPAGATE_FROM(overscroll_behavior_style, OverscrollBehaviorY,
                    SetOverscrollBehaviorY, EOverscrollBehavior::kAuto);
-
-    // Counts any time overscroll behavior break if we change its viewport
-    // propagation logic. Overscroll behavior only breaks if the body style
-    // (i.e. non-document style) was propagated to the viewport and the
-    // body style has a different overscroll behavior from the document one.
-    // TODO(954423): Remove once propagation logic change is complete.
-    if (document_element_style && overflow_style &&
-        overflow_style != document_element_style) {
-      EOverscrollBehavior document_x =
-          document_element_style->OverscrollBehaviorX();
-      EOverscrollBehavior document_y =
-          document_element_style->OverscrollBehaviorY();
-      EOverscrollBehavior body_x = overflow_style->OverscrollBehaviorX();
-      EOverscrollBehavior body_y = overflow_style->OverscrollBehaviorY();
-      // Document style is auto but body is not: fixing crbug.com/954423 might
-      // break the page.
-      if ((document_x == EOverscrollBehavior::kAuto && document_x != body_x) ||
-          (document_y == EOverscrollBehavior::kAuto && document_y != body_y)) {
-        UseCounter::Count(GetDocument(),
-                          WebFeature::kOversrollBehaviorOnViewportBreaks);
-      }
-      // Body style is auto but document is not: currently we are showing the
-      // wrong behavior, and fixing crbug.com/954423 gives the correct behavior.
-      if ((body_x == EOverscrollBehavior::kAuto && document_x != body_x) ||
-          (body_y == EOverscrollBehavior::kAuto && document_y != body_y)) {
-        UseCounter::Count(GetDocument(),
-                          WebFeature::kOverscrollBehaviorWillBeFixed);
-      }
-    }
 
     if (overscroll_behavior_style) {
       if (GetDocument().IsInOutermostMainFrame()) {

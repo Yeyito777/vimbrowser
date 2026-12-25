@@ -75,17 +75,6 @@ bool IsCorsUnsafeRequestHeaderByte(char c) {
          u == 0x7f;
 }
 
-void ReportUMA(ExecutionContext& context,
-               const std::string& value,
-               network::mojom::FetchResponseType response_type) {
-  if (response_type == network::mojom::FetchResponseType::kCors &&
-      (value.size() > 128 ||
-       std::ranges::any_of(value, IsCorsUnsafeRequestHeaderByte))) {
-    UseCounter::Count(context,
-                      WebFeature::kFetchEventSourceLastEventIdCorsUnSafe);
-  }
-}
-
 }  // anonymous namespace
 
 const uint64_t EventSource::kDefaultReconnectDelay = 3000;
@@ -109,10 +98,6 @@ EventSource* EventSource::Create(ExecutionContext* context,
                                  const String& url,
                                  const EventSourceInit* event_source_init,
                                  ExceptionState& exception_state) {
-  UseCounter::Count(context, context->IsWindow()
-                                 ? WebFeature::kEventSourceDocument
-                                 : WebFeature::kEventSourceWorker);
-
   KURL full_url = context->CompleteURL(url);
   if (!full_url.IsValid()) {
     exception_state.ThrowDOMException(DOMExceptionCode::kSyntaxError,
@@ -293,8 +278,6 @@ void EventSource::DidReceiveResponse(uint64_t identifier,
       // The new parser takes over the event ID.
       last_event_id = parser_->LastEventId();
       DCHECK(GetExecutionContext());
-      ReportUMA(*GetExecutionContext(), last_event_id.Utf8(),
-                response.GetType());
     }
     parser_ = MakeGarbageCollected<EventSourceParser>(last_event_id, this);
     DispatchEvent(*Event::Create(event_type_names::kOpen));

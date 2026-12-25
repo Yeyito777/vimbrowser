@@ -121,9 +121,6 @@ CodeCachePolicy GetCodeCachePolicy(ExecutionContext* context,
                                            header_value))
     return CodeCachePolicy::kAuto;
 
-  // Count the hint usage regardless of its value.
-  context->CountUse(mojom::WebFeature::kCacheStorageCodeCacheHint);
-
   if (EqualIgnoringAsciiCase(header_value, "none")) {
     return CodeCachePolicy::kNone;
   }

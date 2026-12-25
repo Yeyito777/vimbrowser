@@ -627,11 +627,6 @@ ScriptPromise<MediaStream> MediaDevices::getDisplayMedia(
         V8DisplayMediaIncludeOrExclude::Enum::kExclude);
   }
 
-  if (options->hasPreferCurrentTab() && options->preferCurrentTab()) {
-    UseCounter::Count(window,
-                      WebFeature::kGetDisplayMediaWithPreferCurrentTabTrue);
-  }
-
   return SendUserMediaRequest(UserMediaRequestType::kDisplayMedia, resolver,
                               constraints, exception_state, std::move(tracer));
 }

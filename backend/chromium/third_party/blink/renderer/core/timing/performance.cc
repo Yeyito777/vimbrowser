@@ -317,8 +317,6 @@ PerformanceEntryVector Performance::GetEntriesForCurrentFrame(
   if (RuntimeEnabledFeatures::SoftNavigationHeuristicsEnabled(
           GetExecutionContext()) &&
       soft_navigation_buffer_.size()) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kSoftNavigationHeuristics);
     entries = MergePerformanceEntryVectors(entries, soft_navigation_buffer_,
                                            maybe_name);
   }
@@ -397,7 +395,6 @@ PerformanceEntryVector Performance::getEntriesByTypeInternal(
   bool already_filtered_by_name = false;
   switch (type) {
     case PerformanceEntry::kResource:
-      UseCounter::Count(GetExecutionContext(), WebFeature::kResourceTiming);
       entries = &resource_timing_buffer_;
       break;
 
@@ -410,22 +407,15 @@ PerformanceEntryVector Performance::getEntriesByTypeInternal(
       break;
 
     case PerformanceEntry::kEvent:
-      UseCounter::Count(GetExecutionContext(),
-                        WebFeature::kEventTimingExplicitlyRequested);
       entries = &event_timing_buffer_;
       break;
 
     case PerformanceEntry::kFirstInput:
-      UseCounter::Count(GetExecutionContext(),
-                        WebFeature::kEventTimingExplicitlyRequested);
-      UseCounter::Count(GetExecutionContext(),
-                        WebFeature::kEventTimingFirstInputExplicitlyRequested);
       if (first_input_timing_)
         entries_storage = {first_input_timing_};
       break;
 
     case PerformanceEntry::kNavigation:
-      UseCounter::Count(GetExecutionContext(), WebFeature::kNavigationTimingL2);
       if (navigation_timing_)
         entries_storage = {navigation_timing_};
       break;
@@ -453,8 +443,6 @@ PerformanceEntryVector Performance::getEntriesByTypeInternal(
       break;
 
     case PerformanceEntry::kPaint: {
-      UseCounter::Count(GetExecutionContext(),
-                        WebFeature::kPaintTimingRequested);
       entries = &paint_entries_timing_;
       break;
     }
@@ -487,15 +475,11 @@ PerformanceEntryVector Performance::getEntriesByTypeInternal(
     case PerformanceEntry::kSoftNavigation:
       if (RuntimeEnabledFeatures::SoftNavigationHeuristicsEnabled(
               GetExecutionContext())) {
-        UseCounter::Count(GetExecutionContext(),
-                          WebFeature::kSoftNavigationHeuristics);
         entries = &soft_navigation_buffer_;
       }
       break;
 
     case PerformanceEntry::kLongAnimationFrame:
-        UseCounter::Count(GetExecutionContext(),
-                          WebFeature::kLongAnimationFrameRequested);
         entries = &long_animation_frame_buffer_;
       break;
 
@@ -724,7 +708,6 @@ void Performance::AddLongTaskTiming(base::TimeTicks start_time,
     InsertEntryIntoSortedBuffer(longtask_buffer_, *entry, kRecordSwaps);
   } else {
     ++(dropped_entries_count_map_.find(PerformanceEntry::kLongTask)->value);
-    UseCounter::Count(execution_context, WebFeature::kLongTaskBufferFull);
   }
   NotifyObserversOfEntry(*entry);
 }
@@ -747,10 +730,6 @@ PerformanceMark* Performance::mark(ScriptState* script_state,
                                   ("mark_interactive"));
   DEFINE_THREAD_SAFE_STATIC_LOCAL(const AtomicString, mark_feature_usage,
                                   ("mark_feature_usage"));
-  bool has_start_time = mark_options && mark_options->hasStartTime();
-  if (has_start_time || (mark_options && mark_options->hasDetail())) {
-    UseCounter::Count(GetExecutionContext(), WebFeature::kUserTimingL3);
-  }
   PerformanceMark* performance_mark = PerformanceMark::Create(
       script_state, mark_name, mark_options, exception_state);
   if (performance_mark) {
@@ -860,7 +839,6 @@ PerformanceMeasure* Performance::MeasureInternal(
   if (start_or_options && start_or_options->IsPerformanceMeasureOptions() &&
       !IsMeasureOptionsEmpty(
           *start_or_options->GetAsPerformanceMeasureOptions())) {
-    UseCounter::Count(GetExecutionContext(), WebFeature::kUserTimingL3);
     // measure("name", { start, end }, *)
     if (end_mark) {
       exception_state.ThrowTypeError(
@@ -954,32 +932,22 @@ void Performance::UpdatePerformanceObserverFilterOptions() {
 }
 
 void Performance::NotifyObserversOfEntry(PerformanceEntry& entry) const {
-  bool observer_found = false;
   for (auto& observer : observers_) {
     if (observer->FilterOptions() & entry.EntryTypeEnum() &&
         observer->CanObserve(entry)) {
       observer->EnqueuePerformanceEntry(entry);
-      observer_found = true;
     }
   }
-  if (observer_found && entry.EntryTypeEnum() == PerformanceEntry::kPaint)
-    UseCounter::Count(GetExecutionContext(), WebFeature::kPaintTimingObserved);
 }
 
 void Performance::NotifyObserversOfContainerEntry(
     PerformanceEntry& entry) const {
-  bool observer_found = false;
   CHECK(entry.EntryTypeEnum() == PerformanceEntry::kContainer);
   for (auto& observer : observers_) {
     if (observer->FilterOptions() & entry.EntryTypeEnum() &&
         observer->CanObserve(entry)) {
       observer->EnqueuePerformanceEntry(entry);
-      observer_found = true;
     }
-  }
-  if (observer_found) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kContainerTimingObserverReportedEntries);
   }
 }
 
@@ -1129,10 +1097,6 @@ void Performance::InsertEntryIntoSortedBuffer(PerformanceEntryVector& entries,
     int left = entries.size() - 2;
     while (left >= 0 &&
            entries[left]->startTime() > entries[left + 1]->startTime()) {
-      if (record == kRecordSwaps) {
-        UseCounter::Count(GetExecutionContext(),
-                          WebFeature::kPerformanceEntryBufferSwaps);
-      }
       SwapEntries(entries, left, left + 1);
       left--;
     }

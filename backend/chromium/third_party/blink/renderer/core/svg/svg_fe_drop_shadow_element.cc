@@ -101,7 +101,6 @@ void SVGFEDropShadowElement::SvgAttributeChanged(
 
 FilterEffect* SVGFEDropShadowElement::Build(SVGFilterBuilder* filter_builder,
                                             Filter* filter) {
-  UseCounter::Count(GetDocument(), WebFeature::kSVGFEDropShadowElement);
   const ComputedStyle* style = GetComputedStyle();
   if (!style)
     return nullptr;

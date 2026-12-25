@@ -743,9 +743,6 @@ void ScrollAnchor::Adjust() {
 
   scroller_->SetScrollOffset(new_offset, mojom::blink::ScrollType::kAnchoring,
                              cc::ScrollSourceType::kStationaryScroll);
-
-  UseCounter::Count(ScrollerLayoutBox(scroller_)->GetDocument(),
-                    WebFeature::kScrollAnchored);
 }
 
 bool ScrollAnchor::RestoreAnchor(const SerializedAnchor& serialized_anchor) {

@@ -13,8 +13,6 @@ namespace blink {
 OESFboRenderMipmap::OESFboRenderMipmap(WebGLRenderingContextBase* context,
                                        ExecutionContext* execution_context)
     : WebGLExtension(context) {
-  UseCounter::CountWebDXFeature(execution_context,
-                                WebDXFeature::kOesFboRenderMipmap);
   context->ExtensionsUtil()->EnsureExtensionEnabled("GL_OES_fbo_render_mipmap");
 }
 

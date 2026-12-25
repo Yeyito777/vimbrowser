@@ -595,18 +595,6 @@ AXObject* WebPagePopupImpl::RootAXObject(Element* popup_owner) {
 
 void WebPagePopupImpl::SetWindowRect(const gfx::Rect& rect_in_screen) {
   if (ShouldCheckPopupPositionForTelemetry()) {
-    gfx::Rect owner_window_rect_in_screen = OwnerWindowRectInScreen();
-    Document& document = popup_client_->OwnerElement().GetDocument();
-    if (owner_window_rect_in_screen.Contains(rect_in_screen)) {
-      UseCounter::Count(document,
-                        WebFeature::kPopupDoesNotExceedOwnerWindowBounds);
-    } else {
-      WebFeature feature =
-          document.GetFrame()->IsOutermostMainFrame()
-              ? WebFeature::kPopupExceedsOwnerWindowBounds
-              : WebFeature::kPopupExceedsOwnerWindowBoundsForIframe;
-      UseCounter::Count(document, feature);
-    }
   }
 
   gfx::Rect window_rect = rect_in_screen;
@@ -870,17 +858,6 @@ void WebPagePopupImpl::CheckScreenPointInOwnerWindowAndCount(
     WebFeature feature) const {
   if (!ShouldCheckPopupPositionForTelemetry())
     return;
-
-  gfx::Rect owner_window_rect = OwnerWindowRectInScreen();
-  if (!owner_window_rect.Contains(point_in_screen.x(), point_in_screen.y()))
-    UseCounter::Count(popup_client_->OwnerElement().GetDocument(), feature);
-}
-
-gfx::Rect WebPagePopupImpl::OwnerWindowRectInScreen() const {
-  LocalFrameView* view = popup_client_->OwnerElement().GetDocument().View();
-  DCHECK(view);
-  gfx::Rect frame_rect = view->FrameRect();
-  return view->FrameToScreen(frame_rect);
 }
 
 gfx::Rect WebPagePopupImpl::GetAnchorRectInScreen() const {

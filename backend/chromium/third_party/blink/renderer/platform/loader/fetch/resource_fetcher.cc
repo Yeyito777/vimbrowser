@@ -2089,11 +2089,6 @@ void ResourceFetcher::HandleLoaderError(Resource* resource,
   if (error.IsCancellation() && !error.IsCancelledFromHttpError()) {
     RemovePreload(resource);
   }
-  if (network_utils::IsCertificateTransparencyRequiredError(
-          error.ErrorCode())) {
-    use_counter_->CountUse(
-        mojom::WebFeature::kCertificateTransparencyRequiredErrorOnResourceLoad);
-  }
   resource->FinishAsError(error, freezable_task_runner_.get());
   if (resource_load_observer_) {
     DCHECK(!IsDetached());

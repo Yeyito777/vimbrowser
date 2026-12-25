@@ -45,15 +45,11 @@ RTCSessionDescription* RTCSessionDescription::Create(
   String type;
   if (description_init_dict->hasType()) {
     type = description_init_dict->type().AsString();
-  } else {
-    UseCounter::Count(context, WebFeature::kRTCSessionDescriptionInitNoType);
   }
 
   String sdp;
   if (description_init_dict->hasSdp())
     sdp = description_init_dict->sdp();
-  else
-    UseCounter::Count(context, WebFeature::kRTCSessionDescriptionInitNoSdp);
 
   return MakeGarbageCollected<RTCSessionDescription>(
       MakeGarbageCollected<RTCSessionDescriptionPlatform>(type, sdp));

@@ -22,13 +22,6 @@
 #include "ui/base/clipboard/clipboard_constants.h"
 
 namespace blink {
-
-// The time threshold to consider an operation as "delayed" for UseCounter
-// purposes.
-constexpr base::TimeDelta kClipboardOperation5SecDelay = base::Seconds(5);
-constexpr base::TimeDelta kClipboardOperation1MinDelay = base::Minutes(1);
-constexpr base::TimeDelta kClipboardOperation10MinDelay = base::Minutes(10);
-
 class UnionToBlobResolverFunction final
     : public ThenCallable<V8UnionBlobOrString,
                           UnionToBlobResolverFunction,
@@ -160,66 +153,16 @@ void ClipboardItem::CaptureTelemetry(ExecutionContext* context,
   LocalDOMWindow& window = *To<LocalDOMWindow>(context);
   SystemClipboard* system_clipboard =
       window.GetFrame() ? window.GetFrame()->GetSystemClipboard() : nullptr;
-  if (system_clipboard) {
-    absl::uint128 seqno = system_clipboard->SequenceNumber();
-    if (seqno != sequence_number_) {
-      // Case 1: Clipboard changed between read() and getType()
-      UseCounter::Count(context,
-                        WebFeature::kClipboardChangedBetweenReadAndGetType);
-
-      // Case 2: Clipboard changed between two getType() calls
-      if (!last_get_type_calls_.empty()) {
-        UseCounter::Count(context,
-                          WebFeature::kClipboardChangedBetweenGetTypes);
-      }
-    }
-  }
   // Case 3: Time difference between read() and getType() calls is more
   // than threshold
   const base::TimeTicks current_time = base::TimeTicks::Now();
-  const base::TimeDelta time_diff = current_time - creation_time_;
-  if (time_diff >= kClipboardOperation5SecDelay &&
-      time_diff < kClipboardOperation1MinDelay) {
-    UseCounter::Count(
-        context,
-        WebFeature::kClipboardReadAndGetTypeTimeDiffIsBetween5SecAnd1Min);
-  } else if (time_diff >= kClipboardOperation1MinDelay &&
-             time_diff < kClipboardOperation10MinDelay) {
-    UseCounter::Count(
-        context,
-        WebFeature::kClipboardReadAndGetTypeTimeDiffIsBetween1MinAnd10Min);
-  } else if (time_diff > kClipboardOperation10MinDelay) {
-    UseCounter::Count(
-        context, WebFeature::kClipboardReadAndGetTypeTimeDiffIsMoreThan10Min);
-  }
 
   // Case 4: Time difference between two getType() calls for the same
   // types is more than threshold
   auto it = last_get_type_calls_.find(type);
-  if (it != last_get_type_calls_.end()) {
-    const base::TimeDelta type_time_diff = current_time - it->value;
-    if (type_time_diff >= kClipboardOperation5SecDelay &&
-        type_time_diff < kClipboardOperation1MinDelay) {
-      UseCounter::Count(
-          context,
-          WebFeature::kClipboardGetTypeTimeDiffOfSameTypeIsBetween5SecAnd1Min);
-    } else if (type_time_diff >= kClipboardOperation1MinDelay &&
-               type_time_diff < kClipboardOperation10MinDelay) {
-      UseCounter::Count(
-          context,
-          WebFeature::kClipboardGetTypeTimeDiffOfSameTypeIsBetween1MinAnd10Min);
-    } else if (type_time_diff > kClipboardOperation10MinDelay) {
-      UseCounter::Count(
-          context,
-          WebFeature::kClipboardGetTypeTimeDiffOfSameTypeIsMoreThan10Min);
-    }
-  } else {
+  if (it == last_get_type_calls_.end()) {
     // Update the last call time for this type
     last_get_type_calls_.Set(type, current_time);
-  }
-
-  if (!window.document()->hasFocus()) {
-    UseCounter::Count(context, WebFeature::kClipboardGetTypeWindowNotInFocus);
   }
 }
 

@@ -81,7 +81,6 @@ SVGSVGElement::SVGSVGElement(Document& doc)
       time_container_(MakeGarbageCollected<SMILTimeContainer>(*this)),
       translation_(MakeGarbageCollected<SVGPoint>()),
       current_scale_(1) {
-  UseCounter::Count(doc, WebFeature::kSVGSVGElement);
 }
 
 SVGSVGElement::~SVGSVGElement() = default;
@@ -553,10 +552,6 @@ LayoutObject* SVGSVGElement::CreateLayoutObject(const ComputedStyle&) {
 Node::InsertionNotificationRequest SVGSVGElement::InsertedInto(
     ContainerNode& root_parent) {
   if (root_parent.isConnected()) {
-    UseCounter::Count(GetDocument(), WebFeature::kSVGSVGElementInDocument);
-    if (IsA<XMLDocument>(root_parent.GetDocument()))
-      UseCounter::Count(GetDocument(), WebFeature::kSVGSVGElementInXMLDocument);
-
     GetDocument().AccessSVGExtensions().AddTimeContainer(this);
 
     // Animations are started at the end of document parsing and after firing
@@ -705,8 +700,6 @@ const SVGViewSpec* SVGSVGElement::ParseViewSpec(
     const SVGViewSpec* view_spec =
         SVGViewSpec::CreateFromFragment(fragment_identifier);
     if (view_spec) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kSVGSVGElementFragmentSVGView);
       return view_spec;
     }
   }
@@ -718,8 +711,6 @@ const SVGViewSpec* SVGSVGElement::ParseViewSpec(
     // attributes on the root 'svg' element.
     const SVGViewSpec* view_spec =
         SVGViewSpec::CreateForViewElement(*svg_view_element);
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kSVGSVGElementFragmentSVGViewElement);
     return view_spec;
   }
   return nullptr;

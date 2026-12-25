@@ -17,12 +17,6 @@ class PLATFORM_EXPORT BitmapImageMetrics {
   STATIC_ONLY(BitmapImageMetrics);
 
  public:
-  // |type| is the return value of ImageDecoder::FilenameExtension().
-  // |use_counter| may be a null pointer.
-  static void CountDecodedImageType(const String& type,
-                                    UseCounter* use_counter);
-  // |use_counter| may be a null pointer.
-  static void CountDecodedImageC2PA(UseCounter* use_counter);
 };
 
 }  // namespace blink

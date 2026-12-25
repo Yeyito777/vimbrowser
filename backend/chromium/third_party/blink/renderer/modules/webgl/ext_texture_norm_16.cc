@@ -13,8 +13,6 @@ namespace blink {
 EXTTextureNorm16::EXTTextureNorm16(WebGLRenderingContextBase* context,
                                    ExecutionContext* execution_context)
     : WebGLExtension(context) {
-  UseCounter::CountWebDXFeature(execution_context,
-                                WebDXFeature::kExtTextureNorm16);
   context->ExtensionsUtil()->EnsureExtensionEnabled("GL_EXT_texture_norm16");
 }
 

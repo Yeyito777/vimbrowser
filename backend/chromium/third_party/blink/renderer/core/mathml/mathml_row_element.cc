@@ -14,9 +14,6 @@ namespace blink {
 MathMLRowElement::MathMLRowElement(const QualifiedName& tagName,
                                    Document& document)
     : MathMLElement(tagName, document) {
-  if (HasTagName(mathml_names::kMathTag)) {
-    UseCounter::Count(document, WebFeature::kMathMLMathElement);
-  }
 }
 
 LayoutObject* MathMLRowElement::CreateLayoutObject(const ComputedStyle& style) {
@@ -39,9 +36,6 @@ void MathMLRowElement::ChildrenChanged(const ChildrenChange& change) {
 
 Node::InsertionNotificationRequest MathMLRowElement::InsertedInto(
     ContainerNode& root_parent) {
-  if (HasTagName(mathml_names::kMathTag) && root_parent.isConnected()) {
-    UseCounter::Count(GetDocument(), WebFeature::kMathMLMathElementInDocument);
-  }
   return MathMLElement::InsertedInto(root_parent);
 }
 

@@ -255,14 +255,6 @@ bool AutoplayPolicy::HasTransientUserActivation() const {
 
 std::optional<DOMExceptionCode> AutoplayPolicy::RequestPlay() {
   if (!CanPlayWhileHidden()) {
-    // The "media-playback-while-not-visible" permission policy default value
-    // was overridden, which means that either this frame or an ancestor frame
-    // changed the permission policy's default value. This should only happen if
-    // the MediaPlaybackWhileNotVisiblePermissionPolicyEnabled runtime flag is
-    // enabled.
-    UseCounter::Count(
-        element_->GetExecutionContext(),
-        WebFeature::kMediaPlaybackWhileNotVisiblePermissionPolicy);
     if (IsFrameHidden()) {
       return DOMExceptionCode::kNotAllowedError;
     }

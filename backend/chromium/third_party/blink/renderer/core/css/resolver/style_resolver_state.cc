@@ -309,10 +309,6 @@ void StyleResolverState::SetZoom(float f) {
 
   StyleBuilder().SetZoom(f);
 
-  if (f != 1.f) {
-    GetDocument().CountUse(WebFeature::kCascadedCSSZoomNotEqualToOne);
-  }
-
   if (StyleBuilder().SetEffectiveZoom(parent_effective_zoom * f)) {
     font_builder_.DidChangeEffectiveZoom();
   }
@@ -337,13 +333,6 @@ void StyleResolverState::SetTextSizeAdjust(
     TextSizeAdjust new_text_size_adjust) {
   if (StyleBuilder().GetTextSizeAdjust() == new_text_size_adjust) {
     return;
-  }
-
-  if (!new_text_size_adjust.IsAuto()) {
-    GetDocument().CountUse(WebFeature::kTextSizeAdjustNotAuto);
-    if (new_text_size_adjust.Multiplier() != 1.f) {
-      GetDocument().CountUse(WebFeature::kTextSizeAdjustPercentNot100);
-    }
   }
 
   StyleBuilder().SetTextSizeAdjust(new_text_size_adjust);

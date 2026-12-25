@@ -79,8 +79,6 @@ void FrameRequestCallbackCollection::ExecuteFrameCallbacks(
       break;
     if (callback->IsCancelled()) {
       // Another requestAnimationFrame callback already cancelled this one
-      UseCounter::Count(context_,
-                        WebFeature::kAnimationFrameCancelledWithinFrame);
       continue;
     }
     DEVTOOLS_TIMELINE_TRACE_EVENT("FireAnimationFrame",

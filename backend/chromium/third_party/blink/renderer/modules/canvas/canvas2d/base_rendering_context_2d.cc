@@ -143,8 +143,6 @@ void BaseRenderingContext2D::DispatchContextLostEvent(TimerBase*) {
   Event* event = Event::CreateCancelable(event_type_names::kContextlost);
   GetCanvasRenderingContextHost()->HostDispatchEvent(event);
 
-  UseCounter::Count(GetTopExecutionContext(),
-                    WebFeature::kCanvasRenderingContext2DContextLostEvent);
   if (event->defaultPrevented()) {
     context_restorable_ = false;
   }
@@ -195,8 +193,6 @@ void BaseRenderingContext2D::DispatchContextRestoredEvent(TimerBase*) {
   context_lost_mode_ = CanvasRenderingContext::kNotLostContext;
   Event* event(Event::Create(event_type_names::kContextrestored));
   host->HostDispatchEvent(event);
-  UseCounter::Count(GetTopExecutionContext(),
-                    WebFeature::kCanvasRenderingContext2DContextRestoredEvent);
 }
 
 void BaseRenderingContext2D::TryRestoreContextEvent(TimerBase* timer) {
@@ -792,14 +788,6 @@ static inline TextDirection ToTextDirection(
 
 V8CanvasDirection BaseRenderingContext2D::direction() const {
   const CanvasRenderingContext2DState& state = GetState();
-  bool value_is_inherit =
-      state.GetDirection() == V8CanvasDirection::Enum::kInherit;
-  UseCounter::Count(GetTopExecutionContext(),
-                    WebFeature::kCanvasTextDirectionGet);
-  if (value_is_inherit) {
-    UseCounter::Count(GetTopExecutionContext(),
-                      WebFeature::kCanvasTextDirectionGetInherit);
-  }
   return ToTextDirection(state.GetDirection(),
                          GetCanvasRenderingContextHost()) == TextDirection::kRtl
              ? V8CanvasDirection(V8CanvasDirection::Enum::kRtl)
@@ -807,13 +795,6 @@ V8CanvasDirection BaseRenderingContext2D::direction() const {
 }
 
 void BaseRenderingContext2D::setDirection(const V8CanvasDirection direction) {
-  UseCounter::Count(GetTopExecutionContext(),
-                    WebFeature::kCanvasTextDirectionSet);
-  if (direction == V8CanvasDirection::Enum::kInherit) {
-    UseCounter::Count(GetTopExecutionContext(),
-                      WebFeature::kCanvasTextDirectionSetInherit);
-  }
-
   CanvasRenderingContext2DState& state = GetState();
   state.SetDirection(direction.AsEnum());
 }
@@ -1126,8 +1107,6 @@ const LayoutLocale* BaseRenderingContext2D::LocaleFromLang() {
 }
 
 void BaseRenderingContext2D::setLetterSpacing(const String& letter_spacing) {
-  UseCounter::Count(GetTopExecutionContext(),
-                    WebFeature::kCanvasRenderingContext2DLetterSpacing);
   CanvasRenderingContext2DState& state = GetState();
   if (!state.HasRealizedFont()) {
     setFont(font());
@@ -1137,8 +1116,6 @@ void BaseRenderingContext2D::setLetterSpacing(const String& letter_spacing) {
 }
 
 void BaseRenderingContext2D::setWordSpacing(const String& word_spacing) {
-  UseCounter::Count(GetTopExecutionContext(),
-                    WebFeature::kCanvasRenderingContext2DWordSpacing);
   CanvasRenderingContext2DState& state = GetState();
   if (!state.HasRealizedFont()) {
     setFont(font());
@@ -1149,8 +1126,6 @@ void BaseRenderingContext2D::setWordSpacing(const String& word_spacing) {
 
 void BaseRenderingContext2D::setTextRendering(
     const V8CanvasTextRendering& text_rendering) {
-  UseCounter::Count(GetTopExecutionContext(),
-                    WebFeature::kCanvasRenderingContext2DTextRendering);
   CanvasRenderingContext2DState& state = GetState();
   if (!state.HasRealizedFont()) {
     setFont(font());
@@ -1164,8 +1139,6 @@ void BaseRenderingContext2D::setTextRendering(
 
 void BaseRenderingContext2D::setFontKerning(
     const V8CanvasFontKerning font_kerning) {
-  UseCounter::Count(GetTopExecutionContext(),
-                    WebFeature::kCanvasRenderingContext2DFontKerning);
   CanvasRenderingContext2DState& state = GetState();
   if (!state.HasRealizedFont()) {
     setFont(font());
@@ -1188,8 +1161,6 @@ void BaseRenderingContext2D::setFontKerning(
 
 void BaseRenderingContext2D::setFontStretch(
     const V8CanvasFontStretch& font_stretch) {
-  UseCounter::Count(GetTopExecutionContext(),
-                    WebFeature::kCanvasRenderingContext2DFontStretch);
   CanvasRenderingContext2DState& state = GetState();
   if (!state.HasRealizedFont()) {
     setFont(font());
@@ -1203,8 +1174,6 @@ void BaseRenderingContext2D::setFontStretch(
 
 void BaseRenderingContext2D::setFontVariantCaps(
     const V8CanvasFontVariantCaps& font_variant_caps) {
-  UseCounter::Count(GetTopExecutionContext(),
-                    WebFeature::kCanvasRenderingContext2DFontVariantCaps);
   CanvasRenderingContext2DState& state = GetState();
   if (!state.HasRealizedFont()) {
     setFont(font());

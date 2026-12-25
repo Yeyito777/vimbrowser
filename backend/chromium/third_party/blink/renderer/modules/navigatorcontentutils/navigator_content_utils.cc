@@ -208,19 +208,6 @@ void NavigatorContentUtils::registerProtocolHandler(
     return;
   }
 
-  // Count usage; perhaps we can forbid this from cross-origin subframes as
-  // proposed in https://crbug.com/977083.
-  UseCounter::Count(
-      window, window->GetFrame()->IsCrossOriginToOutermostMainFrame()
-                  ? WebFeature::kRegisterProtocolHandlerCrossOriginSubframe
-                  : WebFeature::kRegisterProtocolHandlerSameOriginAsTop);
-  // Count usage. Context should now always be secure due to the same-origin
-  // check and the requirement that the calling context be secure.
-  UseCounter::Count(window,
-                    window->IsSecureContext()
-                        ? WebFeature::kRegisterProtocolHandlerSecureOrigin
-                        : WebFeature::kRegisterProtocolHandlerInsecureOrigin);
-
   auto* client =
       NavigatorContentUtils::From(navigator, *window->GetFrame()).Client();
 

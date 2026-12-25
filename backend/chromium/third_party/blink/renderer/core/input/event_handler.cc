@@ -862,21 +862,12 @@ WebInputEventResult EventHandler::HandleMousePressEvent(
     return result;
   }
 
-  if (discarded_events_.mouse_down_target != kInvalidDOMNodeId &&
-      discarded_events_.mouse_down_target == mev.InnerNode()->GetDomNodeId() &&
-      mouse_event.TimeStamp() - discarded_events_.mouse_down_time <
-          event_handling_util::kDiscardedEventMistakeInterval) {
-    mev.InnerNode()->GetDocument().CountUse(
-        WebFeature::kInputEventToRecentlyMovedIframeMistakenlyDiscarded);
-  }
   if (event_handling_util::ShouldDiscardEventTargetingFrame(mev.Event(),
                                                             *frame_)) {
     discarded_events_.mouse_down_target = mev.InnerNode()->GetDomNodeId();
-    discarded_events_.mouse_down_time = mouse_event.TimeStamp();
     return WebInputEventResult::kHandledSuppressed;
   } else {
     discarded_events_.mouse_down_target = kInvalidDOMNodeId;
-    discarded_events_.mouse_down_time = base::TimeTicks();
   }
 
   LocalFrame::NotifyUserActivation(
@@ -1628,25 +1619,15 @@ WebInputEventResult EventHandler::HandleGestureEventInFrame(
     const GestureEventWithHitTestResults& targeted_event) {
   bool is_tap =
       targeted_event.Event().GetType() == WebInputEvent::Type::kGestureTap;
-  if (is_tap && discarded_events_.tap_target != kInvalidDOMNodeId &&
-      discarded_events_.tap_target ==
-          targeted_event.InnerNode()->GetDomNodeId() &&
-      targeted_event.Event().TimeStamp() - discarded_events_.tap_time <
-          event_handling_util::kDiscardedEventMistakeInterval) {
-    targeted_event.InnerNode()->GetDocument().CountUse(
-        WebFeature::kInputEventToRecentlyMovedIframeMistakenlyDiscarded);
-  }
   if (event_handling_util::ShouldDiscardEventTargetingFrame(
           targeted_event.Event(), *frame_)) {
     if (is_tap) {
       discarded_events_.tap_target = targeted_event.InnerNode()->GetDomNodeId();
-      discarded_events_.tap_time = targeted_event.Event().TimeStamp();
     }
     return WebInputEventResult::kHandledSuppressed;
   }
   if (is_tap) {
     discarded_events_.tap_target = kInvalidDOMNodeId;
-    discarded_events_.tap_time = base::TimeTicks();
   }
   return gesture_manager_->HandleGestureEventInFrame(targeted_event);
 }
@@ -2093,9 +2074,6 @@ WebInputEventResult EventHandler::SendContextMenuEvent(
               PointerEventFactory::PointerTypeNameForWebPointPointerType(
                   event.pointer_type))
           .second;
-  if (result == WebInputEventResult::kHandledApplication) {
-    UseCounter::Count(document, WebFeature::kContextMenuEventDefaultPrevented);
-  }
   return result;
 }
 

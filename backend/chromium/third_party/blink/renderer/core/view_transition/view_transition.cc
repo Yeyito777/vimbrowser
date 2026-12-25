@@ -695,7 +695,6 @@ void ViewTransition::LogIfDocumentElementChanged() const {
   if (scope_ && scope_->IsDocumentElement()) {
     return;
   }
-  UseCounter::Count(*document_, WebFeature::kViewTransitionChangeRootElement);
 }
 
 ViewTransitionTypeSet* ViewTransition::Types() {

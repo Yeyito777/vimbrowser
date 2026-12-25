@@ -49,7 +49,6 @@ ImageInputType::ImageInputType(HTMLInputElement& element)
       use_fallback_content_(false) {}
 
 void ImageInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeImage);
 }
 
 bool ImageInputType::IsFormDataAppendable() const {

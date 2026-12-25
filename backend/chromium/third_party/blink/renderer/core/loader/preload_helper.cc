@@ -263,9 +263,6 @@ void PreloadHelper::DnsPrefetchIfNeeded(
     return;
   }
   if (params.rel.IsDNSPrefetch()) {
-    UseCounter::Count(document, WebFeature::kLinkRelDnsPrefetch);
-    if (caller == kLinkCalledFromHeader)
-      UseCounter::Count(document, WebFeature::kLinkHeaderDnsPrefetch);
     Settings* settings = frame ? frame->GetSettings() : nullptr;
     // FIXME: The href attribute of the link element can be in "//hostname"
     // form, and we shouldn't attempt to complete that as URL
@@ -290,9 +287,6 @@ void PreloadHelper::PreconnectIfNeeded(
   }
   if (params.rel.IsPreconnect() && params.href.IsValid() &&
       params.href.ProtocolIsInHttpFamily()) {
-    UseCounter::Count(document, WebFeature::kLinkRelPreconnect);
-    if (caller == kLinkCalledFromHeader)
-      UseCounter::Count(document, WebFeature::kLinkHeaderPreconnect);
     WebPrescientNetworking* web_prescient_networking =
         frame ? frame->PrescientNetworking() : nullptr;
     if (web_prescient_networking) {
@@ -346,7 +340,6 @@ void PreloadHelper::PreloadIfNeeded(
   MediaValuesCached* media_values = nullptr;
   KURL url;
   if (resource_type == ResourceType::kImage && !params.image_srcset.empty()) {
-    UseCounter::Count(document, WebFeature::kLinkRelPreloadImageSrcset);
     media_values = CreateMediaValues(document, viewport_description);
     url = GetBestFitImageURL(document, base_url, media_values, params.href,
                              params.image_srcset, params.image_sizes);
@@ -354,7 +347,6 @@ void PreloadHelper::PreloadIfNeeded(
     url = params.href;
   }
 
-  UseCounter::Count(document, WebFeature::kLinkRelPreload);
   if (!url.IsValid() || url.IsEmpty()) {
     document.AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
         mojom::blink::ConsoleMessageSource::kOther,
@@ -390,8 +382,6 @@ void PreloadHelper::PreloadIfNeeded(
   if (!media_matches)
     return;
 
-  if (caller == kLinkCalledFromHeader)
-    UseCounter::Count(document, WebFeature::kLinkHeaderPreload);
   if (resource_type == std::nullopt) {
     String message;
     if (IsValidButUnsupportedAsAttribute(params.as)) {
@@ -492,8 +482,6 @@ void PreloadHelper::ModulePreloadIfNeeded(
   if (!document.Loader() || !params.rel.IsModulePreload())
     return;
 
-  UseCounter::Count(document, WebFeature::kLinkRelModulePreload);
-
   // Step 1. "If the href attribute's value is the empty string, then return."
   // [spec text]
   if (params.href.IsEmpty()) {
@@ -526,7 +514,6 @@ void PreloadHelper::ModulePreloadIfNeeded(
   if (params.as.empty() || params.as == "script") {
     module_type = ModuleType::kJavaScriptOrWasm;
   } else if (params.as == "style") {
-    UseCounter::Count(document, WebFeature::kLinkRelModulePreloadStyle);
     module_type = ModuleType::kCSS;
   } else if (params.as == "json") {
     module_type = ModuleType::kJSON;
@@ -662,7 +649,6 @@ void PreloadHelper::PrefetchIfNeeded(const LinkLoadParameters& params,
   if (!params.rel.IsLinkPrefetch() || !params.href.IsValid() ||
       !document.GetFrame())
     return;
-  UseCounter::Count(document, WebFeature::kLinkRelPrefetch);
 
   ResourceRequest resource_request(params.href);
 
@@ -687,14 +673,6 @@ void PreloadHelper::PrefetchIfNeeded(const LinkLoadParameters& params,
   if (as_document &&
       !document.GetExecutionContext()->GetSecurityOrigin()->IsOpaque()) {
     resource_request.SetPrefetchMaybeForTopLevelNavigation(true);
-
-    bool is_same_origin =
-        document.GetExecutionContext()->GetSecurityOrigin()->IsSameOriginWith(
-            SecurityOrigin::Create(params.href).get());
-    UseCounter::Count(document,
-                      is_same_origin
-                          ? WebFeature::kLinkRelPrefetchAsDocumentSameOrigin
-                          : WebFeature::kLinkRelPrefetchAsDocumentCrossOrigin);
   }
 
   // This request could have originally been a preload header on a prefetch
@@ -799,8 +777,6 @@ void PreloadHelper::LoadLinksFromHeader(
               url, resource_type, frame.DomWindow()->navigator()->languages());
       if (alternative_resource &&
           alternative_resource->alternative_url().IsValid()) {
-        UseCounter::Count(document,
-                          WebFeature::kSignedExchangeSubresourcePrefetch);
         params.href = alternative_resource->alternative_url();
         // Change the rel to "prefetch" to trigger the prefetch logic. This
         // request will be handled by a PrefetchURLLoader in the browser
@@ -855,9 +831,6 @@ void PreloadHelper::LoadLinksFromHeader(
       if (is_compression_dictionary_load_allowed) {
         FetchCompressionDictionaryIfNeeded(params, *document, pending_preload);
       }
-    }
-    if (params.rel.IsServiceWorker()) {
-      UseCounter::Count(document, WebFeature::kLinkHeaderServiceWorker);
     }
     // TODO(yoav): Add more supported headers as needed.
   }
@@ -932,7 +905,6 @@ Resource* PreloadHelper::StartPreload(ResourceType type,
         document.GetRenderBlockingResourceManager()
             ->EnsureStartFontPreloadMaxBlockingTimer();
       }
-      document.CountUse(mojom::blink::WebFeature::kLinkRelPreloadAsFont);
       break;
     case ResourceType::kAudio:
     case ResourceType::kVideo:

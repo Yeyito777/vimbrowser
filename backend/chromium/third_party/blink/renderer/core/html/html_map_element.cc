@@ -37,7 +37,6 @@ namespace blink {
 
 HTMLMapElement::HTMLMapElement(Document& document)
     : HTMLElement(html_names::kMapTag, document) {
-  UseCounter::Count(document, WebFeature::kMapElement);
 }
 
 HTMLMapElement::~HTMLMapElement() = default;

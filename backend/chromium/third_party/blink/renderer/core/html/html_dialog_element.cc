@@ -141,7 +141,6 @@ HTMLDialogElement::HTMLDialogElement(Document& document)
       return_value_(""),
       request_close_return_value_(""),
       previously_focused_element_(nullptr) {
-  UseCounter::Count(document, WebFeature::kDialogElement);
 }
 
 void HTMLDialogElement::close(const String& return_value,
@@ -543,12 +542,6 @@ void HTMLDialogElement::showModal(ExceptionState& exception_state,
   Document& document = GetDocument();
   HTMLDialogElement* old_modal_dialog = document.ActiveModalDialog();
 
-  // See comment in |Fullscreen::RequestFullscreen|.
-  if (Fullscreen::IsInFullscreenElementStack(*this)) {
-    UseCounter::Count(document,
-                      WebFeature::kShowModalForElementInFullscreenStack);
-  }
-
   document.AddToTopLayer(this);
   SetIsModal(true);
   SetBooleanAttribute(html_names::kOpenAttr, true);
@@ -717,7 +710,6 @@ void HTMLDialogElement::AttributeChanged(
     const AttributeModificationParams& params) {
   HTMLElement::AttributeChanged(params);
   if (params.name == html_names::kClosedbyAttr) {
-    UseCounter::CountWebDXFeature(GetDocument(), WebDXFeature::kDialogClosedby);
     if (IsOpenAndActive() && params.old_value != params.new_value) {
       SetCloseWatcherEnabledState();
     }

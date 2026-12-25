@@ -34,11 +34,6 @@ CacheStorage* GlobalCacheStorage::Caches(ExecutionContext* context,
     return nullptr;
   }
 
-  if (context->GetSecurityOrigin()->IsLocal()) {
-    UseCounter::Count(context,
-                      blink::mojom::blink::WebFeature::kFileAccessedCache);
-  }
-
   if (!caches_) {
     if (&context->GetBrowserInterfaceBroker() ==
         &GetEmptyBrowserInterfaceBroker()) {

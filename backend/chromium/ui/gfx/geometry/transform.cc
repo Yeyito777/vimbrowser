@@ -413,14 +413,6 @@ bool Transform::IsIdentityOrInteger2dTranslation() const {
   return IsIdentityOrIntegerTranslation() && rc(2, 3) == 0;
 }
 
-bool Transform::Creates3d() const {
-  if (!full_matrix_) [[likely]] {
-    return false;
-  }
-  return matrix_.rc(2, 0) != 0 || matrix_.rc(2, 1) != 0 ||
-         matrix_.rc(2, 3) != 0;
-}
-
 bool Transform::IsBackFaceVisible() const {
   if (!full_matrix_) [[likely]] {
     return false;

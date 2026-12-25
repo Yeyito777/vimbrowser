@@ -100,7 +100,6 @@ CSSBoxType ReferenceBox(const ShapeValue& shape_value) {
 void ShapeOutsideInfo::SetReferenceBoxLogicalSize(
     LogicalSize new_reference_box_logical_size,
     LogicalSize margin_size) {
-  Document& document = layout_box_->GetDocument();
   bool is_horizontal_writing_mode =
       layout_box_->ContainingBlock()->StyleRef().IsHorizontalWritingMode();
 
@@ -111,15 +110,12 @@ void ShapeOutsideInfo::SetReferenceBoxLogicalSize(
   const ShapeValue& shape_value = *layout_box_->StyleRef().ShapeOutside();
   switch (ReferenceBox(shape_value)) {
     case CSSBoxType::kMargin:
-      UseCounter::Count(document, WebFeature::kShapeOutsideMarginBox);
       new_reference_box_logical_size.Expand(margin_size.inline_size,
                                             margin_size.block_size);
       break;
     case CSSBoxType::kBorder:
-      UseCounter::Count(document, WebFeature::kShapeOutsideBorderBox);
       break;
     case CSSBoxType::kPadding:
-      UseCounter::Count(document, WebFeature::kShapeOutsidePaddingBox);
       if (is_horizontal_writing_mode) {
         new_reference_box_logical_size.Shrink(layout_box_->BorderWidth(),
                                               layout_box_->BorderHeight());
@@ -128,18 +124,8 @@ void ShapeOutsideInfo::SetReferenceBoxLogicalSize(
                                               layout_box_->BorderWidth());
       }
 
-      if (new_reference_box_logical_size != margin_box_for_use_counter) {
-        UseCounter::Count(
-            document,
-            WebFeature::kShapeOutsidePaddingBoxDifferentFromMarginBox);
-      }
       break;
     case CSSBoxType::kContent: {
-      bool is_shape_image = shape_value.GetType() == ShapeValue::kImage;
-
-      if (!is_shape_image)
-        UseCounter::Count(document, WebFeature::kShapeOutsideContentBox);
-
       if (is_horizontal_writing_mode) {
         new_reference_box_logical_size.Shrink(
             layout_box_->BorderAndPaddingWidth(),
@@ -150,12 +136,6 @@ void ShapeOutsideInfo::SetReferenceBoxLogicalSize(
             layout_box_->BorderAndPaddingWidth());
       }
 
-      if (!is_shape_image &&
-          new_reference_box_logical_size != margin_box_for_use_counter) {
-        UseCounter::Count(
-            document,
-            WebFeature::kShapeOutsideContentBoxDifferentFromMarginBox);
-      }
       break;
     }
     case CSSBoxType::kMissing:

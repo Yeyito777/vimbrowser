@@ -30,10 +30,6 @@ bool DOMFeaturePolicy::allowsFeature(ScriptState* script_state,
                                      const String& feature) const {
   ExecutionContext* execution_context =
       script_state ? ExecutionContext::From(script_state) : nullptr;
-  UseCounter::Count(execution_context,
-                    IsIFramePolicy()
-                        ? WebFeature::kFeaturePolicyJSAPIAllowsFeatureIFrame
-                        : WebFeature::kFeaturePolicyJSAPIAllowsFeatureDocument);
   if (FeatureAvailable(feature, execution_context)) {
     bool is_isolated_context =
         execution_context && execution_context->IsIsolatedContext();
@@ -51,11 +47,6 @@ bool DOMFeaturePolicy::allowsFeature(ScriptState* script_state,
                                      const String& url) const {
   ExecutionContext* execution_context =
       script_state ? ExecutionContext::From(script_state) : nullptr;
-  UseCounter::Count(
-      execution_context,
-      IsIFramePolicy()
-          ? WebFeature::kFeaturePolicyJSAPIAllowsFeatureOriginIFrame
-          : WebFeature::kFeaturePolicyJSAPIAllowsFeatureOriginDocument);
   scoped_refptr<const SecurityOrigin> origin =
       SecurityOrigin::CreateFromString(url);
   if (!origin || origin->IsOpaque()) {
@@ -82,10 +73,6 @@ bool DOMFeaturePolicy::allowsFeature(ScriptState* script_state,
 Vector<String> DOMFeaturePolicy::features(ScriptState* script_state) const {
   ExecutionContext* execution_context =
       script_state ? ExecutionContext::From(script_state) : nullptr;
-  UseCounter::Count(execution_context,
-                    IsIFramePolicy()
-                        ? WebFeature::kFeaturePolicyJSAPIFeaturesIFrame
-                        : WebFeature::kFeaturePolicyJSAPIFeaturesDocument);
   return GetAvailableFeatures(execution_context);
 }
 
@@ -93,11 +80,6 @@ Vector<String> DOMFeaturePolicy::allowedFeatures(
     ScriptState* script_state) const {
   ExecutionContext* execution_context =
       script_state ? ExecutionContext::From(script_state) : nullptr;
-  UseCounter::Count(
-      execution_context,
-      IsIFramePolicy()
-          ? WebFeature::kFeaturePolicyJSAPIAllowedFeaturesIFrame
-          : WebFeature::kFeaturePolicyJSAPIAllowedFeaturesDocument);
   Vector<String> allowed_features;
   bool is_isolated_context =
       execution_context && execution_context->IsIsolatedContext();
@@ -115,10 +97,6 @@ Vector<String> DOMFeaturePolicy::getAllowlistForFeature(
     const String& feature) const {
   ExecutionContext* execution_context =
       script_state ? ExecutionContext::From(script_state) : nullptr;
-  UseCounter::Count(execution_context,
-                    IsIFramePolicy()
-                        ? WebFeature::kFeaturePolicyJSAPIGetAllowlistIFrame
-                        : WebFeature::kFeaturePolicyJSAPIGetAllowlistDocument);
   bool is_isolated_context =
       execution_context && execution_context->IsIsolatedContext();
   if (FeatureAvailable(feature, execution_context)) {

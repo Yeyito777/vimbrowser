@@ -278,10 +278,6 @@ CSSRule* StyleRuleBase::CreateCSSOMWrapper(wtf_size_t position_hint,
                                                 parent_sheet, position_hint);
       break;
     case kPage:
-      if (trigger_use_counters && parent_sheet) {
-        UseCounter::Count(parent_sheet->OwnerDocument(),
-                          WebFeature::kCSSPageRule);
-      }
       rule = MakeGarbageCollected<CSSPageRule>(To<StyleRulePage>(self),
                                                parent_sheet);
       break;

@@ -192,8 +192,6 @@ ScriptPromise<ImageBitmap> ImageBitmapFactories::CreateImageBitmap(
     const V8ImageBitmapSource* bitmap_source,
     const ImageBitmapOptions* options,
     ExceptionState& exception_state) {
-  WebFeature feature = WebFeature::kCreateImageBitmap;
-  UseCounter::Count(ExecutionContext::From(script_state), feature);
   ImageBitmapSource* bitmap_source_internal =
       ToImageBitmapSourceInternal(bitmap_source, options, false);
   if (!bitmap_source_internal)
@@ -229,8 +227,6 @@ ScriptPromise<ImageBitmap> ImageBitmapFactories::CreateImageBitmap(
     int sh,
     const ImageBitmapOptions* options,
     ExceptionState& exception_state) {
-  WebFeature feature = WebFeature::kCreateImageBitmap;
-  UseCounter::Count(ExecutionContext::From(script_state), feature);
   ImageBitmapSource* bitmap_source_internal =
       ToImageBitmapSourceInternal(bitmap_source, options, true);
   if (!bitmap_source_internal)

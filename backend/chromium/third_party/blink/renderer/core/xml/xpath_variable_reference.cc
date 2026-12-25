@@ -40,10 +40,6 @@ Value VariableReference::Evaluate(EvaluationContext& context) const {
   if (!bindings.Contains(name_)) {
     // TODO(crbug.com/1071243): Is this the right thing to do if an unknown
     // variable is referenced?
-    if (context.use_counter) {
-      UseCounter::Count(context.use_counter,
-                        WebFeature::kXPathMissingVariableEvaluated);
-    }
     return "";
   }
   return bindings.at(name_);

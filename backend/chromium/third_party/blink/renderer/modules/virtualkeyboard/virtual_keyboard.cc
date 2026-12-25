@@ -98,10 +98,6 @@ void VirtualKeyboard::setOverlaysContent(bool overlays_content) {
             "Setting overlaysContent is only supported from "
             "the top level browsing context"));
   }
-  if (GetExecutionContext()) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kVirtualKeyboardOverlayPolicy);
-  }
 }
 
 void VirtualKeyboard::VirtualKeyboardOverlayChanged(

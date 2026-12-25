@@ -146,7 +146,6 @@ VTTCue::VTTCue(Document& document,
       cue_background_box_(MakeGarbageCollected<VTTCueBackgroundBox>(document)),
       snap_to_lines_(true),
       display_tree_should_change_(true) {
-  UseCounter::Count(document, WebFeature::kVTTCue);
 }
 
 VTTCue::~VTTCue() = default;
@@ -488,9 +487,6 @@ VTTDisplayParameters VTTCue::CalculateDisplayParameters() const {
   // Steps 1 and 2.
   display_parameters.direction = DetermineTextDirection(vtt_node_tree_.Get());
 
-  if (display_parameters.direction == CSSValueID::kRtl)
-    UseCounter::Count(GetDocument(), WebFeature::kVTTCueRenderRtl);
-
   // Note: The 'text-align' property is also determined here so that
   // VTTCueBox::applyCSSProperties need not have access to a VTTCue.
   display_parameters.text_align =
@@ -704,26 +700,6 @@ void VTTCue::RemoveDisplayTree() {
 
 void VTTCue::UpdateDisplay(HTMLDivElement& container) {
   DCHECK(track() && track()->IsRendered() && IsActive());
-
-  UseCounter::Count(GetDocument(), WebFeature::kVTTCueRender);
-
-  if (writing_direction_ != WritingDirection::kHorizontal)
-    UseCounter::Count(GetDocument(), WebFeature::kVTTCueRenderVertical);
-
-  if (!snap_to_lines_)
-    UseCounter::Count(GetDocument(), WebFeature::kVTTCueRenderSnapToLinesFalse);
-
-  if (!LineIsAuto())
-    UseCounter::Count(GetDocument(), WebFeature::kVTTCueRenderLineNotAuto);
-
-  if (TextPositionIsAuto())
-    UseCounter::Count(GetDocument(), WebFeature::kVTTCueRenderPositionNot50);
-
-  if (cue_size_ != 100)
-    UseCounter::Count(GetDocument(), WebFeature::kVTTCueRenderSizeNot100);
-
-  if (cue_alignment_ != AlignSetting::kCenter)
-    UseCounter::Count(GetDocument(), WebFeature::kVTTCueRenderAlignNotCenter);
 
   VTTCueBox* display_box = GetDisplayTree();
   if (display_box->HasChildren() && !container.contains(display_box)) {

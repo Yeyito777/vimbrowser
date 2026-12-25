@@ -911,8 +911,6 @@ class CORE_EXPORT StyleEngine final : public GarbageCollected<StyleEngine>,
   void UpdateColorScheme();
   void UpdateForcedBackgroundColor();
 
-  void UpdateColorSchemeMetrics();
-
   void ViewportDefiningElementDidChange();
   void PropagateWritingModeAndDirectionToHTMLRoot();
 

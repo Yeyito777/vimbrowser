@@ -54,8 +54,6 @@ bool LazyImageHelper::ShouldDeferImageLoad(LocalFrame& frame,
   LoadingAttributeValue loading_attr = GetLoadingAttributeValue(
       html_image->FastGetAttribute(html_names::kLoadingAttr));
   if (loading_attr == LoadingAttributeValue::kEager) {
-    UseCounter::Count(frame.GetDocument(),
-                      WebFeature::kLazyLoadImageLoadingAttributeEager);
     return false;
   }
 
@@ -63,8 +61,6 @@ bool LazyImageHelper::ShouldDeferImageLoad(LocalFrame& frame,
     return false;
   }
 
-  UseCounter::Count(frame.GetDocument(),
-                    WebFeature::kLazyLoadImageLoadingAttributeLazy);
   if (frame.GetLazyLoadImageSetting() ==
       LocalFrame::LazyLoadImageSetting::kDisabled) {
     return false;

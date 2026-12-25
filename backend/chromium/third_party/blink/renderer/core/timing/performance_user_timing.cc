@@ -176,11 +176,6 @@ double UserTiming::FindExistingMarkStartTime(const AtomicString& mark_name,
     return 0.0;
   }
 
-  // Count the usage of PerformanceTiming attribute names in performance
-  // measure. See crbug.com/1318445.
-  blink::UseCounter::Count(performance_->GetExecutionContext(),
-                           WebFeature::kPerformanceMeasureFindExistingName);
-
   return value - timing->navigationStart();
 }
 
@@ -361,9 +356,6 @@ void UserTiming::ClearPerformanceEntries(
   }
 
   if (performance_entry_map.Contains(name)) {
-    UseCounter::Count(performance_->GetExecutionContext(),
-                      WebFeature::kClearPerformanceEntries);
-
     // Remove key/value pair from the map.
     performance_entry_map.erase(name);
 

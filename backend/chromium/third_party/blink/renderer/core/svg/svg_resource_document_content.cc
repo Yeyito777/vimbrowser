@@ -287,7 +287,6 @@ SVGResourceDocumentContent* SVGResourceDocumentContent::Fetch(
   }
 
   page->GetSVGDocumentResourceTracker().AddResource(resource);
-  UseCounter::Count(document, WebFeature::kExternalSVGDocumentResources);
 
   return resource->GetContent();
 }

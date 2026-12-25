@@ -231,10 +231,6 @@ RTCIceCandidatePlatform* ConvertToRTCIceCandidatePlatform(
     const RTCIceCandidateInit* candidate) {
   // TODO(guidou): Change default value to -1. crbug.com/614958.
   uint16_t sdp_m_line_index = candidate->sdpMLineIndex().value_or(0);
-  if (!candidate->sdpMLineIndex()) {
-    UseCounter::Count(context,
-                      WebFeature::kRTCIceCandidateDefaultSdpMLineIndex);
-  }
   return MakeGarbageCollected<RTCIceCandidatePlatform>(
       candidate->candidate(), candidate->sdpMid(), sdp_m_line_index,
       candidate->usernameFragment(),
@@ -284,11 +280,9 @@ webrtc::PeerConnectionInterface::RTCConfiguration ParseConfiguration(
   webrtc::PeerConnectionInterface::RTCConfiguration web_configuration;
 
   if (configuration->hasIceTransportPolicy()) {
-    UseCounter::Count(context, WebFeature::kRTCConfigurationIceTransportPolicy);
     web_configuration.type = IceTransportPolicyFromEnum(
         configuration->iceTransportPolicy().AsEnum());
   } else if (configuration->hasIceTransports()) {
-    UseCounter::Count(context, WebFeature::kRTCConfigurationIceTransports);
     web_configuration.type =
         IceTransportPolicyFromEnum(configuration->iceTransports().AsEnum());
   }
@@ -323,7 +317,6 @@ webrtc::PeerConnectionInterface::RTCConfiguration ParseConfiguration(
     Vector<String> url_strings;
     std::vector<std::string> converted_urls;
     if (ice_server->hasUrls()) {
-      UseCounter::Count(context, WebFeature::kRTCIceServerURLs);
       switch (ice_server->urls()->GetContentType()) {
         case V8UnionStringOrStringSequence::ContentType::kString:
           url_strings.push_back(ice_server->urls()->GetAsString());
@@ -333,7 +326,6 @@ webrtc::PeerConnectionInterface::RTCConfiguration ParseConfiguration(
           break;
       }
     } else if (ice_server->hasUrl()) {
-      UseCounter::Count(context, WebFeature::kRTCIceServerURL);
       url_strings.push_back(ice_server->url());
     } else {
       exception_state->ThrowTypeError("Malformed RTCIceServer");
@@ -386,55 +378,21 @@ webrtc::PeerConnectionInterface::RTCConfiguration ParseConfiguration(
       configuration->iceCandidatePoolSize();
 
   if (configuration->hasRtcAudioJitterBufferMaxPackets()) {
-    UseCounter::Count(context, WebFeature::kRTCMaxAudioBufferSize);
     web_configuration.audio_jitter_buffer_max_packets =
         static_cast<int>(configuration->rtcAudioJitterBufferMaxPackets());
   }
 
   if (configuration->hasRtcAudioJitterBufferFastAccelerate()) {
-    UseCounter::Count(context, WebFeature::kRTCMaxAudioBufferSize);
     web_configuration.audio_jitter_buffer_fast_accelerate =
         configuration->hasRtcAudioJitterBufferFastAccelerate();
   }
 
   if (configuration->hasRtcAudioJitterBufferMinDelayMs()) {
-    UseCounter::Count(context, WebFeature::kRTCMaxAudioBufferSize);
     web_configuration.audio_jitter_buffer_min_delay_ms =
         static_cast<int>(configuration->rtcAudioJitterBufferMinDelayMs());
   }
 
   return web_configuration;
-}
-
-bool SdpMismatch(String old_sdp, String new_sdp, String attribute) {
-  // Look for an attribute that is present in both old and new SDP
-  // and is modified which is not allowed.
-  String attribute_with_prefix = StrCat({"\na=", attribute, ":"});
-  const wtf_size_t new_attribute_pos = new_sdp.find(attribute_with_prefix);
-  if (new_attribute_pos == kNotFound) {
-    return true;
-  }
-  const wtf_size_t old_attribute_pos = old_sdp.find(attribute_with_prefix);
-  if (old_attribute_pos == kNotFound) {
-    return true;
-  }
-  wtf_size_t old_attribute_end = old_sdp.find("\r\n", old_attribute_pos + 1);
-  if (old_attribute_end == kNotFound) {
-    old_attribute_end = old_sdp.find('\n', old_attribute_pos + 1);
-  }
-  wtf_size_t new_attribute_end = new_sdp.find("\r\n", new_attribute_pos + 1);
-  if (new_attribute_end == kNotFound) {
-    new_attribute_end = new_sdp.find('\n', new_attribute_pos + 1);
-  }
-  return old_sdp.substr(old_attribute_pos,
-                        old_attribute_end - old_attribute_pos) !=
-         new_sdp.substr(new_attribute_pos,
-                        new_attribute_end - new_attribute_pos);
-}
-
-bool IceUfragPwdMismatch(String old_sdp, String new_sdp) {
-  return SdpMismatch(old_sdp, new_sdp, "ice-ufrag") ||
-         SdpMismatch(old_sdp, new_sdp, "ice-pwd");
 }
 
 bool FingerprintMismatch(String old_sdp, String new_sdp) {
@@ -469,22 +427,8 @@ bool FingerprintMismatch(String old_sdp, String new_sdp) {
                          new_fingerprint_end - new_fingerprint_pos);
 }
 
-bool ContainsLegacySimulcast(String sdp) {
-  // Looks for the non-spec simulcast that іs enabled via SDP munging.
-  return sdp.contains("\na=ssrc-group:SIM");
-}
-
-bool ContainsLegacyRtpDataChannel(String sdp) {
-  // Looks for the non-spec legacy RTP data channel.
-  return sdp.contains("google-data/90000");
-}
-
 bool ContainsCandidate(String sdp) {
   return sdp.contains("\na=candidate");
-}
-
-bool ContainsOpusStereo(String sdp) {
-  return sdp.contains("stereo=1");
 }
 
 }  // namespace
@@ -519,23 +463,7 @@ RTCPeerConnection* RTCPeerConnection::Create(
   auto* content_security_policy = context->GetContentSecurityPolicy();
   if (content_security_policy &&
       content_security_policy->IsActiveForConnections()) {
-    UseCounter::Count(context, WebFeature::kRTCPeerConnectionWithActiveCsp);
-    // Count number of PeerConnections that would be blocked by CSP connect-src
-    // or one of the directive it inherits from.
-    // This is intended for evaluating whether introducing a "webrtc-src"
-    // on-off switch that inherits from connect-csp would be harmful or not.
-    // TODO(crbug.com/1225968): Remove code when decision is made.
-    if (!content_security_policy->AllowConnectToSource(
-            KURL("https://example.org"), KURL("https://example.org"),
-            RedirectStatus::kNoRedirect,
-            ReportingDisposition::kSuppressReporting)) {
-      UseCounter::Count(context, WebFeature::kRTCPeerConnectionWithBlockingCsp);
-    }
   }
-  // TODO(https://crbug.com/1318448): figure out if this counter should be
-  // retired - the other alternative is removed.
-  UseCounter::Count(context,
-                    WebFeature::kRTCPeerConnectionConstructorCompliant);
 
   webrtc::PeerConnectionInterface::RTCConfiguration configuration =
       ParseConfiguration(context, rtc_configuration, &exception_state);
@@ -685,15 +613,6 @@ ScriptPromise<RTCSessionDescriptionInit> RTCPeerConnection::createOffer(
   RTCSessionDescriptionRequest* request =
       RTCSessionDescriptionRequestPromiseImpl::Create(this, resolver);
 
-  ExecutionContext* context = ExecutionContext::From(script_state);
-  UseCounter::Count(context, WebFeature::kRTCPeerConnectionCreateOffer);
-  UseCounter::Count(context, WebFeature::kRTCPeerConnectionCreateOfferPromise);
-  if (options->hasOfferToReceiveAudio() || options->hasOfferToReceiveVideo()) {
-    UseCounter::Count(
-        context,
-        WebFeature::kRTCPeerConnectionCreateOfferOptionsOfferToReceive);
-  }
-
   auto platform_transceivers = peer_handler_->CreateOffer(
       request, ConvertToRTCOfferOptionsPlatform(options));
   for (auto& platform_transceiver : platform_transceivers)
@@ -709,11 +628,6 @@ ScriptPromise<IDLUndefined> RTCPeerConnection::createOffer(
   DCHECK(success_callback);
   DCHECK(error_callback);
   ExecutionContext* context = ExecutionContext::From(script_state);
-  UseCounter::Count(context, WebFeature::kRTCPeerConnectionCreateOffer);
-  UseCounter::Count(
-      context, WebFeature::kRTCPeerConnectionCreateOfferLegacyFailureCallback);
-  UseCounter::Count(context,
-                    WebFeature::kRTCPeerConnectionCreateOfferLegacyCompliant);
   if (CallErrorCallbackIfSignalingStateClosed(context, signaling_state_,
                                               error_callback))
     return ToResolvedUndefinedPromise(script_state);
@@ -742,10 +656,6 @@ ScriptPromise<RTCSessionDescriptionInit> RTCPeerConnection::createAnswer(
     return EmptyPromise();
   }
 
-  ExecutionContext* context = ExecutionContext::From(script_state);
-  UseCounter::Count(context, WebFeature::kRTCPeerConnectionCreateAnswer);
-  UseCounter::Count(context, WebFeature::kRTCPeerConnectionCreateAnswerPromise);
-
   auto* resolver =
       MakeGarbageCollected<ScriptPromiseResolver<RTCSessionDescriptionInit>>(
           script_state, exception_state.GetContext());
@@ -764,11 +674,6 @@ ScriptPromise<IDLUndefined> RTCPeerConnection::createAnswer(
   DCHECK(success_callback);
   DCHECK(error_callback);
   ExecutionContext* context = ExecutionContext::From(script_state);
-  UseCounter::Count(context, WebFeature::kRTCPeerConnectionCreateAnswer);
-  UseCounter::Count(
-      context, WebFeature::kRTCPeerConnectionCreateAnswerLegacyFailureCallback);
-  UseCounter::Count(context,
-                    WebFeature::kRTCPeerConnectionCreateAnswerLegacyCompliant);
 
   if (CallErrorCallbackIfSignalingStateClosed(context, signaling_state_,
                                               error_callback))
@@ -796,20 +701,6 @@ DOMException* RTCPeerConnection::checkSdpForStateErrors(
         return MakeGarbageCollected<DOMException>(
             DOMExceptionCode::kInvalidModificationError, kModifiedSdpMessage);
       } else {
-        UseCounter::Count(context, WebFeature::kRTCLocalSdpModification);
-        if (ContainsLegacySimulcast(parsed_sdp.sdp())) {
-          UseCounter::Count(context,
-                            WebFeature::kRTCLocalSdpModificationSimulcast);
-        }
-        if (IceUfragPwdMismatch(last_offer_, parsed_sdp.sdp())) {
-          UseCounter::Count(context,
-                            WebFeature::kRTCLocalSdpModificationIceUfragPwd);
-        }
-        if (ContainsOpusStereo(parsed_sdp.sdp()) &&
-            !ContainsOpusStereo(last_offer_)) {
-          UseCounter::Count(context,
-                            WebFeature::kRTCLocalSdpModificationOpusStereo);
-        }
         return nullptr;
         // TODO(https://crbug.com/823036): Return failure for all modification.
       }
@@ -820,20 +711,6 @@ DOMException* RTCPeerConnection::checkSdpForStateErrors(
         return MakeGarbageCollected<DOMException>(
             DOMExceptionCode::kInvalidModificationError, kModifiedSdpMessage);
       } else {
-        UseCounter::Count(context, WebFeature::kRTCLocalSdpModification);
-        if (ContainsLegacySimulcast(parsed_sdp.sdp())) {
-          UseCounter::Count(context,
-                            WebFeature::kRTCLocalSdpModificationSimulcast);
-        }
-        if (IceUfragPwdMismatch(last_answer_, parsed_sdp.sdp())) {
-          UseCounter::Count(context,
-                            WebFeature::kRTCLocalSdpModificationIceUfragPwd);
-        }
-        if (ContainsOpusStereo(parsed_sdp.sdp()) &&
-            !ContainsOpusStereo(last_offer_)) {
-          UseCounter::Count(context,
-                            WebFeature::kRTCLocalSdpModificationOpusStereo);
-        }
         return nullptr;
         // TODO(https://crbug.com/823036): Return failure for all modification.
       }
@@ -944,10 +821,6 @@ ScriptPromise<IDLUndefined> RTCPeerConnection::setLocalDescription(
       return EmptyPromise();
     }
   }
-  ExecutionContext* context = ExecutionContext::From(script_state);
-  UseCounter::Count(context, WebFeature::kRTCPeerConnectionSetLocalDescription);
-  UseCounter::Count(context,
-                    WebFeature::kRTCPeerConnectionSetLocalDescriptionPromise);
 
   auto* resolver = MakeGarbageCollected<ScriptPromiseResolver<IDLUndefined>>(
       script_state, exception_state.GetContext());
@@ -992,25 +865,6 @@ ScriptPromise<IDLUndefined> RTCPeerConnection::setLocalDescription(
           : String(),
       sdp);
   ExecutionContext* context = ExecutionContext::From(script_state);
-  UseCounter::Count(context, WebFeature::kRTCPeerConnectionSetLocalDescription);
-  if (success_callback && error_callback) {
-    UseCounter::Count(
-        context,
-        WebFeature::kRTCPeerConnectionSetLocalDescriptionLegacyCompliant);
-  } else {
-    if (!success_callback) {
-      UseCounter::Count(
-          context,
-          WebFeature::
-              kRTCPeerConnectionSetLocalDescriptionLegacyNoSuccessCallback);
-    }
-    if (!error_callback) {
-      UseCounter::Count(
-          context,
-          WebFeature::
-              kRTCPeerConnectionSetLocalDescriptionLegacyNoFailureCallback);
-    }
-  }
   if (!session_description_init->hasType() ||
       session_description_init->type() != V8RTCSdpType::Enum::kRollback) {
     DOMException* exception = checkSdpForStateErrors(context, parsed_sdp);
@@ -1060,14 +914,6 @@ ScriptPromise<IDLUndefined> RTCPeerConnection::setRemoteDescription(
   }
 
   ExecutionContext* context = ExecutionContext::From(script_state);
-  UseCounter::Count(context,
-                    WebFeature::kRTCPeerConnectionSetRemoteDescription);
-  UseCounter::Count(context,
-                    WebFeature::kRTCPeerConnectionSetRemoteDescriptionPromise);
-
-  if (ContainsLegacyRtpDataChannel(session_description_init->sdp())) {
-    UseCounter::Count(context, WebFeature::kRTCLegacyRtpDataChannelNegotiated);
-  }
 
   if (ContainsCandidate(session_description_init->sdp()))
     DisableBackForwardCache(context);
@@ -1096,30 +942,6 @@ ScriptPromise<IDLUndefined> RTCPeerConnection::setRemoteDescription(
   ParsedSessionDescription parsed_sdp =
       ParsedSessionDescription::Parse(session_description_init);
   ExecutionContext* context = ExecutionContext::From(script_state);
-  UseCounter::Count(context,
-                    WebFeature::kRTCPeerConnectionSetRemoteDescription);
-  if (success_callback && error_callback) {
-    UseCounter::Count(
-        context,
-        WebFeature::kRTCPeerConnectionSetRemoteDescriptionLegacyCompliant);
-  } else {
-    if (!success_callback) {
-      UseCounter::Count(
-          context,
-          WebFeature::
-              kRTCPeerConnectionSetRemoteDescriptionLegacyNoSuccessCallback);
-    }
-    if (!error_callback) {
-      UseCounter::Count(
-          context,
-          WebFeature::
-              kRTCPeerConnectionSetRemoteDescriptionLegacyNoFailureCallback);
-    }
-  }
-
-  if (ContainsLegacyRtpDataChannel(session_description_init->sdp())) {
-    UseCounter::Count(context, WebFeature::kRTCLegacyRtpDataChannelNegotiated);
-  }
 
   if (ContainsCandidate(session_description_init->sdp()))
     DisableBackForwardCache(context);
@@ -1678,9 +1500,6 @@ ScriptPromise<RTCStatsReport> RTCPeerConnection::getStats(
     MediaStreamTrack* selector,
     ExceptionState& exception_state) {
   if (!selector) {
-    ExecutionContext* context = ExecutionContext::From(script_state);
-    UseCounter::Count(context, WebFeature::kRTCPeerConnectionGetStats);
-
     if (!peer_handler_) {
       LOG(ERROR) << "Internal error: peer_handler_ has been discarded";
       exception_state.ThrowDOMException(DOMExceptionCode::kOperationError,
@@ -1926,16 +1745,10 @@ RTCDataChannel* RTCPeerConnection::createDataChannel(
 
   webrtc::DataChannelInit init;
   init.ordered = data_channel_dict->ordered();
-  ExecutionContext* context = ExecutionContext::From(script_state);
   if (data_channel_dict->hasMaxPacketLifeTime()) {
-    UseCounter::Count(
-        context,
-        WebFeature::kRTCPeerConnectionCreateDataChannelMaxPacketLifeTime);
     init.maxRetransmitTime = data_channel_dict->maxPacketLifeTime();
   }
   if (data_channel_dict->hasMaxRetransmits()) {
-    UseCounter::Count(
-        context, WebFeature::kRTCPeerConnectionCreateDataChannelMaxRetransmits);
     init.maxRetransmits = data_channel_dict->maxRetransmits();
   }
   init.protocol = data_channel_dict->protocol().Utf8();

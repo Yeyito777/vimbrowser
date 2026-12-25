@@ -50,21 +50,15 @@ const SVGString* SVGAnimatedHref::CurrentValue() const {
 }
 
 String SVGAnimatedHref::baseVal() {
-  UseCounter::Count(ContextElement()->GetDocument(),
-                    WebFeature::kSVGHrefBaseVal);
   return BackingString()->SVGAnimatedString::baseVal();
 }
 
 void SVGAnimatedHref::setBaseVal(const V8UnionStringOrTrustedScriptURL* value,
                                  ExceptionState& exception_state) {
-  UseCounter::Count(ContextElement()->GetDocument(),
-                    WebFeature::kSVGHrefBaseVal);
   BackingString()->SVGAnimatedString::setBaseVal(value, exception_state);
 }
 
 String SVGAnimatedHref::animVal() {
-  UseCounter::Count(ContextElement()->GetDocument(),
-                    WebFeature::kSVGHrefAnimVal);
   return BackingString()->SVGAnimatedString::animVal();
 }
 

@@ -127,18 +127,13 @@ std::optional<Referrer> GetReferrer(const SpeculationRule* rule,
   } else if (link && AnchorElementUtils::HasRel(link->GetLinkRelations(),
                                                 kRelationNoReferrer)) {
     referrer_policy = network::mojom::ReferrerPolicy::kNever;
-    UseCounter::Count(document,
-                      WebFeature::kSpeculationRulesUsedLinkReferrerPolicy);
   } else if (link && link->FastHasAttribute(html_names::kReferrerpolicyAttr)) {
     // Override |referrer_policy| with value derived from link's
     // referrerpolicy attribute (if valid).
     bool valid = SecurityPolicy::ReferrerPolicyFromString(
         link->FastGetAttribute(html_names::kReferrerpolicyAttr),
         kSupportReferrerPolicyLegacyKeywords, &referrer_policy);
-    if (valid) {
-      UseCounter::Count(document,
-                        WebFeature::kSpeculationRulesUsedLinkReferrerPolicy);
-    } else {
+    if (!valid) {
       referrer_policy = execution_context->GetReferrerPolicy();
     }
   } else {
@@ -167,8 +162,6 @@ std::optional<Referrer> GetReferrer(const SpeculationRule* rule,
     }
     console_message->SetNodes(document.GetFrame(), std::move(nodes));
     execution_context->AddConsoleMessage(console_message);
-    UseCounter::Count(document,
-                      WebFeature::kSpeculationRulesRejectedLaxReferrerPolicy);
     return std::nullopt;
   }
 
@@ -210,8 +203,6 @@ void DocumentSpeculationRules::AddRuleSet(SpeculationRuleSet* rule_set) {
   DCHECK(!std::ranges::contains(rule_sets_, rule_set));
   rule_sets_.push_back(rule_set);
   if (rule_set->has_document_rule()) {
-    UseCounter::Count(GetSupplementable(),
-                      WebFeature::kSpeculationRulesDocumentRules);
     InitializeIfNecessary();
     InvalidateAllLinks();
     if (!rule_set->selectors().empty()) {
@@ -229,16 +220,6 @@ void DocumentSpeculationRules::AddRuleSet(SpeculationRuleSet* rule_set) {
   QueueUpdateSpeculationCandidates();
 
   probe::DidAddSpeculationRuleSet(*GetSupplementable(), *rule_set);
-
-  // Record some use counters about the kinds of actions being proposed.
-  if (rule_set->prefetch_rules().size()) {
-    UseCounter::Count(GetSupplementable(),
-                      WebFeature::kSpeculationRulesAuthorPrefetchRule);
-  }
-  if (rule_set->prerender_rules().size()) {
-    UseCounter::Count(GetSupplementable(),
-                      WebFeature::kSpeculationRulesAuthorPrerenderRule);
-  }
 }
 
 void DocumentSpeculationRules::RemoveRuleSet(SpeculationRuleSet* rule_set) {
@@ -596,10 +577,6 @@ void DocumentSpeculationRules::UpdateSpeculationCandidates() {
         // Put the default value.
         if (tags.empty()) {
           tags.push_back(g_null_atom);
-        } else {
-          // Record that the valid tag is specified by the page.
-          UseCounter::Count(GetSupplementable(),
-                            WebFeature::kSpeculationRulesTags);
         }
 
         candidates.push_back(MakeGarbageCollected<SpeculationCandidate>(
@@ -674,21 +651,6 @@ void DocumentSpeculationRules::UpdateSpeculationCandidates() {
       std::move(mojom_candidates),
       RuntimeEnabledFeatures::Prerender2CrossOriginIframesEnabled(
           execution_context));
-
-  if (eagerness_set.Has(SpeculationEagerness::kConservative)) {
-    UseCounter::Count(document,
-                      WebFeature::kSpeculationRulesEagernessConservative);
-  }
-  if (eagerness_set.Has(SpeculationEagerness::kModerate)) {
-    UseCounter::Count(document, WebFeature::kSpeculationRulesEagernessModerate);
-  }
-  if (eagerness_set.Has(SpeculationEagerness::kEager)) {
-    UseCounter::Count(document, WebFeature::kSpeculationRulesEagernessEager);
-  }
-  if (eagerness_set.Has(SpeculationEagerness::kImmediate)) {
-    UseCounter::Count(document,
-                      WebFeature::kSpeculationRulesEagernessImmediate);
-  }
 }
 
 void DocumentSpeculationRules::AddLinkBasedSpeculationCandidates(

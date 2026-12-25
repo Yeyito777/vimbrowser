@@ -49,7 +49,6 @@ static const int kMonthDefaultStepBase = 0;
 static const int kMonthStepScaleFactor = 1;
 
 void MonthInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeMonth);
 }
 
 double MonthInputType::ValueAsDate() const {

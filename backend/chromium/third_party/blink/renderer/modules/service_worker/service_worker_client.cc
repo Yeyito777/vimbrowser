@@ -50,8 +50,6 @@ V8ClientType ServiceWorkerClient::type() const {
 
 V8ContextFrameType ServiceWorkerClient::frameType(
     ScriptState* script_state) const {
-  UseCounter::Count(ExecutionContext::From(script_state),
-                    WebFeature::kServiceWorkerClientFrameType);
   switch (frame_type_) {
     case mojom::RequestContextFrameType::kAuxiliary:
       return V8ContextFrameType(V8ContextFrameType::Enum::kAuxiliary);

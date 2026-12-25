@@ -405,16 +405,8 @@ DispatchEventResult MouseEvent::DispatchEvent(EventDispatcher& dispatcher) {
 
   if (is_click) {
     auto& path = GetEventPath();
-    bool saw_disabled_control = false;
     for (unsigned i = 0; i < path.size(); i++) {
       auto& node = path[i].GetNode();
-      if (saw_disabled_control && node.WillRespondToMouseClickEvents()) {
-        UseCounter::Count(
-            node.GetDocument(),
-            WebFeature::kParentOfDisabledFormControlRespondsToMouseEvents);
-      }
-      if (IsDisabledFormControl(&node))
-        saw_disabled_control = true;
     }
   }
 
@@ -479,12 +471,6 @@ void MouseEvent::ComputeRelativePosition() {
     gfx::PointF local_pos =
         layout_object->AbsoluteToLocalPoint(AbsoluteLocation());
 
-    if (layout_object->IsInline()) {
-      UseCounter::Count(
-          target_node->GetDocument(),
-          WebFeature::kMouseEventRelativePositionForInlineElement);
-    }
-
     // Adding this here to address crbug.com/570666. Basically we'd like to
     // find the local coordinates relative to the padding box not the border
     // box.
@@ -523,31 +509,9 @@ void MouseEvent::ComputeRelativePosition() {
   has_cached_relative_position_ = true;
 }
 
-void MouseEvent::RecordLayerXYMetrics() {
-  Node* node = RawTarget() ? RawTarget()->ToNode() : nullptr;
-  if (!node)
-    return;
-  // Using the target for these metrics is a heuristic for measuring the impact
-  // of https://crrev.com/370604#c57. The heuristic will be accurate for canvas
-  // elements which do not have children, but will undercount the impact on
-  // child elements (e.g., descendants of frames).
-  if (IsA<HTMLMediaElement>(node)) {
-    UseCounter::Count(node->GetDocument(), WebFeature::kLayerXYWithMediaTarget);
-  } else if (IsA<HTMLCanvasElement>(node)) {
-    UseCounter::Count(node->GetDocument(),
-                      WebFeature::kLayerXYWithCanvasTarget);
-  } else if (IsA<HTMLFrameElementBase>(node)) {
-    UseCounter::Count(node->GetDocument(), WebFeature::kLayerXYWithFrameTarget);
-  } else if (IsA<SVGElement>(node)) {
-    UseCounter::Count(node->GetDocument(), WebFeature::kLayerXYWithSVGTarget);
-  }
-}
-
 int MouseEvent::layerX() {
   if (!has_cached_relative_position_)
     ComputeRelativePosition();
-
-  RecordLayerXYMetrics();
 
   return ClampTo<int>(std::floor(layer_location_.x()));
 }
@@ -555,8 +519,6 @@ int MouseEvent::layerX() {
 int MouseEvent::layerY() {
   if (!has_cached_relative_position_)
     ComputeRelativePosition();
-
-  RecordLayerXYMetrics();
 
   return ClampTo<int>(std::floor(layer_location_.y()));
 }

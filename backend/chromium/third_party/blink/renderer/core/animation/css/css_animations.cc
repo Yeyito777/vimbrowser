@@ -704,10 +704,6 @@ StringKeyframeEffectModel* CreateKeyframeEffectModel(
 
   auto* model = MakeGarbageCollected<CssKeyframeEffectModel>(
       keyframes, composite, default_timing_function, has_named_range_keyframes);
-  if (animation_index > 0 && model->HasSyntheticKeyframes()) {
-    UseCounter::Count(element.GetDocument(),
-                      WebFeature::kCSSAnimationsStackedNeutralKeyframe);
-  }
 
   return model;
 }
@@ -1459,8 +1455,6 @@ ScrollTimeline* ComputeScrollFunctionTimeline(
     const StyleTimeline::ScrollData& scroll_data,
     AnimationTimeline* existing_timeline) {
   Document& document = element->GetDocument();
-  UseCounter::Count(element->GetDocument(),
-                    WebFeature::kScrollFunctionTimeline);
   CSSScrollTimelineOptions options(document, scroll_data.GetScroller(),
                                    /* reference_element */ element,
                                    scroll_data.GetAxis());
@@ -1478,7 +1472,6 @@ AnimationTimeline* ComputeViewFunctionTimeline(
     Element* element,
     const StyleTimeline::ViewData& view_data,
     AnimationTimeline* existing_timeline) {
-  UseCounter::Count(element->GetDocument(), WebFeature::kViewFunctionTimeline);
   TimelineAxis axis = view_data.GetAxis();
   const TimelineInset& inset = view_data.GetInset();
   CSSViewTimelineOptions options(element, axis, inset);
@@ -2469,8 +2462,6 @@ bool CSSAnimations::CanCalculateTransitionUpdateForProperty(
            ->CssAnimations()
            .previous_active_interpolations_for_animations_.Contains(
                property))) {
-    UseCounter::Count(state.animating_element.GetDocument(),
-                      WebFeature::kCSSTransitionBlockedByAnimation);
     return false;
   }
   return true;

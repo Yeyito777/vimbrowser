@@ -129,10 +129,6 @@ void DeprecatedStorageQuota::queryUsageAndQuota(
   ExecutionContext* execution_context = ExecutionContext::From(script_state);
   DCHECK(execution_context);
 
-  // The BlinkIDL definition for queryUsageAndQuota() already has a [Measure]
-  // attribute, so the kQuotaRead use counter must be explicitly updated.
-  UseCounter::Count(execution_context, WebFeature::kQuotaRead);
-
   const SecurityOrigin* security_origin =
       execution_context->GetSecurityOrigin();
   if (security_origin->IsOpaque()) {
@@ -156,9 +152,6 @@ void DeprecatedStorageQuota::requestQuota(
     V8StorageQuotaCallback* success_callback,
     V8StorageErrorCallback* error_callback) {
   ExecutionContext* execution_context = ExecutionContext::From(script_state);
-  // The BlinkIDL definition for requestQuota() already has a [Measure]
-  // attribute, so the kQuotaRead use counter must be explicitly updated.
-  UseCounter::Count(execution_context, WebFeature::kQuotaRead);
 
   auto callback =
       BindOnce(&RequestStorageQuotaCallback, WrapPersistent(success_callback),

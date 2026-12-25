@@ -333,8 +333,6 @@ CSSValue* ConsumeLinear(CSSParserTokenStream& stream,
   }
   stream.ConsumeWhitespace();
 
-  context.Count(WebFeature::kCSSLinearEasing);
-
   // 6. Return function.
   return result;
 }
@@ -732,7 +730,6 @@ bool ConsumePerspective(CSSParserTokenStream& stream,
                           CSSPrimitiveValue::ValueRange::kNonNegative)) {
       std::optional<double> number = number_value->GetValueIfKnown();
       if (number.has_value()) {
-        context.Count(WebFeature::kUnitlessPerspectiveInTransformProperty);
         parsed_value = CSSNumericLiteralValue::Create(
             number.value(), CSSPrimitiveValue::UnitType::kPixels);
       }
@@ -805,7 +802,6 @@ CSSFunctionValue* ConsumeFilterFunction(CSSParserTokenStream& stream,
                                        AllowInsetAndSpread::kForbid);
     } else {
       if (stream.AtEnd()) {
-        context.Count(WebFeature::kCSSFilterFunctionNoArguments);
         no_arguments = true;
       } else if (filter_type == CSSValueID::kHueRotate) {
         parsed_value = ConsumeAngle(stream, context, local_context,
@@ -866,9 +862,6 @@ CSSLightDarkValuePair* ConsumeLightDark(
     const ColorParserContext& color_parser_context) {
   if (stream.Peek().FunctionId() != CSSValueID::kLightDark) {
     return nullptr;
-  }
-  if (!IsUASheetBehavior(context.Mode())) {
-    context.Count(WebFeature::kCSSLightDark);
   }
 
   CSSValue* light_value;
@@ -1421,23 +1414,6 @@ CSSPrimitiveValue* ConsumeLengthOrPercent(
 }
 
 namespace {
-
-bool IsNonZeroUserUnitsValue(const CSSPrimitiveValue* value) {
-  if (!value) {
-    return false;
-  }
-  if (const auto* numeric_literal = DynamicTo<CSSNumericLiteralValue>(value)) {
-    return numeric_literal->GetType() ==
-               CSSPrimitiveValue::UnitType::kUserUnits &&
-           numeric_literal->ClampedDoubleValue() != 0;
-  }
-  const auto& math_value = To<CSSMathFunctionValue>(*value);
-  // If the calc() expression contains unresolvable values like sibling-index(),
-  // assume it's zero. This is only used for use counting below.
-  return math_value.Category() == kCalcNumber &&
-         math_value.GetValueIfKnown().value_or(0) != 0;
-}
-
 }  // namespace
 
 CSSPrimitiveValue* ConsumeSVGGeometryPropertyLength(
@@ -1448,9 +1424,6 @@ CSSPrimitiveValue* ConsumeSVGGeometryPropertyLength(
   CSSParserContext::ParserModeOverridingScope scope(context, kSVGAttributeMode);
   CSSPrimitiveValue* value = ConsumeLengthOrPercent(
       stream, context, local_context, value_range, UnitlessQuirk::kForbid);
-  if (IsNonZeroUserUnitsValue(value)) {
-    context.Count(WebFeature::kSVGGeometryPropertyHasNonZeroUnitlessValue);
-  }
   return value;
 }
 
@@ -1912,7 +1885,6 @@ CSSValue* ConsumeColorMixFunction(
     CSSParserLocalContext& local_context,
     const ColorParserContext& color_parser_context) {
   DCHECK(stream.Peek().FunctionId() == CSSValueID::kColorMix);
-  context.Count(WebFeature::kCSSColorMixFunction);
   cssvalue::CSSColorMixValue* result;
   std::optional<ColorInterpolationSpace>
       consume_color_interpolation_space_result{};
@@ -2900,7 +2872,6 @@ static CSSValue* ConsumeRadialGradient(CSSParserTokenStream& stream,
           vertical_size, repeating, cssvalue::kCSSRadialGradient);
 
   if (user_specified) {
-    context.Count(WebFeature::kCSSColorGradientColorSpace);
     result->SetColorInterpolationSpace(color_space, hue_interpolation_method);
   }
 
@@ -2978,7 +2949,6 @@ static CSSValue* ConsumeLinearGradient(
           end_x, end_y, nullptr, nullptr, angle, repeating, gradient_type);
 
   if (user_specified) {
-    context.Count(WebFeature::kCSSColorGradientColorSpace);
     result->SetColorInterpolationSpace(color_space, hue_interpolation_method);
   }
 
@@ -3042,7 +3012,6 @@ static CSSValue* ConsumeConicGradient(CSSParserTokenStream& stream,
       center_x, center_y, from_angle, repeating);
 
   if (user_specified) {
-    context.Count(WebFeature::kCSSColorGradientColorSpace);
     result->SetColorInterpolationSpace(color_space, hue_interpolation_method);
   }
 
@@ -3185,12 +3154,10 @@ static CSSValue* ConsumeGeneratedImage(CSSParserTokenStream& stream,
       result = ConsumeRadialGradient(stream, context, local_context,
                                      cssvalue::kRepeating);
     } else if (id == CSSValueID::kWebkitLinearGradient) {
-      context.Count(WebFeature::kDeprecatedWebKitLinearGradient);
       result = ConsumeLinearGradient(stream, context, local_context,
                                      cssvalue::kNonRepeating,
                                      cssvalue::kCSSPrefixedLinearGradient);
     } else if (id == CSSValueID::kWebkitRepeatingLinearGradient) {
-      context.Count(WebFeature::kDeprecatedWebKitRepeatingLinearGradient);
       result = ConsumeLinearGradient(stream, context, local_context,
                                      cssvalue::kRepeating,
                                      cssvalue::kCSSPrefixedLinearGradient);
@@ -3203,14 +3170,11 @@ static CSSValue* ConsumeGeneratedImage(CSSParserTokenStream& stream,
                                      cssvalue::kNonRepeating,
                                      cssvalue::kCSSLinearGradient);
     } else if (id == CSSValueID::kWebkitGradient) {
-      context.Count(WebFeature::kDeprecatedWebKitGradient);
       result = ConsumeDeprecatedGradient(stream, context, local_context);
     } else if (id == CSSValueID::kWebkitRadialGradient) {
-      context.Count(WebFeature::kDeprecatedWebKitRadialGradient);
       result = ConsumeDeprecatedRadialGradient(stream, context, local_context,
                                                cssvalue::kNonRepeating);
     } else if (id == CSSValueID::kWebkitRepeatingRadialGradient) {
-      context.Count(WebFeature::kDeprecatedWebKitRepeatingRadialGradient);
       result = ConsumeDeprecatedRadialGradient(stream, context, local_context,
                                                cssvalue::kRepeating);
     } else if (id == CSSValueID::kConicGradient) {
@@ -3317,7 +3281,6 @@ static CSSValue* ConsumeImageSet(
     ConsumeGeneratedImagePolicy generated_image_policy =
         ConsumeGeneratedImagePolicy::kAllow) {
   auto* image_set = MakeGarbageCollected<CSSImageSetValue>();
-  CSSValueID function_id = stream.Peek().FunctionId();
   {
     CSSParserTokenStream::RestoringBlockGuard guard(stream);
     stream.ConsumeWhitespace();
@@ -3334,19 +3297,6 @@ static CSSValue* ConsumeImageSet(
 
     if (!stream.AtEnd()) {
       return nullptr;
-    }
-
-    switch (function_id) {
-      case CSSValueID::kWebkitImageSet:
-        context.Count(WebFeature::kWebkitImageSet);
-        break;
-
-      case CSSValueID::kImageSet:
-        context.Count(WebFeature::kImageSet);
-        break;
-
-      default:
-        NOTREACHED();
     }
 
     guard.Release();
@@ -3522,9 +3472,6 @@ void CountKeywordOnlyPropertyUsage(CSSPropertyID property,
               document->GetExecutionContext(),
               WebFeature::kCSSValueAppearanceSliderVertical);
         }
-        // We make double-sure the feature kCSSValueAppearanceSliderVertical is
-        // counted here. It should also be counted below.
-        context.Count(WebFeature::kCSSValueAppearanceSliderVertical);
       }
       WebFeature feature;
       if (value_id == CSSValueID::kNone) {
@@ -3564,46 +3511,19 @@ void CountKeywordOnlyPropertyUsage(CSSPropertyID property,
     }
 
     case CSSPropertyID::kWebkitUserModify: {
-      switch (value_id) {
-        case CSSValueID::kReadOnly:
-          context.Count(WebFeature::kCSSValueUserModifyReadOnly);
-          break;
-        case CSSValueID::kReadWrite:
-          context.Count(WebFeature::kCSSValueUserModifyReadWrite);
-          break;
-        case CSSValueID::kReadWritePlaintextOnly:
-          context.Count(WebFeature::kCSSValueUserModifyReadWritePlaintextOnly);
-          break;
-        default:
-          NOTREACHED();
-      }
       break;
     }
     case CSSPropertyID::kDisplay:
-      if (value_id == CSSValueID::kContents) {
-        context.Count(WebFeature::kCSSValueDisplayContents);
-      }
       break;
     case CSSPropertyID::kOverflowX:
     case CSSPropertyID::kOverflowY:
       if (value_id == CSSValueID::kOverlay) {
-        context.Count(WebFeature::kCSSValueOverflowOverlay);
       } else if (value_id == CSSValueID::kClip) {
         context.Count(WebDXFeature::kOverflowClip);
       }
       break;
     case CSSPropertyID::kWritingMode:
     case CSSPropertyID::kWebkitWritingMode:
-      if (value_id == CSSValueID::kVerticalRl || value_id == CSSValueID::kTb ||
-          value_id == CSSValueID::kTbRl) {
-        context.Count(WebFeature::kCssValueWritingModeVerticalRl);
-      } else if (value_id == CSSValueID::kVerticalLr) {
-        context.Count(WebFeature::kCssValueWritingModeVerticalLr);
-      } else if (value_id == CSSValueID::kSidewaysRl) {
-        context.Count(WebFeature::kCssValueWritingModeSidewaysRl);
-      } else if (value_id == CSSValueID::kSidewaysLr) {
-        context.Count(WebFeature::kCssValueWritingModeSidewaysLr);
-      }
       break;
     default:
       break;
@@ -3655,10 +3575,6 @@ bool ConsumeShorthandVia2Longhands(
       CSSPropertyName(longhands[1]->PropertyID()));
   const CSSValue* end =
       ParseLonghand(longhands[1]->PropertyID(), context, local_context, stream);
-
-  if (shorthand.id() == CSSPropertyID::kOverflow && start && end) {
-    context.Count(WebFeature::kTwoValuedOverflow);
-  }
 
   if (!end) {
     end = start;
@@ -4001,7 +3917,6 @@ CSSValue* ConsumeAnimationName(CSSParserTokenStream& stream,
   }
 
   if (stream.Peek().GetType() == kStringToken) {
-    context.Count(WebFeature::kOBSOLETE_QuotedAnimationName);
     const CSSParserToken& token = stream.ConsumeIncludingWhitespace();
 
     // Empty string is not a valid animation name.
@@ -5415,9 +5330,6 @@ CSSValue* ConsumeFontSize(CSSParserTokenStream& stream,
                           const CSSParserContext& context,
                           CSSParserLocalContext& local_context,
                           UnitlessQuirk unitless) {
-  if (stream.Peek().Id() == CSSValueID::kWebkitXxxLarge) {
-    context.Count(WebFeature::kFontSizeWebkitXxxLarge);
-  }
   if ((stream.Peek().Id() >= CSSValueID::kXxSmall &&
        stream.Peek().Id() <= CSSValueID::kWebkitXxxLarge) ||
       stream.Peek().Id() == CSSValueID::kMath) {
@@ -6868,22 +6780,6 @@ bool ValidWidthOrHeightKeyword(CSSValueID id, const CSSParserContext& context) {
       id == CSSValueID::kWebkitFitContent || id == CSSValueID::kMinContent ||
       id == CSSValueID::kMaxContent || id == CSSValueID::kFitContent ||
       id == CSSValueID::kStretch) {
-    switch (id) {
-      case CSSValueID::kWebkitMinContent:
-        context.Count(WebFeature::kCSSValuePrefixedMinContent);
-        break;
-      case CSSValueID::kWebkitMaxContent:
-        context.Count(WebFeature::kCSSValuePrefixedMaxContent);
-        break;
-      case CSSValueID::kWebkitFillAvailable:
-        context.Count(WebFeature::kCSSValuePrefixedFillAvailable);
-        break;
-      case CSSValueID::kWebkitFitContent:
-        context.Count(WebFeature::kCSSValuePrefixedFitContent);
-        break;
-      default:
-        break;
-    }
     return true;
   }
   return false;
@@ -7549,9 +7445,6 @@ CSSValue* ConsumeOffsetPath(CSSParserTokenStream& stream,
     list->Append(*coord_box);
   }
 
-  // Count when we receive a valid path other than 'none'.
-  context.Count(WebFeature::kCSSOffsetInEffect);
-
   return list;
 }
 
@@ -7735,7 +7628,6 @@ CSSValue* ConsumeBasicShape(CSSParserTokenStream& stream,
       return nullptr;
     }
 
-    context.Count(WebFeature::kCSSBasicShape);
     guard.Release();
   }
   stream.ConsumeWhitespace();

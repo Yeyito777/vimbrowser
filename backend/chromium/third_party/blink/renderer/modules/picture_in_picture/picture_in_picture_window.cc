@@ -37,11 +37,6 @@ const AtomicString& PictureInPictureWindow::InterfaceName() const {
 void PictureInPictureWindow::AddedEventListener(
     const AtomicString& event_type,
     RegisteredEventListener& registered_listener) {
-  if (event_type == event_type_names::kResize) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kPictureInPictureWindowResizeEventListener);
-  }
-
   EventTarget::AddedEventListener(event_type, registered_listener);
 }
 

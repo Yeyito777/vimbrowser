@@ -17,9 +17,4 @@ VisualViewportResizeEvent::~VisualViewportResizeEvent() = default;
 VisualViewportResizeEvent::VisualViewportResizeEvent()
     : Event(event_type_names::kResize, Bubbles::kNo, Cancelable::kNo) {}
 
-void VisualViewportResizeEvent::DoneDispatchingEventAtCurrentTarget() {
-  UseCounter::Count(currentTarget()->GetExecutionContext(),
-                    WebFeature::kVisualViewportResizeFired);
-}
-
 }  // namespace blink

@@ -107,7 +107,6 @@ void SVGFEMorphologyElement::SvgAttributeChanged(
 
 FilterEffect* SVGFEMorphologyElement::Build(SVGFilterBuilder* filter_builder,
                                             Filter* filter) {
-  UseCounter::Count(GetDocument(), WebFeature::kSVGFEMorphologyElement);
   FilterEffect* input1 = filter_builder->GetEffectById(
       AtomicString(in1_->CurrentValue()->Value()));
 

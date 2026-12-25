@@ -132,18 +132,6 @@ void OnCompleteRequest(ScriptPromiseResolver<IDLNullable<Credential>>* resolver,
       return;
     }
     case RequestDigitalIdentityStatus::kSuccess: {
-      switch (request_type) {
-        case DigitalIdentityRequestType::kGet:
-          UseCounter::Count(resolver->GetExecutionContext(),
-                            WebFeature::kIdentityDigitalCredentialsSuccess);
-          break;
-        case DigitalIdentityRequestType::kCreate:
-          UseCounter::Count(
-              resolver->GetExecutionContext(),
-              WebFeature::kIdentityDigitalCredentialsCreationSuccess);
-          break;
-      }
-
       DigitalCredential* credential = DigitalCredential::Create(
           protocol,
           ValueToScriptObject(resolver->GetScriptState(), std::move(token)));
@@ -172,14 +160,6 @@ void RecordProtocolUseCounters(ExecutionContext* execution_context,
       {"org-iso-mdoc", WebFeature::kDigitalCredentialsProtocolOrgIsoMdoc},
       {"openid4vci", WebFeature::kDigitalCredentialsProtocolOpenId4Vci},
   });
-
-  auto it = protocol_map->find(protocol);
-  if (it != protocol_map->end()) {
-    UseCounter::Count(execution_context, it->value);
-  } else {
-    UseCounter::Count(execution_context,
-                      WebFeature::kDigitalCredentialsProtocolUnknown);
-  }
 }
 
 }  // anonymous namespace
@@ -246,9 +226,6 @@ void DiscoverDigitalIdentityCredentialFromExternalSource(
         "Digital identity API needs at least one well-formed request.");
     return;
   }
-
-  UseCounter::Count(resolver->GetExecutionContext(),
-                    WebFeature::kIdentityDigitalCredentials);
 
   std::unique_ptr<ScopedAbortState> scoped_abort_state;
   if (auto* signal = options.getSignalOr(nullptr)) {
@@ -333,9 +310,6 @@ void CreateDigitalIdentityCredentialInExternalSource(
         "Digital identity API needs at least one well-formed request.");
     return;
   }
-
-  UseCounter::Count(resolver->GetExecutionContext(),
-                    WebFeature::kIdentityDigitalCredentialsCreation);
 
   std::unique_ptr<ScopedAbortState> scoped_abort_state;
   if (auto* signal = options.getSignalOr(nullptr)) {

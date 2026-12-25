@@ -516,32 +516,25 @@ static void CountEditingEvent(ExecutionContext* execution_context,
   EventTarget* event_target = event.RawTarget();
   Node* node = event_target->ToNode();
   if (!node) {
-    UseCounter::Count(execution_context, feature_on_non_node);
     return;
   }
 
   if (IsA<HTMLInputElement>(node)) {
-    UseCounter::Count(execution_context, feature_on_input);
     return;
   }
 
   if (IsA<HTMLTextAreaElement>(node)) {
-    UseCounter::Count(execution_context, feature_on_text_area);
     return;
   }
 
   TextControlElement* control = EnclosingTextControl(node);
   if (IsA<HTMLInputElement>(control)) {
-    UseCounter::Count(execution_context, feature_on_input);
     return;
   }
 
   if (IsA<HTMLTextAreaElement>(control)) {
-    UseCounter::Count(execution_context, feature_on_text_area);
     return;
   }
-
-  UseCounter::Count(execution_context, feature_on_content_editable);
 }
 
 void Editor::CountEvent(ExecutionContext* execution_context,

@@ -98,8 +98,6 @@ void HTMLConstructionSite::SetAttributes(Element* element,
     // if necessary.
     if (!reported_duplicate_attribute_) {
       reported_duplicate_attribute_ = true;
-      UseCounter::Count(element->GetDocument(),
-                        WebFeature::kDuplicatedAttribute);
     }
     element->SetHasDuplicateAttributes();
   }
@@ -459,8 +457,6 @@ void HTMLConstructionSite::AttachLater(ContainerNode* parent,
   // allowed.
   if (open_elements_.StackDepth() > kMaximumHTMLParserDOMTreeDepth &&
       task.parent->parentNode()) {
-    UseCounter::Count(OwnerDocumentForCurrentNode(),
-                      WebFeature::kMaximumHTMLParserDOMTreeDepthHit);
     task.parent = task.parent->parentNode();
   }
 
@@ -850,10 +846,6 @@ void HTMLConstructionSite::InsertHTMLFormElement(AtomicHTMLToken* token,
       To<HTMLFormElement>(CreateElement(token, html_names::xhtmlNamespaceURI));
   if (!OpenElements()->HasTemplateInHTMLScope())
     form_ = form_element;
-  if (is_demoted) {
-    UseCounter::Count(OwnerDocumentForCurrentNode(),
-                      WebFeature::kDemotedFormElement);
-  }
   AttachLater(CurrentNode(), form_element);
   open_elements_.Push(HTMLStackItem::Create(form_element, token));
 }
@@ -913,8 +905,6 @@ void HTMLConstructionSite::InsertHTMLTemplateElement(
     // a "normal" template element gets attached to the DOM tree.
     if (success) {
       DCHECK(host->AuthorShadowRoot());
-      UseCounter::Count(host->GetDocument(),
-                        WebFeature::kStreamingDeclarativeShadowDOM);
       should_attach_template = false;
       template_element->SetOverrideInsertionTarget(*host->AuthorShadowRoot());
     }

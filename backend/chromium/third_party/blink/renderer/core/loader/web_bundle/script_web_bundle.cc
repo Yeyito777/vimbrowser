@@ -95,8 +95,6 @@ ScriptWebBundle::ScriptWebBundle(ScriptElementBase& element,
                                  Document& element_document,
                                  const ScriptWebBundleRule& rule)
     : element_(&element), element_document_(&element_document), rule_(rule) {
-  UseCounter::Count(element_document_, WebFeature::kScriptWebBundle);
-
   CreateBundleLoaderAndRegister();
 }
 

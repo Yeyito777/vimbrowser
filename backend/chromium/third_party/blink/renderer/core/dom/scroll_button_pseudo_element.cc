@@ -61,7 +61,6 @@ ScrollButtonPseudoElement::ScrollButtonPseudoElement(
     : PseudoElement(originating_element, pseudo_id),
       PostLayoutSnapshotClient(originating_element->GetDocument().GetFrame()) {
   SetTabIndexExplicitly();
-  UseCounter::Count(GetDocument(), WebFeature::kScrollButtonPseudoElement);
 }
 
 void ScrollButtonPseudoElement::Trace(Visitor* v) const {

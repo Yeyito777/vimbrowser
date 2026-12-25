@@ -167,19 +167,6 @@ class CallbackPromiseAdapter
   Persistent<ResolverType> const resolver_;
 };
 
-void MaybeRecordThirdPartyServiceWorkerUsage(
-    ExecutionContext* execution_context) {
-  DCHECK(execution_context);
-  if (execution_context->IsWindow()) {
-    LocalDOMWindow* window = To<LocalDOMWindow>(execution_context);
-    DCHECK(window);
-
-    if (window->IsCrossSiteSubframe()) {
-      UseCounter::Count(window, WebFeature::kThirdPartyServiceWorker);
-    }
-  }
-}
-
 bool HasFiredDomContentLoaded(const Document& document) {
   return !document.GetTiming().DomContentLoadedEventStart().is_null();
 }
@@ -350,7 +337,6 @@ ServiceWorkerContainer::registerServiceWorker(
   auto promise = resolver->Promise();
 
   ExecutionContext* execution_context = ExecutionContext::From(script_state);
-  MaybeRecordThirdPartyServiceWorkerUsage(execution_context);
 
   // The IDL definition is expected to restrict service worker to secure
   // contexts.
@@ -635,11 +621,6 @@ void ServiceWorkerContainer::SetController(
   if (!GetExecutionContext())
     return;
   controller_ = ServiceWorker::From(GetExecutionContext(), std::move(info));
-  if (controller_) {
-    MaybeRecordThirdPartyServiceWorkerUsage(GetExecutionContext());
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kServiceWorkerControlledPage);
-  }
   if (should_notify_controller_change)
     DispatchEvent(*Event::Create(event_type_names::kControllerchange));
 }

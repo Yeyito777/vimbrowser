@@ -103,7 +103,6 @@ NavigationActivation* NavigationApi::activation() const {
 }
 
 void NavigationApi::setOnnavigate(EventListener* listener) {
-  UseCounter::Count(window_, WebFeature::kNavigationAPI);
   SetAttributeEventListener(event_type_names::kNavigate, listener);
 }
 
@@ -436,10 +435,6 @@ NavigationResult* NavigationApi::navigate(ScriptState* script_state,
     return EarlyErrorResult(
         script_state, DOMExceptionCode::kSyntaxError,
         StrCat({"Invalid URL '", completed_url.GetString(), "'."}));
-  }
-
-  if (completed_url.ProtocolIsJavaScript()) {
-    UseCounter::Count(window_, WebFeature::kNavigationNavigateJavaScriptURL);
   }
 
   scoped_refptr<SerializedScriptValue> serialized_state = nullptr;

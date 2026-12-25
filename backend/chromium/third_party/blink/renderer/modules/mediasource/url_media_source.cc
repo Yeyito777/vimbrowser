@@ -57,14 +57,9 @@ String URLMediaSource::createObjectURL(ScriptState* script_state,
   DCHECK(execution_context);
   DCHECK(source);
 
-  UseCounter::Count(execution_context, WebFeature::kCreateObjectURLMediaSource);
-
   MediaSourceAttachment* attachment;
   if (execution_context->IsDedicatedWorkerGlobalScope()) {
     DCHECK(!IsMainThread());
-
-    UseCounter::Count(execution_context,
-                      WebFeature::kCreateObjectURLMediaSourceFromWorker);
 
     // Return empty string, which if attempted to be used as media element src
     // by the app will cause the required failure. Note that the partial

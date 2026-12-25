@@ -116,8 +116,6 @@ class SummaryDescendantsObserver : public MutationObserver::Delegate {
           &document, element.GetDomNodeId(),
           ElementAccessibilityIssueReason::kInteractiveContentSummaryDescendant,
           has_disallowed_attributes);
-      UseCounter::Count(summary_->GetDocument(),
-                        WebFeature::kInteractiveContentSummaryDescendant);
     }
   }
 

@@ -58,7 +58,6 @@ namespace blink {
 
 HTMLMarqueeElement::HTMLMarqueeElement(Document& document)
     : HTMLElement(html_names::kMarqueeTag, document) {
-  UseCounter::Count(document, WebFeature::kHTMLMarqueeElement);
   EnsureUserAgentShadowRoot();
 }
 

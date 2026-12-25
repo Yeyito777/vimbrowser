@@ -92,7 +92,6 @@ network::mojom::blink::RestrictedCanonicalCookieParamsPtr ToCookieParams(
 
   base::Time expiry_time;
   if (options->hasMaxAge()) {
-    UseCounter::Count(execution_context, WebFeature::kCookieStoreMaxAge);
     if (options->expires().has_value()) {
       // If both maxAge and expires are provided, throw an error.
       exception_state.ThrowTypeError(
@@ -152,12 +151,6 @@ network::mojom::blink::RestrictedCanonicalCookieParamsPtr ToCookieParams(
     }
   }
 
-  // If `options` has a supplied `path`, and the `path` is empty, this implies
-  // the caller intentionally set this option to be the empty string.
-  // We log when this happens to see how common it is for scripts to do this.
-  if (options->hasPath() && options->path().empty()) {
-    UseCounter::Count(execution_context, WebFeature::kCookieStoreEmptyPath);
-  }
   String path = options->path();
   if (!path.empty()) {
     if (is_host_prefixed_cookie && path != "/") {
@@ -322,9 +315,6 @@ ScriptPromise<IDLSequence<CookieListItem>> CookieStore::getAll(
     ScriptState* script_state,
     const CookieStoreGetOptions* options,
     ExceptionState& exception_state) {
-  UseCounter::Count(CurrentExecutionContext(script_state->GetIsolate()),
-                    WebFeature::kCookieStoreAPI);
-
   auto* resolver =
       MakeGarbageCollected<ScriptPromiseResolver<IDLSequence<CookieListItem>>>(
           script_state, exception_state.GetContext());
@@ -353,9 +343,6 @@ ScriptPromise<IDLNullable<CookieListItem>> CookieStore::get(
     ScriptState* script_state,
     const CookieStoreGetOptions* options,
     ExceptionState& exception_state) {
-  UseCounter::Count(CurrentExecutionContext(script_state->GetIsolate()),
-                    WebFeature::kCookieStoreAPI);
-
   if (!options->hasName() && !options->hasUrl()) {
     exception_state.ThrowTypeError("CookieStoreGetOptions must not be empty");
     return ScriptPromise<IDLNullable<CookieListItem>>();
@@ -389,9 +376,6 @@ ScriptPromise<IDLUndefined> CookieStore::set(ScriptState* script_state,
 ScriptPromise<IDLUndefined> CookieStore::set(ScriptState* script_state,
                                              const CookieInit* options,
                                              ExceptionState& exception_state) {
-  UseCounter::Count(CurrentExecutionContext(script_state->GetIsolate()),
-                    WebFeature::kCookieStoreAPI);
-
   return DoWrite(script_state, options, exception_state);
 }
 
@@ -399,9 +383,6 @@ ScriptPromise<IDLUndefined> CookieStore::Delete(
     ScriptState* script_state,
     const String& name,
     ExceptionState& exception_state) {
-  UseCounter::Count(CurrentExecutionContext(script_state->GetIsolate()),
-                    WebFeature::kCookieStoreAPI);
-
   CookieInit* set_options = CookieInit::Create();
   set_options->setName(name);
   set_options->setValue(name.empty() ? "deleted" : "");

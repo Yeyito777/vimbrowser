@@ -115,10 +115,6 @@ bool IsRedirectResponseCode(int response_code) {
   return net::HttpResponseHeaders::IsRedirectResponseCode(response_code);
 }
 
-bool IsCertificateTransparencyRequiredError(int error_code) {
-  return error_code == net::ERR_CERTIFICATE_TRANSPARENCY_REQUIRED;
-}
-
 String GenerateAcceptLanguageHeader(const String& lang) {
   return String::FromUTF8(
       net::HttpUtil::GenerateAcceptLanguageHeader(lang.Utf8()));

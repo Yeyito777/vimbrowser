@@ -35,8 +35,6 @@ WebGLCompressedTexturePVRTC::WebGLCompressedTexturePVRTC(
     WebGLRenderingContextBase* context,
     ExecutionContext* execution_context)
     : WebGLExtension(context) {
-  UseCounter::CountWebDXFeature(execution_context,
-                                WebDXFeature::kWebglCompressedTexturePvrtc);
   context->ExtensionsUtil()->EnsureExtensionEnabled(
       "GL_IMG_texture_compression_pvrtc");
 

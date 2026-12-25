@@ -157,12 +157,6 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
     return invocation_target_in_shadow_tree_;
   }
 
-  // This callback is invoked when an event listener has been dispatched
-  // at the current target. It should only be used to influence UMA metrics
-  // and not change functionality since observing the presence of listeners
-  // is dangerous.
-  virtual void DoneDispatchingEventAtCurrentTarget() {}
-
   void SetRelatedTargetIfExists(EventTarget* related_target);
 
   PhaseType eventPhase() const { return event_phase_; }

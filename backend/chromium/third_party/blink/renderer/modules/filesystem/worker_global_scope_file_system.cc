@@ -60,8 +60,6 @@ void WorkerGlobalScopeFileSystem::webkitRequestFileSystem(
     DOMFileSystem::ReportError(&worker, std::move(error_callback_wrapper),
                                base::File::FILE_ERROR_SECURITY);
     return;
-  } else if (secure_context->GetSecurityOrigin()->IsLocal()) {
-    UseCounter::Count(secure_context, WebFeature::kFileAccessedFileSystem);
   }
 
   mojom::blink::FileSystemType file_system_type =
@@ -92,8 +90,6 @@ DOMFileSystemSync* WorkerGlobalScopeFileSystem::webkitRequestFileSystemSync(
   if (!secure_context->GetSecurityOrigin()->CanAccessFileSystem()) {
     exception_state.ThrowSecurityError(file_error::kSecurityErrorMessage);
     return nullptr;
-  } else if (secure_context->GetSecurityOrigin()->IsLocal()) {
-    UseCounter::Count(secure_context, WebFeature::kFileAccessedFileSystem);
   }
 
   mojom::blink::FileSystemType file_system_type =
@@ -141,8 +137,6 @@ void WorkerGlobalScopeFileSystem::webkitResolveLocalFileSystemURL(
     DOMFileSystem::ReportError(&worker, std::move(error_callback_wrapper),
                                base::File::FILE_ERROR_SECURITY);
     return;
-  } else if (secure_context->GetSecurityOrigin()->IsLocal()) {
-    UseCounter::Count(secure_context, WebFeature::kFileAccessedFileSystem);
   }
 
   if (!completed_url.IsValid()) {
@@ -172,8 +166,6 @@ EntrySync* WorkerGlobalScopeFileSystem::webkitResolveLocalFileSystemSyncURL(
       !secure_context->GetSecurityOrigin()->CanRequest(completed_url)) {
     exception_state.ThrowSecurityError(file_error::kSecurityErrorMessage);
     return nullptr;
-  } else if (secure_context->GetSecurityOrigin()->IsLocal()) {
-    UseCounter::Count(secure_context, WebFeature::kFileAccessedFileSystem);
   }
 
   if (!completed_url.IsValid()) {

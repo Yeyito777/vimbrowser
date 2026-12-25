@@ -73,7 +73,6 @@ String FetchEvent::resultingClientId() const {
 }
 
 bool FetchEvent::isReload() const {
-  UseCounter::Count(GetExecutionContext(), WebFeature::kFetchEventIsReload);
   return is_reload_;
 }
 

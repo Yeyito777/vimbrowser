@@ -388,16 +388,10 @@ void HTMLMetaElement::ProcessViewportKeyValuePair(
       description.virtual_keyboard_mode = resize_type.value();
       switch (resize_type.value()) {
         case ui::mojom::blink::VirtualKeyboardMode::kOverlaysContent: {
-          UseCounter::Count(document,
-                            WebFeature::kInteractiveWidgetOverlaysContent);
         } break;
         case ui::mojom::blink::VirtualKeyboardMode::kResizesContent: {
-          UseCounter::Count(document,
-                            WebFeature::kInteractiveWidgetResizesContent);
         } break;
         case ui::mojom::blink::VirtualKeyboardMode::kResizesVisual: {
-          UseCounter::Count(document,
-                            WebFeature::kInteractiveWidgetResizesVisual);
         } break;
         case ui::mojom::blink::VirtualKeyboardMode::kUnset: {
           NOTREACHED();
@@ -623,12 +617,6 @@ void HTMLMetaElement::ProcessContent() {
                                     ViewportDescription::kViewportMeta);
   } else if (EqualIgnoringAsciiCase(name_value, "referrer") &&
              GetExecutionContext()) {
-    UseCounter::Count(&GetDocument(),
-                      WebFeature::kHTMLMetaElementReferrerPolicy);
-    if (!IsDescendantOf(GetDocument().head())) {
-      UseCounter::Count(&GetDocument(),
-                        WebFeature::kHTMLMetaElementReferrerPolicyOutsideHead);
-    }
     network::mojom::ReferrerPolicy old_referrer_policy =
         GetExecutionContext()->GetReferrerPolicy();
     GetExecutionContext()->ParseAndSetReferrerPolicy(content_value,
@@ -649,16 +637,8 @@ void HTMLMetaElement::ProcessContent() {
     ProcessViewportContentAttribute("width=device-width, initial-scale=1",
                                     ViewportDescription::kMobileOptimizedMeta);
   } else if (EqualIgnoringAsciiCase(name_value, "monetization")) {
-    // TODO(1031476): The Web Monetization specification is an unofficial draft,
-    // available at https://webmonetization.org/specification.html
-    // For now, only use counters are implemented in Blink.
-    if (GetDocument().IsInOutermostMainFrame()) {
-      UseCounter::Count(&GetDocument(),
-                        WebFeature::kHTMLMetaElementMonetization);
-    }
   } else if (RuntimeEnabledFeatures::AppTitleEnabled(GetExecutionContext()) &&
              EqualIgnoringAsciiCase(name_value, "application-title")) {
-    UseCounter::Count(&GetDocument(), WebFeature::kWebAppTitle);
     GetDocument().UpdateApplicationTitle();
   }
 }
@@ -715,15 +695,6 @@ void HTMLMetaElement::ProcessMetaCH(Document& document,
     return;
   }
 
-  switch (type) {
-    case network::MetaCHType::HttpEquivAcceptCH:
-      UseCounter::Count(document,
-                        WebFeature::kClientHintsMetaHTTPEquivAcceptCH);
-      break;
-    case network::MetaCHType::HttpEquivDelegateCH:
-      UseCounter::Count(document, WebFeature::kClientHintsMetaEquivDelegateCH);
-      break;
-  }
   UpdateWindowPermissionsPolicyWithDelegationSupportForClientHints(
       frame->GetClientHintsPreferences(), document.domWindow(), content,
       document.Url(), type, is_doc_preloader, is_sync_parser);

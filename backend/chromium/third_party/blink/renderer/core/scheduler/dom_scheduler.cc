@@ -117,8 +117,6 @@ ScriptPromise<IDLAny> DOMScheduler::postTask(
 
   AbortSignal* signal_option = options->getSignalOr(nullptr);
   if (signal_option && signal_option->aborted()) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kSchedulerPostTaskAbortBeforeRunning);
     return ScriptPromise<IDLAny>::Reject(script_state,
                                          signal_option->reason(script_state));
   }
@@ -210,16 +208,6 @@ SchedulerTaskContext* DOMScheduler::GetSchedulerTaskContextForYield() {
   // inheritance can change the scheduling in a meaningful way.
   AbortSignal* abort_source = task_context->AbortSource();
   DOMTaskSignal* priority_source = task_context->PrioritySource();
-  if ((abort_source && abort_source->CanAbort()) ||
-      (priority_source && (!priority_source->HasFixedPriority() ||
-                           priority_source->priority().AsEnum() !=
-                               V8TaskPriority::Enum::kUserVisible))) {
-    UseCounter::Count(
-        GetExecutionContext(),
-        can_use_context
-            ? WebFeature::kSchedulerYieldNonTrivialInherit
-            : WebFeature::kSchedulerYieldNonTrivialInheritCrossFrameIgnored);
-  }
   return can_use_context ? task_context : nullptr;
 }
 

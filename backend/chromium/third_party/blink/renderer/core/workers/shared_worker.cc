@@ -60,14 +60,6 @@
 namespace blink {
 
 namespace {
-
-void RecordSharedWorkerUsage(LocalDOMWindow* window) {
-  UseCounter::Count(window, WebFeature::kSharedWorkerStart);
-
-  if (window->IsCrossSiteSubframe())
-    UseCounter::Count(window, WebFeature::kThirdPartySharedWorker);
-}
-
 }  // namespace
 
 SharedWorker::SharedWorker(ExecutionContext* context)
@@ -124,8 +116,6 @@ SharedWorker* SharedWorker::CreateImpl(
   // from windows.
   LocalDOMWindow* window = To<LocalDOMWindow>(context);
 
-  RecordSharedWorkerUsage(window);
-
   SharedWorker* worker = MakeGarbageCollected<SharedWorker>(context);
   worker->UpdateStateIfNeeded();
 
@@ -139,8 +129,6 @@ SharedWorker* SharedWorker::CreateImpl(
         StrCat({"Access to shared workers is denied to origin '",
                 window->GetSecurityOrigin()->ToString(), "'."}));
     return nullptr;
-  } else if (window->GetSecurityOrigin()->IsLocal()) {
-    UseCounter::Count(window, WebFeature::kFileAccessedSharedWorker);
   }
 
   KURL script_url = ResolveURL(context, url, exception_state);
@@ -158,10 +146,6 @@ SharedWorker* SharedWorker::CreateImpl(
     public_url_manager->ResolveAsBlobURLToken(
         script_url, blob_url_token.InitWithNewPipeAndPassReceiver(),
         /*is_top_level_navigation=*/false);
-  }
-
-  if (script_url.ProtocolIs("data")) {
-    context->CountUse(WebFeature::kDataUrlSharedWorker);
   }
 
   auto options = mojom::blink::WorkerOptions::New();
@@ -203,33 +187,16 @@ SharedWorker* SharedWorker::CreateImpl(
           case V8SharedWorkerSameSiteCookies::Enum::kNone:
             same_site_cookies =
                 mojom::blink::SharedWorkerSameSiteCookies::kNone;
-            if (window->GetStorageKey().IsFirstPartyContext()) {
-              // We want to note when `none` is specifically requested in a
-              // first-party context to gauge usage of this feature.
-              UseCounter::Count(
-                  window,
-                  WebFeature::kFirstPartySharedWorkerSameSiteCookiesNone);
-            }
             break;
         }
       }
       if (worker_options->hasExtendedLifetime()) {
         extended_lifetime = worker_options->extendedLifetime();
-        UseCounter::Count(
-            window, WebFeature::kSharedWorkerExtendedLifetimeFeatureEnabled);
-        if (extended_lifetime) {
-          UseCounter::Count(window,
-                            WebFeature::kSharedWorkerExtendedLifetimeIsTrue);
-        }
       }
       break;
     }
   }
   DCHECK(!options->name.IsNull());
-  if (options->type == mojom::blink::ScriptType::kClassic)
-    UseCounter::Count(window, WebFeature::kClassicSharedWorker);
-  else if (options->type == mojom::blink::ScriptType::kModule)
-    UseCounter::Count(window, WebFeature::kModuleSharedWorker);
 
   SharedWorkerClientHolder::From(*window)->Connect(
       worker, std::move(remote_port), script_url, std::move(blob_url_token),

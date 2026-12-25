@@ -674,11 +674,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     return ShouldApplyStyleContainment() && ShouldApplyPaintContainment() &&
            ShouldApplyLayoutContainment();
   }
-  inline bool ShouldApplyStrictContainment() const {
-    NOT_DESTROYED();
-    return ShouldApplyStyleContainment() && ShouldApplyPaintContainment() &&
-           ShouldApplyLayoutContainment() && ShouldApplySizeContainment();
-  }
   inline bool ShouldApplyAnyContainment() const {
     NOT_DESTROYED();
     return ShouldApplyPaintContainment() || ShouldApplyLayoutContainment() ||

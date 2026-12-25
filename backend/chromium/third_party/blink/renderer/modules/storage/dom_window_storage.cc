@@ -62,10 +62,6 @@ StorageArea* DOMWindowStorage::sessionStorage(
   if (!storage)
     return nullptr;
 
-  LocalDOMWindow* window = GetSupplementable();
-  if (window->GetSecurityOrigin()->IsLocal())
-    UseCounter::Count(window, WebFeature::kFileAccessedSessionStorage);
-
   if (!storage->CanAccessStorage()) {
     exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
     return nullptr;
@@ -78,10 +74,6 @@ StorageArea* DOMWindowStorage::localStorage(
   StorageArea* storage = GetOrCreateLocalStorage(exception_state, {});
   if (!storage)
     return nullptr;
-
-  LocalDOMWindow* window = GetSupplementable();
-  if (window->GetSecurityOrigin()->IsLocal())
-    UseCounter::Count(window, WebFeature::kFileAccessedLocalStorage);
 
   if (!storage->CanAccessStorage()) {
     exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);

@@ -40,27 +40,15 @@ inline constexpr int kMaxDownloadAttrLength = 1000000;
 // from browser for download due to navigations to non-web-renderable content.
 bool ShouldInterveneDownloadByFramePolicy(LocalFrame* frame) {
   bool should_intervene_download = false;
-  Document& document = *(frame->GetDocument());
-  UseCounter::Count(document, WebFeature::kDownloadPrePolicyCheck);
   const bool has_gesture = LocalFrame::HasTransientUserActivation(frame);
-  if (!has_gesture) {
-    UseCounter::Count(document, WebFeature::kDownloadWithoutUserGesture);
-  }
   if (frame->IsAdFrame()) {
-    UseCounter::Count(document, WebFeature::kDownloadInAdFrame);
     if (!has_gesture) {
-      UseCounter::Count(document,
-                        WebFeature::kDownloadInAdFrameWithoutUserGesture);
       should_intervene_download = true;
     }
   }
   if (frame->DomWindow()->IsSandboxed(
           network::mojom::blink::WebSandboxFlags::kDownloads)) {
-    UseCounter::Count(document, WebFeature::kDownloadInSandbox);
     should_intervene_download = true;
-  }
-  if (!should_intervene_download) {
-    UseCounter::Count(document, WebFeature::kDownloadPostPolicyCheck);
   }
   return should_intervene_download;
 }
@@ -166,18 +154,15 @@ uint32_t AnchorElementUtils::ParseRelAttribute(const AtomicString& value,
   }
   if (new_link_relations.Contains(AtomicString("opener"))) {
     link_relations |= kRelationOpener;
-    UseCounter::Count(document, WebFeature::kLinkRelOpener);
   }
 
   // These don't currently have web-facing behavior, but embedders may wish to
   // expose their presence to users:
   if (new_link_relations.Contains(AtomicString("privacy-policy"))) {
     link_relations |= kRelationPrivacyPolicy;
-    UseCounter::Count(document, WebFeature::kLinkRelPrivacyPolicy);
   }
   if (new_link_relations.Contains(AtomicString("terms-of-service"))) {
     link_relations |= kRelationTermsOfService;
-    UseCounter::Count(document, WebFeature::kLinkRelTermsOfService);
   }
 
   // Adding or removing a value here whose processing model is web-visible
@@ -210,8 +195,6 @@ void AnchorElementUtils::SendPings(const KURL& destination_url,
     return;
   }
 
-  UseCounter::Count(document, WebFeature::kHTMLAnchorElementPingAttribute);
-
   SpaceSplitString ping_urls(ping_value);
   for (const auto& url : ping_urls) {
     PingLoader::SendLinkAuditPing(document.GetFrame(),
@@ -229,8 +212,6 @@ void AnchorElementUtils::HandleReferrerPolicyAttribute(
       !HasRel(link_relations, kRelationNoReferrer) &&
       SecurityPolicy::ReferrerPolicyFromString(
           referrer_policy, kSupportReferrerPolicyLegacyKeywords, &policy)) {
-    UseCounter::Count(document,
-                      WebFeature::kHTMLAnchorElementReferrerPolicyAttribute);
     request.SetReferrerPolicy(policy);
   }
 }

@@ -50,20 +50,6 @@ static void SetReferrerForRequest(LocalDOMWindow* origin_window,
   request.SetHTTPOriginToMatchReferrerIfNeeded();
 }
 
-void LogDanglingMarkupHistogram(LocalDOMWindow* origin_window,
-                                const AtomicString& target) {
-  DCHECK(origin_window);
-
-  origin_window->CountUse(WebFeature::kDanglingMarkupInTarget);
-  if (!target.ends_with('>')) {
-    origin_window->CountUse(WebFeature::kDanglingMarkupInTargetNotEndsWithGT);
-    if (!target.ends_with('\n')) {
-      origin_window->CountUse(
-          WebFeature::kDanglingMarkupInTargetNotEndsWithNewLineOrGT);
-    }
-  }
-}
-
 bool ContainsNewLineAndLessThan(const AtomicString& target) {
   return (target.contains('\n') || target.contains('\r') ||
           target.contains('\t')) &&
@@ -148,7 +134,6 @@ void FrameLoadRequest::ResolveBlobURLIfNeeded() {
 const AtomicString& FrameLoadRequest::CleanNavigationTarget(
     const AtomicString& target) const {
   if (ContainsNewLineAndLessThan(target)) {
-    LogDanglingMarkupHistogram(origin_window_, target);
     DEFINE_STATIC_LOCAL(const AtomicString, blank, ("_blank"));
     return blank;
   }

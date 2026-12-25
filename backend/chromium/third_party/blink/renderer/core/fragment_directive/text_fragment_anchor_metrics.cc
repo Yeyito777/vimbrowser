@@ -17,7 +17,6 @@ TextFragmentAnchorMetrics::TextFragmentAnchorMetrics(Document* document)
     : document_(document), tick_clock_(base::DefaultTickClock::GetInstance()) {}
 
 void TextFragmentAnchorMetrics::DidCreateAnchor(int selector_count) {
-  UseCounter::Count(document_, WebFeature::kTextFragmentAnchor);
   selector_count_ = selector_count;
   CHECK(search_start_time_.is_null());
   search_start_time_ = tick_clock_->NowTicks();
@@ -51,10 +50,6 @@ void TextFragmentAnchorMetrics::ReportMetrics() {
   DCHECK_GE(matches_count_, 0);
   DCHECK_LE(matches_count_, selector_count_);
   DCHECK(!search_start_time_.is_null());
-
-  if (matches_count_ > 0) {
-    UseCounter::Count(document_, WebFeature::kTextFragmentAnchorMatchFound);
-  }
 
   const int match_rate_percent =
       base::ClampFloor((100.0 * matches_count_) / selector_count_);

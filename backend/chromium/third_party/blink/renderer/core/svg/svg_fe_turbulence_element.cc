@@ -136,7 +136,6 @@ void SVGFETurbulenceElement::SvgAttributeChanged(
 }
 
 FilterEffect* SVGFETurbulenceElement::Build(SVGFilterBuilder*, Filter* filter) {
-  UseCounter::Count(GetDocument(), WebFeature::kSVGFETurbulenceElement);
   return MakeGarbageCollected<FETurbulence>(
       filter, type_->CurrentEnumValue(),
       baseFrequencyX()->CurrentValue()->Value(),

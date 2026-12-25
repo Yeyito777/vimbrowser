@@ -203,38 +203,6 @@ void ComputedStylePropertyMap::RecordUseCounterForWidthStyleValues(
     CSSPropertyID property_id,
     const ComputedStyle& style) const {
   auto RecordUseCounter = [&](CSSPropertyID width_property) {
-    switch (width_property) {
-      case CSSPropertyID::kBorderLeftWidth:
-        StyledElement()->GetDocument().CountUse(
-            WebFeature::kComputedBorderLeftWidthWithNoneOrHiddenStyle);
-        break;
-      case CSSPropertyID::kBorderRightWidth:
-        StyledElement()->GetDocument().CountUse(
-            WebFeature::kComputedBorderRightWidthWithNoneOrHiddenStyle);
-        break;
-      case CSSPropertyID::kBorderTopWidth:
-        StyledElement()->GetDocument().CountUse(
-            WebFeature::kComputedBorderTopWidthWithNoneOrHiddenStyle);
-        break;
-      case CSSPropertyID::kBorderBottomWidth:
-        StyledElement()->GetDocument().CountUse(
-            WebFeature::kComputedBorderBottomWidthWithNoneOrHiddenStyle);
-        break;
-      case CSSPropertyID::kBorderWidth:
-        StyledElement()->GetDocument().CountUse(
-            WebFeature::kComputedBorderWidthWithNoneOrHiddenStyle);
-        break;
-      case CSSPropertyID::kColumnRuleWidth:
-        StyledElement()->GetDocument().CountUse(
-            WebFeature::kComputedColumnRuleWidthWithNoneOrHiddenStyle);
-        break;
-      case CSSPropertyID::kOutlineWidth:
-        StyledElement()->GetDocument().CountUse(
-            WebFeature::kComputedOutlineWidthWithNoneOrHiddenStyle);
-        break;
-      default:
-        NOTREACHED();
-    }
   };
 
   auto GetWidthAndStyle = [&](CSSPropertyID property_id, int& out_width_value,

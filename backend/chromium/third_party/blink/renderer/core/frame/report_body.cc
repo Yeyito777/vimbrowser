@@ -29,39 +29,6 @@
 namespace blink {
 
 namespace {
-
-WebFeature GetFeatureForReportBodyType(const ReportBody* body) {
-  const WrapperTypeInfo* type_info = body->GetWrapperTypeInfo();
-
-  if (type_info == V8CSPViolationReportBody::GetWrapperTypeInfo()) {
-    return WebFeature::kCSPViolationReportBodyToJSON;
-  }
-  if (type_info == V8DeprecationReportBody::GetWrapperTypeInfo()) {
-    return WebFeature::kDeprecationReportBodyToJSON;
-  }
-  if (type_info == V8InterventionReportBody::GetWrapperTypeInfo()) {
-    return WebFeature::kInterventionReportBodyToJSON;
-  }
-  if (type_info == V8DocumentPolicyViolationReportBody::GetWrapperTypeInfo()) {
-    return WebFeature::kDocumentPolicyViolationReportBodyToJSON;
-  }
-  if (type_info == V8IntegrityViolationReportBody::GetWrapperTypeInfo()) {
-    return WebFeature::kIntegrityViolationReportBodyToJSON;
-  }
-  if (type_info ==
-      V8PermissionsPolicyViolationReportBody::GetWrapperTypeInfo()) {
-    return WebFeature::kPermissionsPolicyViolationReportBodyToJSON;
-  }
-  if (type_info == V8CoopAccessViolationReportBody::GetWrapperTypeInfo()) {
-    return WebFeature::kCoopAccessViolationReportBodyToJSON;
-  }
-  if (type_info == V8TestReportBody::GetWrapperTypeInfo()) {
-    return WebFeature::kTestReportBodyToJSON;
-  }
-  // Base ReportBody type
-  return WebFeature::kReportBodyToJSON;
-}
-
 }  // namespace
 
 // This overload is called when toJSON() is invoked explicitly without
@@ -69,12 +36,6 @@ WebFeature GetFeatureForReportBodyType(const ReportBody* body) {
 // ReportBody to a dictionary type, which will remove the explicit toJSON()
 // method.
 ScriptObject ReportBody::toJSON(ScriptState* script_state) const {
-  WebFeature feature = GetFeatureForReportBodyType(this);
-  ExecutionContext* context = ExecutionContext::From(script_state);
-  if (context) {
-    UseCounter::Count(context, feature);
-  }
-
   V8ObjectBuilder result(script_state);
   BuildJSONValue(result);
   return result.ToScriptObject();

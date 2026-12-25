@@ -174,7 +174,6 @@ void ShadowRoot::setInnerHTML(
 
 void ShadowRoot::setHTMLUnsafe(const V8UnionStringOrTrustedHTML* html,
                                ExceptionState& exception_state) {
-  UseCounter::Count(GetDocument(), WebFeature::kHTMLUnsafeMethods);
   SetInnerHTMLInternal(
       CheckHTML(html, trusted_types_names::kSetHTMLUnsafe, exception_state),
       FragmentParserOptions(), Sanitizer::Mode::kUnsafe,
@@ -186,7 +185,6 @@ void ShadowRoot::setHTMLUnsafe(const V8UnionStringOrTrustedHTML* html,
 void ShadowRoot::setHTMLUnsafe(const V8UnionStringOrTrustedHTML* html,
                                SetHTMLUnsafeOptions* options,
                                ExceptionState& exception_state) {
-  UseCounter::Count(GetDocument(), WebFeature::kHTMLUnsafeMethods);
   SetInnerHTMLInternal(
       CheckHTML(html, trusted_types_names::kSetHTMLUnsafe, exception_state),
       FragmentParserOptions(options), Sanitizer::Mode::kUnsafe,
@@ -359,8 +357,6 @@ void ShadowRoot::setReferenceTarget(const AtomicString& reference_target) {
           GetDocument().GetExecutionContext())) {
     return;
   }
-
-  UseCounter::CountWebDXFeature(GetDocument(), WebDXFeature::kReferencetarget);
 
   if (referenceTarget() == reference_target) {
     return;

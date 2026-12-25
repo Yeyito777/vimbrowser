@@ -50,10 +50,6 @@ GetWorkerThreadSpecificProvider(WorkerGlobalScope& worker_global_scope) {
 // static
 BroadcastChannel* BroadcastChannel::Create(ExecutionContext* execution_context,
                                            const String& name) {
-  LocalDOMWindow* window = DynamicTo<LocalDOMWindow>(execution_context);
-  if (window && window->IsCrossSiteSubframe())
-    UseCounter::Count(window, WebFeature::kThirdPartyBroadcastChannel);
-
   return MakeGarbageCollected<BroadcastChannel>(execution_context, name);
 }
 

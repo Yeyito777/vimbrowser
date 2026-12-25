@@ -183,7 +183,6 @@ class ClipboardSvgWriter final : public ClipboardStringWriter {
     const Document* doc = dom_parser->ParseFromStringWithoutTrustedTypes(
         std::move(svg_string),
         V8SupportedType(V8SupportedType::Enum::kImageSvgXml));
-    promise_->GetExecutionContext()->CountUse(WebFeature::kClipboardSvgWrite);
     system_clipboard()->WriteSvg(
         CreateMarkup(doc, kIncludeNode, kResolveAllURLs));
     promise_->CompleteWriteRepresentation();
@@ -219,8 +218,6 @@ class ClipboardCustomFormatWriter final : public ClipboardWriter {
 
   // Common write method for both string and binary data
   void Write(base::span<const uint8_t> data) {
-    promise_->GetExecutionContext()->CountUse(
-        WebFeature::kClipboardCustomFormatWrite);
     if (data.size() >= mojom::blink::ClipboardHost::kMaxDataSize) {
       promise_->RejectFromReadOrDecodeFailure();
       return;

@@ -216,10 +216,6 @@ class PopoverElementForAppearanceBase : public HTMLDivElement {
                            },
                            WrapPersistent(select)));
       }
-      if (new_appearance_state == AppearanceState::kAppearanceBase) {
-        UseCounter::Count(GetDocument(),
-                          WebFeature::kSelectElementPickerAppearanceBaseSelect);
-      }
       appearance_state_ = new_appearance_state;
     } else {
       appearance_state_ = AppearanceState::kNoStyle;
@@ -660,10 +656,6 @@ bool MenuListSelectType::PickerIsPopover() const {
 }
 
 void MenuListSelectType::SetIsAppearanceBasePickerForDisplayNone(bool value) {
-  if (value) {
-    UseCounter::Count(select_->GetDocument(),
-                      WebFeature::kSelectElementPickerAppearanceBaseSelect);
-  }
   is_appearance_base_picker_for_display_none_ = value;
 }
 
@@ -909,10 +901,6 @@ void MenuListSelectType::DidRecalcStyle(const StyleRecalcChange change) {
         select_->last_on_change_option_->UpdateMutationObserver(
             /*in_style_recalc=*/true);
       }
-    }
-    if (is_appearance_base_select) {
-      UseCounter::Count(select_->GetDocument(),
-                        WebFeature::kSelectElementAppearanceBaseSelect);
     }
   }
 

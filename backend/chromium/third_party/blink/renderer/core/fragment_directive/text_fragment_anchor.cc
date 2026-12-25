@@ -158,11 +158,6 @@ TextFragmentAnchor* TextFragmentAnchor::TryCreate(const KURL& url,
   HeapVector<Member<TextDirective>> text_directives;
   if (auto* directive = frame.GetDocument()->ExistingFragmentDirective()) {
     text_directives = directive->GetDirectives<TextDirective>();
-    if (text_directives.empty() &&
-        directive->LastNavigationHadFragmentDirective()) {
-      UseCounter::Count(frame.GetDocument(),
-                        WebFeature::kInvalidFragmentDirective);
-    }
   }
 
   if (frame.Loader().GetDocumentLoader()) {
@@ -186,20 +181,6 @@ TextFragmentAnchor* TextFragmentAnchor::TryCreate(const KURL& url,
 
   if (!CheckSecurityRestrictions(frame)) {
     return nullptr;
-  } else if (!should_scroll) {
-    if (frame.Loader().GetDocumentLoader() &&
-        !frame.Loader().GetDocumentLoader()->NavigationScrollAllowed()) {
-      // We want to record a use counter whenever a text-fragment is blocked by
-      // ForceLoadAtTop.  If we passed security checks but |should_scroll| was
-      // passed in false, we must have calculated |block_fragment_scroll| in
-      // FragmentLoader::ProcessFragment. This can happen in one of two cases:
-      //   1) Blocked by ForceLoadAtTop - what we want to measure
-      //   2) Blocked because we're restoring from history. However, in this
-      //      case we'd not pass security restrictions because we filter out
-      //      history navigations.
-      UseCounter::Count(frame.GetDocument(),
-                        WebFeature::kTextFragmentBlockedByForceLoadAtTop);
-    }
   }
 
   return MakeGarbageCollected<TextFragmentAnchor>(text_directives, frame,

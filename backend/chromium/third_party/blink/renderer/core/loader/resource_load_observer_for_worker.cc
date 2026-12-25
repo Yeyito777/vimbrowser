@@ -48,46 +48,12 @@ void ResourceLoadObserverForWorker::DidChangePriority(
     ResourceLoadPriority priority,
     int intra_priority_value) {}
 
-// Record use counter for private network access.
-void RecordPrivateNetworkAccessFeature(ExecutionContext* execution_context,
-                                       const ResourceResponse& response) {
-  DCHECK(execution_context);
-
-  if (response.RemoteIPEndpoint().address().IsZero()) {
-    execution_context->CountUse(WebFeature::kPrivateNetworkAccessNullIpAddress);
-  }
-
-  if (!network::IsLessPublicAddressSpace(response.AddressSpace(),
-                                         response.ClientAddressSpace()))
-    return;
-  // Only record the feature for worker contexts, not worklets. Worklets have
-  // opaque origins and so should never be able to do an LNA request. See
-  // https://crbug.com/1291176 for more information.
-  if (!execution_context->IsWorkerGlobalScope()) {
-    CHECK(execution_context->GetSecurityOrigin() &&
-          execution_context->GetSecurityOrigin()->IsOpaque());
-    return;
-  }
-  execution_context->CountUse(WebFeature::kPrivateNetworkAccessWithinWorker);
-
-  if (execution_context->IsDedicatedWorkerGlobalScope()) {
-    execution_context->CountUse(
-        WebFeature::kLocalNetworkAccessWithinDedicatedWorker);
-  } else if (execution_context->IsSharedWorkerGlobalScope()) {
-    execution_context->CountUse(
-        WebFeature::kLocalNetworkAccessWithinSharedWorker);
-  }
-}
-
 void ResourceLoadObserverForWorker::DidReceiveResponse(
     uint64_t identifier,
     const ResourceRequest& request,
     const ResourceResponse& response,
     const Resource* resource,
     ResponseSource) {
-  RecordPrivateNetworkAccessFeature(
-      worker_fetch_context_->GetExecutionContext(), response);
-
   if (response.HasMajorCertificateErrors()) {
     MixedContentChecker::HandleCertificateError(
         response, request.GetRequestContext(),

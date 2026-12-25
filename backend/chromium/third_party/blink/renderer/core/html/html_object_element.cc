@@ -331,7 +331,6 @@ void HTMLObjectElement::RenderFallbackContent(
   // To discard the nested browsing context, detach the content frame.
   DisconnectContentFrame();
 
-  UseCounter::Count(GetDocument(), WebFeature::kHTMLObjectElementFallback);
   use_fallback_content_ = true;
   ReattachFallbackContent();
 }

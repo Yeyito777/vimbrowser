@@ -1051,8 +1051,6 @@ void LocalFrameMojoHandler::ReportBlinkFeatureUsage(
   // Assimilate all features used/performed by the browser into UseCounter.
   auto* document = GetDocument();
   DCHECK(document);
-  for (const auto& feature : features)
-    document->CountUse(feature);
 }
 
 void LocalFrameMojoHandler::RenderFallbackContent() {

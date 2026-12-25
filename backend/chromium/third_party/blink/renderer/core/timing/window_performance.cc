@@ -270,12 +270,6 @@ MemoryInfo* WindowPerformance::memory(ScriptState* script_state) const {
   auto* memory_info = MakeGarbageCollected<MemoryInfo>(
       is_locked_to_site ? MemoryInfo::Precision::kPrecise
                         : MemoryInfo::Precision::kBucketized);
-  auto* execution_context = ExecutionContext::From(script_state);
-  if (!is_locked_to_site) {
-    UseCounter::Count(
-        execution_context,
-        WebFeature::kV8Performance_Memory_AttributeGetter_NotLockedToSite);
-  }
   return memory_info;
 }
 
@@ -620,8 +614,6 @@ void WindowPerformance::EventTimingProcessingEnd(
   if ((event_type == event_type_names::kPointerup ||
        event_type == event_type_names::kClick) &&
       reporting_info->creation_time == pending_pointer_down_start_time_) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kEventTimingArtificialPointerupOrClick);
 #if BUILDFLAG(IS_MAC)
     // MacOS in particular seems to have an issue measuring these, because
     // it leads to arbitrarily long presentation delays. crbug.com/1321819.
@@ -977,8 +969,6 @@ void WindowPerformance::ReportEventTimingToPerformanceTimeline(
   CHECK(entry && entry->IsReadyForReporting());
 
   if (HasObserverFor(PerformanceEntry::kEvent)) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kEventTimingExplicitlyRequested);
     NotifyObserversOfEntry(*entry);
   }
 
@@ -1212,10 +1202,6 @@ void WindowPerformance::TryReportAsFirstInputTiming(
 
   CHECK_EQ("first-input", new_first_input_entry->entryType());
   if (HasObserverFor(PerformanceEntry::kFirstInput)) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kEventTimingExplicitlyRequested);
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kEventTimingFirstInputExplicitlyRequested);
     NotifyObserversOfEntry(*new_first_input_entry);
   }
 
@@ -1261,8 +1247,6 @@ void WindowPerformance::AddSoftNavigationEntry(
       largest_interaction_contentful_paint);
 
   if (HasObserverFor(PerformanceEntry::kSoftNavigation)) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kSoftNavigationHeuristics);
     NotifyObserversOfEntry(*entry);
   }
 
@@ -1321,9 +1305,6 @@ void WindowPerformance::OnLargestContentfulPaintUpdated(
 
   if (HTMLImageElement* image_element = DynamicTo<HTMLImageElement>(element)) {
     image_element->SetIsLCPElement();
-    if (image_element->HasLazyLoadingAttribute()) {
-      element->GetDocument().CountUse(WebFeature::kLCPImageWasLazy);
-    }
   }
 
   if (element) {

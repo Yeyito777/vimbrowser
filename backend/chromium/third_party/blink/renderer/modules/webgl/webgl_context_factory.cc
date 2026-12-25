@@ -72,20 +72,6 @@ CanvasRenderingContext* WebGLContextFactory::Create(
     return rendering_context;
   };
 
-  // Report WebDXFeatures and use counters.
-  if (attrs.desynchronized) {
-    UseCounter::Count(execution_context,
-                      WebFeature::kHTMLCanvasElementLowLatency_WebGL);
-    UseCounter::CountWebDXFeature(
-        execution_context, is_webgl2_ ? WebDXFeature::kWebgl2Desynchronized
-                                      : WebDXFeature::kWebglDesynchronized);
-    UseCounter::Count(
-        execution_context,
-        attrs.preserve_drawing_buffer
-            ? WebFeature::kHTMLCanvasElementLowLatency_WebGL_Preserve
-            : WebFeature::kHTMLCanvasElementLowLatency_WebGL_Discard);
-  }
-
   if (is_webgl2_) {
     return Initialize(MakeGarbageCollected<WebGL2RenderingContext>(
         host, std::move(context_provider), context_info, attrs));

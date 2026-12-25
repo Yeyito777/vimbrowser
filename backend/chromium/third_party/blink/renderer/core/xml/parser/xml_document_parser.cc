@@ -708,9 +708,6 @@ static void* OpenFunc(const char* uri) {
   if (!ShouldAllowExternalLoad(final_url))
     return &g_global_descriptor;
 
-  UseCounter::Count(XMLDocumentParserScope::current_document_,
-                    WebFeature::kXMLExternalResourceLoad);
-
   return new SharedBufferReader(data);
 }
 
@@ -838,9 +835,6 @@ XMLDocumentParser::XMLDocumentParser(Document& document,
                                       // documents without frames.
       script_start_position_(TextPosition::BelowRangePosition()),
       parsing_fragment_(false) {
-  // This is XML being used as a document resource.
-  if (frame_view && IsA<XMLDocument>(document))
-    UseCounter::Count(document, WebFeature::kXMLDocument);
 }
 
 XMLDocumentParser::XMLDocumentParser(DocumentFragment* fragment,

@@ -236,7 +236,6 @@ ContainerQueryEvaluator::Result ContainerQueryEvaluator::Eval(
   if (container_query.Selector().HasUnknownFeature()) {
     Element* container = ContainerElement();
     CHECK(container);
-    container->GetDocument().CountUse(WebFeature::kContainerQueryEvalUnknown);
   }
 
   MediaQueryResultFlags result_flags;

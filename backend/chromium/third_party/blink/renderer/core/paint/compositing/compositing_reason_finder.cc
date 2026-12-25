@@ -127,17 +127,6 @@ CompositingReasons CompositingReasonsFor3DTransform(
                          ComputedStyle::kExcludeTransformOrigin,
                          ComputedStyle::kExcludeMotionPath,
                          ComputedStyle::kIncludeIndependentTransformProperties);
-
-    // We want to track whether (a) this element is in a preserve-3d scene and
-    // (b) has a matrix that puts it into the third dimension in some way.
-    if (matrix.Creates3d()) {
-      LayoutObject* parent_for_element =
-          layout_object.NearestAncestorForElement();
-      if (parent_for_element && parent_for_element->Preserves3D()) {
-        UseCounter::Count(layout_object.GetDocument(),
-                          WebFeature::kTransform3dScene);
-      }
-    }
   }
   return reasons;
 }

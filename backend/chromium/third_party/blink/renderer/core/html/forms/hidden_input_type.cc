@@ -45,7 +45,6 @@
 namespace blink {
 
 void HiddenInputType::CountUsage() {
-  UseCounter::Count(GetElement().GetDocument(), WebFeature::kInputTypeHidden);
 }
 
 void HiddenInputType::Trace(Visitor* visitor) const {

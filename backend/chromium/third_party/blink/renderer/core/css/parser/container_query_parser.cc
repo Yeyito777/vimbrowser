@@ -164,7 +164,6 @@ const ConditionalExpNode* ContainerQueryParser::ConsumeFunction(
 
     if (const ConditionalExpNode* query =
             ConsumeFeatureQuery(stream, StyleFeatureSet())) {
-      context_.Count(WebFeature::kCSSStyleContainerQuery);
       guard.Release();
       return ConditionalExpNode::Function(query, AtomicString("style"));
     }

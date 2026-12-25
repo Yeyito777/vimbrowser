@@ -17,8 +17,6 @@ namespace {
 
 bool DoesExceedSizeLimitSlow(v8::Isolate* isolate,
                              ExceptionState& exception_state) {
-  UseCounter::Count(ExecutionContext::From(isolate->GetCurrentContext()),
-                    WebFeature::kArrayBufferTooBigForWebAPI);
   exception_state.ThrowRangeError(
       "The ArrayBuffer/ArrayBufferView size exceeds the supported range.");
   return true;

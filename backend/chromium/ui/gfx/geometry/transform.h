@@ -304,10 +304,6 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) Transform {
   bool IsIdentityOrIntegerTranslation() const;
   bool IsIdentityOrInteger2dTranslation() const;
 
-  // Returns whether this matrix can transform a z=0 plane to something
-  // containing points where z != 0. This is primarily intended for metrics.
-  bool Creates3d() const;
-
   // Returns true if the matrix has only x and y scaling components, including
   // identity.
   bool IsScale2d() const {

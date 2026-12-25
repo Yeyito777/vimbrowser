@@ -797,13 +797,6 @@ void HTMLFrameOwnerElement::ParseAttribute(
     const AttributeModificationParams& params) {
   if (params.name == html_names::kLoadingAttr) {
     LoadingAttributeValue loading = GetLoadingAttributeValue(params.new_value);
-    if (loading == LoadingAttributeValue::kEager) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kLazyLoadFrameLoadingAttributeEager);
-    } else if (loading == LoadingAttributeValue::kLazy) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kLazyLoadFrameLoadingAttributeLazy);
-    }
 
     // Setting the loading attribute to eager should eagerly load any pending
     // requests, just as unsetting the loading attribute does if automatic lazy

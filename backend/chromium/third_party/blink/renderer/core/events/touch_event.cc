@@ -150,22 +150,6 @@ void TouchEvent::preventDefault() {
        type() == event_type_names::kTouchmove) &&
       local_dom_window) {
     auto* local_frame = DynamicTo<LocalFrame>(view()->GetFrame());
-    if (local_frame && current_touch_action_ == TouchAction::kAuto) {
-      switch (HandlingPassive()) {
-        case PassiveMode::kNotPassiveDefault:
-          UseCounter::Count(local_dom_window->document(),
-                            WebFeature::kTouchEventPreventedNoTouchAction);
-          break;
-        case PassiveMode::kPassiveForcedDocumentLevel:
-          UseCounter::Count(
-              local_dom_window->document(),
-              WebFeature::
-                  kTouchEventPreventedForcedDocumentPassiveNoTouchAction);
-          break;
-        default:
-          break;
-      }
-    }
   }
 }
 

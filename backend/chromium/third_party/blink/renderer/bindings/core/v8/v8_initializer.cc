@@ -240,8 +240,6 @@ void V8Initializer::MessageHandlerInMainThread(v8::Local<v8::Message> message,
 
   ExecutionContext* context = ExecutionContext::From(script_state);
 
-  UseCounter::Count(context, WebFeature::kUnhandledExceptionCountInMainThread);
-
   SourceLocation* location = CaptureSourceLocation(isolate, message, context);
 
   if (message->ErrorLevel() != v8::Isolate::kMessageError) {
@@ -277,8 +275,6 @@ void V8Initializer::MessageHandlerInWorker(v8::Local<v8::Message> message,
 
   ExecutionContext* context = ExecutionContext::From(script_state);
   CHECK(context);
-
-  UseCounter::Count(context, WebFeature::kUnhandledExceptionCountInWorker);
 
   SourceLocation* location = CaptureSourceLocation(isolate, message, context);
 

@@ -38,7 +38,6 @@ namespace blink {
 
 HTMLMeterElement::HTMLMeterElement(Document& document)
     : HTMLElement(html_names::kMeterTag, document) {
-  UseCounter::Count(document, WebFeature::kMeterElement);
   SetHasCustomStyleCallbacks();
   EnsureUserAgentShadowRoot();
 }
@@ -46,39 +45,11 @@ HTMLMeterElement::HTMLMeterElement(Document& document)
 HTMLMeterElement::~HTMLMeterElement() = default;
 
 LayoutObject* HTMLMeterElement::CreateLayoutObject(const ComputedStyle& style) {
-  switch (style.EffectiveAppearance()) {
-    case AppearanceValue::kMeter:
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kMeterElementWithMeterAppearance);
-      break;
-    case AppearanceValue::kNone:
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kMeterElementWithNoneAppearance);
-      break;
-    default:
-      break;
-  }
-  if (style.IsVerticalWritingMode()) {
-    UseCounter::Count(GetDocument(), WebFeature::kVerticalFormControls);
-  }
   return HTMLElement::CreateLayoutObject(style);
 }
 
 void HTMLMeterElement::DidRecalcStyle(const StyleRecalcChange change) {
   HTMLElement::DidRecalcStyle(change);
-  if (const ComputedStyle* style = GetComputedStyle()) {
-    bool is_horizontal = style->IsHorizontalWritingMode();
-    bool is_ltr = style->IsLeftToRightDirection();
-    if (is_horizontal && is_ltr) {
-      UseCounter::Count(GetDocument(), WebFeature::kMeterElementHorizontalLtr);
-    } else if (is_horizontal && !is_ltr) {
-      UseCounter::Count(GetDocument(), WebFeature::kMeterElementHorizontalRtl);
-    } else if (is_ltr) {
-      UseCounter::Count(GetDocument(), WebFeature::kMeterElementVerticalLtr);
-    } else {
-      UseCounter::Count(GetDocument(), WebFeature::kMeterElementVerticalRtl);
-    }
-  }
 }
 
 void HTMLMeterElement::ParseAttribute(

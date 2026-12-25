@@ -47,9 +47,6 @@
 namespace blink {
 
 void PasswordInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypePassword);
-  if (GetElement().FastHasAttribute(html_names::kMaxlengthAttr))
-    CountUsageIfVisible(WebFeature::kInputTypePasswordMaxLength);
 }
 
 bool PasswordInputType::ShouldSaveAndRestoreFormControlState() const {

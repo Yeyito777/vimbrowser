@@ -333,7 +333,6 @@ static void ParseImageCandidatesFromSrcsetAttribute(
       // lists for each candidate.
       if (!ParseDescriptors(attribute, descriptor_tokens, result, document)) {
         if (document) {
-          UseCounter::Count(document, WebFeature::kSrcsetDroppedCandidate);
           if (document->GetFrame()) {
             document->GetFrame()->Console().AddMessage(
                 MakeGarbageCollected<ConsoleMessage>(
@@ -403,8 +402,6 @@ static unsigned AvoidDownloadIfHigherDensityResourceIsInCache(
         document->Fetcher()->GetCacheIdentifier(url,
                                                 /*skip_service_worker=*/false));
     if (resource && resource->IsLoaded()) {
-      UseCounter::Count(document,
-                        WebFeature::kSrcSetUsedHigherDensityImageFromCache);
       return i;
     }
     if (url.ProtocolIsData()) {

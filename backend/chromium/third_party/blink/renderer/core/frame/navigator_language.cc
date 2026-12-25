@@ -85,11 +85,6 @@ void NavigatorLanguage::EnsureUpdatedLanguage() {
 
   if (languages_dirty_) {
     languages_ = ParseAndSanitize(GetAcceptLanguages());
-    if (RuntimeEnabledFeatures::DisableReduceAcceptLanguageEnabled(
-            execution_context_)) {
-      UseCounter::Count(execution_context_,
-                        WebFeature::kDisableReduceAcceptLanguage);
-    }
     languages_dirty_ = false;
   }
 }

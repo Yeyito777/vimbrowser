@@ -637,19 +637,6 @@ SVGImageChromeClient& SVGImage::ChromeClientForTesting() {
   return *chrome_client_;
 }
 
-void SVGImage::UpdateUseCountersAfterLoad(const Document& document) const {
-  if (SVGSVGElement* root_element = RootElement()) {
-    document.CountUse(WebFeature::kSVGImage);
-    if (HasSmilAnimations(root_element->GetDocument())) {
-      document.CountUse(WebFeature::kSVGSMILAnimationInImageRegardlessOfCache);
-    }
-  }
-
-  if (did_encounter_xsl_) {
-    document.CountUse(WebFeature::kXSLPIInSVGImage);
-  }
-}
-
 Element* SVGImage::GetResourceElement(const AtomicString& id) const {
   if (!document_host_) {
     return nullptr;

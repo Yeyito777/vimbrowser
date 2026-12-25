@@ -40,10 +40,6 @@ class CORE_EXPORT TextIteratorBehavior final {
     return values_.bits.emits_small_x_for_text_security;
   }
   bool EntersTextControls() const { return values_.bits.enters_text_controls; }
-  bool ForSelectionToString() const {
-    return values_.bits.for_selection_to_string;
-  }
-  bool ForWindowFind() const { return values_.bits.for_window_find; }
   bool IgnoresStyleVisibility() const {
     return values_.bits.ignores_style_visibility;
   }

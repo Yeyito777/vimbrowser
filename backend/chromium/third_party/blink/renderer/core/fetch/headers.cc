@@ -96,12 +96,6 @@ void Headers::append(ScriptState* script_state,
     exception_state.ThrowTypeError("Headers are immutable");
     return;
   }
-  // UseCounter for usages of "set-cookie" in kRequestGuard'ed Headers.
-  if (guard_ == kRequestGuard && EqualIgnoringAsciiCase(name, "set-cookie")) {
-    ExecutionContext* execution_context = ExecutionContext::From(script_state);
-    UseCounter::Count(execution_context,
-                      WebFeature::kFetchSetCookieInRequestGuardedHeaders);
-  }
   // "4. Otherwise, if guard is |request| and |name| is a forbidden header name,
   //     return."
   // Note: The user agent may choose to skip this step and allow the header in
@@ -164,12 +158,6 @@ void Headers::remove(ScriptState* script_state,
   if (guard_ == kImmutableGuard) {
     exception_state.ThrowTypeError("Headers are immutable");
     return;
-  }
-  // UseCounter for usages of "set-cookie" in kRequestGuard'ed Headers.
-  if (guard_ == kRequestGuard && EqualIgnoringAsciiCase(name, "set-cookie")) {
-    ExecutionContext* execution_context = ExecutionContext::From(script_state);
-    UseCounter::Count(execution_context,
-                      WebFeature::kFetchSetCookieInRequestGuardedHeaders);
   }
   // "3. Otherwise, if guard is |request| and (|name|, '') is a forbidden
   //     request header, return."
@@ -256,12 +244,6 @@ void Headers::set(ScriptState* script_state,
   if (guard_ == kImmutableGuard) {
     exception_state.ThrowTypeError("Headers are immutable");
     return;
-  }
-  // UseCounter for usages of "set-cookie" in kRequestGuard'ed Headers.
-  if (guard_ == kRequestGuard && EqualIgnoringAsciiCase(name, "set-cookie")) {
-    ExecutionContext* execution_context = ExecutionContext::From(script_state);
-    UseCounter::Count(execution_context,
-                      WebFeature::kFetchSetCookieInRequestGuardedHeaders);
   }
   // "4. Otherwise, if guard is |request| and (|name|, |value|) is a forbidden
   //     request header, return."

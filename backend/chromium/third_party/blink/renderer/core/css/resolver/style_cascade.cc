@@ -1319,8 +1319,6 @@ const CSSValue* StyleCascade::ResolveRevert(const CSSProperty& property,
                                             const TreeScope* tree_scope,
                                             CascadeOrigin& origin,
                                             CascadeResolver& resolver) {
-  MaybeUseCountRevert(value);
-
   CascadeOrigin target_origin = TargetOriginForRevert(origin);
 
   switch (target_origin) {
@@ -2773,10 +2771,6 @@ void StyleCascade::ApplyIsBottomRelativeToSafeAreaInset(
 
   if (css_parsing_utils::IsSimpleSum(sequence.OriginalText())) {
     state_.StyleBuilder().SetIsBottomRelativeToSafeAreaInset(true);
-
-    UseCounter::Count(
-        state_.GetDocument(),
-        WebFeature::kCSSEnvironmentVariable_SafeAreaInsetBottom_FastPath);
   }
 }
 
@@ -2813,12 +2807,6 @@ const CSSProperty& StyleCascade::ResolveSurrogate(const CSSProperty& property) {
       property.SurrogateFor(state_.StyleBuilder().GetWritingDirection());
   DCHECK(original);
   return *original;
-}
-
-void StyleCascade::MaybeUseCountRevert(const CSSValue& value) {
-  if (value.IsRevertValue()) {
-    CountUse(WebFeature::kCSSKeywordRevert);
-  }
 }
 
 }  // namespace blink

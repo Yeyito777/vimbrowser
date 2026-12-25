@@ -441,8 +441,6 @@ void KeyboardEventManager::DefaultSpaceEventHandler(
   if (scroll_manager_->LogicalScroll(
           direction, ui::ScrollGranularity::kScrollByPage, nullptr,
           possible_focused_node, true) == LogicalScrollResult::kScrolled) {
-    UseCounter::Count(frame_->GetDocument(),
-                      WebFeature::kScrollByKeyboardSpacebarKey);
     last_scrolling_keycode_ = event->keyCode();
     has_pending_scrollend_on_key_up_ = true;
     event->SetDefaultHandled();
@@ -492,7 +490,6 @@ void KeyboardEventManager::DefaultArrowEventHandler(
   scrollend_event_target_.Clear();
   if (scroll_manager_->BubblingScroll(scroll_direction, scroll_granularity,
                                       nullptr, possible_focused_node, true)) {
-    UseCounter::Count(frame_->GetDocument(), scroll_use_uma);
     last_scrolling_keycode_ = event->keyCode();
     has_pending_scrollend_on_key_up_ = true;
     event->SetDefaultHandled();

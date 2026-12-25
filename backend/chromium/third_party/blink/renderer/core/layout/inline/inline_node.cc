@@ -608,7 +608,6 @@ bool ShouldReportLetterSpacing(const InlineNode node,
 
 void ReportLetterSpacing(const InlineNode node, const InlineItems& items) {
   if (ShouldReportLetterSpacing(node, items)) [[unlikely]] {
-    UseCounter::Count(node.GetDocument(), WebFeature::kLetterSpacingWithMargin);
   }
 }
 
@@ -1147,7 +1146,6 @@ void InlineNode::CollectInlines(InlineNodeData* data,
   builder.DidFinishCollectInlines(data);
 
   if (builder.HasUnicodeBidiPlainText()) [[unlikely]] {
-    UseCounter::Count(GetDocument(), WebFeature::kUnicodeBidiPlainText);
   }
 }
 

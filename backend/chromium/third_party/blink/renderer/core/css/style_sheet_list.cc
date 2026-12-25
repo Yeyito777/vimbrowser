@@ -73,19 +73,11 @@ HTMLStyleElement* StyleSheetList::GetNamedItem(const AtomicString& name) const {
 }
 
 CSSStyleSheet* StyleSheetList::AnonymousNamedGetter(const AtomicString& name) {
-  if (GetDocument()) {
-    UseCounter::Count(*GetDocument(),
-                      WebFeature::kStyleSheetListAnonymousNamedGetter);
-  }
   HTMLStyleElement* item = GetNamedItem(name);
   if (!item) {
     return nullptr;
   }
   CSSStyleSheet* sheet = item->sheet();
-  if (sheet) {
-    UseCounter::Count(*GetDocument(),
-                      WebFeature::kStyleSheetListNonNullAnonymousNamedGetter);
-  }
   return sheet;
 }
 

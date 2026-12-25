@@ -213,8 +213,6 @@ Response* Response::Create(ScriptState* script_state,
     content_type = "application/x-www-form-urlencoded;charset=UTF-8";
   } else if (ReadableStream* stream =
                  V8ReadableStream::ToWrappable(isolate, body)) {
-    UseCounter::Count(execution_context,
-                      WebFeature::kFetchResponseConstructionWithStream);
     body_buffer = MakeGarbageCollected<BodyStreamBuffer>(
         script_state, stream, /*cached_metadata_handler=*/nullptr);
   } else {

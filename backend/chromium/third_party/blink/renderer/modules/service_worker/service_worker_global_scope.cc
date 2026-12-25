@@ -334,10 +334,6 @@ void ServiceWorkerGlobalScope::FetchAndRunModuleScript(
           ? ModuleScriptCustomFetchType::kInstalledServiceWorker
           : ModuleScriptCustomFetchType::kWorkerConstructor;
 
-  // Count instantiation of a service worker using a module script as a proxy %
-  // of page loads use a service worker with a module script.
-  CountWebDXFeature(WebDXFeature::kJsModulesServiceWorkers);
-
   FetchModuleScript(module_url_record, outside_settings_object,
                     outside_resource_timing_notifier,
                     mojom::blink::RequestContextType::SERVICE_WORKER,
@@ -365,11 +361,6 @@ void ServiceWorkerGlobalScope::DidEvaluateScript() {
   DCHECK(!did_evaluate_script_);
   did_evaluate_script_ = true;
 
-  int number_of_fetch_handlers =
-      NumberOfEventListeners(event_type_names::kFetch);
-  if (number_of_fetch_handlers > 1) {
-    UseCounter::Count(this, WebFeature::kMultipleFetchHandlersInServiceWorker);
-  }
   event_queue_->Start();
 }
 
@@ -676,13 +667,6 @@ bool ServiceWorkerGlobalScope::AddEventListenerInternal(
     AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
         mojom::ConsoleMessageSource::kJavaScript,
         mojom::ConsoleMessageLevel::kWarning, message));
-    // Count the update of fetch handlers after the initial evaluation.
-    if (event_type == event_type_names::kFetch) {
-      UseCounter::Count(
-          this, WebFeature::kServiceWorkerFetchHandlerAddedAfterInitialization);
-    }
-    UseCounter::Count(
-        this, WebFeature::kServiceWorkerEventHandlerAddedAfterInitialization);
   }
   return WorkerGlobalScope::AddEventListenerInternal(event_type, listener,
                                                      options);
@@ -1808,17 +1792,6 @@ bool ServiceWorkerGlobalScope::HasUsbEventHandlers() {
 bool ServiceWorkerGlobalScope::SetAttributeEventListener(
     const AtomicString& event_type,
     EventListener* listener) {
-  // Count the modification of fetch handlers after the initial evaluation.
-  if (did_evaluate_script_) {
-    if (event_type == event_type_names::kFetch) {
-      UseCounter::Count(
-          this,
-          WebFeature::kServiceWorkerFetchHandlerModifiedAfterInitialization);
-    }
-    UseCounter::Count(
-        this,
-        WebFeature::kServiceWorkerEventHandlerModifiedAfterInitialization);
-  }
   return WorkerGlobalScope::SetAttributeEventListener(event_type, listener);
 }
 

@@ -67,8 +67,6 @@ ScriptPromise<IDLUndefined> Worklet::addModule(
                                       "This frame is already detached");
     return EmptyPromise();
   }
-  UseCounter::Count(GetExecutionContext(),
-                    mojom::WebFeature::kWorkletAddModule);
 
   // Step 1: "Let promise be a new promise."
   auto* resolver = MakeGarbageCollected<ScriptPromiseResolver<IDLUndefined>>(

@@ -171,14 +171,9 @@ gfx::Size BitmapImage::SizeWithConfig(SizeConfig config) const {
 }
 
 void BitmapImage::RecordDecodedImageType(UseCounter* use_counter) {
-  BitmapImageMetrics::CountDecodedImageType(decoder_->FilenameExtension(),
-                                            use_counter);
 }
 
 void BitmapImage::RecordDecodedImageC2PA(UseCounter* use_counter) {
-  if (decoder_->HasC2PAManifest()) {
-    BitmapImageMetrics::CountDecodedImageC2PA(use_counter);
-  }
 }
 
 bool BitmapImage::GetHotSpot(gfx::Point& hot_spot) const {

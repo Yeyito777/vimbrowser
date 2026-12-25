@@ -144,8 +144,6 @@ void StickyAdDetector::MaybeFireDetection(LocalFrame* outermost_main_frame) {
 void StickyAdDetector::OnLargeStickyAdDetected(
     LocalFrame* outermost_main_frame) {
   outermost_main_frame->Client()->OnLargeStickyAdDetected();
-  UseCounter::Count(outermost_main_frame->GetDocument(),
-                    WebFeature::kLargeStickyAd);
   done_detection_ = true;
 }
 

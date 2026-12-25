@@ -79,7 +79,6 @@ class CORE_EXPORT Fullscreen final : public GarbageCollected<Fullscreen>,
   // Returns true if the Element is the topmost element in its document's top
   // layer whose fullscreen flag is set.
   static bool IsFullscreenElement(const Element&);
-  static bool IsInFullscreenElementStack(const Element&);
   static bool HasFullscreenElements();
   // Returns true if the Element's fullscreen flag is set. A Document may have
   // multiple elements with the fullscreen flag set.

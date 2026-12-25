@@ -97,7 +97,6 @@ static RealNumberRenderSize CalculateRenderSize(const Decimal& value) {
 }
 
 void NumberInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeNumber);
 }
 
 void NumberInputType::SetValue(const String& sanitized_value,

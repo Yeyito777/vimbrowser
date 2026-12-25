@@ -184,10 +184,6 @@ void FragmentBuilder::PropagateSnapAreas(const PhysicalFragment& child) {
     EnsureSnapAreas().InsertVector(get_insertion_pos(child_snap_areas->at(0)),
                                    *child_snap_areas);
   }
-
-  if (child.IsSnapArea() && child.PropagatedSnapAreas()) {
-    child.GetDocument().CountUse(WebFeature::kScrollSnapNestedSnapAreas);
-  }
 }
 
 void FragmentBuilder::AddSnapAreaForColumn(ColumnPseudoElement* column_pseudo) {

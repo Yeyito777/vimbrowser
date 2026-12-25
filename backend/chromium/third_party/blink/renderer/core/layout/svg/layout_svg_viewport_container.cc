@@ -36,16 +36,6 @@
 namespace blink {
 
 namespace {
-
-float ResolveViewportDimension(const Length& dimension,
-                               const SVGViewportResolver& viewport_resolver,
-                               const ComputedStyle& style,
-                               SVGLengthMode mode) {
-  const Length kOneHundredPercent(100, Length::Type::kPercent);
-  const Length& length = dimension.IsAuto() ? kOneHundredPercent : dimension;
-  return ValueForLength(length, viewport_resolver, style, mode);
-}
-
 }  // namespace
 
 LayoutSVGViewportContainer::LayoutSVGViewportContainer(
@@ -73,12 +63,7 @@ SVGLayoutResult LayoutSVGViewportContainer::UpdateSVGLayout(
     float resolved_height;
 
     const SVGViewportResolver viewport_resolver(*this);
-    const ComputedStyle& style = StyleRef();
     const ComputedStyle& parent_style = Parent()->StyleRef();
-    float resolved_width_from_style = ResolveViewportDimension(
-        style.Width(), viewport_resolver, style, SVGLengthMode::kWidth);
-    float resolved_height_from_style = ResolveViewportDimension(
-        style.Height(), viewport_resolver, style, SVGLengthMode::kHeight);
     float resolved_width_from_parent_style =
         ValueForLength(parent_style.Width(), viewport_resolver, parent_style,
                        SVGLengthMode::kWidth);
@@ -89,19 +74,7 @@ SVGLayoutResult LayoutSVGViewportContainer::UpdateSVGLayout(
     resolved_width = svg->GetWidth()->CurrentValue()->Value(length_context);
     resolved_height = svg->GetHeight()->CurrentValue()->Value(length_context);
 
-    if (resolved_height_from_style != resolved_height ||
-        resolved_width_from_style != resolved_width) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kNestedSvgCssSizingProperties);
-    }
-
     if (svg->InUseShadowTree() && IsAtShadowBoundary(svg)) {
-      if ((resolved_height_from_parent_style != resolved_height &&
-           !parent_style.Height().IsAuto()) ||
-          (resolved_width_from_parent_style != resolved_width &&
-           !parent_style.Width().IsAuto())) {
-        UseCounter::Count(GetDocument(), WebFeature::kUseCssSizingProperties);
-      }
     }
 
     viewport_.SetRect(resolved_x, resolved_y, resolved_width, resolved_height);

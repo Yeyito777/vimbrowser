@@ -336,11 +336,6 @@ CanvasRenderingContext* OffscreenCanvas::GetCanvasRenderingContext(
   if (rendering_api == CanvasRenderingContext::CanvasRenderingAPI::kUnknown)
     return nullptr;
 
-  if (auto* window = DynamicTo<LocalDOMWindow>(GetExecutionContext())) {
-    if (attributes.color_space != PredefinedColorSpace::kSRGB)
-      UseCounter::Count(window->document(), WebFeature::kCanvasUseColorSpace);
-  }
-
   CanvasRenderingContextFactory* factory =
       GetRenderingContextFactory(static_cast<int>(rendering_api));
   if (!factory)
@@ -364,9 +359,6 @@ CanvasRenderingContext* OffscreenCanvas::GetCanvasRenderingContext(
     }
 
     context_ = factory->Create(execution_context, this, recomputed_attributes);
-    if (context_) {
-      context_->RecordUMACanvasRenderingAPI();
-    }
   }
 
   return context_.Get();

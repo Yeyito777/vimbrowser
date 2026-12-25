@@ -161,15 +161,6 @@ void WheelEvent::preventDefault() {
 
   if (!currentTarget() || !currentTarget()->IsTopLevelNode())
     return;
-
-  if (passive_mode == PassiveMode::kPassiveForcedDocumentLevel ||
-      passive_mode == PassiveMode::kNotPassiveDefault) {
-    if (ExecutionContext* context = currentTarget()->GetExecutionContext()) {
-      UseCounter::Count(
-          context,
-          WebFeature::kDocumentLevelPassiveDefaultEventListenerPreventedWheel);
-    }
-  }
 }
 
 DispatchEventResult WheelEvent::DispatchEvent(EventDispatcher& dispatcher) {

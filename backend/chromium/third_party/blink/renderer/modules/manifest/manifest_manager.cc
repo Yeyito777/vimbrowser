@@ -249,10 +249,6 @@ void ManifestManager::ParseManifestFromPage(const KURL& document_url,
   // warning/deprecation period is over, we should remove this as it's
   // technically incorrect JSON syntax anyway. See crbug.com/1264024
   bool has_comments = parser.Parse();
-  if (has_comments) {
-    UseCounter::Count(GetSupplementable(),
-                      WebFeature::kWebAppManifestHasComments);
-  }
 
   const bool failed = parser.failed();
   Result result(
@@ -294,7 +290,6 @@ void ManifestManager::ParseManifestFromPage(const KURL& document_url,
         result.manifest().scope.IsValid());
 
   // At this point, the manifest is validly parsed, and is not the default one.
-  UseCounter::CountWebDXFeature(GetSupplementable(), WebDXFeature::kManifest);
   ResolveCallbacks(std::move(result));
 }
 

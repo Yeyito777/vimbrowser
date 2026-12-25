@@ -314,20 +314,6 @@ TrustedTypePolicyFactory* LocalDOMWindow::GetTrustedTypesForWorld(
       .stored_value->value;
 }
 
-bool LocalDOMWindow::IsCrossSiteSubframe() const {
-  if (!GetFrame())
-    return false;
-  // It'd be nice to avoid the url::Origin temporaries, but that would require
-  // exposing the net internal helper.
-  // TODO: If the helper gets exposed, we could do this without any new
-  // allocations using StringUtf8Adaptor.
-  auto* top_origin =
-      GetFrame()->Tree().Top().GetSecurityContext()->GetSecurityOrigin();
-  return !net::registry_controlled_domains::SameDomainOrHost(
-      top_origin->ToUrlOrigin(), GetSecurityOrigin()->ToUrlOrigin(),
-      net::registry_controlled_domains::INCLUDE_PRIVATE_REGISTRIES);
-}
-
 bool LocalDOMWindow::IsCrossSiteSubframeIncludingScheme() const {
   if (!GetFrame())
     return false;
@@ -1236,18 +1222,7 @@ void LocalDOMWindow::DispatchMessageEventWithOriginCheck(
   }
   if (event->IsLockedToAgentCluster()) {
     if (!IsSameAgentCluster(source_agent_cluster_id)) {
-      UseCounter::Count(
-          this,
-          WebFeature::kMessageEventSharedArrayBufferDifferentAgentCluster);
       event = MessageEvent::CreateError(event);
-    } else {
-      if (!sender_origin->IsSameOriginWith(GetSecurityOrigin())) {
-        UseCounter::Count(
-            this, WebFeature::kMessageEventSharedArrayBufferSameAgentCluster);
-      } else {
-        UseCounter::Count(this,
-                          WebFeature::kMessageEventSharedArrayBufferSameOrigin);
-      }
     }
   }
 
@@ -1257,8 +1232,6 @@ void LocalDOMWindow::DispatchMessageEventWithOriginCheck(
 
   if (event->delegatedCapability() ==
       mojom::blink::DelegatedCapability::kFullscreenRequest) {
-    UseCounter::Count(this,
-                      WebFeature::kCapabilityDelegationOfFullscreenRequest);
     fullscreen_request_token_.Activate();
   }
 
@@ -1294,10 +1267,6 @@ void LocalDOMWindow::print(ScriptState* script_state) {
   if (!GetFrame())
     return;
 
-  if (script_state && IsRunningMicrotasks(script_state)) {
-    UseCounter::Count(this, WebFeature::kDuring_Microtask_Print);
-  }
-
   if (GetFrame()->IsLoading()) {
     should_print_when_finished_loading_ = true;
     return;
@@ -1318,17 +1287,12 @@ void LocalDOMWindow::alert(ScriptState* script_state, const String& message) {
     return;
 
   if (IsSandboxed(network::mojom::blink::WebSandboxFlags::kModals)) {
-    UseCounter::Count(this, WebFeature::kDialogInSandboxedContext);
     GetFrameConsole()->AddMessage(MakeGarbageCollected<ConsoleMessage>(
         mojom::blink::ConsoleMessageSource::kSecurity,
         mojom::blink::ConsoleMessageLevel::kError,
         "Ignored call to 'alert()'. The document is sandboxed, and the "
         "'allow-modals' keyword is not set."));
     return;
-  }
-
-  if (IsRunningMicrotasks(script_state)) {
-    UseCounter::Count(this, WebFeature::kDuring_Microtask_Alert);
   }
 
   document()->UpdateStyleAndLayoutTree();
@@ -1348,17 +1312,12 @@ bool LocalDOMWindow::confirm(ScriptState* script_state, const String& message) {
     return false;
 
   if (IsSandboxed(network::mojom::blink::WebSandboxFlags::kModals)) {
-    UseCounter::Count(this, WebFeature::kDialogInSandboxedContext);
     GetFrameConsole()->AddMessage(MakeGarbageCollected<ConsoleMessage>(
         mojom::blink::ConsoleMessageSource::kSecurity,
         mojom::blink::ConsoleMessageLevel::kError,
         "Ignored call to 'confirm()'. The document is sandboxed, and the "
         "'allow-modals' keyword is not set."));
     return false;
-  }
-
-  if (IsRunningMicrotasks(script_state)) {
-    UseCounter::Count(this, WebFeature::kDuring_Microtask_Confirm);
   }
 
   document()->UpdateStyleAndLayoutTree();
@@ -1380,17 +1339,12 @@ String LocalDOMWindow::prompt(ScriptState* script_state,
     return String();
 
   if (IsSandboxed(network::mojom::blink::WebSandboxFlags::kModals)) {
-    UseCounter::Count(this, WebFeature::kDialogInSandboxedContext);
     GetFrameConsole()->AddMessage(MakeGarbageCollected<ConsoleMessage>(
         mojom::blink::ConsoleMessageSource::kSecurity,
         mojom::blink::ConsoleMessageLevel::kError,
         "Ignored call to 'prompt()'. The document is sandboxed, and the "
         "'allow-modals' keyword is not set."));
     return String();
-  }
-
-  if (IsRunningMicrotasks(script_state)) {
-    UseCounter::Count(this, WebFeature::kDuring_Microtask_Prompt);
   }
 
   document()->UpdateStyleAndLayoutTree();
@@ -1952,14 +1906,6 @@ void LocalDOMWindow::AddedEventListener(
 
   if (event_type == event_type_names::kUnload) {
     CountDeprecation(WebFeature::kDocumentUnloadRegistered);
-  } else if (event_type == event_type_names::kBeforeunload) {
-    UseCounter::Count(this, WebFeature::kDocumentBeforeUnloadRegistered);
-    if (GetFrame() && !GetFrame()->IsMainFrame())
-      UseCounter::Count(this, WebFeature::kSubFrameBeforeUnloadRegistered);
-  } else if (event_type == event_type_names::kPagehide) {
-    UseCounter::Count(this, WebFeature::kDocumentPageHideRegistered);
-  } else if (event_type == event_type_names::kPageshow) {
-    UseCounter::Count(this, WebFeature::kDocumentPageShowRegistered);
   }
 
   if (GetFrame() && IsSuddenTerminationDisablerEvent(event_type))
@@ -2125,15 +2071,10 @@ DOMWindow* LocalDOMWindow::open(v8::Isolate* isolate,
     NOTREACHED();
   }
 
-  UseCounter::Count(*entered_window, WebFeature::kDOMWindowOpen);
-  if (!features.empty())
-    UseCounter::Count(*entered_window, WebFeature::kDOMWindowOpenFeatures);
-
   KURL completed_url = url_string.empty()
                            ? KURL(g_empty_string)
                            : entered_window->CompleteURL(url_string);
   if (!completed_url.IsEmpty() && !completed_url.IsValid()) {
-    UseCounter::Count(entered_window, WebFeature::kWindowOpenWithInvalidURL);
     exception_state.ThrowDOMException(
         DOMExceptionCode::kSyntaxError,
         StrCat({"Unable to open a window with invalid URL '",
@@ -2150,8 +2091,6 @@ DOMWindow* LocalDOMWindow::open(v8::Isolate* isolate,
     BlinkSchemefulSite top_level_site =
         entered_window->GetStorageKey().GetTopLevelSite();
     if (top_level_site != blob_url_site) {
-      UseCounter::Count(document(),
-                        WebFeature::kCrossTopLevelSiteBlobURLNavigation);
       AuditsIssue::ReportPartitioningBlobURLIssue(
           entered_window, completed_url.GetString(),
           mojom::blink::PartitioningBlobURLInfo::kEnforceNoopenerForNavigation);
@@ -2192,25 +2131,8 @@ DOMWindow* LocalDOMWindow::open(v8::Isolate* isolate,
     return nullptr;
 
   if (window_features.x_set || window_features.y_set) {
-    // This runs after FindOrCreateFrameForNavigation() so blocked popups are
-    // not counted.
-    UseCounter::Count(*entered_window,
-                      WebFeature::kDOMWindowOpenPositioningFeatures);
-
     // Coarsely measure whether coordinates may be requesting another screen.
     ChromeClient& chrome_client = GetFrame()->GetChromeClient();
-    const gfx::Rect screen = chrome_client.GetScreenInfo(*GetFrame()).rect;
-    const gfx::Rect window(window_features.x, window_features.y,
-                           window_features.width, window_features.height);
-    if (!screen.Contains(window)) {
-      UseCounter::Count(
-          *entered_window,
-          WebFeature::kDOMWindowOpenPositioningFeaturesCrossScreen);
-    }
-  }
-
-  if (window_features.is_popup) {
-    UseCounter::Count(*entered_window, WebFeature::kDOMWindowOpenPopup);
   }
 
   if (!completed_url.IsEmpty() || result.new_window)

@@ -50,13 +50,6 @@ void GeoNotifier::SetUseCachedPosition() {
 }
 
 void GeoNotifier::RunSuccessCallback(Geoposition* position) {
-  LocalDOMWindow* win = geolocation_->DomWindow();
-  UseCounter::Count(win, WebFeature::kGeolocationSucceeded);
-
-  if (!win->IsInjectionMitigatedContext()) {
-    UseCounter::Count(
-        win, WebFeature::kGeolocationSucceededWithoutInjectionMitigation);
-  }
   RunCallback(position, nullptr);
 }
 

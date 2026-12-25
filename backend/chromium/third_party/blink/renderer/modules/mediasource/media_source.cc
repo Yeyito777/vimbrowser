@@ -244,9 +244,6 @@ SourceBuffer* MediaSource::AddSourceBufferUsingConfig(
     ExceptionState& exception_state) {
   DVLOG(2) << __func__ << " this=" << this;
 
-  UseCounter::Count(execution_context,
-                    WebFeature::kMediaSourceExtensionsForWebCodecs);
-
   DCHECK(config);
 
   // Precisely one of the multiple keys in SourceBufferConfig must be set.

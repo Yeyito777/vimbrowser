@@ -1082,9 +1082,6 @@ ExecutionContext* MediaStreamTrackImpl::GetExecutionContext() const {
 void MediaStreamTrackImpl::AddedEventListener(
     const AtomicString& event_type,
     RegisteredEventListener& registered_listener) {
-  if (event_type == event_type_names::kCapturehandlechange) {
-    UseCounter::Count(GetExecutionContext(), WebFeature::kCaptureHandle);
-  }
 }
 
 void MediaStreamTrackImpl::Trace(Visitor* visitor) const {

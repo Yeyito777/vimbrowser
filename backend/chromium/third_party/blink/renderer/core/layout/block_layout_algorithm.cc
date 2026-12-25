@@ -624,13 +624,11 @@ NOINLINE const LayoutResult* BlockLayoutAlgorithm::LayoutInlineChild(
     const InlineNode& node) {
   const TextWrapStyle wrap = node.Style().GetTextWrapStyle();
   if (wrap == TextWrapStyle::kPretty) [[unlikely]] {
-    UseCounter::Count(node.GetDocument(), WebFeature::kTextWrapPretty);
     if (!node.IsScoreLineBreakDisabled()) {
       return LayoutWithOptimalInlineChildLayoutContext<kMaxLinesForOptimal>(
           node);
     }
   } else if (wrap == TextWrapStyle::kBalance) [[unlikely]] {
-    UseCounter::Count(node.GetDocument(), WebFeature::kTextWrapBalance);
     if (!node.IsScoreLineBreakDisabled()) {
       return LayoutWithOptimalInlineChildLayoutContext<kMaxLinesForBalance>(
           node);
@@ -707,9 +705,6 @@ inline const LayoutResult* BlockLayoutAlgorithm::Layout(
       line_clamp_data_.data.lines_until_clamp = Style().LineClamp();
       DCHECK_GT(line_clamp_data_.data.lines_until_clamp, 0);
     }
-  } else if (Style().WebkitLineClamp() != 0) {
-    UseCounter::Count(Node().GetDocument(),
-                      WebFeature::kWebkitLineClampWithoutWebkitBox);
   }
 
   LayoutUnit content_edge = BorderScrollbarPadding().block_start;

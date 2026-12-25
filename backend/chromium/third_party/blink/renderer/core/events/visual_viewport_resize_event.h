@@ -14,8 +14,6 @@ class VisualViewportResizeEvent final : public Event {
   VisualViewportResizeEvent();
   ~VisualViewportResizeEvent() override;
 
-  void DoneDispatchingEventAtCurrentTarget() override;
-
   void Trace(Visitor* visitor) const override { Event::Trace(visitor); }
 };
 

@@ -52,7 +52,6 @@ void SVGFETileElement::SvgAttributeChanged(
 
 FilterEffect* SVGFETileElement::Build(SVGFilterBuilder* filter_builder,
                                       Filter* filter) {
-  UseCounter::Count(GetDocument(), WebFeature::kSVGFETileElement);
   FilterEffect* input1 = filter_builder->GetEffectById(
       AtomicString(in1_->CurrentValue()->Value()));
   DCHECK(input1);

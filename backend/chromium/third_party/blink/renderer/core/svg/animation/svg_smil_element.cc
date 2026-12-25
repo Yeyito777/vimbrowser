@@ -371,12 +371,6 @@ Node::InsertionNotificationRequest SVGSMILElement::InsertedInto(
   if (!root_parent.isConnected())
     return kInsertionDone;
 
-  UseCounter::Count(GetDocument(), WebFeature::kSVGSMILElementInDocument);
-  if (GetDocument().IsLoadCompleted()) {
-    UseCounter::Count(&GetDocument(),
-                      WebFeature::kSVGSMILElementInsertedAfterLoad);
-  }
-
   SVGSVGElement* owner = ownerSVGElement();
   if (!owner)
     return kInsertionDone;
@@ -521,14 +515,11 @@ bool SVGSMILElement::ParseCondition(const StringView& value,
   } else if (name_string == "begin" || name_string == "end") {
     if (base_id.empty())
       return false;
-    UseCounter::Count(&GetDocument(),
-                      WebFeature::kSVGSMILBeginOrEndSyncbaseValue);
     type = Condition::kSyncBase;
   } else if (name_string.starts_with("accesskey(")) {
     // FIXME: accesskey() support.
     type = Condition::kAccessKey;
   } else {
-    UseCounter::Count(&GetDocument(), WebFeature::kSVGSMILBeginOrEndEventValue);
     type = Condition::kEventBase;
   }
 
@@ -1314,10 +1305,6 @@ void SVGSMILElement::AddedEventListener(
     const AtomicString& event_type,
     RegisteredEventListener& registered_listener) {
   SVGElement::AddedEventListener(event_type, registered_listener);
-  if (event_type == "repeatn") {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kSMILElementHasRepeatNEventListener);
-  }
 }
 
 void SVGSMILElement::UpdateProgressState(SMILTime presentation_time) {

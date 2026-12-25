@@ -330,22 +330,6 @@ ScriptValue MessageEvent::data(ScriptState* script_state) {
   // hopefully evaluating!) `origin` as a way of evaluating the viability of
   // https://github.com/mikewest/incentivize-origin-checks/.
   if (should_measure_data_access_before_origin_) {
-    if (ExecutionContext* context = ExecutionContext::From(script_state)) {
-      const SecurityOrigin* receiving_origin = context->GetSecurityOrigin();
-      if (!origin_ || origin_->IsOpaque()) {
-        UseCounter::Count(context,
-                          WebFeature::kMessageEventDataBeforeOpaqueOrigin);
-      } else if (origin_->IsSameOriginWith(receiving_origin)) {
-        UseCounter::Count(context,
-                          WebFeature::kMessageEventDataBeforeSameOrigin);
-      } else if (origin_->IsSameSiteWith(receiving_origin)) {
-        UseCounter::Count(context,
-                          WebFeature::kMessageEventDataBeforeSameSiteOrigin);
-      } else {
-        UseCounter::Count(context,
-                          WebFeature::kMessageEventDataBeforeCrossSiteOrigin);
-      }
-    }
     should_measure_data_access_before_origin_ = false;
   }
 

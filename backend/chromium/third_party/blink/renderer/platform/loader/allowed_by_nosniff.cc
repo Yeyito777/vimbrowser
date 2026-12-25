@@ -196,19 +196,6 @@ bool AllowedByNosniff::MimeTypeAsScript(UseCounter& use_counter,
   bool allow = AllowMimeTypeAsScript(mime_type, same_origin,
                                      mime_type_check_mode, counter);
 
-  // These record usages for two MIME types (without subtypes), per same/cross
-  // origin.
-  if (mime_type.StartsWithIgnoringAsciiCase("application/")) {
-    use_counter.CountUse(kApplicationFeatures[same_origin]);
-  } else if (mime_type.StartsWithIgnoringAsciiCase("text/")) {
-    use_counter.CountUse(kTextFeatures[same_origin]);
-  }
-
-  // The code above has made a decision and handed down the result in accept
-  // and counter.
-  if (counter.has_value()) {
-    use_counter.CountUse(*counter);
-  }
   if (!allow) {
     console_logger->AddConsoleMessage(
         mojom::blink::ConsoleMessageSource::kSecurity,
@@ -217,11 +204,6 @@ bool AllowedByNosniff::MimeTypeAsScript(UseCounter& use_counter,
                 response.CurrentRequestUrl().ElidedString(),
                 "' because its MIME type ('", mime_type,
                 "') is not executable."}));
-  } else if (mime_type_check_mode == MimeTypeCheck::kLaxForWorker) {
-    bool strict_allow = AllowMimeTypeAsScript(mime_type, same_origin,
-                                              MimeTypeCheck::kStrict, counter);
-    if (!strict_allow)
-      use_counter.CountUse(WebFeature::kStrictMimeTypeChecksWouldBlockWorker);
   }
   return allow;
 }

@@ -783,7 +783,6 @@ CSSValue* ComputedStyleUtils::ValueForPositionOffset(
     return ZoomAdjustedPixelValueForLength(offset, style);
   }
 
-  auto& document = layout_object->GetDocument();
   const auto* box = DynamicTo<LayoutBox>(layout_object);
   if (layout_object->IsOutOfFlowPositioned()) {
     // LayoutBox::OutOfFlowInsetsForGetComputedStyle() requires there to be
@@ -821,7 +820,6 @@ CSSValue* ComputedStyleUtils::ValueForPositionOffset(
 
   if (layout_object->IsStickyPositioned()) {
     if (offset.IsPercent() || offset.IsCalculated()) {
-      UseCounter::Count(document, WebFeature::kPercentOrCalcStickyUsedOffset);
       const LayoutBox* scroll_container =
           layout_object->ContainingScrollContainer();
       DCHECK(scroll_container);
@@ -844,14 +842,11 @@ CSSValue* ComputedStyleUtils::ValueForPositionOffset(
                 box->ContainingBlock()->IsHorizontalWritingMode()
             ? box->ContainingBlockLogicalWidthForContent()
             : box->ContainingBlockLogicalHeightForRelPositioned();
-    UseCounter::Count(box->GetDocument(),
-                      WebFeature::kPercentOrCalcRelativeUsedOffset);
     return ZoomAdjustedPixelValue(ValueForLength(offset, containing_block_size),
                                   style);
   }
 
   if (offset.IsAuto()) {
-    UseCounter::Count(document, WebFeature::kAutoRelativeUsedOffset);
     // If e.g. left is auto and right is not auto, then left's computed value
     // is negative right. So we get the opposite length unit and see if it is
     // auto.

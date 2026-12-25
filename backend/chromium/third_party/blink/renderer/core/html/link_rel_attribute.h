@@ -57,12 +57,8 @@ class CORE_EXPORT LinkRelAttribute {
   bool IsLinkNext() const { return is_link_next_; }
   bool IsManifest() const { return is_manifest_; }
   bool IsModulePreload() const { return is_module_preload_; }
-  bool IsServiceWorker() const { return is_service_worker_; }
   bool IsCanonical() const { return is_canonical_; }
-  bool IsMonetization() const { return is_monetization_; }
   bool IsCompressionDictionary() const { return is_compression_dictionary_; }
-  bool IsPrivacyPolicy() const { return is_privacy_policy_; }
-  bool IsTermsOfService() const { return is_terms_of_service_; }
   bool IsExpect() const { return is_expect_; }
 
  private:

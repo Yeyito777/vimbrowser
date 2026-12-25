@@ -58,9 +58,6 @@ void HTMLButtonElement::setType(const AtomicString& type) {
 
 LayoutObject* HTMLButtonElement::CreateLayoutObject(
     const ComputedStyle& style) {
-  if (style.IsVerticalWritingMode()) {
-    UseCounter::Count(GetDocument(), WebFeature::kVerticalFormControls);
-  }
   // https://html.spec.whatwg.org/C/#button-layout
   EDisplay display = style.Display();
   if (display == EDisplay::kInlineGrid || display == EDisplay::kGrid ||
@@ -132,34 +129,9 @@ void HTMLButtonElement::ParseAttribute(
             TypeFromString(params.new_value)) {
       new_type = *type;
     } else {
-      if (!params.new_value.IsNull()) {
-        if (params.new_value.empty()) {
-          UseCounter::Count(GetDocument(),
-                            WebFeature::kButtonTypeAttrEmptyString);
-        } else {
-          UseCounter::Count(GetDocument(), WebFeature::kButtonTypeAttrInvalid);
-        }
-      }
       if (FastHasAttribute(html_names::kCommandAttr) ||
           FastHasAttribute(html_names::kCommandforAttr)) {
-        UseCounter::Count(
-            GetDocument(),
-            WebFeature::kButtonTypeAttrInvalidWithCommandOrCommandfor);
         new_type = kButton;
-      }
-    }
-
-    // Only count type changes initiated by JavaScript.
-    if (new_type != type_ &&
-        params.reason == AttributeModificationReason::kDirectly) {
-      if (isConnected()) {
-        UseCounter::Count(
-            GetDocument(),
-            WebFeature::kHTMLButtonElementTypeChangedWhileConnected);
-      } else {
-        UseCounter::Count(
-            GetDocument(),
-            WebFeature::kHTMLButtonElementTypeChangedWhileDisconnected);
       }
     }
 
@@ -169,14 +141,7 @@ void HTMLButtonElement::ParseAttribute(
     }
   } else if (params.name == html_names::kCommandAttr ||
              params.name == html_names::kCommandforAttr) {
-    bool has_type = FastHasAttribute(html_names::kTypeAttr);
     auto type = TypeFromString(FastGetAttribute(html_names::kTypeAttr));
-    bool type_is_button = type && *type == kButton;
-    if ((!has_type || !type_is_button)) {
-      UseCounter::Count(
-          GetDocument(),
-          WebFeature::kButtonTypeAttrInvalidWithCommandOrCommandfor);
-    }
 
     if (!params.new_value.IsNull() && !type) {
       // https://html.spec.whatwg.org/multipage/form-elements.html#dom-button-type

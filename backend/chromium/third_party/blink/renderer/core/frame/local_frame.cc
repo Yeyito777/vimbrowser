@@ -1705,15 +1705,6 @@ bool LocalFrame::CanNavigate(const Frame& target_frame,
   if (&target_frame == this)
     return true;
 
-  // Navigating window.opener cross origin, without user activation. See
-  // https://crbug.com/813643.
-  if (Opener() == target_frame && !HasTransientUserActivation(this) &&
-      !target_frame.GetSecurityContext()->GetSecurityOrigin()->CanAccess(
-          SecurityOrigin::Create(destination_url).get())) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kOpenerNavigationWithoutGesture);
-  }
-
   if (destination_url.ProtocolIsJavaScript() &&
       (!GetSecurityContext()->GetSecurityOrigin()->CanAccess(
           target_frame.GetSecurityContext()->GetSecurityOrigin()))) {
@@ -2235,7 +2226,6 @@ void LocalFrame::SetAdEvidence(const FrameAdEvidence& ad_evidence) {
   }
 
   if (is_ad_frame) {
-    UseCounter::Count(DomWindow(), WebFeature::kAdFrameDetected);
     InstanceCounters::IncrementCounter(InstanceCounters::kAdSubframeCounter);
   } else {
     InstanceCounters::DecrementCounter(InstanceCounters::kAdSubframeCounter);

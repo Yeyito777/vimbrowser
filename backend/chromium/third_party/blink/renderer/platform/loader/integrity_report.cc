@@ -27,9 +27,6 @@ void IntegrityReport::Clear() {
 void IntegrityReport::SendReports(
     UseCounterAndConsoleLogger* counter_logger) const {
   if (counter_logger) {
-    for (WebFeature feature : use_counts_) {
-      counter_logger->CountUse(feature);
-    }
     for (const String& message : messages_) {
       counter_logger->AddConsoleMessage(
           mojom::blink::ConsoleMessageSource::kSecurity,

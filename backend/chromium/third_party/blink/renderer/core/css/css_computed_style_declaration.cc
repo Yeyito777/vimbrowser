@@ -89,7 +89,6 @@ void UseCountIfAnimationDurationZero(Document& document,
   if (const CSSAnimationData* animation_data = style.Animations()) {
     for (std::optional<double> duration : animation_data->DurationList()) {
       if (duration == 0.0) {
-        UseCounter::Count(document, feature);
         return;
       }
     }
@@ -178,10 +177,6 @@ const ComputedStyle* CSSComputedStyleDeclaration::ComputeComputedStyle() const {
   const ComputedStyle* style = styled_element->EnsureComputedStyle(
       (styled_element == element_) ? pseudo_element_specifier_ : kPseudoIdNone,
       pseudo_argument_);
-  if (style && style->IsEnsuredOutsideFlatTree()) {
-    UseCounter::Count(element_->GetDocument(),
-                      WebFeature::kGetComputedStyleOutsideFlatTree);
-  }
   return style;
 }
 

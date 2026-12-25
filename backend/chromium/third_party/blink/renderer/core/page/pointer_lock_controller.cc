@@ -81,12 +81,6 @@ void PointerLockController::RequestPointerLock(
   }
 
   LocalDOMWindow* window = To<LocalDOMWindow>(target->GetExecutionContext());
-  if (target->IsInShadowTree()) {
-    UseCounter::Count(window, WebFeature::kElementRequestPointerLockInShadow);
-  }
-  if (options && options->unadjustedMovement()) {
-    UseCounter::Count(window, WebFeature::kPointerLockUnadjustedMovement);
-  }
 
   if (window->IsSandboxed(
           network::mojom::blink::WebSandboxFlags::kPointerLock)) {

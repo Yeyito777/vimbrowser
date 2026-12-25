@@ -37,7 +37,6 @@
 namespace blink {
 
 void ButtonInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeButton);
 }
 
 bool ButtonInputType::SupportsValidation() const {

@@ -246,45 +246,6 @@ static bool IsInsecureUrl(const KURL& url) {
   return !IsUrlPotentiallyTrustworthy(url);
 }
 
-// Records an UMA metric for mixed content on localhost, if `parent_origin` is
-// localhost.
-static void MaybeMeasureMixedContentOnLocalhost(
-    const SecurityOrigin* parent_origin,
-    const KURL& url,
-    const LocalFrame* source) {
-  if (!parent_origin->IsLocalhost()) {
-    return;
-  }
-  if (IsInsecureUrl(url)) {
-    UseCounter::Count(source->GetDocument(),
-                      WebFeature::kMixedContentOnLocalhost);
-  }
-}
-
-static void MeasureStricterVersionOfIsMixedContent(Frame& frame,
-                                                   const KURL& url,
-                                                   const LocalFrame* source) {
-  // We're currently only checking for mixed content in `https://*` contexts.
-  // What about other "secure" contexts the SchemeRegistry knows about? We'll
-  // use this method to measure the occurrence of non-webby mixed content to
-  // make sure we're not breaking the world without realizing it.
-  const SecurityOrigin* origin =
-      frame.GetSecurityContext()->GetSecurityOrigin();
-  if (MixedContentChecker::IsMixedContent(origin, url)) {
-    if (origin->Protocol() != "https") {
-      UseCounter::Count(
-          source->GetDocument(),
-          WebFeature::kMixedContentInNonHTTPSFrameThatRestrictsMixedContent);
-    }
-  } else if (!IsUrlPotentiallyTrustworthy(url) &&
-             std::ranges::contains(url::GetSecureSchemes(),
-                                   origin->Protocol().Ascii())) {
-    UseCounter::Count(
-        source->GetDocument(),
-        WebFeature::kMixedContentInSecureFrameThatDoesNotRestrictMixedContent);
-  }
-}
-
 bool RequestIsSubframeSubresource(Frame* frame) {
   return frame && frame != frame->Tree().Top();
 }
@@ -353,16 +314,10 @@ Frame* MixedContentChecker::InWhichFrameIsContentMixed(LocalFrame* frame,
 
   // Check the top frame first.
   Frame& top = frame->Tree().Top();
-  MeasureStricterVersionOfIsMixedContent(top, url, frame);
-  MaybeMeasureMixedContentOnLocalhost(
-      top.GetSecurityContext()->GetSecurityOrigin(), url, frame);
   if (IsMixedContent(top.GetSecurityContext()->GetSecurityOrigin(), url)) {
     return &top;
   }
 
-  MeasureStricterVersionOfIsMixedContent(*frame, url, frame);
-  MaybeMeasureMixedContentOnLocalhost(
-      frame->GetSecurityContext()->GetSecurityOrigin(), url, frame);
   if (IsMixedContent(frame->GetSecurityContext()->GetSecurityOrigin(), url)) {
     return frame;
   }
@@ -402,8 +357,6 @@ void MixedContentChecker::Count(
     Frame* frame,
     mojom::blink::RequestContextType request_context,
     const LocalFrame* source) {
-  UseCounter::Count(source->GetDocument(), WebFeature::kMixedContentPresent);
-
   // Roll blockable content up into a single counter, count unblocked types
   // individually so we can determine when they can be safely moved to the
   // blockable category:
@@ -411,42 +364,8 @@ void MixedContentChecker::Count(
       MixedContent::ContextTypeFromRequestContext(
           request_context, DecideCheckModeForPlugin(frame->GetSettings()));
   if (context_type == mojom::blink::MixedContentContextType::kBlockable) {
-    UseCounter::Count(source->GetDocument(),
-                      WebFeature::kMixedContentBlockable);
     return;
   }
-
-  WebFeature feature;
-  switch (request_context) {
-    case mojom::blink::RequestContextType::AUDIO:
-      feature = WebFeature::kMixedContentAudio;
-      break;
-    case mojom::blink::RequestContextType::DOWNLOAD:
-      feature = WebFeature::kMixedContentDownload;
-      break;
-    case mojom::blink::RequestContextType::FAVICON:
-      feature = WebFeature::kMixedContentFavicon;
-      break;
-    case mojom::blink::RequestContextType::IMAGE:
-      feature = WebFeature::kMixedContentImage;
-      break;
-    case mojom::blink::RequestContextType::INTERNAL:
-      feature = WebFeature::kMixedContentInternal;
-      break;
-    case mojom::blink::RequestContextType::PLUGIN:
-      feature = WebFeature::kMixedContentPlugin;
-      break;
-    case mojom::blink::RequestContextType::PREFETCH:
-      feature = WebFeature::kMixedContentPrefetch;
-      break;
-    case mojom::blink::RequestContextType::VIDEO:
-      feature = WebFeature::kMixedContentVideo;
-      break;
-
-    default:
-      NOTREACHED();
-  }
-  UseCounter::Count(source->GetDocument(), feature);
 }
 
 // static
@@ -474,12 +393,6 @@ bool MixedContentChecker::ShouldBlockFetch(
   // TODO(https://crbug.com/1030307): decide whether CORS-enabled is really the
   // right way to draw this distinction.
   if (!SchemeRegistry::ShouldTreatURLSchemeAsCorsEnabled(url.Protocol())) {
-    // Record non-webby mixed content to see if it is rare enough that it can be
-    // gated behind an enterprise policy. This excludes URLs that are considered
-    // potentially-secure such as blob: and filesystem:, which are special-cased
-    // in IsInsecureUrl() and cause an early-return because of the
-    // InWhichFrameIsContentMixed() check above.
-    UseCounter::Count(frame->GetDocument(), WebFeature::kNonWebbyMixedContent);
     return false;
   }
 
@@ -542,8 +455,6 @@ bool MixedContentChecker::ShouldBlockFetch(
           RequestIsSubframeSubresource(frame) &&
           IsMixedContent(frame->GetSecurityContext()->GetSecurityOrigin(),
                          url)) {
-        UseCounter::Count(frame->GetDocument(),
-                          WebFeature::kBlockableMixedContentInSubframeBlocked);
         allowed = false;
         break;
       }
@@ -566,8 +477,6 @@ bool MixedContentChecker::ShouldBlockFetch(
           notifier.NotifyInsecureContentRan(KURL(security_origin->ToString()),
                                             url);
         }
-        UseCounter::Count(frame->GetDocument(),
-                          WebFeature::kMixedContentBlockableAllowed);
       }
       break;
     }
@@ -828,8 +737,6 @@ bool MixedContentChecker::IsMixedFormAction(
   Frame* mixed_frame = InWhichFrameIsContentMixed(frame, url);
   if (!mixed_frame)
     return false;
-
-  UseCounter::Count(frame->GetDocument(), WebFeature::kMixedContentPresent);
 
   // Use the current local frame's client; the embedder doesn't distinguish
   // mixed content signals from different frames on the same page.
@@ -1150,31 +1057,6 @@ void MixedContentChecker::UpgradeInsecureRequest(
       // for autoupgrades.
       mojom::blink::RequestContextType context =
           resource_request.GetRequestContext();
-      if (context == mojom::blink::RequestContextType::UNSPECIFIED) {
-        UseCounter::Count(
-            execution_context_for_logging,
-            WebFeature::kUpgradeInsecureRequestsUpgradedRequestUnknown);
-      } else {
-        mojom::blink::MixedContentContextType content_type =
-            MixedContent::ContextTypeFromRequestContext(
-                context, MixedContent::CheckModeForPlugin::kLax);
-        switch (content_type) {
-          case mojom::blink::MixedContentContextType::kOptionallyBlockable:
-            UseCounter::Count(
-                execution_context_for_logging,
-                WebFeature::
-                    kUpgradeInsecureRequestsUpgradedRequestOptionallyBlockable);
-            break;
-          case mojom::blink::MixedContentContextType::kBlockable:
-          case mojom::blink::MixedContentContextType::kShouldBeBlockable:
-            UseCounter::Count(
-                execution_context_for_logging,
-                WebFeature::kUpgradeInsecureRequestsUpgradedRequestBlockable);
-            break;
-          case mojom::blink::MixedContentContextType::kNotMixedContent:
-            NOTREACHED();
-        }
-      }
     }
     url.SetProtocol("https");
     if (url.Port() == 80)

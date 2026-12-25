@@ -114,8 +114,6 @@ bool InsertCommands::ExecuteInsertHTML(LocalFrame& frame,
   if (const auto* text_control = EnclosingTextControl(
           frame.Selection().RootEditableElementOrDocumentElement())) {
     if (IsA<HTMLInputElement>(text_control)) {
-      UseCounter::Count(frame.GetDocument(),
-                        WebFeature::kInsertHTMLCommandOnInput);
       // We'd like to turn off HTML insertion against <input> in order to avoid
       // creating an anonymous block as a child of
       // LayoutTextControlInnerEditor. See crbug.com/1174952
@@ -128,17 +126,6 @@ bool InsertCommands::ExecuteInsertHTML(LocalFrame& frame,
       const bool convert_brs_to_newlines = true;
       return ExecuteInsertText(frame, event, source,
                                fragment->textContent(convert_brs_to_newlines));
-    } else {
-      UseCounter::Count(frame.GetDocument(),
-                        WebFeature::kInsertHTMLCommandOnTextarea);
-    }
-  } else {
-    if (Node* anchor =
-            frame.Selection().GetSelectionInDOMTree().Anchor().AnchorNode()) {
-      if (IsEditable(*anchor) && !IsRichlyEditable(*anchor)) {
-        UseCounter::Count(frame.GetDocument(),
-                          WebFeature::kInsertHTMLCommandOnReadWritePlainText);
-      }
     }
   }
   return ExecuteInsertFragment(frame, fragment);

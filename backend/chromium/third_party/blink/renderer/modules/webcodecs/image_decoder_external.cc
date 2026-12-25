@@ -159,8 +159,6 @@ ImageDecoderExternal::ImageDecoderExternal(ScriptState* script_state,
     return;
   }
 
-  UseCounter::Count(GetExecutionContext(), WebFeature::kWebCodecs);
-
   // |data| is a required field.
   DCHECK(init->hasData());
   DCHECK(init->data());

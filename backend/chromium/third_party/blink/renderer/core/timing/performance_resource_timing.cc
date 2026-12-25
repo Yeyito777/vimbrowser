@@ -119,9 +119,6 @@ PerformanceResourceTiming::PerformanceResourceTiming(
       server_timing_(
           PerformanceServerTiming::FromParsedServerTiming(info->server_timing)),
       info_(std::move(info)) {
-  if (!server_timing_.empty()) {
-    UseCounter::Count(context, WebFeature::kPerformanceServerTiming);
-  }
 }
 
 PerformanceResourceTiming::~PerformanceResourceTiming() = default;

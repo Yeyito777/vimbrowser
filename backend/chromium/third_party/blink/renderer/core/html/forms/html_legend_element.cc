@@ -54,30 +54,6 @@ void HTMLLegendElement::DetachLayoutTree(bool performing_reattach) {
 
 LayoutObject* HTMLLegendElement::CreateLayoutObject(
     const ComputedStyle& style) {
-  // Count text-align property which does not mapped from 'align' content
-  // attribute. See crbug.com/880822 and |HTMLElement::
-  // CollectStyleForPresentationAttribute()|.
-  bool should_count;
-  const AtomicString& align_value =
-      FastGetAttribute(html_names::kAlignAttr).LowerASCII();
-  switch (style.GetTextAlign()) {
-    case ETextAlign::kLeft:
-      should_count = align_value != "left";
-      break;
-    case ETextAlign::kRight:
-      should_count = align_value != "right";
-      break;
-    case ETextAlign::kCenter:
-      should_count = (align_value != "center" && align_value != "middle");
-      break;
-    default:
-      should_count = (align_value == "left" || align_value == "right" ||
-                      align_value == "center" || align_value == "middle");
-      break;
-  }
-  if (should_count)
-    UseCounter::Count(GetDocument(), WebFeature::kTextAlignSpecifiedToLegend);
-
   return HTMLElement::CreateLayoutObject(style);
 }
 

@@ -202,16 +202,6 @@ void MediaSession::setActionHandler(const V8MediaSessionAction& action,
                                     V8MediaSessionActionHandler* handler,
                                     ExceptionState& exception_state) {
   auto action_value = action.AsEnum();
-  if (action_value == V8MediaSessionAction::Enum::kSkipad) {
-    LocalDOMWindow* window = GetSupplementable()->DomWindow();
-
-    UseCounter::Count(window, WebFeature::kMediaSessionSkipAd);
-  }
-
-  if (action_value == V8MediaSessionAction::Enum::kEnterpictureinpicture) {
-    UseCounter::Count(GetSupplementable()->DomWindow(),
-                      WebFeature::kMediaSessionEnterPictureInPicture);
-  }
 
   if (handler) {
     auto add_result = action_handlers_.Set(action_value, handler);

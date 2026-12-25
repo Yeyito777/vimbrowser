@@ -398,12 +398,6 @@ void FetchRespondWithObserver::OnResponseFulfilled(ScriptState* script_state,
 
 void FetchRespondWithObserver::OnNoResponse(ScriptState* script_state) {
   DCHECK(GetExecutionContext());
-  if (original_request_body_stream_ &&
-      (original_request_body_stream_->IsLocked() ||
-       original_request_body_stream_->IsDisturbed())) {
-    GetExecutionContext()->CountUse(
-        WebFeature::kFetchRespondWithNoResponseWithUsedRequestBody);
-  }
 
   ServiceWorkerGlobalScope* service_worker_global_scope =
       To<ServiceWorkerGlobalScope>(GetExecutionContext());

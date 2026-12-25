@@ -41,22 +41,6 @@ BlockContentAlignment ComputeContentAlignment(const ComputedStyle& style,
     position = ContentPosition::kEnd;
   }
 
-  if (use_counter) {
-    if (!behave_like_table_cell) {
-      if (position != ContentPosition::kNormal &&
-          position != ContentPosition::kStart &&
-          position != ContentPosition::kBaseline &&
-          position != ContentPosition::kFlexStart) {
-        UseCounter::Count(*use_counter,
-                          WebFeature::kEffectiveAlignContentForBlock);
-      }
-    } else if (position != ContentPosition::kNormal &&
-               position != ContentPosition::kCenter) {
-      UseCounter::Count(*use_counter,
-                        WebFeature::kEffectiveAlignContentForTableCell);
-    }
-  }
-
   // https://drafts.csswg.org/css-align/#typedef-overflow-position
   // UAs that have not implemented the "smart" default behavior must behave as
   // safe for align-content on block containers

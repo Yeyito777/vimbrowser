@@ -111,7 +111,6 @@ void SVGFEDisplacementMapElement::SvgAttributeChanged(
 FilterEffect* SVGFEDisplacementMapElement::Build(
     SVGFilterBuilder* filter_builder,
     Filter* filter) {
-  UseCounter::Count(GetDocument(), WebFeature::kSVGFEDisplacementMapElement);
   FilterEffect* input1 = filter_builder->GetEffectById(
       AtomicString(in1_->CurrentValue()->Value()));
   FilterEffect* input2 = filter_builder->GetEffectById(

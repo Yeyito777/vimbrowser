@@ -29,7 +29,6 @@ namespace blink {
 
 SVGViewElement::SVGViewElement(Document& document)
     : SVGElement(svg_names::kViewTag, document), SVGFitToViewBox(this) {
-  UseCounter::Count(document, WebFeature::kSVGViewElement);
 }
 
 void SVGViewElement::Trace(Visitor* visitor) const {

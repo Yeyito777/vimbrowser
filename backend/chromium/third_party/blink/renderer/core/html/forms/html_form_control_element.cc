@@ -135,7 +135,6 @@ void HTMLFormControlElement::ParseAttribute(
   const QualifiedName& name = params.name;
   if (name == html_names::kFormAttr) {
     FormAttributeChanged();
-    UseCounter::Count(GetDocument(), WebFeature::kFormAttribute);
   } else if (name == html_names::kReadonlyAttr) {
     if (params.old_value.IsNull() != params.new_value.IsNull()) {
       ReadonlyAttributeChanged();
@@ -146,10 +145,8 @@ void HTMLFormControlElement::ParseAttribute(
   } else if (name == html_names::kRequiredAttr) {
     if (params.old_value.IsNull() != params.new_value.IsNull())
       RequiredAttributeChanged();
-    UseCounter::Count(GetDocument(), WebFeature::kRequiredAttribute);
   } else if (name == html_names::kAutofocusAttr) {
     HTMLElement::ParseAttribute(params);
-    UseCounter::Count(GetDocument(), WebFeature::kAutoFocusAttribute);
   } else {
     HTMLElement::ParseAttribute(params);
   }

@@ -140,14 +140,8 @@ namespace {
 
 void LogJavaScriptUrlHistogram(LocalDOMWindow* origin_window,
                                const StringView& script) {
-  origin_window->CountUse(WebFeature::kExecutedJavaScriptURLFromFrame);
   if (script.length() > 6) {
     return;
-  }
-
-  String stripped_script = script.ToString().StripWhiteSpace().Replace(";", "");
-  if (stripped_script == "''" || stripped_script == "\"\"") {
-    origin_window->CountUse(WebFeature::kExecutedEmptyJavaScriptURLFromFrame);
   }
 }
 

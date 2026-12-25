@@ -1205,8 +1205,6 @@ bool HTMLDocumentParser::ShouldSkipPreloadScan() {
   if (const auto* context = document->GetExecutionContext()) {
     if (context->IsFeatureEnabled(
             mojom::blink::DocumentPolicyFeature::kExpectNoLinkedResources)) {
-      UseCounter::Count(document,
-                        WebFeature::kDocumentPolicyExpectNoLinkedResources);
       return true;
     }
   }

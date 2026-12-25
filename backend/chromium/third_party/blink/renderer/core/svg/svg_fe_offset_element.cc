@@ -63,7 +63,6 @@ void SVGFEOffsetElement::SvgAttributeChanged(
 
 FilterEffect* SVGFEOffsetElement::Build(SVGFilterBuilder* filter_builder,
                                         Filter* filter) {
-  UseCounter::Count(GetDocument(), WebFeature::kSVGFEOffsetElement);
   FilterEffect* input1 = filter_builder->GetEffectById(
       AtomicString(in1_->CurrentValue()->Value()));
   DCHECK(input1);

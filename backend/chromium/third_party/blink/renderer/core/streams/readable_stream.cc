@@ -532,9 +532,6 @@ V8ReadableStreamReader* ReadableStream::getReader(
   if (options->hasMode()) {
     DCHECK_EQ(options->mode(), V8ReadableStreamReaderMode::Enum::kByob);
 
-    UseCounter::Count(ExecutionContext::From(script_state),
-                      WebFeature::kReadableStreamBYOBReader);
-
     ReadableStreamBYOBReader* reader =
         AcquireBYOBReader(script_state, this, exception_state);
     if (!reader)
@@ -665,13 +662,6 @@ void ReadableStream::InitInternal(ScriptState* script_state,
                                   ScriptValue raw_strategy,
                                   bool created_by_ua,
                                   ExceptionState& exception_state) {
-  if (!created_by_ua) {
-    // TODO(ricea): Move this to IDL once blink::ReadableStreamOperations is
-    // no longer using the public constructor.
-    UseCounter::Count(ExecutionContext::From(script_state),
-                      WebFeature::kReadableStreamConstructor);
-  }
-
   // https://streams.spec.whatwg.org/#rs-constructor
   //  1. Perform ! InitializeReadableStream(this).
   Initialize(this);
@@ -716,9 +706,6 @@ void ReadableStream::InitInternal(ScriptState* script_state,
 
     // 6. If typeString is "bytes",
     if (type_string->StringEquals(V8AtomicString(isolate, "bytes"))) {
-      UseCounter::Count(ExecutionContext::From(script_state),
-                        WebFeature::kReadableStreamWithByteSource);
-
       UnderlyingSource* underlying_source_dict =
           NativeValueTraits<UnderlyingSource>::NativeValue(
               script_state->GetIsolate(), raw_underlying_source.V8Value(),
@@ -1322,9 +1309,6 @@ ReadableStream::IterationSourceBase* ReadableStream::CreateIterationSource(
     ReadableStream::IterationSourceBase::Kind kind,
     ReadableStreamIteratorOptions* options,
     ExceptionState& exception_state) {
-  UseCounter::CountWebDXFeature(ExecutionContext::From(script_state),
-                                WebDXFeature::kAsyncIterableStreams);
-
   // 1. Let reader be ? AcquireReadableStreamDefaultReader(stream).
   ReadableStreamDefaultReader* reader =
       AcquireDefaultReader(script_state, this, exception_state);

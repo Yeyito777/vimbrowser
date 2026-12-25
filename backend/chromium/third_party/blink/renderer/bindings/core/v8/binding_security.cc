@@ -94,16 +94,6 @@ bool CanAccessWindow(const LocalDOMWindow* accessing_window,
   SecurityOrigin::AccessResultDomainDetail detail;
   bool can_access = accessing_origin->CanAccess(
       local_target_window->GetSecurityOrigin(), detail);
-  if (detail ==
-          SecurityOrigin::AccessResultDomainDetail::kDomainSetByOnlyOneOrigin ||
-      detail ==
-          SecurityOrigin::AccessResultDomainDetail::kDomainMatchNecessary ||
-      detail == SecurityOrigin::AccessResultDomainDetail::kDomainMismatch) {
-    UseCounter::Count(
-        accessing_window->document(),
-        can_access ? WebFeature::kDocumentDomainEnabledCrossOriginAccess
-                   : WebFeature::kDocumentDomainBlockedCrossOriginAccess);
-  }
   if (!can_access) {
     // Ensure that if we got a cluster mismatch that it was due to a permissions
     // policy being enabled and not a logic bug.
@@ -127,18 +117,6 @@ bool CanAccessWindow(const LocalDOMWindow* accessing_window,
                .GetCrossOriginIsolationKey()));
     }
     return false;
-  }
-
-  if (accessing_window != local_target_window) {
-    Document* doc = local_target_window->document();
-    if (doc->IsImageDocument() || doc->IsMediaDocument() ||
-        doc->IsTextDocument() ||
-        (doc->IsXMLDocument() && !doc->IsXHTMLDocument() &&
-         !doc->IsSVGDocument())) {
-      UseCounter::Count(
-          accessing_window->document(),
-          WebFeature::kCrossWindowAccessToBrowserGeneratedDocument);
-    }
   }
 
   // Notify the loader's client if the initial document has been accessed.
@@ -173,12 +151,6 @@ bool BindingSecurity::ShouldAllowAccessTo(
   bool can_access = CanAccessWindow(accessing_window, target);
 
   if (!can_access && accessing_window) [[unlikely]] {
-    UseCounter::Count(accessing_window->document(),
-                      WebFeature::kCrossOriginPropertyAccess);
-    if (target->opener() == accessing_window) {
-      UseCounter::Count(accessing_window->document(),
-                        WebFeature::kCrossOriginPropertyAccessFromOpener);
-    }
   }
 
   return can_access;
@@ -191,12 +163,6 @@ bool BindingSecurity::ShouldAllowAccessTo(
   bool can_access = CanAccessWindow(accessing_window, target->DomWindow());
 
   if (!can_access && accessing_window) [[unlikely]] {
-    UseCounter::Count(accessing_window->document(),
-                      WebFeature::kCrossOriginPropertyAccess);
-    if (target->DomWindow()->opener() == accessing_window) {
-      UseCounter::Count(accessing_window->document(),
-                        WebFeature::kCrossOriginPropertyAccessFromOpener);
-    }
   }
 
   return can_access;

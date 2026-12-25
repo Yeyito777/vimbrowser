@@ -151,10 +151,6 @@ CustomElementDefinition* CustomElementRegistry::DefineInternal(
 
   // Polymer V2/V3 uses Custom Elements V1. <dom-module> is defined in its base
   // library and is a strong signal that this is a Polymer V2+.
-  if (name == "dom-module") {
-    if (Document* document = owner_->document())
-      UseCounter::Count(*document, WebFeature::kPolymerV2Detected);
-  }
   AtomicString local_name = name;
 
   // Step 7. customized built-in elements definition
@@ -225,11 +221,6 @@ CustomElementDefinition* CustomElementRegistry::DefineInternal(
       constructor_map_.insert(builder.Constructor(), definition);
   // This CHECK follows from the CheckConstructorNotRegistered call above.
   CHECK(constructor_add_result.is_new_entry);
-
-  if (definition->IsFormAssociated()) {
-    if (Document* document = owner_->document())
-      UseCounter::Count(*document, WebFeature::kFormAssociatedCustomElement);
-  }
 
   HeapVector<Member<Element>> candidates;
   CollectCandidates(descriptor, &candidates);

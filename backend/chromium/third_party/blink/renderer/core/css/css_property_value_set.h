@@ -106,9 +106,6 @@ class CORE_EXPORT CSSPropertyValueSet
   String AsText() const;
 
   bool IsMutable() const { return bits_.get<IsMutableField>(); }
-  bool ContainsCursorHand() const {
-    return bits_.get<ContainsCursorHandField>();
-  }
 
   // Computes a hash of the contents of this property value set
   // (cached after first call). Note that hash equality may have

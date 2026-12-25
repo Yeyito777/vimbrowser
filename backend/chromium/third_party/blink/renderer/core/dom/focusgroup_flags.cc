@@ -164,7 +164,6 @@ FocusgroupData ParseFocusgroup(const Element* element,
   DCHECK(element);
   ExecutionContext* context = element->GetExecutionContext();
   DCHECK(RuntimeEnabledFeatures::FocusgroupEnabled(context));
-  UseCounter::Count(context, WebFeature::kFocusgroup);
 
   bool has_inline = false;
   bool has_block = false;

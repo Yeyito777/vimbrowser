@@ -505,11 +505,6 @@ SelectorChecker::FeaturelessMatch SelectorChecker::MatchShadowHost(
       }
     }
     case CSSSelector::kPseudoHostContext:
-      UseCounter::Count(
-          context.element->GetDocument(),
-          mode_ == kQueryingRules
-              ? WebFeature::kCSSSelectorHostContextInSnapshotProfile
-              : WebFeature::kCSSSelectorHostContextInLiveProfile);
       [[fallthrough]];
     case CSSSelector::kPseudoHost:
       return CheckPseudoHost(context, result) ? kFeaturelessMatches
@@ -2063,8 +2058,6 @@ bool SelectorChecker::CheckPseudoClass(const SelectorCheckingContext& context,
         }
       }
       if (is_empty && has_whitespace) {
-        UseCounter::Count(context.element->GetDocument(),
-                          WebFeature::kCSSSelectorEmptyWhitespaceOnlyFail);
         is_empty = false;
       }
       if (mode_ == kResolvingStyle) {
@@ -2725,11 +2718,6 @@ bool SelectorChecker::CheckPseudoClass(const SelectorCheckingContext& context,
     case CSSSelector::kPseudoDefined:
       return element.IsDefined();
     case CSSSelector::kPseudoHostContext:
-      UseCounter::Count(
-          context.element->GetDocument(),
-          mode_ == kQueryingRules
-              ? WebFeature::kCSSSelectorHostContextInSnapshotProfile
-              : WebFeature::kCSSSelectorHostContextInLiveProfile);
       [[fallthrough]];
     case CSSSelector::kPseudoHost:
       DCHECK(!IsAtShadowHost(context));
@@ -3032,10 +3020,6 @@ bool SelectorChecker::CheckPseudoElement(const SelectorCheckingContext& context,
     case CSSSelector::kPseudoScrollButton:
       return MatchScrollButton(element, context, result);
     case CSSSelector::kPseudoTargetText:
-      if (!is_ua_rule_) {
-        UseCounter::Count(context.element->GetDocument(),
-                          WebFeature::kCSSSelectorTargetText);
-      }
       [[fallthrough]];
     default:
       DCHECK_NE(mode_, kQueryingRules);

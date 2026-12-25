@@ -151,9 +151,6 @@ bool IsAllowed(ExecutionContext& context, bool is_eval, const String& source) {
   }
   if (auto* window = DynamicTo<LocalDOMWindow>(context);
       window && PageDismissalScope::IsActive()) {
-    UseCounter::Count(window, window->document()->ProcessingBeforeUnload()
-                                  ? WebFeature::kTimerInstallFromBeforeUnload
-                                  : WebFeature::kTimerInstallFromUnload);
   }
   return true;
 }

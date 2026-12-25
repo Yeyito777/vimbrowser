@@ -562,7 +562,6 @@ void TidyUpHTMLStructure(Document& document) {
       mojom::ConsoleMessageLevel::kWarning,
       "document.execCommand() doesn't work with an invalid HTML structure. It "
       "is corrected automatically."));
-  UseCounter::Count(document, WebFeature::kExecCommandAltersHTMLStructure);
 
   auto* const root = MakeGarbageCollected<HTMLHtmlElement>(document);
   if (existing_head)

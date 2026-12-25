@@ -218,16 +218,12 @@ void OverlayInterstitialAdDetector::OnPopupDetected(
     LocalFrame* outermost_main_frame,
     bool is_ad) {
   if (!popup_detected_) {
-    UseCounter::Count(outermost_main_frame->GetDocument(),
-                      WebFeature::kOverlayPopup);
     popup_detected_ = true;
   }
 
   if (is_ad) {
     DCHECK(!popup_ad_detected_);
     outermost_main_frame->Client()->OnOverlayPopupAdDetected();
-    UseCounter::Count(outermost_main_frame->GetDocument(),
-                      WebFeature::kOverlayPopupAd);
     popup_ad_detected_ = true;
   }
 }

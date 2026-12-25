@@ -154,10 +154,6 @@ ScriptPromise<StorageEstimate> StorageManager::estimate(
   ExecutionContext* execution_context = ExecutionContext::From(script_state);
   DCHECK(execution_context->IsSecureContext());  // [SecureContext] in IDL
 
-  // The BlinkIDL definition for estimate() already has a [MeasureAs] attribute,
-  // so the kQuotaRead use counter must be explicitly updated.
-  UseCounter::Count(execution_context, WebFeature::kQuotaRead);
-
   const SecurityOrigin* security_origin =
       execution_context->GetSecurityOrigin();
   if (security_origin->IsOpaque()) {

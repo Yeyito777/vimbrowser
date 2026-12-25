@@ -61,7 +61,6 @@ VTTParser::VTTParser(VTTParserClient* client, Document& document)
       current_start_time_(0),
       current_end_time_(0),
       client_(client) {
-  UseCounter::Count(document, WebFeature::kVTTCueParser);
 }
 
 void VTTParser::GetNewCues(HeapVector<Member<TextTrackCue>>& output_cues) {

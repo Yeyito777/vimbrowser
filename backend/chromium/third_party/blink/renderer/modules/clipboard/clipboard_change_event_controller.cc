@@ -29,8 +29,6 @@ void ClipboardChangeEventController::FocusedFrameChanged() {
     if (!GetExecutionContext()) {
       return;
     }
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kClipboardChangeEventFiredAfterFocusGain);
     fire_clipboardchange_on_focus_ = false;
     MaybeDispatchClipboardChangeEvent();
   }
@@ -158,8 +156,6 @@ void ClipboardChangeEventController::DispatchClipboardChangeEvent() {
   // available.
   event_target_->DispatchEvent(*ClipboardChangeEvent::Create(
       clipboardchange_data.types, clipboardchange_data.change_id));
-  UseCounter::Count(GetExecutionContext(),
-                    WebFeature::kClipboardChangeEventFired);
 }
 
 }  // namespace blink

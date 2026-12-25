@@ -1042,8 +1042,6 @@ CORE_EXPORT WritableStream* CreateCrossRealmTransformWritable(
     AllowPerChunkTransferring allow_per_chunk_transferring,
     std::unique_ptr<WritableStreamTransferringOptimizer> optimizer,
     ExceptionState& exception_state) {
-  UseCounter::CountWebDXFeature(ExecutionContext::From(script_state),
-                                WebDXFeature::kTransferableStreams);
   WritableStream* stream = MakeGarbageCollected<CrossRealmTransformWritable>(
                                script_state, port, allow_per_chunk_transferring)
                                ->CreateWritableStream(exception_state);
@@ -1072,8 +1070,6 @@ CORE_EXPORT ReadableStream* CreateCrossRealmTransformReadable(
     MessagePort* port,
     std::unique_ptr<ReadableStreamTransferringOptimizer> optimizer,
     ExceptionState& exception_state) {
-  UseCounter::CountWebDXFeature(ExecutionContext::From(script_state),
-                                WebDXFeature::kTransferableStreams);
   ReadableStream* stream =
       MakeGarbageCollected<CrossRealmTransformReadable>(script_state, port)
           ->CreateReadableStream(exception_state);

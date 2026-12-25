@@ -550,7 +550,6 @@ Request* Request::CreateRequestWithRequestOrString(
   // to it." For more information see Priority Hints at
   // https://wicg.github.io/priority-hints/#fetch-integration
   if (init->hasPriority()) {
-    UseCounter::Count(execution_context, WebFeature::kPriorityHints);
     if (init->priority() == V8FetchPriority::Enum::kLow) {
       request->SetFetchPriorityHint(mojom::blink::FetchPriorityHint::kLow);
     } else if (init->priority() == V8FetchPriority::Enum::kHigh) {
@@ -584,8 +583,6 @@ Request* Request::CreateRequestWithRequestOrString(
         request->SetTargetAddressSpace(network::mojom::IPAddressSpace::kLocal);
         break;
       case V8IPAddressSpace::Enum::kPrivate:
-        UseCounter::Count(execution_context,
-                          WebFeature::kLocalNetworkAccessPrivateAliasUse);
         request->SetTargetAddressSpace(network::mojom::IPAddressSpace::kLocal);
         break;
       case V8IPAddressSpace::Enum::kPublic:
@@ -659,7 +656,6 @@ Request* Request::CreateRequestWithRequestOrString(
 
   if (RuntimeEnabledFeatures::FetchRetryEnabled(execution_context) &&
       init->hasRetryOptions()) {
-    UseCounter::Count(execution_context, WebFeature::kFetchRetry);
     network::FetchRetryOptions options;
     RetryOptions* retry_options = init->retryOptions();
     options.max_attempts = retry_options->maxAttempts();

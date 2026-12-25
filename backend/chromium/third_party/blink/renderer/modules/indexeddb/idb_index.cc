@@ -305,11 +305,6 @@ IDBRequest* IDBIndex::getAllRecords(ScriptState* script_state,
   TRACE_EVENT1("IndexedDB", "IDBIndex::getAllRecords", "index_name",
                metadata_->name.Utf8());
 
-  // Explicitly count `kIndexedDBGetAllRecords` usage because the IDL definition
-  // for `getAllRecords()` already has a [Measure] recording `kIndexedDBRead`.
-  UseCounter::Count(ExecutionContext::From(script_state),
-                    WebFeature::kIndexedDBGetAllRecords);
-
   return CreateGetAllRequest(
       IDBRequest::TypeForMetrics::kIndexGetAllRecords, script_state, *options,
       mojom::blink::IDBGetAllResultType::Records, exception_state);

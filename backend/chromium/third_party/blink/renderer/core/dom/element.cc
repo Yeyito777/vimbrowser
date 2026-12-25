@@ -373,60 +373,7 @@ bool IsRootEditableElementWithCounting(const Element& element) {
   if (!style) {
     return is_editable;
   }
-  auto user_modify = style->UsedUserModify();
-  AtomicString ce_value =
-      element.FastGetAttribute(html_names::kContenteditableAttr).LowerASCII();
-  if (ce_value.IsNull() || ce_value == keywords::kFalse) {
-    if (user_modify == EUserModify::kReadWritePlaintextOnly) {
-      UseCounter::Count(doc, WebFeature::kPlainTextEditingEffective);
-      UseCounter::Count(doc, WebFeature::kWebKitUserModifyPlainTextEffective);
-      UseCounter::Count(doc, WebFeature::kWebKitUserModifyEffective);
-    } else if (user_modify == EUserModify::kReadWrite) {
-      UseCounter::Count(doc, WebFeature::kWebKitUserModifyReadWriteEffective);
-      UseCounter::Count(doc, WebFeature::kWebKitUserModifyEffective);
-    }
-  } else if (ce_value.empty() || ce_value == keywords::kTrue) {
-    if (user_modify == EUserModify::kReadWritePlaintextOnly) {
-      UseCounter::Count(doc, WebFeature::kPlainTextEditingEffective);
-      UseCounter::Count(doc, WebFeature::kWebKitUserModifyPlainTextEffective);
-      UseCounter::Count(doc, WebFeature::kWebKitUserModifyEffective);
-    } else if (user_modify == EUserModify::kReadOnly) {
-      UseCounter::Count(doc, WebFeature::kWebKitUserModifyReadOnlyEffective);
-      UseCounter::Count(doc, WebFeature::kWebKitUserModifyEffective);
-    }
-  } else if (ce_value == keywords::kPlaintextOnly) {
-    UseCounter::Count(doc, WebFeature::kPlainTextEditingEffective);
-    if (user_modify == EUserModify::kReadWrite) {
-      UseCounter::Count(doc, WebFeature::kWebKitUserModifyReadWriteEffective);
-      UseCounter::Count(doc, WebFeature::kWebKitUserModifyEffective);
-    } else if (user_modify == EUserModify::kReadOnly) {
-      UseCounter::Count(doc, WebFeature::kWebKitUserModifyReadOnlyEffective);
-      UseCounter::Count(doc, WebFeature::kWebKitUserModifyEffective);
-    }
-  }
   return is_editable;
-}
-
-bool HasLeftwardDirection(const Element& element) {
-  auto* style = element.GetComputedStyle();
-  if (!style) {
-    return false;
-  }
-
-  const auto writing_direction = style->GetWritingDirection();
-  return writing_direction.InlineEnd() == PhysicalDirection::kLeft ||
-         writing_direction.BlockEnd() == PhysicalDirection::kLeft;
-}
-
-bool HasUpwardDirection(const Element& element) {
-  auto* style = element.GetComputedStyle();
-  if (!style) {
-    return false;
-  }
-
-  const auto writing_direction = style->GetWritingDirection();
-  return writing_direction.InlineEnd() == PhysicalDirection::kUp ||
-         writing_direction.BlockEnd() == PhysicalDirection::kUp;
 }
 
 // TODO(meredithl): Automatically generate this method once the IDL compiler has
@@ -1334,10 +1281,6 @@ GCedHeapVector<Member<Element>>* Element::GetAttrAssociatedElements(
           !hasAttribute(html_names::kAriaLabelledbyAttr);
       attr = is_alternative_spelling ? html_names::kAriaLabeledbyAttr
                                      : html_names::kAriaLabelledbyAttr;
-      if (is_alternative_spelling) {
-        UseCounter::Count(GetDocument(),
-                          WebFeature::kAriaLabeledByAlternativeSpelling);
-      }
     }
 
     if (!hasAttribute(attr)) {
@@ -2027,7 +1970,6 @@ void Element::scrollIntoViewWithOptions(const ScrollIntoViewOptions* options) {
   if (options->hasContainer() &&
       options->container() == V8ScrollContainer::Enum::kNearest) {
     container = this;
-    GetDocument().CountUse(WebFeature::kScrollIntoViewContainerNearest);
   }
 
   ScrollIntoViewNoVisualUpdate(std::move(params), container);
@@ -2467,13 +2409,6 @@ double Element::scrollLeft() {
   if (PaintLayerScrollableArea* scrollable_area = box->GetScrollableArea()) {
     DCHECK(GetLayoutBox());
 
-    if (HasLeftwardDirection(*this)) {
-      UseCounter::Count(
-          GetDocument(),
-          WebFeature::
-              kElementWithLeftwardOrUpwardOverflowDirection_ScrollLeftOrTop);
-    }
-
     return AdjustForAbsoluteZoom::AdjustScroll(
         scrollable_area->GetWebExposedScrollOffset().x(), *GetLayoutBox());
   }
@@ -2505,13 +2440,6 @@ double Element::scrollTop() {
   }
   if (PaintLayerScrollableArea* scrollable_area = box->GetScrollableArea()) {
     DCHECK(GetLayoutBox());
-
-    if (HasUpwardDirection(*this)) {
-      UseCounter::Count(
-          GetDocument(),
-          WebFeature::
-              kElementWithLeftwardOrUpwardOverflowDirection_ScrollLeftOrTop);
-    }
 
     return AdjustForAbsoluteZoom::AdjustScroll(
         scrollable_area->GetWebExposedScrollOffset().y(), *GetLayoutBox());
@@ -2547,19 +2475,6 @@ void Element::setScrollLeft(double new_left) {
     return;
   }
   if (PaintLayerScrollableArea* scrollable_area = box->GetScrollableArea()) {
-    if (HasLeftwardDirection(*this)) {
-      UseCounter::Count(
-          GetDocument(),
-          WebFeature::
-              kElementWithLeftwardOrUpwardOverflowDirection_ScrollLeftOrTop);
-      if (new_left > 0) {
-        UseCounter::Count(
-            GetDocument(),
-            WebFeature::
-                kElementWithLeftwardOrUpwardOverflowDirection_ScrollLeftOrTopSetPositive);
-      }
-    }
-
     ScrollOffset end_offset(new_left * box->Style()->EffectiveZoom(),
                             scrollable_area->GetScrollOffset().y());
     std::unique_ptr<cc::SnapSelectionStrategy> strategy =
@@ -2603,19 +2518,6 @@ void Element::setScrollTop(double new_top) {
     return;
   }
   if (PaintLayerScrollableArea* scrollable_area = box->GetScrollableArea()) {
-    if (HasUpwardDirection(*this)) {
-      UseCounter::Count(
-          GetDocument(),
-          WebFeature::
-              kElementWithLeftwardOrUpwardOverflowDirection_ScrollLeftOrTop);
-      if (new_top > 0) {
-        UseCounter::Count(
-            GetDocument(),
-            WebFeature::
-                kElementWithLeftwardOrUpwardOverflowDirection_ScrollLeftOrTopSetPositive);
-      }
-    }
-
     ScrollOffset end_offset(scrollable_area->GetScrollOffset().x(),
                             new_top * box->Style()->EffectiveZoom());
     std::unique_ptr<cc::SnapSelectionStrategy> strategy =
@@ -2820,31 +2722,6 @@ bool Element::ScrollLayoutBoxTo(
 
   if (!scrollable_area) {
     return false;
-  }
-
-  if (scroll_to_options->hasLeft() && HasLeftwardDirection(*this)) {
-    UseCounter::Count(
-        GetDocument(),
-        WebFeature::
-            kElementWithLeftwardOrUpwardOverflowDirection_ScrollLeftOrTop);
-    if (scroll_to_options->left() > 0) {
-      UseCounter::Count(
-          GetDocument(),
-          WebFeature::
-              kElementWithLeftwardOrUpwardOverflowDirection_ScrollLeftOrTopSetPositive);
-    }
-  }
-  if (scroll_to_options->hasTop() && HasUpwardDirection(*this)) {
-    UseCounter::Count(
-        GetDocument(),
-        WebFeature::
-            kElementWithLeftwardOrUpwardOverflowDirection_ScrollLeftOrTop);
-    if (scroll_to_options->top() > 0) {
-      UseCounter::Count(
-          GetDocument(),
-          WebFeature::
-              kElementWithLeftwardOrUpwardOverflowDirection_ScrollLeftOrTopSetPositive);
-    }
   }
 
   ScrollOffset new_offset = scrollable_area->GetScrollOffset();
@@ -3529,8 +3406,6 @@ void Element::AttributeChanged(const AttributeModificationParams& params) {
         } else if (DisplayLockContext* context = GetDisplayLockContext()) {
           context->SetIsHiddenUntilFoundElement(false);
         }
-      } else if (name == html_names::kInertAttr) {
-        UseCounter::Count(GetDocument(), WebFeature::kInertAttribute);
       }
       // NOTE: We could test here if we have a shared ElementData
       // with presentation attribute style, and avoid re-dirtying
@@ -3545,7 +3420,6 @@ void Element::AttributeChanged(const AttributeModificationParams& params) {
   if (IsElementReflectionAttribute(name)) {
     SynchronizeContentAttributeAndElementReference(name);
     if (name == html_names::kInterestforAttr) {
-      UseCounter::Count(GetDocument(), WebFeature::kInterestFor);
       if (!params.old_value.IsNull()) {
         // We are changing the value of the `interestfor` attribute, so
         // ensure it doesn't have interest.
@@ -5050,15 +4924,6 @@ StyleRecalcChange Element::RecalcOwnStyle(
       !new_style ||
       new_style->GetBaseComputedStyleOrThis()->Display() == EDisplay::kNone;
 
-  // Record a display: none subtree when it's under a content-visibility: auto
-  // locked subtree.
-  if (base_is_display_none &&
-      style_recalc_context.has_content_visibility_auto_locked_ancestor) {
-    UseCounter::Count(
-        GetDocument(),
-        WebFeature::kDisplayNoneComputedInContentVisibilityAutoLockedSubtree);
-  }
-
   if (new_style) {
     if (!ShouldStoreComputedStyle(*new_style)) {
       new_style = nullptr;
@@ -5287,8 +5152,6 @@ StyleRecalcChange Element::RecalcOwnStyle(
       }
     }
     if (IsPseudoElement() && new_style->MayUseImplicitAnchor()) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kCSSPseudoElementUsesImplicitAnchor);
       parentElement()->SetMayBeImplicitAnchor();
     }
   }
@@ -6900,10 +6763,6 @@ ShadowRoot* Element::attachShadow(const ShadowRootInit* shadow_root_init_dict,
   String mode_string =
       V8ShadowRootModeToString(shadow_root_init_dict->mode().AsEnum());
   bool serializable = shadow_root_init_dict->getSerializableOr(false);
-  if (serializable) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kElementAttachSerializableShadow);
-  }
   bool clonable = shadow_root_init_dict->getClonableOr(false);
 
   auto focus_delegation = (shadow_root_init_dict->hasDelegatesFocus() &&
@@ -6943,17 +6802,6 @@ ShadowRoot* Element::attachShadow(const ShadowRootInit* shadow_root_init_dict,
     exception_state.ThrowDOMException(DOMExceptionCode::kNotSupportedError,
                                       error_message);
     return nullptr;
-  }
-
-  switch (mode) {
-    case ShadowRootMode::kOpen:
-      UseCounter::Count(GetDocument(), WebFeature::kElementAttachShadowOpen);
-      break;
-    case ShadowRootMode::kClosed:
-      UseCounter::Count(GetDocument(), WebFeature::kElementAttachShadowClosed);
-      break;
-    case ShadowRootMode::kUserAgent:
-      NOTREACHED();
   }
 
   // If there's already a declarative shadow root, verify that the existing
@@ -7504,9 +7352,6 @@ Element* Element::GetFocusableArea(bool in_descendant_traversal) const {
     return nullptr;
   }
   Document& doc = GetDocument();
-  if (AuthorShadowRoot()) {
-    UseCounter::Count(doc, WebFeature::kDelegateFocus);
-  }
 
   Element* focused_element = doc.FocusedElement();
   if (focused_element &&
@@ -9779,8 +9624,6 @@ bool Element::SetAssociatedPseudoElement(
 
   pseudo_element->SetComputedStyle(pseudo_style);
   if (pseudo_style->MayUseImplicitAnchor()) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kCSSPseudoElementUsesImplicitAnchor);
     SetMayBeImplicitAnchor();
   }
 
@@ -11291,24 +11134,12 @@ void Element::MapLanguageAttributeToLocale(
     AddPropertyToPresentationAttributeStyle(style, CSSPropertyID::kWebkitLocale,
                                             SerializeString(value));
 
-    // FIXME: Remove the following UseCounter code when we collect enough
-    // data.
-    UseCounter::Count(GetDocument(), WebFeature::kLangAttribute);
-    if (IsA<HTMLHtmlElement>(this)) {
-      UseCounter::Count(GetDocument(), WebFeature::kLangAttributeOnHTML);
-    } else if (IsA<HTMLBodyElement>(this)) {
-      UseCounter::Count(GetDocument(), WebFeature::kLangAttributeOnBody);
-    }
     StringView html_language(value);
     html_language = html_language.substr(0, html_language.find('-'));
     String ui_language_string = DefaultLanguage();
     StringView ui_language(ui_language_string);
     ui_language = ui_language.substr(0, ui_language.find('-'))
                       .substr(0, ui_language.find('_'));
-    if (!DeprecatedEqualIgnoringCase(html_language, ui_language)) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kLangAttributeDoesNotMatchToUILocale);
-    }
   } else {
     // The empty string means the language is explicitly unknown.
     AddPropertyToPresentationAttributeStyle(style, CSSPropertyID::kWebkitLocale,
@@ -11882,30 +11713,6 @@ Element* Element::GetFocusgroupLastFocused() const {
 }
 
 bool Element::checkVisibility(CheckVisibilityOptions* options) const {
-  if (options->checkVisibilityCSS()) {
-    UseCounter::Count(
-        GetDocument(),
-        WebFeature::kElementCheckVisibilityOptionCheckVisibilityCSS);
-  }
-  if (options->checkOpacity()) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kElementCheckVisibilityOptionCheckOpacity);
-  }
-  if (options->contentVisibilityAuto()) {
-    UseCounter::Count(
-        GetDocument(),
-        WebFeature::kElementCheckVisibilityOptionContentVisibilityAuto);
-  }
-  if (options->opacityProperty()) {
-    UseCounter::Count(GetDocument(),
-                      WebFeature::kElementCheckVisibilityOptionOpacityProperty);
-  }
-  if (options->visibilityProperty()) {
-    UseCounter::Count(
-        GetDocument(),
-        WebFeature::kElementCheckVisibilityOptionVisibilityProperty);
-  }
-
   // If we're checking content-visibility: auto, then we can just check if we're
   // display locked at all. This is because, content-visibility: hidden is
   // always checked, so regardless of _why_ we're locked, the answer will be
@@ -12270,14 +12077,6 @@ Attr* Element::setAttributeNode(Attr* attr_node,
     return nullptr;
   }
 
-  if (!IsHTMLElement() && IsA<HTMLDocument>(attr_node->GetDocument()) &&
-      attr_node->name() != attr_node->name().LowerASCII()) {
-    UseCounter::Count(
-        GetDocument(),
-        WebFeature::
-            kNonHTMLElementSetAttributeNodeFromHTMLDocumentNameNotLowercase);
-  }
-
   SynchronizeAllAttributes();
   const ElementData& element_data = EnsureUniqueElementData();
 
@@ -12543,7 +12342,6 @@ void Element::AdjustContainerTimingIfNeededAfterChildrenChanged(
 void Element::SetHTMLUnsafeWithoutTrustedTypes(
     const String& html,
     ExceptionState& exception_state) {
-  UseCounter::Count(GetDocument(), WebFeature::kHTMLUnsafeMethods);
   SetInnerHTMLInternal(
       html, FragmentParserConfig::ParseDeclarativeShadowRoots::kParse,
       FragmentParserConfig::ForceHtml::kForce, Sanitizer::Mode::kUnsafe,
@@ -12553,7 +12351,6 @@ void Element::SetHTMLUnsafeWithoutTrustedTypes(
 
 void Element::setHTMLUnsafe(const V8UnionStringOrTrustedHTML* html,
                             ExceptionState& exception_state) {
-  UseCounter::Count(GetDocument(), WebFeature::kHTMLUnsafeMethods);
   SetInnerHTMLInternal(
       CheckTrustedTypes(html, trusted_types_names::kSetHTMLUnsafe,
                         exception_state),
@@ -12567,8 +12364,6 @@ void Element::setHTMLUnsafe(const V8UnionStringOrTrustedHTML* html,
 void Element::setHTMLUnsafe(const V8UnionStringOrTrustedHTML* html,
                             SetHTMLUnsafeOptions* options,
                             ExceptionState& exception_state) {
-  UseCounter::Count(GetDocument(), WebFeature::kHTMLUnsafeMethods);
-
   SetInnerHTMLInternal(
       CheckTrustedTypes(html, trusted_types_names::kSetHTMLUnsafe,
                         exception_state),

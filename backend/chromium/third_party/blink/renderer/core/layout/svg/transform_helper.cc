@@ -121,10 +121,6 @@ AffineTransform TransformHelper::ComputeTransform(
     const ComputedStyle& style,
     const gfx::RectF& reference_box,
     ComputedStyle::ApplyTransformOrigin apply_transform_origin) {
-  if (DependsOnReferenceBox(style)) {
-    UseCounter::Count(use_counter, WebFeature::kTransformUsesBoxSizeOnSVG);
-  }
-
   // CSS transforms operate with pre-scaled lengths. To make this work with SVG
   // (which applies the zoom factor globally, at the root level) we
   //

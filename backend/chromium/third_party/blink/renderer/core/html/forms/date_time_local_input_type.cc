@@ -50,7 +50,6 @@ static const int kDateTimeLocalDefaultStepBase = 0;
 static const int kDateTimeLocalStepScaleFactor = 1000;
 
 void DateTimeLocalInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeDateTimeLocal);
 }
 
 double DateTimeLocalInputType::ValueAsDate() const {

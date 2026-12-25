@@ -53,8 +53,6 @@ MediaStreamTrackProcessor::MediaStreamTrackProcessor(
     uint16_t buffer_size)
     : input_track_(input_track), buffer_size_(buffer_size) {
   DCHECK(input_track_);
-  UseCounter::Count(ExecutionContext::From(script_state),
-                    WebFeature::kMediaStreamTrackProcessor);
 }
 
 ReadableStream* MediaStreamTrackProcessor::readable(ScriptState* script_state) {

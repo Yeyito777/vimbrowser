@@ -654,12 +654,6 @@ ScriptPromise<MediaCapabilitiesDecodingInfo> MediaCapabilities::decodingInfo(
     ExceptionState& exception_state) {
   const base::TimeTicks request_time = base::TimeTicks::Now();
 
-  if (config->hasKeySystemConfiguration()) {
-    UseCounter::Count(
-        ExecutionContext::From(script_state),
-        WebFeature::kMediaCapabilitiesDecodingInfoWithKeySystemConfig);
-  }
-
   const bool is_webrtc = config->type() == V8MediaDecodingType::Enum::kWebrtc;
   String message;
   if (!IsValidMediaDecodingConfiguration(config, is_webrtc, &message)) {
@@ -670,9 +664,6 @@ ScriptPromise<MediaCapabilitiesDecodingInfo> MediaCapabilities::decodingInfo(
   DCHECK(message.empty());
 
   if (is_webrtc) {
-    UseCounter::Count(ExecutionContext::From(script_state),
-                      WebFeature::kMediaCapabilitiesDecodingInfoWebrtc);
-
     auto* resolver = MakeGarbageCollected<
         ScriptPromiseResolver<MediaCapabilitiesDecodingInfo>>(
         script_state, exception_state.GetContext());
@@ -906,9 +897,6 @@ ScriptPromise<MediaCapabilitiesInfo> MediaCapabilities::encodingInfo(
   // undefined. See comment above Promise() in script_promise_resolver.h
   auto promise = resolver->Promise();
 
-  UseCounter::Count(ExecutionContext::From(script_state),
-                    WebFeature::kMediaCapabilitiesEncodingInfoWebrtc);
-
   if (auto* handler = webrtc_encoding_info_handler_for_test_
                           ? webrtc_encoding_info_handler_for_test_.get()
                           : WebrtcEncodingInfoHandler::Instance()) {
@@ -1025,8 +1013,6 @@ ScriptPromise<MediaCapabilitiesDecodingInfo> MediaCapabilities::GetEmeSupport(
   if (!execution_context->IsFeatureEnabled(
           network::mojom::PermissionsPolicyFeature::kEncryptedMedia,
           ReportOptions::kReportOnFailure)) {
-    UseCounter::Count(execution_context,
-                      WebFeature::kEncryptedMediaDisabledByFeaturePolicy);
     execution_context->AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
         mojom::ConsoleMessageSource::kJavaScript,
         mojom::ConsoleMessageLevel::kWarning,

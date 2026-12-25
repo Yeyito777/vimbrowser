@@ -469,10 +469,6 @@ void ScrollableArea::ScrollToScrollInitialTarget(
 
 void ScrollableArea::ApplyScrollStart() {
   if (const LayoutObject* scroll_initial_target = GetScrollInitialTarget()) {
-    if (auto* box = GetLayoutBox()) {
-      UseCounter::Count(box->GetDocument(),
-                        WebFeature::kCSSScrollInitialTarget);
-    }
     ScrollToScrollInitialTarget(scroll_initial_target);
     // scroll-initial-target takes precedence over scroll-start, so we should
     // return here.

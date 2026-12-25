@@ -244,8 +244,6 @@ DOMWebSocket* DOMWebSocket::Create(
 void DOMWebSocket::Connect(const String& url,
                            const Vector<String>& protocols,
                            ExceptionState& exception_state) {
-  UseCounter::Count(GetExecutionContext(), WebFeature::kWebSocket);
-
   DVLOG(1) << "WebSocket " << this << " connect() url=" << url;
 
   channel_ = CreateChannel(GetExecutionContext(), this);

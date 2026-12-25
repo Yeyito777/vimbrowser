@@ -464,8 +464,6 @@ void ClipboardPromise::OnPlatformPermissionResultForReadText(
   }
 
   if (state == mojom::blink::PlatformClipboardPermissionState::kDeny) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kClipboardPlatformPermissionDenied);
     script_promise_resolver_->RejectWithDOMException(
         DOMExceptionCode::kNotAllowedError, "Permission denied by system.");
     return;
@@ -484,8 +482,6 @@ void ClipboardPromise::OnPlatformPermissionResultForRead(
   }
 
   if (state == mojom::blink::PlatformClipboardPermissionState::kDeny) {
-    UseCounter::Count(GetExecutionContext(),
-                      WebFeature::kClipboardPlatformPermissionDenied);
     script_promise_resolver_->RejectWithDOMException(
         DOMExceptionCode::kNotAllowedError, "Permission denied by system.");
     return;

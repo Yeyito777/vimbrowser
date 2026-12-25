@@ -26,7 +26,6 @@ ScrollMarkerPseudoElement::ScrollMarkerPseudoElement(
     Element* originating_element)
     : PseudoElement(originating_element, kPseudoIdScrollMarker) {
   SetTabIndexExplicitly();
-  UseCounter::Count(GetDocument(), WebFeature::kScrollMarkerPseudoElement);
 }
 
 bool ShouldSnapToAreaHorizontally(LayoutBox* container,

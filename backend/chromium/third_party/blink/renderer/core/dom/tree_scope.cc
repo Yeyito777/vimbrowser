@@ -534,12 +534,8 @@ Element* TreeScope::FindAnchorWithName(const String& name) {
       // Count usage to measure impact before removing fallback.
       // See https://crbug.com/40829784
       if (anchor.GetName() == name) {
-        UseCounter::Count(RootNode().GetDocument(),
-                          WebFeature::kAnchorCaseSensitiveMatch);
         return &anchor;
       } else if (DeprecatedEqualIgnoringCase(anchor.GetName(), name)) {
-        UseCounter::Count(RootNode().GetDocument(),
-                          WebFeature::kAnchorCaseInsensitiveMatch);
         return &anchor;
       }
     } else {
@@ -726,7 +722,6 @@ HeapVector<Member<Animation>> TreeScope::getAnimations() {
 }
 
 Element* TreeScope::pointerLockElement() {
-  UseCounter::Count(GetDocument(), WebFeature::kShadowRootPointerLockElement);
   const Element* target = GetDocument().PointerLockElement();
   return target ? AdjustedElement(*target) : nullptr;
 }

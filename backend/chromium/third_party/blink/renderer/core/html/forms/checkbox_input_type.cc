@@ -45,7 +45,6 @@
 namespace blink {
 
 void CheckboxInputType::CountUsage() {
-  CountUsageIfVisible(WebFeature::kInputTypeCheckbox);
 }
 
 AppearanceValue CheckboxInputType::AutoAppearance() const {
@@ -92,7 +91,6 @@ ClickHandlingState* CheckboxInputType::LegacyPreActivationBehavior() {
                           TextFieldEventBehavior::kDispatchChangeEvent);
   GetElement().setIndeterminate(false);
 
-  is_in_click_handler_ = true;
   return state;
 }
 
@@ -119,7 +117,6 @@ void CheckboxInputType::RunInputActivationBehavior(
     //      initialized to true.
     GetElement().DispatchInputAndChangeEventIfNeeded();
   }
-  is_in_click_handler_ = false;
   // The work we did in willDispatchClick was default handling.
   event.SetDefaultHandled();
 }

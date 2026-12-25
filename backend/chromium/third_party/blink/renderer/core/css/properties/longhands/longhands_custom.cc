@@ -1013,30 +1013,11 @@ const CSSValue* BackgroundClip::CSSValueFromComputedStyleInternal(
   return list;
 }
 
-void UseCountBackgroundClip(Document& document, const CSSValue& value) {
-  if (const auto* identifier_value = DynamicTo<CSSIdentifierValue>(value)) {
-    switch (identifier_value->GetValueID()) {
-      case CSSValueID::kBorder:
-        UseCounter::Count(document, WebFeature::kCSSBackgroundClipBorder);
-        break;
-      case CSSValueID::kContent:
-        UseCounter::Count(document, WebFeature::kCSSBackgroundClipContent);
-        break;
-      case CSSValueID::kPadding:
-        UseCounter::Count(document, WebFeature::kCSSBackgroundClipPadding);
-        break;
-      default:
-        break;
-    }
-  }
-}
-
 // TODO(crbug.com/1339290): Revert to use the generated implementation once the
 // use counters are no longer needed. Also remove UseCountBackgroundClip above.
 void BackgroundClip::ApplyValue(StyleResolverState& state,
                                 const CSSValue& value,
                                 ValueMode) const {
-  Document& document = state.GetDocument();
   FillLayer* curr_child = &state.StyleBuilder().AccessBackgroundLayers();
   FillLayer* prev_child = nullptr;
   const auto* value_list = DynamicTo<CSSValueList>(value);
@@ -1049,7 +1030,6 @@ void BackgroundClip::ApplyValue(StyleResolverState& state,
           curr_child = prev_child->EnsureNext();
         }
         CSSToStyleMap::MapFillClip(state, curr_child, *curr_val);
-        UseCountBackgroundClip(document, *curr_val);
         prev_child = curr_child;
         curr_child = curr_child->Next();
       }
@@ -2735,15 +2715,6 @@ void ApplyColorSchemeValue(StyleResolverState& state,
   state.StyleBuilder().SetUsedColorScheme(
       flags, document.GetStyleEngine().GetPreferredColorScheme(),
       document.GetStyleEngine().GetForceDarkModeEnabled());
-
-  if (flags & static_cast<ColorSchemeFlags>(ColorSchemeFlag::kDark)) {
-    // Record kColorSchemeDarkSupportedOnRoot if dark is present (though dark
-    // may not be used). This metric is also recorded in
-    // StyleEngine::UpdateColorSchemeMetrics if a meta tag supports dark.
-    if (document.documentElement() == state.GetElement()) {
-      UseCounter::Count(document, WebFeature::kColorSchemeDarkSupportedOnRoot);
-    }
-  }
 }
 
 }  // namespace
@@ -2898,22 +2869,6 @@ const CSSValue* ColumnRuleWidth::CSSValueFromComputedStyleInternal(
     width = style.ColumnRuleWidth();
   }
 
-  // Record use counter for the `column-rule-width` property if its resolved
-  // value is non-zero and the corresponding style is "none" or "hidden". This
-  // is to evaluate web compat risk in changing the behavior of
-  // `column-rule-width` to be independent of the `column-rule-style`.
-  //
-  // https://github.com/w3c/csswg-drafts/issues/11494#issuecomment-2675800489
-  if (value_phase == CSSValuePhase::kResolvedValue && layout_object) {
-    int width_value = style.ColumnRuleWidthInternal();
-    EBorderStyle style_value = style.ColumnRuleStyle();
-    if (width_value != 0 && (style_value == EBorderStyle::kNone ||
-                             style_value == EBorderStyle::kHidden)) {
-      layout_object->GetDocument().CountUse(
-          WebFeature::kResolvedColumnRuleWidthWithNoneOrHiddenStyle);
-    }
-  }
-
   return ZoomAdjustedPixelValue(width, style);
 }
 
@@ -3006,7 +2961,6 @@ const CSSValue* Contain::ParseSingleValue(
     list->Append(*layout);
   }
   if (style) {
-    context.Count(WebFeature::kCSSValueContainStyle);
     list->Append(*style);
   }
   if (paint) {
@@ -3630,15 +3584,6 @@ const CSSValue* Cursor::ParseSingleValue(
   }
 
   CSSValueID id = stream.Peek().Id();
-  if (id == CSSValueID::kWebkitZoomIn) {
-    context.Count(WebFeature::kPrefixedCursorZoomIn);
-  } else if (id == CSSValueID::kWebkitZoomOut) {
-    context.Count(WebFeature::kPrefixedCursorZoomOut);
-  } else if (id == CSSValueID::kWebkitGrab) {
-    context.Count(WebFeature::kPrefixedCursorGrab);
-  } else if (id == CSSValueID::kWebkitGrabbing) {
-    context.Count(WebFeature::kPrefixedCursorGrabbing);
-  }
   CSSIdentifierValue* cursor_type = nullptr;
   if (id == CSSValueID::kHand) {
     if (!in_quirks_mode) {  // Non-standard behavior
@@ -3960,7 +3905,6 @@ const CSSValue* Display::ParseSingleValue(
   if (id != CSSValueID::kInvalid) {
     const CSSIdentifierValue* value = css_parsing_utils::ConsumeIdent(stream);
     if (stream.Peek().Id() != CSSValueID::kInvalid) {
-      context.Count(WebFeature::kCssDisplayPropertyMultipleValues);
       return ParseDisplayMultipleKeywords(stream, value);
     }
 
@@ -6308,7 +6252,6 @@ const CSSValue* JustifyItems::ParseSingleValue(
   }
   if (legacy) {
     if (position_keyword) {
-      context.Count(WebFeature::kCSSLegacyAlignment);
       return MakeGarbageCollected<CSSValuePair>(
           legacy, position_keyword, CSSValuePair::kDropIdenticalValues);
     }
@@ -7166,10 +7109,6 @@ const CSSValue* OffsetPosition::ParseSingleValue(
       stream, context, local_context, css_parsing_utils::UnitlessQuirk::kForbid,
       std::optional<WebFeature>());
 
-  // Count when we receive a valid position other than 'auto'.
-  if (value && value->IsValuePair()) {
-    context.Count(WebFeature::kCSSOffsetInEffect);
-  }
   return value;
 }
 
@@ -7420,22 +7359,6 @@ const CSSValue* OutlineWidth::CSSValueFromComputedStyleInternal(
     width = style.OutlineWidthInternal();
   } else {
     width = style.OutlineWidth();
-  }
-
-  // Record use counter for the `outline-width` property if its resolved value
-  // is non-zero and the corresponding style is "none" or "hidden". This is to
-  // evaluate web compat risk in changing the behavior of `outline-width` to be
-  // independent of the `outline-style`.
-  //
-  // https://github.com/w3c/csswg-drafts/issues/11494#issuecomment-2675800489
-  if (value_phase == CSSValuePhase::kResolvedValue && layout_object) {
-    EBorderStyle outline_style = style.OutlineStyle();
-    if (style.OutlineWidthInternal() != 0 &&
-        (outline_style == EBorderStyle::kNone ||
-         outline_style == EBorderStyle::kHidden)) {
-      layout_object->GetDocument().CountUse(
-          WebFeature::kResolvedOutlineWidthWithNoneOrHiddenStyle);
-    }
   }
 
   return ZoomAdjustedPixelValue(width, style);
@@ -8047,7 +7970,6 @@ const CSSValue* Perspective::ParseSingleValue(
                 CSSPrimitiveValue::ValueRange::kNonNegative)) {
       std::optional<double> number = number_value->GetValueIfKnown();
       if (number.has_value()) {
-        context.Count(WebFeature::kUnitlessPerspectiveInPerspectiveProperty);
         parsed_value = CSSNumericLiteralValue::Create(
             number.value(), CSSPrimitiveValue::UnitType::kPixels);
       }
@@ -8287,9 +8209,6 @@ void Resize::ApplyValue(StyleResolverState& state,
     if (Settings* settings = state.GetDocument().GetSettings()) {
       r = settings->GetTextAreasAreResizable() ? EResize::kBoth
                                                : EResize::kNone;
-    }
-    if (identifier_value.GetValueID() == CSSValueID::kAuto) {
-      UseCounter::Count(state.GetDocument(), WebFeature::kCSSResizeAuto);
     }
   } else {
     r = identifier_value.ConvertTo<EResize>();
@@ -11497,11 +11416,6 @@ const CSSValue* RubyPosition::ParseSingleValue(
           value_id)) {
     return css_parsing_utils::ConsumeIdent(stream);
   }
-  if (value_id == CSSValueID::kAlternate) {
-    context.Count(WebFeature::kRubyPositionAlternate);
-  } else if (value_id == CSSValueID::kInterCharacter) {
-    context.Count(WebFeature::kRubyPositionInterCharacter);
-  }
   return nullptr;
 }
 
@@ -12252,9 +12166,6 @@ void WordBreak::ApplyValue(StyleResolverState& state,
                            ValueMode) const {
   blink::EWordBreak word_break =
       To<CSSIdentifierValue>(value).ConvertTo<blink::EWordBreak>();
-  if (word_break == EWordBreak::kAutoPhrase) {
-    UseCounter::Count(state.GetDocument(), WebFeature::kCSSWordBreakAutoPhrase);
-  }
   state.StyleBuilder().SetWordBreak(word_break);
 }
 
@@ -12388,15 +12299,6 @@ const CSSValue* Zoom::ParseSingleValue(
       zoom = css_parsing_utils::ConsumeNumber(
           stream, context, local_context,
           CSSPrimitiveValue::ValueRange::kNonNegative);
-    }
-  }
-  if (zoom) {
-    if (!(token.Id() == CSSValueID::kNormal ||
-          (token.GetType() == kNumberToken &&
-           To<CSSPrimitiveValue>(zoom)->GetValueIfKnown() == 1.0) ||
-          (token.GetType() == kPercentageToken &&
-           To<CSSPrimitiveValue>(zoom)->GetValueIfKnown() == 100.0))) {
-      context.Count(WebFeature::kCSSZoomNotEqualToOne);
     }
   }
   return zoom;
