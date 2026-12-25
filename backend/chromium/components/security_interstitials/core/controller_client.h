@@ -14,7 +14,6 @@ class PrefService;
 
 namespace security_interstitials {
 
-class MetricsHelper;
 
 extern const char kDisplayCheckBox[];
 
@@ -66,7 +65,7 @@ enum SecurityInterstitialCommand {
 // by the JavaScript error page.
 class ControllerClient {
  public:
-  explicit ControllerClient(std::unique_ptr<MetricsHelper> metrics_helper);
+  ControllerClient();
 
   ControllerClient(const ControllerClient&) = delete;
   ControllerClient& operator=(const ControllerClient&) = delete;
@@ -113,7 +112,6 @@ class ControllerClient {
   virtual void ShowCertificateViewer() = 0;
 #endif
 
-  MetricsHelper* metrics_helper() const;
 
   virtual void OpenUrlInCurrentTab(const GURL& url) = 0;
 
@@ -134,7 +132,6 @@ class ControllerClient {
   virtual const std::string GetExtendedReportingPrefName() const = 0;
 
  private:
-  std::unique_ptr<MetricsHelper> metrics_helper_;
   // Link to the help center.
   GURL help_center_url_;
 };

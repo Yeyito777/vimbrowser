@@ -34,7 +34,6 @@
 #include "third_party/blink/public/common/mediastream/media_stream_request.h"
 
 #if BUILDFLAG(ENABLE_SCREEN_CAPTURE)
-#include "content/browser/media/capture/desktop_capture_device_uma_types.h"
 #include "content/browser/media/capture/web_contents_video_capture_device.h"
 #if defined(USE_AURA)
 #include "content/browser/media/capture/aura_window_video_capture_device.h"

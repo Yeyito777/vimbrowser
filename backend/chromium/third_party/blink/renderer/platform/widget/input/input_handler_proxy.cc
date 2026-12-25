@@ -38,7 +38,6 @@
 #include "third_party/blink/renderer/platform/widget/input/elastic_overscroll_controller.h"
 #include "third_party/blink/renderer/platform/widget/input/event_with_callback.h"
 #include "third_party/blink/renderer/platform/widget/input/input_handler_proxy_client.h"
-#include "third_party/blink/renderer/platform/widget/input/input_metrics.h"
 #include "third_party/blink/renderer/platform/widget/input/scroll_predictor.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/events/types/scroll_input_type.h"
@@ -895,23 +894,6 @@ void InputHandlerProxy::RecordScrollBegin(
       is_compositor_scroll, blocked_on_main_at_begin, device, raster_inducing);
   input_handler_->RecordScrollBegin(GestureScrollInputType(device),
                                     scroll_start_state);
-
-  // We never scroll "on main" from the perspective of cc::InputHandler, but we
-  // still want to log reasons if the user will not see new pixels until the
-  // next BeginMainFrame. These reasons are passed as
-  // main_thread_repaint_reasons.
-  uint32_t reportable_reasons =
-      main_thread_hit_tested_reasons | main_thread_repaint_reasons;
-  if (blocked_on_main_thread_handler) {
-    // We should also collect main thread scrolling reasons if a scroll event
-    // scrolls on impl thread but is blocked by main thread event handlers.
-    reportable_reasons |=
-        (device == WebGestureDevice::kTouchpad
-             ? cc::MainThreadScrollingReason::kWheelEventHandlerRegion
-             : cc::MainThreadScrollingReason::kTouchEventHandlerRegion);
-  }
-
-  RecordScrollReasonsMetric(device, reportable_reasons);
 }
 
 InputHandlerProxy::EventDisposition InputHandlerProxy::HandleMouseWheel(

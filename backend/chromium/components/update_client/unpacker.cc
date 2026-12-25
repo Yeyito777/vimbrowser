@@ -26,7 +26,6 @@
 #include "components/update_client/unzipper.h"
 #include "components/update_client/update_client.h"
 #include "components/update_client/update_client_errors.h"
-#include "components/update_client/update_client_metrics.h"
 #include "components/update_client/utils.h"
 #include "third_party/zlib/google/compression_utils.h"
 

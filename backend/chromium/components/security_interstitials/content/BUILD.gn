@@ -16,8 +16,6 @@ static_library("security_interstitial_page") {
     "common_name_mismatch_handler.h",
     "connection_help_ui.cc",
     "connection_help_ui.h",
-    "content_metrics_helper.cc",
-    "content_metrics_helper.h",
     "https_only_mode_blocking_page.cc",
     "https_only_mode_blocking_page.h",
     "insecure_form_blocking_page.cc",
@@ -91,10 +89,6 @@ static_library("security_interstitial_page") {
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 
   if (enable_captive_portal_detection) {
-    sources += [
-      "captive_portal_metrics_recorder.cc",
-      "captive_portal_metrics_recorder.h",
-    ]
     deps += [ "//components/captive_portal/content" ]
   }
 

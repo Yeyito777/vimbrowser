@@ -10,7 +10,6 @@
 #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
 #include "components/security_interstitials/content/security_interstitial_page.h"
 #include "components/security_interstitials/content/security_interstitial_tab_helper.h"
-#include "components/security_interstitials/core/metrics_helper.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/security_principal.h"
@@ -23,12 +22,10 @@ namespace security_interstitials {
 
 SecurityInterstitialControllerClient::SecurityInterstitialControllerClient(
     content::WebContents* web_contents,
-    std::unique_ptr<MetricsHelper> metrics_helper,
     PrefService* prefs,
     const std::string& app_locale,
     const GURL& default_safe_page)
-    : ControllerClient(std::move(metrics_helper)),
-      web_contents_(web_contents->GetWeakPtr()),
+    : web_contents_(web_contents->GetWeakPtr()),
       prefs_(prefs),
       app_locale_(app_locale),
       default_safe_page_(default_safe_page) {}

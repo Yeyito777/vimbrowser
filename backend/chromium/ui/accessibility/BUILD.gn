@@ -57,8 +57,6 @@ component("ax_base") {
     "ax_location_and_scroll_updates.h",
     "ax_mode.cc",
     "ax_mode.h",
-    "ax_mode_histogram_logger.cc",
-    "ax_mode_histogram_logger.h",
     "ax_node_data.cc",
     "ax_node_data.h",
     "ax_node_id_forward.h",

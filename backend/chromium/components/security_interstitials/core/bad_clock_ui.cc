@@ -6,7 +6,6 @@
 
 #include "base/i18n/time_formatting.h"
 #include "components/security_interstitials/core/common_string_util.h"
-#include "components/security_interstitials/core/metrics_helper.h"
 #include "components/strings/grit/components_strings.h"
 #include "ui/base/l10n/l10n_util.h"
 
@@ -29,7 +28,6 @@ BadClockUI::BadClockUI(const GURL& request_url,
 }
 
 BadClockUI::~BadClockUI() {
-  controller_->metrics_helper()->RecordShutdownMetrics();
 }
 
 void BadClockUI::PopulateStringsForHTML(base::DictValue& load_time_data) {

@@ -23,28 +23,12 @@
 #include "third_party/blink/renderer/modules/mediastream/apply_constraints_processor.h"
 #include "third_party/blink/renderer/modules/mediastream/media_constraints.h"
 #include "third_party/blink/renderer/modules/peerconnection/peer_connection_tracker.h"
-#include "third_party/blink/renderer/platform/mediastream/webrtc_uma_histograms.h"
 #include "third_party/blink/renderer/platform/wtf/functional.h"
 
 namespace blink {
 namespace {
 
 static int32_t g_next_request_id = 0;
-
-// The histogram counts the number of calls to the JS APIs
-// getUserMedia() and getDisplayMedia().
-void UpdateAPICount(UserMediaRequestType media_type) {
-  RTCAPIName api_name = RTCAPIName::kGetUserMedia;
-  switch (media_type) {
-    case UserMediaRequestType::kUserMedia:
-      api_name = RTCAPIName::kGetUserMedia;
-      break;
-    case UserMediaRequestType::kDisplayMedia:
-      api_name = RTCAPIName::kGetDisplayMedia;
-      break;
-  }
-  UpdateWebRTCMethodCount(api_name);
-}
 
 }  // namespace
 
@@ -299,9 +283,6 @@ void UserMediaClient::RequestUserMedia(UserMediaRequest* user_media_request) {
   // In that case, it's OK to not check frame().
   DCHECK(!user_media_request->GetWindow() ||
          frame_ == user_media_request->GetWindow()->GetFrame());
-
-  // Save histogram data so we can see how much GetUserMedia is used.
-  UpdateAPICount(user_media_request->MediaRequestType());
 
   int32_t request_id = g_next_request_id++;
   blink::WebRtcLogMessage(base::StringPrintf(

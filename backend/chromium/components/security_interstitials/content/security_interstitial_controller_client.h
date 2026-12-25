@@ -17,7 +17,6 @@ class WebContents;
 
 namespace security_interstitials {
 
-class MetricsHelper;
 
 // Handle commands from security interstitial pages. This class should only be
 // instantiated by SafeBrowsingBlockingPage for the time being.
@@ -26,7 +25,6 @@ class SecurityInterstitialControllerClient
  public:
   SecurityInterstitialControllerClient(
       content::WebContents* web_contents,
-      std::unique_ptr<MetricsHelper> metrics_helper,
       PrefService* prefs,
       const std::string& app_locale,
       const GURL& default_safe_page);
