@@ -28,7 +28,6 @@
 #include "third_party/skia/include/core/SkImage.h"
 #include "third_party/skia/include/core/SkRect.h"
 #include "third_party/skia/include/core/SkSurface.h"
-#include "third_party/skia/include/gpu/ganesh/GrBackendSemaphore.h"
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
 #include "third_party/skia/include/gpu/ganesh/SkSurfaceGanesh.h"
@@ -133,9 +132,7 @@ bool CopyPixelsToTexture(
     SkiaImageRepresentation* dest_shared_image,
     SkiaImageRepresentation::ScopedWriteAccess* dest_scoped_access,
     SharedImageRepresentationFactory* representation_factory,
-    SharedContextState* shared_context_state,
-    const std::vector<GrBackendSemaphore>& begin_semaphores,
-    std::vector<GrBackendSemaphore>& end_semaphores) {
+    SharedContextState* shared_context_state) {
   // We have implemented CompoundImageBacking::ProduceMemory() which can lead
   // to a performance regression when it's underlying GPU backing holds the
   // latest data. Previously, an unimplemented
@@ -185,18 +182,11 @@ bool CopyPixelsToTexture(
     return false;
   }
 
-  if (!begin_semaphores.empty()) {
-    bool result = dest_scoped_access->surface()->wait(
-        begin_semaphores.size(), begin_semaphores.data(),
-        /*deleteSemaphoresAfterWait=*/false);
-    DCHECK(result);
-  }
 
   dest_scoped_access->surface()->writePixels(subset, xoffset, yoffset);
 
   shared_context_state->FlushWriteAccess(dest_scoped_access);
   shared_context_state->SubmitIfNecessary(
-      std::move(end_semaphores),
       dest_scoped_access->NeedGraphiteContextSubmit());
 
   if (!dest_shared_image->IsCleared()) {
@@ -285,13 +275,10 @@ base::expected<void, GLError> CopySharedImageHelper::CopySharedImage(
                                     "destination texture bad dimensions."));
   }
 
-  std::vector<GrBackendSemaphore> begin_semaphores;
-  std::vector<GrBackendSemaphore> end_semaphores;
 
   // Allow uncleared access, as we manually handle clear tracking.
   std::unique_ptr<SkiaImageRepresentation::ScopedWriteAccess>
       dest_scoped_access = dest_shared_image->BeginScopedWriteAccess(
-          &begin_semaphores, &end_semaphores,
           SharedImageRepresentation::AllowUnclearedAccess::kYes);
   if (!dest_scoped_access) {
     return base::unexpected(GLError(GL_INVALID_VALUE, "glCopySubTexture",
@@ -302,8 +289,7 @@ base::expected<void, GLError> CopySharedImageHelper::CopySharedImage(
   // Flush dest surface and submit if necessary before exiting.
   absl::Cleanup cleanup = [&]() {
     shared_context_state_->FlushWriteAccess(dest_scoped_access.get());
-    shared_context_state_->SubmitIfNecessary(std::move(end_semaphores),
-                                             need_graphite_submit);
+    shared_context_state_->SubmitIfNecessary(need_graphite_submit);
   };
 
   gfx::Rect new_cleared_rect;
@@ -324,8 +310,7 @@ base::expected<void, GLError> CopySharedImageHelper::CopySharedImage(
       CopyPixelsToTexture(xoffset, yoffset, x, y, src_width, src_height,
                           new_cleared_rect, source_mailbox,
                           dest_shared_image.get(), dest_scoped_access.get(),
-                          representation_factory_, shared_context_state_,
-                          begin_semaphores, end_semaphores)) {
+                          representation_factory_, shared_context_state_)) {
     // Cancel cleanup as CopyPixelsToTexture already handles it.
     std::move(cleanup).Cancel();
     return base::ok();
@@ -385,15 +370,7 @@ base::expected<void, GLError> CopySharedImageHelper::CopySharedImage(
   }
 
   std::unique_ptr<SkiaImageRepresentation::ScopedReadAccess>
-      source_scoped_access = source_shared_image->BeginScopedReadAccess(
-          &begin_semaphores, &end_semaphores);
-  if (!begin_semaphores.empty()) {
-    GrDirectContext* direct_context = shared_context_state_->gr_context();
-    bool ret =
-        direct_context->wait(begin_semaphores.size(), begin_semaphores.data(),
-                             /*deleteSemaphoresAfterWait=*/false);
-    DCHECK(ret);
-  }
+      source_scoped_access = source_shared_image->BeginScopedReadAccess();
   if (!source_scoped_access) {
     return base::unexpected(GLError(GL_INVALID_VALUE, "glCopySubTexture",
                                     "Source shared image is not accessable"));
@@ -473,9 +450,7 @@ base::expected<void, GLError> CopySharedImageHelper::CopySharedImage(
   // Cancel cleanup as the cleanup order is different here.
   std::move(cleanup).Cancel();
   shared_context_state_->FlushWriteAccess(dest_scoped_access.get());
-  source_scoped_access->ApplyBackendSurfaceEndState();
-  shared_context_state_->SubmitIfNecessary(std::move(end_semaphores),
-                                           need_graphite_submit);
+  shared_context_state_->SubmitIfNecessary(need_graphite_submit);
   return result;
 }
 
@@ -527,9 +502,6 @@ base::expected<void, GLError> CopySharedImageHelper::CopySharedImageToGLTexture(
     canvas->clear(SkColors::kBlack);
 
     direct_context->flush(dest_surface.get());
-    shared_context_state_->SubmitIfNecessary(/*signal_semaphores=*/{},
-                                             /*need_graphite_submit=*/false);
-
     // Note, that we still generate error for the client to indicate there was
     // problem.
     return base::unexpected<GLError>(GLError(GL_INVALID_VALUE,
@@ -545,23 +517,9 @@ base::expected<void, GLError> CopySharedImageHelper::CopySharedImageToGLTexture(
                                              "source texture bad dimensions."));
   }
 
-  std::vector<GrBackendSemaphore> begin_semaphores;
-  std::vector<GrBackendSemaphore> end_semaphores;
   std::unique_ptr<SkiaImageRepresentation::ScopedReadAccess>
-      source_scoped_access = source_shared_image->BeginScopedReadAccess(
-          &begin_semaphores, &end_semaphores);
-  if (!begin_semaphores.empty()) {
-    bool ret =
-        dest_surface->wait(begin_semaphores.size(), begin_semaphores.data(),
-                           /*deleteSemaphoresAfterWait=*/false);
-    DCHECK(ret);
-  }
+      source_scoped_access = source_shared_image->BeginScopedReadAccess();
   if (!source_scoped_access) {
-    // We still need to flush surface for begin semaphores above.
-    direct_context->flush(dest_surface.get());
-    shared_context_state_->SubmitIfNecessary(std::move(end_semaphores),
-                                             /*need_graphite_submit=*/false);
-
     return base::unexpected<GLError>(
         GLError(GL_INVALID_VALUE, "glCopySharedImageToTexture",
                 "Source shared image is not accessable"));
@@ -592,9 +550,6 @@ base::expected<void, GLError> CopySharedImageHelper::CopySharedImageToGLTexture(
   }
 
   direct_context->flush(dest_surface.get());
-  source_scoped_access->ApplyBackendSurfaceEndState();
-  shared_context_state_->SubmitIfNecessary(std::move(end_semaphores),
-                                           /*need_graphite_submit=*/false);
   return result;
 }
 
@@ -715,11 +670,8 @@ base::expected<void, GLError> CopySharedImageHelper::ReadPixels(
     SkImageInfo dst_info,
     void* pixel_address,
     std::unique_ptr<SkiaImageRepresentation> source_shared_image) {
-  std::vector<GrBackendSemaphore> begin_semaphores;
-  std::vector<GrBackendSemaphore> end_semaphores;
   std::unique_ptr<SkiaImageRepresentation::ScopedReadAccess>
-      source_scoped_access = source_shared_image->BeginScopedReadAccess(
-          &begin_semaphores, &end_semaphores);
+      source_scoped_access = source_shared_image->BeginScopedReadAccess();
 
   if (!source_scoped_access) {
     return base::unexpected(GLError(GL_INVALID_VALUE, "glReadbackImagePixels",
@@ -727,13 +679,6 @@ base::expected<void, GLError> CopySharedImageHelper::ReadPixels(
   }
 
   auto* gr_context = shared_context_state_->gr_context();
-  if (!begin_semaphores.empty()) {
-    CHECK(gr_context);
-    bool wait_result =
-        gr_context->wait(begin_semaphores.size(), begin_semaphores.data(),
-                         /*deleteSemaphoresAfterWait=*/false);
-    DCHECK(wait_result);
-  }
 
   sk_sp<SkImage> sk_image;
   if (source_shared_image->format().is_single_plane() ||
@@ -748,9 +693,7 @@ base::expected<void, GLError> CopySharedImageHelper::ReadPixels(
   }
 
   if (!sk_image) {
-    source_scoped_access->ApplyBackendSurfaceEndState();
     shared_context_state_->SubmitIfNecessary(
-        std::move(end_semaphores),
         source_scoped_access->NeedGraphiteContextSubmit());
     return base::unexpected(GLError(GL_INVALID_OPERATION,
                                     "glReadbackImagePixels",
@@ -763,10 +706,6 @@ base::expected<void, GLError> CopySharedImageHelper::ReadPixels(
   if (gr_context) {
     success = sk_image->readPixels(gr_context, dst_info, pixel_address,
                                    row_bytes, src_x, src_y);
-    source_scoped_access->ApplyBackendSurfaceEndState();
-    shared_context_state_->SubmitIfNecessary(
-        std::move(end_semaphores),
-        /*need_graphite_shared_context_submit==*/false);
   } else {
 #if BUILDFLAG(SKIA_USE_DAWN)
     auto* graphite_shared_context =
@@ -791,7 +730,6 @@ base::expected<void, GLError> CopySharedImageHelper::WritePixelsYUV(
     GLuint src_width,
     GLuint src_height,
     std::array<SkPixmap, SkYUVAInfo::kMaxPlanes> pixmaps,
-    std::vector<GrBackendSemaphore> end_semaphores,
     std::unique_ptr<SkiaImageRepresentation> dest_shared_image,
     std::unique_ptr<SkiaImageRepresentation::ScopedWriteAccess>
         dest_scoped_access) {
@@ -829,9 +767,7 @@ base::expected<void, GLError> CopySharedImageHelper::WritePixelsYUV(
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
     }
     if (!written) {
-      dest_scoped_access->ApplyBackendSurfaceEndState();
-      shared_context_state_->SubmitIfNecessary(std::move(end_semaphores),
-                                               need_graphite_submit);
+      shared_context_state_->SubmitIfNecessary(need_graphite_submit);
       return base::unexpected(
           GLError(GL_INVALID_OPERATION, "glWritePixelsYUV",
                   "Failed to upload pixels to dest shared image"));
@@ -839,8 +775,7 @@ base::expected<void, GLError> CopySharedImageHelper::WritePixelsYUV(
   }
 
   shared_context_state_->FlushWriteAccess(dest_scoped_access.get());
-  shared_context_state_->SubmitIfNecessary(std::move(end_semaphores),
-                                           need_graphite_submit);
+  shared_context_state_->SubmitIfNecessary(need_graphite_submit);
 
   if (!dest_shared_image->IsCleared()) {
     dest_shared_image->SetClearedRect(gfx::Rect(src_width, src_height));

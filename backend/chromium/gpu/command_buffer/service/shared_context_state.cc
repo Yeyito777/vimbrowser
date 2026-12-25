@@ -30,7 +30,6 @@
 #include "gpu/ipc/common/gpu_client_ids.h"
 #include "skia/buildflags.h"
 #include "skia/ext/skia_trace_memory_dump_impl.h"
-#include "third_party/skia/include/gpu/ganesh/GrBackendSemaphore.h"
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
 #include "third_party/skia/include/gpu/ganesh/SkSurfaceGanesh.h"
 #include "third_party/skia/include/gpu/ganesh/gl/GrGLDirectContext.h"
@@ -542,10 +541,7 @@ void SharedContextState::FlushWriteAccess(
     FlushGraphiteRecorder();
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
   } else {
-    if (access->HasBackendSurfaceEndState()) {
-      access->ApplyBackendSurfaceEndState();
-      // ApplyBackendSurfaceEndState flushes the surfaces so skip flushing here.
-    } else if (access->has_surfaces()) {
+    if (access->has_surfaces()) {
       // Flush surfaces only if the write access was created with surfaces.
       int num_planes = access->representation()->format().NumberOfPlanes();
       for (int plane_index = 0; plane_index < num_planes; plane_index++) {
@@ -557,44 +553,16 @@ void SharedContextState::FlushWriteAccess(
   }
 }
 
-void SharedContextState::SubmitIfNecessary(
-    std::vector<GrBackendSemaphore> signal_semaphores,
-    bool need_graphite_submit) {
+void SharedContextState::SubmitIfNecessary(bool need_graphite_submit) {
 #if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_shared_context() && need_graphite_submit) {
     // It's necessary to submit before dropping a scoped access since we want
     // the Dawn texture to be alive on submit.
-    // NOTE: Graphite uses Dawn and the Graphite SharedImage representation does
-    // not set semaphores.
     // TODO(crbug.com/328104159): Skip submit if supported by the shared image
     // and DrDC is not enabled.
-    CHECK(signal_semaphores.empty());
     graphite_shared_context()->submit(skgpu::graphite::SyncToCpu::kNo);
-    return;
   }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
-
-  // Do nothing here if there is no context.
-  if (!gr_context()) {
-    return;
-  }
-
-  if (!signal_semaphores.empty()) {
-    // NOTE: The Graphite SharedImage representation does not set semaphores.
-    CHECK(gr_context());
-    GrFlushInfo flush_info = {
-        .fNumSemaphores = signal_semaphores.size(),
-        .fSignalSemaphores = signal_semaphores.data(),
-    };
-
-    auto result = gr_context()->flush(flush_info);
-    DCHECK_EQ(result, GrSemaphoresSubmitted::kYes);
-  }
-
-  if (!signal_semaphores.empty()) {
-    CHECK(gr_context());
-    gr_context()->submit(GrSyncCpu::kNo);
-  }
 }
 
 bool SharedContextState::MakeCurrent(gl::GLSurface* surface, bool needs_gl) {

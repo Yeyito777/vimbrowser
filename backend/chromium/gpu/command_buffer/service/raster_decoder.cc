@@ -80,7 +80,6 @@
 #include "third_party/skia/include/core/SkTypeface.h"
 #include "third_party/skia/include/core/SkYUVAInfo.h"
 #include "third_party/skia/include/core/SkYUVAPixmaps.h"
-#include "third_party/skia/include/gpu/ganesh/GrBackendSemaphore.h"
 #include "third_party/skia/include/gpu/ganesh/GrBackendSurface.h"
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
@@ -160,24 +159,18 @@ bool AllowedBetweenBeginEndRaster(CommandId command) {
 // a cc:PaintOp refers to a mailbox-backed cc:PaintImage, this class opens the
 // shared image for read access and returns an SkImage reference.
 // SharedImageProviderImpl maintains read access until it is destroyed
-// which should occur after |end_semaphores| have been flushed to Skia.
+// which should occur after the paint ops have been flushed to Skia.
 class SharedImageProviderImpl final : public cc::SharedImageProvider {
  public:
   SharedImageProviderImpl(
       SharedImageRepresentationFactory* shared_image_factory,
       scoped_refptr<SharedContextState> shared_context_state,
-      SkSurface* output_surface,
-      std::vector<GrBackendSemaphore>* end_semaphores,
       gles2::ErrorState* error_state)
       : shared_image_factory_(shared_image_factory),
         shared_context_state_(std::move(shared_context_state)),
-        output_surface_(output_surface),
-        end_semaphores_(end_semaphores),
         error_state_(error_state) {
     DCHECK(shared_image_factory_);
     DCHECK(shared_context_state_);
-    DCHECK(output_surface_);
-    DCHECK(end_semaphores_);
     DCHECK(error_state_);
   }
   SharedImageProviderImpl(const SharedImageProviderImpl&) = delete;
@@ -205,11 +198,7 @@ class SharedImageProviderImpl final : public cc::SharedImageProvider {
       return nullptr;
     }
 
-    std::vector<GrBackendSemaphore> begin_semaphores;
-    // |end_semaphores_| is owned by RasterDecoderImpl which will handle sending
-    // them to SkCanvas
-    auto scoped_read_access = shared_image_skia->BeginScopedReadAccess(
-        &begin_semaphores, end_semaphores_);
+    auto scoped_read_access = shared_image_skia->BeginScopedReadAccess();
     if (!scoped_read_access) {
       ERRORSTATE_SET_GL_ERROR(error_state_, GL_INVALID_OPERATION,
                               "SharedImageProviderImpl::OpenSharedImageForRead",
@@ -220,12 +209,6 @@ class SharedImageProviderImpl final : public cc::SharedImageProvider {
       return nullptr;
     }
 
-    if (!begin_semaphores.empty()) {
-      bool result = output_surface_->wait(begin_semaphores.size(),
-                                          begin_semaphores.data(),
-                                          /*deleteSemaphoresAfterWait=*/false);
-      DCHECK(result);
-    }
 
     auto sk_image =
         scoped_read_access->CreateSkImage(shared_context_state_.get());
@@ -242,12 +225,6 @@ class SharedImageProviderImpl final : public cc::SharedImageProvider {
     return sk_image;
   }
 
-  void ApplyEndAccessState() {
-    for (auto& [mailbox, access] : read_accessors_) {
-      access.scoped_read_access->ApplyBackendSurfaceEndState();
-    }
-  }
-
   bool NeedGraphiteContextSubmit() {
     bool need_graphite_submit = false;
     for (auto& [mailbox, access] : read_accessors_) {
@@ -261,8 +238,6 @@ class SharedImageProviderImpl final : public cc::SharedImageProvider {
   raw_ptr<SharedImageRepresentationFactory, DanglingUntriaged>
       shared_image_factory_;
   scoped_refptr<SharedContextState> shared_context_state_;
-  raw_ptr<SkSurface, DanglingUntriaged> output_surface_;
-  raw_ptr<std::vector<GrBackendSemaphore>> end_semaphores_;
   raw_ptr<gles2::ErrorState> error_state_;
 
   struct SharedImageReadAccess {
@@ -771,7 +746,6 @@ class RasterDecoderImpl final : public RasterDecoder,
   float sk_surface_hdr_headroom_ = 1.f;
   std::unique_ptr<SharedImageProviderImpl> paint_op_shared_image_provider_;
 
-  std::vector<GrBackendSemaphore> end_semaphores_;
   std::unique_ptr<cc::ServicePaintCache> paint_cache_;
 
   raw_ptr<SkCanvas> raster_canvas_ = nullptr;
@@ -1637,13 +1611,10 @@ void RasterDecoderImpl::DoWritePixelsINTERNAL(GLint x_offset,
     return;
   }
 
-  std::vector<GrBackendSemaphore> begin_semaphores;
-  std::vector<GrBackendSemaphore> end_semaphores;
 
   // Allow uncleared access, as we manually handle clear tracking.
   std::unique_ptr<SkiaImageRepresentation::ScopedWriteAccess>
       dest_scoped_access = dest_shared_image->BeginScopedWriteAccess(
-          &begin_semaphores, &end_semaphores,
           SharedImageRepresentation::AllowUnclearedAccess::kYes);
   if (!dest_scoped_access) {
     LOCAL_SET_GL_ERROR(GL_INVALID_VALUE, "glWritePixels",
@@ -1654,16 +1625,6 @@ void RasterDecoderImpl::DoWritePixelsINTERNAL(GLint x_offset,
   auto* surface = dest_scoped_access->surface();
   DCHECK(surface);
 
-  if (!begin_semaphores.empty()) {
-    bool result =
-        surface->wait(begin_semaphores.size(), begin_semaphores.data(),
-                      /*deleteSemaphoresAfterWait=*/false);
-    if (!result) {
-      LOCAL_SET_GL_ERROR(GL_INVALID_OPERATION, "glWritePixels",
-                         "Unable to obtain write access to dest shared image.");
-      return;
-    }
-  }
 
   auto* canvas = surface->getCanvas();
   bool written =
@@ -1675,7 +1636,6 @@ void RasterDecoderImpl::DoWritePixelsINTERNAL(GLint x_offset,
 
   shared_context_state_->FlushWriteAccess(dest_scoped_access.get());
   shared_context_state_->SubmitIfNecessary(
-      std::move(end_semaphores),
       dest_scoped_access->NeedGraphiteContextSubmit());
 
   if (!dest_shared_image->IsCleared()) {
@@ -1841,13 +1801,10 @@ void RasterDecoderImpl::DoWritePixelsYUVINTERNAL(
     prev_byte_size = byte_size;
   }
 
-  std::vector<GrBackendSemaphore> begin_semaphores;
-  std::vector<GrBackendSemaphore> end_semaphores;
 
   // Allow uncleared access, as we manually handle clear tracking.
   std::unique_ptr<SkiaImageRepresentation::ScopedWriteAccess>
       dest_scoped_access = dest_shared_image->BeginScopedWriteAccess(
-          &begin_semaphores, &end_semaphores,
           SharedImageRepresentation::AllowUnclearedAccess::kYes,
           /*use_sk_surface=*/false);
   if (!dest_scoped_access) {
@@ -1855,21 +1812,13 @@ void RasterDecoderImpl::DoWritePixelsYUVINTERNAL(
                        "Failed to begin scoped write access.");
     return;
   }
-  if (!begin_semaphores.empty()) {
-    // The Graphite SharedImage representation does not set semaphores.
-    CHECK(gr_context());
-    bool result =
-        gr_context()->wait(begin_semaphores.size(), begin_semaphores.data(),
-                           /*deleteSemaphoresAfterWait=*/false);
-    CHECK(result);
-  }
 
   // Try a direct texture upload without using SkSurface.
   CopySharedImageHelper helper(&shared_image_representation_factory_,
                                shared_context_state_.get());
-  auto helper_result = helper.WritePixelsYUV(
-      src_width, src_height, pixmaps, std::move(end_semaphores),
-      std::move(dest_shared_image), std::move(dest_scoped_access));
+  auto helper_result = helper.WritePixelsYUV(src_width, src_height, pixmaps,
+                                             std::move(dest_shared_image),
+                                             std::move(dest_scoped_access));
   if (!helper_result.has_value()) {
     LOCAL_SET_GL_ERROR(helper_result.error().gl_error,
                        helper_result.error().function_name.c_str(),
@@ -1882,25 +1831,14 @@ bool RasterDecoderImpl::DoWritePixelsINTERNALDirectTextureUpload(
     const SkImageInfo& src_info,
     const void* pixel_data,
     size_t row_bytes) {
-  std::vector<GrBackendSemaphore> begin_semaphores;
-  std::vector<GrBackendSemaphore> end_semaphores;
 
   // Allow uncleared access, as we manually handle clear tracking.
   std::unique_ptr<SkiaImageRepresentation::ScopedWriteAccess>
       dest_scoped_access = dest_shared_image->BeginScopedWriteAccess(
-          &begin_semaphores, &end_semaphores,
           SharedImageRepresentation::AllowUnclearedAccess::kYes,
           /*use_sk_surface=*/false);
   if (!dest_scoped_access) {
     return false;
-  }
-  if (!begin_semaphores.empty()) {
-    // The Graphite SharedImage representation does not set semaphores.
-    CHECK(gr_context());
-    bool result =
-        gr_context()->wait(begin_semaphores.size(), begin_semaphores.data(),
-                           /*deleteSemaphoresAfterWait=*/false);
-    DCHECK(result);
   }
 
   SkPixmap pixmap(src_info, pixel_data, row_bytes);
@@ -1931,7 +1869,6 @@ bool RasterDecoderImpl::DoWritePixelsINTERNALDirectTextureUpload(
 
   shared_context_state_->FlushWriteAccess(dest_scoped_access.get());
   shared_context_state_->SubmitIfNecessary(
-      std::move(end_semaphores),
       dest_scoped_access->NeedGraphiteContextSubmit());
 
   return written;
@@ -2210,22 +2147,8 @@ void RasterDecoderImpl::DoReadbackYUVImagePixelsINTERNAL(
     return;
   }
 
-  std::vector<GrBackendSemaphore> begin_semaphores;
-  std::vector<GrBackendSemaphore> end_semaphores;
-
-  // We don't use |end_semaphores| here because we're going to sync with
-  // with the CPU later regardless.
   std::unique_ptr<SkiaImageRepresentation::ScopedReadAccess>
-      source_scoped_access = source_shared_image->BeginScopedReadAccess(
-          &begin_semaphores, &end_semaphores);
-
-  if (!begin_semaphores.empty()) {
-    CHECK(gr_context());
-    bool wait_result =
-        gr_context()->wait(begin_semaphores.size(), begin_semaphores.data(),
-                           /*deleteSemaphoresAfterWait=*/false);
-    DCHECK(wait_result);
-  }
+      source_scoped_access = source_shared_image->BeginScopedReadAccess();
 
   if (!source_scoped_access) {
     LOCAL_SET_GL_ERROR(GL_INVALID_VALUE, "glReadbackImagePixels",
@@ -2238,11 +2161,7 @@ void RasterDecoderImpl::DoReadbackYUVImagePixelsINTERNAL(
   if (!sk_image) {
     LOCAL_SET_GL_ERROR(GL_INVALID_OPERATION, "glReadbackImagePixels",
                        "Couldn't create SkImage for reading.");
-    // Perform ApplyBackendSurfaceEndState() on the ScopedReadAccess before
-    // exiting.
-    source_scoped_access->ApplyBackendSurfaceEndState();
     shared_context_state_->SubmitIfNecessary(
-        std::move(end_semaphores),
         source_scoped_access->NeedGraphiteContextSubmit());
     return;
   }
@@ -2275,14 +2194,6 @@ void RasterDecoderImpl::DoReadbackYUVImagePixelsINTERNAL(
         dst_size, SkImage::RescaleGamma::kSrc,
         SkImage::RescaleMode::kRepeatedLinear, &OnReadYUVImagePixelsDone,
         &yuv_result);
-    source_scoped_access->ApplyBackendSurfaceEndState();
-    if (!end_semaphores.empty()) {
-      GrFlushInfo flush_info = {
-          .fNumSemaphores = end_semaphores.size(),
-          .fSignalSemaphores = end_semaphores.data(),
-      };
-      gr_context()->flush(flush_info);
-    }
   }
 
   // TODO(crbug.com/40106956): Use COMMANDS_COMPLETED query for async readback.
@@ -2465,13 +2376,11 @@ void RasterDecoderImpl::DoBeginRasterCHROMIUM(GLfloat r,
 
   SkColor4f sk_color_4f = {r, g, b, a};
 
-  std::vector<GrBackendSemaphore> begin_semaphores;
-  DCHECK(end_semaphores_.empty());
   DCHECK(!scoped_shared_image_write_);
   // Allow uncleared access, as raster specifically handles uncleared images
   // by clearing them before writing.
   scoped_shared_image_write_ = shared_image_->BeginScopedWriteAccess(
-      final_msaa_count, surface_props, &begin_semaphores, &end_semaphores_,
+      final_msaa_count, surface_props,
       SharedImageRepresentation::AllowUnclearedAccess::kYes);
   if (!scoped_shared_image_write_) {
     LOCAL_SET_GL_ERROR(GL_INVALID_OPERATION, "glBeginRasterCHROMIUM",
@@ -2483,18 +2392,12 @@ void RasterDecoderImpl::DoBeginRasterCHROMIUM(GLfloat r,
   sk_surface_ = scoped_shared_image_write_->surface();
   sk_surface_hdr_headroom_ = hdr_headroom;
 
-  if (!begin_semaphores.empty()) {
-    bool result =
-        sk_surface_->wait(begin_semaphores.size(), begin_semaphores.data(),
-                          /*deleteSemaphoresAfterWait=*/false);
-    DCHECK(result);
-  }
 
   raster_canvas_ = sk_surface_->getCanvas();
 
   paint_op_shared_image_provider_ = std::make_unique<SharedImageProviderImpl>(
-      &shared_image_representation_factory_, shared_context_state_, sk_surface_,
-      &end_semaphores_, error_state_.get());
+      &shared_image_representation_factory_, shared_context_state_,
+      error_state_.get());
 
   // All or nothing clearing, as no way to validate the client's input on what
   // is the "used" part of the texture.  A separate |needs_clear| flag is needed
@@ -2655,15 +2558,10 @@ void RasterDecoderImpl::DoEndRasterCHROMIUM() {
         shared_context_state_->progress_reporter());
 
     shared_context_state_->FlushWriteAccess(scoped_shared_image_write_.get());
-    // Flushing surface will cause vulkan command buffer to be recorded with
-    // image layout transitions as necessary. Transitioning layout back to
-    // desired need to be happening after.
-    paint_op_shared_image_provider_->ApplyEndAccessState();
     bool need_graphite_submit =
         paint_op_shared_image_provider_->NeedGraphiteContextSubmit() ||
         scoped_shared_image_write_->NeedGraphiteContextSubmit();
-    shared_context_state_->SubmitIfNecessary(std::move(end_semaphores_),
-                                             need_graphite_submit);
+    shared_context_state_->SubmitIfNecessary(need_graphite_submit);
   }
 
   sk_surface_ = nullptr;

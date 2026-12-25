@@ -55,8 +55,7 @@ class SkiaOutputDeviceDawn : public SkiaOutputDevice {
   void Present(const std::optional<gfx::Rect>& update_rect,
                BufferPresentedCallback feedback,
                OutputSurfaceFrame frame) override;
-  SkSurface* BeginPaint(
-      std::vector<GrBackendSemaphore>* end_semaphores) override;
+  SkSurface* BeginPaint() override;
   void EndPaint() override;
 
  private:

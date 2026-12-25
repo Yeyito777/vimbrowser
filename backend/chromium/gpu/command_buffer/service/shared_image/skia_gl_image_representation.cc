@@ -126,10 +126,7 @@ SkiaGLImageRepresentation::~SkiaGLImageRepresentation() {
 std::vector<sk_sp<SkSurface>> SkiaGLImageRepresentation::BeginWriteAccess(
     int final_msaa_count,
     const SkSurfaceProps& surface_props,
-    const gfx::Rect& update_rect,
-    std::vector<GrBackendSemaphore>* begin_semaphores,
-    std::vector<GrBackendSemaphore>* end_semaphores,
-    std::unique_ptr<skgpu::MutableTextureState>* end_state) {
+    const gfx::Rect& update_rect) {
   DCHECK_EQ(mode_, RepresentationAccessMode::kNone);
   CheckContext();
 
@@ -167,10 +164,7 @@ std::vector<sk_sp<SkSurface>> SkiaGLImageRepresentation::BeginWriteAccess(
 }
 
 std::vector<sk_sp<GrPromiseImageTexture>>
-SkiaGLImageRepresentation::BeginWriteAccess(
-    std::vector<GrBackendSemaphore>* begin_semaphores,
-    std::vector<GrBackendSemaphore>* end_semaphores,
-    std::unique_ptr<skgpu::MutableTextureState>* end_state) {
+SkiaGLImageRepresentation::BeginWriteAccess() {
   DCHECK_EQ(mode_, RepresentationAccessMode::kNone);
   CheckContext();
 
@@ -192,10 +186,7 @@ void SkiaGLImageRepresentation::EndWriteAccess() {
 }
 
 std::vector<sk_sp<GrPromiseImageTexture>>
-SkiaGLImageRepresentation::BeginReadAccess(
-    std::vector<GrBackendSemaphore>* begin_semaphores,
-    std::vector<GrBackendSemaphore>* end_semaphores,
-    std::unique_ptr<skgpu::MutableTextureState>* end_state) {
+SkiaGLImageRepresentation::BeginReadAccess() {
   DCHECK_EQ(mode_, RepresentationAccessMode::kNone);
   CheckContext();
 
