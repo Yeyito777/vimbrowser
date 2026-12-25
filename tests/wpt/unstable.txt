@@ -10,3 +10,8 @@
 # At most three elements per page register, in the order of a HeapHashSet. With a
 # few elements created before, builds from before and stock Chrome fail as well.
 /html/semantics/permission-element/geolocation-element/display-values.tentative.html | ^Geolocation element display style validation$ | Registers in address order
+
+# The page's load event and the message that a missing object shows its fallback
+# arrive within a few ms of each other. Builds from before fail about 1 in 12
+# times, round 51 half the time and stock Chrome more often than that.
+/html/semantics/embedded-content/the-object-element/object-attributes.html | ^object\.contentWindow$ | Load event against object fallback

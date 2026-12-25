@@ -111,6 +111,7 @@
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 #include "third_party/blink/public/common/input/synthetic_web_input_event_builders.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
+#include "third_party/blink/public/common/switches.h"
 #include "third_party/blink/public/common/widget/constants.h"
 #include "third_party/blink/public/common/widget/visual_properties.h"
 #include "third_party/blink/public/mojom/drag/drag.mojom.h"
@@ -1381,7 +1382,9 @@ void RenderWidgetHostImpl::DidNavigate() {
 }
 
 void RenderWidgetHostImpl::KeepKeysUntilFirstFrame(bool keep) {
-  keep_keys_ = keep;
+  // With the switch, the renderer takes input before its first frame.
+  keep_keys_ = keep && !base::CommandLine::ForCurrentProcess()->HasSwitch(
+                           blink::switches::kAllowPreCommitInput);
   keys_pressed_for_new_page_.clear();
   // What waited for the previous document goes with it.
   kept_keys_.clear();
