@@ -68,7 +68,6 @@ source_set("profile") {
     "//components/live_caption:constants",
     "//components/pref_registry",
     "//components/prefs",
-    "//components/variations",
     "//content/public/browser",
   ]
 }

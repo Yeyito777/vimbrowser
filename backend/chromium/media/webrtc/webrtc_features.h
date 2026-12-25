@@ -9,7 +9,6 @@
 
 #include "base/component_export.h"
 #include "base/feature_list.h"
-#include "base/metrics/field_trial_params.h"
 #include "build/build_config.h"
 #include "third_party/webrtc/modules/audio_processing/include/audio_processing.h"
 

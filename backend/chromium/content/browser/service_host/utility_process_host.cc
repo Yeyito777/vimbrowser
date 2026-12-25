@@ -312,7 +312,6 @@ bool UtilityProcessHost::StartProcess() {
       sandbox::policy::switches::kDisableMetalShaderCache,
       sandbox::policy::switches::kEnableSandboxLogging,
 #endif
-      switches::kBackgroundThreadPoolFieldTrial,
       switches::kForceTextDirection,
       switches::kForceUIDirection,
       switches::kIgnoreCertificateErrors,

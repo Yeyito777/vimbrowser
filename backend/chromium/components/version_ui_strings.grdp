@@ -61,19 +61,4 @@
   <message name="IDS_VERSION_UI_PATH_NOTFOUND" desc="label for the non-existent path on the about:version page">
     No such file or directory
   </message>
-  <message name="IDS_VERSION_UI_VARIATIONS" desc="label for the variations list on the about:version page">
-    Active Variations
-  </message>
-  <message name="IDS_VERSION_UI_VARIATIONS_SEED_NAME" desc="label for the variations seed type on the about:version page">
-    Variations Seed Type
-  </message>
-  <message name="IDS_VERSION_UI_VARIATIONS_CMD" desc="label for the variations information in command-line format on the about:version page">
-    Command-line Variations
-  </message>
-  <message name="IDS_VERSION_UI_COPY_VARIATIONS_LABEL" desc="label for the button to copy the variations string">
-    Copy variations string
-  </message>
-  <message name="IDS_VERSION_UI_COPY_VARIATIONS_NOTICE" desc="text to be read by a screenreader when the variations string is done being copied">
-    Copied variations string to clipboard
-  </message>
 </grit-part>

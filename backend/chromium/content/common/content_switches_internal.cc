@@ -9,8 +9,6 @@
 
 #include "base/command_line.h"
 #include "base/compiler_specific.h"
-#include "base/metrics/field_trial.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/process/process_handle.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_split.h"
@@ -25,6 +23,7 @@
 
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
 #include <signal.h>
+#include <vector>
 static void SigUSR1Handler(int signal) {}
 #endif
 
@@ -50,8 +49,6 @@ blink::mojom::V8CacheOptions GetV8CacheOptions() {
       *base::CommandLine::ForCurrentProcess();
   std::string v8_cache_options =
       command_line.GetSwitchValueASCII(switches::kV8CacheOptions);
-  if (v8_cache_options.empty())
-    v8_cache_options = base::FieldTrialList::FindFullName("V8CacheOptions");
   if (v8_cache_options == "none") {
     return blink::mojom::V8CacheOptions::kNone;
   } else if (v8_cache_options == "code") {

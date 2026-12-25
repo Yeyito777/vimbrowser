@@ -31,8 +31,7 @@ def main():
         raise RuntimeError(f'Missing link inputs in {spec}')
     compiler = '../../third_party/llvm-build/Release+Asserts/bin/clang++'
     programs = {
-        'test-platform-base.cc': [(mode, [f'--mode={mode}'])
-                                  for mode in ('plain', 'default', 'trials')],
+        'test-platform-base.cc': [('features', [])],
         'test-platform-deque.cc': [('circular_deque', [])],
         'test-platform-sort.cc': [('sort', [])],
     }

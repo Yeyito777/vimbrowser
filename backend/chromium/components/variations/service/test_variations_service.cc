@@ -2,13 +2,11 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "components/variations/service/test_variations_service.h"
 
 #include <memory>
 
 #include "components/metrics/clean_exit_beacon.h"
 #include "components/metrics/metrics_service.h"
-#include "components/variations/service/variations_service_client.h"
 #include "components/web_resource/resource_request_allowed_notifier_test_util.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 #include "services/network/test/test_network_connection_tracker.h"

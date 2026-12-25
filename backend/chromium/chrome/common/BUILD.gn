@@ -158,8 +158,6 @@ static_library("common_lib") {
     "//components/strings",
     "//components/supervised_user/core/common",
     "//components/url_formatter",
-    "//components/variations",
-    "//components/variations:command_line",
     "//components/visitedlink/common",
     "//content/public/common:buildflags",
     "//google_apis",

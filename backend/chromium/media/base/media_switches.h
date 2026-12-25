@@ -10,7 +10,6 @@
 #include <string>
 
 #include "base/feature_list.h"
-#include "base/metrics/field_trial_params.h"
 #include "build/build_config.h"
 #include "media/base/media_export.h"
 #include "media/gpu/buildflags.h"

@@ -5,12 +5,15 @@
 #include "third_party/blink/renderer/platform/widget/compositing/layer_tree_settings.h"
 
 #include <algorithm>
+#include <limits>
 
 #include "base/base_switches.h"
 #include "base/command_line.h"
+#include "base/feature_list.h"
 #include "base/logging.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/system/sys_info.h"
+#include "base/time/time.h"
 #include "build/build_config.h"
 #include "cc/base/features.h"
 #include "cc/base/switches.h"

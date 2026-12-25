@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <memory>
 #include <utility>
+#include <vector>
 
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
@@ -377,7 +378,7 @@ bool PermissionManager::IsPermissionOverridable(
       PermissionUtil::PermissionTypeToContentSettingsTypeSafe(permission);
   PermissionContextBase* context = GetPermissionContext(type);
 
-  if (!context || context->IsPermissionKillSwitchOn())
+  if (!context)
     return false;
 
   return !requesting_origin || !embedding_origin ||

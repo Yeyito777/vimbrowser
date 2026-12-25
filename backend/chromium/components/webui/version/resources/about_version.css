@@ -84,14 +84,7 @@ body {
   vertical-align: bottom;
 }
 
-.version-wide {
-  font-family: monospace;
-  padding-inline-start: 5px;
-  vertical-align: bottom;
-}
-
-#copy-to-clipboard,
-#copy-variations-to-clipboard {
+#copy-to-clipboard {
   background-color: var(--background-color);
   border: none;
   border-radius: 2px;
@@ -117,13 +110,11 @@ body {
   }
 }
 
-#copy-to-clipboard:hover,
-#copy-variations-to-clipboard:hover {
+#copy-to-clipboard:hover {
   background-color: var(--hover-background-color);
 }
 
-#copy-to-clipboard:active,
-#copy-variations-to-clipboard:active {
+#copy-to-clipboard:active {
   background-color: var(--active-background-color);
 }
 

@@ -38,7 +38,6 @@
 #include "base/version_info/version_info.h"
 #include "build/build_config.h"
 #include "components/tracing/common/tracing_switches.h"
-#include "components/variations/active_field_trials.h"
 #include "content/browser/gpu/compositor_util.h"
 #include "content/browser/gpu/gpu_data_manager_impl.h"
 #include "content/browser/tracing/file_tracing_provider_impl.h"
@@ -173,7 +172,7 @@ void TracingControllerImpl::RecorderMetadataToBundle(
   tracing::MetadataDataSource::AddMetadataToBundle(
       kUserAgentKey, GetContentClient()->browser()->GetUserAgent(), bundle);
   for (auto constant :
-       net::GetNetConstants(net::NetConstantsRequestMode::kTracing)) {
+       net::GetNetConstants()) {
     tracing::MetadataDataSource::AddMetadataToBundle(
         base::StrCat({kNetConstantMetadataPrefix, constant.first}),
         constant.second, bundle);

@@ -47,7 +47,6 @@ ninja -C "$BUILD_DIR" \
   gen/components/lens/buildflags.h \
   gen/components/paint_preview/buildflags/buildflags.h \
   gen/components/spellcheck/spellcheck_buildflags.h \
-  gen/components/variations/service/buildflags.h \
   gen/ui/views/buildflags.h
 
 echo "Building gen targets..."

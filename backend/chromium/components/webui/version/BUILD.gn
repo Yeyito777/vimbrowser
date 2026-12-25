@@ -5,17 +5,11 @@
 
 static_library("version") {
   sources = [
-    "version_handler_helper.cc",
-    "version_handler_helper.h",
     "version_ui_constants.cc",
     "version_ui_constants.h",
   ]
 
-  deps = [
-    "//base",
-    "//components/variations",
-    "//components/variations:command_line",
-  ]
+  deps = [ "//base" ]
 
   configs += [ "//cef/libcef/features:config" ]
 }

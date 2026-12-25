@@ -11,7 +11,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/time/time.h"
 #include "base/timer/timer.h"
-#include "components/variations/variations_request_scheduler.h"
 
 class PrefService;
 

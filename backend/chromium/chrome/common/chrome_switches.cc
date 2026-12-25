@@ -151,6 +151,9 @@ const char kEnableAutoReload[] = "enable-auto-reload";
 
 
 
+// Enables the benchmarking JavaScript API.
+const char kEnableBenchmarkingApi[] = "enable-benchmarking-api";
+
 // Enables the network-related benchmarking extensions.
 const char kEnableNetBenchmarking[] = "enable-net-benchmarking";
 

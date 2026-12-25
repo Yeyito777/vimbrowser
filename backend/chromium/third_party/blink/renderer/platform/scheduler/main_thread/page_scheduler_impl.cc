@@ -9,11 +9,10 @@
 #include <optional>
 
 #include "base/check_op.h"
+#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/memory/post_delayed_memory_reduction_task.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/notreached.h"
-#include "base/strings/string_number_conversions.h"
 #include "base/time/time.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/switches.h"
@@ -39,10 +38,9 @@ namespace {
 
 using blink::FrameScheduler;
 
-constexpr double kDefaultBackgroundBudgetAsCPUFraction = .01;
-constexpr double kDefaultMaxBackgroundBudgetLevelInSeconds = 3;
-constexpr double kDefaultInitialBackgroundBudgetInSeconds = 1;
-constexpr double kDefaultMaxBackgroundThrottlingDelayInSeconds = 0;
+constexpr double kBackgroundBudgetAsCPUFraction = .01;
+constexpr base::TimeDelta kMaxBackgroundBudgetLevel = base::Seconds(3);
+constexpr base::TimeDelta kInitialBackgroundBudget = base::Seconds(1);
 
 // Delay for fully throttling the page after backgrounding.
 constexpr base::TimeDelta kThrottlingDelayAfterBackgrounding =
@@ -58,64 +56,6 @@ constexpr base::TimeDelta
 
 constexpr base::TimeDelta kDelayForTrackingIPCsPostedToCachedFrames =
     base::Seconds(15);
-
-// Values coming from the field trial config are interpreted as follows:
-//   -1 is "not set". Scheduler should use a reasonable default.
-//   0 corresponds to std::nullopt.
-//   Other values are left without changes.
-
-struct BackgroundThrottlingSettings {
-  double budget_recovery_rate;
-  std::optional<base::TimeDelta> max_budget_level;
-  std::optional<base::TimeDelta> max_throttling_delay;
-  std::optional<base::TimeDelta> initial_budget;
-};
-
-double GetDoubleParameterFromMap(const base::FieldTrialParams& settings,
-                                 const std::string& setting_name,
-                                 double default_value) {
-  const auto& find_it = settings.find(setting_name);
-  if (find_it == settings.end())
-    return default_value;
-  double parsed_value;
-  if (!base::StringToDouble(find_it->second, &parsed_value))
-    return default_value;
-  if (parsed_value == -1)
-    return default_value;
-  return parsed_value;
-}
-
-std::optional<base::TimeDelta> DoubleToOptionalTime(double value) {
-  if (value == 0)
-    return std::nullopt;
-  return base::Seconds(value);
-}
-
-BackgroundThrottlingSettings GetBackgroundThrottlingSettings() {
-  base::FieldTrialParams background_throttling_settings;
-  base::GetFieldTrialParams("ExpensiveBackgroundTimerThrottling",
-                            &background_throttling_settings);
-
-  BackgroundThrottlingSettings settings;
-
-  settings.budget_recovery_rate =
-      GetDoubleParameterFromMap(background_throttling_settings, "cpu_budget",
-                                kDefaultBackgroundBudgetAsCPUFraction);
-
-  settings.max_budget_level = DoubleToOptionalTime(
-      GetDoubleParameterFromMap(background_throttling_settings, "max_budget",
-                                kDefaultMaxBackgroundBudgetLevelInSeconds));
-
-  settings.max_throttling_delay = DoubleToOptionalTime(
-      GetDoubleParameterFromMap(background_throttling_settings, "max_delay",
-                                kDefaultMaxBackgroundThrottlingDelayInSeconds));
-
-  settings.initial_budget = DoubleToOptionalTime(GetDoubleParameterFromMap(
-      background_throttling_settings, "initial_budget",
-      kDefaultInitialBackgroundBudgetInSeconds));
-
-  return settings;
-}
 
 }  // namespace
 
@@ -545,20 +485,13 @@ void PageSchedulerImpl::MaybeInitializeBackgroundCPUTimeBudgetPool(
   cpu_time_budget_pool_ = std::make_unique<CPUTimeBudgetPool>(
       "background", &tracing_controller_, lazy_now->Now());
 
-  BackgroundThrottlingSettings settings = GetBackgroundThrottlingSettings();
-
   cpu_time_budget_pool_->SetMaxBudgetLevel(lazy_now->Now(),
-                                           settings.max_budget_level);
-  cpu_time_budget_pool_->SetMaxThrottlingDelay(lazy_now->Now(),
-                                               settings.max_throttling_delay);
-
+                                           kMaxBackgroundBudgetLevel);
+  cpu_time_budget_pool_->SetMaxThrottlingDelay(lazy_now->Now(), std::nullopt);
   cpu_time_budget_pool_->SetTimeBudgetRecoveryRate(
-      lazy_now->Now(), settings.budget_recovery_rate);
-
-  if (settings.initial_budget) {
-    cpu_time_budget_pool_->GrantAdditionalBudget(
-        lazy_now->Now(), settings.initial_budget.value());
-  }
+      lazy_now->Now(), kBackgroundBudgetAsCPUFraction);
+  cpu_time_budget_pool_->GrantAdditionalBudget(lazy_now->Now(),
+                                               kInitialBackgroundBudget);
 
   UpdateCPUTimeBudgetPool(lazy_now);
 }

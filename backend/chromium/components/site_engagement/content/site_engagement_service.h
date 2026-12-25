@@ -100,9 +100,6 @@ class SiteEngagementService : public KeyedService,
   // the service of them.
   class Helper;
 
-  // The name of the site engagement variation field trial.
-  static const char kEngagementParams[];
-
   static void RegisterProfilePrefs(PrefRegistrySimple* registry);
 
   // Sets and clears the service provider. These are separate functions to
@@ -119,9 +116,6 @@ class SiteEngagementService : public KeyedService,
   //
   // This method must be called on the UI thread.
   static SiteEngagementService* Get(content::BrowserContext* browser_context);
-
-  // Returns whether or not the site engagement service is enabled.
-  static bool IsEnabled();
 
   // Retrieves all details for origins within `url_set` and with minimum total
   // engagement level greater than `minimum_engagement`. Can be called

@@ -9,14 +9,12 @@
 #import <UIKit/UIKit.h>
 
 #import "base/ios/ios_util.h"
-#import "base/metrics/field_trial.h"
 #include "base/strings/string_number_conversions.h"
 #import "base/strings/sys_string_conversions.h"
 #import "base/system/sys_info.h"
 #import "base/time/time.h"
 #import "base/timer/timer.h"
 #import "components/previous_session_info/previous_session_info_private.h"
-#import "components/variations/variations_crash_keys.h"
 #import "components/version_info/version_info.h"
 
 using previous_session_info_constants::DeviceBatteryState;

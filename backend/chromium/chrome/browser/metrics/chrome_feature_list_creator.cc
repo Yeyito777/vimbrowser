@@ -4,17 +4,13 @@
 
 #include "chrome/browser/metrics/chrome_feature_list_creator.h"
 
-#include <stdlib.h>
-
 #include <vector>
 
 #include "base/base_switches.h"
 #include "base/command_line.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
-#include "base/logging.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/field_trial.h"
 #include "base/path_service.h"
 #include "base/time/default_clock.h"
 #include "base/time/default_tick_clock.h"
@@ -28,8 +24,6 @@
 #include "components/network_time/network_time_tracker.h"
 #include "components/prefs/json_pref_store.h"
 #include "components/prefs/pref_registry_simple.h"
-#include "components/variations/field_trial_config/field_trial_util.h"
-#include "components/variations/variations_switches.h"
 #include "content/public/common/content_switch_dependent_feature_overrides.h"
 #include "content/public/common/content_switches.h"
 #include "services/network/public/cpp/network_switches.h"
@@ -128,29 +122,8 @@ void ChromeFeatureListCreator::CreateNetworkTimeTracker() {
 }
 
 void ChromeFeatureListCreator::InstallFeatureList() {
-  // Child processes inherit trials and feature overrides from this list.
-  // Tests may already have installed a ScopedFeatureList.
-  if (!base::FieldTrialList::GetInstance()) {
-    static base::NoDestructor<base::FieldTrialList> trials;
-  }
+  // Child processes inherit the overrides of this list.
   const auto& command = *base::CommandLine::ForCurrentProcess();
-  if (command.HasSwitch(switches::kEnableBenchmarking)) {
-    base::FieldTrial::EnableBenchmarking();
-  }
-  if (command.HasSwitch(variations::switches::kForceFieldTrialParams) &&
-      !variations::AssociateParamsFromString(command.GetSwitchValueASCII(
-          variations::switches::kForceFieldTrialParams))) {
-    LOG(ERROR) << "Invalid --force-fieldtrial-params. Percent-encode %:/., "
-                  "in parameter values.";
-    exit(EXIT_FAILURE);
-  }
-  if (command.HasSwitch(switches::kForceFieldTrials) &&
-      !base::FieldTrialList::CreateTrialsFromString(
-          command.GetSwitchValueASCII(switches::kForceFieldTrials))) {
-    LOG(ERROR) << "Invalid --force-fieldtrials.";
-    exit(EXIT_FAILURE);
-  }
-
   auto feature_list = std::make_unique<base::FeatureList>();
   // Explicit switches take precedence over switch-dependent platform defaults.
   feature_list->InitFromCommandLine(
@@ -163,8 +136,7 @@ void ChromeFeatureListCreator::InstallFeatureList() {
       "wayland") {
     feature_list->RegisterExtraFeatureOverrides(
         {{std::cref(features::kEyeDropper),
-          base::FeatureList::OVERRIDE_DISABLE_FEATURE}},
-        /*replace_use_default_overrides=*/true);
+          base::FeatureList::OVERRIDE_DISABLE_FEATURE}});
   }
 #endif
   base::FeatureList::SetInstance(std::move(feature_list));

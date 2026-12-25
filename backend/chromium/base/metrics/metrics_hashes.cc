@@ -13,7 +13,6 @@
 #include "base/containers/span.h"
 #include "base/numerics/byte_conversions.h"
 #include "third_party/boringssl/src/include/openssl/md5.h"
-#include "third_party/boringssl/src/include/openssl/sha.h"
 
 namespace base {
 uint64_t HashMetricName(std::string_view name) {
@@ -38,15 +37,6 @@ uint32_t HashMetricNameAs32Bits(std::string_view name) {
 
 uint32_t ParseMetricHashTo32Bits(uint64_t hash) {
   return (hash >> 32);
-}
-
-uint32_t HashFieldTrialName(std::string_view name) {
-  // SHA-1 is designed to produce a uniformly random spread in its output space,
-  // even for nearly-identical inputs.
-  std::array<uint8_t, SHA_DIGEST_LENGTH> hash;
-  ::SHA1(reinterpret_cast<const uint8_t*>(name.data()), name.size(),
-         hash.data());
-  return U32FromLittleEndian(base::span(hash).first<4>());
 }
 
 }  // namespace base

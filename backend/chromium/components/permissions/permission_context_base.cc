@@ -17,7 +17,6 @@
 #include "base/functional/callback.h"
 #include "base/logging.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/not_fatal_until.h"
 #include "base/observer_list.h"
 #include "base/strings/strcat.h"
@@ -74,13 +73,6 @@ void LogPermissionBlockedMessage(content::RenderFrameHost* rfh,
 }
 
 }  // namespace
-
-// static
-const char PermissionContextBase::kPermissionsKillSwitchFieldStudy[] =
-    "PermissionsKillSwitch";
-// static
-const char PermissionContextBase::kPermissionsKillSwitchBlockedValue[] =
-    "blocked";
 
 PermissionContextBase::PermissionContextBase(
     content::BrowserContext* browser_context,
@@ -153,15 +145,6 @@ void PermissionContextBase::RequestPermission(
         ". See https://www.chromestatus.com/feature/6443143280984064 for "
         "more information.";
     switch (result.source) {
-      case content::PermissionStatusSource::KILL_SWITCH:
-        // Block the request and log to the developer console.
-        static constexpr char kPermissionBlockedKillSwitchReason[] = ".";
-        LogPermissionBlockedMessage(rfh, kPermissionBlockedKillSwitchReason,
-                                    content_settings_type_);
-        std::move(callback).Run(content::PermissionResult(
-            PermissionStatus::DENIED,
-            content::PermissionStatusSource::UNSPECIFIED));
-        return;
       case content::PermissionStatusSource::MULTIPLE_DISMISSALS:
         static constexpr char kPermissionBlockedRepeatedDismissalsReason[] =
             " as the user has dismissed the permission prompt several times.";
@@ -302,12 +285,6 @@ content::PermissionResult PermissionContextBase::GetPermissionStatus(
     content::RenderFrameHost* render_frame_host,
     const GURL& requesting_origin,
     const GURL& embedding_origin) const {
-  // If the permission has been disabled through Finch, block all requests.
-  if (IsPermissionKillSwitchOn()) {
-    return content::PermissionResult(
-        PermissionStatus::DENIED, content::PermissionStatusSource::KILL_SWITCH);
-  }
-
   if (!IsPermissionAvailableToOrigins(requesting_origin, embedding_origin)) {
     return content::PermissionResult(
         PermissionStatus::DENIED,
@@ -454,14 +431,6 @@ void PermissionContextBase::ResetPermission(const GURL& requesting_origin,
 
 bool PermissionContextBase::AlwaysIncludeDeviceStatus() const {
   return false;
-}
-
-bool PermissionContextBase::IsPermissionKillSwitchOn() const {
-  const std::string param = base::GetFieldTrialParamValue(
-      kPermissionsKillSwitchFieldStudy,
-      PermissionUtil::GetPermissionString(content_settings_type_));
-
-  return param == kPermissionsKillSwitchBlockedValue;
 }
 
 PermissionSetting PermissionContextBase::GetPermissionStatusInternal(

@@ -211,8 +211,6 @@ class ChildProcessSecurityPolicy {
     // Used for origins that are specified from the command line, i.e.
     // --isolate-origins.
     COMMAND_LINE,
-    // Used for origins that are configured through field trials.
-    FIELD_TRIAL,
     // Used for origins defined by an administrator (e.g., via enterprise
     // policy).
     POLICY,

@@ -9,9 +9,11 @@
 #include <vector>
 
 #include "base/feature_list.h"
+#include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/field_trial_params.h"
+#include "base/notreached.h"
 #include "base/task/single_thread_task_runner.h"
+#include "base/time/time.h"
 #include "net/base/address_list.h"
 #include "net/base/port_util.h"
 #include "net/base/request_priority.h"

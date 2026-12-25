@@ -81,9 +81,8 @@ class CONTENT_EXPORT SiteIsolationPolicy {
  private:
   SiteIsolationPolicy();  // Not instantiable.
 
-  // Gets isolated origins from cmdline and/or from field trial param.
+  // Gets isolated origins from cmdline.
   static std::string GetIsolatedOriginsFromCommandLine();
-  static std::string GetIsolatedOriginsFromFieldTrial();
 };
 
 }  // namespace content

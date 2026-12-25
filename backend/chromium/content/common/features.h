@@ -7,7 +7,6 @@
 
 #include "base/compiler_specific.h"
 #include "base/feature_list.h"
-#include "base/metrics/field_trial_params.h"
 #include "content/common/content_export.h"
 
 namespace features {

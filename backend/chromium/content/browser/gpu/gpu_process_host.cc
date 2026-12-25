@@ -10,7 +10,9 @@
 #include <list>
 #include <memory>
 #include <utility>
+#include <vector>
 
+#include "base/notreached.h"
 #include "build/build_config.h"
 
 #include "base/base64.h"
@@ -147,7 +149,6 @@ static const char* const kSwitchNames[] = {
 #if BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CHROMEOS)
     switches::kDisableDevShmUsage,
 #endif
-    switches::kBackgroundThreadPoolFieldTrial,
     switches::kEnableANGLEFeatures,
     switches::kDisableANGLEFeatures,
     switches::kDisableBreakpad,

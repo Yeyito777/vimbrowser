@@ -14,7 +14,6 @@
 #include "base/containers/flat_set.h"
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/no_destructor.h"
 #include "base/strings/string_split.h"
 #include "build/build_config.h"
@@ -213,17 +212,6 @@ std::string SiteIsolationPolicy::GetIsolatedOriginsFromCommandLine() {
   return cmdline_arg;
 }
 
-std::string SiteIsolationPolicy::GetIsolatedOriginsFromFieldTrial() {
-  std::string origins;
-
-  // Check if site isolation modes are turned off (e.g., due to an opt-out
-  // flag).
-  if (IsSiteIsolationDisabled(SiteIsolationMode::kPartialSiteIsolation))
-    return origins;
-
-  return origins;
-}
-
 void SiteIsolationPolicy::ApplyGlobalIsolatedOrigins() {
   ChildProcessSecurityPolicy* policy =
       ChildProcessSecurityPolicy::GetInstance();
@@ -232,11 +220,6 @@ void SiteIsolationPolicy::ApplyGlobalIsolatedOrigins() {
   policy->AddFutureIsolatedOrigins(
       from_cmdline,
       ChildProcessSecurityPolicy::IsolatedOriginSource::COMMAND_LINE);
-
-  std::string from_trial = GetIsolatedOriginsFromFieldTrial();
-  policy->AddFutureIsolatedOrigins(
-      from_trial,
-      ChildProcessSecurityPolicy::IsolatedOriginSource::FIELD_TRIAL);
 
   std::vector<url::Origin> from_embedder =
       GetContentClient()->browser()->GetOriginsRequiringDedicatedProcess();

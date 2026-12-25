@@ -12,7 +12,6 @@
 #include "content/public/common/content_switches.h"
 
 #if BUILDFLAG(IS_ANDROID)
-#include "base/metrics/field_trial_params.h"
 #include "base/system/sys_info.h"
 #endif
 

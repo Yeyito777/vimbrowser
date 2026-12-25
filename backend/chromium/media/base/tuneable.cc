@@ -7,8 +7,8 @@
 #include <algorithm>
 #include <random>
 
+#include "base/feature_list.h"
 #include "base/hash/hash.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/time/time.h"
 #include "media/base/media_switches.h"

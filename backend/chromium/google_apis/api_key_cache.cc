@@ -15,7 +15,6 @@
 #include "base/feature_list.h"
 #include "base/features.h"
 #include "base/logging.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/strings/stringize_macros.h"
 #include "build/branding_buildflags.h"
 #include "build/build_config.h"

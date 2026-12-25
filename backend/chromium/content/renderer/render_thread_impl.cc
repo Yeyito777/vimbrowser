@@ -27,7 +27,7 @@
 #include "base/memory/scoped_refptr.h"
 #include "base/message_loop/message_pump.h"
 #include "base/message_loop/message_pump_type.h"
-#include "base/metrics/field_trial.h"
+#include "base/notreached.h"
 #include "base/observer_list.h"
 #include "base/path_service.h"
 #include "base/process/process.h"

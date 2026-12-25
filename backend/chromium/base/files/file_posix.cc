@@ -10,6 +10,7 @@
 // useful.
 #define _FILE_OFFSET_BITS 64
 
+#include <array>
 #include <errno.h>
 #include <fcntl.h>
 #include <stdint.h>
@@ -24,12 +25,12 @@ static_assert(sizeof(base::stat_wrapper_t::st_size) >= 8);
 #include "base/check_op.h"
 #include "base/compiler_specific.h"
 #include "base/feature_list.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/posix/eintr_wrapper.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/threading/scoped_blocking_call.h"
+#include "base/time/time.h"
 #include "build/build_config.h"
 
 

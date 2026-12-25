@@ -1,4 +1,4 @@
-// Linux feature inheritance probes. See test-platform-base.py.
+// Linux feature inheritance probe. See test-platform-base.py.
 
 #include <functional>
 #include <memory>
@@ -10,97 +10,65 @@
 #include "base/check.h"
 #include "base/command_line.h"
 #include "base/feature_list.h"
-#include "base/memory/shared_memory_switch.h"
-#include "base/metrics/field_trial.h"
-#include "base/metrics/field_trial_params.h"
-#include "base/no_destructor.h"
-#include "base/posix/global_descriptors.h"
 #include "base/process/launch.h"
 #include "base/process/process.h"
 
 namespace {
 
 using base::FeatureList;
-using base::FieldTrialList;
-constexpr int kDescriptor = 17;
 BASE_FEATURE(kPlatformDefault, base::FEATURE_ENABLED_BY_DEFAULT);
-BASE_FEATURE(kReported, base::FEATURE_DISABLED_BY_DEFAULT);
-BASE_FEATURE(kConfigured, base::FEATURE_DISABLED_BY_DEFAULT);
+BASE_FEATURE(kPlatformEnabled, base::FEATURE_DISABLED_BY_DEFAULT);
+BASE_FEATURE(kOnByDefault, base::FEATURE_ENABLED_BY_DEFAULT);
+BASE_FEATURE(kOffByDefault, base::FEATURE_DISABLED_BY_DEFAULT);
+BASE_FEATURE(kPlain, base::FEATURE_DISABLED_BY_DEFAULT);
+BASE_FEATURE(kWithParams, base::FEATURE_DISABLED_BY_DEFAULT);
+BASE_FEATURE(kWithTrial, base::FEATURE_DISABLED_BY_DEFAULT);
+BASE_FEATURE(kDisabled, base::FEATURE_ENABLED_BY_DEFAULT);
+constexpr base::FeatureParam<int> kLimit{&kWithParams, "limit", 3};
+constexpr base::FeatureParam<std::string> kText{&kWithParams, "text", "abc"};
 
-void CheckChild(const base::CommandLine& command, const std::string& mode) {
-  const bool snapshot = mode != "plain";
-  CHECK(command.HasSwitch(switches::kFieldTrialHandle) == snapshot);
-  if (snapshot) {
-    base::GlobalDescriptors::GetInstance()->Set(kDescriptor, kDescriptor);
-  }
+void CheckFeatures() {
+  CHECK(FeatureList::IsEnabled(kPlain));
+  CHECK(FeatureList::IsEnabled(kWithParams));
+  CHECK(FeatureList::IsEnabled(kWithTrial));
+  // The switches win over the platform's list, disabling wins over enabling.
+  CHECK(!FeatureList::IsEnabled(kDisabled));
+  CHECK(!FeatureList::IsEnabled(kPlatformDefault));
+  CHECK(FeatureList::IsEnabled(kPlatformEnabled));
+  CHECK(FeatureList::IsEnabled(kOnByDefault));
+  CHECK(!FeatureList::IsEnabled(kOffByDefault));
+  CHECK(!FeatureList::GetStateIfOverridden(kOnByDefault));
+  CHECK(FeatureList::GetStateIfOverridden(kPlain) == true);
+  // Parameters keep their defaults.
+  CHECK(kLimit.Get() == 3);
+  CHECK(kText.Get() == "abc");
+}
+
+void Launch(const base::CommandLine& command) {
   auto list = std::make_unique<FeatureList>();
-  FieldTrialList::InitializeChildFeatures(command, list.get());
+  list->InitFromCommandLine(
+      "Plain,WithParams:limit/7/text/x,WithTrial<Study.Group,Disabled",
+      "Disabled");
+  list->RegisterExtraFeatureOverrides(
+      {{std::cref(kPlatformDefault), FeatureList::OVERRIDE_DISABLE_FEATURE},
+       {std::cref(kPlatformEnabled), FeatureList::OVERRIDE_ENABLE_FEATURE},
+       {std::cref(kPlain), FeatureList::OVERRIDE_DISABLE_FEATURE}});
   CHECK(list->IsFeatureOverriddenFromCommandLine(
       "Disabled", FeatureList::OVERRIDE_DISABLE_FEATURE));
   CHECK(list->IsFeatureOverriddenFromCommandLine(
-      "Reported", FeatureList::OVERRIDE_ENABLE_FEATURE));
-  CHECK(list->IsFeatureOverridden("KeepDefault") == (mode == "default"));
+      "WithParams", FeatureList::OVERRIDE_ENABLE_FEATURE));
+  CHECK(!list->IsFeatureOverridden("OnByDefault"));
   FeatureList::SetInstance(std::move(list));
-  CHECK(!FeatureList::IsEnabled(kPlatformDefault));
-  if (mode == "trials") {
-    CHECK(FieldTrialList::IsTrialActive("AlreadyActive"));
-    CHECK(FieldTrialList::IsTrialActive("Private"));
-    CHECK(!FieldTrialList::IsTrialActive("Report"));
-    CHECK(!FieldTrialList::IsTrialActive("Study"));
-    base::FieldTrial::ActiveGroups active;
-    FieldTrialList::GetActiveFieldTrialGroups(&active);
-    CHECK(active.size() == 1);
-    CHECK(active[0].trial_name == "AlreadyActive");
-    CHECK(active[0].group_name == "Chosen");
-    CHECK(active[0].is_overridden);
-    CHECK(FeatureList::IsEnabled(kReported));
-    CHECK(FieldTrialList::IsTrialActive("Report"));
-    CHECK(FeatureList::IsEnabled(kConfigured));
-    CHECK(FieldTrialList::IsTrialActive("Study"));
-    base::FieldTrialParams params;
-    CHECK(base::GetFieldTrialParamsByFeature(kConfigured, &params));
-    CHECK(params.size() == 2);
-    CHECK(params.at("empty").empty());
-    CHECK(params.at("text") == "punctuation:/%,.<*");
-  }
-}
+  CheckFeatures();
 
-void Launch(const base::CommandLine& command, const std::string& mode) {
-  auto list = std::make_unique<FeatureList>();
-  list->InitFromCommandLine(mode == "default" ? "Reported,Disabled,*KeepDefault"
-                                              : "Reported,Disabled",
-                            "Disabled");
-  list->RegisterExtraFeatureOverrides(
-      {{std::cref(kPlatformDefault), FeatureList::OVERRIDE_DISABLE_FEATURE}});
-  if (mode == "trials") {
-    CHECK(
-        FieldTrialList::CreateTrialsFromString("*AlreadyActive/Chosen/", true));
-    FieldTrialList::CreateFieldTrial("Private", "Low", true)->Activate();
-    list->AssociateReportingFieldTrial(
-        "Reported", FeatureList::OVERRIDE_ENABLE_FEATURE,
-        FieldTrialList::CreateFieldTrial("Report", "Pending"));
-    CHECK(base::AssociateFieldTrialParams(
-        "Study", "Group", {{"empty", ""}, {"text", "punctuation:/%,.<*"}}));
-    list->RegisterFieldTrialOverride(
-        "Configured", FeatureList::OVERRIDE_ENABLE_FEATURE,
-        FieldTrialList::CreateFieldTrial("Study", "Group"));
-  }
-  FeatureList::SetInstance(std::move(list));
-
+  std::string enabled;
+  std::string disabled;
+  FeatureList::GetInstance()->GetFeatureOverrides(&enabled, &disabled);
   base::CommandLine child(command.GetProgram());
   child.AppendSwitch("child");
-  child.AppendSwitchASCII("mode", mode);
-  base::LaunchOptions options;
-  base::shared_memory::SharedMemorySwitch transport(switches::kFieldTrialHandle,
-                                                    0, kDescriptor);
-  FieldTrialList::PopulateLaunchOptionsWithFieldTrialState(&transport, &child,
-                                                           &options);
-  auto& fd = transport.out_descriptor_to_share;
-  CHECK(fd.is_valid() == (mode != "plain"));
-  if (fd.is_valid()) {
-    options.fds_to_remap.emplace_back(fd.get(), kDescriptor);
-  }
-  auto process = base::LaunchProcess(child, options);
+  child.AppendSwitchASCII(switches::kEnableFeatures, enabled);
+  child.AppendSwitchASCII(switches::kDisableFeatures, disabled);
+  auto process = base::LaunchProcess(child, base::LaunchOptions());
   int status;
   CHECK(process.WaitForExit(&status));
   CHECK(status == 0);
@@ -112,11 +80,12 @@ int main(int argc, char** argv) {
   base::AtExitManager at_exit;
   base::CommandLine::Init(argc, argv);
   const auto& command = *base::CommandLine::ForCurrentProcess();
-  const auto mode = command.GetSwitchValueASCII("mode");
-  static base::NoDestructor<FieldTrialList> trials;
   if (command.HasSwitch("child")) {
-    CheckChild(command, mode);
+    FeatureList::InitInstance(
+        command.GetSwitchValueASCII(switches::kEnableFeatures),
+        command.GetSwitchValueASCII(switches::kDisableFeatures));
+    CheckFeatures();
   } else {
-    Launch(command, mode);
+    Launch(command);
   }
 }

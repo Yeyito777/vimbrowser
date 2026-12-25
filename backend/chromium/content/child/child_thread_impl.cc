@@ -26,7 +26,7 @@
 #include "base/memory/memory_pressure_listener_registry.h"
 #include "base/memory/ptr_util.h"
 #include "base/message_loop/message_pump.h"
-#include "base/metrics/field_trial.h"
+#include "base/notreached.h"
 #include "base/posix/global_descriptors.h"
 #include "base/power_monitor/power_monitor.h"
 #include "base/process/process.h"
@@ -38,6 +38,7 @@
 #include "base/synchronization/lock.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
+#include "base/time/time.h"
 #include "base/timer/elapsed_timer.h"
 #include "base/trace_event/memory_dump_manager.h"
 #include "base/trace_event/trace_event.h"
@@ -79,6 +80,7 @@
 
 #if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
 #include <stdio.h>
+#include <vector>
 #include "base/test/clang_profiling.h"
 #include "build/config/compiler/compiler_buildflags.h"
 #include "base/files/scoped_file.h"

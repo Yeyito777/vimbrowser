@@ -90,11 +90,6 @@ bool SysInfo::IsLowEndDeviceOrPartialLowEndModeEnabled() {
   return base::SysInfo::IsLowEndDevice();
 }
 
-bool SysInfo::IsLowEndDeviceOrPartialLowEndModeEnabled(
-    const FeatureParam<bool>& param_for_exclusion) {
-  return base::SysInfo::IsLowEndDevice();
-}
-
 bool DetectLowEndDevice() {
   // Keep in sync with the Android implementation of this function.
   // LINT.IfChange

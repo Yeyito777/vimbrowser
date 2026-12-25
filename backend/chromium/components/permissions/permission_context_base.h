@@ -96,16 +96,6 @@ class PermissionContextBase : public content_settings::Observer {
       network::mojom::PermissionsPolicyFeature permissions_policy_feature);
   ~PermissionContextBase() override;
 
-  // A field trial used to enable the global permissions kill switch.
-  // This is public so permissions that don't yet inherit from
-  // PermissionContextBase can use it.
-  static const char kPermissionsKillSwitchFieldStudy[];
-
-  // The field trial param to enable the global permissions kill switch.
-  // This is public so permissions that don't yet inherit from
-  // PermissionContextBase can use it.
-  static const char kPermissionsKillSwitchBlockedValue[];
-
   // |callback| is called upon resolution of the request, but not if a prompt
   // is shown and ignored.
   virtual void RequestPermission(
@@ -158,11 +148,6 @@ class PermissionContextBase : public content_settings::Observer {
   // Whether the permission status should take into account the device status
   // which can be provided by |UpdatePermissionStatusWithDeviceStatus|.
   virtual bool AlwaysIncludeDeviceStatus() const;
-
-  // Whether the kill switch has been enabled for this permission.
-  // public for permissions that do not use RequestPermission, like
-  // camera and microphone, and for testing.
-  bool IsPermissionKillSwitchOn() const;
 
   void AddObserver(permissions::Observer* permission_observer);
   void RemoveObserver(permissions::Observer* permission_observer);

@@ -4,7 +4,6 @@
 
 #include "ui/aura/native_window_occlusion_tracker.h"
 
-#include "base/metrics/field_trial_params.h"
 #include "build/build_config.h"
 #include "ui/aura/window_tree_host.h"
 #include "ui/base/ui_base_features.h"

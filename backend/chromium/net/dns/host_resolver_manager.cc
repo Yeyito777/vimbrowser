@@ -10,7 +10,6 @@
 #include <iterator>
 #include <limits>
 #include <memory>
-#include <numeric>
 #include <optional>
 #include <set>
 #include <string>
@@ -37,17 +36,15 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/safe_ref.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/field_trial.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/no_destructor.h"
 #include "base/notimplemented.h"
+#include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/observer_list.h"
 #include "base/rand_util.h"
 #include "base/sequence_checker.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
-#include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/strings/utf_string_conversions.h"
@@ -148,22 +145,6 @@ bool ResemblesMulticastDNSName(std::string_view hostname) {
   return hostname.ends_with(".local") || hostname.ends_with(".local.");
 }
 
-bool ConfigureAsyncDnsNoFallbackFieldTrial() {
-  const bool kDefault = false;
-
-  // Configure the AsyncDns field trial as follows:
-  // groups AsyncDnsNoFallbackA and AsyncDnsNoFallbackB: return true,
-  // groups AsyncDnsA and AsyncDnsB: return false,
-  // groups SystemDnsA and SystemDnsB: return false,
-  // otherwise (trial absent): return default.
-  std::string group_name = base::FieldTrialList::FindFullName("AsyncDns");
-  if (!group_name.empty()) {
-    return base::StartsWith(group_name, "AsyncDnsNoFallback",
-                            base::CompareCase::INSENSITIVE_ASCII);
-  }
-  return kDefault;
-}
-
 base::DictValue NetLogIPv6AvailableParams(bool ipv6_available, bool cached) {
   base::DictValue dict;
   dict.Set("ipv6_available", ipv6_available);
@@ -184,50 +165,13 @@ PrioritizedDispatcher::Limits GetDispatcherLimits(
   PrioritizedDispatcher::Limits limits(NUM_PRIORITIES,
                                        options.max_concurrent_resolves);
 
-  // If not using default, do not use the field trial.
+  // An explicit number of jobs wins.
   if (limits.total_jobs != HostResolver::ManagerOptions::kDefaultParallelism)
     return limits;
 
-  // Default, without trial is no reserved slots.
+  // No reserved slots.
   limits.total_jobs = kDefaultMaxSystemTasks;
 
-  // Parallelism is determined by the field trial.
-  std::string group =
-      base::FieldTrialList::FindFullName("HostResolverDispatch");
-
-  if (group.empty())
-    return limits;
-
-  // The format of the group name is a list of non-negative integers separated
-  // by ':'. Each of the elements in the list corresponds to an element in
-  // |reserved_slots|, except the last one which is the |total_jobs|.
-  std::vector<std::string_view> group_parts = base::SplitStringPiece(
-      group, ":", base::TRIM_WHITESPACE, base::SPLIT_WANT_ALL);
-  if (group_parts.size() != NUM_PRIORITIES + 1) {
-    NOTREACHED();
-  }
-
-  std::vector<size_t> parsed(group_parts.size());
-  for (size_t i = 0; i < group_parts.size(); ++i) {
-    if (!base::StringToSizeT(group_parts[i], &parsed[i])) {
-      NOTREACHED();
-    }
-  }
-
-  const size_t total_jobs = parsed.back();
-  parsed.pop_back();
-
-  const size_t total_reserved_slots =
-      std::accumulate(parsed.begin(), parsed.end(), size_t{0});
-
-  // There must be some unreserved slots available for the all priorities.
-  if (total_reserved_slots > total_jobs ||
-      (total_reserved_slots == total_jobs && parsed[MINIMUM_PRIORITY] == 0)) {
-    NOTREACHED();
-  }
-
-  limits.total_jobs = total_jobs;
-  limits.reserved_slots = parsed;
   return limits;
 }
 
@@ -406,8 +350,6 @@ HostResolverManager::HostResolverManager(
 #else
   DCHECK(options.dns_config_overrides == DnsConfigOverrides());
 #endif
-
-  allow_fallback_to_systemtask_ = !ConfigureAsyncDnsNoFallbackFieldTrial();
 }
 
 HostResolverManager::~HostResolverManager() {
@@ -1131,13 +1073,9 @@ void HostResolverManager::PushDnsTasks(bool system_task_allowed,
       NOTREACHED();
   }
 
-  constexpr TaskType kWantTasks[] = {TaskType::DNS, TaskType::SECURE_DNS};
-  const bool no_dns_or_secure_tasks =
-      std::ranges::find_first_of(*out_tasks, kWantTasks) == out_tasks->end();
   // The system resolver can be used as a fallback for a non-existent or
   // failing DnsTask if allowed by the request parameters.
-  if (system_task_allowed &&
-      (no_dns_or_secure_tasks || allow_fallback_to_systemtask_))
+  if (system_task_allowed)
     out_tasks->push_back(TaskType::SYSTEM);
 }
 

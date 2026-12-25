@@ -12,7 +12,6 @@
 #include "base/files/safe_base_name.h"
 #include "base/functional/bind.h"
 #include "base/location.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/numerics/clamped_math.h"
 #include "base/numerics/ostream_operators.h"
 #include "base/strings/strcat.h"

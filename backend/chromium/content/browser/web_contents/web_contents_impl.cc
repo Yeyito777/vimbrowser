@@ -33,8 +33,8 @@
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/ref_counted.h"
-#include "base/metrics/field_trial.h"
 #include "base/no_destructor.h"
+#include "base/notreached.h"
 #include "base/observer_list.h"
 #include "base/process/process.h"
 #include "base/strings/string_split.h"
@@ -2157,16 +2157,6 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
 
   prefs.strict_mixed_content_checking =
       command_line.HasSwitch(switches::kEnableStrictMixedContentChecking);
-
-  const std::string blockable_mixed_content_group =
-      base::FieldTrialList::FindFullName("BlockableMixedContent");
-  prefs.strictly_block_blockable_mixed_content =
-      blockable_mixed_content_group == "StrictlyBlockBlockableMixedContent";
-
-  const std::string plugin_mixed_content_status =
-      base::FieldTrialList::FindFullName("PluginMixedContentStatus");
-  prefs.block_mixed_plugin_content =
-      plugin_mixed_content_status == "BlockableMixedContent";
 
   prefs.v8_cache_options = GetV8CacheOptions();
 

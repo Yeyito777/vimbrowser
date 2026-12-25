@@ -93,9 +93,5 @@ target(tracing_lib_type, "cpp") {
       "//third_party/snappy",
     ]
 
-    if (!(is_chromeos && target_cpu == "arm64" && current_cpu == "arm")) {
-      deps += [ "//components/variations" ]
-    }
-
   }  # !is_ios
 }

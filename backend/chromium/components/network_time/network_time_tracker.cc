@@ -14,11 +14,11 @@
 
 #include "base/check.h"
 #include "base/check_op.h"
+#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/i18n/time_formatting.h"
 #include "base/json/json_reader.h"
 #include "base/logging.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/rand_util.h"
 #include "base/run_loop.h"
 #include "base/strings/string_number_conversions.h"
@@ -421,9 +421,6 @@ void NetworkTimeTracker::CheckTime() {
   DCHECK(thread_checker_.CalledOnValidThread());
 
   base::TimeDelta interval = kCheckTimeInterval.Get();
-  if (interval.is_negative()) {
-    interval = kCheckTimeInterval.default_value;
-  }
 
   // If NetworkTimeTracker is waking up after a backoff, this will reset the
   // timer to its default faster frequency.
@@ -596,12 +593,7 @@ bool NetworkTimeTracker::ShouldIssueTimeQuery() {
   }
 
   // Otherwise, make the decision at random.
-  double probability = kRandomQueryProbability.Get();
-  if (probability < 0.0 || probability > 1.0) {
-    probability = kRandomQueryProbability.default_value;
-  }
-
-  return base::RandDouble() < probability;
+  return base::RandDouble() < kRandomQueryProbability.Get();
 }
 
 void NetworkTimeTracker::NotifyObservers() {

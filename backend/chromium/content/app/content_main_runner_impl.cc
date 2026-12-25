@@ -33,7 +33,7 @@
 #include "base/location.h"
 #include "base/logging.h"
 #include "base/memory/shared_memory_hooks.h"
-#include "base/metrics/field_trial.h"
+#include "base/notreached.h"
 #include "base/path_service.h"
 #include "base/power_monitor/power_monitor.h"
 #include "base/power_monitor/power_monitor_source.h"
@@ -56,7 +56,6 @@
 #include "components/discardable_memory/service/discardable_shared_memory_manager.h"
 #include "components/download/public/common/download_task_runner.h"
 #include "components/power_monitor/make_power_monitor_device_source.h"
-#include "components/variations/variations_command_line.h"
 #include "content/app/mojo_ipc_support.h"
 #include "content/browser/browser_process_io_thread.h"
 #include "content/browser/browser_thread_impl.h"
@@ -68,7 +67,7 @@
 #include "content/browser/startup_data_impl.h"
 #include "content/browser/startup_helper.h"
 #include "content/browser/tracing/memory_instrumentation_util.h"
-#include "content/child/field_trial.h"
+#include "content/child/init_feature_list.h"
 #include "content/common/content_constants_internal.h"
 #include "content/common/pseudonymization_salt.h"
 #include "content/common/url_schemes.h"
@@ -496,7 +495,7 @@ NO_STACK_PROTECTOR int RunZygote(ContentMainDelegate* delegate) {
 
   const ContentMainDelegate::InvokedInChildProcess invoked_in_child;
   if (delegate->ShouldCreateFeatureList(invoked_in_child)) {
-    InitializeFieldTrialAndFeatureList();
+    InitChildFeatureList();
   }
   if (delegate->ShouldInitializeMojo(invoked_in_child)) {
     InitializeMojoCore();
@@ -664,8 +663,6 @@ int ContentMainRunnerImpl::Initialize(ContentMainParams params) {
 // the mappings explicitly.
   g_fds->Set(kMojoIPCChannel,
              kMojoIPCChannel + base::GlobalDescriptors::kBaseDescriptor);
-  g_fds->Set(kFieldTrialDescriptor,
-             kFieldTrialDescriptor + base::GlobalDescriptors::kBaseDescriptor);
   g_fds->Set(kTraceConfigSharedMemoryDescriptor,
              kTraceConfigSharedMemoryDescriptor +
                  base::GlobalDescriptors::kBaseDescriptor);
@@ -859,7 +856,7 @@ NO_STACK_PROTECTOR int ContentMainRunnerImpl::Run() {
 
       if (delegate_->ShouldCreateFeatureList(
               ContentMainDelegate::InvokedInChildProcess())) {
-        InitializeFieldTrialAndFeatureList();
+        InitChildFeatureList();
       }
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
         if (process_type == switches::kGpuProcess) {
@@ -919,16 +916,10 @@ int ContentMainRunnerImpl::RunBrowser(MainFunctionParams main_params) {
           switches::kSingleProcess)) {
     mojo::SyncCallRestrictions::DisableSyncCallInterrupts();
   }
-  variations::MaybeUnpackVariationsStateFile();
   if (!mojo_ipc_support_) {
     const ContentMainDelegate::InvokedInBrowserProcess invoked_in_browser;
     if (delegate_->ShouldCreateFeatureList(invoked_in_browser)) {
-      // This is intentionally leaked since it needs to live for the duration
-      // of the process and there's no benefit in cleaning it up at exit.
-      base::FieldTrialList* leaked_field_trial_list =
-          SetUpFieldTrialsAndFeatureList().release();
-      ANNOTATE_LEAKING_OBJECT_PTR(leaked_field_trial_list);
-      std::ignore = leaked_field_trial_list;
+      SetUpFeatureList();
     }
 
     if (delegate_->ShouldInitializeMojo(invoked_in_browser)) {

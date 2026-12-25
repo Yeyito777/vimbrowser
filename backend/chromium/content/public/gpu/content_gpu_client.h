@@ -5,7 +5,6 @@
 #ifndef CONTENT_PUBLIC_GPU_CONTENT_GPU_CLIENT_H_
 #define CONTENT_PUBLIC_GPU_CONTENT_GPU_CLIENT_H_
 
-#include "base/metrics/field_trial.h"
 #include "base/task/single_thread_task_runner.h"
 #include "build/buildflag.h"
 #include "content/common/content_export.h"

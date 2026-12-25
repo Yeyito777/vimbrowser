@@ -5,7 +5,6 @@
 #ifndef COMPONENTS_VARIATIONS_SERVICE_TEST_VARIATIONS_SERVICE_H_
 #define COMPONENTS_VARIATIONS_SERVICE_TEST_VARIATIONS_SERVICE_H_
 
-#include "components/variations/service/variations_service.h"
 
 namespace metrics {
 class MetricsStateManager;

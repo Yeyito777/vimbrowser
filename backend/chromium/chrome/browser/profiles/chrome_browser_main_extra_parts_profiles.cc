@@ -178,9 +178,7 @@ void RegisterVimbrowserProfileServices() {
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
   SessionDataServiceFactory::GetInstance();
 #endif
-  if (site_engagement::SiteEngagementService::IsEnabled()) {
-    site_engagement::SiteEngagementServiceFactory::GetInstance();
-  }
+  site_engagement::SiteEngagementServiceFactory::GetInstance();
 #if BUILDFLAG(ENABLE_SPELLCHECK)
   SpellcheckServiceFactory::GetInstance();
 #endif

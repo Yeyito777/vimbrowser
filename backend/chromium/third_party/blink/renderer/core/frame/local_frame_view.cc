@@ -35,7 +35,6 @@
 #include "base/functional/callback.h"
 #include "base/functional/function_ref.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/trace_event/typed_macros.h"
 #include "cc/animation/animation_host.h"

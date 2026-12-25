@@ -4,6 +4,8 @@
 
 #include "media/capabilities/webrtc_video_stats_db_impl.h"
 
+#include <limits>
+#include <map>
 #include <memory>
 #include <string>
 #include <tuple>

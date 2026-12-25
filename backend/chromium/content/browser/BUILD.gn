@@ -103,7 +103,6 @@ source_set("browser") {
     "//components/tracing:tracing_config",
     "//components/url_formatter",
     "//components/url_matcher",
-    "//components/variations",
     "//components/version_info",
     "//components/viz/client",
     "//components/viz/common",

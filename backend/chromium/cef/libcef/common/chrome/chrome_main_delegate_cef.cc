@@ -7,12 +7,14 @@
 
 #include <algorithm>
 #include <tuple>
+#include <vector>
 
 #include "base/base_switches.h"
 #include "base/command_line.h"
 #include "base/lazy_instance.h"
 #include "base/path_service.h"
 #include "base/strings/string_split.h"
+#include "base/time/time.h"
 #include "cef/libcef/browser/chrome/chrome_content_browser_client_cef.h"
 #include "cef/libcef/browser/main_runner.h"
 #include "cef/libcef/common/cef_switches.h"
@@ -24,7 +26,6 @@
 #include "chrome/common/chrome_paths.h"
 #include "chrome/common/chrome_switches.h"
 #include "components/embedder_support/switches.h"
-#include "components/variations/service/buildflags.h"
 #include "content/public/common/content_switches.h"
 #include "net/base/features.h"
 #include "sandbox/policy/switches.h"

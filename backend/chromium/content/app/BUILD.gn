@@ -48,7 +48,6 @@ source_set("content_main_runner_app") {
   configs += extra_configs
   deps = content_app_deps + [
            "//components/power_monitor",
-           "//components/variations:command_line",
            "//content/browser",
            "//content/gpu:gpu_sources",
            "//content/public/browser:browser_sources",

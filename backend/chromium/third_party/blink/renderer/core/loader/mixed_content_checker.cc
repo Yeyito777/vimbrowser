@@ -31,7 +31,7 @@
 #include <algorithm>
 #include <optional>
 
-#include "base/metrics/field_trial_params.h"
+#include "base/notreached.h"
 #include "build/build_config.h"
 #include "build/chromecast_buildflags.h"
 #include "services/network/public/cpp/features.h"
