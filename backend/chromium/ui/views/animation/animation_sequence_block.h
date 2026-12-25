@@ -6,7 +6,6 @@
 #define UI_VIEWS_ANIMATION_ANIMATION_SEQUENCE_BLOCK_H_
 
 #include <map>
-#include <memory>
 #include <optional>
 #include <variant>
 
@@ -14,21 +13,12 @@
 #include "base/memory/raw_ptr.h"
 #include "base/time/time.h"
 #include "base/types/pass_key.h"
-#include "third_party/skia/include/core/SkColor.h"
 #include "ui/gfx/geometry/transform.h"
 #include "ui/views/animation/animation_key.h"
 #include "ui/views/views_export.h"
 
-namespace gfx {
-class Rect;
-class RoundedCornersF;
-class LinearGradient;
-}  // namespace gfx
-
 namespace ui {
-class InterpolatedTransform;
 class Layer;
-class LayerOwner;
 }  // namespace ui
 
 namespace views {
@@ -57,85 +47,13 @@ class VIEWS_EXPORT AnimationSequenceBlock {
 
   // Adds animation elements to this block.  Each (target, property) pair may be
   // added at most once.
-  AnimationSequenceBlock& SetBounds(
-      ui::Layer* target,
-      const gfx::Rect& bounds,
-      gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
-  AnimationSequenceBlock& SetBounds(
-      ui::LayerOwner* target,
-      const gfx::Rect& bounds,
-      gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
-  AnimationSequenceBlock& SetBrightness(
-      ui::Layer* target,
-      float brightness,
-      gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
-  AnimationSequenceBlock& SetBrightness(
-      ui::LayerOwner* target,
-      float brightness,
-      gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
-  AnimationSequenceBlock& SetClipRect(
-      ui::Layer* target,
-      const gfx::Rect& clip_rect,
-      gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
-  AnimationSequenceBlock& SetClipRect(
-      ui::LayerOwner* target,
-      const gfx::Rect& clip_rect,
-      gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
-  AnimationSequenceBlock& SetColor(
-      ui::Layer* target,
-      SkColor4f color,
-      gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
-  AnimationSequenceBlock& SetColor(
-      ui::LayerOwner* target,
-      SkColor4f color,
-      gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
-  AnimationSequenceBlock& SetGrayscale(
-      ui::Layer* target,
-      float grayscale,
-      gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
-  AnimationSequenceBlock& SetGrayscale(
-      ui::LayerOwner* target,
-      float grayscale,
-      gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
   AnimationSequenceBlock& SetOpacity(
       ui::Layer* target,
-      float opacity,
-      gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
-  AnimationSequenceBlock& SetOpacity(
-      ui::LayerOwner* target,
       float opacity,
       gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
   AnimationSequenceBlock& SetTransform(
       ui::Layer* target,
       gfx::Transform transform,
-      gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
-  AnimationSequenceBlock& SetTransform(
-      ui::LayerOwner* target,
-      gfx::Transform transform,
-      gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
-  AnimationSequenceBlock& SetRoundedCorners(
-      ui::Layer* target,
-      const gfx::RoundedCornersF& rounded_corners,
-      gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
-  AnimationSequenceBlock& SetRoundedCorners(
-      ui::LayerOwner* target,
-      const gfx::RoundedCornersF& rounded_corners,
-      gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
-  AnimationSequenceBlock& SetGradientMask(
-      ui::Layer* target,
-      const gfx::LinearGradient& gradient_mask,
-      gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
-  AnimationSequenceBlock& SetGradientMask(
-      ui::LayerOwner* target,
-      const gfx::LinearGradient& gradient_mask,
-      gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
-  AnimationSequenceBlock& SetVisibility(
-      ui::Layer* target,
-      bool visible,
-      gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
-  AnimationSequenceBlock& SetVisibility(
-      ui::LayerOwner* target,
-      bool visible,
       gfx::Tween::Type tween_type = gfx::Tween::LINEAR);
 
   // Creates a new block.
@@ -144,15 +62,7 @@ class VIEWS_EXPORT AnimationSequenceBlock {
   AnimationSequenceBlock& Then();
 
  private:
-  using AnimationValue =
-      std::variant<gfx::Rect,
-                   float,
-                   SkColor4f,
-                   gfx::RoundedCornersF,
-                   gfx::LinearGradient,
-                   bool,
-                   gfx::Transform,
-                   std::unique_ptr<ui::InterpolatedTransform>>;
+  using AnimationValue = std::variant<float, gfx::Transform>;
 
   // Data for the animation of a given AnimationKey.
   struct Element {

@@ -10,7 +10,6 @@
 #include <vector>
 
 #include "base/component_export.h"
-#include "base/functional/callback_forward.h"
 #include "base/memory/raw_ptr.h"
 #include "ui/base/mojom/window_show_state.mojom-forward.h"
 #include "ui/display/types/display_constants.h"
@@ -74,18 +73,6 @@ const aura::Window* GetToplevelWindow(const aura::Window* window);
 // have not yet been painted to.
 COMPONENT_EXPORT(UI_WM)
 std::unique_ptr<ui::LayerTreeOwner> RecreateLayers(ui::LayerOwner* root);
-
-using MapLayerFunc =
-    base::RepeatingCallback<std::unique_ptr<ui::Layer>(ui::LayerOwner*)>;
-
-// Maps |map_func| over each layer of the layer tree and returns a copy of the
-// layer tree. The recursion stops at the level when |map_func| returns nullptr
-// on the owner's layer. MapLayers might return nullptr when |map_func| returns
-// nullptr on the root layer's owner.
-COMPONENT_EXPORT(UI_WM)
-std::unique_ptr<ui::LayerTreeOwner> RecreateLayersWithClosure(
-    ui::LayerOwner* root,
-    const MapLayerFunc& map_func);
 
 // Convenience functions that get the TransientWindowManager for the window and
 // redirect appropriately. These are preferable to calling functions on

@@ -14,10 +14,7 @@ void LayerDelegate::OnLayerTransformed(const gfx::Transform& old_transform,
 
 void LayerDelegate::OnLayerOpacityChanged(PropertyChangeReason reason) {}
 
-void LayerDelegate::OnLayerAlphaShapeChanged() {}
-
-void LayerDelegate::OnLayerFillsBoundsOpaquelyChanged(
-    PropertyChangeReason reason) {}
+void LayerDelegate::OnLayerFillsBoundsOpaquelyChanged() {}
 
 void LayerDelegate::UpdateVisualState() {}
 

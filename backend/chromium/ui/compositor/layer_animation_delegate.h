@@ -5,14 +5,9 @@
 #ifndef UI_COMPOSITOR_LAYER_ANIMATION_DELEGATE_H_
 #define UI_COMPOSITOR_LAYER_ANIMATION_DELEGATE_H_
 
-#include <optional>
-
-#include "third_party/skia/include/core/SkColor.h"
 #include "ui/compositor/compositor_export.h"
 #include "ui/compositor/property_change_reason.h"
-#include "ui/gfx/geometry/linear_gradient.h"
 #include "ui/gfx/geometry/rect.h"
-#include "ui/gfx/geometry/rounded_corners_f.h"
 #include "ui/gfx/geometry/transform.h"
 
 namespace cc {
@@ -36,31 +31,11 @@ class COMPOSITOR_EXPORT LayerAnimationDelegate {
                                        PropertyChangeReason reason) = 0;
   virtual void SetVisibilityFromAnimation(bool visibility,
                                           PropertyChangeReason reason) = 0;
-  virtual void SetBrightnessFromAnimation(float brightnes,
-                                          PropertyChangeReason reasons) = 0;
-  virtual void SetGrayscaleFromAnimation(float grayscale,
-                                         PropertyChangeReason reason) = 0;
-  virtual void SetColorFromAnimation(SkColor4f color,
-                                     PropertyChangeReason reason) = 0;
-  virtual void SetClipRectFromAnimation(const gfx::Rect& clip_rect,
-                                        PropertyChangeReason reason) = 0;
-  virtual void SetRoundedCornersFromAnimation(
-      const gfx::RoundedCornersF& rounded_corners,
-      PropertyChangeReason reason) = 0;
-  virtual void SetGradientMaskFromAnimation(
-      const gfx::LinearGradient& gradient_mask,
-      PropertyChangeReason reason) = 0;
   virtual void ScheduleDrawForAnimation() = 0;
   virtual const gfx::Rect& GetBoundsForAnimation() const = 0;
   virtual gfx::Transform GetTransformForAnimation() const = 0;
   virtual float GetOpacityForAnimation() const = 0;
   virtual bool GetVisibilityForAnimation() const = 0;
-  virtual float GetBrightnessForAnimation() const = 0;
-  virtual float GetGrayscaleForAnimation() const = 0;
-  virtual SkColor4f GetColorForAnimation() const = 0;
-  virtual gfx::Rect GetClipRectForAnimation() const = 0;
-  virtual gfx::RoundedCornersF GetRoundedCornersForAnimation() const = 0;
-  virtual const gfx::LinearGradient& GetGradientMaskForAnimation() const = 0;
   virtual float GetDeviceScaleFactor() const = 0;
   virtual ui::Layer* GetLayer() = 0;
   virtual cc::Layer* GetCcLayer() const = 0;

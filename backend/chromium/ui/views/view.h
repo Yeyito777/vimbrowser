@@ -2090,11 +2090,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   // this will call subclasses `OnVisibleBoundsChanged()` first.
   void OnVisibleBoundsChangedImpl();
 
-  // Apply or remove the clip rect so that the layer's visible area matches
-  // views visible bounds. When `remove_layer_clip` is true, this will remove
-  // the clip rect regardless of the visible bounds.
-  void UpdateLayerClipForVisibleBounds(bool remove_layer_clip);
-
   // Layout --------------------------------------------------------------------
 
   // Returns whether a layout is deferred to a layout manager, either the
@@ -2372,9 +2367,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   // If painting to a layer |mask_layer_| will mask the current layer and all
   // child layers to within the |clip_path_|.
   std::unique_ptr<views::ViewMaskLayer> mask_layer_;
-
-  // When true, the layer will be clipped to view's visible bounds.
-  bool clip_layer_to_visible_bounds_ = false;
 
   // Accelerators --------------------------------------------------------------
 

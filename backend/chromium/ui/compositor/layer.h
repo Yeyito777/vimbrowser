@@ -20,9 +20,6 @@
 #include "cc/base/region.h"
 #include "cc/layers/content_layer_client.h"
 #include "cc/layers/surface_layer.h"
-#include "cc/layers/texture_layer_client.h"
-#include "cc/paint/filter_operation.h"
-#include "components/viz/common/resources/transferable_resource.h"
 #include "components/viz/common/surfaces/subtree_capture_id.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "ui/compositor/layer_animation_delegate.h"
@@ -32,11 +29,9 @@
 
 namespace cc {
 class Layer;
-class MirrorLayer;
 class NinePatchLayer;
 class SolidColorLayer;
 class SurfaceLayer;
-class TextureLayer;
 }
 
 namespace gfx {
@@ -47,7 +42,6 @@ class LinearGradient;
 
 namespace viz {
 class CopyOutputRequest;
-struct TransferableResource;
 }
 
 namespace ui {
@@ -70,13 +64,11 @@ class LayerThreadedAnimationDelegate;
 // delete a Layer and it has children, the parent of each child Layer is set to
 // NULL, but the children are not deleted.
 class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
-                                public cc::ContentLayerClient,
-                                public cc::TextureLayerClient {
+                                public cc::ContentLayerClient {
   // TODO(crbug.com/453831486): Remove this macro once the bug gets fixed.
   ADVANCED_MEMORY_SAFETY_CHECKS();
 
  public:
-  using ShapeRects = std::vector<gfx::Rect>;
   explicit Layer(LayerType type = LAYER_TEXTURED);
   Layer(const Layer&) = delete;
   Layer& operator=(const Layer&) = delete;
@@ -84,20 +76,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
 
   // Note that only solid color and surface content is copied.
   std::unique_ptr<Layer> Clone() const;
-
-  // Returns a new layer that mirrors this layer and is optionally synchronized
-  // with the bounds thereof. Note that children are not mirrored, and that the
-  // content is only mirrored if painted by a delegate or backed by a surface.
-  // As the mirror layer rasterizes its contents separately, this might have
-  // some negative impact on performance.
-  std::unique_ptr<Layer> Mirror();
-
-  // This method is relevant only if this layer is a mirror destination layer.
-  // Sets whether this mirror layer's bounds are synchronized with the source
-  // layer's bounds.
-  void set_sync_bounds_with_source(bool sync_bounds) {
-    sync_bounds_with_source_ = sync_bounds;
-  }
 
   // Retrieves the Layer's compositor. The Layer will walk up its parent chain
   // to locate it. Returns NULL if the Layer is not attached to a compositor.
@@ -216,7 +194,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   // Sets/gets the clip rect for the layer. |clip_rect| is in layer space and
   // relative to |this| layer. Prefer SetMasksToBounds() to set the clip to the
   // bounds of |this| layer. This clips the subtree rooted at |this| layer.
-  gfx::Rect GetTargetClipRect() const;
   void SetClipRect(const gfx::Rect& clip_rect);
   gfx::Rect clip_rect() const { return cc_layer_->clip_rect(); }
 
@@ -228,84 +205,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   // Returns the actual opacity, which the opacity of this layer multipled by
   // the combined opacity of the parent.
   float GetCombinedOpacity() const;
-
-  // Blur pixels by 3 * this amount in anything below the layer and visible
-  // through the layer.
-  float background_blur() const { return background_blur_sigma_; }
-  void SetBackgroundBlur(float blur_sigma);
-
-  void SetLayerBlur(float blur_sigma);
-
-  void SetLayerSaturation(float saturation);
-
-  // Change the brightness of all pixels from this layer by this amount.
-  // The effect of invert, brightness, greyscale, saturate, sepia, and
-  // custom color matrix settings are combined.
-  float layer_brightness() const { return layer_brightness_; }
-  void SetLayerBrightness(float brightness);
-
-  // Return the target brightness if animator is running, or the current
-  // brightness otherwise.
-  float GetTargetBrightness() const;
-
-  // Change the grayscale of all pixels from this layer by this amount.
-  // The effect of invert, brightness, greyscale, saturate, sepia, and
-  // custom color matrix settings are combined.
-  float layer_grayscale() const { return layer_grayscale_; }
-  void SetLayerGrayscale(float grayscale);
-
-  // Return the target grayscale if animator is running, or the current
-  // grayscale otherwise.
-  float GetTargetGrayscale() const;
-
-  // Applies a sepia filter to all pixels from this layer by this amount.
-  // Amounts may be between 0 (no change) and 1 (completely sepia).
-  // The effect of invert, brightness, greyscale, saturate, sepia, and
-  // custom color matrix settings are combined.
-  void SetLayerSepia(float amount);
-
-  // Applies a hue rotation by this amount.
-  // Amounts may be between 0 (no change) and 359 (completely rotated).
-  // Amounts over 359 will wrap back to 0.
-  // The effect of invert, brightness, greyscale, saturate, sepia, and
-  // custom color matrix settings are combined.
-  void SetLayerHueRotation(float amount);
-
-  // Applies a custom color filter to all pixels from this layer with the given
-  // matrix. This effect will get "combined" with the invert, saturate and
-  // brightness setting.
-  void SetLayerCustomColorMatrix(const cc::FilterOperation::Matrix& matrix);
-
-  // Applies an offset to the Layer, after all other backdrop and filter effects
-  // other than clipping. This offset is not reflected in the layer bounds.
-  void SetLayerOffset(const gfx::Point& offset);
-  const gfx::Point& layer_offset() const { return layer_offset_; }
-
-  // Zoom the background by a factor of |zoom|. The effect is blended along the
-  // edge across |inset| pixels.
-  // NOTE: Background zoom does not currently work with software compositing,
-  // see crbug.com/1451898. Usage should generally be limited to ash chrome,
-  // which does not rely on software compositing. Elsewhere, background zoom can
-  // still be set, but it will have no effect when software compositing is used
-  // (e.g. as a fallback when the GPU process has crashed too many times).
-  void SetBackgroundZoom(float zoom, int inset);
-
-  // Set the rounded clip bounds of the backdrop filter effect, relative to
-  // this Layer's coordinate space. Backdrop effects are only visible and can
-  // only sample from the intersection of the Layer's bounds and any set
-  // backdrop filter bounds. Setting explicit bounds prevents automatic bounds
-  // computation from the layer's size and rounded corners.
-  void SetBackdropFilterBounds(const SkPath& backdrop_filter_bounds);
-  void SetBackdropFilterBounds(const gfx::RRectF& backdrop_filter_bounds);
-  // Clears any explicitly set backdrop filter bounds and re-enables automatic
-  // bounds computation from the layer's size and rounded corners.
-  void ClearBackdropFilterBounds();
-
-  // Set the shape of this layer.
-  const ShapeRects* alpha_shape() const { return alpha_shape_.get(); }
-  void SetAlphaShape(std::unique_ptr<ShapeRects> shape);
-
-  void SetLayerInverted(bool inverted);
 
   // Return the target opacity if animator is running, or the current opacity
   // otherwise.
@@ -322,8 +221,7 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
 
   // Sets the visibility of the Layer. A Layer itself may be visible but not
   // fully visible in the layer tree.  This happens if any ancestor of a
-  // Layer is not visible.  Any changes made to this in the source layer will
-  // override the visibility of its mirror layer.
+  // Layer is not visible.
   void SetVisible(bool visible);
   bool visible() const { return visible_; }
 
@@ -353,7 +251,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   bool accept_events() const { return accept_events_; }
 
   // Gets/sets a rounded corner clip on the layer.
-  gfx::RoundedCornersF GetTargetRoundedCornerRadius() const;
   void SetRoundedCornerRadius(const gfx::RoundedCornersF& corner_radii);
   const gfx::RoundedCornersF& rounded_corner_radii() const {
     return cc_layer_->corner_radii();
@@ -407,13 +304,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   const std::string& name() const { return name_; }
   void SetName(const std::string& name);
 
-  // Set new TransferableResource for this layer. This method only supports
-  // a gpu-backed |resource| which is assumed to have top-left origin.
-  void SetTransferableResource(const viz::TransferableResource& resource,
-                               viz::ReleaseCallback release_callback,
-                               gfx::Size texture_size_in_dip);
-  void SetTextureSize(gfx::Size texture_size_in_dip);
-
   // Begins showing content from a surface with a particular ID.
   // TODO(crbug.com/40285157): with surface sync, size shouldn't rely on
   // `frame_size_in_dip` anymore, so this method can be deleted, and
@@ -440,9 +330,7 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   // Returns the fallback SurfaceId set by SetOldestAcceptableFallback.
   const viz::SurfaceId* GetOldestAcceptableFallback() const;
 
-  bool has_external_content() const {
-    return texture_layer_.get() || surface_layer_.get();
-  }
+  bool has_external_content() const { return surface_layer_.get(); }
 
   // Reorder the children to have all children inside |new_leading_children| to
   // be at the front of the children vector, and the remaining children will
@@ -452,7 +340,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
 
   // Sets the layer's fill color.  May only be called for LAYER_SOLID_COLOR.
   void SetColor(SkColor color);
-  SkColor GetTargetColor() const;
   SkColor background_color() const;
 
   // Updates the nine patch layer's image, aperture and border. May only be
@@ -514,11 +401,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   scoped_refptr<cc::DisplayItemList> PaintContentsToDisplayList() override;
   bool FillsBoundsCompletely() const override;
 
-  // TextureLayerClient implementation.
-  bool PrepareTransferableResource(
-      viz::TransferableResource* resource,
-      viz::ReleaseCallback* release_callback) override;
-
   float device_scale_factor() const { return device_scale_factor_; }
 
   // Force use of and cache render surface. Note that this also disables
@@ -527,18 +409,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   // surface even if layer is invisible is not a problem.
   void AddCacheRenderSurfaceRequest();
   void RemoveCacheRenderSurfaceRequest();
-
-  // |quality| is used as a multiplier to scale the temporary surface
-  // that might be created by the compositor to apply the backdrop filters.
-  // The filter will be applied on a surface |quality|^2 times the area of the
-  // original background.
-  // |quality| lower than one will decrease memory usage and increase
-  // performance.
-  void SetBackdropFilterQuality(const float quality);
-
-  // Request trilinear filtering for layer.
-  void AddTrilinearFilteringRequest();
-  void RemoveTrilinearFilteringRequest();
 
   // The back link from the mask layer to it's associated masked layer.
   // We keep this reference for the case that if the mask layer gets deleted
@@ -554,7 +424,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
 
  private:
   friend class LayerOwner;
-  class LayerMirror;
   class SubpixelPositionOffsetCache;
 
   void CollectAnimators(std::vector<scoped_refptr<LayerAnimator>>* animators);
@@ -584,30 +453,11 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
                                PropertyChangeReason reason) override;
   void SetVisibilityFromAnimation(bool visibility,
                                   PropertyChangeReason reason) override;
-  void SetBrightnessFromAnimation(float brightness,
-                                  PropertyChangeReason reason) override;
-  void SetGrayscaleFromAnimation(float grayscale,
-                                 PropertyChangeReason reason) override;
-  void SetColorFromAnimation(SkColor4f color,
-                             PropertyChangeReason reason) override;
-  void SetClipRectFromAnimation(const gfx::Rect& clip_rect,
-                                PropertyChangeReason reason) override;
-  void SetRoundedCornersFromAnimation(
-      const gfx::RoundedCornersF& rounded_corners,
-      PropertyChangeReason reason) override;
-  void SetGradientMaskFromAnimation(const gfx::LinearGradient& gradient_mask,
-                                    PropertyChangeReason reason) override;
   void ScheduleDrawForAnimation() override;
   const gfx::Rect& GetBoundsForAnimation() const override;
   gfx::Transform GetTransformForAnimation() const override;
   float GetOpacityForAnimation() const override;
   bool GetVisibilityForAnimation() const override;
-  float GetBrightnessForAnimation() const override;
-  float GetGrayscaleForAnimation() const override;
-  SkColor4f GetColorForAnimation() const override;
-  gfx::Rect GetClipRectForAnimation() const override;
-  gfx::RoundedCornersF GetRoundedCornersForAnimation() const override;
-  const gfx::LinearGradient& GetGradientMaskForAnimation() const override;
   float GetDeviceScaleFactor() const override;
   Layer* GetLayer() override;
   cc::Layer* GetCcLayer() const override;
@@ -620,16 +470,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   // Recomputes and sets to |cc_layer_|.
   void RecomputeDrawsContentAndUVRect();
   void RecomputePosition();
-
-  // Set all filters which got applied to the layer.
-  void SetLayerFilters();
-
-  // Set all filters which got applied to the layer background.
-  void SetLayerBackgroundFilters();
-
-  // Recomputes backdrop filter bounds from the layer's size and rounded
-  // corners, unless explicit bounds have been set via SetBackdropFilterBounds.
-  void RecomputeBackdropFilterBounds();
 
   // Cleans up |cc_layer_| and replaces it with |new_layer|. Before calling
   // `SwitchToLayer`, `FinishAnimationsBeforeSwitchToLayer` must be called to
@@ -644,16 +484,7 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   // true.
   [[nodiscard]] bool FinishAnimationsBeforeSwitchToLayer();
 
-  void OnMirrorDestroyed(LayerMirror* mirror);
-
   void CreateSurfaceLayerIfNecessary();
-
-  // Changes the size of |this| to match that of |layer|.
-  void MatchLayerSize(const Layer* layer);
-
-  // Resets |subtree_reflected_layer_| and updates the reflected layer's
-  // |subtree_reflecting_layers_| list accordingly.
-  void ResetSubtreeReflectedLayer();
 
   bool IsHitTestableForCC() const { return visible_ && accept_events_; }
 
@@ -672,9 +503,7 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   // rooted from |this|.
   void GetFlattenedWeakList(std::vector<base::WeakPtr<Layer>>* flattened_list);
 
-  // Same as SetFillsBoundsOpaque but with a reason how it's changed.
-  void SetFillsBoundsOpaquelyWithReason(bool fills_bounds_opaquely,
-                                        PropertyChangeReason reason);
+  void UpdateFillsBoundsOpaquely(bool fills_bounds_opaquely);
 
   // Converts a transform to be relative to the given |ancestor|. If
   // `is_target_transform` is true, the target transform is used in the
@@ -693,18 +522,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
 
   // This layer's children, in bottom-to-top stacking order.
   std::vector<raw_ptr<Layer, VectorExperimental>> children_;
-
-  std::vector<std::unique_ptr<LayerMirror>> mirrors_;
-
-  // The layer being reflected with its subtree by this one, if any.
-  raw_ptr<Layer> subtree_reflected_layer_ = nullptr;
-
-  // List of layers reflecting this layer and its subtree, if any.
-  base::flat_set<raw_ptr<Layer, CtnExperimental>> subtree_reflecting_layers_;
-
-  // If true, and this is a destination mirror layer, changes to the bounds of
-  // the source layer are propagated to this mirror layer.
-  bool sync_bounds_with_source_ = false;
 
   gfx::Rect bounds_;
 
@@ -742,37 +559,12 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   // to paint the content.
   cc::Region paint_region_;
 
-  float background_blur_sigma_;
-
-  // Several variables which will change the visible representation of
-  // the layer.
-  float layer_saturation_;
-  float layer_brightness_;
-  float layer_grayscale_;
-  bool layer_inverted_;
-  float layer_blur_sigma_;
-  float layer_sepia_;
-  float layer_hue_rotation_;
-  std::unique_ptr<cc::FilterOperation::Matrix> layer_custom_color_matrix_;
-  // Offset to apply when drawing pixels for the layer.
-  gfx::Point layer_offset_;
-
   // The associated mask layer with this layer.
   raw_ptr<Layer> layer_mask_;
   // The back link from the mask layer to it's associated masked layer.
   // We keep this reference for the case that if the mask layer gets deleted
   // while attached to the main layer before the main layer is deleted.
   raw_ptr<Layer> layer_mask_back_link_;
-
-  // The zoom factor to scale the layer by.  Zooming is disabled when this is
-  // set to 1.
-  float zoom_;
-
-  // Width of the border in pixels, where the scaling is blended.
-  int zoom_inset_;
-
-  // Shape of the window.
-  std::unique_ptr<ShapeRects> alpha_shape_;
 
   std::string name_;
 
@@ -788,9 +580,7 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   // Ownership of the layer is held through one of the strongly typed layer
   // pointers, depending on which sort of layer this is.
   scoped_refptr<cc::PictureLayer> content_layer_;
-  scoped_refptr<cc::MirrorLayer> mirror_layer_;
   scoped_refptr<cc::NinePatchLayer> nine_patch_layer_;
-  scoped_refptr<cc::TextureLayer> texture_layer_;
   scoped_refptr<cc::SolidColorLayer> solid_color_layer_;
   scoped_refptr<cc::SurfaceLayer> surface_layer_;
   raw_ptr<cc::Layer> cc_layer_;
@@ -803,38 +593,13 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   gfx::ImageSkia nine_patch_layer_image_;
   gfx::Rect nine_patch_layer_aperture_;
 
-  // The external resource used by texture_layer_.
-  viz::TransferableResource transfer_resource_;
-
-  // The callback to release the mailbox. This is only set after
-  // SetTransferableResource() is called, before we give it to the TextureLayer.
-  viz::ReleaseCallback transfer_release_callback_;
-
-  // The size of the frame or texture in DIP, set when SetShowDelegatedContent
-  // or SetTransferableResource() was called.
+  // The size of the frame in DIP, set when SetShowSurface() was called.
   gfx::Size frame_size_in_dip_;
 
   // The counter to maintain how many cache render surface requests we have. If
   // the value > 0, means we need to cache the render surface. If the value
   // == 0, means we should not cache the render surface.
   unsigned cache_render_surface_requests_;
-
-  // The counter to maintain how many deferred paint requests we have. If the
-  // value > 0, means we need to defer painting the layer. If the value == 0,
-  // means we should paint the layer.
-  unsigned deferred_paint_requests_;
-
-  float backdrop_filter_quality_;
-
-  // True when SetBackdropFilterBounds() has been called explicitly, preventing
-  // automatic bounds recomputation. Cleared by ClearBackdropFilterBounds().
-  bool has_explicit_backdrop_filter_bounds_ = false;
-
-  // The counter to maintain how many trilinear filtering requests we have. If
-  // the value > 0, means we need to perform trilinear filtering on the layer.
-  // If the value == 0, means we should not perform trilinear filtering on the
-  // layer.
-  unsigned trilinear_filtering_request_;
 
   base::WeakPtrFactory<Layer> weak_ptr_factory_{this};
 };

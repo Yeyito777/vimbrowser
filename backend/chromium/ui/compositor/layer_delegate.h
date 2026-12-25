@@ -40,13 +40,8 @@ class COMPOSITOR_EXPORT LayerDelegate {
                                   PropertyChangeReason reason);
   virtual void OnLayerOpacityChanged(PropertyChangeReason reason);
 
-  // Invoked when the alpha shape is set.
-  virtual void OnLayerAlphaShapeChanged();
-
   // Invoked when whether the layer fills its bounds opaquely or not changed.
-  // |reason| indicates whether the property was changed directly or by an
-  // animation.
-  virtual void OnLayerFillsBoundsOpaquelyChanged(PropertyChangeReason reason);
+  virtual void OnLayerFillsBoundsOpaquelyChanged();
 
   // Called when it is a good opportunity for the delegate to update any visual
   // state or schedule any additional regions to be painted. Soon after this is
