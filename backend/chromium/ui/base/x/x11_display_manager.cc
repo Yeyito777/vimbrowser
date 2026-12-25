@@ -34,7 +34,9 @@ XDisplayManager::XDisplayManager(Delegate* delegate)
       displays_{display::Display()},
       connection_(x11::Connection::Get()),
       x_root_window_(connection_->default_screen().root),
-      workspace_handler_(this) {}
+      x_root_window_events_(
+          connection_->ScopedSelectEvent(x_root_window_,
+                                         x11::EventMask::PropertyChange)) {}
 
 XDisplayManager::~XDisplayManager() = default;
 
@@ -114,11 +116,6 @@ void XDisplayManager::FetchDisplayList() {
   }
 
   SetDisplayList(std::move(displays), primary_display_index);
-}
-
-void XDisplayManager::OnCurrentWorkspaceChanged(
-    const std::string& new_workspace) {
-  change_notifier_.NotifyCurrentWorkspaceChanged(new_workspace);
 }
 
 void XDisplayManager::UpdateDisplayList() {

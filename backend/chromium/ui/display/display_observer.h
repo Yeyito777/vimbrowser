@@ -53,10 +53,6 @@ class DISPLAY_EXPORT DisplayObserver : public base::CheckedObserver {
   virtual void OnDisplayMetricsChanged(const Display& display,
                                        uint32_t changed_metrics) {}
 
-  // Called when the (platform-specific) workspace ID changes to
-  // |new_workspace|.
-  virtual void OnCurrentWorkspaceChanged(const std::string& new_workspace) {}
-
 #if BUILDFLAG(IS_MAC)
   // Called when the primary display that contains the (0,0) origin changed.
   virtual void OnPrimaryDisplayChanged() {}

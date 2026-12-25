@@ -84,15 +84,4 @@ void DisplayChangeNotifier::NotifyDisplaysChanged(
   }
 }
 
-void DisplayChangeNotifier::NotifyCurrentWorkspaceChanged(
-    const std::string& workspace) {
-  observer_list_.Notify(&DisplayObserver::OnCurrentWorkspaceChanged, workspace);
-}
-
-#if BUILDFLAG(IS_MAC)
-void DisplayChangeNotifier::NotifyPrimaryDisplayChanged() {
-  observer_list_.Notify(&DisplayObserver::OnPrimaryDisplayChanged);
-}
-#endif
-
 }  // namespace display
