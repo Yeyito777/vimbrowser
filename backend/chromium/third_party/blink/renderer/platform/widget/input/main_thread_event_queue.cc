@@ -680,10 +680,6 @@ void MainThreadEventQueue::RafFallbackTimerFired() {
   DispatchRafAlignedInput(base::TimeTicks::Now());
 }
 
-void MainThreadEventQueue::ClearRafFallbackTimerForTesting() {
-  raf_fallback_timer_.reset();
-}
-
 bool MainThreadEventQueue::IsEmptyForTesting() {
   base::AutoLock lock(shared_state_lock_);
   return shared_state_.events_.empty();

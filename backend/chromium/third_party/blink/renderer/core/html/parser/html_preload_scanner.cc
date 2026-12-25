@@ -751,8 +751,6 @@ class TokenPreloadScanner::StartTagScanner {
   String type_attribute_value_;
   String language_attribute_value_;
   String blocking_attribute_value_;
-  AtomicString scopes_attribute_value_;
-  AtomicString resources_attribute_value_;
   bool nomodule_attribute_value_ = false;
   float source_size_ = 0;
   bool source_size_is_auto_ = false;

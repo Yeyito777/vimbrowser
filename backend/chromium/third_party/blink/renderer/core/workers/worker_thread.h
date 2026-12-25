@@ -222,10 +222,6 @@ class CORE_EXPORT WorkerThread : public Thread::TaskObserver {
   bool IsForciblyTerminated() LOCKS_EXCLUDED(lock_);
 
   void WaitForShutdownForTesting();
-  ExitCode GetExitCodeForTesting() LOCKS_EXCLUDED(lock_);
-  scoped_refptr<base::SingleThreadTaskRunner> GetParentTaskRunnerForTesting() {
-    return parent_thread_default_task_runner_;
-  }
 
   scheduler::WorkerScheduler* GetScheduler();
 

@@ -142,8 +142,6 @@ using MediaStreamDevices = std::vector<MediaStreamDevice>;
 BLINK_COMMON_EXPORT MediaStreamDevices
 ToMediaStreamDevicesList(const mojom::StreamDevicesSet& stream_devices_set);
 
-BLINK_COMMON_EXPORT size_t CountDevices(const mojom::StreamDevices& devices);
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_PUBLIC_COMMON_MEDIASTREAM_MEDIA_STREAM_REQUEST_H_

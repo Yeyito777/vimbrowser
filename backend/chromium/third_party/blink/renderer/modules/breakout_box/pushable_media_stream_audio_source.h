@@ -50,7 +50,6 @@ class MODULES_EXPORT PushableMediaStreamAudioSource
     void StopSource();
     void SetShouldDeliverAudioOnAudioTaskRunner(
         bool should_deliver_audio_on_audio_task_runner);
-    bool ShouldDeliverAudioOnAudioTaskRunner();
 
    private:
     friend class PushableMediaStreamAudioSource;

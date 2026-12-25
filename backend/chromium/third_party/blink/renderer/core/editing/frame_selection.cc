@@ -87,7 +87,6 @@
 #include "third_party/blink/renderer/core/page/frame_tree.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/page/page_animator.h"
-#include "third_party/blink/renderer/core/page/spatial_navigation.h"
 #include "third_party/blink/renderer/core/paint/paint_layer.h"
 #include "third_party/blink/renderer/core/scroll/scroll_into_view_util.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
@@ -500,10 +499,6 @@ bool FrameSelection::Modify(SelectionModifyAlteration alter,
 
   if (!modified) {
     if (set_selection_by == SetSelectionBy::kSystem)
-      return false;
-    // If spatial navigation enabled, focus navigator will move focus to
-    // another element. See snav-input.html and snav-textarea.html
-    if (IsSpatialNavigationEnabled(frame_))
       return false;
     // Even if selection isn't changed, we prevent to default action, e.g.
     // scroll window when caret is at end of content editable.
@@ -1288,12 +1283,6 @@ void FrameSelection::ScheduleVisualUpdateForVisualOverflowIfNeeded() const {
     frame_view->ScheduleVisualUpdateForVisualOverflowIfNeeded();
 }
 
-bool FrameSelection::SelectWordAroundCaret() {
-  return SelectAroundCaret(TextGranularity::kWord,
-                           HandleVisibility::kNotVisible,
-                           ContextMenuVisibility::kNotVisible);
-}
-
 bool FrameSelection::SelectAroundCaret(
     TextGranularity text_granularity,
     HandleVisibility handle_visibility,
@@ -1331,11 +1320,6 @@ bool FrameSelection::SelectAroundCaret(
 
 EphemeralRange FrameSelection::GetWordSelectionRangeAroundCaret() const {
   return GetSelectionRangeAroundCaret(TextGranularity::kWord);
-}
-
-EphemeralRange FrameSelection::GetSelectionRangeAroundCaretForTesting(
-    TextGranularity text_granularity) const {
-  return GetSelectionRangeAroundCaret(text_granularity);
 }
 
 void FrameSelection::MoveRangeSelectionExtent(

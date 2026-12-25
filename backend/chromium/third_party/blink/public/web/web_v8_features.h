@@ -45,16 +45,6 @@ class BLINK_EXPORT WebV8Features {
   // render frame in the process.
   static void AllowMojoJSForProcess();
 
-  // Method use to validate the value of isMojoJSEnabled() for the context in
-  // tests.
-  static bool IsMojoJSEnabledForTesting(v8::Local<v8::Context>);
-
-  // Testing method that enables mojo JS on the ContextFeatureSettings while
-  // bypassing the protected memory bool check. This is used to validate later
-  // stage protected memory check code paths.
-  static void EnableMojoJSWithoutSecurityChecksForTesting(
-      v8::Local<v8::Context>);
-
   // Send isolate priority change notification to worker thread isolates.
   static void SetIsolatePriority(base::Process::Priority priority);
 

@@ -37,7 +37,6 @@
 namespace blink {
 
 FELighting::FELighting(Filter* filter,
-                       LightingType lighting_type,
                        const Color& lighting_color,
                        float surface_scale,
                        float diffuse_constant,
@@ -45,7 +44,6 @@ FELighting::FELighting(Filter* filter,
                        float specular_exponent,
                        scoped_refptr<LightSource> light_source)
     : FilterEffect(filter),
-      lighting_type_(lighting_type),
       light_source_(std::move(light_source)),
       lighting_color_(lighting_color),
       surface_scale_(surface_scale),

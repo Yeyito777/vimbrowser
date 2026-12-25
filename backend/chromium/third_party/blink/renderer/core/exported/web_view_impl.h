@@ -155,25 +155,16 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   const WebFrame* MainFrame() const override;
   WebLocalFrame* FocusedFrame() override;
   void SetFocusedFrame(WebFrame*) override;
-  void SmoothScroll(int target_x,
-                    int target_y,
-                    base::TimeDelta duration) override;
   void AdvanceFocus(bool reverse) override;
   float PageScaleFactor() const override;
   float MinimumPageScaleFactor() const override;
   float MaximumPageScaleFactor() const override;
   void SetDefaultPageScaleLimits(float min_scale, float max_scale) override;
-  void SetInitialPageScaleOverride(float) override;
   void SetPageScaleFactor(float) override;
   void SetVisualViewportOffset(const gfx::PointF&) override;
   gfx::PointF VisualViewportOffset() const override;
-  gfx::SizeF VisualViewportSize() const override;
-  void SetScreenOrientationOverrideForTesting(
-      std::optional<display::mojom::blink::ScreenOrientation> orientation)
-      override;
   void SetWindowRectSynchronouslyForTesting(
       const gfx::Rect& new_window_rect) override;
-  void ResetScrollAndScaleState() override;
   gfx::Size ContentsPreferredMinimumSize() override;
   void UpdatePreferredSize() override;
   void EnablePreferredSizeChangedMode() override;
@@ -195,13 +186,8 @@ class CORE_EXPORT WebViewImpl final : public WebView,
                : zoom_factor_for_device_scale_factor_;
   }
   bool AutoResizeMode() override;
-  void EnableAutoResizeForTesting(const gfx::Size& min_window_size,
-                                  const gfx::Size& max_window_size) override;
-  void DisableAutoResizeForTesting(const gfx::Size& new_window_size) override;
   void EnableDeviceEmulation(const DeviceEmulationParams&) override;
   void DisableDeviceEmulation() override;
-  void PerformCustomContextMenuAction(unsigned action) override;
-  void DidCloseContextMenu() override;
   void CancelPagePopup() override;
   WebPagePopupImpl* GetPagePopup() const override { return page_popup_.get(); }
   void SetPageFrozen(bool frozen) override;
@@ -326,8 +312,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   float DefaultMaximumPageScaleFactor() const;
   float ClampPageScaleFactorToLimits(float) const;
   void ResetScaleStateImmediately();
-  std::optional<display::mojom::blink::ScreenOrientation>
-  ScreenOrientationOverride();
 
   // This is only for non-composited WebViewPlugin.
   void InvalidateContainer();
@@ -437,7 +421,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   // Ensure popup's size and position is correct based on its owner element's
   // dimensions.
   void UpdatePagePopup();
-  LocalDOMWindow* PagePopupWindow() const;
 
   PageScheduler* Scheduler() const override;
   void SetVisibilityState(mojom::blink::PageVisibilityState visibility_state,
@@ -447,12 +430,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   void SetPageLifecycleStateFromNewPageCommit(
       mojom::blink::PageVisibilityState visibility,
       mojom::blink::PagehideDispatch pagehide_dispatch) override;
-
-  // Called by a full frame plugin inside this view to inform it that its
-  // zoom level has been updated.  The plugin should only call this function
-  // if the zoom change was triggered by the browser, it's only needed in case
-  // a plugin can update its own zoom, say because of its own UI.
-  void FullFramePluginZoomLevelChanged(double zoom_level);
 
   // Requests a page-scale animation based on the specified rect.
   void ZoomToFindInPageRect(const gfx::Rect&);
@@ -467,23 +444,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   Node* BestTapNode(const GestureEventWithHitTestResults& targeted_tap_event);
   void EnableTapHighlightAtPoint(
       const GestureEventWithHitTestResults& targeted_tap_event);
-
-  void EnableFakePageScaleAnimationForTesting(bool);
-  bool FakeDoubleTapAnimationPendingForTesting() const {
-    return double_tap_zoom_pending_;
-  }
-  gfx::Point FakePageScaleAnimationTargetPositionForTesting() const {
-    return fake_page_scale_animation_target_position_;
-  }
-  float FakePageScaleAnimationPageScaleForTesting() const {
-    return fake_page_scale_animation_page_scale_factor_;
-  }
-  bool FakePageScaleAnimationUseAnchorForTesting() const {
-    return fake_page_scale_animation_use_anchor_;
-  }
-  ui::mojom::blink::VirtualKeyboardMode VirtualKeyboardModeForTesting() {
-    return virtual_keyboard_mode_;
-  }
 
   void EnterFullscreen(LocalFrame&,
                        const FullscreenOptions*,
@@ -513,8 +473,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
 
   void AddAutoplayFlags(int32_t) override;
   void ClearAutoplayFlags() override;
-  int32_t AutoplayFlagsForTest() const override;
-  gfx::Size GetPreferredSizeForTest() override;
 
   gfx::Size Size();
   gfx::Size MainFrameSize();
@@ -547,11 +505,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   // Controls whether pressing Tab key advances focus to links.
   bool TabsToLinks() const;
   void SetTabsToLinks(bool);
-
-  // Prevent the web page from setting min/max scale via the viewport meta
-  // tag. This is an accessibility feature that lets folks zoom in to web
-  // pages even if the web page tries to block scaling.
-  void SetIgnoreViewportTagScaleLimits(bool);
 
   // Sets the maximum page scale considered to be legible. Automatic zooms (e.g,
   // double-tap or find in page) will have the page scale limited to this value
@@ -638,7 +591,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   FRIEND_TEST_ALL_PREFIXES(WebViewTest, KeyboardFocusOnTabindexLinkShowsBubble);
 
   friend class frame_test_helpers::WebViewHelper;
-  friend class SimCompositor;
   friend class WebView;  // So WebView::Create can call our constructor
 
   void ThemeChanged();
@@ -655,7 +607,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   void SetPageScaleFactorAndLocation(float scale,
                                      bool is_pinch_gesture_active,
                                      const gfx::PointF&);
-  void PropagateZoomFactorToLocalFrameRoots(Frame* frame, float zoom_factor);
   void SetPageLifecycleStateInternal(
       mojom::blink::PageLifecycleStatePtr new_state,
       mojom::blink::PageRestoreParamsPtr page_restore_params);
@@ -678,10 +629,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   void UpdateBaseBackgroundColor();
   void UpdateFontRenderingFromRendererPrefs();
 
-  // Request the window to close from the renderer by sending the request to the
-  // browser.
-  void DoDeferredCloseWindowSoon();
-
   WebViewImpl(
       WebViewClient*,
       mojom::blink::PageVisibilityState visibility,
@@ -700,7 +647,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   void ConfigureAutoResizeMode();
 
   void DoComposite();
-  void ReallocateRenderer();
 
   void SetDeviceEmulationTransform(const gfx::Transform&);
   void UpdateDeviceEmulationTransform();
@@ -751,10 +697,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
 
   // Sends any outstanding TrackedFeaturesUpdate messages to the browser.
   void ReportActiveSchedulerTrackedFeatures();
-
-  // Callback when this widget window has been displayed by the browser.
-  // Corresponds to a Show method call.
-  void DidShowCreatedWindow();
 
   // Called when mojo is disconnected.
   void MojoDisconnected();
@@ -844,12 +786,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   // Have we sent a double-tap zoom and not yet heard back the scale?
   bool double_tap_zoom_pending_ = false;
 
-  // Used for testing purposes.
-  bool enable_fake_page_scale_animation_for_testing_ = false;
-  gfx::Point fake_page_scale_animation_target_position_;
-  float fake_page_scale_animation_page_scale_factor_ = 0.f;
-  bool fake_page_scale_animation_use_anchor_ = false;
-
   float compositor_device_scale_factor_override_ = 0.f;
   gfx::Transform device_emulation_transform_;
 
@@ -887,8 +823,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   // the client return a null compositor. We should make things more consistent
   // and clear.
   const bool does_composite_;
-
-  bool matches_heuristics_for_gpu_rasterization_ = false;
 
   std::unique_ptr<FullscreenController> fullscreen_controller_;
 
@@ -946,9 +880,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   // of this AssociatedRemote and the lifetime of the main RemoteFrame.
   mojo::AssociatedRemote<mojom::blink::RemoteMainFrameHost>
       remote_main_frame_host_remote_;
-
-  std::optional<display::mojom::blink::ScreenOrientation>
-      screen_orientation_override_;
 
   mojo::AssociatedReceiver<mojom::blink::PageBroadcast> receiver_;
 

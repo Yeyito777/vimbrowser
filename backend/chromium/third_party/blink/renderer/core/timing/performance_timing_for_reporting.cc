@@ -167,15 +167,6 @@ uint64_t PerformanceTimingForReporting::FirstPaintForMetrics() const {
   return MonotonicTimeToIntegerMilliseconds(timing->FirstPaintForMetrics());
 }
 
-base::TimeTicks
-PerformanceTimingForReporting::FirstPaintAsMonotonicTimeForMetrics() const {
-  const PaintTiming* timing = GetPaintTiming();
-  if (!timing) {
-    return base::TimeTicks();
-  }
-  return timing->FirstPaintForMetrics();
-}
-
 uint64_t PerformanceTimingForReporting::FirstImagePaint() const {
   const PaintTiming* timing = GetPaintTiming();
   if (!timing)
@@ -199,16 +190,6 @@ base::TimeTicks PerformanceTimingForReporting::
     return base::TimeTicks();
 
   return timing->FirstContentfulPaintRenderedButNotPresentedAsMonotonicTime();
-}
-
-base::TimeTicks
-PerformanceTimingForReporting::FirstContentfulPaintAsMonotonicTimeForMetrics()
-    const {
-  const PaintTiming* timing = GetPaintTiming();
-  if (!timing)
-    return base::TimeTicks();
-
-  return timing->FirstContentfulPaint();
 }
 
 uint64_t PerformanceTimingForReporting::FirstMeaningfulPaint() const {

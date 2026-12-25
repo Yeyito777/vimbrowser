@@ -8,10 +8,6 @@
 
 namespace blink {
 
-void StubSpeculationHost::BindUnsafe(mojo::ScopedMessagePipeHandle handle) {
-  Bind(mojo::PendingReceiver<SpeculationHost>(std::move(handle)));
-}
-
 void StubSpeculationHost::Bind(
     mojo::PendingReceiver<SpeculationHost> receiver) {
   receiver_.Bind(std::move(receiver));

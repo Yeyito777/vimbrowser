@@ -147,14 +147,6 @@ void ContainerNode::SetAffectedByLastChildRules() {
   SetRestyleFlag(DynamicRestyleFlags::kAffectedByLastChildRules);
 }
 
-inline bool ContainerNode::NeedsAdjacentStyleRecalc() const {
-  if (!ChildrenAffectedByDirectAdjacentRules() &&
-      !ChildrenAffectedByIndirectAdjacentRules()) {
-    return false;
-  }
-  return ChildNeedsStyleRecalc() || ChildNeedsStyleInvalidation();
-}
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_CORE_DOM_NODE_INL_H_

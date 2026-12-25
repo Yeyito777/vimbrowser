@@ -201,10 +201,5 @@ Corner ContouredRect::Corner::AlignedToOrigin(const Corner& origin,
 }
 
 // static
-float ContouredRect::Corner::CurvatureForHalfCorner(float half_corner) {
-  return half_corner >= 1   ? ContouredRect::CornerCurvature::kStraight
-         : half_corner <= 0 ? ContouredRect::CornerCurvature::kNotch
-                            : std::log(0.5) / std::log(half_corner);
-}
 
 }  // namespace blink

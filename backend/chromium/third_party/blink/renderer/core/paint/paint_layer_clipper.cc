@@ -191,20 +191,6 @@ PhysicalRect PaintLayerClipper::LocalVisualRect(
   return layer_bounds_with_visual_overflow;
 }
 
-void PaintLayerClipper::CalculateBackgroundClipRect(
-    const ClipRectsContext& context,
-    ClipRect& output) const {
-  const auto& fragment_data = layer_->GetLayoutObject().FirstFragment();
-  DCHECK(fragment_data.HasLocalBorderBoxProperties());
-  // TODO(chrishtr): find the root cause of not having a fragment and fix it.
-  if (!fragment_data.HasLocalBorderBoxProperties()) {
-    return;
-  }
-
-  CalculateBackgroundClipRectInternal(context, fragment_data,
-                                      kIgnoreOverflowClip, output);
-}
-
 bool PaintLayerClipper::ShouldClipOverflowAlongEitherAxis(
     const ClipRectsContext& context) const {
   if (layer_ == context.root_layer && !context.ShouldRespectRootLayerClip())

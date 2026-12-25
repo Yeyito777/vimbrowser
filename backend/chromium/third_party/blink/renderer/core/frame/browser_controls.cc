@@ -16,19 +16,10 @@ BrowserControls::BrowserControls(Page& page)
     : page_(&page),
       top_shown_ratio_(0),
       bottom_shown_ratio_(0),
-      baseline_top_content_offset_(0),
-      baseline_bottom_content_offset_(0),
-      accumulated_scroll_delta_(0),
       permitted_state_(cc::BrowserControlsState::kBoth) {}
 
 void BrowserControls::Trace(Visitor* visitor) const {
   visitor->Trace(page_);
-}
-
-void BrowserControls::ResetBaseline() {
-  accumulated_scroll_delta_ = 0;
-  baseline_top_content_offset_ = ContentOffset();
-  baseline_bottom_content_offset_ = BottomContentOffset();
 }
 
 float BrowserControls::UnreportedSizeAdjustment() {
@@ -37,13 +28,6 @@ float BrowserControls::UnreportedSizeAdjustment() {
 
 float BrowserControls::ContentOffset() {
   return top_shown_ratio_ * TopHeight();
-}
-
-// Even though this is called *ContentOffset, the value from here isn't used to
-// offset the content because only the top controls should do that. For now, the
-// BottomContentOffset is the baseline offset when we don't have top controls.
-float BrowserControls::BottomContentOffset() {
-  return bottom_shown_ratio_ * BottomHeight();
 }
 
 void BrowserControls::SetShownRatio(float top_ratio, float bottom_ratio) {

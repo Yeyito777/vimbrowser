@@ -87,13 +87,6 @@ void WindowProxyManager::SetGlobalProxies(
   }
 }
 
-void WindowProxyManager::ResetIsolatedWorldsForTesting() {
-  for (auto& world_info : isolated_worlds_) {
-    world_info.value->ClearForClose();
-  }
-  isolated_worlds_.clear();
-}
-
 WindowProxyManager::WindowProxyManager(v8::Isolate* isolate,
                                        Frame& frame,
                                        FrameType frame_type)

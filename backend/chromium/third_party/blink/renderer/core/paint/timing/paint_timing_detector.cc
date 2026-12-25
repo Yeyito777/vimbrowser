@@ -379,11 +379,6 @@ void PaintTimingDetector::ReportIgnoredContent() {
   image_paint_timing_detector_->ReportLargestIgnoredImage();
 }
 
-const LargestContentfulPaintDetails&
-PaintTimingDetector::LatestLcpDetailsForTest() {
-  return GetLargestContentfulPaintCalculator()->LatestLcpDetails();
-}
-
 void PaintTimingDetector::EmitLcpPerformanceEntry(
     const DOMPaintTimingInfo& paint_timing_info,
     uint64_t paint_size,

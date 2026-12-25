@@ -68,10 +68,6 @@ class MODULES_EXPORT UserMediaClient
 
   void Trace(Visitor*) const override;
 
-  void SetMediaDevicesDispatcherForTesting(
-      mojo::PendingRemote<blink::mojom::blink::MediaDevicesDispatcherHost>
-          media_devices_dispatcher);
-
  protected:
   // Production code forwards the main ctor to this one.
   // Tests use this ctor directly.

@@ -8,7 +8,6 @@
 #include <bitset>
 
 #include "third_party/blink/public/common/common_export.h"
-#include "third_party/blink/public/common/navigation/resource_intercept_policy.h"
 
 // A centralized file for base helper methods and policy decisions about
 // navigations.
@@ -57,9 +56,6 @@ struct BLINK_COMMON_EXPORT NavigationDownloadPolicy {
 
   // Returns if |observed_types| contains |type|.
   bool IsType(NavigationDownloadType type) const;
-
-  // Get the ResourceInterceptPolicy derived from |disallowed_types|.
-  ResourceInterceptPolicy GetResourceInterceptPolicy() const;
 
   // Returns if download is allowed based on |disallowed_types|.
   bool IsDownloadAllowed() const;

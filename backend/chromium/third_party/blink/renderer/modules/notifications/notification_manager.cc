@@ -70,16 +70,6 @@ mojom::blink::PermissionStatus NotificationManager::GetPermissionStatus() {
   return permission_status;
 }
 
-void NotificationManager::GetPermissionStatusAsync(
-    base::OnceCallback<void(mojom::blink::PermissionStatus)> callback) {
-  if (GetSupplementable()->IsContextDestroyed()) {
-    std::move(callback).Run(mojom::blink::PermissionStatus::DENIED);
-    return;
-  }
-
-  GetNotificationService()->GetPermissionStatus(std::move(callback));
-}
-
 ScriptPromise<V8NotificationPermission> NotificationManager::RequestPermission(
     ScriptState* script_state,
     V8NotificationPermissionCallback* deprecated_callback) {

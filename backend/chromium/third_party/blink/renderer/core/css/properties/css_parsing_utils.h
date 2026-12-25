@@ -82,7 +82,6 @@ class ColorParserContext {
     return {.no_element_ = true, .no_property_ = true};
   }
 
-  bool AllColorsAllowed() const { return !absolute_colors_ && !no_element_; }
   bool OnlyAbsoluteColorsAllowed() const { return absolute_colors_; }
   bool InElementContext() const { return !(no_element_ || absolute_colors_); }
   bool InPropertyContext() const { return !(no_property_ || absolute_colors_); }
@@ -368,9 +367,7 @@ bool IsContentPositionOrLeftOrRightKeyword(CSSValueID);
 CORE_EXPORT bool IsCSSWideKeyword(CSSValueID);
 CORE_EXPORT bool IsCSSWideKeyword(StringView);
 bool IsInvalidFontFamily(const AtomicString&);
-bool IsRevertKeyword(StringView);
 bool IsDefaultKeyword(StringView);
-bool IsHashIdentifier(const CSSParserToken&);
 CORE_EXPORT bool IsDashedIdent(const CSSParserToken&);
 
 // https://drafts.csswg.org/css-mixins-1/#function-rule
@@ -388,13 +385,6 @@ CORE_EXPORT CSSValue* ConsumeCSSWideKeyword(CSSParserTokenStream&,
 // https://drafts.csswg.org/css-values-4/#identifier-value
 template <CSSValueID, CSSValueID...>
 bool IsCustomIdent(CSSValueID);
-
-// https://drafts.csswg.org/scroll-animations-1/#typedef-timeline-name
-bool IsTimelineName(const CSSParserToken&);
-
-// TODO(nrosenthal) add definition once the spec PR lands.
-// See https://github.com/w3c/csswg-drafts/pull/12359
-bool IsNormalCornerValue(const CSSValue& radius, const CSSValue& shape);
 
 CSSValue* ConsumeSelfPositionOverflowPosition(CSSParserTokenStream&,
                                               IsPositionKeyword);
@@ -422,9 +412,6 @@ CSSValue* ConsumeTimelineRangeName(CSSParserTokenStream&);
 CSSValue* ConsumeTimelineRangeNameAndPercent(CSSParserTokenStream&,
                                              const CSSParserContext&,
                                              CSSParserLocalContext&);
-CSSValue* ConsumeAnimationDelay(CSSParserTokenStream&,
-                                const CSSParserContext&,
-                                CSSParserLocalContext&);
 CSSValue* ConsumeAnimationRange(CSSParserTokenStream&,
                                 const CSSParserContext&,
                                 CSSParserLocalContext&,
@@ -460,7 +447,6 @@ bool ConsumeTimelineTriggerShorthand(
 
 CSSValue* GetImpliedRangeEnd(const CSSValue* start_range);
 
-void AddBackgroundValue(CSSValue*& list, const CSSValue*);
 CSSValue* ConsumeBackgroundAttachment(CSSParserTokenStream&);
 CSSValue* ConsumeBackgroundBlendMode(CSSParserTokenStream&);
 CSSValue* ConsumeBackgroundBox(CSSParserTokenStream&);
@@ -490,10 +476,6 @@ bool ParseBackgroundOrMask(bool,
                            const CSSParserContext&,
                            CSSParserLocalContext&,
                            HeapVector<CSSPropertyValue, 64>&);
-
-CORE_EXPORT CSSValue* ConsumeProgressType(CSSParserTokenStream&,
-                                          const CSSParserContext&,
-                                          CSSParserLocalContext&);
 
 CSSValue* ConsumeCoordBoxOrNoClip(CSSParserTokenStream&);
 
@@ -618,7 +600,6 @@ CSSValue* ConsumeFontFeatureSettings(CSSParserTokenStream&,
 CSSValue* ConsumeFontVariationSettings(CSSParserTokenStream&,
                                        const CSSParserContext&,
                                        CSSParserLocalContext&);
-CSSValue* ConsumeFontLanguageOverrideString(CSSParserTokenStream&);
 CSSValue* ConsumeFontLanguageOverride(CSSParserTokenStream&,
                                       const CSSParserContext&);
 CSSIdentifierValue* ConsumeFontVariantCSS21(CSSParserTokenStream&);

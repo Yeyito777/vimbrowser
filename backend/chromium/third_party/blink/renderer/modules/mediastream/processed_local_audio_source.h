@@ -66,13 +66,6 @@ class MODULES_EXPORT ProcessedLocalAudioSource final
   // type-casted pointer to it. Otherwise, return null.
   static ProcessedLocalAudioSource* From(blink::MediaStreamAudioSource* source);
 
-  // Non-browser unit tests cannot provide RenderFrame implementations at
-  // run-time. This is used to skip the otherwise mandatory check for a valid
-  // render frame ID when the source is started.
-  void SetAllowInvalidRenderFrameIdForTesting(bool allowed) {
-    allow_invalid_render_frame_id_for_testing_ = allowed;
-  }
-
   std::optional<blink::AudioProcessingProperties> GetAudioProcessingProperties()
       const final;
 
@@ -154,8 +147,6 @@ class MODULES_EXPORT ProcessedLocalAudioSource final
   // a risk that the audio processor will zero it out.
   // Is only accessed on the audio capture thread.
   bool force_report_nonzero_energy_ = false;
-
-  bool allow_invalid_render_frame_id_for_testing_;
 
   media::AudioGlitchInfo::Accumulator glitch_info_accumulator_;
 

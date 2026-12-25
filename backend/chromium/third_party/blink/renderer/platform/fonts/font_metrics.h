@@ -172,9 +172,6 @@ class PLATFORM_EXPORT FontMetrics {
   }
 
   bool HasZeroWidth() const { return has_zero_width_; }
-  void SetHasZeroWidth(bool has_zero_width) {
-    has_zero_width_ = has_zero_width;
-  }
 
   std::optional<float> UnderlineThickness() const {
     return underline_thickness_;

@@ -116,11 +116,6 @@ inline bool ShouldPaintDescendantBlockBackgrounds(PaintPhase phase) {
          phase == PaintPhase::kDescendantBlockBackgroundsOnly;
 }
 
-inline bool ShouldPaintDescendantOutlines(PaintPhase phase) {
-  return phase == PaintPhase::kOutline ||
-         phase == PaintPhase::kDescendantOutlinesOnly;
-}
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_CORE_PAINT_PAINT_PHASE_H_

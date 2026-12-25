@@ -79,7 +79,6 @@ class InspectorStyle final : public GarbageCollected<InspectorStyle> {
       Element* element = nullptr,
       PseudoId pseudo_id = kPseudoIdNone,
       const AtomicString& pseudo_argument = g_null_atom);
-  bool StyleText(String* result);
   bool TextForRange(const SourceRange&, String* result);
 
   void Trace(Visitor*) const;
@@ -289,7 +288,6 @@ class InspectorStyleSheet : public InspectorStyleSheetBase {
   bool CSSOMStyleSheetText(String* result);
   std::unique_ptr<protocol::Array<protocol::CSS::Value>>
   SelectorsFromSource(CSSRuleSourceData*, const String&, CSSStyleRule*);
-  Vector<const CSSSelector*> SelectorsFromRule(CSSStyleRule* rule);
   String Url();
   bool HasSourceURL();
   bool StartsAtZero();

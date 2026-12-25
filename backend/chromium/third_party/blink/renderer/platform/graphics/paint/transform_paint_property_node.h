@@ -282,13 +282,6 @@ class PLATFORM_EXPORT TransformPaintPropertyNode final
     return state_.flattens_inherited_transform;
   }
 
-  // Returns the local BackfaceVisibility value set on this node. To be used
-  // for testing only; use |BackfaceVisibilitySameAsParent()| or
-  // |IsBackfaceHidden()| for production code.
-  BackfaceVisibility GetBackfaceVisibilityForTesting() const {
-    return state_.backface_visibility;
-  }
-
   bool IsBackfaceHidden() const {
     return GetTransformCache().is_backface_hidden();
   }
@@ -437,10 +430,7 @@ class PLATFORM_EXPORT TransformPaintPropertyNode final
 
   // For access to GetTransformCache() and SetCachedTransform.
   friend class GeometryMapper;
-  friend class GeometryMapperTest;
   friend class GeometryMapperTransformCache;
-  friend class GeometryMapperTransformCacheTest;
-  friend class PaintPropertyTreeBuilderTest;
 
   const GeometryMapperTransformCache& GetTransformCache() const {
     if (!transform_cache_) {

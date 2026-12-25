@@ -95,7 +95,6 @@ class CORE_EXPORT StyleSheetContents final
 
   StyleSheetContents* RootStyleSheet() const;
   bool HasSingleOwnerNode() const;
-  Node* SingleOwnerNode() const;
   Document* SingleOwnerDocument() const;
   bool HasSingleOwnerDocument() const { return has_single_owner_document_; }
 
@@ -172,9 +171,6 @@ class CORE_EXPORT StyleSheetContents final
   }
   const HeapVector<Member<StyleRuleImport>>& ImportRules() const {
     return import_rules_;
-  }
-  const HeapVector<Member<StyleRuleNamespace>>& NamespaceRules() const {
-    return namespace_rules_;
   }
 
   void NotifyLoadedSheet(const CSSStyleSheetResource*);

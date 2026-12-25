@@ -20,7 +20,6 @@ class CSSStyleSheet;
 class Document;
 class ExecutionContext;
 class TreeScope;
-class InspectorGhostRuleTest;
 
 // Ghost Rules are style rules that exist only during getMatchedStylesForNode
 // in order to surface the CSSNestedDeclaration rules that *could* be there,
@@ -77,8 +76,6 @@ class CORE_EXPORT InspectorGhostRules {
   }
 
  private:
-  friend class InspectorGhostRuleTest;
-
   // Insert CSSNestedDeclaration rules in any place where they can occur.
   //
   // Note that this *quietly* inserts rules (see CSSStyleRule/CSSGroupingRule::

@@ -60,7 +60,6 @@
 #include "third_party/blink/renderer/core/html/track/text_track_container.h"
 #include "third_party/blink/renderer/core/html/track/text_track_list.h"
 #include "third_party/blink/renderer/core/layout/layout_object.h"
-#include "third_party/blink/renderer/core/page/spatial_navigation.h"
 #include "third_party/blink/renderer/core/resize_observer/resize_observer.h"
 #include "third_party/blink/renderer/core/resize_observer/resize_observer_entry.h"
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_animated_arrow_container_element.h"
@@ -128,7 +127,6 @@ constexpr int kVideoButtonPadding = 26;
 const char kShowDefaultPosterCSSClass[] = "use-default-poster";
 const char kActAsAudioControlsCSSClass[] = "audio-only";
 const char kScrubbingMessageCSSClass[] = "scrubbing-message";
-const char kTestModeCSSClass[] = "test-mode";
 
 // The delay between two taps to be recognized as a double tap gesture.
 constexpr base::TimeDelta kDoubleTapDelay = base::Milliseconds(300);
@@ -838,10 +836,6 @@ void MediaControlsImpl::OnControlsListUpdated() {
       ShouldShowPlaybackSpeedButton(MediaElement()));
 }
 
-LayoutObject* MediaControlsImpl::PanelLayoutObject() {
-  return panel_->GetLayoutObject();
-}
-
 LayoutObject* MediaControlsImpl::TimelineLayoutObject() {
   return timeline_->GetLayoutObject();
 }
@@ -852,11 +846,6 @@ LayoutObject* MediaControlsImpl::ButtonPanelLayoutObject() {
 
 LayoutObject* MediaControlsImpl::ContainerLayoutObject() {
   return GetLayoutObject();
-}
-
-void MediaControlsImpl::SetTestMode(bool enable) {
-  is_test_mode_ = enable;
-  SetClass(kTestModeCSSClass, enable);
 }
 
 void MediaControlsImpl::MaybeShow() {
@@ -1051,10 +1040,6 @@ void MediaControlsImpl::UpdatePlayState() {
   if (overlay_play_button_)
     overlay_play_button_->UpdateDisplayType();
   play_button_->UpdateDisplayType();
-}
-
-HTMLDivElement* MediaControlsImpl::PanelElement() {
-  return panel_;
 }
 
 HTMLDivElement* MediaControlsImpl::ButtonPanelElement() {
@@ -1412,8 +1397,7 @@ void MediaControlsImpl::DefaultEventHandler(Event& event) {
   }
 
   auto* keyboard_event = DynamicTo<KeyboardEvent>(event);
-  if (keyboard_event && !event.defaultPrevented() &&
-      !IsSpatialNavigationEnabled(GetDocument().GetFrame())) {
+  if (keyboard_event && !event.defaultPrevented()) {
     const AtomicString key(keyboard_event->key());
     if (key == keywords::kCapitalEnter || keyboard_event->keyCode() == ' ') {
       if (overlay_play_button_) {
@@ -1895,11 +1879,6 @@ MediaControlsImpl::CurrentTimeDisplay() const {
 const MediaControlRemainingTimeDisplayElement&
 MediaControlsImpl::RemainingTimeDisplay() const {
   return *duration_display_;
-}
-
-MediaControlToggleClosedCaptionsButtonElement&
-MediaControlsImpl::ToggleClosedCaptions() {
-  return *toggle_closed_captions_button_;
 }
 
 bool MediaControlsImpl::ShouldActAsAudioControls() const {

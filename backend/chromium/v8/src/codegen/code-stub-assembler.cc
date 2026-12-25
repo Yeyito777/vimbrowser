@@ -15482,26 +15482,6 @@ TNode<Smi> CodeStubAssembler::CollectFeedbackForString(
   return feedback;
 }
 
-#ifdef V8_ENABLE_SPARKPLUG_PLUS
-void CodeStubAssembler::GenerateStrictEqualAndTryPatchCode(
-    TNode<Object> lhs, TNode<Object> rhs, TNode<Int32T> current_type_feedback,
-    TNode<UintPtrT> feedback_offset) {
-  // Get compare result and try patch to typed stubs
-  TVARIABLE(Smi, var_type_feedback);
-
-  TNode<Boolean> result = StrictEqual(lhs, rhs, &var_type_feedback);
-  TNode<Int32T> combined_type_feedback =
-      Word32Or(SmiToInt32(var_type_feedback.value()), current_type_feedback);
-
-  // Update embedded feedback in the runtime function to avoid
-  // repeatedly entering/exiting hardware sandbox.
-  auto bytecode_array = LoadBytecodeArrayFromBaseline();
-  TailCallRuntime(Runtime::kMaybePatchBinaryBaselineCode, NoContextConstant(),
-                  SmiFromInt32(combined_type_feedback), result, bytecode_array,
-                  ChangeUintPtrToTagged(feedback_offset));
-}
-#endif  // V8_ENABLE_SPARKPLUG_PLUS
-
 void CodeStubAssembler::GenerateEqual_Same(TNode<Object> value, Label* if_equal,
                                            Label* if_notequal,
                                            TVariable<Smi>* var_type_feedback) {

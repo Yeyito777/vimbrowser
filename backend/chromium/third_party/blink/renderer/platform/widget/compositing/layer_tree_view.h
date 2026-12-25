@@ -19,7 +19,6 @@
 #include "cc/trees/paint_holding_reason.h"
 #include "third_party/blink/renderer/platform/platform_export.h"
 #include "third_party/blink/renderer/platform/widget/compositing/layer_tree_view_delegate.h"
-#include "ui/gfx/ca_layer_result.h"
 #include "ui/gfx/geometry/rect.h"
 
 namespace cc {
@@ -120,7 +119,6 @@ class PLATFORM_EXPORT LayerTreeView
   // cc::LayerTreeHostSingleThreadClient implementation.
   void DidSubmitCompositorFrame() override;
   void DidLoseLayerTreeFrameSink() override;
-  void ScheduleAnimationForWebTests() override;
 
   // cc::LayerTreeHostSchedulingClient implementation.
   void DidRunBeginMainFrame() override;
@@ -131,19 +129,10 @@ class PLATFORM_EXPORT LayerTreeView
       uint32_t frame_token,
       base::OnceCallback<void(const viz::FrameTimingDetails&)> callback);
 
-#if BUILDFLAG(IS_APPLE)
-  void AddCoreAnimationErrorCodeCallback(
-      uint32_t frame_token,
-      base::OnceCallback<void(gfx::CALayerResult)> callback);
-#endif
-
   cc::LayerTreeHost* layer_tree_host() { return layer_tree_host_.get(); }
   const cc::LayerTreeHost* layer_tree_host() const {
     return layer_tree_host_.get();
   }
-
- protected:
-  friend class RenderViewImplScaleFactorTest;
 
  private:
   void SetLayerTreeFrameSink(
@@ -181,13 +170,6 @@ class PLATFORM_EXPORT LayerTreeView
       uint32_t,
       std::vector<base::OnceCallback<void(const viz::FrameTimingDetails&)>>>>
       presentation_callbacks_;
-
-#if BUILDFLAG(IS_APPLE)
-  base::circular_deque<std::pair<
-      uint32_t,
-      std::vector<base::OnceCallback<void(gfx::CALayerResult error_code)>>>>
-      core_animation_error_code_callbacks_;
-#endif
 
   // Tracks the source frame number for the first main frame when a new
   // delegate is bound to this view. This is used to safely ignore redundant

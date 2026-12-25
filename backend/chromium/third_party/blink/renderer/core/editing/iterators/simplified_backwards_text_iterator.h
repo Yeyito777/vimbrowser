@@ -134,11 +134,6 @@ extern template class CORE_EXTERN_TEMPLATE_EXPORT
 extern template class CORE_EXTERN_TEMPLATE_EXPORT
     SimplifiedBackwardsTextIteratorAlgorithm<EditingInFlatTreeStrategy>;
 
-using SimplifiedBackwardsTextIterator =
-    SimplifiedBackwardsTextIteratorAlgorithm<EditingStrategy>;
-using SimplifiedBackwardsTextIteratorInFlatTree =
-    SimplifiedBackwardsTextIteratorAlgorithm<EditingInFlatTreeStrategy>;
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_CORE_EDITING_ITERATORS_SIMPLIFIED_BACKWARDS_TEXT_ITERATOR_H_

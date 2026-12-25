@@ -4,8 +4,6 @@
 
 blink_core_sources_exported = [
   "web_agent_cluster_key.cc",
-  "web_array_buffer.cc",
-  "web_array_buffer_converter.cc",
   "web_blob.cc",
   "web_console_message.cc",
   "web_custom_element.cc",

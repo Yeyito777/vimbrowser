@@ -347,7 +347,6 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
     scoped_refptr<base::SingleThreadTaskRunner>
         video_frame_compositor_task_runner,
     WebContentDecryptionModule* initial_cdm,
-    bool embedded_media_experience_enabled,
     CreateSurfaceLayerBridgeCB create_bridge_callback,
     scoped_refptr<viz::RasterContextProvider> raster_context_provider,
     bool is_background_suspend_enabled,
@@ -376,7 +375,6 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
       vfc_task_runner_(std::move(video_frame_compositor_task_runner)),
       compositor_(std::move(compositor)),
       renderer_factory_(std::move(renderer_factory)),
-      embedded_media_experience_enabled_(embedded_media_experience_enabled),
       create_bridge_callback_(std::move(create_bridge_callback)),
       is_background_suspend_enabled_(is_background_suspend_enabled),
       is_background_video_playback_enabled_(
@@ -1034,15 +1032,6 @@ double WebMediaPlayerImpl::Duration() const {
   return pipeline_duration == media::kInfiniteDuration
              ? std::numeric_limits<double>::infinity()
              : pipeline_duration.InSecondsF();
-}
-
-double WebMediaPlayerImpl::timelineOffset() const {
-  DCHECK(main_task_runner_->BelongsToCurrentThread());
-
-  if (pipeline_metadata_.timeline_offset.is_null())
-    return std::numeric_limits<double>::quiet_NaN();
-
-  return pipeline_metadata_.timeline_offset.InMillisecondsFSinceUnixEpoch();
 }
 
 base::TimeDelta WebMediaPlayerImpl::GetCurrentTimeInternal() const {
@@ -2628,17 +2617,6 @@ bool WebMediaPlayerImpl::IsStreaming() const {
   return demuxer_manager_->IsStreaming();
 }
 
-void WebMediaPlayerImpl::ForceStaleStateForTesting(ReadyState target_state) {
-  stale_state_override_for_testing_.emplace(target_state);
-  UpdatePlayState();
-}
-
-bool WebMediaPlayerImpl::IsSuspendedForTesting() {
-  // This intentionally uses IsPipelineSuspended since we need to know when the
-  // pipeline has reached the suspended state, not when it's in suspending.
-  return pipeline_controller_->IsPipelineSuspended();
-}
-
 bool WebMediaPlayerImpl::DidLazyLoad() const {
   return did_lazy_load_;
 }
@@ -2679,18 +2657,6 @@ void WebMediaPlayerImpl::OnNewFramePresentedCallback() {
 std::unique_ptr<WebMediaPlayer::VideoFramePresentationMetadata>
 WebMediaPlayerImpl::GetVideoFramePresentationMetadata() {
   return compositor_->GetLastPresentedFrameMetadata();
-}
-
-void WebMediaPlayerImpl::UpdateFrameIfStale() {
-  // `Unretained` is safe here because `compositor_` is destroyed on
-  // `vfc_task_runner_`. The destruction is queued from `this`' destructor,
-  // which also runs on `main_task_runner_`, which makes it impossible for
-  // UpdateCurrentFrameIfStale() to be queued after `compositor_`'s dtor.
-  PostCrossThreadTask(
-      *vfc_task_runner_, FROM_HERE,
-      CrossThreadBindOnce(&VideoFrameCompositor::UpdateCurrentFrameIfStale,
-                          CrossThreadUnretained(compositor_.get()),
-                          VideoFrameCompositor::UpdateType::kBypassClient));
 }
 
 base::WeakPtr<WebMediaPlayer> WebMediaPlayerImpl::AsWeakPtr() {
@@ -2839,21 +2805,11 @@ void WebMediaPlayerImpl::DisableVideoTrackIfNeeded() {
   }
 }
 
-void WebMediaPlayerImpl::SetPipelineStatisticsForTest(
-    const media::PipelineStatistics& stats) {
-  pipeline_statistics_for_test_ = std::make_optional(stats);
-}
-
 media::PipelineStatistics WebMediaPlayerImpl::GetPipelineStatistics() const {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
 
   return pipeline_statistics_for_test_.value_or(
       pipeline_controller_->GetStatistics());
-}
-
-void WebMediaPlayerImpl::SetPipelineMediaDurationForTest(
-    base::TimeDelta duration) {
-  pipeline_media_duration_for_test_ = std::make_optional(duration);
 }
 
 base::TimeDelta WebMediaPlayerImpl::GetPipelineMediaDuration() const {

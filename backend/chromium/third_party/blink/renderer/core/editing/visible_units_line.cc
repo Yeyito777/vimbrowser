@@ -507,12 +507,4 @@ static bool IsLogicalEndOfLineAlgorithm(
          p.DeepEquivalent() == LogicalEndOfLine(p).DeepEquivalent();
 }
 
-bool IsLogicalEndOfLine(const VisiblePosition& p) {
-  return IsLogicalEndOfLineAlgorithm<EditingStrategy>(p);
-}
-
-bool IsLogicalEndOfLine(const VisiblePositionInFlatTree& p) {
-  return IsLogicalEndOfLineAlgorithm<EditingInFlatTreeStrategy>(p);
-}
-
 }  // namespace blink

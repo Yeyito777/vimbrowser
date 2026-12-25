@@ -167,9 +167,6 @@ class PLATFORM_EXPORT ContouredRect {
     constexpr gfx::Vector2dF v2() const { return End() - Outer(); }
     constexpr gfx::Vector2dF v3() const { return Center() - End(); }
     constexpr gfx::Vector2dF v4() const { return Start() - Center(); }
-    constexpr float DiagonalLength() const {
-      return (End() - Start()).Length();
-    }
 
     constexpr gfx::PointF HalfCorner() const {
       const float normalized_half_corner = HalfCornerForCurvature(curvature_);
@@ -180,8 +177,6 @@ class PLATFORM_EXPORT ContouredRect {
     static constexpr float HalfCornerForCurvature(float curvature) {
       return std::pow(0.5, 1 / ClampCurvature(curvature));
     }
-
-    static float CurvatureForHalfCorner(float half_corner);
 
     constexpr gfx::PointF MapPoint(
         const gfx::Vector2dF& normalized_point) const {

@@ -85,12 +85,6 @@ void PushableMediaStreamAudioSource::Broker::
       should_deliver_audio_on_audio_task_runner;
 }
 
-bool PushableMediaStreamAudioSource::Broker::
-    ShouldDeliverAudioOnAudioTaskRunner() {
-  base::AutoLock locker(lock_);
-  return should_deliver_audio_on_audio_task_runner_;
-}
-
 void PushableMediaStreamAudioSource::Broker::OnSourceStarted() {
   DCHECK(main_task_runner_->RunsTasksInCurrentSequence());
   if (!source_)

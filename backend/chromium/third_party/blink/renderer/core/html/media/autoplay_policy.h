@@ -83,10 +83,6 @@ class CORE_EXPORT AutoplayPolicy final
   // only be called once per call of setMuted().
   bool RequestAutoplayUnmute();
 
-  // Indicates the media element is or will autoplay because of being
-  // muted.
-  bool IsOrWillBeAutoplayingMuted() const;
-
   // Unlock user gesture if a user gesture can be utilized.
   void TryUnlockingUserGesture();
 

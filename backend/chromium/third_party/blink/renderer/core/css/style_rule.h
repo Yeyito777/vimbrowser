@@ -293,8 +293,6 @@ class CORE_EXPORT StyleRule : public StyleRuleBase {
 
  private:
   friend class StyleRuleBase;
-  friend class CSSLazyParsingTest;
-  bool HasParsedProperties() const;
 
   CSSSelector* SelectorArray() {
     return reinterpret_cast<CSSSelector*>(base::bits::AlignUp(

@@ -65,7 +65,6 @@ class CORE_EXPORT Dictionary final {
   Dictionary& operator=(const Dictionary&) = default;
 
   bool IsObject() const { return !dictionary_object_.IsEmpty(); }
-  bool IsUndefinedOrNull() const { return !IsObject(); }
 
   v8::Local<v8::Value> V8Value() const {
     if (!isolate_)

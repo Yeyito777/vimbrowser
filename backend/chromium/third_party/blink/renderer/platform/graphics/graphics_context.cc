@@ -215,12 +215,10 @@ GraphicsContext::GraphicsContext(PaintController& paint_controller)
 
 GraphicsContext::~GraphicsContext() {
 #if DCHECK_IS_ON()
-  if (!disable_destruction_checks_) {
-    DCHECK(!paint_state_index_);
-    DCHECK(!paint_state_->SaveCount());
-    DCHECK(!layer_count_);
-    DCHECK(!SaveCount());
-  }
+  DCHECK(!paint_state_index_);
+  DCHECK(!paint_state_->SaveCount());
+  DCHECK(!layer_count_);
+  DCHECK(!SaveCount());
 #endif
 }
 
@@ -240,11 +238,6 @@ DarkModeFilter* GraphicsContext::GetDarkModeFilterForImage(
   if (!dark_mode_filter->ShouldApplyFilterToImage(auto_dark_mode.image_type))
     return nullptr;
   return dark_mode_filter;
-}
-
-void GraphicsContext::UpdateDarkModeSettingsForTest(
-    const DarkModeSettings& settings) {
-  dark_mode_filter_ = std::make_unique<DarkModeFilter>(settings);
 }
 
 void GraphicsContext::Save() {

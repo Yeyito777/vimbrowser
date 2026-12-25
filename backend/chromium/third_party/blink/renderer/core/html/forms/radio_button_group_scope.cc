@@ -281,12 +281,6 @@ bool RadioButtonGroupScope::IsInRequiredGroup(HTMLInputElement* element) const {
   return group && group->IsRequired() && group->Contains(element);
 }
 
-unsigned RadioButtonGroupScope::GroupSizeFor(
-    const HTMLInputElement* element) const {
-  RadioButtonGroup* group = FindGroupByName(element->GetName());
-  return group ? group->size() : 0;
-}
-
 void RadioButtonGroupScope::RemoveButton(HTMLInputElement* element) {
   DCHECK_EQ(element->FormControlType(), FormControlType::kInputRadio);
   if (element->GetName().empty())

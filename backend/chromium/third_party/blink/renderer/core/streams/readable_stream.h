@@ -157,9 +157,6 @@ class CORE_EXPORT ReadableStream
   ReadableStreamDefaultReader* GetDefaultReaderForTesting(ScriptState*,
                                                           ExceptionState&);
 
-  ReadableStreamBYOBReader* GetBYOBReaderForTesting(ScriptState*,
-                                                    ExceptionState&);
-
   ReadableStream* pipeThrough(ScriptState*,
                               ReadableWritablePair* transform,
                               ExceptionState&);
@@ -277,10 +274,6 @@ class CORE_EXPORT ReadableStream
 
   std::unique_ptr<ReadableStreamTransferringOptimizer>
   TakeTransferringOptimizer();
-
-  void SetAllowPerChunkTransferringForTesting(AllowPerChunkTransferring value) {
-    allow_per_chunk_transferring_ = value;
-  }
 
   void Trace(Visitor*) const override;
 

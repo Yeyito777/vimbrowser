@@ -22,28 +22,6 @@
 
 namespace blink {
 
-namespace {
-class StackStringViewAllocator {
- public:
-  explicit StackStringViewAllocator(
-      StringView::StackBackingStore& backing_store)
-      : backing_store_(backing_store) {}
-  using ResultStringType = StringView;
-
-  template <typename CharType>
-  StringView Alloc(wtf_size_t length, base::span<CharType>& buffer) {
-    buffer = backing_store_.Realloc<CharType>(length);
-    return StringView(buffer);
-  }
-
-  StringView CoerceOriginal(StringView string) { return string; }
-
- private:
-  StringView::StackBackingStore& backing_store_;
-};
-
-}  // namespace
-
 StringView::StringView(const UChar* chars)
     // SAFETY: It's safe if `chars` points to a NUL-terminated string.
     : StringView(UNSAFE_BUFFERS(
@@ -363,12 +341,6 @@ bool EqualIgnoringAsciiCase(const StringView& a, const StringView& b) {
     return b.Is8Bit() ? EqualIgnoringAsciiCase(chars, b.Span8())
                       : EqualIgnoringAsciiCase(chars, b.Span16());
   });
-}
-
-StringView StringView::LowerASCIIMaybeUsingBuffer(
-    StackBackingStore& buffer) const {
-  return ConvertAsciiCase(*this, LowerConverter(),
-                          StackStringViewAllocator(buffer));
 }
 
 int CodeUnitCompareIgnoringAsciiCase(StringView a, StringView b) {

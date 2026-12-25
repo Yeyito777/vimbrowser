@@ -47,8 +47,6 @@ enum class SecureContextMode;
 
 class CORE_EXPORT CSSPropertyValueSet
     : public GarbageCollected<CSSPropertyValueSet> {
-  friend class PropertyReference;
-
  public:
   CSSPropertyValueSet(const CSSPropertyValueSet&) = delete;
   CSSPropertyValueSet& operator=(const CSSPropertyValueSet&) = delete;
@@ -410,7 +408,6 @@ class CORE_EXPORT MutableCSSPropertyValueSet : public CSSPropertyValueSet {
   bool RemoveShorthandProperty(const AtomicString& custom_property_name) {
     return false;
   }
-  CSSPropertyValue* FindCSSPropertyWithName(const CSSPropertyName&);
 
   void InvalidateHashIfComputed() {
     if (hash_ != HashTraits<unsigned>::EmptyValue()) {

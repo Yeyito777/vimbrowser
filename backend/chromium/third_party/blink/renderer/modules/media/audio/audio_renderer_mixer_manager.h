@@ -94,8 +94,6 @@ class BLINK_MODULES_EXPORT AudioRendererMixerManager final
       std::string_view device_id) final;
 
  private:
-  friend class AudioRendererMixerManagerTest;
-
   // Define a key so that only those AudioRendererMixerInputs from the same
   // RenderView, AudioParameters and output device can be mixed together.
   struct MixerKey {

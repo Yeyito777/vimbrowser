@@ -110,40 +110,21 @@ class PodRedBlackTree {
   // to init the structure. This constructor is usefull for creating
   // lazy initialized tree.
   explicit PodRedBlackTree(UninitializedTreeEnum)
-      : root_(nullptr),
-        needs_full_ordering_comparisons_(false)
-#ifndef NDEBUG
-        ,
-        verbose_debugging_(false)
-#endif
-  {
-  }
+      : root_(nullptr), needs_full_ordering_comparisons_(false) {}
 
   // Constructs a new red-black tree, allocating temporary objects
   // from a newly constructed PodFreeListArena.
   PodRedBlackTree()
       : arena_(PodFreeListArena<Node>::Create()),
         root_(nullptr),
-        needs_full_ordering_comparisons_(false)
-#ifndef NDEBUG
-        ,
-        verbose_debugging_(false)
-#endif
-  {
-  }
+        needs_full_ordering_comparisons_(false) {}
 
   // Constructs a new red-black tree, allocating temporary objects
   // from the given PodArena.
   explicit PodRedBlackTree(scoped_refptr<PodFreeListArena<Node>> arena)
       : arena_(std::move(arena)),
         root_(nullptr),
-        needs_full_ordering_comparisons_(false)
-#ifndef NDEBUG
-        ,
-        verbose_debugging_(false)
-#endif
-  {
-  }
+        needs_full_ordering_comparisons_(false) {}
 
   virtual ~PodRedBlackTree() = default;
 
@@ -222,12 +203,6 @@ class PodRedBlackTree {
       DumpFromNode(root_, 0);
   }
 
-  // Turns on or off verbose debugging of the tree, causing many
-  // messages to be logged during insertion and other operations in
-  // debug mode.
-  void SetVerboseDebugging(bool verbose_debugging) {
-    verbose_debugging_ = verbose_debugging;
-  }
 #endif
 
   enum NodeColor { kRed = 1, kBlack };
@@ -473,8 +448,6 @@ class PodRedBlackTree {
     x->SetColor(kRed);
     UpdateNode(x);
 
-    LogIfVerbose("  PodRedBlackTree::InsertNode");
-
     // The node from which to start propagating updates upwards.
     Node* update_start = x->Parent();
 
@@ -483,7 +456,6 @@ class PodRedBlackTree {
         Node* y = x->Parent()->Parent()->Right();
         if (y && y->GetColor() == kRed) {
           // Case 1
-          LogIfVerbose("  Case 1/1");
           x->Parent()->SetColor(kBlack);
           y->SetColor(kBlack);
           x->Parent()->Parent()->SetColor(kRed);
@@ -493,13 +465,11 @@ class PodRedBlackTree {
           update_start = x->Parent();
         } else {
           if (x == x->Parent()->Right()) {
-            LogIfVerbose("  Case 1/2");
             // Case 2
             x = x->Parent();
             LeftRotate(x);
           }
           // Case 3
-          LogIfVerbose("  Case 1/3");
           x->Parent()->SetColor(kBlack);
           x->Parent()->Parent()->SetColor(kRed);
           Node* new_sub_tree_root = RightRotate(x->Parent()->Parent());
@@ -510,7 +480,6 @@ class PodRedBlackTree {
         Node* y = x->Parent()->Parent()->Left();
         if (y && y->GetColor() == kRed) {
           // Case 1
-          LogIfVerbose("  Case 2/1");
           x->Parent()->SetColor(kBlack);
           y->SetColor(kBlack);
           x->Parent()->Parent()->SetColor(kRed);
@@ -521,12 +490,10 @@ class PodRedBlackTree {
         } else {
           if (x == x->Parent()->Left()) {
             // Case 2
-            LogIfVerbose("  Case 2/2");
             x = x->Parent();
             RightRotate(x);
           }
           // Case 3
-          LogIfVerbose("  Case 2/3");
           x->Parent()->SetColor(kBlack);
           x->Parent()->Parent()->SetColor(kRed);
           Node* new_sub_tree_root = LeftRotate(x->Parent()->Parent());
@@ -758,15 +725,6 @@ class PodRedBlackTree {
     return left_count == right_count;
   }
 
-#ifdef NDEBUG
-  void LogIfVerbose(const char*) const {}
-#else
-  void LogIfVerbose(const char* output) const {
-    if (verbose_debugging_)
-      DLOG(ERROR) << output;
-  }
-#endif
-
 #ifndef NDEBUG
   // Dumps the subtree rooted at the given node.
   void DumpFromNode(Node* node, int indentation) const {
@@ -793,9 +751,6 @@ class PodRedBlackTree {
   scoped_refptr<PodFreeListArena<Node>> arena_;
   Node* root_;
   bool needs_full_ordering_comparisons_;
-#ifndef NDEBUG
-  bool verbose_debugging_;
-#endif
 };
 
 }  // namespace blink

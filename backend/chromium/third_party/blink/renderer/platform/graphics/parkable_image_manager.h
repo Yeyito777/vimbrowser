@@ -36,15 +36,12 @@ class PLATFORM_EXPORT ParkableImageManager
   // Number of parked and unparked images.
   size_t Size() const LOCKS_EXCLUDED(lock_);
 
-  void MaybeParkImagesForTesting() { MaybeParkImages(); }
-
  private:
   struct Statistics;
 
   friend class ParkableImage;
   friend class ParkableImageImpl;
   friend class base::NoDestructor<ParkableImageManager>;
-  friend class ParkableImageBaseTest;
 
   ParkableImageManager();
 
@@ -91,11 +88,6 @@ class PLATFORM_EXPORT ParkableImageManager
   // should call these when written to or read from disk.
   void OnWrittenToDisk(ParkableImageImpl* image) LOCKS_EXCLUDED(lock_);
   void OnReadFromDisk(ParkableImageImpl* image) LOCKS_EXCLUDED(lock_);
-
-  void SetDataAllocatorForTesting(
-      std::unique_ptr<DiskDataAllocator> allocator) {
-    allocator_for_testing_ = std::move(allocator);
-  }
 
   void SetTaskRunnerForTesting(
       scoped_refptr<base::SingleThreadTaskRunner> task_runner);

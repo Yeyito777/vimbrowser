@@ -70,10 +70,5 @@ void IdleTimeEstimator::AddCompositorTaskQueue(
   compositor_task_queue->AddTaskObserver(this);
 }
 
-void IdleTimeEstimator::RemoveCompositorTaskQueue(
-    scoped_refptr<MainThreadTaskQueue> compositor_task_queue) {
-  compositor_task_queue->RemoveTaskObserver(this);
-}
-
 }  // namespace scheduler
 }  // namespace blink

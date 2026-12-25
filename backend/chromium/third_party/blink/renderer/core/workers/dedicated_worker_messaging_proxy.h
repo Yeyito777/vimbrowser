@@ -102,7 +102,6 @@ class CORE_EXPORT DedicatedWorkerMessagingProxy
   void Trace(Visitor*) const override;
 
  private:
-  friend class DedicatedWorkerMessagingProxyForTest;
   struct CustomEventInfo {
     TaskType task_type;
     CustomEventMessage message;

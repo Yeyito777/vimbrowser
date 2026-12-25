@@ -35,8 +35,6 @@ class MODULES_EXPORT MediaStreamTrackGenerator : public MediaStreamTrackImpl {
 
   WritableStream* writable(ScriptState* script_state);
 
-  PushableMediaStreamVideoSource* PushableVideoSource() const;
-
   void Trace(Visitor* visitor) const override;
 
  private:

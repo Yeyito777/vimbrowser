@@ -163,7 +163,6 @@ struct CORE_EXPORT ViewportDescription {
   bool IsLegacyViewportType() const {
     return type >= kHandheldFriendlyMeta && type <= kViewportMeta;
   }
-  bool IsMetaViewportType() const { return type == kViewportMeta; }
   bool IsSpecifiedByAuthor() const { return type != kUserAgentStyleSheet; }
 
  private:

@@ -264,9 +264,6 @@ ManifestParser::ManifestParser(const String& data,
 ManifestParser::~ManifestParser() = default;
 
 // static
-void ManifestParser::SetFileHandlerExtensionLimitForTesting(int limit) {
-  g_file_handler_extension_limit_for_testing = limit;
-}
 
 bool ManifestParser::Parse() {
   DCHECK(!manifest_);

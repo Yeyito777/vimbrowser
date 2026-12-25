@@ -23,9 +23,6 @@ class PLATFORM_EXPORT FontFormatCheck {
   virtual ~FontFormatCheck() = default;
   virtual bool IsVariableFont() const;
   virtual bool IsCbdtCblcColorFont() const;
-  virtual bool IsColrCpalColorFont() const {
-    return IsColrCpalColorFontV0() || IsColrCpalColorFontV1();
-  }
   virtual bool IsColrCpalColorFontV0() const;
   virtual bool IsColrCpalColorFontV1() const;
   bool IsVariableColrV0Font() const;
@@ -41,11 +38,6 @@ class PLATFORM_EXPORT FontFormatCheck {
   };
 
   static VariableFontSubType ProbeVariableFont(sk_sp<SkTypeface>);
-
-  // hb-common.h: typedef uint32_t hb_tag_t;
-  using TableTagsVector = Vector<uint32_t>;
-
-  enum class COLRVersion { kCOLRV0, kCOLRV1, kNoCOLR };
 
  private:
   rust::Box<font_format_check::FontFormatInfo> format_info_;

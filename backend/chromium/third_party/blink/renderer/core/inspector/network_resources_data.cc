@@ -87,7 +87,6 @@ NetworkResourcesData::ResourceData::ResourceData(
       is_content_evicted_(false),
       type_(InspectorPageAgent::kOtherResource),
       http_status_code_(0),
-      raw_header_size_(0),
       pending_encoded_data_length_(0),
       cached_resource_(nullptr) {}
 
@@ -248,7 +247,6 @@ void NetworkResourcesData::ResponseReceived(const String& request_id,
     resource_data->SetTextEncodingName(response.TextEncodingName());
   }
   resource_data->SetHTTPStatusCode(response.HttpStatusCode());
-  resource_data->SetRawHeaderSize(response.EncodedDataLength());
 }
 
 void NetworkResourcesData::BlobReceived(const String& request_id,

@@ -44,10 +44,6 @@ class CORE_EXPORT DocumentRulePredicate
   enum class Type { kAnd, kOr, kNot, kURLPatterns, kCSSSelectors };
   virtual String ToString() const = 0;
   virtual Type GetTypeForTesting() const = 0;
-  virtual HeapVector<Member<DocumentRulePredicate>> GetSubPredicatesForTesting()
-      const;
-  virtual HeapVector<Member<URLPattern>> GetURLPatternsForTesting() const;
-  virtual HeapVector<Member<StyleRule>> GetStyleRulesForTesting() const;
 
   virtual void Trace(Visitor*) const;
 };

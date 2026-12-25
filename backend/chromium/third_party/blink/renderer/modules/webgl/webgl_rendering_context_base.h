@@ -138,12 +138,9 @@ class MODULES_EXPORT WebGLRenderingContextBase
 
   HTMLCanvasElement* canvas() const;
 
-  virtual String ContextName() const = 0;
   virtual void RegisterContextExtensions() = 0;
 
   virtual void InitializeNewContext();
-
-  static unsigned GetWebGLVersion(const CanvasRenderingContext*);
 
   static std::unique_ptr<WebGraphicsContext3DProvider>
   CreateWebGraphicsContext3DProvider(CanvasRenderingContextHost*,
@@ -554,22 +551,8 @@ class MODULES_EXPORT WebGLRenderingContextBase
   // Utilities to restore GL state to match the rendering context's
   // saved state. Use these after contextGL()-based state changes that
   // bypass the rendering context.
-  void RestoreScissorEnabled();
-  void RestoreScissorBox();
-  void RestoreClearColor();
-  void RestoreColorMask();
-  void RestoreVertexArrayObjectBinding();
-  void RestoreProgram();
   void RestoreActiveTexture();
 
-  const gpu::Capabilities& ContextGLCapabilities() const {
-    // This should only be called in contexts where ContextGL() is guaranteed
-    // to exist.
-    CHECK(ContextGL());
-    // Note: DrawingBuffer::ContextGL() comes from
-    // DrawingBuffer::ContextProvider::ContextGL().
-    return GetDrawingBuffer()->ContextProvider()->GetCapabilities();
-  }
   gpu::SharedImageInterface* SharedImageInterface() const {
     DrawingBuffer* d = GetDrawingBuffer();
     if (!d)
@@ -603,9 +586,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
     Member<WebGLTexture> texture_cube_map_binding_;
     Member<WebGLTexture> texture3d_binding_;
     Member<WebGLTexture> texture2d_array_binding_;
-    Member<WebGLTexture> texture_video_image_binding_;
-    Member<WebGLTexture> texture_external_oes_binding_;
-    Member<WebGLTexture> texture_rectangle_arb_binding_;
 
     void Trace(Visitor*) const;
   };
@@ -717,7 +697,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
   void DrawingBufferClientRestoreMaskAndClearValues() override;
   void DrawingBufferClientRestorePixelPackParameters() override;
   void DrawingBufferClientRestoreTexture2DBinding() override;
-  void DrawingBufferClientRestoreTexture2DArrayBinding() override;
   void DrawingBufferClientRestoreTextureCubeMapBinding() override;
   void DrawingBufferClientRestoreRenderbufferBinding() override;
   void DrawingBufferClientRestoreFramebufferBinding() override;
@@ -876,8 +855,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
   GLint max_draw_buffers_;
   GLint max_color_attachments_;
   GLenum back_draw_buffer_;
-  bool draw_buffers_web_gl_requirements_checked_;
-  bool draw_buffers_supported_;
 
   GLenum read_buffer_of_default_framebuffer_;
 
@@ -948,9 +925,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
     virtual const char* ExtensionName() const = 0;
     virtual void LoseExtension(bool) = 0;
 
-    // This is only used for keeping the JS wrappers of extensions alive.
-    virtual WebGLExtension* GetExtensionObjectIfAlreadyEnabled() = 0;
-
     virtual void Trace(Visitor* visitor) const {}
     const char* GetHumanReadableName() const override {
       return "ExtensionTracker";
@@ -988,10 +962,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
         if (extension_->IsLost())
           extension_ = nullptr;
       }
-    }
-
-    WebGLExtension* GetExtensionObjectIfAlreadyEnabled() override {
-      return extension_.Get();
     }
 
     void Trace(Visitor* visitor) const override {
@@ -1330,13 +1300,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
   virtual WebGLImageConversion::PixelStoreParams GetUnpackPixelStoreParams(
       TexImageDimension);
 
-  // Helper function for copyTex{Sub}Image, check whether the internalformat
-  // and the color buffer format of the current bound framebuffer combination
-  // is valid.
-  bool IsTexInternalFormatColorBufferCombinationValid(
-      GLenum tex_internal_format,
-      GLenum color_buffer_format);
-
   // Helper function to verify limits on the length of uniform and attribute
   // locations.
   virtual unsigned GetMaxWebGLLocationLength() const { return 256; }
@@ -1374,13 +1337,8 @@ class MODULES_EXPORT WebGLRenderingContextBase
   // Helper function to check texture 2D target and texture bound to the target.
   // Generate GL errors and return 0 if target is invalid or texture bound is
   // null.  Otherwise, return the texture bound to the target.
-  // If |validate_opaque_textures| is true, the helper will also generate a GL
-  // error when the texture bound to the target is opaque.
-  // See https://www.w3.org/TR/webxrlayers-1/#opaque-texture for details about
-  // opaque textures.
   WebGLTexture* ValidateTexture2DBinding(const char* function_name,
-                                         GLenum target,
-                                         bool validate_opaque_textures = false);
+                                         GLenum target);
 
   void AddExtensionSupportedFormatsTypes();
   void AddExtensionSupportedFormatsTypesWebGL2();
@@ -1810,7 +1768,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
 
   virtual void RestoreCurrentFramebuffer();
   void RestoreCurrentTexture2D();
-  void RestoreCurrentTexture2DArray();
   void RestoreCurrentTextureCubeMap();
 
   void FindNewMaxNonDefaultTextureUnit();
@@ -1821,9 +1778,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
                                        GLsizei width,
                                        GLsizei height,
                                        const char* function_name);
-
-  friend class WebGLStateRestorer;
-  friend class WebGLRenderingContextEvictionManager;
 
   static void ActivateContext(WebGLRenderingContextBase*);
   static void DeactivateContext(WebGLRenderingContextBase*);
@@ -1874,8 +1828,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
                                  ExceptionState&);
   static const char* GetTexImageFunctionName(TexImageFunctionID);
   static TexImageFunctionType GetTexImageFunctionType(TexImageFunctionID);
-  gfx::Rect SafeGetImageSize(Image*);
-  gfx::Rect GetImageDataSize(ImageData*);
 
   // Helper implementing readPixels for WebGL 1.0 and 2.0.
   void ReadPixelsHelper(GLint x,

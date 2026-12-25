@@ -319,7 +319,6 @@ void RealtimeAudioDestinationHandler::SetDetectSilence(bool detect_silence) {
   DCHECK(IsMainThread());
 
   platform_destination_->SetDetectSilence(detect_silence);
-  is_silence_detection_active_for_testing_ = detect_silence;
 }
 
 uint32_t RealtimeAudioDestinationHandler::GetCallbackBufferSize() const {
@@ -522,11 +521,6 @@ void RealtimeAudioDestinationHandler::SetSinkDescriptor(
 void RealtimeAudioDestinationHandler::
     invoke_onrendererror_from_platform_for_testing() {
   platform_destination_->OnRenderError();
-}
-
-bool RealtimeAudioDestinationHandler::
-    get_platform_destination_is_playing_for_testing() {
-  return platform_destination_->IsPlaying();
 }
 
 void RealtimeAudioDestinationHandler::SendLogMessage(

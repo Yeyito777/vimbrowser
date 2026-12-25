@@ -120,9 +120,6 @@ class PLATFORM_EXPORT ParkableStringManager
                             ParkableStringImpl*,
                             SecureDigestHashTraits>;
 
-  bool IsOnParkedMapForTesting(ParkableStringImpl* string);
-  bool IsOnDiskMapForTesting(ParkableStringImpl* string);
-
  private:
   friend class ParkableString;
   friend class ParkableStringImpl;
@@ -168,11 +165,6 @@ class PLATFORM_EXPORT ParkableStringManager
       return *allocator_for_testing_;
 
     return DiskDataAllocator::Instance();
-  }
-
-  void SetDataAllocatorForTesting(
-      std::unique_ptr<DiskDataAllocator> allocator) {
-    allocator_for_testing_ = std::move(allocator);
   }
 
   void SetTaskRunnerForTesting(

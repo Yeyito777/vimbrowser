@@ -27,11 +27,4 @@ void WebMediaStreamAudioSink::RemoveFromAudioTrack(
   native_track->RemoveSink(sink);
 }
 
-media::AudioParameters WebMediaStreamAudioSink::GetFormatFromAudioTrack(
-    const blink::WebMediaStreamTrack& track) {
-  MediaStreamAudioTrack* native_track = MediaStreamAudioTrack::From(track);
-  DCHECK(native_track);
-  return native_track->GetOutputFormat();
-}
-
 }  // namespace blink

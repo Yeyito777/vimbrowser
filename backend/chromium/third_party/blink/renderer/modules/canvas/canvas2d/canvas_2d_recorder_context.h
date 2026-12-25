@@ -417,8 +417,6 @@ class MODULES_EXPORT Canvas2DRecorderContext : public CanvasPath {
 
   void InflateStrokeRect(gfx::RectF&) const;
 
-  void UnwindStateStack();
-
   // Return the default color space to be used for calls to GetImageData or
   // CreateImageData.
   virtual PredefinedColorSpace GetDefaultImageDataColorSpace() const = 0;
@@ -439,7 +437,6 @@ class MODULES_EXPORT Canvas2DRecorderContext : public CanvasPath {
 
   virtual void DisableAcceleration() {}
 
-  virtual bool IsPaint2D() const { return false; }
   void WillOverwriteCanvas(OverdrawOp);
 
   void SetColorScheme(mojom::blink::ColorScheme color_scheme) {

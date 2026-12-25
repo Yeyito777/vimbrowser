@@ -3380,11 +3380,6 @@ const ComputedStyle* StyleResolver::BeforeChangeStyleForTransitionUpdate(
 
 void StyleResolver::ApplyPropertiesFromCascade(StyleResolverState& state,
                                                StyleCascade& cascade) {
-  const ComputedStyle* old_style = nullptr;
-  if (count_computed_style_bytes_) {
-    old_style = state.StyleBuilder().CloneStyle();
-  }
-
   // Note: this applies the same filter to pseudo-elements as its originating
   // element since state.GetElement() returns the originating element when
   // resolving style for pseudo-elements.
@@ -3403,17 +3398,6 @@ void StyleResolver::ApplyPropertiesFromCascade(StyleResolverState& state,
     cascade.Apply(filter.Add(CSSProperty::kOverlapping));
     UseCountLegacyOverlapping(GetDocument(), *non_legacy_style,
                               state.StyleBuilder());
-  }
-
-  if (count_computed_style_bytes_) {
-    constexpr size_t kOilpanOverheadBytes =
-        sizeof(void*);  // See cppgc::internal::HeapObjectHeader.
-    const ComputedStyle* new_style = state.StyleBuilder().CloneStyle();
-    for (const auto& [group_name, size] :
-         old_style->FindChangedGroups(*new_style)) {
-      computed_style_bytes_used_ += size + kOilpanOverheadBytes;
-    }
-    computed_style_bytes_used_ += sizeof(*new_style) + kOilpanOverheadBytes;
   }
 
   // NOTE: This flag (and the length conversion flags) need to be set before the

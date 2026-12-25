@@ -43,11 +43,6 @@ void CommonSchemeRegistry::RegisterURLSchemeAsIsolatedApp(
   GetMutableIsolatedAppSchemes().insert(scheme);
 }
 
-void CommonSchemeRegistry::RemoveURLSchemeAsExtensionForTest(
-    const std::string& scheme) {
-  GetMutableExtensionSchemes().erase(scheme);
-}
-
 bool CommonSchemeRegistry::IsExtensionScheme(const std::string& scheme) {
   if (scheme.empty()) {
     return false;

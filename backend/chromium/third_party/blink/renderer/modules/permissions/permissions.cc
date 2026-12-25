@@ -46,12 +46,6 @@ bool ArePermissionDescriptorsEquivalent(
 }
 }  // namespace
 
-bool ArePermissionDescriptorsEquivalentForTesting(
-    const mojom::blink::PermissionDescriptor& left,
-    const mojom::blink::PermissionDescriptor& right) {
-  return ArePermissionDescriptorsEquivalent(left, right);
-}
-
 using mojom::blink::PermissionDescriptorPtr;
 using mojom::blink::PermissionName;
 using mojom::blink::PermissionService;

@@ -85,8 +85,6 @@ class CORE_EXPORT CSSSelectorWatch final
   // callbacks to the embedder, so this counter lets us wait another time around
   // the event loop.
   int timer_expirations_;
-
-  friend class CSSSelectorWatchTest;
 };
 
 }  // namespace blink

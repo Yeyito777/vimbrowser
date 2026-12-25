@@ -111,17 +111,6 @@ bool MaglevCompiler::Compile(LocalIsolate* local_isolate,
       VerifyGraph(graph);
     }
 
-    if (v8_flags.maglev_licm) {
-      TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("v8.compile"),
-                   "V8.Maglev.LoopOptimizations");
-      GraphProcessor<LoopOptimizationProcessor> loop_optimizations(
-          compilation_info);
-      loop_optimizations.ProcessGraph(graph);
-      PrintGraph(graph, v8_flags.print_maglev_graphs,
-                 "After loop optimizations");
-      VerifyGraph(graph);
-    }
-
     if (v8_flags.maglev_untagged_phis) {
       TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("v8.compile"),
                    "V8.Maglev.PhiUntagging");

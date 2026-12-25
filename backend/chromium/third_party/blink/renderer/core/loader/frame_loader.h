@@ -204,7 +204,6 @@ class CORE_EXPORT FrameLoader final {
   void SaveScrollState();
   void RestoreScrollPositionAndViewState();
 
-  bool IsCommittingNavigation() const { return committing_navigation_; }
   bool HasProvisionalNavigation() const {
     return committing_navigation_ || client_navigation_.get();
   }
@@ -217,8 +216,6 @@ class CORE_EXPORT FrameLoader final {
   void Trace(Visitor*) const;
 
   void DidDropNavigation();
-
-  bool HasAccessedInitialDocument() { return has_accessed_initial_document_; }
 
   void SetIsNotOnInitialEmptyDocument() {
     // The "initial empty document" state can be false if the frame has loaded

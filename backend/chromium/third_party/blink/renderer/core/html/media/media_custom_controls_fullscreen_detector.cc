@@ -257,13 +257,5 @@ void MediaCustomControlsFullscreenDetector::Trace(Visitor* visitor) const {
 }
 
 // static
-bool MediaCustomControlsFullscreenDetector::
-    IsFullscreenVideoOfDifferentRatioForTesting(
-        const gfx::Size& video_size,
-        const gfx::Size& viewport_size,
-        const gfx::Size& intersection_size) {
-  return IsFullscreenVideoOfDifferentRatio(video_size, viewport_size,
-                                           intersection_size);
-}
 
 }  // namespace blink

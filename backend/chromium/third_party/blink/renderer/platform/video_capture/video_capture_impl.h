@@ -100,11 +100,6 @@ class PLATFORM_EXPORT VideoCaptureImpl
 
   const media::VideoCaptureSessionId& session_id() const { return session_id_; }
 
-  void SetVideoCaptureHostForTesting(
-      media::mojom::blink::VideoCaptureHost* service) {
-    video_capture_host_for_testing_ = service;
-  }
-
   // media::mojom::VideoCaptureObserver implementation.
   void OnStateChanged(
       media::mojom::blink::VideoCaptureResultPtr result) override;
@@ -125,9 +120,6 @@ class PLATFORM_EXPORT VideoCaptureImpl
   static constexpr base::TimeDelta kCaptureStartTimeout = base::Seconds(10);
 
  private:
-  friend class VideoCaptureImplTest;
-  friend class MockVideoCaptureImpl;
-
   struct BufferContext;
   struct VideoFrameInitData;
 
@@ -188,9 +180,6 @@ class PLATFORM_EXPORT VideoCaptureImpl
   void SetGpuFactoriesHandleOnIOTaskRunner(
       media::GpuVideoAcceleratorFactories* gpu_factories);
 
-  // Performs RequirePremappedFrames() and sets
-  // `mappable_buffers_not_supported_`.
-  void OnMappableBuffersNotSupported();
   // Sets fallback mode which will make it always request
   // premapped frames from the capturer.
   void RequirePremappedFrames();
@@ -204,13 +193,10 @@ class PLATFORM_EXPORT VideoCaptureImpl
   const base::UnguessableToken session_id_;
 
   // |video_capture_host_| is an IO-thread mojo::Remote to a remote service
-  // implementation and is created by binding |pending_video_capture_host_|,
-  // unless a |video_capture_host_for_testing_| has been injected.
+  // implementation and is created by binding |pending_video_capture_host_|.
   mojo::PendingRemote<media::mojom::blink::VideoCaptureHost>
       pending_video_capture_host_;
   mojo::Remote<media::mojom::blink::VideoCaptureHost> video_capture_host_;
-  raw_ptr<media::mojom::blink::VideoCaptureHost>
-      video_capture_host_for_testing_;
 
   mojo::Receiver<media::mojom::blink::VideoCaptureObserver> observer_receiver_{
       this};
@@ -237,7 +223,6 @@ class PLATFORM_EXPORT VideoCaptureImpl
   raw_ptr<media::GpuVideoAcceleratorFactories> gpu_factories_ = nullptr;
   scoped_refptr<base::SequencedTaskRunner> media_task_runner_;
   scoped_refptr<base::SequencedTaskRunner> main_task_runner_;
-  bool mappable_buffers_not_supported_ = false;
 
   // Stores feedback from the clients, received in |ProcessFeedback()|.
   // Only accessed on the IO thread.

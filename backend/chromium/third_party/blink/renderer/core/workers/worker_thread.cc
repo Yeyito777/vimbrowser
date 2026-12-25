@@ -417,11 +417,6 @@ void WorkerThread::WaitForShutdownForTesting() {
   shutdown_event_->Wait();
 }
 
-ExitCode WorkerThread::GetExitCodeForTesting() {
-  base::AutoLock locker(lock_);
-  return exit_code_;
-}
-
 scheduler::WorkerScheduler* WorkerThread::GetScheduler() {
   DCHECK(IsCurrentThread());
   return worker_scheduler_.get();

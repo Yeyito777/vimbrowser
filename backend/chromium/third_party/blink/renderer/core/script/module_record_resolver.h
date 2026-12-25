@@ -33,9 +33,6 @@ class CORE_EXPORT ModuleRecordResolver
   // identifier -> ModuleScript mapping entry.
   virtual void RegisterModuleScript(const ModuleScript*) = 0;
 
-  // Notifies the ModuleRecordResolver to clear its ModuleScript mapping.
-  virtual void UnregisterModuleScript(const ModuleScript*) = 0;
-
   virtual const ModuleScript* GetModuleScriptFromModuleRecord(
       v8::Local<v8::Module>) const = 0;
 

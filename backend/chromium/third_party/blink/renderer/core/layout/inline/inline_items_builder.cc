@@ -1735,7 +1735,6 @@ void InlineItemsBuilderTemplate<MappingBuilder>::DidFinishCollectInlines(
   data->has_initial_letter_box_ = has_initial_letter_box_;
   data->has_ruby_ = has_ruby_;
   data->is_block_level_ = IsBlockLevel();
-  data->changes_may_affect_earlier_lines_ = HasUnicodeBidiPlainText();
   data->is_bisect_line_break_disabled_ = is_bisect_line_break_disabled_;
   data->is_score_line_break_disabled_ = is_score_line_break_disabled_;
 

@@ -256,15 +256,6 @@ void DocumentMarkerController::RemoveMarkers(
   }
 }
 
-void DocumentMarkerController::RemoveMarkersInRange(
-    const EphemeralRange& range,
-    DocumentMarker::MarkerTypes marker_types) {
-  DCHECK(!document_->NeedsLayoutTreeUpdate());
-
-  TextIterator marked_text(range.StartPosition(), range.EndPosition());
-  DocumentMarkerController::RemoveMarkers(marked_text, marker_types);
-}
-
 void DocumentMarkerController::AddMarkerInternal(
     const EphemeralRange& range,
     base::FunctionRef<DocumentMarker*(int, int)> create_marker_from_offsets,
@@ -568,31 +559,6 @@ DocumentMarker* DocumentMarkerController::FirstMarkerIntersectingOffsetRange(
     }
   }
 
-  return nullptr;
-}
-
-DocumentMarkerGroup* DocumentMarkerController::FirstMarkerGroupAroundPosition(
-    const PositionInFlatTree& position,
-    DocumentMarker::MarkerTypes types) {
-  return GetMarkerGroupForMarker(FirstMarkerAroundPosition(position, types));
-}
-
-DocumentMarkerGroup*
-DocumentMarkerController::FirstMarkerGroupIntersectingEphemeralRange(
-    const EphemeralRange& range,
-    DocumentMarker::MarkerTypes types) {
-  return GetMarkerGroupForMarker(
-      FirstMarkerIntersectingEphemeralRange(range, types));
-}
-
-DocumentMarkerGroup* DocumentMarkerController::GetMarkerGroupForMarker(
-    const DocumentMarker* marker) {
-  if (marker) {
-    auto it = marker_groups_.find(marker);
-    if (it != marker_groups_.end()) {
-      return it->value.Get();
-    }
-  }
   return nullptr;
 }
 

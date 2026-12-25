@@ -663,13 +663,6 @@ void WriteLegacyFrameState(const ExplodedFrameState& state,
     WriteLegacyFrameState(children[i], obj, false);
 }
 
-void WriteLegacyPageState(const ExplodedPageState& state,
-                          SerializeObject* obj) {
-  WriteInteger(obj->version, obj);
-  WriteStringVector(state.referenced_files, obj);
-  WriteLegacyFrameState(state.top, obj, true);
-}
-
 // Legacy read/write functions above this line. Don't change these.
 //-----------------------------------------------------------------------------
 // "Modern" read/write functions start here. These are probably what you want.
@@ -1008,26 +1001,12 @@ bool DecodePageState(const std::string& encoded, ExplodedPageState* exploded) {
   return DecodePageStateInternal(encoded, exploded) != -1;
 }
 
-int DecodePageStateForTesting(const std::string& encoded,
-                              ExplodedPageState* exploded) {
-  return DecodePageStateInternal(encoded, exploded);
-}
-
 void EncodePageState(const ExplodedPageState& exploded, std::string* encoded) {
   SerializeObject obj;
   obj.version = kCurrentVersion;
   WriteMojoPageState(exploded, &obj);
   *encoded = obj.GetAsString();
   DCHECK(!encoded->empty());
-}
-
-void LegacyEncodePageStateForTesting(const ExplodedPageState& exploded,
-                                     int version,
-                                     std::string* encoded) {
-  SerializeObject obj;
-  obj.version = version;
-  WriteLegacyPageState(exploded, &obj);
-  *encoded = obj.GetAsString();
 }
 
 bool GetAllFilesInPageState(const std::string& encoded,

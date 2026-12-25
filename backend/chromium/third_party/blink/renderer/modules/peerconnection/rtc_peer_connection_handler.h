@@ -50,7 +50,6 @@ class RTCOfferOptionsPlatform;
 class RTCPeerConnectionHandlerClient;
 class RTCSessionDescriptionInit;
 class RTCVoidRequest;
-class SetLocalDescriptionRequest;
 
 // Helper class for passing pre-parsed session descriptions to functions.
 // Create a ParsedSessionDescription by calling one of the Parse functions.
@@ -240,8 +239,6 @@ class MODULES_EXPORT RTCPeerConnectionHandler {
   friend class Observer;
   class WebRtcSetDescriptionObserverImpl;
   friend class WebRtcSetDescriptionObserverImpl;
-  class SetLocalDescriptionRequest;
-  friend class SetLocalDescriptionRequest;
 
   void OnSessionDescriptionsUpdated(
       std::unique_ptr<webrtc::SessionDescriptionInterface>
@@ -345,7 +342,6 @@ class MODULES_EXPORT RTCPeerConnectionHandler {
   std::unique_ptr<blink::RTCRtpTransceiverImpl> CreateOrUpdateTransceiver(
       blink::RtpTransceiverState transceiver_state,
       blink::TransceiverStateUpdateMode update_mode);
-  void MaybeCreateThermalUmaListner();
 
   // Initialize() is never expected to be called more than once, even if the
   // first call fails.

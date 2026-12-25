@@ -133,7 +133,6 @@
 #include "third_party/blink/renderer/core/page/scrolling/scrolling_coordinator.h"
 #include "third_party/blink/renderer/core/page/scrolling/snap_coordinator.h"
 #include "third_party/blink/renderer/core/page/scrolling/top_document_root_scroller_controller.h"
-#include "third_party/blink/renderer/core/page/spatial_navigation_controller.h"
 #include "third_party/blink/renderer/core/page/validation_message_client.h"
 #include "third_party/blink/renderer/core/paint/cull_rect_updater.h"
 #include "third_party/blink/renderer/core/paint/frame_painter.h"
@@ -253,7 +252,6 @@ LocalFrameView::LocalFrameView(LocalFrame& frame, gfx::Rect frame_rect)
       can_have_scrollbars_(true),
       has_pending_layout_(false),
       layout_scheduling_enabled_(true),
-      layout_count_for_testing_(0),
       // We want plugin updates to happen in FIFO order with loading tasks.
       update_plugins_timer_(frame.GetTaskRunner(TaskType::kInternalLoading),
                             this,
@@ -277,7 +275,6 @@ LocalFrameView::LocalFrameView(LocalFrame& frame, gfx::Rect frame_rect)
           frame.GetTaskRunner(TaskType::kInternalDefault),
           this,
           &LocalFrameView::DelayedIntersectionTimerFired),
-      main_thread_scrolling_reasons_(0),
       paint_frame_count_(0),
       unique_id_(NewUniqueObjectId()),
       layout_shift_tracker_(MakeGarbageCollected<LayoutShiftTracker>(this)),
@@ -505,10 +502,6 @@ bool LocalFrameView::DidFirstLayout() const {
 
 bool LocalFrameView::LifecycleUpdatesActive() const {
   return !lifecycle_updates_throttled_;
-}
-
-void LocalFrameView::SetLifecycleUpdatesThrottledForTesting(bool throttled) {
-  lifecycle_updates_throttled_ = throttled;
 }
 
 void LocalFrameView::FrameRectsChanged(const gfx::Rect& old_rect) {
@@ -1528,10 +1521,6 @@ void LocalFrameView::InvokeFragmentAnchor() {
     fragment_anchor_ = nullptr;
 }
 
-void LocalFrameView::ClearFragmentAnchor() {
-  fragment_anchor_ = nullptr;
-}
-
 bool LocalFrameView::UpdatePlugins() {
   // This is always called from UpdatePluginsTimerFired.
   // update_plugins_timer should only be scheduled if we have FrameViews to
@@ -1615,7 +1604,6 @@ void LocalFrameView::PerformPostLayoutTasks(bool visual_viewport_size_changed) {
   TRACE_EVENT_OBJECT_SNAPSHOT_WITH_ID(
       TRACE_DISABLED_BY_DEFAULT("blink.debug.layout.trees"), "LayoutTree", this,
       TracedLayoutObject::Create(*GetLayoutView(), true));
-  layout_count_for_testing_++;
   Document* document = GetFrame().GetDocument();
   DCHECK(document);
 
@@ -2891,14 +2879,6 @@ void LocalFrameView::AppendViewTransitionRequests(
   });
 }
 
-std::unique_ptr<JSONObject> LocalFrameView::CompositedLayersAsJSON(
-    LayerTreeFlags flags) {
-  auto* root_frame_view = GetFrame().LocalFrameRoot().View();
-  if (root_frame_view->paint_artifact_compositor_)
-    return root_frame_view->paint_artifact_compositor_->GetLayersAsJSON(flags);
-  return std::make_unique<JSONObject>();
-}
-
 void LocalFrameView::UpdateStyleAndLayoutIfNeededRecursive() {
   if (ShouldThrottleRendering() || !frame_->GetDocument()->IsActive())
     return;
@@ -3978,10 +3958,6 @@ void LocalFrameView::ScheduleDelayedIntersection(base::TimeDelta delay) {
   }
 }
 
-bool LocalFrameView::HasScheduledDelayedIntersectionForTesting() const {
-  return delayed_intersection_timer_.IsActive();
-}
-
 void LocalFrameView::DelayedIntersectionTimerFired(TimerBase*) {
   DCHECK(frame_->IsLocalRoot());
   needs_update_delayed_intersection_ = true;
@@ -4110,11 +4086,6 @@ void LocalFrameView::SetVisualViewportOrOverlayNeedsRepaint() {
     root->visual_viewport_or_overlay_needs_repaint_ = true;
 }
 
-bool LocalFrameView::VisualViewportOrOverlayNeedsRepaintForTesting() const {
-  DCHECK(GetFrame().IsLocalRoot());
-  return visual_viewport_or_overlay_needs_repaint_;
-}
-
 void LocalFrameView::SetPaintArtifactCompositorNeedsUpdate() {
   LocalFrameView* root = GetFrame().LocalFrameRoot().View();
   if (root && root->paint_artifact_compositor_)
@@ -4197,11 +4168,6 @@ bool LocalFrameView::ShouldThrottleRendering() const {
   }
 
   return true;
-}
-
-bool LocalFrameView::ShouldThrottleRenderingForTest() const {
-  AllowThrottlingScope allow_throttling(*this);
-  return ShouldThrottleRendering();
 }
 
 bool LocalFrameView::CanThrottleRendering() const {
@@ -4295,19 +4261,6 @@ bool LocalFrameView::WillDoPaintHoldingForFCP() const {
          GetFrame().IsOutermostMainFrame();
 }
 
-String LocalFrameView::MainThreadScrollingReasonsAsText() {
-  MainThreadScrollingReasons reasons = 0;
-  DCHECK_GE(Lifecycle().GetState(), DocumentLifecycle::kPaintClean);
-  const auto* properties = GetLayoutView()->FirstFragment().PaintProperties();
-  if (properties && properties->Scroll()) {
-    const auto* compositor =
-        GetFrame().LocalFrameRoot().View()->paint_artifact_compositor_.Get();
-    CHECK(compositor);
-    reasons = compositor->GetMainThreadRepaintReasons(*properties->Scroll());
-  }
-  return String(cc::MainThreadScrollingReason::AsText(reasons).c_str());
-}
-
 bool LocalFrameView::MapToVisualRectInRemoteRootFrame(
     PhysicalRect& rect,
     bool apply_overflow_clip,
@@ -4392,16 +4345,6 @@ void LocalFrameView::OnFirstContentfulPaint() {
       FontPerformance::MarkFirstContentfulPaint();
   }
 
-}
-
-bool LocalFrameView::LifecycleUpdatePending() const {
-  if (auto* web_frame = WebLocalFrameImpl::FromFrame(frame_)) {
-    if (auto* widget = web_frame->LocalRootFrameWidget()) {
-      return widget->RequestedMainFramePending();
-    }
-  }
-
-  return false;
 }
 
 void LocalFrameView::RegisterForLifecycleNotifications(

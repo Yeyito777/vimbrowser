@@ -35,8 +35,6 @@ class PLATFORM_EXPORT SourceGraphic final : public FilterEffect {
   StringBuilder& ExternalRepresentation(StringBuilder&,
                                         wtf_size_t indent) const override;
 
-  void SetSourceRectForTests(const gfx::Rect&);
-
  private:
   FilterEffectType GetFilterEffectType() const override {
     return kFilterEffectTypeSourceInput;

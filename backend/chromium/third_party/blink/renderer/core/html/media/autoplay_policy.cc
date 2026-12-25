@@ -282,10 +282,6 @@ bool AutoplayPolicy::IsAutoplayingMutedInternal(bool muted) const {
   return !element_->paused() && IsOrWillBeAutoplayingMutedInternal(muted);
 }
 
-bool AutoplayPolicy::IsOrWillBeAutoplayingMuted() const {
-  return IsOrWillBeAutoplayingMutedInternal(!element_->EffectiveMediaVolume());
-}
-
 bool AutoplayPolicy::IsOrWillBeAutoplayingMutedInternal(bool muted) const {
   if (!IsA<HTMLVideoElement>(element_.Get()) ||
       !DocumentShouldAutoplayMutedVideos(element_->GetDocument())) {

@@ -1274,15 +1274,6 @@ void WebGLRenderingContextBase::RemoveAllCompressedTextureFormats() {
   compressed_texture_formats_.clear();
 }
 
-// Helper function for V8 bindings to identify what version of WebGL a
-// CanvasRenderingContext supports.
-unsigned WebGLRenderingContextBase::GetWebGLVersion(
-    const CanvasRenderingContext* context) {
-  if (!context->IsWebGL())
-    return 0;
-  return static_cast<const WebGLRenderingContextBase*>(context)->ContextType();
-}
-
 WebGLRenderingContextBase::~WebGLRenderingContextBase() {
   // It's forbidden to refer to other GC'd objects in a GC'd object's
   // destructor. It's useful for DrawingBuffer to guarantee that it
@@ -1354,7 +1345,6 @@ void WebGLRenderingContextBase::MarkContextChanged(
     return;
 
   if (framebuffer_binding_) {
-    framebuffer_binding_->SetContentsChanged(true);
     return;
   }
 
@@ -1528,58 +1518,6 @@ WebGLRenderingContextBase::ClearIfComposited(
   GetDrawingBuffer()->SetBufferClearNeeded(false);
 
   return combined_clear ? kCombinedClear : kJustClear;
-}
-
-void WebGLRenderingContextBase::RestoreScissorEnabled() {
-  if (isContextLost())
-    return;
-
-  if (scissor_enabled_) {
-    ContextGL()->Enable(GL_SCISSOR_TEST);
-  } else {
-    ContextGL()->Disable(GL_SCISSOR_TEST);
-  }
-}
-
-void WebGLRenderingContextBase::RestoreScissorBox() {
-  if (isContextLost())
-    return;
-
-  ContextGL()->Scissor(scissor_box_[0], scissor_box_[1], scissor_box_[2],
-                       scissor_box_[3]);
-}
-
-void WebGLRenderingContextBase::RestoreClearColor() {
-  if (isContextLost())
-    return;
-
-  ContextGL()->ClearColor(clear_color_[0], clear_color_[1], clear_color_[2],
-                          clear_color_[3]);
-}
-
-void WebGLRenderingContextBase::RestoreColorMask() {
-  if (isContextLost())
-    return;
-
-  ContextGL()->ColorMask(color_mask_[0], color_mask_[1], color_mask_[2],
-                         color_mask_[3]);
-}
-
-void WebGLRenderingContextBase::RestoreVertexArrayObjectBinding() {
-  if (isContextLost()) {
-    return;
-  }
-
-  ContextGL()->BindVertexArrayOES(
-      ObjectOrZero(bound_vertex_array_object_.Get()));
-}
-
-void WebGLRenderingContextBase::RestoreProgram() {
-  if (isContextLost()) {
-    return;
-  }
-
-  ContextGL()->UseProgram(ObjectOrZero(current_program_.Get()));
 }
 
 void WebGLRenderingContextBase::RestoreActiveTexture() {
@@ -2557,8 +2495,9 @@ void WebGLRenderingContextBase::compressedTexImage2D(
     MaybeShared<DOMArrayBufferView> data) {
   if (isContextLost())
     return;
-  if (!ValidateTexture2DBinding("compressedTexImage2D", target, true))
+  if (!ValidateTexture2DBinding("compressedTexImage2D", target)) {
     return;
+  }
   if (!ValidateCompressedTexFormat("compressedTexImage2D", internalformat))
     return;
   GLsizei data_length;
@@ -2655,8 +2594,9 @@ void WebGLRenderingContextBase::copyTexImage2D(GLenum target,
                                                GLint border) {
   if (isContextLost())
     return;
-  if (!ValidateTexture2DBinding("copyTexImage2D", target, true))
+  if (!ValidateTexture2DBinding("copyTexImage2D", target)) {
     return;
+  }
   if (!ValidateCopyTexFormat("copyTexImage2D", internalformat))
     return;
   if (!ValidateSettableTexFormat("copyTexImage2D", internalformat))
@@ -2771,12 +2711,6 @@ void WebGLRenderingContextBase::deleteBuffer(WebGLBuffer* buffer) {
 
 void WebGLRenderingContextBase::deleteFramebuffer(
     WebGLFramebuffer* framebuffer) {
-  // Don't allow the application to delete an opaque framebuffer.
-  if (framebuffer && framebuffer->Opaque()) {
-    SynthesizeGLError(GL_INVALID_OPERATION, "deleteFramebuffer",
-                      "cannot delete an opaque framebuffer");
-    return;
-  }
   if (!DeleteObject(framebuffer))
     return;
   if (framebuffer == framebuffer_binding_) {
@@ -2813,14 +2747,6 @@ void WebGLRenderingContextBase::deleteShader(WebGLShader* shader) {
 }
 
 void WebGLRenderingContextBase::deleteTexture(WebGLTexture* texture) {
-  if (texture && texture->IsOpaqueTexture()) {
-    // Calling deleteTexture() on opaque textures is not allowed, see
-    // https://www.w3.org/TR/webxrlayers-1/#opaque-texture
-    SynthesizeGLError(GL_INVALID_OPERATION, "deleteTexture",
-                      "opaque textures cannot be deleted");
-    return;
-  }
-
   if (!DeleteObject(texture))
     return;
 
@@ -3130,12 +3056,6 @@ void WebGLRenderingContextBase::framebufferRenderbuffer(
                       "no framebuffer bound");
     return;
   }
-  // Don't allow modifications to opaque framebuffer attachements.
-  if (framebuffer_binding && framebuffer_binding->Opaque()) {
-    SynthesizeGLError(GL_INVALID_OPERATION, "framebufferRenderbuffer",
-                      "opaque framebuffer bound");
-    return;
-  }
   framebuffer_binding->SetAttachmentForBoundFramebuffer(target, attachment,
                                                         buffer);
   ApplyDepthAndStencilTest();
@@ -3160,12 +3080,6 @@ void WebGLRenderingContextBase::framebufferTexture2D(GLenum target,
   if (!framebuffer_binding || !framebuffer_binding->Object()) {
     SynthesizeGLError(GL_INVALID_OPERATION, "framebufferTexture2D",
                       "no framebuffer bound");
-    return;
-  }
-  // Don't allow modifications to opaque framebuffer attachements.
-  if (framebuffer_binding && framebuffer_binding->Opaque()) {
-    SynthesizeGLError(GL_INVALID_OPERATION, "framebufferTexture2D",
-                      "opaque framebuffer bound");
     return;
   }
   framebuffer_binding->SetAttachmentForBoundFramebuffer(
@@ -3437,12 +3351,6 @@ ScriptValue WebGLRenderingContextBase::getFramebufferAttachmentParameter(
   if (!framebuffer_binding_ || !framebuffer_binding_->Object()) {
     SynthesizeGLError(GL_INVALID_OPERATION, kFunctionName,
                       "no framebuffer bound");
-    return ScriptValue::CreateNull(script_state->GetIsolate());
-  }
-
-  if (framebuffer_binding_ && framebuffer_binding_->Opaque()) {
-    SynthesizeGLError(GL_INVALID_OPERATION, kFunctionName,
-                      "cannot query parameters of an opaque framebuffer");
     return ScriptValue::CreateNull(script_state->GetIsolate());
   }
 
@@ -5444,8 +5352,7 @@ scoped_refptr<Image> WebGLRenderingContextBase::DrawImageIntoBufferForTexImage(
 WebGLTexture* WebGLRenderingContextBase::ValidateTexImageBinding(
     const TexImageParams& params) {
   const char* func_name = GetTexImageFunctionName(params.function_id);
-  return ValidateTexture2DBinding(func_name, params.target,
-                                  params.function_id != kTexSubImage2D);
+  return ValidateTexture2DBinding(func_name, params.target);
 }
 
 const char* WebGLRenderingContextBase::GetTexImageFunctionName(
@@ -5479,13 +5386,6 @@ WebGLRenderingContextBase::GetTexImageFunctionType(
   }
 }
 
-gfx::Rect WebGLRenderingContextBase::SafeGetImageSize(Image* image) {
-  if (!image)
-    return gfx::Rect();
-
-  return GetTextureSourceSize(image);
-}
-
 SkAlphaType WebGLRenderingContextBase::GetAlphaType() const {
   // This selection of alpha type disregards whether or not the drawing buffer
   // is premultiplied. This is to match historical behavior that may or may not
@@ -5502,11 +5402,6 @@ viz::SharedImageFormat WebGLRenderingContextBase::GetSharedImageFormat() const {
 
 gfx::ColorSpace WebGLRenderingContextBase::GetColorSpace() const {
   return PredefinedColorSpaceToGfxColorSpace(drawing_buffer_color_space_);
-}
-
-gfx::Rect WebGLRenderingContextBase::GetImageDataSize(ImageData* pixels) {
-  DCHECK(pixels);
-  return GetTextureSourceSize(pixels);
 }
 
 void WebGLRenderingContextBase::TexImageHelperDOMArrayBufferView(
@@ -7108,17 +7003,6 @@ void WebGLRenderingContextBase::DrawingBufferClientRestoreTexture2DBinding() {
 }
 
 void WebGLRenderingContextBase::
-    DrawingBufferClientRestoreTexture2DArrayBinding() {
-  if (destruction_in_progress_) {
-    return;
-  }
-  if (!ContextGL()) {
-    return;
-  }
-  RestoreCurrentTexture2DArray();
-}
-
-void WebGLRenderingContextBase::
     DrawingBufferClientRestoreTextureCubeMapBinding() {
   if (destruction_in_progress_)
     return;
@@ -7279,8 +7163,7 @@ ScriptValue WebGLRenderingContextBase::GetWebGLIntArrayParameter(
 
 WebGLTexture* WebGLRenderingContextBase::ValidateTexture2DBinding(
     const char* function_name,
-    GLenum target,
-    bool validate_opaque_textures) {
+    GLenum target) {
   WebGLTexture* tex = nullptr;
   switch (target) {
     case GL_TEXTURE_2D:
@@ -7303,10 +7186,6 @@ WebGLTexture* WebGLRenderingContextBase::ValidateTexture2DBinding(
   if (!tex) {
     SynthesizeGLError(GL_INVALID_OPERATION, function_name,
                       "no texture bound to target");
-  } else if (validate_opaque_textures && tex->IsOpaqueTexture()) {
-    SynthesizeGLError(GL_INVALID_OPERATION, function_name,
-                      "cannot invoke function with an opaque texture");
-    return nullptr;
   }
   return tex;
 }
@@ -8543,13 +8422,6 @@ void WebGLRenderingContextBase::RestoreCurrentTexture2D() {
               texture_units_[active_texture_unit_].texture2d_binding_.Get());
 }
 
-void WebGLRenderingContextBase::RestoreCurrentTexture2DArray() {
-  CHECK(IsWebGL2());
-  bindTexture(
-      GL_TEXTURE_2D_ARRAY,
-      texture_units_[active_texture_unit_].texture2d_array_binding_.Get());
-}
-
 void WebGLRenderingContextBase::RestoreCurrentTextureCubeMap() {
   bindTexture(
       GL_TEXTURE_CUBE_MAP,
@@ -8576,9 +8448,6 @@ void WebGLRenderingContextBase::TextureUnitState::Trace(
   visitor->Trace(texture_cube_map_binding_);
   visitor->Trace(texture3d_binding_);
   visitor->Trace(texture2d_array_binding_);
-  visitor->Trace(texture_video_image_binding_);
-  visitor->Trace(texture_external_oes_binding_);
-  visitor->Trace(texture_rectangle_arb_binding_);
 }
 
 void WebGLRenderingContextBase::Trace(Visitor* visitor) const {

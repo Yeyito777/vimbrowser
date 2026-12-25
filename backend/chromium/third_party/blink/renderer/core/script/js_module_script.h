@@ -56,8 +56,6 @@ class CORE_EXPORT JSModuleScript final : public ModuleScript,
   const char* GetHumanReadableName() const override { return "JSModuleScript"; }
 
  private:
-  friend class ModuleScriptTest;
-
   static JSModuleScript* CreateInternal(
       size_t source_text_length,
       Modulator*,

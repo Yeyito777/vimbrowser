@@ -43,10 +43,8 @@ class PLATFORM_EXPORT ContentSecurityPolicyResponseHeaders final {
  public:
   ContentSecurityPolicyResponseHeaders() = default;
   explicit ContentSecurityPolicyResponseHeaders(const ResourceResponse&);
-  explicit ContentSecurityPolicyResponseHeaders(
-      const HTTPHeaderMap&,
-      const KURL& response_url,
-      bool should_parse_wasm_eval = false);
+  explicit ContentSecurityPolicyResponseHeaders(const HTTPHeaderMap&,
+                                                const KURL& response_url);
 
   const String& ContentSecurityPolicy() const {
     return content_security_policy_;
@@ -56,14 +54,10 @@ class PLATFORM_EXPORT ContentSecurityPolicyResponseHeaders final {
   }
   const KURL& ResponseUrl() const { return response_url_; }
 
-  bool ShouldParseWasmEval() const { return should_parse_wasm_eval_; }
-
  private:
   String content_security_policy_;
   String content_security_policy_report_only_;
   KURL response_url_;
-
-  const bool should_parse_wasm_eval_ = false;
 };
 
 }  // namespace blink

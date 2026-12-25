@@ -389,15 +389,9 @@ void CollectInlinesInternal(ItemsBuilder* builder,
       builder->ClearNeedsLayout(layout_text);
     } else if (node->IsFloating()) {
       builder->AppendFloating(node);
-      if (builder->ShouldAbort())
-        return;
-
       builder->ClearInlineFragment(node);
     } else if (node->IsOutOfFlowPositioned()) {
       builder->AppendOutOfFlowPositioned(node);
-      if (builder->ShouldAbort())
-        return;
-
       builder->ClearInlineFragment(node);
     } else if (node->IsAtomicInline()) {
       if (node->IsLayoutOutsideListMarker()) {
@@ -2399,10 +2393,6 @@ void InlineNode::AdjustFontForTextCombineUprightAll() const {
   DCHECK_EQ(content_width, CalculateWidthForTextCombine(ItemsData(false)));
   DCHECK_NE(content_width, 0.0f);
   text_combine.SetScaleX(desired_width / content_width);
-}
-
-bool InlineNode::NeedsShapingForTesting(const InlineItem& item) {
-  return NeedsShaping(item);
 }
 
 String InlineNode::ToString() const {

@@ -76,12 +76,6 @@ void PageScaleConstraintsSet::ClearPageDefinedConstraints() {
   constraints_dirty_ = true;
 }
 
-void PageScaleConstraintsSet::SetUserAgentConstraints(
-    const PageScaleConstraints& user_agent_constraints) {
-  user_agent_constraints_ = user_agent_constraints;
-  constraints_dirty_ = true;
-}
-
 void PageScaleConstraintsSet::SetFullscreenConstraints(
     const PageScaleConstraints& fullscreen_constraints) {
   fullscreen_constraints_ = fullscreen_constraints;
@@ -91,7 +85,6 @@ void PageScaleConstraintsSet::SetFullscreenConstraints(
 PageScaleConstraints PageScaleConstraintsSet::ComputeConstraintsStack() const {
   PageScaleConstraints constraints = DefaultConstraints();
   constraints.OverrideWith(page_defined_constraints_);
-  constraints.OverrideWith(user_agent_constraints_);
   constraints.OverrideWith(fullscreen_constraints_);
   return constraints;
 }

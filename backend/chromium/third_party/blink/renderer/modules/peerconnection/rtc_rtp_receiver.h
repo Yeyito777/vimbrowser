@@ -135,9 +135,6 @@ class RTCRtpReceiver final : public ScriptWrappable,
   Member<RTCDtlsTransport> transport_;
   MediaStreamVector streams_;
 
-  // The current SSRCs and CSRCs. getSynchronizationSources() returns the SSRCs
-  // and getContributingSources() returns the CSRCs.
-  Vector<std::unique_ptr<RTCRtpSource>> web_sources_;
   Member<RTCRtpTransceiver> transceiver_;
 
   // Hint to the WebRTC Jitter Buffer about desired playout delay. Actual

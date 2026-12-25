@@ -406,8 +406,6 @@ const LayoutResult* BlockNode::Layout(
   // CachedLayoutResult() might clear flags, so remember the need for layout
   // before attempting to hit the cache.
   bool needed_layout = box_->NeedsLayout();
-  if (needed_layout)
-    box_->GetFrameView()->IncBlockLayoutCount();
 
   const LayoutResult* layout_result = box_->CachedLayoutResult(
       constraint_space, break_token, early_break, column_spanner_path,
@@ -1521,21 +1519,6 @@ void BlockNode::UpdateShapeOutsideInfoIfNeeded(
       LogicalSize(margins.InlineSum(), margins.BlockSum()));
   shape_outside->SetPercentageResolutionInlineSize(
       constraint_space.PercentageResolutionInlineSize());
-}
-
-static bool g_devtools_layout = false;
-bool DevtoolsReadonlyLayoutScope::InDevtoolsLayout() {
-  return g_devtools_layout;
-}
-
-DevtoolsReadonlyLayoutScope::DevtoolsReadonlyLayoutScope() {
-  DCHECK(!g_devtools_layout);
-  g_devtools_layout = true;
-}
-
-DevtoolsReadonlyLayoutScope::~DevtoolsReadonlyLayoutScope() {
-  DCHECK(g_devtools_layout);
-  g_devtools_layout = false;
 }
 
 }  // namespace blink

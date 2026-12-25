@@ -243,20 +243,6 @@ ChromeClient& Frame::GetChromeClient() const {
   return GetEmptyChromeClient();
 }
 
-Frame* Frame::FindUnsafeParentScrollPropagationBoundary() {
-  Frame* current_frame = this;
-  Frame* ancestor_frame = Tree().Parent();
-
-  while (ancestor_frame) {
-    if (!ancestor_frame->GetSecurityContext()->GetSecurityOrigin()->CanAccess(
-            GetSecurityContext()->GetSecurityOrigin()))
-      return current_frame;
-    current_frame = ancestor_frame;
-    ancestor_frame = ancestor_frame->Tree().Parent();
-  }
-  return nullptr;
-}
-
 LayoutEmbeddedContent* Frame::OwnerLayoutObject() const {
   if (!DeprecatedLocalOwner())
     return nullptr;
@@ -332,7 +318,6 @@ void Frame::NotifyUserActivationInFrameTree(
     // If we are contained in a frame that owns a document picture-in-picture
     // window, then also activate same-origin frames in the document
     // picture-in-picture window.
-    auto* local_top_frame = DynamicTo<LocalFrame>(Tree().Top());
     if (local_top_frame) {
       LocalDOMWindow* pip_window =
           PictureInPictureController::GetDocumentPictureInPictureWindow(

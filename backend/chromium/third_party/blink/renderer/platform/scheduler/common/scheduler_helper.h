@@ -116,9 +116,6 @@ class PLATFORM_EXPORT SchedulerHelper
     return nested_runloop_depth_ > 0;
   }
 
-  // Test helpers.
-  void SetWorkBatchSizeForTesting(int work_batch_size);
-
  protected:
   virtual void ShutdownAllQueues() {}
 
@@ -127,8 +124,6 @@ class PLATFORM_EXPORT SchedulerHelper
       sequence_manager_;  // NOT OWNED
 
  private:
-  friend class SchedulerHelperTest;
-
   scoped_refptr<base::SingleThreadTaskRunner> default_task_runner_;
 
   raw_ptr<Observer> observer_;  // NOT OWNED

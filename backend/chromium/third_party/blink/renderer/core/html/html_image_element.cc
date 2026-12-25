@@ -104,9 +104,7 @@ HTMLImageElement::HTMLImageElement(Document& document, bool created_by_parser)
       source_(nullptr),
       layout_disposition_(LayoutDisposition::kPrimaryContent),
       form_was_set_by_parser_(false),
-      element_created_by_parser_(created_by_parser),
       is_fallback_image_(false),
-      is_legacy_format_or_unoptimized_image_(false),
       is_lcp_element_(false),
       is_auto_sized_(false) {}
 
@@ -130,7 +128,6 @@ void HTMLImageElement::NotifyViewportChanged() {
 
 HTMLImageElement* HTMLImageElement::CreateForJSConstructor(Document& document) {
   HTMLImageElement* image = MakeGarbageCollected<HTMLImageElement>(document);
-  image->element_created_by_parser_ = false;
   return image;
 }
 
@@ -138,7 +135,6 @@ HTMLImageElement* HTMLImageElement::CreateForJSConstructor(Document& document,
                                                            unsigned width) {
   HTMLImageElement* image = MakeGarbageCollected<HTMLImageElement>(document);
   image->setWidth(width);
-  image->element_created_by_parser_ = false;
   return image;
 }
 
@@ -148,7 +144,6 @@ HTMLImageElement* HTMLImageElement::CreateForJSConstructor(Document& document,
   HTMLImageElement* image = MakeGarbageCollected<HTMLImageElement>(document);
   image->setWidth(width);
   image->setHeight(height);
-  image->element_created_by_parser_ = false;
   return image;
 }
 
@@ -865,10 +860,6 @@ float HTMLImageElement::SourceSize(Element& element) {
   return source_size_val_res.value;
 }
 
-void HTMLImageElement::ForceReload() const {
-  GetImageLoader().UpdateFromElement(ImageLoader::kUpdateForcedReload);
-}
-
 void HTMLImageElement::SelectSourceURL(
     ImageLoader::UpdateFromElementBehavior behavior) {
   if (!GetDocument().IsActive())
@@ -946,17 +937,6 @@ void HTMLImageElement::EnsurePrimaryContent() {
 
 bool HTMLImageElement::IsCollapsed() const {
   return layout_disposition_ == LayoutDisposition::kCollapsed;
-}
-
-void HTMLImageElement::SetAutoSizesUsecounter() {
-  if (listener_ && HasLazyLoadingAttribute()) {
-    UseCounter::Count(
-        GetDocument(),
-        HasSizesAttribute()
-            ? WebFeature::kViewportDependentLazyLoadedImageWithSizesAttribute
-            : WebFeature::
-                  kViewportDependentLazyLoadedImageWithoutSizesAttribute);
-  }
 }
 
 void HTMLImageElement::SetLayoutDisposition(

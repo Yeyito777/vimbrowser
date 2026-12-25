@@ -25,7 +25,6 @@ class IDBDatabaseGetAllResultSinkImpl;
 class IDBKey;
 class IDBRequest;
 class IDBRequestLoader;
-class IDBRequestTest;
 class IDBValue;
 
 // Queues up a transaction's IDBRequest results for orderly delivery.
@@ -116,7 +115,6 @@ class MODULES_EXPORT IDBRequestQueueItem {
 
  private:
   friend class IDBDatabaseGetAllResultSinkImpl;
-  friend class IDBRequestTest;
 
   // The IDBRequest callback that will be called for this result.
   enum ResponseType {
@@ -223,8 +221,6 @@ class MODULES_EXPORT IDBRequestQueueItem {
   // the callback is dispatched after we're destroyed.
   base::WeakPtrFactory<IDBRequestQueueItem> weak_factory_{this};
 };
-
-using IDBRequestQueue = Deque<std::unique_ptr<IDBRequestQueueItem>>;
 
 }  // namespace blink
 

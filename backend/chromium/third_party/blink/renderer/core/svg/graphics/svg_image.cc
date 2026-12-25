@@ -144,10 +144,6 @@ LayoutSVGRoot* SVGImage::LayoutRoot() const {
   return nullptr;
 }
 
-Page* SVGImage::GetPageForTesting() {
-  return GetFrame()->GetPage();
-}
-
 void SVGImage::CheckLoaded() const {
   CHECK(document_host_);
   // Failures of this assertion might result in wrong origin tainting checks,
@@ -609,32 +605,6 @@ void SVGImage::ServiceAnimations(
   // analysis of whether animations should be composited.
   frame->GetDocument()->GetDocumentAnimations().UpdateAnimations(
       DocumentLifecycle::kLayoutClean, nullptr, false);
-}
-
-void SVGImage::AdvanceAnimationForTesting() {
-  if (SVGSVGElement* root_element = RootElement()) {
-    root_element->TimeContainer()->AdvanceFrameForTesting();
-
-    // The following triggers animation updates which can issue a new draw
-    // and temporarily change the animation timeline. It's necessary to call
-    // reset before changing to a time value as animation clock does not
-    // expect to go backwards.
-    PageAnimator& animator = root_element->GetDocument().GetPage()->Animator();
-    base::TimeTicks current_animation_time = animator.Clock().CurrentTime();
-    animator.Clock().ResetTimeForTesting();
-    if (root_element->TimeContainer()->IsStarted())
-      root_element->TimeContainer()->ResetDocumentTime();
-    animator.ServiceScriptedAnimations(
-        root_element->GetDocument().Timeline().CalculateZeroTime() +
-        base::Seconds(root_element->getCurrentTime()));
-    GetImageObserver()->Changed(this);
-    animator.Clock().ResetTimeForTesting();
-    animator.Clock().UpdateTime(current_animation_time);
-  }
-}
-
-SVGImageChromeClient& SVGImage::ChromeClientForTesting() {
-  return *chrome_client_;
 }
 
 void SVGImage::UpdateUseCountersAfterLoad(const Document& document) const {

@@ -132,11 +132,6 @@ void VideoFrameHandle::Invalidate() {
   InvalidateLocked();
 }
 
-void VideoFrameHandle::SetCloseOnClone() {
-  base::AutoLock locker(lock_);
-  close_on_clone_ = true;
-}
-
 scoped_refptr<VideoFrameHandle> VideoFrameHandle::Clone() {
   base::AutoLock locker(lock_);
   auto cloned_handle = frame_ ? base::MakeRefCounted<VideoFrameHandle>(

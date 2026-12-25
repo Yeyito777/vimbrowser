@@ -524,8 +524,6 @@ class TestWebFrameClient : public WebLocalFrameClient {
   std::unique_ptr<URLLoader> CreateURLLoaderForTesting() override;
   void BeginNavigation(std::unique_ptr<WebNavigationInfo> info) override;
   WebEffectiveConnectionType GetEffectiveConnectionType() override;
-  void SetEffectiveConnectionTypeForTesting(
-      WebEffectiveConnectionType) override;
   void DidAddMessageToConsole(const WebConsoleMessage&,
                               const WebString& source_name,
                               unsigned source_line,

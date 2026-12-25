@@ -132,16 +132,6 @@ WebRtcVideoTrackSource::WebRtcVideoTrackSource(
 
 WebRtcVideoTrackSource::~WebRtcVideoTrackSource() = default;
 
-void WebRtcVideoTrackSource::SetCustomFrameAdaptationParamsForTesting(
-    const FrameAdaptationParams& params) {
-  custom_frame_adaptation_params_for_testing_ = params;
-}
-
-void WebRtcVideoTrackSource::SetSinkWantsForTesting(
-    const webrtc::VideoSinkWants& sink_wants) {
-  video_adapter()->OnSinkWants(sink_wants);
-}
-
 WebRtcVideoTrackSource::SourceState WebRtcVideoTrackSource::state() const {
   // TODO(nisse): What's supposed to change this state?
   return MediaSourceInterface::SourceState::kLive;

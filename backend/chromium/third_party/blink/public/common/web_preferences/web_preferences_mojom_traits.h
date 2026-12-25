@@ -233,11 +233,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.primary_pointer_type;
   }
 
-  static blink::mojom::OutputDeviceUpdateAbilityType
-  output_device_update_ability_type(const blink::web_pref::WebPreferences& r) {
-    return r.output_device_update_ability_type;
-  }
-
   static uint32_t available_hover_types(
       const blink::web_pref::WebPreferences& r) {
     return r.available_hover_types;
@@ -248,42 +243,9 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.primary_hover_type;
   }
 
-  static bool dont_send_key_events_to_javascript(
-      const blink::web_pref::WebPreferences& r) {
-    return r.dont_send_key_events_to_javascript;
-  }
-
-  static bool viewport_enabled(const blink::web_pref::WebPreferences& r) {
-    return r.viewport_enabled;
-  }
-
-  static bool viewport_meta_enabled(const blink::web_pref::WebPreferences& r) {
-    return r.viewport_meta_enabled;
-  }
-
-  static bool shrinks_viewport_contents_to_fit(
-      const blink::web_pref::WebPreferences& r) {
-    return r.shrinks_viewport_contents_to_fit;
-  }
-
-  static blink::mojom::ViewportStyle viewport_style(
-      const blink::web_pref::WebPreferences& r) {
-    return r.viewport_style;
-  }
-
-  static bool main_frame_resizes_are_orientation_changes(
-      const blink::web_pref::WebPreferences& r) {
-    return r.main_frame_resizes_are_orientation_changes;
-  }
-
   static bool smart_insert_delete_enabled(
       const blink::web_pref::WebPreferences& r) {
     return r.smart_insert_delete_enabled;
-  }
-
-  static bool spatial_navigation_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.spatial_navigation_enabled;
   }
 
   static const blink::mojom::V8CacheOptions& v8_cache_options(
@@ -293,10 +255,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
 
   static bool record_whole_document(const blink::web_pref::WebPreferences& r) {
     return r.record_whole_document;
-  }
-
-  static bool cookie_enabled(const blink::web_pref::WebPreferences& r) {
-    return r.cookie_enabled;
   }
 
   static const std::string& text_track_background_color(
@@ -337,16 +295,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
   static const std::string& text_track_window_radius(
       const blink::web_pref::WebPreferences& r) {
     return r.text_track_window_radius;
-  }
-
-  static bool double_tap_to_zoom_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.double_tap_to_zoom_enabled;
-  }
-
-  static bool text_autosizing_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.text_autosizing_enabled;
   }
 
   static bool force_dark_mode_enabled(

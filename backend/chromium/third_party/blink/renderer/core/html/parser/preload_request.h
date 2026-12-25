@@ -119,15 +119,8 @@ class CORE_EXPORT PreloadRequest {
   void SetIntegrityMetadata(const IntegrityMetadataSet& metadata_set) {
     integrity_metadata_ = metadata_set;
   }
-  const IntegrityMetadataSet& IntegrityMetadataForTestingOnly() const {
-    return integrity_metadata_;
-  }
   void SetFromInsertionScanner(const bool from_insertion_scanner) {
     from_insertion_scanner_ = from_insertion_scanner;
-  }
-
-  bool IsImageSetForTestingOnly() const {
-    return is_image_set_ == ResourceFetcher::kImageIsImageSet;
   }
 
   void SetRenderBlockingBehavior(
@@ -185,7 +178,6 @@ class CORE_EXPORT PreloadRequest {
       RenderBlockingBehavior::kUnset;
   bool from_insertion_scanner_ = false;
   const ResourceFetcher::IsImageSet is_image_set_;
-  bool is_lazy_load_image_enabled_ = false;
   base::TimeTicks creation_time_ = base::TimeTicks::Now();
 };
 

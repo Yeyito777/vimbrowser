@@ -82,8 +82,6 @@ LayoutView::LayoutView(ContainerNode* document)
     : LayoutBlockFlow(document),
       frame_view_(To<Document>(document)->View()),
       layout_counter_count_(0),
-      hit_test_count_(0),
-      hit_test_cache_hits_(0),
       hit_test_cache_(MakeGarbageCollected<HitTestCache>()),
       autosize_h_scrollbar_mode_(mojom::blink::ScrollbarMode::kAuto),
       autosize_v_scrollbar_mode_(mojom::blink::ScrollbarMode::kAuto) {
@@ -149,14 +147,12 @@ bool LayoutView::HitTestNoLifecycleUpdate(const HitTestLocation& location,
                                           HitTestResult& result) {
   NOT_DESTROYED();
   TRACE_EVENT_BEGIN0("blink,devtools.timeline", "HitTest");
-  hit_test_count_++;
 
   uint64_t dom_tree_version = GetDocument().DomTreeVersion();
   HitTestResult cache_result = result;
   bool hit_layer = false;
   if (hit_test_cache_->LookupCachedResult(location, cache_result,
                                           dom_tree_version)) {
-    hit_test_cache_hits_++;
     hit_layer = true;
     result = cache_result;
   } else {

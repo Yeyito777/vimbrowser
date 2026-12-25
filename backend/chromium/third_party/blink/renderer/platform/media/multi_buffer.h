@@ -145,10 +145,6 @@ class PLATFORM_EXPORT MultiBuffer {
     // Don't free more than |max_to_free| blocks.
     void TryFree(int64_t max_to_free);
 
-    // Free as much memory from the cache as possible.
-    // Only used during critical memory pressure.
-    void TryFreeAll();
-
     // Like TryFree, but only frees blocks if the data
     // number of the blocks in the cache is too large.
     void Prune(int64_t max_to_free);
@@ -317,9 +313,6 @@ class PLATFORM_EXPORT MultiBuffer {
   virtual void OnEmpty();
 
  private:
-  // For testing.
-  friend class TestMultiBuffer;
-
   enum ProviderState {
     ProviderStateDead,
     ProviderStateDefer,

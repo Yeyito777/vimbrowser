@@ -101,9 +101,6 @@ class PLATFORM_EXPORT ThreadState final {
     return active_script_wrappable_manager_.Get();
   }
 
-  static ThreadState* AttachMainThreadForTesting(v8::Platform*);
-  static ThreadState* AttachCurrentThreadForTesting(v8::Platform*);
-
   // Forced garbage collection for testing.
   //
   // Collects garbage as long as live memory decreases (capped at 5).
@@ -111,10 +108,6 @@ class PLATFORM_EXPORT ThreadState final {
       StackState stack_state = StackState::kNoHeapPointers);
 
   void EnableDetachedGarbageCollectionsForTesting();
-
-  // Transfers ownership of a CppHeap back to ThreadState on Isolate teardown.
-  // Only used in test drivers.
-  void RecoverCppHeapAfterIsolateTearDownForTesting();
 
   // Takes a heap snapshot that can be loaded into DevTools. Requires that
   // `ThreadState` is attached to a `v8::Isolate`.
@@ -126,8 +119,6 @@ class PLATFORM_EXPORT ThreadState final {
   void TakeHeapSnapshotForTesting(const char* filename) const;
 
  private:
-  static void RecoverCppHeapTrampoline(std::unique_ptr<v8::CppHeap>);
-
   // Prologue and epilogue callbacks for unified heap garbage collections. Set
   // and released during `AttachToIsolate()` and `DetachFromIsolate()`,
   // respectively.
@@ -136,8 +127,6 @@ class PLATFORM_EXPORT ThreadState final {
 
   explicit ThreadState(v8::Platform*);
   ~ThreadState();
-
-  void RecoverCppHeap(std::unique_ptr<v8::CppHeap>);
 
   // During setup of a page ThreadState owns CppHeap. The ownership is
   // transferred to the v8::Isolate on its creation.

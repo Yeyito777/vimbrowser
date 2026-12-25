@@ -91,7 +91,6 @@ class CORE_EXPORT WebDevToolsAgentImpl final
   void DidCommitLoadForLocalFrame(LocalFrame*);
   bool ScreencastEnabled();
   String NavigationInitiatorInfo(LocalFrame*);
-  String EvaluateInOverlayForTesting(const String& script);
   void DidShowNewWindow();
 
   void WaitForDebuggerWhenShown();

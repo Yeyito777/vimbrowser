@@ -84,8 +84,6 @@ class BLINK_PLATFORM_EXPORT SyncLoadContext : public ResourceRequestClient {
   void CancelRedirect();
 
  private:
-  friend class SyncLoadContextTest;
-
   SyncLoadContext(
       network::ResourceRequest* request,
       std::unique_ptr<network::PendingSharedURLLoaderFactory>

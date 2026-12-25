@@ -63,12 +63,6 @@ class PLATFORM_EXPORT VideoDecodeStatsReporter {
   // video_frame_duration_average.
 
  private:
-  // Friends so it can see the static constants and inspect when the timer is
-  // running / should be running.
-  friend class VideoDecodeStatsReporterTest;
-  // Friends to grab internal state and verify construction parameters.
-  friend class WebMediaPlayerImplTest;
-
   // Constants placed in header file for test visibility.
   enum : int {
     // Timer interval for recording stats when frame rate and other stream
@@ -115,13 +109,6 @@ class PLATFORM_EXPORT VideoDecodeStatsReporter {
   void StartNewRecord(uint32_t frames_decoded_offset,
                       uint32_t frames_dropped_offset,
                       uint32_t frames_decoded_power_efficient_offset);
-
-  // Reset frame rate tracking state to force a fresh attempt at detection. When
-  // a stable frame rate is successfully detected, UpdateStats() will begin a
-  // new record will begin with the detected frame rate. Note: callers must
-  // separately ensure the |stats_cb_timer_| is running for frame rate detection
-  // to occur.
-  void ResetFrameRateState();
 
   // Called by UpdateStats() to verify decode is progressing and sanity check
   // decode/dropped frame counts. Will manage decoded/dropped frame state and

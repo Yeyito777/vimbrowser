@@ -31,7 +31,6 @@ class FrameQueueTransferringOptimizer final
   FrameQueueTransferringOptimizer(
       FrameQueueHost*,
       scoped_refptr<base::SequencedTaskRunner> host_runner,
-      wtf_size_t max_queue_size,
       ConnectHostCallback connect_host_callback,
       CrossThreadOnceFunction<void()> transferred_source_destroyed_callback);
   ~FrameQueueTransferringOptimizer() override = default;
@@ -44,7 +43,6 @@ class FrameQueueTransferringOptimizer final
   scoped_refptr<base::SequencedTaskRunner> host_runner_;
   ConnectHostCallback connect_host_callback_;
   CrossThreadOnceFunction<void()> transferred_source_destroyed_callback_;
-  wtf_size_t max_queue_size_;
 };
 
 extern template class MODULES_EXTERN_TEMPLATE_EXPORT

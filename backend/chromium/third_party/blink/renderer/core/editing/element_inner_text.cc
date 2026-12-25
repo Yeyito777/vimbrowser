@@ -87,8 +87,6 @@ class ElementInnerTextCollector final {
   void ProcessLayoutText(const LayoutText& layout_text,
                          const Text& text_node,
                          const unsigned start_offset);
-  void ProcessTextFromOffsetMapping(const LayoutText& layout_text,
-                                    const Text& text_node);
   unsigned ProcessFirstLineAndGetOffset(const LayoutText& layout_text);
   void ProcessNode(const Node& node);
   void ProcessOptionElement(const HTMLOptionElement& element);
@@ -266,27 +264,6 @@ void ElementInnerTextCollector::ProcessLayoutText(const LayoutText& layout_text,
   if (adjusted_offset < text_length) {
     result_.EmitText(
         StringView(plain_text, adjusted_offset, text_length - adjusted_offset));
-  }
-}
-
-void ElementInnerTextCollector::ProcessTextFromOffsetMapping(
-    const LayoutText& layout_text,
-    const Text& text_node) {
-  const OffsetMapping* const mapping = GetOffsetMapping(layout_text);
-  if (!mapping) {
-    // TODO(crbug.com/967995): There are certain cases where we fail to
-    // compute |OffsetMapping| due to failures in layout. As the root cause is
-    // hard to fix at the moment, we work around it here so that the
-    // production build doesn't crash.
-    DUMP_WILL_BE_NOTREACHED() << layout_text;
-    return;
-  }
-
-  for (const OffsetMappingUnit& unit :
-       mapping->GetMappingUnitsForNode(text_node)) {
-    result_.EmitText(
-        StringView(mapping->GetText(), unit.TextContentStart(),
-                   unit.TextContentEnd() - unit.TextContentStart()));
   }
 }
 

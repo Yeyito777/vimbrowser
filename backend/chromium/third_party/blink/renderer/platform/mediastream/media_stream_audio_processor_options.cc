@@ -95,9 +95,6 @@ EchoCanceller EchoCanceller::From(EchoCancellationMode mode,
 }
 
 // static
-EchoCanceller EchoCanceller::MakeForTesting(EchoCanceller::Type type) {
-  return EchoCanceller(type);
-}
 
 EchoCanceller::ApmLocation EchoCanceller::GetApmLocation() const {
   if (type_ == Type::kPeerConnection || type_ == Type::kPlatformProvided) {

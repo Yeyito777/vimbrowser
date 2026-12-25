@@ -293,14 +293,6 @@ static bool IsNotSpaceDelimiterOrNumberStart(CharacterType c) {
   return !(IsSpaceOrDelimiter(c) || IsASCIIDigit(c) || c == '.' || c == '-');
 }
 
-template <typename CharacterType>
-static Vector<double> ParseHTMLListOfFloatingPointNumbersInternal(
-    const CharacterType* position,
-    const CharacterType* end) {
-  Vector<double> numbers;
-  return numbers;
-}
-
 // https://html.spec.whatwg.org/C/#rules-for-parsing-a-list-of-floating-point-numbers
 Vector<double> ParseHTMLListOfFloatingPointNumbers(const String& input) {
   Vector<double> numbers;

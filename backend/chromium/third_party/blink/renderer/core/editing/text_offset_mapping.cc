@@ -324,15 +324,6 @@ EphemeralRangeInFlatTree TextOffsetMapping::ComputeRange(unsigned start,
                                   GetPositionAfter(end));
 }
 
-unsigned TextOffsetMapping::FindNonWhitespaceCharacterFrom(
-    unsigned offset) const {
-  for (unsigned runner = offset; runner < text16_.length(); ++runner) {
-    if (!IsWhitespace(text16_[runner]))
-      return runner;
-  }
-  return text16_.length();
-}
-
 // static
 TextOffsetMapping::BackwardRange TextOffsetMapping::BackwardRangeOf(
     const PositionInFlatTree& position) {
@@ -476,12 +467,6 @@ TextOffsetMapping::InlineContents::InlineContents(
 bool TextOffsetMapping::InlineContents::operator==(
     const InlineContents& other) const {
   return block_flow_ == other.block_flow_;
-}
-
-const LayoutBlockFlow* TextOffsetMapping::InlineContents::GetEmptyBlock()
-    const {
-  DCHECK(block_flow_ && !first_ && !last_);
-  return block_flow_;
 }
 
 const LayoutObject& TextOffsetMapping::InlineContents::FirstLayoutObject()

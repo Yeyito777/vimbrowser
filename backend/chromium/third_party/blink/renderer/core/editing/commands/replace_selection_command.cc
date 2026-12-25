@@ -2005,9 +2005,6 @@ void ReplaceSelectionCommand::CompleteHTMLReplacement(
     return;
   }
 
-  start_of_inserted_range_ = start;
-  end_of_inserted_range_ = end;
-
   if (select_replacement_) {
     SetEndingSelection(SelectionForUndoStep::From(
         SelectionInDOMTree::Builder()
@@ -2253,9 +2250,6 @@ bool ReplaceSelectionCommand::PerformTrivialReplace(
       return false;
   }
 
-  start_of_inserted_range_ = start;
-  end_of_inserted_range_ = end;
-
   SetEndingSelection(SelectionForUndoStep::From(
       SelectionInDOMTree::Builder()
           .SetBaseAndExtentDeprecated(select_replacement_ ? start : end, end)
@@ -2264,21 +2258,11 @@ bool ReplaceSelectionCommand::PerformTrivialReplace(
   return true;
 }
 
-bool ReplaceSelectionCommand::IsReplaceSelectionCommand() const {
-  return true;
-}
-
-EphemeralRange ReplaceSelectionCommand::InsertedRange() const {
-  return EphemeralRange(start_of_inserted_range_, end_of_inserted_range_);
-}
-
 void ReplaceSelectionCommand::Trace(Visitor* visitor) const {
   visitor->Trace(start_of_inserted_content_);
   visitor->Trace(end_of_inserted_content_);
   visitor->Trace(insertion_style_);
   visitor->Trace(document_fragment_);
-  visitor->Trace(start_of_inserted_range_);
-  visitor->Trace(end_of_inserted_range_);
   CompositeEditCommand::Trace(visitor);
 }
 

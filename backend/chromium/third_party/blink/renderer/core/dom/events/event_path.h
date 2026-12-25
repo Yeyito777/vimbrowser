@@ -82,9 +82,6 @@ class CORE_EXPORT EventPath final : public GarbageCollected<EventPath> {
   // parents are not included.
   void AdjustForDisabledFormControl();
 
-  bool DisabledFormControlExistsInPath() const;
-  bool HasEventListenersInPath(const AtomicString& event_type) const;
-
   NodeEventContext& TopNodeEventContext();
 
   static EventTarget& EventTargetRespectingTargetRules(Node&);

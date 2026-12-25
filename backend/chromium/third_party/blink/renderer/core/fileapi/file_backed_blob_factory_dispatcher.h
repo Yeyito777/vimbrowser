@@ -27,10 +27,6 @@ class CORE_EXPORT FileBackedBlobFactoryDispatcher
   static mojom::blink::FileBackedBlobFactory* GetFileBackedBlobFactory(
       ExecutionContext* context);
 
-  void SetFileBackedBlobFactoryForTesting(
-      mojo::PendingAssociatedRemote<mojom::blink::FileBackedBlobFactory>
-          factory);
-
   void FlushForTesting();
 
   // GC
@@ -39,8 +35,6 @@ class CORE_EXPORT FileBackedBlobFactoryDispatcher
   static const char kSupplementName[];
 
  private:
-  friend class FileBackedBlobFactoryTestHelper;
-
   static FileBackedBlobFactoryDispatcher* From(ExecutionContext& context);
 
   mojom::blink::FileBackedBlobFactory* GetFileBackedBlobFactory();

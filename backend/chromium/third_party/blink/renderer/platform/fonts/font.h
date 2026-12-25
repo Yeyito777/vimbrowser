@@ -170,16 +170,6 @@ class PLATFORM_EXPORT Font : public GarbageCollected<Font> {
     EnsureFontFallbackList()->SetCanShapeWordByWordForTesting(b);
   }
 
-  // Causes PrimaryFont to return nullptr, which is useful for simulating
-  // a situation where the "last resort font" did not load.
-  void NullifyPrimaryFontForTesting() {
-    EnsureFontFallbackList()->NullifyPrimarySimpleFontDataForTesting();
-  }
-
-  // Reset `font_fallback_list_` to decouple `SimpleFontData`. This is
-  // required not to leak `SimpleFontData` via initial `ComputedStyle`.
-  void NullifyForTesting() { font_fallback_list_ = nullptr; }
-
   void ReportNotDefGlyph() const;
 
  private:

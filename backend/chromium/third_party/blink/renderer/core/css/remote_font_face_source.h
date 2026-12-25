@@ -98,15 +98,12 @@ class RemoteFontFaceSource final : public CSSFontFaceSource,
     };
 
     FontLoadHistograms()
-        :
-          is_long_limit_exceeded_(false),
-          data_source_(kFromUnknown) {}
+        : data_source_(kFromUnknown) {}
     void LoadStarted();
     void FallbackFontPainted(DisplayPeriod);
     void LongLimitExceeded();
     void RecordRemoteFont(const FontResource*);
     bool HadBlankText() { return !blank_paint_time_.is_null(); }
-    DataSource GetDataSource() { return data_source_; }
     void MaySetDataSource(DataSource);
 
     static DataSource DataSourceForLoadFinish(const FontResource* font) {
@@ -119,7 +116,6 @@ class RemoteFontFaceSource final : public CSSFontFaceSource,
    private:
     base::TimeTicks load_start_time_;
     base::TimeTicks blank_paint_time_;
-    bool is_long_limit_exceeded_;
     DataSource data_source_;
   };
 

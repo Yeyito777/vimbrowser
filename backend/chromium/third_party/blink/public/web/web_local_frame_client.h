@@ -450,10 +450,6 @@ class BLINK_EXPORT WebLocalFrameClient {
     return WebEffectiveConnectionType::kTypeUnknown;
   }
 
-  // Overrides the effective connection type for testing.
-  virtual void SetEffectiveConnectionTypeForTesting(
-      WebEffectiveConnectionType) {}
-
   // Returns token to be used as a frame id in the devtools protocol.
   // It is derived from the content's devtools_frame_token, is
   // defined by the browser and passed into Blink upon frame creation.
@@ -599,9 +595,6 @@ class BLINK_EXPORT WebLocalFrameClient {
   //
   // Accessibility -------------------------------------------------------
   //
-
-  // Notifies the embedder about an accessibility event on a WebAXObject.
-  virtual void PostAccessibilityEvent(const ui::AXEvent& event) {}
 
   // Called when accessibility is ready to serialize.
   // Returns true if a serialization occurs.

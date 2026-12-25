@@ -60,13 +60,7 @@ class CORE_EXPORT PageAnimator final : public GarbageCollected<PageAnimator> {
   AnimationClock& Clock() { return animation_clock_; }
   HeapVector<Member<Animation>> GetAnimations(const TreeScope&);
   void SetHasCanvasInvalidation();
-  bool has_canvas_invalidation_for_test() const {
-    return has_canvas_invalidation_;
-  }
   void SetHasInlineStyleMutation();
-  bool has_inline_style_mutation_for_test() const {
-    return has_inline_style_mutation_;
-  }
   void SetHasSmilAnimation();
   void SetCurrentFrameHadRaf();
   void SetNextFrameHasPendingRaf();

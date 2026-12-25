@@ -64,7 +64,6 @@ class CORE_EXPORT DocumentParser : public GarbageCollected<DocumentParser>,
   virtual void AppendBytes(base::span<const uint8_t> bytes) = 0;
   virtual bool NeedsDecoder() const { return false; }
   virtual void SetDecoder(std::unique_ptr<TextResourceDecoder>);
-  virtual void SetHasAppendedData() {}
   virtual void AppendDecodedData(const String& data,
                                  const DocumentEncodingData& encoding_data) {}
   // FIXME: append() should be private, but DocumentLoader and DOMPatchSupport
@@ -109,13 +108,6 @@ class CORE_EXPORT DocumentParser : public GarbageCollected<DocumentParser>,
   // be parsed.
   virtual void CommitPreloadedData() {}
 
-  void SetDocumentWasLoadedAsPartOfNavigation() {
-    document_was_loaded_as_part_of_navigation_ = true;
-  }
-  bool DocumentWasLoadedAsPartOfNavigation() const {
-    return document_was_loaded_as_part_of_navigation_;
-  }
-
   void SetIsPreloading(bool is_preloading) { is_preloading_ = is_preloading; }
   bool IsPreloading() const { return is_preloading_; }
 
@@ -133,7 +125,6 @@ class CORE_EXPORT DocumentParser : public GarbageCollected<DocumentParser>,
     kDetachedState
   };
   ParserState state_;
-  bool document_was_loaded_as_part_of_navigation_;
   bool is_preloading_ = false;
 
   // Every DocumentParser needs a pointer back to the document.

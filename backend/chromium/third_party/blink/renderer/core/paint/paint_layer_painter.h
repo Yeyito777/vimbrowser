@@ -42,8 +42,6 @@ class CORE_EXPORT PaintLayerPainter {
   static PhysicalRect ContentsVisualRect(const FragmentData&, const LayoutBox&);
 
  private:
-  friend class PaintLayerPainterTest;
-
   PaintResult PaintChildren(PaintLayerIteration children_to_visit,
                             GraphicsContext&,
                             PaintFlags);

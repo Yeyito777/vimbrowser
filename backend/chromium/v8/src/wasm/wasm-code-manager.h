@@ -771,12 +771,6 @@ class V8_EXPORT_PRIVATE NativeModule final {
   size_t generated_code_size() const {
     return code_allocator_.generated_code_size();
   }
-  // Scheduling a repeated task to write out PGO data is only
-  // needed once per module, not per instantiation.
-  bool ShouldPgoDataBeWritten() {
-    return should_pgo_data_be_written_.exchange(false,
-                                                std::memory_order_relaxed);
-  }
 
   bool HasWireBytes() const {
     auto wire_bytes = std::atomic_load(&wire_bytes_);
@@ -1096,10 +1090,6 @@ class V8_EXPORT_PRIVATE NativeModule final {
   //////////////////////////////////////////////////////////////////////////////
 
   bool lazy_compile_frozen_ = false;
-
-  // Whether the next instantiation should trigger repeated output of PGO data
-  // (if --experimental-wasm-pgo-to-file is enabled).
-  std::atomic<bool> should_pgo_data_be_written_{true};
 
   // A lock-free quick-access flag to indicate whether code for this
   // NativeModule might need to be logged in any isolate. This is updated by the

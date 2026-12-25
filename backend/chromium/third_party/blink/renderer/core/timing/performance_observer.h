@@ -32,8 +32,6 @@ class CORE_EXPORT PerformanceObserver final
       public ExecutionContextLifecycleStateObserver {
   DEFINE_WRAPPERTYPEINFO();
   friend class Performance;
-  friend class PerformanceTest;
-  friend class PerformanceObserverTest;
 
  public:
   static PerformanceObserver* Create(ScriptState*,

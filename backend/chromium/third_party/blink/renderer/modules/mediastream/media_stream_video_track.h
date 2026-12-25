@@ -188,10 +188,6 @@ class MODULES_EXPORT MediaStreamVideoTrack : public MediaStreamTrackPlatform {
   // Statistics API since such frames were delivered to the sink before drop.
   void OnSinkDroppedFrame(media::VideoCaptureFrameDropReason reason);
 
-  void SetIsScreencastForTesting(bool is_screencast) {
-    is_screencast_ = is_screencast;
-  }
-
   MediaStreamTrackPlatform::StreamType Type() const override {
     return MediaStreamTrackPlatform::StreamType::kVideo;
   }
@@ -208,9 +204,6 @@ class MODULES_EXPORT MediaStreamVideoTrack : public MediaStreamTrackPlatform {
   static constexpr int kMaxEmittedLogsForDroppedFramesBeforeSuppressing = 3;
   // Suppressed logs for dropped frames will still be emitted this often.
   static constexpr int kFrequencyForSuppressedLogs = 100;
-
-  void SetEmitLogMessageForTesting(
-      base::RepeatingCallback<void(const std::string&)> emit_log_message);
 
  private:
   FRIEND_TEST_ALL_PREFIXES(MediaStreamRemoteVideoSourceTest, StartTrack);

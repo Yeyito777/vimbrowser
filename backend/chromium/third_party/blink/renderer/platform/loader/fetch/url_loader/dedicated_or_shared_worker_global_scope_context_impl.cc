@@ -392,12 +392,6 @@ DedicatedOrSharedWorkerGlobalScopeContextImpl::TopFrameOrigin() const {
   return top_frame_origin_;
 }
 
-void DedicatedOrSharedWorkerGlobalScopeContextImpl::SetSubresourceFilterBuilder(
-    std::unique_ptr<WebDocumentSubresourceFilter::Builder>
-        subresource_filter_builder) {
-  subresource_filter_builder_ = std::move(subresource_filter_builder);
-}
-
 std::unique_ptr<WebDocumentSubresourceFilter>
 DedicatedOrSharedWorkerGlobalScopeContextImpl::TakeSubresourceFilter() {
   if (!subresource_filter_builder_) {
@@ -661,10 +655,5 @@ WebDedicatedOrSharedWorkerGlobalScopeContext::Create(
 }
 
 // static
-void WebDedicatedOrSharedWorkerGlobalScopeContext::InstallRewriteURLFunction(
-    RewriteURLFunction rewrite_url) {
-  CHECK(!g_rewrite_url);
-  g_rewrite_url = rewrite_url;
-}
 
 }  // namespace blink

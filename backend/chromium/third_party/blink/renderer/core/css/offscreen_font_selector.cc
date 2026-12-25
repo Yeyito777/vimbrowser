@@ -32,9 +32,6 @@ void OffscreenFontSelector::UpdateGenericFontFamilySettings(
 void OffscreenFontSelector::RegisterForInvalidationCallbacks(
     FontSelectorClient* client) {}
 
-void OffscreenFontSelector::UnregisterForInvalidationCallbacks(
-    FontSelectorClient* client) {}
-
 const FontData* OffscreenFontSelector::GetFontData(
     const FontDescription& font_description,
     const FontFamily& font_family) {

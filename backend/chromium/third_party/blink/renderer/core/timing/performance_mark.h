@@ -82,10 +82,6 @@ class CORE_EXPORT PerformanceMark final : public PerformanceEntry {
 
   using UserFeatureNameToWebFeatureMap =
       HashMap<String, mojom::blink::WebFeature>;
-  static const UserFeatureNameToWebFeatureMap&
-  GetUseCounterMappingForTesting() {
-    return GetUseCounterMapping();
-  }
 
  private:
   scoped_refptr<SerializedScriptValue> serialized_detail_;

@@ -227,11 +227,9 @@ class PLATFORM_EXPORT KURL {
   PLATFORM_EXPORT friend bool EqualIgnoringFragmentIdentifier(const KURL&,
                                                               const KURL&);
 
-  unsigned HostStart() const;
   unsigned HostEnd() const;
 
   unsigned PathStart() const;
-  unsigned PathEnd() const;
   unsigned PathAfterLastSlash() const;
 
   operator const String&() const { return GetString(); }

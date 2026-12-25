@@ -51,7 +51,6 @@ class V8RenderBlockingStatusType;
 
 class CORE_EXPORT PerformanceResourceTiming : public PerformanceEntry {
   DEFINE_WRAPPERTYPEINFO();
-  friend class PerformanceResourceTimingTest;
 
  public:
   // This constructor transfers ownership of the ResourceTimingInfo data to the

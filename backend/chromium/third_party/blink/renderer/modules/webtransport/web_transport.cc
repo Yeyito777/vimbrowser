@@ -1090,10 +1090,6 @@ void WebTransport::OnIncomingStreamClosed(uint32_t stream_id,
   stream->OnIncomingStreamClosed(fin_received);
 }
 
-bool WebTransport::HasPendingClosedStreamForTesting(uint32_t stream_id) const {
-  return closed_potentially_pending_streams_.Contains(stream_id);
-}
-
 void WebTransport::OnReceivedResetStream(uint32_t stream_id,
                                          uint32_t stream_error_code) {
   DVLOG(1) << "WebTransport::OnReceivedResetStream(" << stream_id << ", "

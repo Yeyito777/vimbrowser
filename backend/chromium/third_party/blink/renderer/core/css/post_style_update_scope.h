@@ -64,7 +64,6 @@ class CORE_EXPORT PostStyleUpdateScope {
 
    private:
     friend class PostStyleUpdateScope;
-    friend class ContainerQueryTest;
     friend class StyleResolverTest;
 
     HeapHashSet<Member<Element>> elements_with_pending_updates_;

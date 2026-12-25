@@ -73,10 +73,6 @@ class CORE_EXPORT LayoutTextCombine final : public LayoutBlockFlow {
 
   void ResetLayout();
   void SetScaleX(float new_scale_x);
-  bool UsesScaleX() const {
-    NOT_DESTROYED();
-    return scale_x_.has_value();
-  }
 
   // Painting
   // |AdjustText{Left,Top}()| are called within affine transformed

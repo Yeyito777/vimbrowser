@@ -70,7 +70,7 @@ class PooledPage final {
 // memory can be freely reused and globally shared. E.g., pages entering the
 // pool can immediately be reused by some other Isolate.
 //
-// Currently used for pages and zone reservations.
+// Currently used for pages.
 class MemoryPool final {
   using Epoch = PooledPage::Epoch;
 
@@ -108,16 +108,6 @@ class MemoryPool final {
   // bytes.
   std::optional<PooledPage::Result> RemoveLarge(Isolate* isolate,
                                                 size_t chunk_size);
-
-  // Adds a zone reservation to the pool. A zone reservation doesn't need to
-  // be necessarily associated with an `isolate` (i.e. `isolate` may be
-  // nullptr).
-  void AddZoneReservation(Isolate* isolate, VirtualMemory zone_reservation);
-
-  // Tries to get a zone reservation from the pool. See Remove() for details.
-  // A zone reservation doesn't need to be necessarily associated with an
-  // `isolate` (i.e. `isolate` may be nullptr).
-  std::optional<VirtualMemory> RemoveZoneReservation(Isolate* isolate);
 
   // Used to release the local page pool for this isolate on isolate teardown.
   // If a task can be scheduled on another isolate, freeing of pooled pages will
@@ -211,24 +201,9 @@ class MemoryPool final {
     size_t total_size_ = 0;
   };
 
-  class PooledVirtualMemory final {
-   public:
-    PooledVirtualMemory(VirtualMemory memory, Epoch epoch)
-        : memory_(std::move(memory)), epoch_(epoch) {}
-
-    VirtualMemory& virtual_memory() { return memory_; }
-    Epoch epoch() const { return epoch_; }
-    size_t size() const { return memory_.size(); }
-
-   private:
-    VirtualMemory memory_;
-    Epoch epoch_;
-  };
-
   struct ReleaseStats final {
     size_t pages_removed = 0;
     size_t large_pages_removed = 0;
-    size_t zone_reservations_removed = 0;
     bool pool_emptied = false;
   };
 
@@ -239,7 +214,6 @@ class MemoryPool final {
   std::atomic<bool> task_disabled_ = false;
 
   PoolImpl<PooledPage> page_pool_;
-  PoolImpl<PooledVirtualMemory> zone_pool_;
 
   LargePagePoolImpl large_pool_;
 

@@ -149,9 +149,6 @@ class CORE_EXPORT TextDecorationInfo {
   ResolvedUnderlinePosition FlippedUnderlinePosition() const {
     return flipped_underline_position_;
   }
-  ResolvedUnderlinePosition OriginalUnderlinePosition() const {
-    return original_underline_position_;
-  }
   float ResolvedThickness() const { return resolved_thickness_; }
 
   // The |ComputedStyle| of the target text/box to paint decorations for.

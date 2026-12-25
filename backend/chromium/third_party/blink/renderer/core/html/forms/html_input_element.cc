@@ -750,23 +750,6 @@ void HTMLInputElement::setSelectionRangeForBinding(
   TextControlElement::setSelectionRangeForBinding(start, end, direction);
 }
 
-// This function can be used to allow tests to set the selection
-// range for Number inputs, which do not support the ordinary
-// selection API.
-void HTMLInputElement::SetSelectionRangeForTesting(
-    unsigned start,
-    unsigned end,
-    ExceptionState& exception_state) {
-  if (FormControlType() != FormControlType::kInputNumber) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kInvalidStateError,
-        StrCat({"The input element's type ('",
-                input_type_->FormControlTypeAsString(),
-                "') is not a number input."}));
-  }
-  TextControlElement::setSelectionRangeForBinding(start, end);
-}
-
 void HTMLInputElement::AccessKeyAction(
     SimulatedClickCreationScope creation_scope) {
   input_type_view_->AccessKeyAction(creation_scope);
@@ -1742,15 +1725,6 @@ void HTMLInputElement::DisabledAttributeChanged() {
   input_type_view_->DisabledAttributeChanged();
 }
 
-void HTMLInputElement::SelectColorInColorChooser(const Color& color) {
-  if (ColorChooserClient* client = input_type_->GetColorChooserClient())
-    client->DidChooseColor(color);
-}
-
-void HTMLInputElement::EndColorChooserForTesting() {
-  input_type_view_->ClosePopupView();
-}
-
 HTMLDataListElement* HTMLInputElement::DataList() const {
   if (!has_non_empty_list_) {
     return nullptr;
@@ -2009,13 +1983,6 @@ RadioButtonGroupScope* HTMLInputElement::GetRadioButtonGroupScope() const {
   if (isConnected())
     return &GetTreeScope().GetRadioButtonGroupScope();
   return nullptr;
-}
-
-unsigned HTMLInputElement::SizeOfRadioGroup() const {
-  RadioButtonGroupScope* scope = GetRadioButtonGroupScope();
-  if (!scope)
-    return 0;
-  return scope->GroupSizeFor(this);
 }
 
 inline void HTMLInputElement::AddToRadioButtonGroup() {

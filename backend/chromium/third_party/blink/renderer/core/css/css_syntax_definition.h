@@ -67,8 +67,6 @@ class CORE_EXPORT CSSSyntaxDefinition {
 
  private:
   friend class CSSSyntaxStringParser;
-  friend class CSSSyntaxStringParserTest;
-  friend class CSSSyntaxDefinitionTest;
 
   explicit CSSSyntaxDefinition(Vector<CSSSyntaxComponent>);
 

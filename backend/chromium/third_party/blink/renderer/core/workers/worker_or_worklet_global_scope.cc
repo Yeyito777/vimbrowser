@@ -171,23 +171,6 @@ class OutsideSettingsCSPDelegate final
   THREAD_CHECKER(worker_thread_checker_);
 };
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class WorkerOrWorkletInterfaceNameType {
-  kOther = 0,
-  kDedicatedWorkerGlobalScope = 1,
-  kSharedWorkerGlobalScope = 2,
-  kServiceWorkerGlobalScope = 3,
-  kAnimationWorkletGlobalScope = 4,
-  kAudioWorkletGlobalScope = 5,
-  kLayoutWorkletGlobalScope = 6,
-  kPaintWorkletGlobalScope = 7,
-  kShadowRealmGlobalScope = 8,
-  kSharedStorageWorkletGlobalScope = 9,
-
-  kMaxValue = kSharedStorageWorkletGlobalScope,
-};
-
 }  // namespace
 
 WorkerOrWorkletGlobalScope::WorkerOrWorkletGlobalScope(

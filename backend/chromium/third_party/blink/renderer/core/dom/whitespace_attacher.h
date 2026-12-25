@@ -42,9 +42,6 @@ class CORE_EXPORT WhitespaceAttacher {
   void DidReattachText(Text*);
   void DidVisitElement(Element*);
   void DidReattachElement(Element*, LayoutObject*);
-  bool LastTextNodeNeedsReattach() const {
-    return last_text_node_needs_reattach_;
-  }
   void SetReattachAllWhitespaceNodes() {
     reattach_all_whitespace_nodes_ = true;
   }

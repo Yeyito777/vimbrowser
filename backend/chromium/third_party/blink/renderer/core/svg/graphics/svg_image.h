@@ -105,18 +105,9 @@ class CORE_EXPORT SVGImage final : public Image {
   void RestoreAnimation();
 
   void SetDidEncounterXSL() { did_encounter_xsl_ = true; }
-  bool GetDidEncounterXSL() { return did_encounter_xsl_; }
 
   // Does the SVG image/document contain any animations?
   bool MaybeAnimated() override;
-
-  // Advances an animated image. This will trigger an animation update for CSS
-  // and advance the SMIL timeline by one frame.
-  void AdvanceAnimationForTesting() override;
-  SVGImageChromeClient& ChromeClientForTesting();
-
-  static gfx::PointF OffsetForCurrentFrame(const gfx::RectF& dst_rect,
-                                           const gfx::RectF& src_rect);
 
   // Service CSS and SMIL animations.
   void ServiceAnimations(base::TimeTicks monotonic_animation_start_time);
@@ -143,8 +134,6 @@ class CORE_EXPORT SVGImage final : public Image {
   // Forwards calls to the various *ForContainer methods and other parts of
   // the the Image interface.
   friend class SVGImageForContainer;
-  // Forwards calls to the sizing methods.
-  friend class SVGImageView;
 
   SVGImage(ImageObserver*, bool is_multipart);
   ~SVGImage() override;
@@ -250,8 +239,6 @@ class CORE_EXPORT SVGImage final : public Image {
   LocalFrame* GetFrame() const;
   SVGSVGElement* RootElement() const;
   LayoutSVGRoot* LayoutRoot() const;
-
-  Page* GetPageForTesting();
 
   Persistent<SVGImageChromeClient> chrome_client_;
   Persistent<IsolatedSVGDocumentHost> document_host_;

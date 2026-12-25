@@ -80,7 +80,6 @@ class BLINK_PLATFORM_EXPORT WebMediaPlayerBuilder {
       scoped_refptr<base::SingleThreadTaskRunner>
           video_frame_compositor_task_runner,
       WebContentDecryptionModule* initial_cdm,
-      bool embedded_media_experience_enabled,
       CreateSurfaceLayerBridgeCB create_bridge_callback,
       scoped_refptr<viz::RasterContextProvider> raster_context_provider,
       bool is_background_suspend_enabled,

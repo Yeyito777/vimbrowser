@@ -666,16 +666,6 @@ void FindBuffer::AddTextToBuffer(const Text& text_node,
   }
 }
 
-Vector<String> FindBuffer::BuffersForTesting() const {
-  Vector<String> result;
-  result.reserve(1 + buffer_list_.size());
-  result.push_back(String(buffer_));
-  for (const auto& buffer : buffer_list_) {
-    result.push_back(String(buffer));
-  }
-  return result;
-}
-
 void FindBuffer::BufferNodeMapping::Trace(Visitor* visitor) const {
   visitor->Trace(offset_mapping);
 }

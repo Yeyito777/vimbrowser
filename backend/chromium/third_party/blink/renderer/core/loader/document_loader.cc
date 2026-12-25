@@ -695,10 +695,6 @@ uint64_t DocumentLoader::MainResourceIdentifier() const {
   return main_resource_identifier_;
 }
 
-WebString DocumentLoader::OriginalReferrer() const {
-  return original_referrer_;
-}
-
 const KURL& DocumentLoader::Url() const {
   return url_;
 }
@@ -2338,6 +2334,10 @@ void DocumentLoader::InitializeWindow(Document* owner_document) {
   }
 
   AgentClusterKey agent_cluster_key = agent_cluster_key_;
+  // Note: this code must be kept in sync with
+  // WindowAgentFactory::GetAgentForOrigin(), as the two conditions below hand
+  // out universal WindowAgent objects, and thus override the AgentClusterKey
+  // provided by the browser process.
   if (HasPotentialUniversalAccessPrivilege(frame_.Get()) ||
       security_origin->IsLocal()) {
     // In this case we either have AllowUniversalAccessFromFileURLs enabled, or
@@ -2812,7 +2812,6 @@ void DocumentLoader::CreateParserPostCommit() {
 
   GetFrameLoader().DispatchDidClearDocumentOfWindowObject();
 
-  parser_->SetDocumentWasLoadedAsPartOfNavigation();
   if (was_discarded_)
     document->SetWasDiscarded(true);
   document->MaybeHandleHttpRefresh(
@@ -3068,13 +3067,6 @@ void DocumentLoader::SetCodeCacheHost(
           std::move(code_cache_host_for_background));
 }
 
-void DocumentLoader::SetSubresourceFilter(
-    WebDocumentSubresourceFilter* subresource_filter) {
-  DCHECK(subresource_filter);
-  subresource_filter_ = MakeGarbageCollected<SubresourceFilter>(
-      frame_->DomWindow(), base::WrapUnique(subresource_filter));
-}
-
 WebDocumentLoader::ExtraData* DocumentLoader::GetExtraData() const {
   return extra_data_.get();
 }
@@ -3121,9 +3113,6 @@ bool DocumentLoader::HasLoadedNonInitialEmptyDocument() const {
 }
 
 // static
-void DocumentLoader::DisableCodeCacheForTesting() {
-  GetDisableCodeCacheForTesting() = true;
-}
 
 const mojom::RendererContentSettingsPtr& DocumentLoader::GetContentSettings() {
   return content_settings_;

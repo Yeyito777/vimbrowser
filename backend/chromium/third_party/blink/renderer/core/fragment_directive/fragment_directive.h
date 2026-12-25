@@ -65,7 +65,6 @@ class CORE_EXPORT FragmentDirective : public ScriptWrappable {
 
   HeapVector<Member<Directive>> directives_;
   Member<Document> owner_document_;
-  wtf_size_t fragment_directive_string_length_ = 0;
   bool last_navigation_had_fragment_directive_ = false;
 };
 

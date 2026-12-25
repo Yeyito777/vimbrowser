@@ -35,8 +35,6 @@ class MODULES_EXPORT MediaControlSliderElement
   void OnControlsHidden();
 
  protected:
-  friend class MediaControlsImplTest;
-
   class MediaControlSliderElementResizeObserverDelegate;
 
   MediaControlSliderElement(MediaControlsImpl&);

@@ -58,7 +58,6 @@ class MODULES_EXPORT PaintWorkletGlobalScope final : public WorkletGlobalScope {
 
   // Returns the token that uniquely identifies this worklet.
   const PaintWorkletToken& GetPaintWorkletToken() const { return token_; }
-  WorkletToken GetWorkletToken() const final { return token_; }
   ExecutionContextToken GetExecutionContextToken() const final {
     return token_;
   }

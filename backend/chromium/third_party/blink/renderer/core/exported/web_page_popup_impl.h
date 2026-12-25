@@ -122,9 +122,6 @@ class CORE_EXPORT WebPagePopupImpl final : public WebPagePopup,
   bool IsOwnedBy(const Node*) const;
   bool HandleOwnerKeyDown(const WebKeyboardEvent&);
 
-  // Return the LayerTreeHost backing this popup widget.
-  cc::LayerTreeHost* LayerTreeHostForTesting();
-
   // Called when the browser has shown the popup.
   void DidShowPopup();
 
@@ -158,7 +155,6 @@ class CORE_EXPORT WebPagePopupImpl final : public WebPagePopup,
       const gfx::Vector2dF& unused_delta,
       const cc::OverscrollBehavior& overscroll_behavior,
       bool event_processed) override;
-  bool SupportsBufferedTouchEvents() override { return true; }
   void FocusChanged(mojom::blink::FocusState focus_state) override;
   void ScheduleAnimation(bool urgent) override;
   void UpdateVisualProperties(
@@ -166,8 +162,6 @@ class CORE_EXPORT WebPagePopupImpl final : public WebPagePopup,
   void ScreenRectToEmulated(gfx::Rect& screen_rect) override;
   void EmulatedToScreenRect(gfx::Rect& screen_rect) override;
   KURL GetURLForDebugTrace() override;
-  std::unique_ptr<cc::LayerTreeFrameSink> AllocateNewLayerTreeFrameSink()
-      override;
 
   // WebWidget implementation.
   // NOTE: The WebWidget may still be used after requesting the popup to be
@@ -190,8 +184,6 @@ class CORE_EXPORT WebPagePopupImpl final : public WebPagePopup,
   void SetHandlingInputEvent(bool handling) override;
   void ProcessInputEventSynchronouslyForTesting(
       const WebCoalescedInputEvent&) override;
-  void DispatchNonBlockingEventForTesting(
-      std::unique_ptr<WebCoalescedInputEvent> event) override;
   void UpdateTextInputState() override;
   void UpdateSelectionBounds() override;
   void ShowVirtualKeyboard() override;
@@ -249,7 +241,6 @@ class CORE_EXPORT WebPagePopupImpl final : public WebPagePopup,
       PagePopupClient*);
 
   void DestroyPage();
-  void MainFrameDetached();
   void SetRootLayer(scoped_refptr<cc::Layer>);
   void SetWebView(WebViewImpl* web_view);
 
@@ -278,7 +269,6 @@ class CORE_EXPORT WebPagePopupImpl final : public WebPagePopup,
   bool closing_ = false;
 
   scoped_refptr<cc::Layer> root_layer_;
-  base::TimeTicks raf_aligned_input_start_time_;
 
   bool suppress_next_keypress_event_ = false;
   Persistent<DOMRect> popup_owner_client_rect_;

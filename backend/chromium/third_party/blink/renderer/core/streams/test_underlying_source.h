@@ -46,8 +46,6 @@ class TestUnderlyingSource final : public UnderlyingSourceBase {
 
   bool IsStartCalled() const { return is_start_called_; }
   bool IsCancelled() const { return is_cancelled_; }
-  bool IsCancelledWithUndefined() const { return is_cancelled_with_undefined_; }
-  bool IsCancelledWithNull() const { return is_cancelled_with_null_; }
 
  private:
   bool is_start_called_ = false;

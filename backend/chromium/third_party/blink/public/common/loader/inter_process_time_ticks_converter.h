@@ -149,11 +149,6 @@ class BLINK_COMMON_EXPORT InterProcessTimeTicksConverter {
   // |remote_delta|.
   LocalTimeDelta ToLocalTimeDelta(RemoteTimeDelta remote_delta) const;
 
-  // Returns the (remote time) - (local time) difference estimated by the
-  // converter. This is the constant that is subtracted from remote TimeTicks to
-  // get local TimeTicks when no scaling is applied.
-  base::TimeDelta GetSkewForMetrics() const;
-
  private:
   // The local time which |remote_lower_bound_| is mapped to.
   LocalTimeTicks local_base_time_;

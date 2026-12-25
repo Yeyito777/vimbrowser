@@ -18,7 +18,6 @@ class CORE_EXPORT RemoteSecurityContext final : public SecurityContext {
   RemoteSecurityContext();
 
   void SetReplicatedOrigin(scoped_refptr<SecurityOrigin>);
-  void ResetReplicatedContentSecurityPolicy();
   void ResetAndEnforceSandboxFlags(
       network::mojom::blink::WebSandboxFlags flags);
 

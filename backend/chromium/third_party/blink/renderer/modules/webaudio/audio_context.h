@@ -245,14 +245,11 @@ class MODULES_EXPORT AudioContext final
   void EndContextInterruption();
 
   // Methods for unit tests
-  void set_was_audible_for_testing(bool value) { was_audible_ = value; }
   void invoke_onrendererror_from_platform_for_testing();
   void set_clock_for_testing(const base::TickClock* clock);
 
  private:
-  friend class AudioContextAutoplayTest;
   friend class AudioContextTest;
-  friend class AudioContextStatsTest;
   FRIEND_TEST_ALL_PREFIXES(AudioContextTest, MediaDevicesService);
   FRIEND_TEST_ALL_PREFIXES(AudioContextTest,
                            OnRenderErrorFromPlatformDestination);
@@ -420,7 +417,6 @@ class MODULES_EXPORT AudioContext final
   // Counts the number of render quanta where audible sound was played.  We
   // determine audibility on render quantum boundaries, so counting quanta is
   // all that's needed.
-  size_t total_audible_renders_ = 0;
 
   SelfKeepAlive<AudioContext> keep_alive_{this};
 
@@ -459,10 +455,6 @@ class MODULES_EXPORT AudioContext final
   // `wasRunning` flag for `setSinkId()` state transition. See the
   // implementation of `NotifySetSinkIdBegins()` for details.
   bool sink_transition_flag_was_running_ = false;
-
-  // To keep the record of any render errors reported from the infra during
-  // the life cycle of the context.
-  bool render_error_occurred_ = false;
 
   // If a sink ID is given via the constructor or `setSinkId()` method,
   // this is set to `true`.

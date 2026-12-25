@@ -37,13 +37,6 @@ class CORE_EXPORT SoftNavigationContext
   USING_PRE_FINALIZER(SoftNavigationContext, Dispose);
 
  public:
-  // Each `SoftNavigationContext` has a strictly increasing numeric ID
-  // (`ContextId()`), which that can be used to determine the order of
-  // interactions. `NextContextId()` is the next ID that will be used, and it
-  // can be used to determine order with respect to a certain point, e.g. to
-  // differentiate new interactions from previous ones.
-  static uint64_t NextContextId() { return last_context_id_ + 1; }
-
   SoftNavigationContext(LocalDOMWindow& window,
                         PerformanceEventTiming* initial_event_timing);
 
@@ -56,10 +49,6 @@ class CORE_EXPORT SoftNavigationContext
                                Element* element) override;
   bool IsHardNavigation() const override { return false; }
   void Trace(Visitor* visitor) const override;
-
-  bool IsMostRecentlyCreatedContext() const {
-    return context_id_ == last_context_id_;
-  }
 
   bool HasNavigationId() const {
     return navigation_id_ != PerformanceTimelineEntryIdInfo::kNoId;
@@ -92,10 +81,6 @@ class CORE_EXPORT SoftNavigationContext
   V8NavigationType::Enum NavigationType() const {
     CHECK(HasUrl());
     return navigation_type_;
-  }
-
-  base::UnguessableToken SameDocumentMetricsToken() const {
-    return same_document_metrics_token_;
   }
 
   // A single interaction / navigation may change URLs multiple times.
@@ -134,7 +119,6 @@ class CORE_EXPORT SoftNavigationContext
   bool OnPaintFinished();
   void OnInputOrScroll();
   void TryUpdateLcpCandidate();
-  const LargestContentfulPaintDetails& LatestLcpDetailsForUkm();
 
   bool SatisfiesSoftNavNonPaintCriteria() const;
   bool SatisfiesSoftNavPaintCriteria(uint64_t required_paint_area) const;

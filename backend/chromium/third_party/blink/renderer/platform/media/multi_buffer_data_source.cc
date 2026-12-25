@@ -136,10 +136,6 @@ MultiBufferDataSource::~MultiBufferDataSource() {
   DCHECK(render_task_runner_->BelongsToCurrentThread());
 }
 
-bool MultiBufferDataSource::media_has_played() const {
-  return media_has_played_;
-}
-
 bool MultiBufferDataSource::AssumeFullyBuffered() const {
   DCHECK(url_data_);
   return !url_data_->url().ProtocolIsInHttpFamily();

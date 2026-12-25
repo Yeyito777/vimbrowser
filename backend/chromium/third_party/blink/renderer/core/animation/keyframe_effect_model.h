@@ -53,7 +53,6 @@ namespace blink {
 
 class ComputedStyle;
 class Element;
-class KeyframeEffectModelTest;
 
 class CORE_EXPORT KeyframeEffectModelBase : public EffectModel {
  public:
@@ -304,11 +303,7 @@ class CORE_EXPORT KeyframeEffectModelBase : public EffectModel {
     return has_revert_;
   }
 
-  bool HasNamedRangeKeyframes() { return has_named_range_keyframes_; }
-
   bool RequiresPropertyNode() const;
-
-  bool IsTransformRelatedEffect() const override;
 
   // Update properties used in resolving logical properties. Returns true if
   // one or more keyframes changed as a result of the update.
@@ -390,15 +385,12 @@ class CORE_EXPORT KeyframeEffectModelBase : public EffectModel {
   mutable bool has_synthetic_keyframes_ = false;
   mutable bool needs_compositor_keyframes_snapshot_ = true;
   mutable bool has_revert_ = false;
-  mutable bool has_named_range_keyframes_ = false;
 
   // The timeline and animation ranges last used to resolve
   // named range offsets. (See ResolveTimelineOffsets).
   std::optional<TimelineRange> last_timeline_range_;
   std::optional<double> last_range_start_;
   std::optional<double> last_range_end_;
-
-  friend class KeyframeEffectModelTest;
 };
 
 // Time independent representation of an Animation's keyframes.
@@ -409,12 +401,10 @@ class KeyframeEffectModel : public KeyframeEffectModelBase {
   KeyframeEffectModel(
       const KeyframeVector& keyframes,
       CompositeOperation composite = kCompositeReplace,
-      scoped_refptr<TimingFunction> default_keyframe_easing = nullptr,
-      bool has_named_range_keyframes = false)
+      scoped_refptr<TimingFunction> default_keyframe_easing = nullptr)
       : KeyframeEffectModelBase(composite, std::move(default_keyframe_easing)) {
     keyframes_.append_range(keyframes);
     IndexKeyframesAndResolveComputedOffsets();
-    has_named_range_keyframes_ = has_named_range_keyframes;
   }
 
   KeyframeEffectModelBase* Clone() override {
@@ -446,13 +436,9 @@ using PropertySpecificKeyframeVector =
 
 using StringKeyframeEffectModel = KeyframeEffectModel<StringKeyframe>;
 using StringKeyframeVector = StringKeyframeEffectModel::KeyframeVector;
-using StringPropertySpecificKeyframeVector =
-    StringKeyframeEffectModel::PropertySpecificKeyframeVector;
 
 using TransitionKeyframeEffectModel = KeyframeEffectModel<TransitionKeyframe>;
 using TransitionKeyframeVector = TransitionKeyframeEffectModel::KeyframeVector;
-using TransitionPropertySpecificKeyframeVector =
-    TransitionKeyframeEffectModel::PropertySpecificKeyframeVector;
 
 template <>
 struct DowncastTraits<KeyframeEffectModelBase> {
@@ -481,11 +467,6 @@ inline const StringKeyframeEffectModel* ToStringKeyframeEffectModel(
 inline StringKeyframeEffectModel* ToStringKeyframeEffectModel(
     EffectModel* base) {
   return To<StringKeyframeEffectModel>(To<KeyframeEffectModelBase>(base));
-}
-
-inline TransitionKeyframeEffectModel* ToTransitionKeyframeEffectModel(
-    EffectModel* base) {
-  return To<TransitionKeyframeEffectModel>(To<KeyframeEffectModelBase>(base));
 }
 
 template <>

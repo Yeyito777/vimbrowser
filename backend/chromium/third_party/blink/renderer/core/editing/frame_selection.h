@@ -254,11 +254,7 @@ class CORE_EXPORT FrameSelection final
   void PageActivationChanged();
 
   bool IsHandleVisible() const { return is_handle_visible_; }
-  void SetHandleVisibleForTesting() { is_handle_visible_ = true; }
   bool ShouldShrinkNextTap() const { return should_shrink_next_tap_; }
-
-  // Returns true if a word is selected.
-  bool SelectWordAroundCaret();
 
   // Returns whether a selection was successfully executed. Currently supports
   // word and sentence granularities. Also sets the visibility of the handle and
@@ -271,13 +267,6 @@ class CORE_EXPORT FrameSelection final
   // Returns a null range if the selection failed, either because the current
   // selection was not a caret or if a word selection could not be made.
   EphemeralRange GetWordSelectionRangeAroundCaret() const;
-
-  // Returns the range corresponding to a |text_granularity| selection around
-  // the caret. Returns a null range if the selection failed, either because
-  // the current selection was not a caret or if a |text_granularity| selection
-  // could not be made.
-  EphemeralRange GetSelectionRangeAroundCaretForTesting(
-      TextGranularity text_granularity) const;
 
 #if DCHECK_IS_ON()
   void ShowTreeForThis() const;
@@ -314,8 +303,6 @@ class CORE_EXPORT FrameSelection final
 
   const EffectPaintPropertyNode& CaretEffectNode() const;
 
-  FrameCaret& FrameCaretForTesting() const { return *frame_caret_; }
-
   LayoutTextSelectionStatus ComputeLayoutSelectionStatus(
       const LayoutText& text) const;
   LayoutSelectionStatus ComputeLayoutSelectionStatus(
@@ -340,11 +327,6 @@ class CORE_EXPORT FrameSelection final
   void Trace(Visitor*) const;
 
  private:
-  friend class CaretDisplayItemClientTest;
-  friend class FrameSelectionTest;
-  friend class PaintControllerPaintTestBase;
-  friend class SelectionControllerTest;
-
   void NotifyAccessibilityForSelectionChange();
   void NotifyEventHandlerForSelectionChange();
   void NotifyDisplayLockForSelectionChange(

@@ -125,7 +125,6 @@ class CORE_EXPORT HTMLMetaElement final : public HTMLElement {
   void NameRemoved(const AtomicString& name_value);
   void ProcessViewportContentAttribute(const String& content,
                                        ViewportDescription::Type origin);
-  void ProcessColorScheme(const AtomicString& content);
   void FinishParsingChildren() final;
 
   // ClientHintsPreferences::UpdateFromMetaCH needs to know if the synchronous

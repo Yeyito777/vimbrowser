@@ -83,21 +83,6 @@ class PLATFORM_EXPORT DrawingRecorder {
   gfx::Rect visual_rect_;
 };
 
-#if DCHECK_IS_ON()
-class DisableListModificationCheck {
-  STACK_ALLOCATED();
-
- public:
-  DisableListModificationCheck();
-  DisableListModificationCheck(const DisableListModificationCheck&) = delete;
-  DisableListModificationCheck& operator=(const DisableListModificationCheck&) =
-      delete;
-
- private:
-  base::AutoReset<bool> disabler_;
-};
-#endif  // DCHECK_IS_ON()
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_PLATFORM_GRAPHICS_PAINT_DRAWING_RECORDER_H_

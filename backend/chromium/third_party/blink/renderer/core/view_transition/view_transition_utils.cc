@@ -262,11 +262,6 @@ bool ViewTransitionUtils::IsViewTransitionElementExcludingRootFromSupplement(
 }
 
 // static
-bool ViewTransitionUtils::IsViewTransitionParticipantFromSupplement(
-    const LayoutObject& object) {
-  ViewTransition* transition = GetTransition(object.GetDocument());
-  return transition && transition->IsRepresentedViaPseudoElements(object);
-}
 
 ViewTransitionUtils::GetPropertyCSSValueScope::GetPropertyCSSValueScope(
     Document& document,

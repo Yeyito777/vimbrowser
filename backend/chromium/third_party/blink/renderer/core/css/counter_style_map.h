@@ -61,8 +61,6 @@ class CORE_EXPORT CounterStyleMap : public GarbageCollected<CounterStyleMap> {
   Member<TreeScope> tree_scope_;
 
   HeapHashMap<AtomicString, Member<CounterStyle>> counter_styles_;
-
-  friend class CounterStyleMapTest;
 };
 
 }  // namespace blink

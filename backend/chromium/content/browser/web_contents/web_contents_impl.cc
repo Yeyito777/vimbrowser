@@ -2141,8 +2141,6 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
     NOTREACHED();
   }
 
-  prefs.dont_send_key_events_to_javascript = false;
-
   // TODO(dtapuska): Enable barrel button selection drag support on Android.
   // crbug.com/758042
 
@@ -2161,20 +2159,6 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
           GetRenderViewHost()->GetProcess()->GetDeprecatedID())) {
     prefs.loads_images_automatically = true;
     prefs.javascript_enabled = true;
-  }
-
-  prefs.viewport_enabled = command_line.HasSwitch(switches::kEnableViewport);
-
-  if (GetController().GetVisibleEntry() &&
-      GetController().GetVisibleEntry()->GetIsOverridingUserAgent()) {
-    prefs.viewport_meta_enabled = false;
-  }
-
-  prefs.spatial_navigation_enabled =
-      command_line.HasSwitch(switches::kEnableSpatialNavigation);
-
-  if (is_spatial_navigation_disabled_) {
-    prefs.spatial_navigation_enabled = false;
   }
 
   prefs.disable_reading_from_canvas =
@@ -5627,10 +5611,6 @@ void WebContentsImpl::ActivateAndShowRepostFormWarningDialog() {
   }
 }
 
-bool WebContentsImpl::HasAccessedInitialDocument() {
-  return GetPrimaryFrameTree().has_accessed_initial_main_document();
-}
-
 void WebContentsImpl::UpdateTitleForEntry(NavigationEntry* entry,
                                           const std::u16string& title) {
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::UpdateTitleForEntry",
@@ -7197,18 +7177,6 @@ void WebContentsImpl::NotifyFindReply(int request_id,
     delegate_->FindReply(this, request_id, number_of_matches, selection_rect,
                          active_match_ordinal, final_update);
   }
-}
-
-void WebContentsImpl::SetSpatialNavigationDisabled(bool disabled) {
-  OPTIONAL_TRACE_EVENT2(
-      "content", "WebContentsImpl::SetSpatialNavigationDisabled", "disabled",
-      disabled, "was_disabled", is_spatial_navigation_disabled_);
-  if (is_spatial_navigation_disabled_ == disabled) {
-    return;
-  }
-
-  is_spatial_navigation_disabled_ = disabled;
-  NotifyPreferencesChanged();
 }
 
 PictureInPictureResult WebContentsImpl::EnterPictureInPicture() {

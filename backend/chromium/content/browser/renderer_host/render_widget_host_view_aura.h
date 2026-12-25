@@ -293,7 +293,6 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
   void OnWindowTargetVisibilityChanged(bool visible) override;
   bool HasHitTestMask() const override;
   void GetHitTestMask(SkPath* mask) const override;
-  bool RequiresDoubleTapGestureEvents() const override;
 
   // Overridden from ui::EventHandler:
   void OnKeyEvent(ui::KeyEvent* event) override;
@@ -683,9 +682,6 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
 
   // See OnDisplayMetricsChanged() for details.
   bool needs_to_update_display_metrics_ = false;
-
-  // Saved value of WebPreferences' |double_tap_to_zoom_enabled|.
-  bool double_tap_to_zoom_enabled_ = false;
 
   // Current visibility state. Initialized based on
   // RenderWidgetHostImpl::IsHidden().

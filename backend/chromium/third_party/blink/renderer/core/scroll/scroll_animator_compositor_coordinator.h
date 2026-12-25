@@ -95,7 +95,6 @@ class CORE_EXPORT ScrollAnimatorCompositorCoordinator
 
   bool HasAnimationThatRequiresService() const;
   void Dispose();
-  String RunStateAsText() const;
 
   void DetachElement();
 
@@ -110,9 +109,6 @@ class CORE_EXPORT ScrollAnimatorCompositorCoordinator
   virtual ScrollableArea* GetScrollableArea() const = 0;
   virtual void TickAnimation(base::TimeTicks monotonic_time) = 0;
   virtual void NotifyCompositorAnimationFinished(int group_id) = 0;
-  virtual void NotifyCompositorAnimationAborted(int group_id) = 0;
-
-  RunState RunStateForTesting() { return run_state_; }
 
   bool HasRunningAnimation() const {
     return run_state_ != RunState::kPostAnimationCleanup &&
@@ -130,9 +126,6 @@ class CORE_EXPORT ScrollAnimatorCompositorCoordinator
                            cc::ScrollSourceType);
 
   void AdjustImplOnlyScrollOffsetAnimation(const gfx::Vector2d& adjustment);
-  gfx::Vector2d ImplOnlyAnimationAdjustmentForTesting() {
-    return impl_only_animation_adjustment_;
-  }
 
   bool AddAnimation(std::unique_ptr<cc::KeyframeModel>);
   void RemoveAnimation();
@@ -172,7 +165,6 @@ class CORE_EXPORT ScrollAnimatorCompositorCoordinator
   CompositorAnimation* GetCompositorAnimation() const override;
 
   friend class Internals;
-  friend class TestScrollAnimator;
   // TODO(ymalik): Tests are added as friends to access m_RunState. Use the
   // runStateForTesting accessor instead.
   FRIEND_TEST_ALL_PREFIXES(ScrollAnimatorTest, MainThreadStates);

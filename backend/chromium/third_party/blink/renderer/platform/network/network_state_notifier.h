@@ -153,15 +153,6 @@ class PLATFORM_EXPORT NetworkStateNotifier {
     return state.http_rtt;
   }
 
-  // Returns the current transport RTT estimate. If the estimate is unavailable,
-  // the returned optional value is null.
-  std::optional<base::TimeDelta> TransportRtt() const {
-    base::AutoLock locker(lock_);
-    const NetworkState& state = has_override_ ? override_ : state_;
-    DCHECK(state.on_line_initialized);
-    return state.transport_rtt;
-  }
-
   // Returns the current throughput estimate (in megabits per second). If the
   // estimate is unavailable, the returned optional value is null.
   std::optional<double> DownlinkThroughputMbps() const {
@@ -234,7 +225,6 @@ class PLATFORM_EXPORT NetworkStateNotifier {
       std::optional<WebEffectiveConnectionType> effective_type,
       int64_t http_rtt_msec,
       std::optional<double> max_bandwidth_mbps);
-  void SetSaveDataEnabledOverride(bool enabled);
   void ClearOverride();
 
   // Must be called on the given task runner. An added observer must be removed

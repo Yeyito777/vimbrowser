@@ -38,13 +38,6 @@ class BLINK_COMMON_EXPORT PageState {
       const char* optional_body_data,
       const base::FilePath* optional_body_file_path);
 
-  // Creates an encoded page state from the |url|, |item_sequence_mnumber| and
-  // |document_sequence_number| parameters.
-  static PageState CreateForTestingWithSequenceNumbers(
-      const GURL& url,
-      int64_t item_sequence_number,
-      int64_t document_sequence_number);
-
   PageState();
   PageState(const PageState&) = default;
   PageState(PageState&&) = default;

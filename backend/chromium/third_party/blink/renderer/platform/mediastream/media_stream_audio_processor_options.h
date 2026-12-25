@@ -79,8 +79,6 @@ class PLATFORM_EXPORT EchoCanceller {
   static EchoCanceller From(EchoCancellationMode mode,
                             int available_platform_effects);
 
-  static EchoCanceller MakeForTesting(EchoCanceller::Type type);
-
   Type type() const { return type_; }
 
   bool IsEnabled() const { return type_ != Type::kNone; }

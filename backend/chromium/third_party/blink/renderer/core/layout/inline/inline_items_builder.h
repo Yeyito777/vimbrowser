@@ -138,8 +138,6 @@ class InlineItemsBuilderTemplate {
   void SetHasInititialLetterBox();
   void SetIsSymbolMarker();
 
-  bool ShouldAbort() const { return false; }
-
   // Functions change |LayoutObject| states.
   bool ShouldUpdateLayoutObject() const;
   void ClearInlineFragment(LayoutObject*);
@@ -262,8 +260,6 @@ class InlineItemsBuilderTemplate {
       const ComputedStyle&,
       LayoutText*,
       unsigned* start);
-
-  friend class InlineItemsBuilderTest;
 };
 
 template <>

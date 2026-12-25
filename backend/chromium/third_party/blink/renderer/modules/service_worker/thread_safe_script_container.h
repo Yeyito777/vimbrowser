@@ -41,8 +41,6 @@ namespace blink {
 class MODULES_EXPORT ThreadSafeScriptContainer
     : public ThreadSafeRefCounted<ThreadSafeScriptContainer> {
  public:
-  using BytesChunk = Vector<char>;
-
   // Container of a script. All the fields of this class need to be
   // cross-thread-transfer-safe.
   class MODULES_EXPORT RawScriptData {

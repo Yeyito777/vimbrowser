@@ -33,8 +33,6 @@ class CORE_EXPORT CSSSupportsParser {
   static Result ConsumeSupportsCondition(CSSParserTokenStream&, CSSParserImpl&);
 
  private:
-  friend class CSSSupportsParserTest;
-
   explicit CSSSupportsParser(CSSParserImpl& parser) : parser_(parser) {}
 
   // Parsing functions follow, as defined by:

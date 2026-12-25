@@ -48,12 +48,6 @@ class WebContentSettingsClient {
     return enabled_per_settings;
   }
 
-  // Controls whether access to read the clipboard is allowed for this frame.
-  virtual bool AllowReadFromClipboard() { return false; }
-
-  // Controls whether access to write the clipboard is allowed for this frame.
-  virtual bool AllowWriteToClipboard() { return false; }
-
   // Reports that passive mixed content was found at the provided URL.
   virtual void PassiveInsecureContentFound(const WebURL&) {}
 

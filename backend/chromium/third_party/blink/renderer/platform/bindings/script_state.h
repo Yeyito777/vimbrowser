@@ -217,17 +217,6 @@ class PLATFORM_EXPORT ScriptState : public GarbageCollected<ScriptState> {
   // termination.
   void DissociateContext();
 
-  void RecordScriptCompilation(String file, bool used_code_cache) {
-    last_compiled_script_file_name_ = file;
-    last_compiled_script_used_code_cache_ = used_code_cache;
-  }
-  String last_compiled_script_file_name() const {
-    return last_compiled_script_file_name_;
-  }
-  bool last_compiled_script_used_code_cache() const {
-    return last_compiled_script_used_code_cache_;
-  }
-
  protected:
   ScriptState(v8::Local<v8::Context>, DOMWrapperWorld*, ExecutionContext*);
 
@@ -269,11 +258,6 @@ class PLATFORM_EXPORT ScriptState : public GarbageCollected<ScriptState> {
   static constexpr int kV8ContextPerContextDataIndex =
       static_cast<int>(gin::kPerContextDataStartIndex) +
       static_cast<int>(gin::kEmbedderBlink);
-
-  // For accessing information about the last script compilation via
-  // internals.idl.
-  String last_compiled_script_file_name_;
-  bool last_compiled_script_used_code_cache_ = false;
 };
 
 // ScriptStateProtectingContext keeps the context associated with the

@@ -18,7 +18,7 @@ namespace blink {
 
 namespace {
 
-// Helpers for ROBufferSegmentReader and ParkableImageSegmentReader
+// Helper for ParkableImageSegmentReader
 template <class Iter>
 base::span<const uint8_t> BufferGetSomeData(Iter& iter,
                                             size_t& position_of_block,
@@ -138,86 +138,6 @@ sk_sp<const SkData> DataSegmentReader::GetAsSkData() const {
   return data_;
 }
 
-// ROBufferSegmentReader -------------------------------------------------------
-
-class ROBufferSegmentReader final : public SegmentReader {
- public:
-  explicit ROBufferSegmentReader(scoped_refptr<ROBuffer>);
-  ROBufferSegmentReader(const ROBufferSegmentReader&) = delete;
-  ROBufferSegmentReader& operator=(const ROBufferSegmentReader&) = delete;
-
-  size_t size() const override;
-  base::span<const uint8_t> GetSomeData(size_t position) const override;
-  sk_sp<const SkData> GetAsSkData() const override;
-
- private:
-  ~ROBufferSegmentReader() override = default;
-  scoped_refptr<ROBuffer> ro_buffer_;
-  mutable base::Lock read_lock_;
-  // Position of the first char in the current block of iter_.
-  mutable size_t position_of_block_ GUARDED_BY(read_lock_);
-  mutable ROBuffer::Iter iter_ GUARDED_BY(read_lock_);
-};
-
-ROBufferSegmentReader::ROBufferSegmentReader(scoped_refptr<ROBuffer> buffer)
-    : ro_buffer_(std::move(buffer)),
-      position_of_block_(0),
-      iter_(ro_buffer_.get()) {}
-
-size_t ROBufferSegmentReader::size() const {
-  return ro_buffer_ ? ro_buffer_->size() : 0;
-}
-
-base::span<const uint8_t> ROBufferSegmentReader::GetSomeData(
-    size_t position) const {
-  if (!ro_buffer_) {
-    return {};
-  }
-
-  base::AutoLock lock(read_lock_);
-
-  if (position < position_of_block_) {
-    // ROBuffer::Iter only iterates forwards. Start from the beginning.
-    iter_.Reset(ro_buffer_.get());
-    position_of_block_ = 0;
-  }
-
-  auto data = BufferGetSomeData(iter_, position_of_block_, position);
-
-  if ((*iter_).empty()) {
-    // Reset to the beginning, so future calls can succeed.
-    iter_.Reset(ro_buffer_.get());
-    position_of_block_ = 0;
-  }
-
-  return data;
-}
-
-static void UnrefROBuffer(const void* ptr, void* context) {
-  static_cast<ROBuffer*>(context)->Release();
-}
-
-sk_sp<const SkData> ROBufferSegmentReader::GetAsSkData() const {
-  if (!ro_buffer_) {
-    return nullptr;
-  }
-
-  // Check to see if the data is already contiguous.
-  ROBuffer::Iter iter(ro_buffer_.get());
-  const bool multiple_blocks = iter.Next();
-  iter.Reset(ro_buffer_.get());
-
-  if (!multiple_blocks) {
-    // Contiguous data. No need to copy.
-    ro_buffer_->AddRef();
-    auto data = *iter;
-    return SkData::MakeWithProc(data.data(), data.size(), &UnrefROBuffer,
-                                ro_buffer_.get());
-  }
-
-  return BufferCopyAsSkData(iter, ro_buffer_->size());
-}
-
 // SegmentReader ---------------------------------------------------------------
 
 scoped_refptr<SegmentReader> SegmentReader::CreateFromSharedBuffer(
@@ -228,11 +148,6 @@ scoped_refptr<SegmentReader> SegmentReader::CreateFromSharedBuffer(
 scoped_refptr<SegmentReader> SegmentReader::CreateFromSkData(
     sk_sp<const SkData> data) {
   return base::AdoptRef(new DataSegmentReader(std::move(data)));
-}
-
-scoped_refptr<SegmentReader> SegmentReader::CreateFromROBuffer(
-    scoped_refptr<ROBuffer> buffer) {
-  return base::AdoptRef(new ROBufferSegmentReader(std::move(buffer)));
 }
 
 // static

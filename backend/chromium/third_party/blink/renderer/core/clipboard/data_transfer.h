@@ -78,7 +78,6 @@ class CORE_EXPORT DataTransfer final : public ScriptWrappable,
   DataTransfer(DataTransferType, DataTransferAccessPolicy, DataObject*);
   ~DataTransfer() override;
 
-  bool IsForCopyAndPaste() const { return transfer_type_ == kCopyAndPaste; }
   bool IsForDragAndDrop() const { return transfer_type_ == kDragAndDrop; }
 
   AtomicString dropEffect() const {
@@ -98,10 +97,6 @@ class CORE_EXPORT DataTransfer final : public ScriptWrappable,
 
   Vector<String> types();
   FileList* files() const;
-
-  // Returns drag location (offset) within the dragged object.  This is (0,0)
-  // unless set by setDragImage().
-  gfx::Point DragLocation() const { return drag_loc_; }
 
   void setDragImage(Element*, int x, int y);
   void ClearDragImage();
@@ -158,9 +153,6 @@ class CORE_EXPORT DataTransfer final : public ScriptWrappable,
 
  private:
   void setDragImage(ImageResourceContent*, Node*, const gfx::Point&);
-
-  bool HasFileOfType(const String&) const;
-  bool HasStringOfType(const String&) const;
 
   // DataObject::Observer override.
   void OnItemListChanged() override;

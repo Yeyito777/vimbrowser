@@ -34,26 +34,16 @@ class CORE_EXPORT DevToolsEmulator final
   void Trace(Visitor*) const;
 
   // Settings overrides.
-  void SetTextAutosizingEnabled(bool);
   void SetDeviceScaleAdjustment(float);
   void SetLCDTextPreference(LCDTextPreference);
-  void SetViewportStyle(mojom::blink::ViewportStyle);
   void SetScriptEnabled(bool);
   void SetHideScrollbars(bool);
-  void SetCookieEnabled(bool);
-  void SetDoubleTapToZoomEnabled(bool);
   bool DoubleTapToZoomEnabled() const;
   void SetAvailablePointerTypes(int);
   void SetPrimaryPointerType(mojom::blink::PointerType);
   void SetAvailableHoverTypes(int);
   void SetPrimaryHoverType(mojom::blink::HoverType);
-  void SetOutputDeviceUpdateAbilityType(
-      mojom::blink::OutputDeviceUpdateAbilityType);
-  void SetMainFrameResizesAreOrientationChanges(bool);
   void SetDefaultPageScaleLimits(float min_scale, float max_scale);
-  void SetShrinksViewportContentToFit(bool shrink_viewport_content);
-  void SetViewportEnabled(bool);
-  void SetViewportMetaEnabled(bool);
 
   // Enables and/or sets the parameters for emulation. Returns the emulation
   // transform to be used as a result.
@@ -63,7 +53,6 @@ class CORE_EXPORT DevToolsEmulator final
   // Disables emulation.
   void DisableDeviceEmulation();
 
-  bool ResizeIsDeviceSizeChange();
   void SetTouchEventEmulationEnabled(bool, int max_touch_points);
   void SetScriptExecutionDisabled(bool);
   void SetScrollbarsHidden(bool);
@@ -87,12 +76,6 @@ class CORE_EXPORT DevToolsEmulator final
   // device metics.
   float InputEventsScaleForEmulation();
 
-  gfx::Transform ForceViewportForTesting(const gfx::PointF& position,
-                                         float scale) {
-    return ForceViewport(position, scale);
-  }
-  gfx::Transform ResetViewportForTesting() { return ResetViewport(); }
-
  private:
   class ScopedGlobalOverrides;
 
@@ -106,10 +89,6 @@ class CORE_EXPORT DevToolsEmulator final
   gfx::Transform ForceViewport(const gfx::PointF& position, float scale);
   // Disables viewport override and returns the emulation transform to be used.
   gfx::Transform ResetViewport();
-
-  // Returns the original device scale factor when overridden by DevTools, or
-  // deviceScaleFactor() otherwise.
-  float CompositorDeviceScaleFactor() const;
 
   void ApplyViewportOverride(gfx::Transform*);
   gfx::Transform ComputeRootLayerTransform();
@@ -131,28 +110,16 @@ class CORE_EXPORT DevToolsEmulator final
   };
   std::optional<ViewportOverride> viewport_override_;
 
-  bool is_overlay_scrollbars_enabled_;
-  bool is_orientation_event_enabled_;
-  bool is_mobile_layout_theme_enabled_;
-  bool embedder_text_autosizing_enabled_;
   float embedder_device_scale_adjustment_;
   LCDTextPreference embedder_lcd_text_preference_;
-  mojom::blink::ViewportStyle embedder_viewport_style_;
   int embedder_available_pointer_types_;
   mojom::blink::PointerType embedder_primary_pointer_type_;
   int embedder_available_hover_types_;
   mojom::blink::HoverType embedder_primary_hover_type_;
-  mojom::blink::OutputDeviceUpdateAbilityType
-      embedder_output_device_update_ability_type_;
-  bool embedder_main_frame_resizes_are_orientation_changes_;
   float embedder_min_page_scale_;
   float embedder_max_page_scale_;
-  bool embedder_shrink_viewport_content_;
-  bool embedder_viewport_enabled_;
-  bool embedder_viewport_meta_enabled_;
 
   bool touch_event_emulation_enabled_;
-  bool double_tap_to_zoom_enabled_;
   int original_max_touch_points_;
 
   bool embedder_script_enabled_;
@@ -162,7 +129,6 @@ class CORE_EXPORT DevToolsEmulator final
   bool scrollbars_hidden_;
   bool force_android_overlay_scrollbar_;
 
-  bool embedder_cookie_enabled_;
   bool document_cookie_disabled_;
 
   bool embedder_force_dark_mode_enabled_;

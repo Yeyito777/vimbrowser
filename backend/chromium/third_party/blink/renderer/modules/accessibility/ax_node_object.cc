@@ -395,7 +395,7 @@ blink::KeyboardEvent* CreateKeyboardEvent(
     }
   }
 
-  return blink::KeyboardEvent::Create(key, local_dom_window, true);
+  return blink::KeyboardEvent::Create(key, local_dom_window);
 }
 
 unsigned TextStyleFlag(ax::mojom::blink::TextStyle text_style_enum) {
@@ -2555,34 +2555,6 @@ ax::mojom::blink::Role AXNodeObject::DetermineRoleValue() {
                                                         : aria_role_;
 }
 
-static Element* SiblingWithAriaRole(String role, Node* node) {
-  Node* parent = LayoutTreeBuilderTraversal::Parent(*node);
-  if (!parent)
-    return nullptr;
-
-  for (Node* sibling = LayoutTreeBuilderTraversal::FirstChild(*parent); sibling;
-       sibling = LayoutTreeBuilderTraversal::NextSibling(*sibling)) {
-    auto* element = DynamicTo<Element>(sibling);
-    if (!element)
-      continue;
-    const AtomicString& sibling_aria_role =
-        blink::AXObject::AriaAttribute(*element, html_names::kRoleAttr);
-    if (EqualIgnoringAsciiCase(sibling_aria_role, role)) {
-      return element;
-    }
-  }
-
-  return nullptr;
-}
-
-Element* AXNodeObject::MenuItemElementForMenu() const {
-  if (RawAriaRole() != ax::mojom::blink::Role::kMenu) {
-    return nullptr;
-  }
-
-  return SiblingWithAriaRole("menuitem", GetNode());
-}
-
 void AXNodeObject::Init(AXObject* parent) {
 #if DCHECK_IS_ON()
   DCHECK(!initialized_);
@@ -2654,10 +2626,6 @@ bool AXNodeObject::IsHovered() const {
   if (Node* node = GetNode())
     return node->IsHovered();
   return false;
-}
-
-bool AXNodeObject::IsImageButton() const {
-  return IsNativeImage() && IsButton();
 }
 
 bool AXNodeObject::IsInputImage() const {
@@ -2753,20 +2721,6 @@ bool AXNodeObject::IsMultiSelectable() const {
   return html_select_element && html_select_element->IsMultiple();
 }
 
-bool AXNodeObject::IsNativeImage() const {
-  Node* node = GetNode();
-  if (!node)
-    return false;
-
-  if (IsA<HTMLImageElement>(*node) || IsA<HTMLPlugInElement>(*node))
-    return true;
-
-  if (const auto* input = DynamicTo<HTMLInputElement>(*node))
-    return input->FormControlType() == FormControlType::kInputImage;
-
-  return false;
-}
-
 bool AXNodeObject::IsVisible() const {
   // Any descendant of a <select size=1> should be considered invisible if
   // the select is collapsed.
@@ -2814,10 +2768,6 @@ bool AXNodeObject::IsVisited() const {
   return GetLayoutObject() && GetLayoutObject()->Style()->IsLink() &&
          GetLayoutObject()->Style()->InsideLink() ==
              EInsideLink::kInsideVisitedLink;
-}
-
-bool AXNodeObject::IsProgressIndicator() const {
-  return RoleValue() == ax::mojom::blink::Role::kProgressIndicator;
 }
 
 bool AXNodeObject::IsSlider() const {
@@ -3580,22 +3530,6 @@ AccessibilityOrientation AXNodeObject::Orientation() const {
   }
 
   return AXObject::Orientation();
-}
-
-// According to the standard, the figcaption should only be the first or
-// last child: https://html.spec.whatwg.org/#the-figcaption-element
-AXObject* AXNodeObject::GetChildFigcaption() const {
-  AXObject* child = FirstChildIncludingIgnored();
-  if (!child)
-    return nullptr;
-  if (child->RoleValue() == ax::mojom::blink::Role::kFigcaption)
-    return child;
-
-  child = LastChildIncludingIgnored();
-  if (child->RoleValue() == ax::mojom::blink::Role::kFigcaption)
-    return child;
-
-  return nullptr;
 }
 
 AXObject::AXObjectVector AXNodeObject::RadioButtonsInGroup() const {
@@ -4647,35 +4581,6 @@ static bool IsInSameBlockFlow(LayoutObject* r1, LayoutObject* r2) {
 //
 // Modify or take an action on an object.
 //
-
-bool AXNodeObject::OnNativeSetSelectedAction(bool selected) {
-  auto* option = DynamicTo<HTMLOptionElement>(GetNode());
-  if (!option) {
-    return false;
-  }
-
-  HTMLSelectElement* select_element = option->OwnerSelectElement();
-  if (!select_element) {
-    return false;
-  }
-
-  if (!CanSetSelectedAttribute()) {
-    return false;
-  }
-
-  AccessibilitySelectedState is_option_selected = IsSelected();
-  if (is_option_selected == kSelectedStateUndefined) {
-    return false;
-  }
-
-  bool is_selected = (is_option_selected == kSelectedStateTrue) ? true : false;
-  if ((is_selected && selected) || (!is_selected && !selected)) {
-    return false;
-  }
-
-  select_element->SelectOptionByAccessKey(To<HTMLOptionElement>(GetNode()));
-  return true;
-}
 
 bool AXNodeObject::OnNativeSetValueAction(const String& string) {
   if (!GetNode() || !GetNode()->IsElementNode()) {

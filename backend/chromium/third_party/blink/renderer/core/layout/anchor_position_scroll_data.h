@@ -68,9 +68,6 @@ class AnchorPositionScrollData
     return default_anchor_adjustment_data_.needs_scroll_adjustment_in_y;
   }
 
-  PhysicalOffset AccumulatedAdjustment() const {
-    return default_anchor_adjustment_data_.accumulated_adjustment;
-  }
   PhysicalOffset AccumulatedAdjustmentIncludingChained() const {
     return default_anchor_adjustment_data_.accumulated_range_adjustment_offset;
   }
@@ -172,12 +169,6 @@ class AnchorPositionScrollData
     bool has_chained_anchor = false;
     void Trace(Visitor* visitor) const { visitor->Trace(anchor_element); }
 
-    PhysicalOffset TotalOffset() const {
-      return containers_include_viewport
-                 ? accumulated_adjustment +
-                       anchored_element_container_scroll_offset
-                 : accumulated_adjustment;
-    }
     PhysicalOffset TotalOffsetIncludingChained() const {
       return containers_include_viewport
                  ? accumulated_range_adjustment_offset +

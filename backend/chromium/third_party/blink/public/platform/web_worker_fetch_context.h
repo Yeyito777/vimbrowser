@@ -119,12 +119,6 @@ class WebWorkerFetchContext : public base::RefCounted<WebWorkerFetchContext> {
   // or a service worker this is unset.
   virtual std::optional<WebSecurityOrigin> TopFrameOrigin() const = 0;
 
-  // Sets the builder object of WebDocumentSubresourceFilter on the main thread
-  // which will be used in TakeSubresourceFilter() to create a
-  // WebDocumentSubresourceFilter on the worker thread.
-  virtual void SetSubresourceFilterBuilder(
-      std::unique_ptr<WebDocumentSubresourceFilter::Builder>) {}
-
   // Creates a WebDocumentSubresourceFilter on the worker thread using the
   // WebDocumentSubresourceFilter::Builder which is set on the main thread.
   // This method should only be called once.

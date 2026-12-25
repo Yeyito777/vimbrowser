@@ -384,10 +384,6 @@ ElementRareDataVector::EnsureInlineStylePropertyMap(Element* owner_element) {
   return EnsureField<InlineStylePropertyMap>(FieldId::kCssomMapWrapper,
                                              owner_element);
 }
-InlineStylePropertyMap* ElementRareDataVector::GetInlineStylePropertyMap() {
-  return static_cast<InlineStylePropertyMap*>(
-      GetField(FieldId::kCssomMapWrapper));
-}
 
 const ElementInternals* ElementRareDataVector::GetElementInternals() const {
   return static_cast<ElementInternals*>(GetField(FieldId::kElementInternals));

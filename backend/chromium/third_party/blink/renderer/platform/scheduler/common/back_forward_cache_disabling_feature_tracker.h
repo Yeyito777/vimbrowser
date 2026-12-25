@@ -67,14 +67,6 @@ class PLATFORM_EXPORT BackForwardCacheDisablingFeatureTracker {
   HashSet<SchedulingPolicy::Feature>
   GetActiveFeaturesTrackedForBackForwardCacheMetrics();
 
-  // Gets a list of non sticky features and their JS locations.
-  BFCacheBlockingFeatureAndLocations&
-  GetActiveNonStickyFeaturesTrackedForBackForwardCache();
-
-  // Gets a list of sticky features and their JS locations.
-  const BFCacheBlockingFeatureAndLocations&
-  GetActiveStickyFeaturesTrackedForBackForwardCache() const;
-
   // Notifies the delegate about the change in the set of active features.
   // The scheduler calls this function when needed after each task finishes,
   // grouping multiple

@@ -103,27 +103,8 @@ void WebV8Features::AllowMojoJSForProcess() {
 }
 
 // static
-bool WebV8Features::IsMojoJSEnabledForTesting(v8::Local<v8::Context> context) {
-  v8::Isolate* isolate = v8::Isolate::GetCurrent();
-  ScriptState* script_state = ScriptState::From(isolate, context);
-  DCHECK(script_state->World().IsMainWorld());
-  ContextFeatureSettings* settings = ContextFeatureSettings::From(
-      ExecutionContext::From(script_state),
-      ContextFeatureSettings::CreationMode::kDontCreateIfNotExists);
-  return settings && settings->isMojoJSEnabled();
-}
 
 // static
-void WebV8Features::EnableMojoJSWithoutSecurityChecksForTesting(
-    v8::Local<v8::Context> context) {
-  v8::Isolate* isolate = v8::Isolate::GetCurrent();
-  ScriptState* script_state = ScriptState::From(isolate, context);
-  DCHECK(script_state->World().IsMainWorld());
-  ContextFeatureSettings::From(
-      ExecutionContext::From(script_state),
-      ContextFeatureSettings::CreationMode::kCreateIfNotExists)
-      ->EnableMojoJS(true);
-}
 
 // static
 void WebV8Features::SetIsolatePriority(base::Process::Priority priority) {

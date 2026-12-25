@@ -337,13 +337,6 @@ bool TreeScope::SetCustomElementRegistry(CustomElementRegistry* registry) {
   return false;
 }
 
-bool TreeScope::IsWaitingForScopedRegistry() const {
-  // Waiting for registry should never be true when we have a custom
-  // element registry.
-  DCHECK(!custom_element_registry_ || !waiting_for_registry_);
-  return waiting_for_registry_;
-}
-
 static bool ShouldAcceptNonElementNode(const Node& node) {
   Node* parent = node.parentNode();
   if (!parent)
@@ -498,12 +491,6 @@ void TreeScope::AppendAdoptedStyleSheets(
     adopted_style_sheets_->push_back(sheet);
     StyleSheetWasAdded(sheet);
   }
-}
-
-void TreeScope::SetAdoptedStyleSheetsForTesting(
-    HeapVector<Member<CSSStyleSheet>> adopted_style_sheets) {
-  ClearAdoptedStyleSheets();
-  AppendAdoptedStyleSheets(std::move(adopted_style_sheets));
 }
 
 DOMSelection* TreeScope::GetSelection() const {
@@ -738,45 +725,6 @@ Element* TreeScope::fullscreenElement() {
 Element* TreeScope::pictureInPictureElement() {
   return PictureInPictureController::From(GetDocument())
       .PictureInPictureElement(*this);
-}
-
-uint16_t TreeScope::ComparePosition(const TreeScope& other_scope) const {
-  if (other_scope == this)
-    return Node::kDocumentPositionEquivalent;
-
-  HeapVector<Member<const TreeScope>, 16> chain1;
-  HeapVector<Member<const TreeScope>, 16> chain2;
-  const TreeScope* current;
-  for (current = this; current; current = current->ParentTreeScope())
-    chain1.push_back(current);
-  for (current = &other_scope; current; current = current->ParentTreeScope())
-    chain2.push_back(current);
-
-  unsigned index1 = chain1.size();
-  unsigned index2 = chain2.size();
-  if (chain1[index1 - 1] != chain2[index2 - 1])
-    return Node::kDocumentPositionDisconnected |
-           Node::kDocumentPositionImplementationSpecific;
-
-  for (unsigned i = std::min(index1, index2); i; --i) {
-    const TreeScope* child1 = chain1[--index1];
-    const TreeScope* child2 = chain2[--index2];
-    if (child1 != child2) {
-      Node* shadow_host1 = child1->RootNode().ParentOrShadowHostNode();
-      Node* shadow_host2 = child2->RootNode().ParentOrShadowHostNode();
-      if (shadow_host1 != shadow_host2)
-        return shadow_host1->compareDocumentPosition(
-            shadow_host2, Node::kTreatShadowTreesAsDisconnected);
-      return Node::kDocumentPositionPreceding;
-    }
-  }
-
-  // There was no difference between the two parent chains, i.e., one was a
-  // subset of the other. The shorter chain is the ancestor.
-  return index1 < index2 ? Node::kDocumentPositionFollowing |
-                               Node::kDocumentPositionContainedBy
-                         : Node::kDocumentPositionPreceding |
-                               Node::kDocumentPositionContains;
 }
 
 const TreeScope* TreeScope::CommonAncestorTreeScope(

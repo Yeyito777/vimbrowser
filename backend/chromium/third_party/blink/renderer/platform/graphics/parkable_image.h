@@ -52,7 +52,6 @@ class PLATFORM_EXPORT ParkableImageImpl final
   friend scoped_refptr<T> base::MakeRefCounted(Args&&... args);
   friend class ParkableImageManager;
   friend class ParkableImage;
-  friend class ParkableImageBaseTest;
   friend class ParkableImageSegmentReader;
 
   // |initial_capacity| reserves space in the internal buffer, if you know how
@@ -186,7 +185,6 @@ class PLATFORM_EXPORT ParkableImage final
   template <typename T, typename... Args>
   friend scoped_refptr<T> base::MakeRefCounted(Args&&... args);
   friend class ParkableImageManager;
-  friend class ParkableImageBaseTest;
   friend class ParkableImageSegmentReader;
   friend class ThreadSafeRefCounted<ParkableImageImpl>;
 

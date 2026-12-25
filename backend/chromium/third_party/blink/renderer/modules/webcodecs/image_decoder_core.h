@@ -97,8 +97,6 @@ class MODULES_EXPORT ImageDecoderCore {
   // Recreates the underlying ImageDecode with the provided |animation_option|.
   void Reinitialize(ImageDecoder::AnimationOption animation_option);
 
-  bool FrameIsDecodedAtIndexForTesting(uint32_t frame_index) const;
-
  private:
   void MaybeDecodeToYuv();
 

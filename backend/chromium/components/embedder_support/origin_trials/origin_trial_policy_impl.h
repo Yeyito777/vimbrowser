@@ -37,7 +37,6 @@ class OriginTrialPolicyImpl : public blink::OriginTrialPolicy {
   bool SetPublicKeysFromASCIIString(const std::string& ascii_public_key);
   bool SetDisabledFeatures(const std::string& disabled_feature_list);
   bool SetDisabledTokens(const std::vector<std::string>& tokens);
-  const std::set<std::string>* GetDisabledTokensForTesting() const override;
 
  private:
   std::vector<blink::OriginTrialPublicKey> public_keys_;

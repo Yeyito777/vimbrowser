@@ -135,7 +135,6 @@ class PLATFORM_EXPORT ResourceLoader final
       const WebURLResponse&,
       std::variant<mojo::ScopedDataPipeConsumerHandle, SegmentedBuffer>,
       std::optional<mojo_base::BigBuffer> cached_metadata) override;
-  void DidReceiveDataForTesting(base::span<const char> data) override;
   void DidReceiveTransferSizeUpdate(int transfer_size_diff) override;
   void DidFinishLoading(base::TimeTicks response_end_time,
                         int64_t encoded_data_length,
@@ -162,7 +161,6 @@ class PLATFORM_EXPORT ResourceLoader final
 
  private:
   friend class SubresourceIntegrityTest;
-  friend class ResourceLoaderIsolatedCodeCacheTest;
 
   // ResourceLoadSchedulerClient.
   void Run() override;
@@ -219,10 +217,6 @@ class PLATFORM_EXPORT ResourceLoader final
   // Processes Data URL in ResourceLoader instead of using |loader_|.
   void HandleDataUrl();
 
-  // Increments the right UseCounter for the given PNA preflight result, if any.
-  void CountPrivateNetworkAccessPreflightResult(
-      network::mojom::PrivateNetworkAccessPreflightResult result);
-
   // The request object which will be passed to URLLoader. This is not used when
   // the request URL is a data URL.
   std::unique_ptr<network::ResourceRequest> network_resource_request_;
@@ -239,9 +233,6 @@ class PLATFORM_EXPORT ResourceLoader final
   Member<DataPipeBytesConsumer::CompletionNotifier>
       data_pipe_completion_notifier_;
 
-  // https://fetch.spec.whatwg.org/#concept-request-response-tainting
-  network::mojom::FetchResponseType response_tainting_ =
-      network::mojom::FetchResponseType::kBasic;
   uint32_t inflight_keepalive_bytes_;
   bool is_cache_aware_loading_activated_;
 

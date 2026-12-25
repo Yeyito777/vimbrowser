@@ -97,17 +97,6 @@ bool DocumentTimeline::IsActive() const {
   return document_->GetPage();
 }
 
-// Document-linked animations are initialized with start time of the document
-// timeline current time.
-std::optional<base::TimeDelta>
-DocumentTimeline::InitialStartTimeForAnimations() {
-  std::optional<double> current_time_ms = CurrentTimeMilliseconds();
-  if (current_time_ms.has_value()) {
-    return base::Milliseconds(current_time_ms.value());
-  }
-  return std::nullopt;
-}
-
 void DocumentTimeline::ScheduleNextService() {
   DCHECK_EQ(outdated_animation_count_, 0U);
 
@@ -187,10 +176,6 @@ void DocumentTimeline::ResetForTesting() {
   last_current_phase_and_time_.reset();
 }
 
-void DocumentTimeline::SetTimingForTesting(PlatformTiming* timing) {
-  timing_ = timing;
-}
-
 AnimationTimeline::PhaseAndTime DocumentTimeline::CurrentPhaseAndTime() {
   if (!IsActive()) {
     return {TimelinePhase::kInactive, /*current_time*/ std::nullopt};
@@ -202,13 +187,6 @@ AnimationTimeline::PhaseAndTime DocumentTimeline::CurrentPhaseAndTime() {
           : (CurrentAnimationTime(GetDocument()) - CalculateZeroTime()) *
                 playback_rate_;
   return {TimelinePhase::kActive, result};
-}
-
-void DocumentTimeline::PauseAnimationsForTesting(
-    AnimationTimeDelta pause_time) {
-  for (const auto& animation : animations_needing_update_)
-    animation->PauseForTesting(pause_time);
-  ServiceAnimations(kTimingUpdateOnDemand);
 }
 
 void DocumentTimeline::SetPlaybackRate(double playback_rate) {

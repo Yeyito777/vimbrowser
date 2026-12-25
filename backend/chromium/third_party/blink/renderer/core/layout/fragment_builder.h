@@ -102,9 +102,6 @@ class CORE_EXPORT FragmentBuilder {
 
   bool HasBlockSize() const { return size_.block_size != kIndefiniteSize; }
 
-  // Return true when the final size of the fragment has been calculated.
-  bool HasFinalSize() const { return has_final_size_; }
-
   void SetIsHiddenForPaint(bool value) { is_hidden_for_paint_ = value; }
   void SetIsOpaque() { is_opaque_ = true; }
 

@@ -108,7 +108,6 @@ class CORE_EXPORT HTMLOptionElement final : public HTMLElement {
   void SetDirty(bool);
 
   HTMLElement* formForBinding() const override;
-  bool SpatialNavigationFocused() const;
 
   bool IsDisplayNone(bool ensure_style);
 
@@ -182,8 +181,6 @@ class CORE_EXPORT HTMLOptionElement final : public HTMLElement {
   std::optional<Direction> GetFocusDirectionFromKeyboardEvent(
       const AtomicString& key);
 
-  void RecalcOwnerSelectElement() const;
-
   bool IsVisibleInViewport();
   bool NeedsMutationObserver();
 
@@ -237,8 +234,6 @@ class CORE_EXPORT HTMLOptionElement final : public HTMLElement {
   // Gets set to true when a child element is inserted into this option
   // element. Never gets set back to false once set to true.
   bool was_element_inserted_ = false;
-
-  friend class HTMLOptionElementTest;
 };
 
 }  // namespace blink

@@ -107,8 +107,6 @@ class PLATFORM_EXPORT PaintControllerPersistentData
     return GetPaintArtifact().GetPaintChunks();
   }
 
-  void InvalidateAllForTesting();
-
   bool ClientCacheIsValid(const DisplayItemClient&) const;
 
   wtf_size_t GetSubsequenceIndex(DisplayItemClientId) const;
@@ -268,8 +266,6 @@ class PLATFORM_EXPORT PaintController {
   // transient (i.e. no persistent data) usages).
   const PaintArtifact& CommitNewDisplayItems();
 
-  bool IsCheckingUnderInvalidationForTesting() const;
-
   void SetFirstPainted();
   void SetTextPainted();
   void SetImagePainted();
@@ -309,8 +305,6 @@ class PLATFORM_EXPORT PaintController {
   };
 
  private:
-  friend class PaintControllerTestBase;
-  friend class PaintControllerPaintTestBase;
   friend class PaintControllerPersistentData;
   friend class PaintUnderInvalidationChecker;
 
@@ -453,10 +447,6 @@ class PLATFORM_EXPORT PaintController {
       PaintInvalidationReason::kNone;
 
 #if DCHECK_IS_ON()
-  wtf_size_t num_indexed_items_ = 0;
-  wtf_size_t num_sequential_matches_ = 0;
-  wtf_size_t num_out_of_order_matches_ = 0;
-
   // This is used to check duplicated ids during CreateAndAppend().
   IdIndexMap new_display_item_id_index_map_;
   // This is used to check duplicated ids for new paint chunks.

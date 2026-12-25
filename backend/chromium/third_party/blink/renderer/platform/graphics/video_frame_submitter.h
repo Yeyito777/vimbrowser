@@ -89,7 +89,6 @@ class PLATFORM_EXPORT VideoFrameSubmitter
   void OnSurfaceEvicted(const viz::LocalSurfaceId& local_surface_id) override {}
 
  private:
-  friend class VideoFrameSubmitterTest;
   class FrameSinkBundleProxy;
   struct PendingFrameInfo {
     std::optional<base::TimeTicks> capture_begin_time;

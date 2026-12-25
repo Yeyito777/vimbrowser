@@ -83,11 +83,6 @@ AgentGroupSchedulerImpl::CompositorTaskRunner() {
   return compositor_task_runner_;
 }
 
-scoped_refptr<MainThreadTaskQueue>
-AgentGroupSchedulerImpl::CompositorTaskQueue() {
-  return compositor_task_queue_;
-}
-
 WebThreadScheduler& AgentGroupSchedulerImpl::GetMainThreadScheduler() {
   return *main_thread_scheduler_;
 }
@@ -136,12 +131,6 @@ void AgentGroupSchedulerImpl::PerformMicrotaskCheckpoint() {
 void AgentGroupSchedulerImpl::Trace(Visitor* visitor) const {
   AgentGroupScheduler::Trace(visitor);
   visitor->Trace(agents_);
-}
-
-void AgentGroupSchedulerImpl::AddPageSchedulerForTesting(
-    PageSchedulerImpl* page_scheduler) {
-  CHECK(!page_schedulers_.Contains(page_scheduler));
-  page_schedulers_.insert(page_scheduler);
 }
 
 void AgentGroupSchedulerImpl::RemovePageScheduler(

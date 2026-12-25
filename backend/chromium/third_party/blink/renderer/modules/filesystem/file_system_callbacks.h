@@ -70,7 +70,6 @@ class FileSystemCallbacksBase {
 
   Persistent<DOMFileSystemBase> file_system_;
   Persistent<ExecutionContext> execution_context_;
-  int async_operation_id_;
 };
 
 // This is a base class for the SnapshotFileCallback and CreateFileHelper.

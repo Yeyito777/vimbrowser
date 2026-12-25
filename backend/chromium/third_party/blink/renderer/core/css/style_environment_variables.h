@@ -141,7 +141,6 @@ class CORE_EXPORT StyleEnvironmentVariables
   static String FormatPx(int value);
 
  protected:
-  friend class StyleEnvironmentVariablesTest;
   friend class StyleCascadeTest;
 
   // Tokenize |value| and set it, invalidating dependents along the way.

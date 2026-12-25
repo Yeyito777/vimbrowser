@@ -53,7 +53,6 @@ class CORE_EXPORT ContainerQueryParser : public ConditionalParser {
   };
 
  private:
-  friend class ContainerQueryParserTest;
   friend class CSSIfParser;
 
   using FeatureSet = MediaQueryParser::FeatureSet;

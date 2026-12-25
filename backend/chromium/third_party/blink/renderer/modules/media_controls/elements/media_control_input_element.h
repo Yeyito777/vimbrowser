@@ -23,17 +23,11 @@ class MODULES_EXPORT MediaControlInputElement : public HTMLInputElement,
   // Creates an overflow menu element with the given button as a child.
   HTMLElement* CreateOverflowElement(MediaControlInputElement*);
 
-  bool OverflowElementIsWanted();
-
   // Implements MediaControlElementBase.
   void SetOverflowElementIsWanted(bool) final;
   void MaybeRecordDisplayed() final;
 
   void Trace(Visitor*) const override;
-
-  MediaControlInputElement* OverflowElementForTests() const {
-    return overflow_element_.Get();
-  }
 
   // Get the size of the element in pixels or the default if we cannot get the
   // size because the element has not been laid out yet.
@@ -72,9 +66,6 @@ class MODULES_EXPORT MediaControlInputElement : public HTMLInputElement,
   void UpdateAriaLabel(const String& new_aria_label);
 
  private:
-  friend class MediaControlInputElementTest;
-  friend class MediaControlPopupMenuElementTest;
-
   bool IsMediaControlElement() const final;
 
   // Returns a string representation of the media control element. Used for

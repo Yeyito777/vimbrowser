@@ -98,26 +98,6 @@ BASE_FEATURE_PARAM(base::TimeDelta,
                    "strong_reference_prune_delay",
                    kDefaultStrongReferencePruneDelay);
 
-ScopedMemoryCacheForTesting::ScopedMemoryCacheForTesting(
-    Persistent<MemoryCache> cache) {
-  if (!g_memory_cache) {
-    g_memory_cache = new Persistent<MemoryCache>(std::move(cache));
-    return;
-  }
-
-  stored_cache_ = std::exchange(*g_memory_cache, std::move(cache));
-}
-
-ScopedMemoryCacheForTesting::~ScopedMemoryCacheForTesting() {
-  if (stored_cache_) {
-    *g_memory_cache = std::move(stored_cache_);
-  } else {
-    delete g_memory_cache;
-    g_memory_cache = nullptr;
-  }
-  blink::ThreadState::Current()->CollectAllGarbageForTesting();
-}
-
 void MemoryCacheEntry::Trace(Visitor* visitor) const {
   visitor->template RegisterWeakCallbackMethod<
       MemoryCacheEntry, &MemoryCacheEntry::ClearResourceWeak>(this);
@@ -289,11 +269,6 @@ bool MemoryCache::Contains(const Resource* resource) const {
   if (resources_it == resources->end())
     return false;
   return resource == resources_it->value->GetResource();
-}
-
-Resource* MemoryCache::ResourceForURLForTesting(
-    const KURL& resource_url) const {
-  return ResourceForURL(resource_url, DefaultCacheIdentifier());
 }
 
 Resource* MemoryCache::ResourceForURL(const KURL& resource_url,
@@ -501,10 +476,6 @@ void MemoryCache::OnUpdateMemoryLimit() {
   // PruneStrongReferences().
   strong_references_max_size_ =
       kStrongReferencesTotalSize * memory_limit_ratio();
-}
-
-bool MemoryCache::HasStrongReferenceForTesting(Resource* resource) const {
-  return strong_references_.Contains(resource);
 }
 
 void MemoryCache::SaveStrongReference(Resource* resource) {

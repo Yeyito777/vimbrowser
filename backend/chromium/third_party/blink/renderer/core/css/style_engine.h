@@ -39,7 +39,6 @@
 #include "third_party/blink/public/mojom/css/preferred_color_scheme.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/css/preferred_contrast.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/frame/color_scheme.mojom-blink-forward.h"
-#include "third_party/blink/public/web/web_css_origin.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/css/active_style_sheets.h"
 #include "third_party/blink/renderer/core/css/color_scheme_flags.h"
@@ -280,18 +279,10 @@ class CORE_EXPORT StyleEngine final : public GarbageCollected<StyleEngine>,
   void SetOwnerColorScheme(
       mojom::blink::ColorScheme color_scheme,
       mojom::blink::PreferredColorScheme preferred_color_scheme);
-  mojom::blink::ColorScheme GetOwnerColorScheme() const {
-    return owner_color_scheme_;
-  }
   mojom::blink::PreferredColorScheme ResolveColorSchemeForEmbedding(
       const ComputedStyle* embedder_style) const;
   void ViewportStyleSettingChanged();
 
-  void InjectSheet(const StyleSheetKey&,
-                   StyleSheetContents*,
-                   WebCssOrigin = WebCssOrigin::kAuthor);
-  void RemoveInjectedSheet(const StyleSheetKey&,
-                           WebCssOrigin = WebCssOrigin::kAuthor);
   CSSStyleSheet& CreateInspectorStyleSheet();
   RuleSet* WatchedSelectorsRuleSet() {
     DCHECK(global_rule_set_);
@@ -378,8 +369,6 @@ class CORE_EXPORT StyleEngine final : public GarbageCollected<StyleEngine>,
   bool UpdateRootFontRelativeUnits(const ComputedStyle* old_root_style,
                                    const ComputedStyle* new_root_style);
   void SetUsesTreeCountingFunctions() { uses_tree_counting_functions_ = true; }
-
-  void ResetCSSFeatureFlags(const RuleFeatureSet&);
 
   bool CountersChanged() const { return counters_changed_; }
   void MarkCountersDirty() { counters_changed_ = true; }
@@ -499,7 +488,6 @@ class CORE_EXPORT StyleEngine final : public GarbageCollected<StyleEngine>,
 
   void PlatformColorsChanged();
 
-  bool HasRulesForId(const AtomicString& id) const;
   void ClassChangedForElement(const SpaceSplitString& changed_classes,
                               Element&);
   void ClassChangedForElement(const SpaceSplitString& old_classes,
@@ -699,10 +687,6 @@ class CORE_EXPORT StyleEngine final : public GarbageCollected<StyleEngine>,
   bool InInterleavedStyleRecalc() const {
     return InContainerQueryStyleRecalc() || InPositionTryStyleRecalc();
   }
-  void SetInScrollMarkersAttachment(bool in_scroll_markers_attachment) {
-    DCHECK(!in_scroll_markers_attachment_ || !in_scroll_markers_attachment);
-    in_scroll_markers_attachment_ = in_scroll_markers_attachment;
-  }
   bool InScrollMarkersAttachment() const {
     return in_scroll_markers_attachment_;
   }
@@ -822,7 +806,6 @@ class CORE_EXPORT StyleEngine final : public GarbageCollected<StyleEngine>,
                                        MediaValueChange);
   void MediaQueryAffectingValueChanged(HeapHashSet<Member<TextTrack>>&,
                                        MediaValueChange);
-  void EnsureUAStyleForTransitionPseudos();
 
   const RuleFeatureSet& GetRuleFeatureSet() const {
     DCHECK(global_rule_set_);
@@ -1168,9 +1151,7 @@ class CORE_EXPORT StyleEngine final : public GarbageCollected<StyleEngine>,
 
   friend class NodeTest;
   friend class StyleEngineTest;
-  friend class WhitespaceAttacherTest;
   friend class StyleCascadeTest;
-  friend class StyleImageCacheTest;
   FRIEND_TEST_ALL_PREFIXES(BlockChildIteratorTest, DeleteNodeWhileIteration);
 
   HeapHashSet<Member<TextTrack>> text_tracks_;

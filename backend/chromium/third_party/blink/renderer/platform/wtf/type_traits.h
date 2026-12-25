@@ -73,40 +73,6 @@ struct IsSubclassOfTemplate {
   static const bool value = sizeof(SubclassCheck(t_)) == sizeof(YesType);
 };
 
-template <typename T, template <typename V, size_t W> class U>
-struct IsSubclassOfTemplateTypenameSize {
- private:
-  typedef char YesType;
-  struct NoType {
-    char padding[8];
-  };
-
-  template <typename X, size_t Y>
-  static YesType SubclassCheck(U<X, Y>*);
-  static NoType SubclassCheck(...);
-  static T* t_;
-
- public:
-  static const bool value = sizeof(SubclassCheck(t_)) == sizeof(YesType);
-};
-
-template <typename T, template <typename V, size_t W, typename X> class U>
-struct IsSubclassOfTemplateTypenameSizeTypename {
- private:
-  typedef char YesType;
-  struct NoType {
-    char padding[8];
-  };
-
-  template <typename Y, size_t Z, typename A>
-  static YesType SubclassCheck(U<Y, Z, A>*);
-  static NoType SubclassCheck(...);
-  static T* t_;
-
- public:
-  static const bool value = sizeof(SubclassCheck(t_)) == sizeof(YesType);
-};
-
 template <typename T>
 struct IsTraceable : cppgc::internal::IsTraceable<T> {};
 

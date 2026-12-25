@@ -52,7 +52,6 @@ class CORE_EXPORT TextOffsetMapping final {
 
     bool operator==(const InlineContents& other) const;
 
-    const LayoutBlockFlow* GetEmptyBlock() const;
     const LayoutObject& FirstLayoutObject() const;
     const LayoutObject& LastLayoutObject() const;
     EphemeralRangeInFlatTree GetRange() const;
@@ -190,11 +189,6 @@ class CORE_EXPORT TextOffsetMapping final {
 
   // Returns a range specified by |start| and |end| offset in |text16_|.
   EphemeralRangeInFlatTree ComputeRange(unsigned start, unsigned end) const;
-
-  // Returns an offset in |text16_| before non-whitespace character from
-  // |offset|, inclusive, otherwise returns |text16_.length()|.
-  // This function is used for computing trailing whitespace after word.
-  unsigned FindNonWhitespaceCharacterFrom(unsigned offset) const;
 
   // Helper functions to construct |TextOffsetMapping|.
 

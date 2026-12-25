@@ -107,9 +107,6 @@ class CORE_EXPORT LineBreaker {
     kCollapsed,
     kPreserved,
   };
-  WhitespaceState TrailingWhitespaceForTesting() const {
-    return trailing_whitespace_;
-  }
 
   // Find break candidates in the `item_result` and append to `context`. See
   // `LineBreakCandidate` and `LineBreakCandidateContext` for more details.
@@ -135,8 +132,6 @@ class CORE_EXPORT LineBreaker {
 
   const String& Text() const { return text_content_; }
   const InlineItems& Items() const { return items_data_->items; }
-
-  String TextContentForLineBreak() const;
 
   InlineItemResult* AddItem(const InlineItem&, unsigned end_offset, LineInfo*);
   InlineItemResult* AddItem(const InlineItem&, LineInfo*);

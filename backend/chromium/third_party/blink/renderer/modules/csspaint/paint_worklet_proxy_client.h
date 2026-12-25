@@ -81,18 +81,6 @@ class MODULES_EXPORT PaintWorkletProxyClient
   void Trace(Visitor*) const override;
 
   // Hooks for testing.
-  const Vector<CrossThreadPersistent<PaintWorkletGlobalScope>>&
-  GetGlobalScopesForTesting() const {
-    return global_scopes_;
-  }
-  const HashMap<String, std::unique_ptr<DocumentPaintDefinition>>&
-  DocumentDefinitionMapForTesting() const {
-    return document_definition_map_;
-  }
-  scoped_refptr<base::SingleThreadTaskRunner> MainThreadTaskRunnerForTesting()
-      const {
-    return main_thread_runner_;
-  }
   void SetMainThreadTaskRunnerForTesting(
       scoped_refptr<base::SingleThreadTaskRunner> runner) {
     main_thread_runner_ = runner;
@@ -107,7 +95,6 @@ class MODULES_EXPORT PaintWorkletProxyClient
   void UnregisterForNativePaintWorklet();
 
  private:
-  friend class PaintWorkletGlobalScopeTest;
   friend class PaintWorkletProxyClientTest;
   FRIEND_TEST_ALL_PREFIXES(PaintWorkletProxyClientTest,
                            PaintWorkletProxyClientConstruction);

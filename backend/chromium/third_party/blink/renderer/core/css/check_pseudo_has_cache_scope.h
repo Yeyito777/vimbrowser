@@ -262,8 +262,6 @@ class CORE_EXPORT CheckPseudoHasCacheScope {
     inline bool CacheAllowed() const { return cache_allowed_; }
 
    private:
-    friend class CheckPseudoHasCacheScopeContextTest;
-
     CheckPseudoHasResult SetResultAndGetOld(Element*,
                                             CheckPseudoHasResult result);
 
@@ -272,16 +270,6 @@ class CORE_EXPORT CheckPseudoHasCacheScope {
 
     bool HasSiblingsWithAllDescendantsOrNextSiblingsChecked(Element*) const;
     bool HasAncestorsWithAllDescendantsOrNextSiblingsChecked(Element*) const;
-
-    size_t GetResultCacheCountForTesting() const {
-      return cache_allowed_ ? result_map_->size() : 0;
-    }
-
-    size_t GetFastRejectFilterCacheCountForTesting() const {
-      return cache_allowed_ ? fast_reject_filter_map_->size() : 0;
-    }
-
-    size_t GetBloomFilterAllocationCountForTesting() const;
 
     bool cache_allowed_;
     ElementCheckPseudoHasResultMap* result_map_;

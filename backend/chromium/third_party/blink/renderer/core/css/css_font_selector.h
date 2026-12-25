@@ -56,7 +56,6 @@ class CORE_EXPORT CSSFontSelector : public CSSFontSelectorBase {
   void FontCacheInvalidated() override;
 
   void RegisterForInvalidationCallbacks(FontSelectorClient*) override;
-  void UnregisterForInvalidationCallbacks(FontSelectorClient*) override;
 
   ExecutionContext* GetExecutionContext() const override {
     return tree_scope_ ? GetDocument().GetExecutionContext() : nullptr;

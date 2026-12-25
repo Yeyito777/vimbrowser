@@ -47,7 +47,6 @@ class CORE_EXPORT PaintTimingDetector
     : public GarbageCollected<PaintTimingDetector>,
       public LargestContentfulPaintCalculator::Delegate {
   friend class ImagePaintTimingDetectorTest;
-  friend class TextPaintTimingDetectorTest;
 
  public:
   PaintTimingDetector(LocalFrameView*);
@@ -124,8 +123,6 @@ class CORE_EXPORT PaintTimingDetector
       const {
     return lcp_details_for_metrics_;
   }
-
-  const LargestContentfulPaintDetails& LatestLcpDetailsForTest();
 
   base::TimeTicks FirstInputOrScrollNotifiedTimestamp() const {
     return first_input_or_scroll_notified_timestamp_;

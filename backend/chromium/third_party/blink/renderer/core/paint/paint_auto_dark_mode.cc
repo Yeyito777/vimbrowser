@@ -70,13 +70,5 @@ ImageAutoDarkMode ImageClassifierHelper::GetImageAutoDarkMode(
 }
 
 // static
-DarkModeFilter::ImageType ImageClassifierHelper::GetImageTypeForTesting(
-    display::ScreenInfo& screen_info,
-    const gfx::RectF& dest_rect,
-    const gfx::RectF& src_rect) {
-  return GetImageType(GetRatio(screen_info, dest_rect),
-                      gfx::ToEnclosingRect(dest_rect),
-                      gfx::ToEnclosingRect(src_rect));
-}
 
 }  // namespace blink

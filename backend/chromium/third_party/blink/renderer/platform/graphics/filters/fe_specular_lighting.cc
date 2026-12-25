@@ -37,7 +37,6 @@ FESpecularLighting::FESpecularLighting(Filter* filter,
                                        float specular_exponent,
                                        scoped_refptr<LightSource> light_source)
     : FELighting(filter,
-                 kSpecularLighting,
                  lighting_color,
                  surface_scale,
                  0,

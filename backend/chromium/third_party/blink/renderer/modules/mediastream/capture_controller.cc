@@ -470,13 +470,6 @@ CaptureController::GetMediaStreamDispatcherHost() {
   return media_stream_dispatcher_host_.get();
 }
 
-void CaptureController::SetMediaStreamDispatcherHostForTesting(
-    mojo::PendingRemote<mojom::blink::MediaStreamDispatcherHost> host) {
-  media_stream_dispatcher_host_.Bind(
-      std::move(host),
-      GetExecutionContext()->GetTaskRunner(TaskType::kInternalMediaRealTime));
-}
-
 void CaptureController::Trace(Visitor* visitor) const {
   visitor->Trace(video_track_);
   visitor->Trace(wheel_listener_);

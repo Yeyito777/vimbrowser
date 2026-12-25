@@ -136,9 +136,6 @@ class CORE_EXPORT HTMLFrameOwnerElement : public HTMLElement,
   void DidReportResourceTiming();
   bool HasPendingFallbackTimingInfo() const;
 
-  // For unit tests, manually trigger the UpdateContainerPolicy method.
-  void UpdateContainerPolicyForTests() { UpdateContainerPolicy(); }
-
   // Updates the deferred fetch policy and notify the frame loader client of any
   // changes after `LoadOrRedirectSubframe()` is called and navigating to
   // a target URL origin `to_origin`.
@@ -160,10 +157,6 @@ class CORE_EXPORT HTMLFrameOwnerElement : public HTMLElement,
   // Element overrides:
   bool IsAdRelated() const override;
   bool ShouldHighlightAd() const override;
-
-  // If the iframe is lazy-loaded, initiate its load, and return true if such
-  // a load was initiated.
-  bool LoadImmediatelyIfLazy();
 
   void Trace(Visitor*) const override;
 
@@ -223,9 +216,6 @@ class CORE_EXPORT HTMLFrameOwnerElement : public HTMLElement,
 
  protected:
   bool is_swapping_frames() const { return is_swapping_frames_; }
-
-  // Checks that the number of frames on the page are within the current limit.
-  bool IsCurrentlyWithinFrameLimit() const;
 
   // Pre-iframe frame-owning elements have certain policies by default.
   static network::ParsedPermissionsPolicy GetLegacyFramePolicies();

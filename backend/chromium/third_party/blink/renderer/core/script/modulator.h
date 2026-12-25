@@ -110,7 +110,6 @@ class CORE_EXPORT Modulator : public GarbageCollected<Modulator>,
   ~Modulator() override;
 
   static void SetModulator(ScriptState*, Modulator*);
-  static void ClearModulator(ScriptState*);
 
   void Trace(Visitor* visitor) const override;
   const char* GetHumanReadableName() const override { return "Modulator"; }
@@ -194,23 +193,6 @@ class CORE_EXPORT Modulator : public GarbageCollected<Modulator>,
 
   const ImportMap* GetImportMapForTest() const { return import_map_.Get(); }
 
-  enum class AcquiringImportMapsState {
-    // The flag is true.
-    kAcquiring,
-
-    // The flag is false, due to multiple import maps.
-    kMultipleImportMaps,
-
-    // The flag is false, because module script loading is already started.
-    kAfterModuleScriptLoad
-  };
-  AcquiringImportMapsState GetAcquiringImportMapsState() const {
-    return acquiring_import_maps_;
-  }
-  void SetAcquiringImportMapsState(AcquiringImportMapsState value) {
-    acquiring_import_maps_ = value;
-  }
-
   // https://html.spec.whatwg.org/C#hostgetimportmetaproperties
   virtual ModuleImportMeta HostGetImportMetaProperties(
       v8::Local<v8::Module>) const = 0;
@@ -239,12 +221,6 @@ class CORE_EXPORT Modulator : public GarbageCollected<Modulator>,
 
  protected:
   Member<ImportMap> import_map_;
-
- private:
-  // TODO(crbug.com/365578430): Remove this state and its setters/getters once
-  // the MultipleImportMaps flag is removed.
-  AcquiringImportMapsState acquiring_import_maps_ =
-      AcquiringImportMapsState::kAcquiring;
 };
 
 }  // namespace blink

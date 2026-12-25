@@ -74,15 +74,6 @@ class CORE_EXPORT MultipartImageResourceParser final
 
   void Trace(Visitor*) const;
 
-  static wtf_size_t SkippableLengthForTest(const Vector<char>& data,
-                                           wtf_size_t size) {
-    return SkippableLength(data, size);
-  }
-  static wtf_size_t FindBoundaryForTest(const Vector<char>& data,
-                                        Vector<char>* boundary) {
-    return FindBoundary(data, boundary);
-  }
-
  private:
   bool ParseHeaders();
   bool IsCancelled() const { return is_cancelled_; }

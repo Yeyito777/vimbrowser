@@ -96,38 +96,6 @@ WebGestureEvent SyntheticWebGestureEventBuilder::Build(
   return result;
 }
 
-WebGestureEvent SyntheticWebGestureEventBuilder::BuildScrollBegin(
-    float dx_hint,
-    float dy_hint,
-    blink::WebGestureDevice source_device,
-    int pointer_count) {
-  WebGestureEvent result =
-      Build(WebInputEvent::Type::kGestureScrollBegin, source_device);
-  result.data.scroll_begin.delta_x_hint = dx_hint;
-  result.data.scroll_begin.delta_y_hint = dy_hint;
-  result.data.scroll_begin.pointer_count = pointer_count;
-  return result;
-}
-
-WebGestureEvent SyntheticWebGestureEventBuilder::BuildScrollUpdate(
-    float dx,
-    float dy,
-    int modifiers,
-    blink::WebGestureDevice source_device) {
-  WebGestureEvent result = Build(WebInputEvent::Type::kGestureScrollUpdate,
-                                 source_device, modifiers);
-  result.data.scroll_update.delta_x = dx;
-  result.data.scroll_update.delta_y = dy;
-  return result;
-}
-
-WebGestureEvent SyntheticWebGestureEventBuilder::BuildScrollEnd(
-    blink::WebGestureDevice source_device) {
-  WebGestureEvent result =
-      Build(WebInputEvent::Type::kGestureScrollEnd, source_device);
-  return result;
-}
-
 WebGestureEvent SyntheticWebGestureEventBuilder::BuildPinchUpdate(
     float scale,
     float anchor_x,
@@ -139,17 +107,6 @@ WebGestureEvent SyntheticWebGestureEventBuilder::BuildPinchUpdate(
   result.data.pinch_update.scale = scale;
   result.SetPositionInWidget(gfx::PointF(anchor_x, anchor_y));
   result.SetPositionInScreen(gfx::PointF(anchor_x, anchor_y));
-  return result;
-}
-
-WebGestureEvent SyntheticWebGestureEventBuilder::BuildFling(
-    float velocity_x,
-    float velocity_y,
-    blink::WebGestureDevice source_device) {
-  WebGestureEvent result =
-      Build(WebInputEvent::Type::kGestureFlingStart, source_device);
-  result.data.fling_start.velocity_x = velocity_x;
-  result.data.fling_start.velocity_y = velocity_y;
   return result;
 }
 

@@ -318,10 +318,6 @@ void WebNode::RevealAutoExpandableAncestors() const {
   }
 }
 
-cc::ElementId WebNode::ScrollingElementIdForTesting() const {
-  return private_->GetLayoutBox()->GetScrollableArea()->GetScrollElementId();
-}
-
 WebPluginContainer* WebNode::PluginContainer() const {
   return private_->GetWebPluginContainer();
 }

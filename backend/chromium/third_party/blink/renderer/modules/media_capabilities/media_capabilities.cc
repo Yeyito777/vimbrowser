@@ -682,9 +682,7 @@ ScriptPromise<MediaCapabilitiesDecodingInfo> MediaCapabilities::decodingInfo(
     // undefined. See comment above Promise() in script_promise_resolver.h
     auto promise = resolver->Promise();
 
-    if (auto* handler = webrtc_decoding_info_handler_for_test_
-                            ? webrtc_decoding_info_handler_for_test_.get()
-                            : WebrtcDecodingInfoHandler::Instance()) {
+    if (auto* handler = WebrtcDecodingInfoHandler::Instance()) {
       const int callback_id = CreateCallbackId();
       pending_cb_map_.insert(
           callback_id,
@@ -909,9 +907,7 @@ ScriptPromise<MediaCapabilitiesInfo> MediaCapabilities::encodingInfo(
   UseCounter::Count(ExecutionContext::From(script_state),
                     WebFeature::kMediaCapabilitiesEncodingInfoWebrtc);
 
-  if (auto* handler = webrtc_encoding_info_handler_for_test_
-                          ? webrtc_encoding_info_handler_for_test_.get()
-                          : WebrtcEncodingInfoHandler::Instance()) {
+  if (auto* handler = WebrtcEncodingInfoHandler::Instance()) {
     const int callback_id = CreateCallbackId();
     pending_cb_map_.insert(
         callback_id,

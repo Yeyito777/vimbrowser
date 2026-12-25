@@ -77,7 +77,6 @@ class LinkStyle final : public LinkResource, ResourceClient {
   RenderBlockingBehavior render_blocking_behavior_;
   bool explicitly_enabled_;
   bool loading_;
-  bool fired_load_;
   bool loaded_sheet_;
 };
 

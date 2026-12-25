@@ -249,9 +249,6 @@ class CORE_EXPORT DisplayLockContext final
   // GC functions.
   void Trace(Visitor*) const override;
 
-  // Debugging functions.
-  String RenderAffectingStateToString() const;
-
   bool IsAuto() const { return state_ == EContentVisibility::kAuto; }
   bool HadLifecycleUpdateSinceLastUnlock() const {
     return had_lifecycle_update_since_last_unlock_;
@@ -301,10 +298,6 @@ class CORE_EXPORT DisplayLockContext final
   // Give access to |NotifyForcedUpdateScopeStarted()| and
   // |NotifyForcedUpdateScopeEnded()|.
   friend class DisplayLockUtilities;
-
-  // Test friends.
-  friend class DisplayLockContextRenderingTest;
-  friend class DisplayLockContextTest;
 
   // Request that this context be locked. Called when style determines that the
   // subtree rooted at this element should be skipped, unless things like
@@ -543,11 +536,6 @@ class CORE_EXPORT DisplayLockContext final
   // Lock has been requested.
   bool is_locked_ = false;
 
-  // If true, this lock is kept unlocked at least until the beginning of the
-  // lifecycle. If nothing else is keeping it unlocked, then it will be locked
-  // again at the start of the lifecycle.
-  bool keep_unlocked_until_lifecycle_ = false;
-
   // This is set to true if we're in the 'auto' mode and had our first
   // intersection / non-intersection notification. This is reset to false if the
   // 'auto' mode is added again (after being removed).
@@ -567,7 +555,6 @@ class CORE_EXPORT DisplayLockContext final
   };
   void SetRenderAffectingState(RenderAffectingState state, bool flag);
   void NotifyRenderAffectingStateChanged();
-  const char* RenderAffectingStateName(int state) const;
 
   std::array<bool,
              static_cast<int>(RenderAffectingState::kNumRenderAffectingStates)>

@@ -129,9 +129,6 @@ class WebAssociatedURLLoaderImpl::ClientAdapter final
       const KURL& /*new_url*/,
       const ResourceResponse& /*redirect_response*/) override;
 
-  // Sets an error to be reported back to the client, asynchronously.
-  void SetDelayedError(const ResourceError&);
-
   // Enables forwarding of error notifications to the
   // WebAssociatedURLLoaderClient. These
   // must be deferred until after the call to
@@ -482,11 +479,6 @@ void WebAssociatedURLLoaderImpl::CancelLoader() {
 void WebAssociatedURLLoaderImpl::SetDefersLoading(bool defers_loading) {
   if (loader_)
     loader_->SetDefersLoading(defers_loading);
-}
-
-void WebAssociatedURLLoaderImpl::SetLoadingTaskRunner(
-    base::SingleThreadTaskRunner*) {
-  // TODO(alexclarke): Maybe support this one day if it proves worthwhile.
 }
 
 void WebAssociatedURLLoaderImpl::ContextDestroyed() {

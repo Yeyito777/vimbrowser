@@ -58,10 +58,6 @@ gfx::RectF Filter::MapLocalRectToAbsoluteRect(const gfx::RectF& rect) const {
   return gfx::ScaleRect(rect, scale_);
 }
 
-gfx::RectF Filter::MapAbsoluteRectToLocalRect(const gfx::RectF& rect) const {
-  return gfx::ScaleRect(rect, 1.0f / scale_);
-}
-
 float Filter::ApplyHorizontalScale(float value) const {
   if (unit_scaling_ == kBoundingBox)
     value *= ReferenceBox().width();

@@ -159,19 +159,6 @@ class PLATFORM_EXPORT VideoFrameCompositor : public media::VideoRendererSink,
     tick_clock_ = tick_clock;
   }
 
-  // Enables or disables background rendering. If |enabled|, |timeout| is the
-  // amount of time to wait after the last Render() call before starting the
-  // background rendering mode.  Note, this can not disable the background
-  // rendering call issues when a sink is started.
-  void set_background_rendering_for_testing(bool enabled) {
-    background_rendering_enabled_ = enabled;
-  }
-
-  void set_submitter_for_test(
-      std::unique_ptr<WebVideoFrameSubmitter> submitter) {
-    submitter_ = std::move(submitter);
-  }
-
  private:
   // TracingCategory name for |auto_open_close_|.
   static constexpr const char kTracingCategory[] = "media,rail";
@@ -233,9 +220,6 @@ class PLATFORM_EXPORT VideoFrameCompositor : public media::VideoRendererSink,
   scoped_refptr<base::SingleThreadTaskRunner> task_runner_;
 
   raw_ptr<const base::TickClock> tick_clock_;
-
-  // Allows tests to disable the background rendering task.
-  bool background_rendering_enabled_ = true;
 
   // Manages UpdateCurrentFrame() callbacks if |client_| has stopped sending
   // them for various reasons.  Runs on |task_runner_| and is reset

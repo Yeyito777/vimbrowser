@@ -54,7 +54,6 @@ class CORE_EXPORT HTMLAreaElement final : public HTMLAnchorElementBase {
   // of the container object will be applied on non-default shape.
   bool PointInArea(const PhysicalOffset&,
                    const LayoutObject* container_object) const;
-  PhysicalRect ComputeAbsoluteRect(const LayoutObject* container_object) const;
   Path GetPath(const LayoutObject* container_object,
                const gfx::Vector2dF& path_offset = gfx::Vector2dF()) const;
 

@@ -51,10 +51,6 @@ int BaseTextInputType::MaxLength() const {
   return GetElement().maxLength();
 }
 
-int BaseTextInputType::MinLength() const {
-  return GetElement().minLength();
-}
-
 bool BaseTextInputType::TooLong(
     const String& value,
     TextControlElement::NeedsToCheckDirtyFlag check) const {

@@ -128,9 +128,6 @@ class MODULES_EXPORT CanvasRenderingContext2D final
   bool ShouldAntialias() const;
   void SetShouldAntialias(bool);
 
-  void setFontForTesting(const String& new_font) override;
-  void fillTextForTesting(const String& text, double x, double y) override;
-
   void drawFocusIfNeeded(Element*);
   void drawFocusIfNeeded(Path2D*, Element*);
 
@@ -205,13 +202,6 @@ class MODULES_EXPORT CanvasRenderingContext2D final
   void SendContextLostEventIfNeeded() override;
 
   CanvasResourceProvider* GetOrCreateResourceProvider() override;
-  void SetCanvas2DResourceProviderForTesting(
-      std::unique_ptr<CanvasResourceProvider> provider,
-      const gfx::Size& size);
-
-  CanvasResourceProvider* GetResourceProviderForTesting() const {
-    return GetResourceProvider();
-  }
 
  protected:
   HTMLCanvasElement* HostAsHTMLCanvasElement() const final;
@@ -229,8 +219,6 @@ class MODULES_EXPORT CanvasRenderingContext2D final
   bool ResolveFont(const String& new_font) final;
 
  private:
-  friend class CanvasRenderingContext2DAutoRestoreSkCanvas;
-  friend class CanvasRenderingContext2DTestBase;
   FRIEND_TEST_ALL_PREFIXES(CanvasRenderingContext2DTestAccelerated,
                            PrepareMailboxWhenContextIsLostWithFailedRestore);
 

@@ -235,9 +235,6 @@ class PLATFORM_EXPORT SecurityOrigin : public RefCounted<SecurityOrigin> {
   // Whether this origin has ability to access another SecurityOrigin
   // if everything but the agent clusters do not match.
   void GrantCrossAgentClusterAccess();
-  bool IsGrantedCrossAgentClusterAccess() const {
-    return cross_agent_cluster_access_;
-  }
 
   bool CanAccessDatabase() const { return !IsOpaque(); }
   bool CanAccessLocalStorage() const { return !IsOpaque(); }

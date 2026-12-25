@@ -130,14 +130,6 @@ void LayoutText::Trace(Visitor* visitor) const {
   LayoutObject::Trace(visitor);
 }
 
-LayoutText* LayoutText::CreateEmptyAnonymous(Document& doc,
-                                             const ComputedStyle* style) {
-  auto* text = MakeGarbageCollected<LayoutText>(nullptr, StringImpl::empty_);
-  text->SetDocumentForAnonymous(&doc);
-  text->SetStyle(style);
-  return text;
-}
-
 bool LayoutText::IsWordBreak() const {
   NOT_DESTROYED();
   return false;

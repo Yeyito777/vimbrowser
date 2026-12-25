@@ -31,9 +31,6 @@ inline MagicCommentMode GetMagicCommentMode(
   return MagicCommentMode::kOnlyTopLevel;
 }
 
-static constexpr int kBloomFilterKeySize = 16;
-static constexpr int kBloomFilterInt32Count = 2048;
-
 // Helper for computing hashes we query the Bloom filter with. Each hash is
 // computed from script URL + function position. We speed up computing the
 // hashes by hashing the script name only once, and using the hash as "script

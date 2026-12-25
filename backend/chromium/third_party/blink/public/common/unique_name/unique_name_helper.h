@@ -177,23 +177,6 @@ class BLINK_COMMON_EXPORT UniqueNameHelper {
       std::string legacy_name,
       std::vector<Replacement>* replacements);
 
-  static std::string CalculateLegacyNameForTesting(const FrameAdapter* frame,
-                                                   const std::string& name);
-
-  // Enters a mode causing future uses of GenerateNameForNewChildFrame to
-  // preserve the original, stable unique name, so that it can be recovered
-  // (e.g. for web tests) by ExtractStableNameForTesting method below. This
-  // mode is not enabled by default, because it makes unique names longer, and
-  // thus negatively affects memory usage.
-  static void PreserveStableUniqueNameForTesting();
-
-  // Removes the random components of |unique_name|, so it can be used in test
-  // output that needs to be stable across test runs.
-  //
-  // Note: This method only works if |unique_name| was calculated after calling
-  // PreserveStableUniqueNameForTesting (see above).
-  static std::string ExtractStableNameForTesting(std::string_view unique_name);
-
  private:
   const raw_ptr<FrameAdapter> frame_;
   std::string unique_name_;

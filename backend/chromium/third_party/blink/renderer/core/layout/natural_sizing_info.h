@@ -26,10 +26,6 @@ struct NaturalSizingInfo {
   static NaturalSizingInfo MakeSize(const gfx::SizeF& natural_size) {
     return {.size = natural_size, .has_width = true, .has_height = true};
   }
-  // Create an instance of the specified height.
-  static NaturalSizingInfo MakeHeight(float height) {
-    return {{0, height}, {}, false, true};
-  }
 
   bool IsNone() const {
     return !has_width && !has_height && aspect_ratio.IsEmpty();

@@ -95,9 +95,5 @@ void AnimationAndPaintWorkletThread::ClearSharedBackingThread() {
 }
 
 // static
-WorkletThreadHolder<AnimationAndPaintWorkletThread>*
-AnimationAndPaintWorkletThread::GetWorkletThreadHolderForTesting() {
-  return WorkletThreadHolder<AnimationAndPaintWorkletThread>::GetInstance();
-}
 
 }  // namespace blink

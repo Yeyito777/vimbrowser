@@ -76,8 +76,6 @@ class CORE_EXPORT GridLayoutAlgorithm
   LogicalSize GetGridAvailableSize() const { return grid_available_size_; }
 
  private:
-  friend class GridLayoutAlgorithmTest;
-
   const LayoutResult* LayoutInternal();
 
   GridLayoutSubtree ComputeGridGeometry(

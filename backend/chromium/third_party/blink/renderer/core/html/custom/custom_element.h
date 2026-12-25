@@ -121,9 +121,6 @@ class CORE_EXPORT CustomElement {
 
   static void TryToUpgrade(Element&);
 
-  static void AddEmbedderCustomElementNameForTesting(const AtomicString& name,
-                                                     ExceptionState&);
-
  private:
   // Some existing specs have element names with hyphens in them,
   // like font-face in SVG. The custom elements spec explicitly

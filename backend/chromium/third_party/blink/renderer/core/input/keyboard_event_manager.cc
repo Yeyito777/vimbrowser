@@ -31,8 +31,6 @@
 #include "third_party/blink/renderer/core/page/focus_controller.h"
 #include "third_party/blink/renderer/core/page/focusgroup_controller.h"
 #include "third_party/blink/renderer/core/page/page.h"
-#include "third_party/blink/renderer/core/page/spatial_navigation.h"
-#include "third_party/blink/renderer/core/page/spatial_navigation_controller.h"
 #include "third_party/blink/renderer/core/yeyito_hints/hints.h"
 #include "third_party/blink/renderer/platform/keyboard_codes.h"
 #include "third_party/blink/renderer/platform/widget/frame_widget.h"
@@ -48,18 +46,6 @@ namespace blink {
 namespace {
 
 const int kVKeyProcessKey = 229;
-
-bool IsPageUpOrDownKeyEvent(int key_code, WebInputEvent::Modifiers modifiers) {
-  if (modifiers & WebInputEvent::kAltKey) {
-    // Alt-Up/Down should behave like PageUp/Down on Mac. (Note that Alt-keys
-    // on other platforms are suppressed due to isSystemKey being set.)
-    return key_code == VKEY_UP || key_code == VKEY_DOWN;
-  } else if (key_code == VKEY_PRIOR || key_code == VKEY_NEXT) {
-    return modifiers == WebInputEvent::kNoModifiers;
-  }
-
-  return false;
-}
 
 bool MapKeyCodeForScroll(int key_code,
                          WebInputEvent::Modifiers modifiers,
@@ -212,44 +198,9 @@ WebInputEventResult KeyboardEventManager::KeyEvent(
     return hint_result;
   }
 
-  // Don't expose key events to pages while browsing on the drive-by web. This
-  // is to prevent pages from accidentally interfering with the built-in
-  // behavior eg. spatial-navigation.
-  const bool should_send_key_events_to_js =
-      !frame_->GetSettings()->GetDontSendKeyEventsToJavascript();
-
-  // We have 2 level of not exposing key event to js, not send and send but not
-  // cancellable.
-  bool send_key_event = true;
-  bool event_cancellable = true;
-
-  if (!should_send_key_events_to_js) {
-    // TODO(bokan) Should cleanup these magic number. https://crbug.com/949766.
-    const int kDomKeysDontSend[] = {0x00200309, 0x00200310};
-    const int kDomKeysNotCancellabelUnlessInEditor[] = {0x00400031, 0x00400032,
-                                                        0x00400033};
-    for (uint32_t dom_key : kDomKeysDontSend) {
-      if (initial_key_event.dom_key == dom_key)
-        send_key_event = false;
-    }
-
-    for (uint32_t dom_key : kDomKeysNotCancellabelUnlessInEditor) {
-      auto* text_control = ToTextControlOrNull(node);
-      auto* element = DynamicTo<Element>(node);
-      bool is_editable =
-          IsEditable(*node) ||
-          (text_control && !text_control->IsDisabledOrReadOnly()) ||
-          (element &&
-           EqualIgnoringAsciiCase(
-               element->FastGetAttribute(html_names::kRoleAttr), "textbox"));
-      if (initial_key_event.dom_key == dom_key && !is_editable)
-        event_cancellable = false;
-    }
-  } else {
-    // TODO(bokan) Should cleanup these magic numbers. https://crbug.com/949766.
-    const int kDomKeyNeverSend = 0x00200309;
-    send_key_event = initial_key_event.dom_key != kDomKeyNeverSend;
-  }
+  // TODO(bokan) Should cleanup these magic numbers. https://crbug.com/949766.
+  const int kDomKeyNeverSend = 0x00200309;
+  const bool send_key_event = initial_key_event.dom_key != kDomKeyNeverSend;
 
   DispatchEventResult dispatch_result = DispatchEventResult::kNotCanceled;
   switch (initial_key_event.GetType()) {
@@ -257,8 +208,7 @@ WebInputEventResult KeyboardEventManager::KeyEvent(
     // before DOM dispatch.
     case WebInputEvent::Type::kKeyUp: {
       KeyboardEvent* event = KeyboardEvent::Create(
-          initial_key_event, frame_->GetDocument()->domWindow(),
-          event_cancellable);
+          initial_key_event, frame_->GetDocument()->domWindow());
       event->SetTarget(node);
       event->SetStopPropagation(!send_key_event);
 
@@ -270,8 +220,8 @@ WebInputEventResult KeyboardEventManager::KeyEvent(
       WebKeyboardEvent web_event = initial_key_event;
       web_event.SetType(WebInputEvent::Type::kRawKeyDown);
 
-      KeyboardEvent* event = KeyboardEvent::Create(
-          web_event, frame_->GetDocument()->domWindow(), event_cancellable);
+      KeyboardEvent* event =
+          KeyboardEvent::Create(web_event, frame_->GetDocument()->domWindow());
       event->SetTarget(node);
       event->SetStopPropagation(!send_key_event);
 
@@ -340,8 +290,8 @@ WebInputEventResult KeyboardEventManager::KeyEvent(
       WebKeyboardEvent char_event = initial_key_event;
       char_event.SetType(WebInputEvent::Type::kChar);
 
-      KeyboardEvent* event = KeyboardEvent::Create(
-          char_event, frame_->GetDocument()->domWindow(), event_cancellable);
+      KeyboardEvent* event =
+          KeyboardEvent::Create(char_event, frame_->GetDocument()->domWindow());
       event->SetTarget(node);
       event->SetStopPropagation(!send_key_event);
 
@@ -379,12 +329,6 @@ void KeyboardEventManager::DefaultKeyboardEventHandler(
       DefaultTabEventHandler(event);
     } else if (key == keywords::kEscape) {
       DefaultEscapeEventHandler(event);
-    } else if (key == keywords::kCapitalEnter) {
-      DefaultEnterEventHandler(event);
-    } else if (event->KeyEvent() &&
-               static_cast<int>(event->KeyEvent()->dom_key) == 0x00200310) {
-      // TODO(bokan): Cleanup magic numbers once https://crbug.com/949766 lands.
-      DefaultImeSubmitHandler(event);
     } else {
       // TODO(bokan): Seems odd to call the default _arrow_ event handler on
       // events that aren't necessarily arrow keys.
@@ -394,17 +338,12 @@ void KeyboardEventManager::DefaultKeyboardEventHandler(
     frame_->GetEditor().HandleKeyboardEvent(event);
     if (event->DefaultHandled())
       return;
-    if (event->key() == keywords::kCapitalEnter) {
-      DefaultEnterEventHandler(event);
-    } else if (event->charCode() == ' ') {
+    if (event->charCode() == ' ') {
       DefaultSpaceEventHandler(event, possible_focused_node);
     }
   } else if (event->type() == event_type_names::kKeyup) {
     if (event->DefaultHandled())
       return;
-    if (event->key() == keywords::kCapitalEnter) {
-      DefaultEnterEventHandler(event);
-    }
     if (event->keyCode() == last_scrolling_keycode_) {
       if (scrollend_event_target_ && has_pending_scrollend_on_key_up_) {
         scrollend_event_target_->OnScrollFinished(/*enqueue_scrollend=*/true);
@@ -464,16 +403,6 @@ void KeyboardEventManager::DefaultArrowEventHandler(
       FocusgroupController::HandleArrowKeyboardEvent(event, frame_)) {
     event->SetDefaultHandled();
     return;
-  }
-
-  if (IsSpatialNavigationEnabled(frame_) &&
-      !frame_->GetDocument()->InDesignMode() &&
-      !IsPageUpOrDownKeyEvent(event->keyCode(), event->GetModifiers())) {
-    if (page->GetSpatialNavigationController().HandleArrowKeyboardEvent(
-            event)) {
-      event->SetDefaultHandled();
-      return;
-    }
   }
 
   if (event->KeyEvent() && event->KeyEvent()->is_system_key)
@@ -547,44 +476,12 @@ void KeyboardEventManager::DefaultEscapeEventHandler(KeyboardEvent* event) {
   if (!page)
     return;
 
-  Document& document = *frame_->GetDocument();
-  if (IsSpatialNavigationEnabled(frame_) && !document.InDesignMode()) {
-    page->GetSpatialNavigationController().HandleEscapeKeyboardEvent(event);
-  }
-
-  Element::LoseInterestInAllElements(document);
+  Element::LoseInterestInAllElements(*frame_->GetDocument());
 
   frame_->DomWindow()->closewatcher_stack()->EscapeKeyHandler(event);
 }
 
-void KeyboardEventManager::DefaultEnterEventHandler(KeyboardEvent* event) {
-  Page* page = frame_->GetPage();
-  if (!page)
-    return;
-
-  if (IsSpatialNavigationEnabled(frame_) &&
-      !frame_->GetDocument()->InDesignMode()) {
-    page->GetSpatialNavigationController().HandleEnterKeyboardEvent(event);
-  }
-}
-
-void KeyboardEventManager::DefaultImeSubmitHandler(KeyboardEvent* event) {
-  Page* page = frame_->GetPage();
-  if (!page)
-    return;
-
-  if (IsSpatialNavigationEnabled(frame_) &&
-      !frame_->GetDocument()->InDesignMode()) {
-    page->GetSpatialNavigationController().HandleImeSubmitKeyboardEvent(event);
-  }
-}
-
 static OverrideCapsLockState g_override_caps_lock_state;
-
-void KeyboardEventManager::SetCurrentCapsLockState(
-    OverrideCapsLockState state) {
-  g_override_caps_lock_state = state;
-}
 
 bool KeyboardEventManager::CurrentCapsLockState() {
   switch (g_override_caps_lock_state) {

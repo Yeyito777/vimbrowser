@@ -56,7 +56,6 @@ class InvokerData final : public GarbageCollected<InvokerData>,
     interest_gained_task_ = std::move(task);
   }
 
-  bool HasInterestLostTask() const { return interest_lost_task_.IsActive(); }
   void CancelInterestLostTask() { interest_lost_task_.Cancel(); }
   void SetInterestLostTask(TaskHandle&& task) {
     DCHECK(!interest_lost_task_.IsActive());

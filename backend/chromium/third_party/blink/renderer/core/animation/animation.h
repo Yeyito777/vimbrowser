@@ -174,15 +174,13 @@ class CORE_EXPORT Animation : public EventTarget,
   ScriptPromise<Animation> ready(ScriptState*);
 
   bool Paused() const {
-    return CalculateAnimationPlayState() ==
-               V8AnimationPlayState::Enum::kPaused &&
-           !is_paused_for_testing_;
+    return CalculateAnimationPlayState() == V8AnimationPlayState::Enum::kPaused;
   }
 
   bool Playing() const override {
     return CalculateAnimationPlayState() ==
                V8AnimationPlayState::Enum::kRunning &&
-           !Limited() && !is_paused_for_testing_;
+           !Limited();
   }
 
   // Differs from Playing() in the case of a non-monotonic timeline outside the
@@ -287,17 +285,8 @@ class CORE_EXPORT Animation : public EventTarget,
   void setId(const String& id) { id_ = id; }
   const String& id() const { return id_; }
 
-  // Pausing via this method is not reflected in the value returned by
-  // paused() and must never overlap with pausing via pause().
-  // Deprecated: Do not use in new tests.
-  void PauseForTesting(AnimationTimeDelta pause_time);
-  void DisableCompositedAnimationForTesting();
-
   // This should only be used for CSS
   void Unpause();
-  bool ResetsCurrentTimeOnResume() const {
-    return reset_current_time_on_resume_;
-  }
 
   void SetOutdated();
   bool Outdated() { return outdated_; }
@@ -378,7 +367,6 @@ class CORE_EXPORT Animation : public EventTarget,
     return compositor_state_ &&
            compositor_state_->pending_action == CompositorAction::kCancel;
   }
-  bool CompositorPendingCancelOrEffectChange() const;
 
   // Methods for handling removal and persistence of animations.
   bool IsReplaceable();
@@ -406,27 +394,12 @@ class CORE_EXPORT Animation : public EventTarget,
   // animation as pending if it changes.
   void MarkPendingIfCompositorPropertyAnimationChanges(
       const PaintArtifactCompositor*);
-  bool CompositorPropertyAnimationsHaveNoEffectForTesting() const {
-    return compositor_property_animations_have_no_effect_;
-  }
   bool AnimationHasNoEffect() const { return animation_has_no_effect_; }
 
   // A native paint worklet animation has no visible effect until the deferred
   // paint image has been generated. If the animation is not currently
   // composited we need to restart it on the compositor.
   void OnPaintWorkletImageCreated();
-
-  bool WaitingOnDeferredStartTime() {
-    return !start_time_ && (pending_play_ || pending_pause_);
-  }
-
-  // Scroll linked animations do not initialize the start time
-  // during play or pause as the start time is deferred until timeline
-  // validation.
-  void SetDeferredStartTimeForTesting(
-      AnimationTimeDelta start_time = AnimationTimeDelta()) {
-    start_time_ = start_time;
-  }
 
   enum NativePaintWorkletProperties {
     kNoPaintWorklet = 0,
@@ -494,7 +467,6 @@ class CORE_EXPORT Animation : public EventTarget,
 
  private:
   void ClearOutdated();
-  void ForceServiceOnNextFrame();
 
   AnimationTimeDelta EffectEnd() const;
   bool Limited(std::optional<AnimationTimeDelta> current_time) const;
@@ -512,9 +484,6 @@ class CORE_EXPORT Animation : public EventTarget,
                                  std::optional<AnimationTimeDelta>& time,
                                  String variable_name,
                                  ExceptionState& exception_state);
-
-  void BeginUpdatingState();
-  void EndUpdatingState();
 
   CompositorAnimations::FailureReasons
   CheckCanStartAnimationOnCompositorInternal() const;
@@ -608,7 +577,6 @@ class CORE_EXPORT Animation : public EventTarget,
   // Timeline duration is non-null when using a scroll timeline. The value is
   // tracked in order to update a hold time if the timeline duration changes.
   std::optional<AnimationTimeDelta> timeline_duration_;
-  bool reset_current_time_on_resume_ = false;
 
   // Indicates if the animation should auto-align it's start time to the
   // animation range if attached to a ScrollTimeline.  Explicit calls to
@@ -637,8 +605,6 @@ class CORE_EXPORT Animation : public EventTarget,
   V8ReplaceState::Enum replace_state_ = V8ReplaceState::Enum::kActive;
 
   // Testing flags.
-  bool is_paused_for_testing_;
-  bool is_composited_animation_disabled_for_testing_;
 
   // Pending micro-tasks. These flags are used for tracking purposes only for
   // the Animation.pending attribute, and do not otherwise affect internal flow
@@ -768,7 +734,6 @@ class CORE_EXPORT Animation : public EventTarget,
                            NoCompositeWithoutCompositedElementId);
   FRIEND_TEST_ALL_PREFIXES(AnimationAnimationTestNoCompositing,
                            PendingActivityWithFinishedEventListener);
-  friend class ScriptedTimelineTriggerTest;
   FRIEND_TEST_ALL_PREFIXES(CSSAnimationsTriggerTest, ChangeTriggerName);
   FRIEND_TEST_ALL_PREFIXES(CSSAnimationsTriggerTest, ChangeTriggerAttachments);
   FRIEND_TEST_ALL_PREFIXES(CSSAnimationsTriggerTest,

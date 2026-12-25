@@ -84,8 +84,6 @@ class PLATFORM_EXPORT RawResource final : public Resource {
 
   void SetSerializedCachedMetadata(mojo_base::BigBuffer data) override;
 
-  scoped_refptr<BlobDataHandle> DownloadedBlob() const;
-
   void Trace(Visitor* visitor) const override;
 
  private:

@@ -143,12 +143,6 @@ void FrameQueueUnderlyingSource<NativeFrameType>::ContextDestroyed() {
 }
 
 template <typename NativeFrameType>
-wtf_size_t FrameQueueUnderlyingSource<NativeFrameType>::MaxQueueSize() const {
-  auto queue = frame_queue_handle_.Queue();
-  return queue ? queue->MaxSize() : 0;
-}
-
-template <typename NativeFrameType>
 void FrameQueueUnderlyingSource<NativeFrameType>::Close() {
   DCHECK(realm_task_runner_->RunsTasksInCurrentSequence());
   if (is_closed_)

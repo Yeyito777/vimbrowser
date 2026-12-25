@@ -168,8 +168,6 @@ class PLATFORM_EXPORT FFTFrame final {
 
   static void InitializeFFTSetupForSize(wtf_size_t fft_order);
 
-  DSPSplitComplex& DspSplitComplex() { return frame_; }
-  DSPSplitComplex DspSplitComplex() const { return frame_; }
   static FFTSetup FftSetupForSize(unsigned fft_size);
   FFTSetup fft_setup_;
   DSPSplitComplex frame_;

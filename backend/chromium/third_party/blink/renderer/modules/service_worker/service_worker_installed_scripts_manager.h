@@ -36,8 +36,6 @@ class MODULES_EXPORT ServiceWorkerInstalledScriptsManager final
   std::unique_ptr<ScriptData> GetScriptData(const KURL& script_url) override;
 
  private:
-  friend class ServiceWorkerInstalledScriptsManagerTest;
-
   std::unique_ptr<ThreadSafeScriptContainer::RawScriptData> GetRawScriptData(
       const KURL& script_url);
 

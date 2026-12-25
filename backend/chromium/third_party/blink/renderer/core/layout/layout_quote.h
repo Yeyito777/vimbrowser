@@ -50,10 +50,6 @@ class LayoutQuote final : public LayoutInline {
     NOT_DESTROYED();
     return owning_pseudo_.Get();
   }
-  bool IsInScope() const {
-    NOT_DESTROYED();
-    return !!scope_;
-  }
   OrderedScope<LayoutQuote>* GetScope() const {
     NOT_DESTROYED();
     return scope_.Get();

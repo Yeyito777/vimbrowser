@@ -59,8 +59,6 @@ class ScrollTimeline;
 
 enum class ElementFlags;
 
-using TemporaryPartsList = HeapDeque<Member<Part>>;
-
 class NodeMutationObserverData final
     : public GarbageCollected<NodeMutationObserverData>,
       public ElementRareDataField {
@@ -271,7 +269,6 @@ class CORE_EXPORT ElementRareDataVector final
   std::pair<std::reference_wrapper<InlineStylePropertyMap>,
             ElementRareDataVector*>
   EnsureInlineStylePropertyMap(Element* owner_element);
-  InlineStylePropertyMap* GetInlineStylePropertyMap();
 
   const ElementInternals* GetElementInternals() const;
   std::pair<std::reference_wrapper<ElementInternals>, ElementRareDataVector*>
@@ -553,7 +550,6 @@ class CORE_EXPORT ElementRareDataVector final
   }
 
  private:
-  friend class ElementRareDataVectorTest;
   enum class FieldId : unsigned {
     kDataset = 0,
     kShadowRoot = 1,

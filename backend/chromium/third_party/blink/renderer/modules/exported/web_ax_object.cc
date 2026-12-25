@@ -238,12 +238,6 @@ BLINK_EXPORT void WebAXObject::SetImageAsDataNodeId(
                                                  max_size);
 }
 
-BLINK_EXPORT int WebAXObject::ImageDataNodeId() const {
-  if (IsDetached())
-    return -1;
-  return private_->AXObjectCache().image_data_node_id();
-}
-
 WebString WebAXObject::AutoComplete() const {
   if (IsDetached())
     return WebString();
@@ -697,13 +691,6 @@ WebString WebAXObject::Placeholder(ax::mojom::NameFrom name_from) const {
   return private_->Placeholder(name_from);
 }
 
-bool WebAXObject::SupportsRangeValue() const {
-  if (IsDetached())
-    return false;
-
-  return private_->IsRangeValueSupported();
-}
-
 bool WebAXObject::ValueForRange(float* out_value) const {
   if (IsDetached())
     return false;
@@ -830,34 +817,6 @@ void WebAXObject::ColumnHeaders(
   column_header_elements.reserve(headers.size());
   column_header_elements.resize(headers.size());
   std::ranges::copy(headers, column_header_elements.begin());
-}
-
-unsigned WebAXObject::CellColumnIndex() const {
-  if (IsDetached())
-    return 0;
-
-  return private_->IsTableCellLikeRole() ? private_->ColumnIndex() : 0;
-}
-
-unsigned WebAXObject::CellColumnSpan() const {
-  if (IsDetached())
-    return 0;
-
-  return private_->IsTableCellLikeRole() ? private_->ColumnSpan() : 0;
-}
-
-unsigned WebAXObject::CellRowIndex() const {
-  if (IsDetached())
-    return 0;
-
-  return private_->IsTableCellLikeRole() ? private_->RowIndex() : 0;
-}
-
-unsigned WebAXObject::CellRowSpan() const {
-  if (IsDetached())
-    return 0;
-
-  return private_->IsTableCellLikeRole() ? private_->RowSpan() : 0;
 }
 
 ax::mojom::SortDirection WebAXObject::SortDirection() const {
@@ -1089,24 +1048,6 @@ WebAXObject::operator AXObject*() const {
 }
 
 // static
-WebAXObject WebAXObject::FromWebNode(const WebNode& web_node) {
-  WebDocument web_document = web_node.GetDocument();
-  const Document* document = web_document.ConstUnwrap<Document>();
-  auto* cache = To<AXObjectCacheImpl>(document->ExistingAXObjectCache());
-  const Node* node = web_node.ConstUnwrap<Node>();
-
-  if (!cache) {
-    return WebAXObject();
-  }
-
-  // TODO: if this shouldn't be done by default, add a parameter passed by the
-  // caller.
-
-  // Since calls into this lookup might happen prior to the cache building
-  // everything from its backing objects like DOM, layout trees, force it here.
-  cache->UpdateAXForAllDocuments();
-  return WebAXObject(cache->Get(node));
-}
 
 // static
 WebAXObject WebAXObject::FromWebDocument(const WebDocument& web_document) {

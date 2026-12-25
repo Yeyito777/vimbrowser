@@ -13,8 +13,6 @@
 
 namespace blink {
 
-inline constexpr char kExtensionFrameOmittedMessage[] =
-    "Stack omitted due to extension script frames.";
 inline constexpr char kStackFramePrefix[] = "\n    at ";
 inline constexpr char kWebsiteOwnerNotOptedInMessage[] =
     "Website owner has not opted in for JS call stacks in crash reports.";

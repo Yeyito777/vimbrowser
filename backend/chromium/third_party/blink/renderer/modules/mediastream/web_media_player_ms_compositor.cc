@@ -979,22 +979,6 @@ void WebMediaPlayerMSCompositor::ReplaceCurrentFrameWithACopy() {
   }
 }
 
-void WebMediaPlayerMSCompositor::SetAlgorithmEnabledForTesting(
-    bool algorithm_enabled) {
-  if (!algorithm_enabled) {
-    rendering_frame_buffer_.reset();
-    return;
-  }
-
-  if (!rendering_frame_buffer_) {
-    rendering_frame_buffer_ = std::make_unique<VideoRendererAlgorithmWrapper>(
-        blink::BindRepeating(
-            &WebMediaPlayerMSCompositor::MapTimestampsToRenderTimeTicks,
-            Unretained(this)),
-        &media_log_);
-  }
-}
-
 void WebMediaPlayerMSCompositor::SetOnFramePresentedCallback(
     OnNewFramePresentedCB presented_cb) {
   base::AutoLock lock(new_frame_presented_cb_lock_);

@@ -115,8 +115,6 @@ class CORE_EXPORT GridRangeBuilder {
   GridRangeVector FinalizeRanges(bool needs_intrinsic_track_size = false);
 
  private:
-  friend class GridTrackCollectionTest;
-
   // This structure represents the grid line boundaries of a repeater or item
   // placed on the implicit grid. For the latter, a pointer to its respective
   // range start/end index is provided to cache its value during
@@ -457,8 +455,6 @@ class CORE_EXPORT GridSizingTrackCollection final
   void SetMinorBaseline(wtf_size_t set_index, LayoutUnit candidate_baseline);
 
  private:
-  friend class GridLayoutAlgorithmTest;
-  friend class GridTrackCollectionTest;
 
   // These methods are internal implementations also used in testing.
   void BuildSets(const GridTrackList& explicit_track_list,

@@ -64,9 +64,6 @@ class BLINK_EXPORT WebDocumentLoader {
 
   static bool WillLoadUrlAsEmpty(const WebURL&);
 
-  // Returns the http referrer of original request which initited this load.
-  virtual WebString OriginalReferrer() const = 0;
-
   // Returns the url corresponding to this load. It may also be a url
   // specified by a redirect that was followed.
   virtual WebURL GetUrl() const = 0;
@@ -102,11 +99,6 @@ class BLINK_EXPORT WebDocumentLoader {
   virtual std::unique_ptr<ExtraData> CloneExtraData() = 0;
   virtual void SetExtraData(std::unique_ptr<ExtraData>) = 0;
 
-  // Allows the embedder to inject a filter that will be consulted for each
-  // subsequent subresource load, and gets the final say in deciding whether
-  // or not to allow the load. The passed-in filter object is deleted when the
-  // datasource is destroyed or when a new filter is set.
-  virtual void SetSubresourceFilter(WebDocumentSubresourceFilter*) = 0;
   // Allows the embedder to set and return the service worker provider
   // associated with the data source. The provider may provide the service
   // worker that controls the resource loading from this data source.

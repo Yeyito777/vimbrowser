@@ -1047,16 +1047,6 @@ void InlineCursor::MoveToLastChild() {
     MakeNull();
 }
 
-void InlineCursor::MoveToLastLine() {
-  DCHECK(HasRoot());
-  auto iter = std::ranges::find(base::Reversed(items_), FragmentItem::kLine,
-                                &FragmentItem::Type);
-  if (iter != items_.rend())
-    MoveToItem(std::next(iter).base());
-  else
-    MakeNull();
-}
-
 void InlineCursor::MoveToLastLogicalLeaf() {
   DCHECK(Current().IsLineBox());
   // TODO(yosin): This isn't correct for mixed Bidi. Fix it. Besides, we
@@ -1174,15 +1164,6 @@ void InlineCursor::MoveToNextLine() {
   NOTREACHED();
 }
 
-void InlineCursor::MoveToNextLineIncludingFragmentainer() {
-  MoveToNextLine();
-  if (!Current() && max_fragment_index_ && CanMoveAcrossFragmentainer()) {
-    MoveToNextFragmentainer();
-    if (Current() && !Current().IsLineBox())
-      MoveToFirstLine();
-  }
-}
-
 void InlineCursor::MoveToPreviousInlineLeaf() {
   if (Current() && Current().IsInlineLeaf())
     MoveToPrevious();
@@ -1194,17 +1175,6 @@ void InlineCursor::MoveToPreviousInlineLeafIgnoringLineBreak() {
   do {
     MoveToPreviousInlineLeaf();
   } while (Current() && Current().IsLineBreak());
-}
-
-void InlineCursor::MoveToPreviousInlineLeafOnLine() {
-  if (IsNull())
-    return;
-  InlineCursor first_item = *this;
-  MoveToContainingLine();
-  InlineCursor cursor = CursorForDescendants();
-  cursor.MoveTo(first_item);
-  cursor.MoveToPreviousInlineLeaf();
-  MoveTo(cursor);
 }
 
 void InlineCursor::MoveToPreviousLine() {
@@ -1608,32 +1578,16 @@ void InlineCursor::MoveToNextCulledInlineDescendantIfNeeded() {
 
 void InlineCursor::ResetFragmentIndex() {
   fragment_index_ = 0;
-  previously_consumed_block_size_ = LayoutUnit();
 }
 
 void InlineCursor::DecrementFragmentIndex() {
   DCHECK(fragment_index_);
   --fragment_index_;
-  previously_consumed_block_size_ = LayoutUnit();
-  if (!fragment_index_)
-    return;
-  // Note: |LayoutBox::GetPhysicalFragment(wtf_size_t)| is O(1).
-  const auto& root_box_fragment =
-      *root_block_flow_->GetPhysicalFragment(fragment_index_ - 1);
-  if (const BlockBreakToken* break_token = root_box_fragment.GetBreakToken()) {
-    previously_consumed_block_size_ = break_token->ConsumedBlockSize();
-  }
 }
 
 void InlineCursor::IncrementFragmentIndex() {
   DCHECK_LE(fragment_index_, max_fragment_index_);
   fragment_index_++;
-  if (!root_box_fragment_)
-    return;
-  if (const BlockBreakToken* break_token =
-          root_box_fragment_->GetBreakToken()) {
-    previously_consumed_block_size_ = break_token->ConsumedBlockSize();
-  }
 }
 
 void InlineCursor::MoveToIncludingCulledInline(

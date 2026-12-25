@@ -285,20 +285,12 @@ const char kV8CacheOptions[] = "v8-cache-options";
 // On platforms that support it, enables smooth scroll animation.
 const char kEnableSmoothScrolling[]         = "enable-smooth-scrolling";
 
-// Enable spatial navigation
-const char kEnableSpatialNavigation[]       = "enable-spatial-navigation";
-
 // Blocks all insecure requests from secure contexts, and prevents the user
 // from overriding that decision.
 const char kEnableStrictMixedContentChecking[] =
     "enable-strict-mixed-content-checking";
 
 
-
-// Enables the use of the @viewport CSS rule, which allows
-// pages to control aspects of their own layout. This also turns on touch-screen
-// pinch gestures.
-const char kEnableViewport[]                = "enable-viewport";
 
 // Enable the Vtune profiler support.
 const char kEnableVtune[]                   = "enable-vtune-support";

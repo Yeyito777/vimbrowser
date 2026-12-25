@@ -43,8 +43,6 @@ class CORE_EXPORT ProfilerGroup : public V8PerIsolateData::UserData {
 
   static ProfilerGroup* From(v8::Isolate*);
 
-  static base::TimeDelta GetBaseSampleInterval();
-
   ProfilerGroup(v8::Isolate* isolate);
   ProfilerGroup(const ProfilerGroup&) = delete;
   ProfilerGroup& operator=(const ProfilerGroup&) = delete;

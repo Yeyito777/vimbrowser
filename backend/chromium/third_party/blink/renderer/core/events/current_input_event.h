@@ -23,7 +23,6 @@ class CORE_EXPORT CurrentInputEvent {
 
  private:
   friend class WebFrameWidgetImpl;
-  friend class NavigationPolicyTest;
 
   static const WebInputEvent* current_input_event_;
 };

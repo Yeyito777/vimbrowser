@@ -26,13 +26,6 @@
 
 namespace blink {
 
-void PaintControllerPersistentData::InvalidateAllForTesting() {
-  current_paint_artifact_ = MakeGarbageCollected<PaintArtifact>();
-  current_subsequences_.map.clear();
-  current_subsequences_.tree.clear();
-  cache_is_all_invalid_ = true;
-}
-
 size_t PaintControllerPersistentData::ApproximateUnsharedMemoryUsage() const {
   size_t memory_usage = sizeof(*this);
 
@@ -665,9 +658,6 @@ wtf_size_t PaintController::FindCachedItem(const DisplayItemClient& client,
     // We encounter an item that has already been moved which indicates we
     // can't do sequential matching.
     if (!item.IsTombstone() && id == item.GetId()) {
-#if DCHECK_IS_ON()
-      ++num_sequential_matches_;
-#endif
       return next_item_to_match_;
     }
   }
@@ -675,9 +665,6 @@ wtf_size_t PaintController::FindCachedItem(const DisplayItemClient& client,
   wtf_size_t found_index = FindItemFromIdIndexMap(
       id, out_of_order_item_id_index_map_, CurrentDisplayItemList());
   if (found_index != kNotFound) {
-#if DCHECK_IS_ON()
-    ++num_out_of_order_matches_;
-#endif
     return found_index;
   }
 
@@ -693,15 +680,9 @@ wtf_size_t PaintController::FindOutOfOrderCachedItemForward(
     if (item.IsTombstone())
       continue;
     if (id == item.GetId()) {
-#if DCHECK_IS_ON()
-      ++num_sequential_matches_;
-#endif
       return i;
     }
     if (item.IsCacheable()) {
-#if DCHECK_IS_ON()
-      ++num_indexed_items_;
-#endif
       AddToIdIndexMap(item.GetId(), i, out_of_order_item_id_index_map_);
       next_item_to_index_ = i + 1;
     }
@@ -859,10 +840,6 @@ PaintController::EnsureUnderInvalidationChecker() {
     under_invalidation_checker_.emplace(*this);
   }
   return *under_invalidation_checker_;
-}
-
-bool PaintController::IsCheckingUnderInvalidationForTesting() const {
-  return IsCheckingUnderInvalidation();
 }
 
 bool PaintController::IsCheckingUnderInvalidation() const {

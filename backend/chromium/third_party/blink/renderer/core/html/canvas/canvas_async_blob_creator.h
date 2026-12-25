@@ -69,8 +69,6 @@ class CORE_EXPORT CanvasAsyncBlobCreator
   virtual void Trace(Visitor*) const;
 
  protected:
-  static ImageEncodeOptions* GetImageEncodeOptionsForMimeType(
-      ImageEncodingMimeType);
   // Methods are virtual for unit testing
   virtual void ScheduleInitiateEncoding(double quality);
   virtual void IdleEncodeRows(base::TimeTicks deadline);
@@ -85,11 +83,8 @@ class CORE_EXPORT CanvasAsyncBlobCreator
 
  protected:
   IdleTaskStatus idle_task_status_;
-  bool fail_encoder_initialization_for_test_;
 
  private:
-  friend class CanvasAsyncBlobCreatorTest;
-
   void Dispose();
 
   scoped_refptr<StaticBitmapImage> image_;

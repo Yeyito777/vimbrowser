@@ -178,8 +178,6 @@ class CORE_EXPORT InspectorNetworkAgent final
                                     const AtomicString& event_id,
                                     const String& data);
 
-  void WillDestroyResource(Resource*);
-
   void FrameScheduledNavigation(LocalFrame*,
                                 const KURL&,
                                 base::TimeDelta delay,

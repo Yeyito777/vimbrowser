@@ -56,8 +56,6 @@ class CORE_EXPORT NavigationApi final : public EventTarget {
   void SetEntriesForRestore(
       const mojom::blink::NavigationApiHistoryEntryArraysPtr&);
 
-  void UpdateCurrentEntryForTesting(HistoryItem& item);
-
   // The entries indicated by |keys| have been removed from the session history
   // in the browser process and should be disposed. In many cases, this won't
   // do anything because those entries have already been synchronously removed

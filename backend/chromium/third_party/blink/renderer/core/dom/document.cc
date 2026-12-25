@@ -294,12 +294,10 @@
 #include "third_party/blink/renderer/core/page/frame_tree.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/page/page_animator.h"
-#include "third_party/blink/renderer/core/page/plugin_script_forbidden_scope.h"
 #include "third_party/blink/renderer/core/page/pointer_lock_controller.h"
 #include "third_party/blink/renderer/core/page/scrolling/fragment_anchor.h"
 #include "third_party/blink/renderer/core/page/scrolling/snap_coordinator.h"
 #include "third_party/blink/renderer/core/page/scrolling/top_document_root_scroller_controller.h"
-#include "third_party/blink/renderer/core/page/spatial_navigation_controller.h"
 #include "third_party/blink/renderer/core/page/validation_message_client.h"
 #include "third_party/blink/renderer/core/paint/paint_layer.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
@@ -4012,7 +4010,6 @@ bool Document::DispatchBeforeUnloadEvent(
 void Document::DispatchUnloadEvents(UnloadEventTimingInfo* unload_timing_info) {
   TRACE_EVENT("blink", "Document::DispatchUnloadEvents",
               perfetto::Flow::FromPointer(this));
-  PluginScriptForbiddenScope forbid_plugin_destructor_scripting;
   PageDismissalScope in_page_dismissal;
   if (parser_) {
     parser_->StopParsing();
@@ -5902,10 +5899,6 @@ EventListener* Document::GetWindowAttributeEventListener(
   return dom_window->GetAttributeEventListener(event_type);
 }
 
-void Document::EnqueueDisplayLockActivationTask(base::OnceClosure task) {
-  scripted_animation_controller_->EnqueueTask(std::move(task));
-}
-
 void Document::EnqueueAnimationFrameTask(base::OnceClosure task) {
   scripted_animation_controller_->EnqueueTask(std::move(task));
 }
@@ -5921,7 +5914,6 @@ void Document::EnqueueUniqueAnimationFrameEvent(Event* event) {
 void Document::EnqueueScrollEventForNode(Node* target) {
   // Per the W3C CSSOM View Module only scroll events fired at the document
   // should bubble.
-  overscroll_accumulated_delta_x_ = overscroll_accumulated_delta_y_ = 0;
   Event* scroll_event = target->IsDocumentNode()
                             ? Event::CreateBubble(event_type_names::kScroll)
                             : Event::Create(event_type_names::kScroll);
@@ -5931,7 +5923,6 @@ void Document::EnqueueScrollEventForNode(Node* target) {
 
 void Document::EnqueueScrollEndEventForNode(Node* target) {
   // Mimic bubbling behavior of scroll event for consistency.
-  overscroll_accumulated_delta_x_ = overscroll_accumulated_delta_y_ = 0;
   Event* scroll_end_event =
       target->IsDocumentNode()
           ? Event::CreateBubble(event_type_names::kScrollend)
@@ -6865,10 +6856,6 @@ SVGDocumentExtensions& Document::AccessSVGExtensions() {
   return *svg_extensions_;
 }
 
-bool Document::HasSVGRootNode() const {
-  return IsA<SVGSVGElement>(documentElement());
-}
-
 HTMLCollection* Document::images() {
   return EnsureCachedCollection<HTMLCollection>(kDocImages);
 }
@@ -6913,14 +6900,6 @@ DocumentNameCollection* Document::DocumentNamedItems(const AtomicString& name) {
 HTMLCollection* Document::DocumentAllNamedItems(const AtomicString& name) {
   return EnsureCachedCollection<DocumentAllNameCollection>(
       kDocumentAllNamedItems, name);
-}
-
-void Document::IncrementImmediateChildFrameCreationCount() {
-  data_->immediate_child_frame_creation_count_++;
-}
-
-int Document::GetImmediateChildFrameCreationCount() const {
-  return data_->immediate_child_frame_creation_count_;
 }
 
 DOMWindow* Document::defaultView() const {
@@ -7365,11 +7344,6 @@ Document::EnsureIntersectionObserverController() {
   return *intersection_observer_controller_;
 }
 
-ElementIntersectionObserverData*
-Document::DocumentExplicitRootIntersectionObserverData() const {
-  return document_explicit_root_intersection_observer_data_.Get();
-}
-
 ElementIntersectionObserverData&
 Document::EnsureDocumentExplicitRootIntersectionObserverData() {
   if (!document_explicit_root_intersection_observer_data_) {
@@ -7682,10 +7656,6 @@ void Document::AdjustRectForScrollAndAbsoluteZoom(
   }
 
   AdjustForAbsoluteZoom::AdjustRectMaybeExcludingCSSZoom(rect, layout_object);
-}
-
-void Document::SetForceSynchronousParsingForTesting(bool enabled) {
-  g_force_synchronous_parsing_for_testing = enabled;
 }
 
 bool Document::ForceSynchronousParsingForTesting() {
@@ -8584,16 +8554,6 @@ void Document::EnqueuePageRevealEvent() {
   page_reveal_event->SetTarget(dom_window_);
   page_reveal_event->SetCurrentTarget(dom_window_);
   EnqueueAnimationFrameEvent(page_reveal_event);
-}
-
-Resource* Document::GetPendingLinkPreloadForTesting(const KURL& url) {
-  for (const auto& pending_preload : pending_link_header_preloads_) {
-    Resource* resource = pending_preload->GetResourceForTesting();
-    if (resource && resource->Url() == url) {
-      return resource;
-    }
-  }
-  return nullptr;
 }
 
 void Document::ScheduleShadowTreeCreation(HTMLInputElement& element) {

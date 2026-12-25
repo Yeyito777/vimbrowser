@@ -69,7 +69,6 @@ class CORE_EXPORT WindowPerformance final : public Performance,
                                             public PerformanceMonitor::Client,
                                             public ExecutionContextClient,
                                             public PageVisibilityObserver {
-  friend class WindowPerformanceTest;
   friend class ResponsivenessMetrics;
 
  public:
@@ -95,8 +94,6 @@ class CORE_EXPORT WindowPerformance final : public Performance,
   // Caches the runtime feature flag (and origin trial) to see if
   // ContainerTiming support is enabled
   bool IsContainerTimingEnabled();
-
-  bool FirstInputDetected() const { return !!first_input_timing_; }
 
   void WillShowModalDialog();
 

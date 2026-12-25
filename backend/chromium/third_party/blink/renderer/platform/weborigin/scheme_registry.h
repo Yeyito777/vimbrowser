@@ -65,8 +65,6 @@ class PLATFORM_EXPORT SchemeRegistry {
 
   static bool ShouldLoadURLSchemeAsEmptyDocument(const String&);
 
-  static void SetDomainRelaxationForbiddenForURLSchemeForTest(bool forbidden,
-                                                              const String&);
   static void ResetDomainRelaxationForTest();
   static bool IsDomainRelaxationForbiddenForURLScheme(const String&);
 
@@ -78,8 +76,6 @@ class PLATFORM_EXPORT SchemeRegistry {
   // bookmarklets from running on sensitive pages).
   static void RegisterURLSchemeAsNotAllowingJavascriptURLs(
       const String& scheme);
-  static void RemoveURLSchemeAsNotAllowingJavascriptURLsForTest(
-      const String& schemeForTest);
   static bool ShouldTreatURLSchemeAsNotAllowingJavascriptURLs(
       const String& scheme);
 
@@ -87,9 +83,6 @@ class PLATFORM_EXPORT SchemeRegistry {
 
   // Serialize the registered schemes in a comma-separated list.
   static String ListOfCorsEnabledURLSchemes();
-
-  // Does the scheme represent a location relevant to web compatibility metrics?
-  static bool ShouldTrackUsageMetricsForScheme(const String& scheme);
 
   // Schemes that can register a service worker.
   static void RegisterURLSchemeAsAllowingServiceWorkers(const String& scheme);
@@ -105,8 +98,6 @@ class PLATFORM_EXPORT SchemeRegistry {
 
   // Schemes which override the first-/third-party checks on a Document.
   static void RegisterURLSchemeAsFirstPartyWhenTopLevel(const String& scheme);
-  static void RemoveURLSchemeAsFirstPartyWhenTopLevelForTest(
-      const String& scheme);
   static bool ShouldTreatURLSchemeAsFirstPartyWhenTopLevel(
       const String& scheme);
 
@@ -120,7 +111,6 @@ class PLATFORM_EXPORT SchemeRegistry {
 
   // Schemes that can be used in a referrer.
   static void RegisterURLSchemeAsAllowedForReferrer(const String& scheme);
-  static void RemoveURLSchemeAsAllowedForReferrerForTest(const String& scheme);
   static bool ShouldTreatURLSchemeAsAllowedForReferrer(const String& scheme);
 
   // Schemes used for internal error pages, for failed navigations.
@@ -141,11 +131,6 @@ class PLATFORM_EXPORT SchemeRegistry {
     // Add more policy areas as needed by clients.
     kPolicyAreaAll = ~static_cast<uint32_t>(0),
   };
-  static void RegisterURLSchemeAsBypassingContentSecurityPolicy(
-      const String& scheme,
-      PolicyAreas = kPolicyAreaAll);
-  static void RemoveURLSchemeRegisteredAsBypassingContentSecurityPolicyForTest(
-      const String& scheme);
   static bool SchemeShouldBypassContentSecurityPolicy(
       const String& scheme,
       PolicyAreas = kPolicyAreaAll);
@@ -167,20 +152,11 @@ class PLATFORM_EXPORT SchemeRegistry {
   static void RegisterURLSchemeAsWebUI(const String& scheme);
   static bool IsWebUIScheme(const String& scheme);
 
-  // Like the above, but without threading safety checks.
-  static void RegisterURLSchemeAsWebUIForTest(const String& scheme);
-  static void RemoveURLSchemeAsWebUIForTest(const String& scheme);
-
   // Schemes which can use code caching but must check in the renderer whether
   // the script content has changed rather than relying on a response time match
   // from the network cache.
   static void RegisterURLSchemeAsCodeCacheWithHashing(const String& scheme);
-  static void RemoveURLSchemeAsCodeCacheWithHashingForTest(
-      const String& scheme);
   static bool SchemeSupportsCodeCacheWithHashing(const String& scheme);
-
- private:
-  static const URLSchemesSet& LocalSchemes();
 };
 
 }  // namespace blink
