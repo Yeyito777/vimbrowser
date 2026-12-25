@@ -102,12 +102,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
   void SetUpdateVSyncParametersCallback(
       UpdateVSyncParametersCallback callback) override;
   void SetVSyncDisplayID(int64_t display_id) override;
-  void SetDisplayTransformHint(gfx::OverlayTransform transform) override;
-  gfx::OverlayTransform GetDisplayTransform() override;
   void SwapBuffers(OutputSurfaceFrame frame) override;
-  void SetNeedsSwapSizeNotifications(
-      bool needs_swap_size_notifications) override;
-  gfx::Rect GetCurrentFramebufferDamage() const override;
 
   // SkiaOutputSurface implementation:
   SkCanvas* BeginPaintCurrentFrame() override;
@@ -233,7 +228,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
   void RecreateRootDDLRecorder();
 
   raw_ptr<Display> client_ = nullptr;
-  bool needs_swap_size_notifications_ = false;
 
   // Images for current frame or render pass.
   std::vector<raw_ptr<ImageContextImpl, VectorExperimental>>
@@ -343,11 +337,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
   // Runs the tasks of this output surface on the GPU thread in order.
   const raw_ptr<gpu::SchedulerSequence> gpu_task_sequence_;
 
-  // The display transform relative to the hardware natural orientation,
-  // applied to the frame content. The transform can be rotations in 90 degree
-  // increments or flips.
-  gfx::OverlayTransform display_transform_ = gfx::OVERLAY_TRANSFORM_NONE;
-
   // |impl_on_gpu| is created and destroyed on the GPU thread by a posted task
   // from SkiaOutputSurfaceImpl::Initialize and SkiaOutputSurfaceImpl::dtor. So
   // it's safe to use base::Unretained for posting tasks during life time of
@@ -374,9 +363,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
   bool make_current_ = false;
   // True if _any_ of |gpu_tasks_| need to access the framebuffer.
   bool need_framebuffer_ = false;
-
-  // Damage area of the current buffer. Differ to the last submit buffer.
-  std::optional<gfx::Rect> damage_of_current_buffer_;
 
   // The refresh interval from presentation feedback.
   base::TimeDelta refresh_interval_;

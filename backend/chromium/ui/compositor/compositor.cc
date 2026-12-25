@@ -403,10 +403,6 @@ int64_t Compositor::display_id() const {
 }
 #endif
 
-void Compositor::SetDisplayTransformHint(gfx::OverlayTransform hint) {
-  host_->set_display_transform_hint(hint);
-}
-
 void Compositor::SetBackgroundColor(SkColor color) {
   // TODO(crbug.com/40219248): Remove FromColor and make all SkColor4f.
   host_->set_background_color(SkColor4f::FromColor(color));

@@ -38,12 +38,6 @@ class VIZ_SERVICE_EXPORT SoftwareOutputSurface : public OutputSurface {
   void SwapBuffers(OutputSurfaceFrame frame) override;
   void SetUpdateVSyncParametersCallback(
       UpdateVSyncParametersCallback callback) override;
-  void SetDisplayTransformHint(gfx::OverlayTransform transform) override {}
-  gfx::OverlayTransform GetDisplayTransform() override;
-#if BUILDFLAG(IS_LINUX)
-  void SetNeedsSwapSizeNotifications(
-      bool needs_swap_size_notifications) override;
-#endif
 
  private:
   void SwapBuffersCallback(base::TimeTicks swap_time,
@@ -57,10 +51,6 @@ class VIZ_SERVICE_EXPORT SoftwareOutputSurface : public OutputSurface {
   UpdateVSyncParametersCallback update_vsync_parameters_callback_;
   base::TimeTicks refresh_timebase_;
   base::TimeDelta refresh_interval_ = BeginFrameArgs::DefaultInterval();
-
-#if BUILDFLAG(IS_LINUX)
-  bool needs_swap_size_notifications_ = false;
-#endif
 
   base::WeakPtrFactory<SoftwareOutputSurface> weak_factory_{this};
 };

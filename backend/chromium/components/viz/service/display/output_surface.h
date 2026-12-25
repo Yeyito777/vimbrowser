@@ -23,7 +23,6 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "ui/gfx/buffer_types.h"
 #include "ui/gfx/color_space.h"
-#include "ui/gfx/overlay_transform.h"
 #include "ui/gfx/surface_origin.h"
 #include "ui/latency/latency_info.h"
 
@@ -49,12 +48,6 @@ class VIZ_SERVICE_EXPORT OutputSurface {
     kSkia = 1,
   };
 
-  enum class OrientationMode {
-    kLogic,     // The orientation same to logical screen orientation as seen by
-                // the user.
-    kHardware,  // The orientation same to the hardware.
-  };
-
   struct Capabilities {
     Capabilities();
     ~Capabilities();
@@ -72,26 +65,15 @@ class VIZ_SERVICE_EXPORT OutputSurface {
     gfx::SurfaceOrigin output_surface_origin = gfx::SurfaceOrigin::kBottomLeft;
     // Whether this OutputSurface supports post sub buffer or not.
     bool supports_post_sub_buffer = false;
-    // OutputSurface's orientation mode.
-    OrientationMode orientation_mode = OrientationMode::kLogic;
-    // Whether OutputSurface::GetTargetDamageBoundingRect is implemented and
-    // will return a bounding rectangle of the target buffer invalidated area.
-    bool supports_target_damage = false;
     // Whether the gpu supports surfaceless surface (equivalent of using buffer
     // queue).
     bool supports_surfaceless = false;
-    // True if the SkiaOutputDevice will set
-    // SwapBuffersCompleteParams::frame_buffer_damage_area for every
-    // SwapBuffers complete callback.
-    bool damage_area_from_skia_output_device = false;
     // This is the maximum size for RenderPass textures. No maximum size is
     // enforced if zero.
     int max_render_target_size = 0;
     // True when SkiaRenderer allocates and maintains a buffer queue of images
     // for the root render pass.
     bool renderer_allocates_images = false;
-    // Whether make current needs to be called for swap buffers.
-    bool present_requires_make_current = true;
 
     // Map from SharedImageFormat to its associated SkColorType.
     base::flat_map<SharedImageFormat, SkColorType> sk_color_type_map;
@@ -149,47 +131,12 @@ class VIZ_SERVICE_EXPORT OutputSurface {
   // after returning from this method in order to unblock the next frame.
   virtual void SwapBuffers(OutputSurfaceFrame frame) = 0;
 
-  // Returns a rectangle whose contents may have changed since the current
-  // buffer was last submitted and needs to be redrawn. For partial swap,
-  // the contents outside this rectangle can be considered valid and do not need
-  // to be redrawn.
-  // In cases where partial swap is disabled, this method will still be called.
-  // The direct renderer will union the returned rect with the rectangle of the
-  // surface itself.
-  // TODO(dcastagna): Consider making the following pure virtual.
-  virtual gfx::Rect GetCurrentFramebufferDamage() const;
-
   // Sets callback to receive updated vsync parameters after SwapBuffers() if
   // supported.
   virtual void SetUpdateVSyncParametersCallback(
       UpdateVSyncParametersCallback callback) = 0;
 
   virtual void SetVSyncDisplayID(int64_t display_id) {}
-
-  // When the device is rotated, the scene prepared by the UI is in the logical
-  // screen space as seen by the user. However, attempting to scanout a buffer
-  // with its content in this logical space may be unsupported or inefficient
-  // when rendered by the display hardware.
-  //
-  // In order to avoid this, this API provides the OutputSurface with the
-  // transform/rotation that should be applied to the display compositor's
-  // output. This is the same rotation as the physical rotation on the display.
-  // In some cases, this is done natively by the graphics backend (
-  // For instance, this is already done by GL drivers on Android. See
-  // https://source.android.com/devices/graphics/implement#pre-rotation).
-  //
-  // If not supported natively, the OutputSurface should return the transform
-  // needed in GetDisplayTransform for it to explicitly applied by the
-  // compositor.
-  virtual void SetDisplayTransformHint(gfx::OverlayTransform transform) = 0;
-  virtual gfx::OverlayTransform GetDisplayTransform() = 0;
-
-  // If set to true, the OutputSurface must deliver
-  // OutputSurfaceclient::DidSwapWithSize notifications to its client.
-  // OutputSurfaces which support delivering swap size notifications should
-  // override this.
-  virtual void SetNeedsSwapSizeNotifications(
-      bool needs_swap_size_notifications);
 
  protected:
   struct OutputSurface::Capabilities capabilities_;

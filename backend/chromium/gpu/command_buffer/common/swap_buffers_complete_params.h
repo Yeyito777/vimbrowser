@@ -26,11 +26,6 @@ struct GPU_COMMAND_BUFFER_COMMON_EXPORT SwapBuffersCompleteParams {
 
   gfx::SwapResponse swap_response;
 
-  // Damage area of the current backing buffer compare to the previous swapped
-  // buffer. The renderer can use it as hint for minimizing drawing area for the
-  // next frame.
-  std::optional<gfx::Rect> frame_buffer_damage_area;
-
   // Used only on macOS, to allow the browser hosted NSWindow to display
   // content populated in the GPU process.
   gfx::CALayerParams ca_layer_params;

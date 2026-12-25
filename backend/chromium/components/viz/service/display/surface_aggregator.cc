@@ -48,7 +48,6 @@
 #include "ui/gfx/geometry/rect_f.h"
 #include "ui/gfx/geometry/transform.h"
 #include "ui/gfx/geometry/vector2d.h"
-#include "ui/gfx/overlay_transform_utils.h"
 
 namespace viz {
 
@@ -403,8 +402,6 @@ gfx::Rect TransformRectToDestRootTargetSpace(
 
 }  // namespace
 
-constexpr base::TimeDelta SurfaceAggregator::kHistogramMinTime;
-constexpr base::TimeDelta SurfaceAggregator::kHistogramMaxTime;
 
 struct SurfaceAggregator::PrewalkResult {
   // This is the set of Surfaces that were referenced by another Surface, but
@@ -926,75 +923,6 @@ void SurfaceAggregator::EmitGutterQuadsIfNecessary(
   }
 }
 
-void SurfaceAggregator::AddDisplayTransformPass() {
-  if (dest_pass_list_->empty())
-    return;
-
-  auto* root_render_pass = dest_pass_list_->back().get();
-  DCHECK(root_render_pass->transform_to_root_target == root_surface_transform_);
-
-  if (!display_transform_render_pass_id_) {
-    display_transform_render_pass_id_ =
-        render_pass_id_generator_.GenerateNextId();
-  }
-
-  bool are_contents_opaque = true;
-  for (const auto* sqs : root_render_pass->shared_quad_state_list) {
-    if (!sqs->are_contents_opaque) {
-      are_contents_opaque = false;
-      break;
-    }
-  }
-
-  AddRenderPassHelper(
-      display_transform_render_pass_id_,
-      cc::MathUtil::MapEnclosedRectWith2dAxisAlignedTransform(
-          root_surface_transform_, root_render_pass->output_rect),
-      cc::MathUtil::MapEnclosedRectWith2dAxisAlignedTransform(
-          root_surface_transform_, root_render_pass->damage_rect),
-      root_render_pass->content_color_usage,
-      root_render_pass->has_transparent_background, root_surface_transform_,
-      are_contents_opaque, SkBlendMode::kSrcOver, root_render_pass->id);
-}
-
-void SurfaceAggregator::AddRenderPassHelper(
-    AggregatedRenderPassId render_pass_id,
-    const gfx::Rect& render_pass_output_rect,
-    const gfx::Rect& render_pass_damage_rect,
-    gfx::ContentColorUsage pass_color_usage,
-    bool pass_has_transparent_background,
-    const gfx::Transform& quad_state_to_target_transform,
-    bool quad_state_contents_opaque,
-    SkBlendMode quad_state_blend_mode,
-    AggregatedRenderPassId quad_pass_id) {
-  gfx::Rect current_output_rect = dest_pass_list_->back()->output_rect;
-
-  auto render_pass = std::make_unique<AggregatedRenderPass>(1, 1);
-  render_pass->SetAll(render_pass_id, render_pass_output_rect,
-                      render_pass_damage_rect, gfx::Transform(),
-                      pass_color_usage, pass_has_transparent_background,
-                      /*cache_render_pass=*/false,
-                      /*has_damage_from_contributing_content=*/false,
-                      /*generate_mipmap=*/false);
-
-  auto* shared_quad_state = render_pass->CreateAndAppendSharedQuadState();
-  shared_quad_state->SetAll(
-      quad_state_to_target_transform,
-      /*layer_rect=*/current_output_rect,
-      /*visible_layer_rect=*/current_output_rect, gfx::MaskFilterInfo(),
-      /*clip=*/std::nullopt, quad_state_contents_opaque, /*opacity_f=*/1.f,
-      quad_state_blend_mode, /*sorting_context=*/0, /*layer_id*/ 0u,
-      /*fast_rounded_corner=*/false);
-
-  auto* quad =
-      render_pass->CreateAndAppendDrawQuad<AggregatedRenderPassDrawQuad>();
-  quad->SetNew(shared_quad_state, current_output_rect, current_output_rect,
-               quad_pass_id, kInvalidResourceId, gfx::RectF(), gfx::Size(),
-               gfx::RectF(current_output_rect),
-               /*force_anti_aliasing_off=*/false);
-  dest_pass_list_->push_back(std::move(render_pass));
-}
-
 void SurfaceAggregator::CopyQuadsToPass(
     ResolvedFrameData& resolved_frame,
     ResolvedPassData& resolved_pass,
@@ -1135,13 +1063,9 @@ void SurfaceAggregator::CopyPasses(ResolvedFrameData& resolved_frame) {
     return;
   }
 
-  const gfx::Transform surface_transform =
-      IsRootSurface(surface) ? root_surface_transform_ : gfx::Transform();
-
   auto& root_resolved_pass = resolved_frame.GetRootRenderPassData();
-  gfx::Rect root_output_rect =
-      cc::MathUtil::MapEnclosedRectWith2dAxisAlignedTransform(
-          surface_transform, root_resolved_pass.render_pass().output_rect);
+  const gfx::Rect root_output_rect =
+      root_resolved_pass.render_pass().output_rect;
 
   const auto& frame_metadata = resolved_frame.GetMetadata();
   if (frame_metadata.delegated_ink_metadata) {
@@ -1149,13 +1073,11 @@ void SurfaceAggregator::CopyPasses(ResolvedFrameData& resolved_frame) {
     // prevents the delegated ink trail from flickering if a compositor frame
     // is not generated due to a delayed main frame.
     TransformAndStoreDelegatedInkMetadata(
-        root_resolved_pass.render_pass().transform_to_root_target *
-            surface_transform,
+        root_resolved_pass.render_pass().transform_to_root_target,
         frame_metadata.delegated_ink_metadata.get(),
         resolved_frame.GetRootRenderPassData().remapped_id());
   }
 
-  bool apply_surface_transform_to_root_pass = true;
   for (auto& resolved_pass : resolved_frame.GetResolvedPasses()) {
     const auto& source = resolved_pass.render_pass();
 
@@ -1165,30 +1087,9 @@ void SurfaceAggregator::CopyPasses(ResolvedFrameData& resolved_frame) {
 
     MoveMatchingRequests(source.id, &copy_requests, &copy_pass->copy_requests);
 
-    // We add an additional render pass for the transform if the root render
-    // pass has any copy requests.
-    apply_surface_transform_to_root_pass =
-        resolved_pass.is_root() &&
-        (copy_pass->copy_requests.empty() || surface_transform.IsIdentity());
-
-    gfx::Rect output_rect = source.output_rect;
-    gfx::Transform transform_to_root_target = source.transform_to_root_target;
-    if (apply_surface_transform_to_root_pass) {
-      // If we don't need an additional render pass to apply the surface
-      // transform, adjust the root pass's rects to account for it.
-      output_rect = root_output_rect;
-    } else {
-      // For the non-root render passes, the transform to root target needs to
-      // be adjusted to include the root surface transform. This is also true if
-      // we will be adding another render pass for the surface transform, in
-      // which this will no longer be the root.
-      transform_to_root_target =
-          surface_transform * source.transform_to_root_target;
-    }
-
     copy_pass->SetAll(
-        resolved_pass.remapped_id(), output_rect, output_rect,
-        transform_to_root_target, root_content_color_usage_,
+        resolved_pass.remapped_id(), source.output_rect, source.output_rect,
+        source.transform_to_root_target, root_content_color_usage_,
         source.has_transparent_background, source.cache_render_pass,
         resolved_pass.aggregation().has_damage, source.generate_mipmap);
 
@@ -1196,10 +1097,8 @@ void SurfaceAggregator::CopyPasses(ResolvedFrameData& resolved_frame) {
                                        /*is_merged_pass=*/false);
 
     CopyQuadsToPass(resolved_frame, resolved_pass, copy_pass.get(),
-                    resolved_frame.device_scale_factor(),
-                    apply_surface_transform_to_root_pass ? surface_transform
-                                                         : gfx::Transform(),
-                    {}, /*dest_root_target_clip_rect*/ root_output_rect,
+                    resolved_frame.device_scale_factor(), gfx::Transform(), {},
+                    /*dest_root_target_clip_rect*/ root_output_rect,
                     MaskFilterInfoExt(), std::nullopt, std::nullopt);
 
     SetRenderPassDamageRect(copy_pass.get(), resolved_pass);
@@ -1209,9 +1108,6 @@ void SurfaceAggregator::CopyPasses(ResolvedFrameData& resolved_frame) {
 
   dest_pass_list_->back()->video_capture_enabled =
       surface->IsVideoCaptureOnFromClient();
-
-  if (!apply_surface_transform_to_root_pass)
-    AddDisplayTransformPass();
 }
 
 void SurfaceAggregator::SetRenderPassDamageRect(
@@ -1579,24 +1475,10 @@ gfx::Rect SurfaceAggregator::PrewalkSurface(ResolvedFrameData& resolved_frame,
                                       parent_pass, result));
 
   if (!damage_rect.IsEmpty()) {
-    auto damage_rect_surface_space = damage_rect;
-    if (IsRootSurface(surface)) {
-      // The damage reported to the surface is in pre-display transform space
-      // since it is used by clients which are not aware of the display
-      // transform.
-      damage_rect = cc::MathUtil::MapEnclosedRectWith2dAxisAlignedTransform(
-          root_surface_transform_, damage_rect);
-      gfx::Transform inverse = root_surface_transform_.GetCheckedInverse();
-      damage_rect_surface_space =
-          cc::MathUtil::MapEnclosedRectWith2dAxisAlignedTransform(inverse,
-                                                                  damage_rect);
-    }
-
     // The following call can cause one or more copy requests to be added to the
     // Surface. Therefore, no code before this point should have assumed
     // anything about the presence or absence of copy requests after this point.
-    surface->NotifyAggregatedDamage(damage_rect_surface_space,
-                                    expected_display_time_);
+    surface->NotifyAggregatedDamage(damage_rect, expected_display_time_);
   }
 
   // If any CopyOutputRequests were made at FrameSink level, make sure we grab
@@ -1702,7 +1584,6 @@ void SurfaceAggregator::MarkAndPropagateCopyRequestPasses(
 AggregatedFrame SurfaceAggregator::Aggregate(
     const SurfaceId& surface_id,
     base::TimeTicks expected_display_time,
-    gfx::OverlayTransform display_transform,
     const gfx::Rect& target_damage,
     int64_t display_trace_id) {
   DCHECK(!expected_display_time.is_null());
@@ -1710,8 +1591,6 @@ AggregatedFrame SurfaceAggregator::Aggregate(
 
   DCHECK(!is_inside_aggregate_);
   is_inside_aggregate_ = true;
-
-  root_surface_id_ = surface_id;
 
   ResolvedFrameData* resolved_frame = GetResolvedFrame(surface_id);
 
@@ -1776,9 +1655,6 @@ AggregatedFrame SurfaceAggregator::Aggregate(
   // The root render pass on the root surface can not have backdrop filters.
   DCHECK(!root_render_pass.backdrop_filters.HasFilterThatMovesPixels());
 
-  const gfx::Size viewport_bounds = resolved_frame->size_in_pixels();
-  root_surface_transform_ = gfx::OverlayTransformToTransform(
-      display_transform, gfx::SizeF(viewport_bounds));
 
   // Reset state that couldn't be reset in ResetAfterAggregate().
   damage_ranges_.clear();
@@ -1805,8 +1681,7 @@ AggregatedFrame SurfaceAggregator::Aggregate(
   bool color_usage_changed =
       root_content_color_usage_ != prewalk_result.content_color_usage;
   if (color_usage_changed) {
-    root_damage_rect_ = cc::MathUtil::MapEnclosedRectWith2dAxisAlignedTransform(
-        root_surface_transform_, gfx::Rect(viewport_bounds));
+    root_damage_rect_ = gfx::Rect(resolved_frame->size_in_pixels());
     root_content_color_usage_ = prewalk_result.content_color_usage;
   }
 
@@ -1966,10 +1841,6 @@ void SurfaceAggregator::SetFrameAnnotator(
 void SurfaceAggregator::DestroyFrameAnnotator() {
   DCHECK(frame_annotator_);
   frame_annotator_.reset();
-}
-
-bool SurfaceAggregator::IsRootSurface(const Surface* surface) const {
-  return surface->surface_id() == root_surface_id_;
 }
 
 // Transform the point and presentation area of the metadata to be in the root

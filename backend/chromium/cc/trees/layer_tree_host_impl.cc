@@ -1990,8 +1990,6 @@ viz::CompositorFrameMetadata LayerTreeHostImpl::MakeCompositorFrameMetadata() {
     metadata.root_scroll_offset = active_tree_->TotalScrollOffset();
   }
 
-  metadata.display_transform_hint = active_tree_->display_transform_hint();
-
   metadata.is_mobile_optimized = IsMobileOptimized(active_tree_.get());
 
   if (const gfx::DelegatedInkMetadata* delegated_ink_metadata_ptr =

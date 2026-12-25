@@ -73,8 +73,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputDeviceBufferQueue : public SkiaOutputDevice {
   void PostReleaseOverlays();
   void ReleaseOverlays();
 
-  gfx::Size GetSwapBuffersSize();
-
   // Given an overlay mailbox, returns the corresponding OverlayData* from
   // |overlays_|. Inserts an OverlayData if mailbox is not in |overlays_|.
   const OverlayData* GetOrCreateOverlayData(const gpu::Mailbox& mailbox,
@@ -86,7 +84,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputDeviceBufferQueue : public SkiaOutputDevice {
   scoped_refptr<gpu::SharedContextState> context_state_;
   const raw_ptr<gpu::SharedImageRepresentationFactory> representation_factory_;
   gfx::Size image_size_;
-  gfx::OverlayTransform overlay_transform_ = gfx::OVERLAY_TRANSFORM_NONE;
 
   // Mailboxes of scheduled overlays for the next SwapBuffers call.
   std::vector<gpu::Mailbox> pending_overlay_mailboxes_;

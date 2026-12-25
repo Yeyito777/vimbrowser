@@ -25,7 +25,6 @@ struct RootCompositorFrameSinkParams {
   gpu.mojom.SurfaceHandle widget;
   bool gpu_compositing = true;
   RendererSettings renderer_settings;
-  bool send_swap_size_notifications = false;
   // Disables begin frame rate limiting for the display compositor.
   bool disable_frame_rate_limit = false;
 

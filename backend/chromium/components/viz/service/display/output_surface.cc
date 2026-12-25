@@ -38,10 +38,6 @@ OutputSurface::OutputSurface(
 
 OutputSurface::~OutputSurface() = default;
 
-gfx::Rect OutputSurface::GetCurrentFramebufferDamage() const {
-  return gfx::Rect();
-}
-
 SkiaOutputSurface* OutputSurface::AsSkiaOutputSurface() {
   return nullptr;
 }
@@ -49,11 +45,5 @@ SkiaOutputSurface* OutputSurface::AsSkiaOutputSurface() {
 gpu::SurfaceHandle OutputSurface::GetSurfaceHandle() const {
   return gpu::kNullSurfaceHandle;
 }
-
-void OutputSurface::SetNeedsSwapSizeNotifications(
-    bool needs_swap_size_notifications) {
-  DCHECK(!needs_swap_size_notifications);
-}
-
 
 }  // namespace viz

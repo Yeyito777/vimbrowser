@@ -107,9 +107,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
     SkImageInfo image_info;
     // This is redundant with `image_info.colorSpace()`.
     gfx::ColorSpace color_space;
-    int sample_count = 1;
     float device_scale_factor = 1.f;
-    gfx::OverlayTransform transform = gfx::OVERLAY_TRANSFORM_NONE;
 
     gfx::Size GfxSize() const {
       return gfx::SkISizeToSize(image_info.dimensions());
@@ -172,7 +170,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
     uint64_t SwapId();
     const gpu::SwapBuffersCompleteParams& Complete(
         gfx::SwapCompletionResult result,
-        const std::optional<gfx::Rect>& damage_area,
         std::vector<gpu::Mailbox> released_overlays,
         int64_t swap_trace_id);
     void CallFeedback();
@@ -204,12 +201,10 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
 
   // Helper method for SwapBuffers() and PostSubBuffer(). It should be called
   // at the end of SwapBuffers() and PostSubBuffer() implementations
-  void FinishSwapBuffers(
-      gfx::SwapCompletionResult result,
-      const gfx::Size& size,
-      OutputSurfaceFrame frame,
-      const std::optional<gfx::Rect>& damage_area = std::nullopt,
-      std::vector<gpu::Mailbox> released_overlays = {});
+  void FinishSwapBuffers(gfx::SwapCompletionResult result,
+                         const gfx::Size& size,
+                         OutputSurfaceFrame frame,
+                         std::vector<gpu::Mailbox> released_overlays = {});
 
   OutputSurface::Capabilities capabilities_;
 

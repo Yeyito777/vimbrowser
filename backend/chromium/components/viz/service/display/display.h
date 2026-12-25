@@ -17,6 +17,7 @@
 #include "base/observer_list.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
+#include "build/build_config.h"
 #include "components/viz/common/frame_sinks/begin_frame_source.h"
 #include "components/viz/common/gpu/context_lost_observer.h"
 #include "components/viz/common/resources/returned_resource.h"
@@ -33,7 +34,6 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "ui/gfx/display_color_spaces.h"
 #include "ui/gfx/mojom/delegated_ink_point_renderer.mojom-forward.h"
-#include "ui/gfx/overlay_transform.h"
 #include "ui/gfx/swap_result.h"
 #include "ui/latency/latency_info.h"
 
@@ -116,7 +116,9 @@ class VIZ_SERVICE_EXPORT Display : public ContextLostObserver {
   void DidFinishFrame(const BeginFrameAck& ack);
   void DidReceiveSwapBuffersAck(const gpu::SwapBuffersCompleteParams& params);
   void DidReceiveCALayerParams(const gfx::CALayerParams& ca_layer_params);
+#if BUILDFLAG(IS_LINUX)
   void DidSwapWithSize(const gfx::Size& pixel_size);
+#endif
   void DidReceivePresentationFeedback(
       const gfx::PresentationFeedback& feedback);
   void DidReceiveReleasedOverlays(

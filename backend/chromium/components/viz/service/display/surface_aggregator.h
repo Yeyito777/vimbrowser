@@ -29,7 +29,6 @@
 #include "components/viz/service/viz_service_export.h"
 #include "ui/gfx/delegated_ink_metadata.h"
 #include "ui/gfx/overlay_layer_id.h"
-#include "ui/gfx/overlay_transform.h"
 
 namespace viz {
 class DisplayResourceProvider;
@@ -59,18 +58,12 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
 
   ~SurfaceAggregator() override;
 
-  // These constants are used for all time related metrics recorded in
-  // SurfaceAggregator.
-  static constexpr base::TimeDelta kHistogramMinTime = base::Microseconds(5);
-  static constexpr base::TimeDelta kHistogramMaxTime = base::Milliseconds(10);
-
   // |target_damage| represents an area on the output surface that might have
   // been invalidated. It can be used in cases where we still want to support
   // partial damage but the target surface might need contents outside the
   // damage rect of the root surface.
   AggregatedFrame Aggregate(const SurfaceId& surface_id,
                             base::TimeTicks expected_display_time,
-                            gfx::OverlayTransform display_transform,
                             const gfx::Rect& target_damage = gfx::Rect(),
                             int64_t display_trace_id = -1);
 
@@ -220,17 +213,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
 
   void CopyUndrawnSurfaces(PrewalkResult* prewalk);
   void CopyPasses(ResolvedFrameData& resolved_frame);
-  void AddDisplayTransformPass();
-  void AddRenderPassHelper(AggregatedRenderPassId render_pass_id,
-                           const gfx::Rect& render_pass_output_rect,
-                           const gfx::Rect& render_pass_damage_rect,
-                           gfx::ContentColorUsage pass_color_usage,
-                           bool pass_has_transparent_background,
-                           const gfx::Transform& quad_state_to_target_transform,
-                           bool quad_state_contents_opaque,
-                           SkBlendMode quad_state_blend_mode,
-                           AggregatedRenderPassId quad_pass_id);
-
   // Remove Surfaces that were referenced before but aren't currently
   // referenced from the ResourceProvider.
   // Also notifies SurfaceAggregatorClient of newly added and removed
@@ -240,8 +222,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
   void MarkAndPropagateCopyRequestPasses(ResolvedPassData& resolved_pass);
 
   bool CheckFrameSinksChanged(const SurfaceId& surface_id);
-
-  bool IsRootSurface(const Surface* surface) const;
 
   // This method transforms the delegated ink metadata to be in the root target
   // space, so that it can eventually be drawn onto the back buffer in the
@@ -278,8 +258,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
   // Maximum texture size which if larger than zero, will limit the size of
   // render passes.
   int max_render_target_size_ = 0;
-  // The id for the optional render pass used to apply the display transform.
-  AggregatedRenderPassId display_transform_render_pass_id_;
 
   // Persistent storage for ResolvedFrameData.
   std::map<SurfaceId, ResolvedFrameData> resolved_frames_;
@@ -292,8 +270,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
   // detect cycles.
   base::flat_set<SurfaceId> referenced_surfaces_;
 
-  SurfaceId root_surface_id_;
-  gfx::Transform root_surface_transform_;
 
   // For each Surface used in the last aggregation, gives the frame_index at
   // that time.

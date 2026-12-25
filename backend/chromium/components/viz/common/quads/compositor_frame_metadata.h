@@ -28,7 +28,6 @@
 #include "ui/gfx/display_color_spaces.h"
 #include "ui/gfx/geometry/size_f.h"
 #include "ui/gfx/geometry/vector2d_f.h"
-#include "ui/gfx/overlay_transform.h"
 #include "ui/latency/latency_info.h"
 
 namespace base::trace_event {
@@ -171,10 +170,6 @@ class VIZ_COMMON_EXPORT CompositorFrameMetadata {
   // visible height should be the same as in the latest submitted frame with a
   // value set.
   std::optional<float> top_controls_visible_height;
-
-  // Display transform hint when the frame is generated. Note this is only
-  // applicable to frames of the root surface.
-  gfx::OverlayTransform display_transform_hint = gfx::OVERLAY_TRANSFORM_NONE;
 
   // Please refer RenderFrameMetadata::is_mobile_optimized for detailed comment.
   bool is_mobile_optimized = false;

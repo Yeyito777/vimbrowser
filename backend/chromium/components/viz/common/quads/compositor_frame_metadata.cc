@@ -78,8 +78,6 @@ void CompositorFrameMetadata::AsValueInto(
                      *top_controls_visible_height);
   }
 
-  value->SetInteger("display_transform_hint",
-                    static_cast<int>(display_transform_hint));
   value->SetBoolean("is_mobile_optimized", is_mobile_optimized);
 
   value->SetBoolean("has_delegated_ink_metadata", !!delegated_ink_metadata);
@@ -124,7 +122,6 @@ CompositorFrameMetadata::CompositorFrameMetadata(
       send_frame_token_to_embedder(other.send_frame_token_to_embedder),
       min_page_scale_factor(other.min_page_scale_factor),
       top_controls_visible_height(other.top_controls_visible_height),
-      display_transform_hint(other.display_transform_hint),
       is_mobile_optimized(other.is_mobile_optimized),
       transition_directives(other.transition_directives),
       has_shared_element_resources(other.has_shared_element_resources),

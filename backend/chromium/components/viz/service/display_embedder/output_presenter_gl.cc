@@ -16,7 +16,6 @@
 #include "ui/display/types/display_snapshot.h"
 #include "ui/gfx/geometry/rect_conversions.h"
 #include "ui/gfx/geometry/rrect_f.h"
-#include "ui/gfx/overlay_transform.h"
 #include "ui/gl/gl_fence.h"
 #include "ui/gl/presenter.h"
 
@@ -36,8 +35,6 @@ void OutputPresenterGL::InitializeCapabilities(
   capabilities->supports_surfaceless = true;
   // We expect origin of buffers is at top left.
   capabilities->output_surface_origin = gfx::SurfaceOrigin::kTopLeft;
-  // The Presenter does not wait for GPU fences by itself.
-  capabilities->present_requires_make_current = true;
 
   // TODO(crbug.com/40141277): only add supported formats base on
   // platform, driver, etc.

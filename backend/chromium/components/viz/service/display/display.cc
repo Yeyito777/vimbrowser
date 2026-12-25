@@ -30,7 +30,6 @@
 #include "base/trace_event/traced_value.h"
 #include "base/trace_event/typed_macros.h"
 #include "build/build_config.h"
-#include "cc/base/math_util.h"
 #include "cc/base/region.h"
 #include "cc/base/simple_enclosed_region.h"
 #include "components/viz/common/display/renderer_settings.h"
@@ -72,8 +71,6 @@
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/rect_conversions.h"
 #include "ui/gfx/geometry/size.h"
-#include "ui/gfx/overlay_transform.h"
-#include "ui/gfx/overlay_transform_utils.h"
 #include "ui/gfx/presentation_feedback.h"
 #include "ui/gfx/swap_result.h"
 
@@ -427,21 +424,13 @@ void DebugDrawFrameVisible(const AggregatedFrame& frame) {
   }
 }
 
-void VisualDebuggerSync(gfx::OverlayTransform current_display_transform,
-                        gfx::Size current_surface_size,
+void VisualDebuggerSync(const gfx::Size& current_surface_size,
                         int64_t last_presented_trace_id) {
   bool is_tracing = false;
   DBG_TRACING(is_tracing);
   if (!is_tracing) {
     return;
   }
-
-  const gfx::Transform display_transform = gfx::OverlayTransformToTransform(
-      current_display_transform, gfx::SizeF(current_surface_size));
-  current_surface_size =
-      cc::MathUtil::MapEnclosedRectWith2dAxisAlignedTransform(
-          display_transform, gfx::Rect(current_surface_size))
-          .size();
 
   TRACE_EVENT2(TRACE_DISABLED_BY_DEFAULT("viz.visual_debugger"),
                "visual_debugger_sync", "last_presented_trace_id",
@@ -485,25 +474,10 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
         data->set_display_trace_id(display_trace_id);
       });
 
-  gfx::OverlayTransform current_display_transform = gfx::OVERLAY_TRANSFORM_NONE;
-  Surface* surface = surface_manager_->GetSurfaceForId(current_surface_id_);
-  if (surface->HasActiveFrame()) {
-    current_display_transform =
-        surface->GetActiveFrameMetadata().display_transform_hint;
-    if (current_display_transform != output_surface_->GetDisplayTransform()) {
-      output_surface_->SetDisplayTransformHint(current_display_transform);
-
-      // Gets the transform from |output_surface_| back so that if it ignores
-      // the hint, the rest of the code ignores the hint too.
-      current_display_transform = output_surface_->GetDisplayTransform();
-    }
-  }
-
   absl::Cleanup visual_debugger_sync_scoped_exit =
-      [current_display_transform, current_surface_size = current_surface_size_,
+      [current_surface_size = current_surface_size_,
        last_presented_trace_id = display_trace_id] {
-        VisualDebuggerSync(current_display_transform, current_surface_size,
-                           last_presented_trace_id);
+        VisualDebuggerSync(current_surface_size, last_presented_trace_id);
       };
 
   // During aggregation, SurfaceAggregator marks all resources used for a draw
@@ -524,18 +498,11 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
     FrameIntervalDecider::ScopedAggregate scoped_interval_decider(
         frame_interval_decider_->WrapAggregate(
             *surface_manager_, params.begin_frame_args.frame_time));
-    gfx::Rect target_damage_bounding_rect;
-    if (output_surface_->capabilities().supports_target_damage)
-      target_damage_bounding_rect = renderer_->GetTargetDamageBoundingRect();
-
     // Ensure that the surfaces that were damaged by any delegated ink trail are
     // aggregated again so that the trail exists for a single frame.
-    target_damage_bounding_rect.Union(
-        renderer_->GetDelegatedInkTrailDamageRect());
     frame = aggregator_->Aggregate(
         current_surface_id_, params.expected_display_time,
-        current_display_transform, target_damage_bounding_rect,
-        display_trace_id);
+        renderer_->GetDelegatedInkTrailDamageRect(), display_trace_id);
   }
   DebugDrawFrame(frame, resource_provider_);
 
@@ -570,29 +537,20 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
   bool have_damage = false;
   auto& last_render_pass = *frame.render_pass_list.back();
 
-  // The CompositorFrame provided by the SurfaceAggregator includes the display
-  // transform while |current_surface_size_| is the pre-transform size received
-  // from the client.
-  const gfx::Transform display_transform = gfx::OverlayTransformToTransform(
-      current_display_transform, gfx::SizeF(current_surface_size_));
-  const gfx::Size current_surface_size =
-      cc::MathUtil::MapEnclosedRectWith2dAxisAlignedTransform(
-          display_transform, gfx::Rect(current_surface_size_))
-          .size();
 #if !BUILDFLAG(IS_APPLE)
-  if (last_render_pass.output_rect.size() != current_surface_size &&
+  if (last_render_pass.output_rect.size() != current_surface_size_ &&
       last_render_pass.damage_rect == last_render_pass.output_rect &&
-      !current_surface_size.IsEmpty()) {
-    // Resize the |output_rect| to the |current_surface_size| so that we won't
+      !current_surface_size_.IsEmpty()) {
+    // Resize the |output_rect| to the |current_surface_size_| so that we won't
     // skip the draw and so that the GL swap won't stretch the output.
-    last_render_pass.output_rect.set_size(current_surface_size);
+    last_render_pass.output_rect.set_size(current_surface_size_);
     last_render_pass.damage_rect = last_render_pass.output_rect;
   }
 #endif
   surface_size = last_render_pass.output_rect.size();
   have_damage = !last_render_pass.damage_rect.size().IsEmpty();
 
-  bool size_matches = surface_size == current_surface_size;
+  bool size_matches = surface_size == current_surface_size_;
   if (!size_matches)
     TRACE_EVENT_INSTANT0("viz", "Size mismatch.", TRACE_EVENT_SCOPE_THREAD);
 
@@ -608,7 +566,7 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
 
     draw_start_time = base::TimeTicks::Now();
     renderer_->DrawFrame(&frame.render_pass_list, device_scale_factor_,
-                         current_surface_size, display_color_spaces_);
+                         current_surface_size_, display_color_spaces_);
     TRACE_EVENT_END("viz,benchmark", perfetto::Track(display_trace_id));
   } else {
     TRACE_EVENT_INSTANT0("viz", "Draw skipped.", TRACE_EVENT_SCOPE_THREAD);
@@ -625,7 +583,7 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
     bool has_interactive_frame = false;
     bool has_animated_frame = false;
     for (const auto& surface_id : aggregator_->previous_contained_surfaces()) {
-      surface = surface_manager_->GetSurfaceForId(surface_id);
+      Surface* surface = surface_manager_->GetSurfaceForId(surface_id);
       if (surface) {
         std::unique_ptr<Surface::PresentationHelper> helper =
             surface->TakePresentationHelperForPresentNotification();
@@ -814,10 +772,12 @@ void Display::DidReceiveCALayerParams(
     client_->DisplayDidReceiveCALayerParams(ca_layer_params);
 }
 
+#if BUILDFLAG(IS_LINUX)
 void Display::DidSwapWithSize(const gfx::Size& pixel_size) {
   if (client_)
     client_->DisplayDidCompleteSwapWithSize(pixel_size);
 }
+#endif
 
 void Display::DidReceivePresentationFeedback(
     const gfx::PresentationFeedback& feedback) {

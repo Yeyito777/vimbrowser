@@ -434,18 +434,12 @@ void SkiaOutputSurfaceImpl::Reshape(const ReshapeParams& params) {
 
   sk_color_space_ = params.color_space.ToSkColorSpace();
 
-  if (capabilities_.damage_area_from_skia_output_device) {
-    damage_of_current_buffer_ = gfx::Rect(size_);
-  }
-
   const SkiaOutputDevice::ReshapeParams device_reshape_params = {
       .image_info =
           SkImageInfo::Make(size_.width(), size_.height(), color_type_,
                             alpha_type_, sk_color_space_),
       .color_space = params.color_space,
-      .sample_count = kSampleCount,
       .device_scale_factor = params.device_scale_factor,
-      .transform = GetDisplayTransform(),
   };
   // impl_on_gpu_ is released on the GPU thread by a posted task from
   // SkiaOutputSurfaceImpl::dtor. So it is safe to use base::Unretained.
@@ -469,20 +463,6 @@ void SkiaOutputSurfaceImpl::SetVSyncDisplayID(int64_t display_id) {
   auto task = base::BindOnce(&SkiaOutputSurfaceImplOnGpu::SetVSyncDisplayID,
                              base::Unretained(impl_on_gpu_.get()), display_id);
   gpu_task_sequence_->ScheduleTask(std::move(task), {}, gpu::SyncToken());
-}
-
-void SkiaOutputSurfaceImpl::SetDisplayTransformHint(
-    gfx::OverlayTransform transform) {
-  display_transform_ = transform;
-}
-
-gfx::OverlayTransform SkiaOutputSurfaceImpl::GetDisplayTransform() {
-  switch (capabilities_.orientation_mode) {
-    case OutputSurface::OrientationMode::kLogic:
-      return gfx::OverlayTransform::OVERLAY_TRANSFORM_NONE;
-    case OutputSurface::OrientationMode::kHardware:
-      return display_transform_;
-  }
 }
 
 SkCanvas* SkiaOutputSurfaceImpl::BeginPaintCurrentFrame() {
@@ -713,14 +693,8 @@ void SkiaOutputSurfaceImpl::SwapBuffers(OutputSurfaceFrame frame) {
       base::BindOnce(&SkiaOutputSurfaceImplOnGpu::SwapBuffers,
                      base::Unretained(impl_on_gpu_.get()), std::move(frame));
 
-  // Normally MakeCurrent isn't needed for SwapBuffers, but it used to be called
-  // unconditionally, both for historical reasons and edge cases too.
-  // Now, we call MakeCurrent here only appropriated, and delay it in some other
-  // circumstances.
-  bool make_current = capabilities_.present_requires_make_current;
-
   EnqueueGpuTask(std::move(callback), std::move(resource_sync_tokens_),
-                 make_current,
+                 /*make_current=*/true,
                  /*need_framebuffer=*/!dependency_->IsOffscreen());
 
   // Recreate |root_ddl_recorder_| after SwapBuffers has been scheduled on GPU
@@ -1046,10 +1020,6 @@ bool SkiaOutputSurfaceImpl::Initialize() {
       base::MakeRefCounted<SkiaOutputSurfaceSharedImageInterface>(
           *this, *impl_on_gpu_);
 
-  if (capabilities_.damage_area_from_skia_output_device) {
-    damage_of_current_buffer_.emplace();
-  }
-
 #if BUILDFLAG(SKIA_USE_DAWN)
   // |graphite_recorder_| is used on viz thread, so we get or create cache
   // controller for graphite_recorder_ and use it on viz thread.
@@ -1232,18 +1202,14 @@ void SkiaOutputSurfaceImpl::DidSwapBuffersComplete(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(client_);
 
-  if (capabilities_.damage_area_from_skia_output_device) {
-    DCHECK(params.frame_buffer_damage_area);
-    damage_of_current_buffer_ = params.frame_buffer_damage_area;
-  }
-
   if (!params.ca_layer_params.is_empty)
     client_->DidReceiveCALayerParams(params.ca_layer_params);
   client_->DidReceiveSwapBuffersAck(params);
   if (!params.released_overlays.empty())
     client_->DidReceiveReleasedOverlays(params.released_overlays);
-  if (needs_swap_size_notifications_)
-    client_->DidSwapWithSize(pixel_size);
+#if BUILDFLAG(IS_LINUX)
+  client_->DidSwapWithSize(pixel_size);
+#endif
 }
 
 void SkiaOutputSurfaceImpl::ReleaseOverlays(
@@ -1391,12 +1357,6 @@ GrBackendFormat SkiaOutputSurfaceImpl::GetGrBackendFormatForTexture(
   }
 }
 
-void SkiaOutputSurfaceImpl::SetNeedsSwapSizeNotifications(
-    bool needs_swap_size_notifications) {
-  needs_swap_size_notifications_ = needs_swap_size_notifications;
-}
-
-
 void SkiaOutputSurfaceImpl::AddContextLostObserver(
     ContextLostObserver* observer) {
   observers_.AddObserver(observer);
@@ -1428,14 +1388,6 @@ void SkiaOutputSurfaceImpl::ScheduleGpuTask(
     std::vector<gpu::SyncToken> tokens) {
   gpu_task_sequence_->ScheduleTask(std::move(callback), std::move(tokens),
                                    gpu::SyncToken());
-}
-
-gfx::Rect SkiaOutputSurfaceImpl::GetCurrentFramebufferDamage() const {
-  if (capabilities_.damage_area_from_skia_output_device) {
-    return *damage_of_current_buffer_;
-  }
-
-  return gfx::Rect();
 }
 
 gpu::Mailbox SkiaOutputSurfaceImpl::CreateSharedImage(

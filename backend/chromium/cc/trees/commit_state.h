@@ -43,7 +43,6 @@
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/geometry/vector2d_f.h"
-#include "ui/gfx/overlay_transform.h"
 
 namespace cc {
 static constexpr int kInvalidSourceFrameNumber = -1;
@@ -94,8 +93,6 @@ struct CC_EXPORT CommitState {
   float top_controls_height = 0.f;
   float top_controls_shown_ratio = 0.f;
   gfx::DisplayColorSpaces display_color_spaces;
-  // Display transform hint to tag generated compositor frames.
-  gfx::OverlayTransform display_transform_hint = gfx::OVERLAY_TRANSFORM_NONE;
   gfx::Rect device_viewport_rect;
   gfx::Size visual_device_viewport_size;
   gfx::Vector2dF elastic_overscroll;

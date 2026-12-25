@@ -28,7 +28,6 @@
 #include "ui/events/event_source.h"
 #include "ui/events/platform_event.h"
 #include "ui/gfx/native_ui_types.h"
-#include "ui/gfx/overlay_transform.h"
 
 namespace gfx {
 class DisplayColorSpacesRef;
@@ -123,8 +122,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
   // Gets/Sets the root window's transform.
   virtual gfx::Transform GetRootTransform() const;
   virtual gfx::Transform GetInverseRootTransform() const;
-
-  void SetDisplayTransformHint(gfx::OverlayTransform transform);
 
   // These functions are used in event translation for translating the local
   // coordinates of LocatedEvents. Default implementation calls to non-local

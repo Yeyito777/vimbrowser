@@ -159,14 +159,6 @@ gfx::Transform WindowTreeHost::GetInverseRootTransform() const {
   return invert;
 }
 
-void WindowTreeHost::SetDisplayTransformHint(gfx::OverlayTransform transform) {
-  if (compositor()->display_transform_hint() == transform)
-    return;
-
-  compositor()->SetDisplayTransformHint(transform);
-  UpdateCompositorScaleAndSize(GetBoundsInPixels().size());
-}
-
 gfx::Transform WindowTreeHost::GetRootTransformForLocalEventCoordinates()
     const {
   return GetRootTransform();
@@ -183,18 +175,10 @@ gfx::Transform WindowTreeHost::GetInverseRootTransformForLocalEventCoordinates()
 
 void WindowTreeHost::UpdateCompositorScaleAndSize(
     const gfx::Size& new_size_in_pixels) {
-  gfx::Rect new_bounds(new_size_in_pixels);
-  if (compositor_->display_transform_hint() ==
-          gfx::OVERLAY_TRANSFORM_ROTATE_CLOCKWISE_90 ||
-      compositor_->display_transform_hint() ==
-          gfx::OVERLAY_TRANSFORM_ROTATE_CLOCKWISE_270) {
-    new_bounds.Transpose();
-  }
-
   // Allocate a new LocalSurfaceId for the new size or scale factor.
   window_->AllocateLocalSurfaceId();
   ScopedLocalSurfaceIdValidator lsi_validator(window());
-  compositor_->SetScaleAndSize(device_scale_factor_, new_bounds.size(),
+  compositor_->SetScaleAndSize(device_scale_factor_, new_size_in_pixels,
                                window_->GetLocalSurfaceId());
 }
 

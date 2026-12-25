@@ -72,7 +72,9 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
       bool create_if_necessary) override;
   void SetDelegatedInkMetadata(
       std::unique_ptr<gfx::DelegatedInkMetadata> metadata) override;
+#if BUILDFLAG(IS_APPLE)
   gfx::Rect GetCurrentFramebufferDamage() const override;
+#endif
   void Reshape(const OutputSurface::ReshapeParams& reshape_params) override;
 
  protected:

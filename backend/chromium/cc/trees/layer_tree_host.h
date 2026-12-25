@@ -56,7 +56,6 @@
 #include "components/viz/common/surfaces/local_surface_id.h"
 #include "ui/gfx/delegated_ink_metadata.h"
 #include "ui/gfx/geometry/rect.h"
-#include "ui/gfx/overlay_transform.h"
 
 class GURL;
 
@@ -510,13 +509,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   }
   SkColor4f background_color() const {
     return pending_commit_state()->background_color;
-  }
-
-  void set_display_transform_hint(gfx::OverlayTransform hint) {
-    pending_commit_state()->display_transform_hint = hint;
-  }
-  gfx::OverlayTransform display_transform_hint() const {
-    return pending_commit_state()->display_transform_hint;
   }
 
   void StartPageScaleAnimation(const gfx::Point& target_offset,

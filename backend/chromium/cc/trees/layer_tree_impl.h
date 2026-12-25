@@ -30,7 +30,6 @@
 #include "cc/trees/swap_promise.h"
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
-#include "ui/gfx/overlay_transform.h"
 
 namespace base {
 namespace trace_event {
@@ -346,13 +345,6 @@ class CC_EXPORT LayerTreeImpl {
 
   SkColor4f background_color() const { return background_color_; }
   void set_background_color(SkColor4f color) { background_color_ = color; }
-
-  gfx::OverlayTransform display_transform_hint() const {
-    return display_transform_hint_;
-  }
-  void set_display_transform_hint(gfx::OverlayTransform hint) {
-    display_transform_hint_ = hint;
-  }
 
   void UpdatePropertyTreeAnimationFromMainThread();
 
@@ -898,9 +890,6 @@ class CC_EXPORT LayerTreeImpl {
   // Tracks the lifecycle which is used for enforcing dependencies between
   // lifecycle states. See: |LayerTreeLifecycle|.
   LayerTreeLifecycle lifecycle_;
-
-  // Display transform hint to tag frames generated from this tree.
-  gfx::OverlayTransform display_transform_hint_ = gfx::OVERLAY_TRANSFORM_NONE;
 
   std::vector<PresentationTimeCallbackBuffer::Callback> presentation_callbacks_;
   std::vector<PresentationTimeCallbackBuffer::SuccessfulCallbackWithDetails>
