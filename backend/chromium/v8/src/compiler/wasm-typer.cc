@@ -197,10 +197,7 @@ Reduction WasmTyper::Reduce(Node* node) {
           wasm::IsSubtypeOf(current_type.type, computed_type.type,
                             current_type.module, computed_type.module) ||
           wasm::IsSubtypeOf(computed_type.type, current_type.type,
-                            computed_type.module, current_type.module) ||
-          // Imported strings can have more precise types.
-          (current_type.type.AsNullable() == wasm::kWasmExternRef &&
-           computed_type.type.AsNullable() == wasm::kWasmStringRef))) {
+                            computed_type.module, current_type.module))) {
       FATAL(
           "Error - Incompatible types. function: %d, node: %d:%s, input0:%d, "
           "current %s, computed %s\n",

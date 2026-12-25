@@ -24,6 +24,8 @@ transitioning javascript builtin WebAssemblyStringTest(
   return Is<String>(arg) ? SmiConstant(1) : SmiConstant(0);
 }
 
+extern builtin StringEqual(NoContext, String, String, intptr): Boolean;
+
 extern runtime WasmCastToSpecialPrimitiveArray(Context, Object, Smi): WasmArray;
 
 transitioning javascript builtin WebAssemblyStringFromWtf16Array(
@@ -34,48 +36,6 @@ transitioning javascript builtin WebAssemblyStringFromWtf16Array(
   const start = NumberToUint32(ToNumber_Inline(startArg));
   const end = NumberToUint32(ToNumber_Inline(endArg));
   return wasm::WasmStringNewWtf16Array(array, start, end);
-}
-
-const kLossyUtf8:
-    constexpr int31 generates 'unibrow::Utf8Variant::kLossyUtf8';
-
-transitioning javascript builtin WebAssemblyStringFromUtf8Array(
-    js-implicit context: Context)(arrayArg: JSAny, startArg: JSAny,
-    endArg: JSAny): JSAny {
-  const array =
-      WasmCastToSpecialPrimitiveArray(context, arrayArg, SmiConstant(8));
-  const start = NumberToUint32(ToNumber_Inline(startArg));
-  const end = NumberToUint32(ToNumber_Inline(endArg));
-  const result =
-      wasm::WasmStringNewWtf8Array(start, end, array, SmiConstant(kLossyUtf8));
-  dcheck(Is<String>(result));
-  return %RawDownCast<String>(result);
-}
-
-transitioning javascript builtin WebAssemblyStringIntoUtf8Array(
-    js-implicit context: Context)(stringArg: JSAny, arrayArg: JSAny,
-    startArg: JSAny): JSAny {
-  try {
-    const string = Cast<String>(stringArg) otherwise goto IllegalCast;
-    const array =
-        WasmCastToSpecialPrimitiveArray(context, arrayArg, SmiConstant(8));
-    const start = NumberToUint32(ToNumber_Inline(startArg));
-    return runtime::WasmStringEncodeWtf8Array(
-        context, SmiConstant(kLossyUtf8), string, array,
-        ChangeUint32ToTagged(start));
-  } label IllegalCast deferred {
-    Trap(context, MessageTemplate::kWasmTrapIllegalCast);
-  }
-}
-
-transitioning javascript builtin WebAssemblyStringToUtf8Array(
-    js-implicit context: Context)(stringArg: JSAny): JSAny {
-  try {
-    const string = Cast<String>(stringArg) otherwise goto IllegalCast;
-    return runtime::WasmStringToUtf8Array(context, string);
-  } label IllegalCast deferred {
-    Trap(context, MessageTemplate::kWasmTrapIllegalCast);
-  }
 }
 
 transitioning javascript builtin WebAssemblyStringToWtf16Array(
@@ -151,17 +111,6 @@ transitioning javascript builtin WebAssemblyStringLength(
   }
 }
 
-transitioning javascript builtin WebAssemblyStringMeasureUtf8(
-    js-implicit context: Context)(stringArg: JSAny): JSAny {
-  try {
-    const string = Cast<String>(stringArg) otherwise goto IllegalCast;
-    // WTF-8 length equals Lossy-UTF-8 length.
-    return runtime::WasmStringMeasureWtf8(context, string);
-  } label IllegalCast deferred {
-    Trap(context, MessageTemplate::kWasmTrapIllegalCast);
-  }
-}
-
 transitioning javascript builtin WebAssemblyStringConcat(
     js-implicit context: Context)(firstArg: JSAny, secondArg: JSAny): JSAny {
   try {
@@ -207,7 +156,7 @@ transitioning javascript builtin WebAssemblyStringEquals(
     const right = Cast<String>(b) otherwise goto IllegalCast;
     if (TaggedEqual(a, b)) return SmiConstant(1);
     if (left.length != right.length) return SmiConstant(0);
-    if (wasm::StringEqual(kNoContext, left, right, left.length_intptr) ==
+    if (StringEqual(kNoContext, left, right, left.length_intptr) ==
         True) {
       return SmiConstant(1);
     }

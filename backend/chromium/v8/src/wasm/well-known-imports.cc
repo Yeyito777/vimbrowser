@@ -89,14 +89,8 @@ const char* WellKnownImportName(WellKnownImport wki) {
       return "DoubleToString";
     case WellKnownImport::kIntToString:
       return "IntToString";
-    case WellKnownImport::kParseFloat:
-      return "ParseFloat";
-    case WellKnownImport::kStringIndexOf:
     case WellKnownImport::kStringIndexOfImported:
       return "String.indexOf";
-    case WellKnownImport::kStringToLocaleLowerCaseStringref:
-      return "String.toLocaleLowerCase";
-    case WellKnownImport::kStringToLowerCaseStringref:
     case WellKnownImport::kStringToLowerCaseImported:
       return "String.toLowerCase";
 
@@ -117,18 +111,10 @@ const char* WellKnownImportName(WellKnownImport wki) {
       return "js-string:fromCharCode";
     case WellKnownImport::kStringFromCodePoint:
       return "js-string:fromCodePoint";
-    case WellKnownImport::kStringFromUtf8Array:
-      return "text-decoder:decodeStringFromUTF8Array";
     case WellKnownImport::kStringFromWtf16Array:
       return "js-string:fromCharCodeArray";
-    case WellKnownImport::kStringIntoUtf8Array:
-      return "text-encoder:encodeStringIntoUTF8Array";
-    case WellKnownImport::kStringToUtf8Array:
-      return "text-encoder:encodeStringToUTF8Array";
     case WellKnownImport::kStringLength:
       return "js-string:length";
-    case WellKnownImport::kStringMeasureUtf8:
-      return "text-encoder:measureStringAsUTF8";
     case WellKnownImport::kStringSubstring:
       return "js-string:substring";
     case WellKnownImport::kStringTest:

@@ -544,7 +544,6 @@ size_t WasmModule::EstimateStoredSize() const {
          ContentSize(import_table) +                     // --
          ContentSize(export_table) +                     // --
          ContentSize(tags) +                             // --
-         ContentSize(stringref_literals) +               // --
          ContentSize(elem_segments) +                    // --
          ContentSize(branch_hints) +                     // --
          (num_declared_functions + 7) / 8;               // validated_functions

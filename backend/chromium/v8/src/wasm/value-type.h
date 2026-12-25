@@ -180,12 +180,7 @@ using HasIndexOrSentinelField = IsRefField::Next<bool, 1>;
   V(Eq, EqRef, REF, "eq")                                                      \
   V(I31, I31Ref, REF, "i31")                                                   \
   V(Struct, StructRef, REF | STRUCT, "struct")                                 \
-  V(Array, ArrayRef, REF | ARRAY, "array")                                     \
-  /* Stringref proposal. */                                                    \
-  V(String, StringRef, REF, "string")                                          \
-  V(StringViewWtf8, StringViewWtf8, REF, "stringview_wtf8")                    \
-  V(StringViewWtf16, StringViewWtf16, REF, "stringview_wtf16")                 \
-  V(StringViewIter, StringViewIter, REF, "stringview_iter")
+  V(Array, ArrayRef, REF | ARRAY, "array")
 
 // Types that don't fit into any of the other groups.
 #define FOREACH_INTERNAL_TYPE(V) /*                           force 80 cols */ \
@@ -415,12 +410,6 @@ class ValueTypeBase {
     uint32_t bits = bit_field_ & value_type_impl::kGenericKindMask;
     return bits == static_cast<uint32_t>(GenericKind::kNone) ||
            bits == static_cast<uint32_t>(GenericKind::kBottom);
-  }
-  constexpr bool is_string_view() const {
-    uint32_t bits = bit_field_ & value_type_impl::kGenericKindMask;
-    return bits == static_cast<uint32_t>(GenericKind::kStringViewWtf8) ||
-           bits == static_cast<uint32_t>(GenericKind::kStringViewWtf16) ||
-           bits == static_cast<uint32_t>(GenericKind::kStringViewIter);
   }
   constexpr bool is_packed() const {
     return bit_field_ == static_cast<uint32_t>(NumericKind::kI8) ||
@@ -1104,19 +1093,10 @@ constexpr IndependentHeapType kWasmI31Ref{GenericKind::kI31};
 constexpr IndependentHeapType kWasmRefI31{GenericKind::kI31, kNonNullable};
 constexpr IndependentHeapType kWasmStructRef{GenericKind::kStruct};
 constexpr IndependentHeapType kWasmArrayRef{GenericKind::kArray};
-constexpr IndependentHeapType kWasmStringRef{GenericKind::kString};
-constexpr IndependentHeapType kWasmRefString{GenericKind::kString,
-                                             kNonNullable};
 constexpr IndependentHeapType kWasmRefNullExternString{
     GenericKind::kExternString};
 constexpr IndependentHeapType kWasmRefExternString{GenericKind::kExternString,
                                                    kNonNullable};
-constexpr IndependentHeapType kWasmStringViewWtf8{GenericKind::kStringViewWtf8,
-                                                  kNonNullable};
-constexpr IndependentHeapType kWasmStringViewWtf16{
-    GenericKind::kStringViewWtf16, kNonNullable};
-constexpr IndependentHeapType kWasmStringViewIter{GenericKind::kStringViewIter,
-                                                  kNonNullable};
 constexpr IndependentHeapType kWasmNullRef{GenericKind::kNone};
 constexpr IndependentHeapType kWasmRefNone{GenericKind::kNone, kNonNullable};
 constexpr IndependentHeapType kWasmNullExternRef{GenericKind::kNoExtern};

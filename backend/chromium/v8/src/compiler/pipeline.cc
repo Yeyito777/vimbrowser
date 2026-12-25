@@ -2806,11 +2806,9 @@ wasm::WasmCompilationResult Pipeline::GenerateWasmCode(
   turboshaft_pipeline.PrintGraph("Graph generation");
   turboshaft_pipeline.BeginPhaseKind("V8.WasmOptimization");
 
-
-  const bool uses_wasm_gc_features =
-      detected->has_gc() || detected->has_typed_funcref() ||
-      detected->has_stringref() || detected->has_imported_strings() ||
-      detected->has_imported_strings_utf8();
+  const bool uses_wasm_gc_features = detected->has_gc() ||
+                                     detected->has_typed_funcref() ||
+                                     detected->has_imported_strings();
   if (v8_flags.wasm_loop_peeling && uses_wasm_gc_features) {
     CHECK(turboshaft_pipeline.Run<turboshaft::LoopPeelingPhase>());
   }

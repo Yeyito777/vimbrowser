@@ -671,8 +671,7 @@ template Handle<String> Factory::InternalizeSubString(
 namespace {
 void ThrowInvalidEncodedStringBytes(Isolate* isolate, MessageTemplate message) {
 #if V8_ENABLE_WEBASSEMBLY
-  DCHECK(message == MessageTemplate::kWasmTrapStringInvalidWtf8 ||
-         message == MessageTemplate::kWasmTrapStringInvalidUtf8);
+  DCHECK_EQ(message, MessageTemplate::kWasmTrapStringInvalidUtf8);
   DirectHandle<JSObject> error_obj =
       isolate->factory()->NewWasmRuntimeError(message);
   JSObject::AddProperty(isolate, error_obj,
@@ -743,13 +742,6 @@ MaybeHandle<String> NewStringFromUtf8Variant(Isolate* isolate,
       return NewStringFromBytes<StrictUtf8Decoder>(
           isolate, peek_bytes, allocation,
           MessageTemplate::kWasmTrapStringInvalidUtf8);
-    case unibrow::Utf8Variant::kUtf8NoTrap:
-      return NewStringFromBytes<StrictUtf8Decoder>(
-          isolate, peek_bytes, allocation, MessageTemplate::kNone);
-    case unibrow::Utf8Variant::kWtf8:
-      return NewStringFromBytes<Wtf8Decoder>(
-          isolate, peek_bytes, allocation,
-          MessageTemplate::kWasmTrapStringInvalidWtf8);
 #endif
   }
 }
@@ -776,38 +768,6 @@ MaybeHandle<String> Factory::NewStringFromUtf8(base::Vector<const char> string,
 }
 
 #if V8_ENABLE_WEBASSEMBLY
-MaybeDirectHandle<String> Factory::NewStringFromUtf8(
-    DirectHandle<WasmArray> array, uint32_t start, uint32_t end,
-    unibrow::Utf8Variant utf8_variant, AllocationType allocation) {
-  DCHECK_EQ(sizeof(uint8_t), WasmArray::DecodeElementSizeFromMap(array->map()));
-  DCHECK_LE(start, end);
-  DCHECK_LE(end, array->length());
-  // {end - start} can never be more than what the Utf8Decoder can handle.
-  static_assert(WasmArray::MaxLength(sizeof(uint8_t)) <= kMaxInt);
-  auto peek_bytes = [&]() -> base::Vector<const uint8_t> {
-    const uint8_t* contents =
-        reinterpret_cast<const uint8_t*>(array->ElementAddress(0));
-    return {contents + start, end - start};
-  };
-  return NewStringFromUtf8Variant(isolate(), peek_bytes, utf8_variant,
-                                  allocation);
-}
-
-MaybeHandle<String> Factory::NewStringFromUtf8(
-    DirectHandle<ByteArray> array, uint32_t start, uint32_t end,
-    unibrow::Utf8Variant utf8_variant, AllocationType allocation) {
-  DCHECK_LE(start, end);
-  DCHECK_LE(end, array->ulength().value());
-  // {end - start} can never be more than what the Utf8Decoder can handle.
-  static_assert(ByteArray::kMaxLength <= static_cast<uint32_t>(kMaxInt));
-  auto peek_bytes = [&]() -> base::Vector<const uint8_t> {
-    const uint8_t* contents = reinterpret_cast<const uint8_t*>(array->begin());
-    return {contents + start, end - start};
-  };
-  return NewStringFromUtf8Variant(isolate(), peek_bytes, utf8_variant,
-                                  allocation);
-}
-
 namespace {
 struct Wtf16Decoder {
   int length_;

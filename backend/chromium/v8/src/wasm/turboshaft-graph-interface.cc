@@ -82,7 +82,6 @@ using compiler::turboshaft::V;
 using compiler::turboshaft::Variable;
 using compiler::turboshaft::WasmArrayNullable;
 using compiler::turboshaft::WasmStackCheckOp;
-using compiler::turboshaft::WasmStringRefNullable;
 using compiler::turboshaft::WasmStructNullable;
 using compiler::turboshaft::WasmTypeAnnotationOp;
 using compiler::turboshaft::WasmTypeCastOp;
@@ -1778,8 +1777,7 @@ class TurboshaftGraphBuildingInterface
   // the extern string type.
   template <typename T>
   V<T> AnnotateAsString(V<T> value, wasm::ValueType type) {
-    DCHECK(type.is_reference_to(GenericKind::kString) ||
-           type.is_reference_to(GenericKind::kExternString) ||
+    DCHECK(type.is_reference_to(GenericKind::kExternString) ||
            type.is_reference_to(GenericKind::kExtern));
     if (type.is_reference_to(GenericKind::kExtern)) {
       type = ValueType::RefMaybeNull(kWasmRefExternString, type.nullability());
@@ -2114,39 +2112,10 @@ class TurboshaftGraphBuildingInterface
         decoder->detected_->add_imported_strings();
         break;
       }
-      case WKI::kStringFromUtf8Array:
-        result = StringNewWtf8ArrayImpl(
-            decoder, unibrow::Utf8Variant::kLossyUtf8, args[0], args[1],
-            args[2], kWasmRefExternString);
-        decoder->detected_->add_imported_strings();
-        break;
-      case WKI::kStringIntoUtf8Array: {
-        V<String> string = ExternRefToString(args[0]);
-        result = StringEncodeWtf8ArrayImpl(
-            decoder, unibrow::Utf8Variant::kLossyUtf8, string,
-            V<WasmArray>::Cast(NullCheck(args[1])), args[2].op);
-        decoder->detected_->add_imported_strings();
-        break;
-      }
-      case WKI::kStringToUtf8Array: {
-        V<String> string = ExternRefToString(args[0]);
-        V<WasmArray> result_value = CallBuiltinThroughJumptable<
-            BuiltinCallDescriptor::WasmStringToUtf8Array>(decoder, {string});
-        result = __ AnnotateWasmType(result_value, returns[0].type);
-        decoder->detected_->add_imported_strings();
-        break;
-      }
       case WKI::kStringLength: {
         V<Object> string = ExternRefToString(args[0]);
         result = __ template LoadField<Word32>(
             string, compiler::AccessBuilder::ForStringLength());
-        decoder->detected_->add_imported_strings();
-        break;
-      }
-      case WKI::kStringMeasureUtf8: {
-        V<String> string = ExternRefToString(args[0]);
-        result = StringMeasureWtf8Impl(
-            decoder, unibrow::Utf8Variant::kLossyUtf8, string);
         decoder->detected_->add_imported_strings();
         break;
       }
@@ -2177,10 +2146,7 @@ class TurboshaftGraphBuildingInterface
         V<String> result_value = CallBuiltinThroughJumptable<
             BuiltinCallDescriptor::WasmFloat64ToString>(decoder, {args[0].op});
         result = AnnotateAsString(result_value, returns[0].type);
-        decoder->detected_->Add(
-            returns[0].type.is_reference_to(wasm::GenericKind::kString)
-                ? WasmDetectedFeature::stringref
-                : WasmDetectedFeature::imported_strings);
+        decoder->detected_->add_imported_strings();
         break;
       }
       case WKI::kIntToString: {
@@ -2188,57 +2154,7 @@ class TurboshaftGraphBuildingInterface
             CallBuiltinThroughJumptable<BuiltinCallDescriptor::WasmIntToString>(
                 decoder, {args[0].op, args[1].op});
         result = AnnotateAsString(result_value, returns[0].type);
-        decoder->detected_->Add(
-            returns[0].type.is_reference_to(wasm::GenericKind::kString)
-                ? WasmDetectedFeature::stringref
-                : WasmDetectedFeature::imported_strings);
-        break;
-      }
-      case WKI::kParseFloat: {
-        if (args[0].type.is_nullable()) {
-          Label<Float64> done(&asm_);
-          GOTO_IF(__ IsNull(args[0].op, args[0].type), done,
-                  __ Float64Constant(std::numeric_limits<double>::quiet_NaN()));
-
-          V<Float64> not_null_res = CallBuiltinThroughJumptable<
-              BuiltinCallDescriptor::WasmStringToDouble>(decoder, {args[0].op});
-          GOTO(done, not_null_res);
-
-          BIND(done, result_f64);
-          result = result_f64;
-        } else {
-          result = CallBuiltinThroughJumptable<
-              BuiltinCallDescriptor::WasmStringToDouble>(decoder, {args[0].op});
-        }
-        decoder->detected_->add_stringref();
-        break;
-      }
-      case WKI::kStringIndexOf: {
-        V<String> string = args[0].op;
-        V<String> search = args[1].op;
-        V<Word32> start = args[2].op;
-
-        // If string is null, throw.
-        if (args[0].type.is_nullable()) {
-          IF (__ IsNull(string, args[0].type)) {
-            CallBuiltinThroughJumptable<
-                BuiltinCallDescriptor::ThrowIndexOfCalledOnNull>(decoder, {});
-            __ Unreachable();
-          }
-        }
-
-        // If search is null, replace it with "null".
-        if (args[1].type.is_nullable()) {
-          Label<String> search_done_label(&asm_);
-          GOTO_IF_NOT(__ IsNull(search, args[1].type), search_done_label,
-                      search);
-          GOTO(search_done_label, __ LoadRoot<RootIndex::knull_string>());
-          BIND(search_done_label, search_value);
-          search = search_value;
-        }
-
-        result = GetStringIndexOf(decoder, string, search, start);
-        decoder->detected_->add_stringref();
+        decoder->detected_->add_imported_strings();
         break;
       }
       case WKI::kStringIndexOfImported: {
@@ -2255,28 +2171,6 @@ class TurboshaftGraphBuildingInterface
         result = GetStringIndexOf(decoder, string, search, start);
         decoder->detected_->add_imported_strings();
         break;
-      }
-      case WKI::kStringToLocaleLowerCaseStringref:
-        // TODO(14108): Implement.
-        return false;
-      case WKI::kStringToLowerCaseStringref: {
-#if V8_INTL_SUPPORT
-        V<String> string = args[0].op;
-        if (args[0].type.is_nullable()) {
-          IF (__ IsNull(string, args[0].type)) {
-            CallBuiltinThroughJumptable<
-                BuiltinCallDescriptor::ThrowToLowerCaseCalledOnNull>(decoder,
-                                                                     {});
-            __ Unreachable();
-          }
-        }
-        V<String> result_value = CallStringToLowercase(decoder, string);
-        result = __ AnnotateWasmType(result_value, kWasmRefString);
-        decoder->detected_->add_stringref();
-        break;
-#else
-        return false;
-#endif
       }
       case WKI::kStringToLowerCaseImported: {
         // We have to make sure that the externref `string` parameter is a
@@ -4822,221 +4716,9 @@ class TurboshaftGraphBuildingInterface
                             br_depth, null_succeeds);
   }
 
-  void StringNewWtf8(FullDecoder* decoder, const MemoryIndexImmediate& imm,
-                     const unibrow::Utf8Variant variant, const Value& offset,
-                     const Value& size, Value* result) {
-    V<Word32> memory = __ Word32Constant(imm.index);
-    V<Smi> variant_smi =
-        __ SmiConstant(Smi::FromInt(static_cast<int>(variant)));
-    V<WordPtr> index =
-        MemoryAddressToUintPtrOrOOBTrap(imm.memory->address_type, offset.op);
-    V<WasmStringRefNullable> result_value =
-        CallBuiltinThroughJumptable<BuiltinCallDescriptor::WasmStringNewWtf8>(
-            decoder, {index, size.op, memory, variant_smi});
-    result->op = __ AnnotateWasmType(result_value, result->type);
-  }
-
-  // TODO(jkummerow): This check would be more elegant if we made
-  // {ArrayNewSegment} a high-level node that's lowered later.
-  // Returns the call on success, nullptr otherwise (like `TryCast`).
-  const CallOp* IsArrayNewSegment(V<Object> array) {
-    DCHECK_IMPLIES(!array.valid(), __ generating_unreachable_operations());
-    if (__ generating_unreachable_operations()) return nullptr;
-    if (const WasmTypeAnnotationOp* annotation =
-            __ output_graph().Get(array).TryCast<WasmTypeAnnotationOp>()) {
-      array = annotation->value();
-    }
-    if (const DidntThrowOp* didnt_throw =
-            __ output_graph().Get(array).TryCast<DidntThrowOp>()) {
-      array = didnt_throw->throwing_operation();
-    }
-    const CallOp* call = __ output_graph().Get(array).TryCast<CallOp>();
-    if (call == nullptr) return nullptr;
-    uint64_t stub_id{};
-    if (!OperationMatcher(__ output_graph())
-             .MatchWasmStubCallConstant(call->callee(), &stub_id)) {
-      return nullptr;
-    }
-    DCHECK_LT(stub_id, static_cast<uint64_t>(Builtin::kFirstBytecodeHandler));
-    if (stub_id == static_cast<uint64_t>(Builtin::kWasmArrayNewSegment)) {
-      return call;
-    }
-    return nullptr;
-  }
-
-  V<HeapObject> StringNewWtf8ArrayImpl(FullDecoder* decoder,
-                                       const unibrow::Utf8Variant variant,
-                                       const Value& array, const Value& start,
-                                       const Value& end,
-                                       ValueType result_type) {
-    // Special case: shortcut a sequence "array from data segment" + "string
-    // from wtf8 array" to directly create a string from the segment.
-    V<internal::UnionOf<String, WasmNull, Null>> call;
-    if (const CallOp* array_new = IsArrayNewSegment(array.op)) {
-      // We can only pass 3 untagged parameters to the builtin (on 32-bit
-      // platforms). The segment index is easy to tag: if it validated, it must
-      // be in Smi range.
-      OpIndex segment_index = array_new->input(1);
-      int32_t index_val;
-      OperationMatcher(__ output_graph())
-          .MatchIntegralWord32Constant(segment_index, &index_val);
-      V<Smi> index_smi = __ SmiConstant(Smi::FromInt(index_val));
-      // Arbitrary choice for the second tagged parameter: the segment offset.
-      OpIndex segment_offset = array_new->input(2);
-      __ TrapIfNot(
-          __ Uint32LessThan(segment_offset, __ Word32Constant(Smi::kMaxValue)),
-          OpIndex::Invalid(), TrapId::kTrapDataSegmentOutOfBounds);
-      V<Smi> offset_smi = __ TagSmi(segment_offset);
-      OpIndex segment_length = array_new->input(3);
-      V<Smi> variant_smi =
-          __ SmiConstant(Smi::FromInt(static_cast<int32_t>(variant)));
-      call = CallBuiltinThroughJumptable<
-          BuiltinCallDescriptor::WasmStringFromDataSegment>(
-          decoder, {segment_length, start.op, end.op, index_smi, offset_smi,
-                    variant_smi});
-    } else {
-      // Regular path if the shortcut wasn't taken.
-      call = CallBuiltinThroughJumptable<
-          BuiltinCallDescriptor::WasmStringNewWtf8Array>(
-          decoder,
-          {start.op, end.op, V<WasmArray>::Cast(NullCheck(array)),
-           __ SmiConstant(Smi::FromInt(static_cast<int32_t>(variant)))});
-    }
-    DCHECK_IMPLIES(variant == unibrow::Utf8Variant::kUtf8NoTrap,
-                   result_type.is_nullable());
-    // The builtin returns a WasmNull for kUtf8NoTrap, so nullable values in
-    // combination with extern strings are not supported.
-    DCHECK_NE(result_type, wasm::kWasmExternRef);
-    return AnnotateAsString(call, result_type);
-  }
-
-  void StringNewWtf8Array(FullDecoder* decoder,
-                          const unibrow::Utf8Variant variant,
-                          const Value& array, const Value& start,
-                          const Value& end, Value* result) {
-    result->op = StringNewWtf8ArrayImpl(decoder, variant, array, start, end,
-                                        result->type);
-  }
-
-  void StringNewWtf16(FullDecoder* decoder, const MemoryIndexImmediate& imm,
-                      const Value& offset, const Value& size, Value* result) {
-    V<WordPtr> index =
-        MemoryAddressToUintPtrOrOOBTrap(imm.memory->address_type, offset.op);
-    V<String> result_value =
-        CallBuiltinThroughJumptable<BuiltinCallDescriptor::WasmStringNewWtf16>(
-            decoder, {__ Word32Constant(imm.index), index, size.op});
-    result->op = __ AnnotateWasmType(result_value, result->type);
-  }
-
-  void StringNewWtf16Array(FullDecoder* decoder, const Value& array,
-                           const Value& start, const Value& end,
-                           Value* result) {
-    V<String> result_value = CallBuiltinThroughJumptable<
-        BuiltinCallDescriptor::WasmStringNewWtf16Array>(
-        decoder, {V<WasmArray>::Cast(NullCheck(array)), start.op, end.op});
-    result->op = __ AnnotateWasmType(result_value, result->type);
-  }
-
-  void StringConst(FullDecoder* decoder, const StringConstImmediate& imm,
-                   Value* result) {
-    V<String> result_value =
-        CallBuiltinThroughJumptable<BuiltinCallDescriptor::WasmStringConst>(
-            decoder, {__ Word32Constant(imm.index)});
-    result->op = __ AnnotateWasmType(result_value, result->type);
-  }
-
-  void StringMeasureWtf8(FullDecoder* decoder,
-                         const unibrow::Utf8Variant variant, const Value& str,
-                         Value* result) {
-    result->op = StringMeasureWtf8Impl(decoder, variant,
-                                       V<String>::Cast(NullCheck(str)));
-  }
-
-  OpIndex StringMeasureWtf8Impl(FullDecoder* decoder,
-                                const unibrow::Utf8Variant variant,
-                                V<String> string) {
-    switch (variant) {
-      case unibrow::Utf8Variant::kUtf8:
-        return CallBuiltinThroughJumptable<
-            BuiltinCallDescriptor::WasmStringMeasureUtf8>(decoder, {string});
-      case unibrow::Utf8Variant::kLossyUtf8:
-      case unibrow::Utf8Variant::kWtf8:
-        return CallBuiltinThroughJumptable<
-            BuiltinCallDescriptor::WasmStringMeasureWtf8>(decoder, {string});
-      case unibrow::Utf8Variant::kUtf8NoTrap:
-        UNREACHABLE();
-    }
-  }
-
   V<Word32> LoadStringLength(V<Object> string) {
     return __ template LoadField<Word32>(
         string, compiler::AccessBuilder::ForStringLength());
-  }
-
-  void StringMeasureWtf16(FullDecoder* decoder, const Value& str,
-                          Value* result) {
-    result->op = LoadStringLength(NullCheck(str));
-  }
-
-  void StringEncodeWtf8(FullDecoder* decoder,
-                        const MemoryIndexImmediate& memory,
-                        const unibrow::Utf8Variant variant, const Value& str,
-                        const Value& offset, Value* result) {
-    V<WordPtr> address =
-        MemoryAddressToUintPtrOrOOBTrap(memory.memory->address_type, offset.op);
-    V<Word32> mem_index = __ Word32Constant(memory.index);
-    V<Word32> utf8 = __ Word32Constant(static_cast<int32_t>(variant));
-    result->op = CallBuiltinThroughJumptable<
-        BuiltinCallDescriptor::WasmStringEncodeWtf8>(
-        decoder, {address, mem_index, utf8, V<String>::Cast(NullCheck(str))});
-  }
-
-  void StringEncodeWtf8Array(FullDecoder* decoder,
-                             const unibrow::Utf8Variant variant,
-                             const Value& str, const Value& array,
-                             const Value& start, Value* result) {
-    result->op = StringEncodeWtf8ArrayImpl(
-        decoder, variant, V<String>::Cast(NullCheck(str)),
-        V<WasmArray>::Cast(NullCheck(array)), start.op);
-  }
-
-  OpIndex StringEncodeWtf8ArrayImpl(FullDecoder* decoder,
-                                    const unibrow::Utf8Variant variant,
-                                    V<String> str, V<WasmArray> array,
-                                    V<Word32> start) {
-    V<Smi> utf8 = __ SmiConstant(Smi::FromInt(static_cast<int32_t>(variant)));
-    return CallBuiltinThroughJumptable<
-        BuiltinCallDescriptor::WasmStringEncodeWtf8Array>(
-        decoder, {str, array, start, utf8});
-  }
-
-  void StringEncodeWtf16(FullDecoder* decoder, const MemoryIndexImmediate& imm,
-                         const Value& str, const Value& offset, Value* result) {
-    V<WordPtr> address =
-        MemoryAddressToUintPtrOrOOBTrap(imm.memory->address_type, offset.op);
-    V<Word32> mem_index = __ Word32Constant(static_cast<int32_t>(imm.index));
-    result->op = CallBuiltinThroughJumptable<
-        BuiltinCallDescriptor::WasmStringEncodeWtf16>(
-        decoder, {V<String>::Cast(NullCheck(str)), address, mem_index});
-  }
-
-  void StringEncodeWtf16Array(FullDecoder* decoder, const Value& str,
-                              const Value& array, const Value& start,
-                              Value* result) {
-    result->op = CallBuiltinThroughJumptable<
-        BuiltinCallDescriptor::WasmStringEncodeWtf16Array>(
-        decoder, {V<String>::Cast(NullCheck(str)),
-                  V<WasmArray>::Cast(NullCheck(array)), start.op});
-  }
-
-  void StringConcat(FullDecoder* decoder, const Value& head, const Value& tail,
-                    Value* result) {
-    V<NativeContext> native_context = instance_cache_.native_context();
-    V<String> result_value = CallBuiltinThroughJumptable<
-        BuiltinCallDescriptor::WasmStringAdd_CheckNone>(
-        decoder, native_context,
-        {V<String>::Cast(NullCheck(head)), V<String>::Cast(NullCheck(tail))});
-    result->op = __ AnnotateWasmType(result_value, result->type);
   }
 
   V<Word32> StringEqImpl(FullDecoder* decoder, V<String> a, V<String> b,
@@ -5071,65 +4753,6 @@ class TurboshaftGraphBuildingInterface
 
     BIND(done, eq_result);
     return eq_result;
-  }
-
-  void StringEq(FullDecoder* decoder, const Value& a, const Value& b,
-                Value* result) {
-    result->op = StringEqImpl(decoder, a.op, b.op, a.type, b.type);
-  }
-
-  void StringIsUSVSequence(FullDecoder* decoder, const Value& str,
-                           Value* result) {
-    result->op = CallBuiltinThroughJumptable<
-        BuiltinCallDescriptor::WasmStringIsUSVSequence>(
-        decoder, {V<String>::Cast(NullCheck(str))});
-  }
-
-  void StringAsWtf8(FullDecoder* decoder, const Value& str, Value* result) {
-    V<ByteArray> result_value =
-        CallBuiltinThroughJumptable<BuiltinCallDescriptor::WasmStringAsWtf8>(
-            decoder, {V<String>::Cast(NullCheck(str))});
-    result->op = __ AnnotateWasmType(result_value, result->type);
-  }
-
-  void StringViewWtf8Advance(FullDecoder* decoder, const Value& view,
-                             const Value& pos, const Value& bytes,
-                             Value* result) {
-    result->op = CallBuiltinThroughJumptable<
-        BuiltinCallDescriptor::WasmStringViewWtf8Advance>(
-        decoder, {V<ByteArray>::Cast(NullCheck(view)), pos.op, bytes.op});
-  }
-
-  void StringViewWtf8Encode(FullDecoder* decoder,
-                            const MemoryIndexImmediate& memory,
-                            const unibrow::Utf8Variant variant,
-                            const Value& view, const Value& addr,
-                            const Value& pos, const Value& bytes,
-                            Value* next_pos, Value* bytes_written) {
-    V<WordPtr> address =
-        MemoryAddressToUintPtrOrOOBTrap(memory.memory->address_type, addr.op);
-    V<Smi> mem_index = __ SmiConstant(Smi::FromInt(memory.index));
-    V<Smi> utf8 = __ SmiConstant(Smi::FromInt(static_cast<int32_t>(variant)));
-    OpIndex result = CallBuiltinThroughJumptable<
-        BuiltinCallDescriptor::WasmStringViewWtf8Encode>(
-        decoder, {address, pos.op, bytes.op,
-                  V<ByteArray>::Cast(NullCheck(view)), mem_index, utf8});
-    next_pos->op = __ Projection(result, 0, RepresentationFor(next_pos->type));
-    bytes_written->op =
-        __ Projection(result, 1, RepresentationFor(bytes_written->type));
-  }
-
-  void StringViewWtf8Slice(FullDecoder* decoder, const Value& view,
-                           const Value& start, const Value& end,
-                           Value* result) {
-    V<String> result_value = CallBuiltinThroughJumptable<
-        BuiltinCallDescriptor::WasmStringViewWtf8Slice>(
-        decoder, {V<ByteArray>::Cast(NullCheck(view)), start.op, end.op});
-    result->op = __ AnnotateWasmType(result_value, result->type);
-  }
-
-  void StringAsWtf16(FullDecoder* decoder, const Value& str, Value* result) {
-    result->op = __ StringAsWtf16(V<String>::Cast(NullCheck(str)));
   }
 
   V<Word32> GetCodeUnitImpl(FullDecoder* decoder, V<String> string,
@@ -5187,12 +4810,6 @@ class TurboshaftGraphBuildingInterface
     // might get freed prematurely).
     __ Retain(string);
     return final_result;
-  }
-
-  void StringViewWtf16GetCodeUnit(FullDecoder* decoder, const Value& view,
-                                  const Value& pos, Value* result) {
-    result->op =
-        GetCodeUnitImpl(decoder, V<String>::Cast(NullCheck(view)), pos.op);
   }
 
   V<Word32> StringCodePointAt(FullDecoder* decoder, V<String> string,
@@ -5265,117 +4882,6 @@ class TurboshaftGraphBuildingInterface
     // might get freed prematurely).
     __ Retain(string);
     return final_result;
-  }
-
-  void StringViewWtf16Encode(FullDecoder* decoder,
-                             const MemoryIndexImmediate& imm, const Value& view,
-                             const Value& offset, const Value& pos,
-                             const Value& codeunits, Value* result) {
-    V<String> string = V<String>::Cast(NullCheck(view));
-    V<WordPtr> address =
-        MemoryAddressToUintPtrOrOOBTrap(imm.memory->address_type, offset.op);
-    V<Smi> mem_index = __ SmiConstant(Smi::FromInt(imm.index));
-    result->op = CallBuiltinThroughJumptable<
-        BuiltinCallDescriptor::WasmStringViewWtf16Encode>(
-        decoder, {address, pos.op, codeunits.op, string, mem_index});
-  }
-
-  void StringViewWtf16Slice(FullDecoder* decoder, const Value& view,
-                            const Value& start, const Value& end,
-                            Value* result) {
-    V<String> string = V<String>::Cast(NullCheck(view));
-    V<String> result_value = CallBuiltinThroughJumptable<
-        BuiltinCallDescriptor::WasmStringViewWtf16Slice>(
-        decoder, {string, start.op, end.op});
-    result->op = __ AnnotateWasmType(result_value, result->type);
-  }
-
-  void StringAsIter(FullDecoder* decoder, const Value& str, Value* result) {
-    V<String> string = V<String>::Cast(NullCheck(str));
-    V<WasmStringViewIter> result_value =
-        CallBuiltinThroughJumptable<BuiltinCallDescriptor::WasmStringAsIter>(
-            decoder, {string});
-    result->op = __ AnnotateWasmType(result_value, result->type);
-  }
-
-  void StringViewIterNext(FullDecoder* decoder, const Value& view,
-                          Value* result) {
-    V<WasmStringViewIter> iter = V<WasmStringViewIter>::Cast(NullCheck(view));
-    result->op = CallBuiltinThroughJumptable<
-        BuiltinCallDescriptor::WasmStringViewIterNext>(decoder, {iter});
-  }
-
-  void StringViewIterAdvance(FullDecoder* decoder, const Value& view,
-                             const Value& codepoints, Value* result) {
-    V<WasmStringViewIter> iter = V<WasmStringViewIter>::Cast(NullCheck(view));
-    result->op = CallBuiltinThroughJumptable<
-        BuiltinCallDescriptor::WasmStringViewIterAdvance>(
-        decoder, {iter, codepoints.op});
-  }
-
-  void StringViewIterRewind(FullDecoder* decoder, const Value& view,
-                            const Value& codepoints, Value* result) {
-    V<WasmStringViewIter> iter = V<WasmStringViewIter>::Cast(NullCheck(view));
-    result->op = CallBuiltinThroughJumptable<
-        BuiltinCallDescriptor::WasmStringViewIterRewind>(decoder,
-                                                         {iter, codepoints.op});
-  }
-
-  void StringViewIterSlice(FullDecoder* decoder, const Value& view,
-                           const Value& codepoints, Value* result) {
-    V<WasmStringViewIter> iter = V<WasmStringViewIter>::Cast(NullCheck(view));
-    V<String> result_value = CallBuiltinThroughJumptable<
-        BuiltinCallDescriptor::WasmStringViewIterSlice>(decoder,
-                                                        {iter, codepoints.op});
-    result->op = __ AnnotateWasmType(result_value, result->type);
-  }
-
-  void StringCompare(FullDecoder* decoder, const Value& lhs, const Value& rhs,
-                     Value* result) {
-    V<String> lhs_val = V<String>::Cast(NullCheck(lhs));
-    V<String> rhs_val = V<String>::Cast(NullCheck(rhs));
-    result->op = __ UntagSmi(
-        CallBuiltinThroughJumptable<BuiltinCallDescriptor::WasmStringCompare>(
-            decoder, {lhs_val, rhs_val}));
-  }
-
-  void StringFromCodePoint(FullDecoder* decoder, const Value& code_point,
-                           Value* result) {
-    V<String> result_value = CallBuiltinThroughJumptable<
-        BuiltinCallDescriptor::WasmStringFromCodePoint>(decoder,
-                                                        {code_point.op});
-    result->op = __ AnnotateWasmType(result_value, result->type);
-  }
-
-  void StringHash(FullDecoder* decoder, const Value& string, Value* result) {
-    V<String> string_val = V<String>::Cast(NullCheck(string));
-
-    Label<> runtime_label(&Asm());
-    Label<Word32> end_label(&Asm());
-
-    V<Word32> raw_hash = __ template LoadField<Word32>(
-        string_val, compiler::AccessBuilder::ForNameRawHashField());
-    V<Word32> hash_not_computed_mask =
-        __ Word32Constant(static_cast<int32_t>(Name::kHashNotComputedMask));
-    static_assert(Name::HashFieldTypeBits::kShift == 0);
-    V<Word32> hash_not_computed =
-        __ Word32BitwiseAnd(raw_hash, hash_not_computed_mask);
-    GOTO_IF(hash_not_computed, runtime_label);
-
-    // Fast path if hash is already computed: Decode raw hash value.
-    static_assert(Name::HashBits::kLastUsedBit == kBitsPerInt - 1);
-    V<Word32> hash = __ Word32ShiftRightLogical(
-        raw_hash, static_cast<int32_t>(Name::HashBits::kShift));
-    GOTO(end_label, hash);
-
-    BIND(runtime_label);
-    V<Word32> hash_runtime =
-        CallBuiltinThroughJumptable<BuiltinCallDescriptor::WasmStringHash>(
-            decoder, {string_val});
-    GOTO(end_label, hash_runtime);
-
-    BIND(end_label, hash_val);
-    result->op = hash_val;
   }
 
   void Forward(FullDecoder* decoder, const Value& from, Value* to) {

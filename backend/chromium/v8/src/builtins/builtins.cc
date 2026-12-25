@@ -303,13 +303,11 @@ const char* Builtins::NameForStackTrace(Isolate* isolate, Builtin builtin) {
     case Builtin::kStringPrototypeToLocaleLowerCase:
       return "String.toLocaleLowerCase";
     case Builtin::kStringPrototypeIndexOf:
-    case Builtin::kThrowIndexOfCalledOnNull:
       return "String.indexOf";
 #if V8_INTL_SUPPORT
     case Builtin::kStringPrototypeToLowerCaseIntl:
-#endif
-    case Builtin::kThrowToLowerCaseCalledOnNull:
       return "String.toLowerCase";
+#endif
     case Builtin::kWasmIntToString:
       return "Number.toString";
     default:
@@ -740,16 +738,12 @@ Builtins::JSBuiltinStateFlags Builtins::GetJSBuiltinState(Builtin builtin) {
     case Builtin::kWebAssemblyStringCast:
     case Builtin::kWebAssemblyStringTest:
     case Builtin::kWebAssemblyStringFromWtf16Array:
-    case Builtin::kWebAssemblyStringFromUtf8Array:
-    case Builtin::kWebAssemblyStringIntoUtf8Array:
-    case Builtin::kWebAssemblyStringToUtf8Array:
     case Builtin::kWebAssemblyStringToWtf16Array:
     case Builtin::kWebAssemblyStringFromCharCode:
     case Builtin::kWebAssemblyStringFromCodePoint:
     case Builtin::kWebAssemblyStringCodePointAt:
     case Builtin::kWebAssemblyStringCharCodeAt:
     case Builtin::kWebAssemblyStringLength:
-    case Builtin::kWebAssemblyStringMeasureUtf8:
     case Builtin::kWebAssemblyStringConcat:
     case Builtin::kWebAssemblyStringSubstring:
     case Builtin::kWebAssemblyStringEquals:

@@ -2415,8 +2415,6 @@ FrameSummaries StubFrame::Summarize(bool never_allocate) const {
     case Builtin::kThrowDataViewTypeError:
     case Builtin::kThrowDataViewDetachedError:
     case Builtin::kThrowDataViewOutOfBounds:
-    case Builtin::kThrowIndexOfCalledOnNull:
-    case Builtin::kThrowToLowerCaseCalledOnNull:
     case Builtin::kWasmIntToString: {
       // When adding builtins here, also implement naming support for them.
       DCHECK_NE(nullptr,

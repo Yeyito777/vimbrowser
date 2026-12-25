@@ -144,17 +144,11 @@ class Latin1 {
 
 enum class Utf8Variant : uint8_t {
 #if V8_ENABLE_WEBASSEMBLY
-  kUtf8,        // UTF-8.  Decoding an invalid byte sequence or encoding a
-                // surrogate codepoint signals an error.
-  kUtf8NoTrap,  // UTF-8.  Decoding an invalid byte sequence or encoding a
-                // surrogate codepoint returns null.
-  kWtf8,        // WTF-8: like UTF-8, but allows isolated (but not paired)
-                // surrogate codepoints to be encoded and decoded.
+  kUtf8,  // UTF-8.  Decoding an invalid byte sequence signals an error.
 #endif
   kLossyUtf8,  // Lossy UTF-8: Any byte sequence can be decoded without
                // error, replacing invalid UTF-8 with the replacement
-               // character (U+FFFD).  Any sequence of codepoints can be
-               // encoded without error, replacing surrogates with U+FFFD.
+               // character (U+FFFD).
   kLastUtf8Variant = kLossyUtf8
 };
 
@@ -233,26 +227,6 @@ size_t unibrow::Utf8::WriteLeadingAscii<uint8_t>(const uint8_t* src, char* dest,
 template <>
 size_t unibrow::Utf8::WriteLeadingAscii<uint16_t>(const uint16_t* src,
                                                   char* dest, size_t size);
-
-#if V8_ENABLE_WEBASSEMBLY
-class V8_EXPORT_PRIVATE Wtf8 {
- public:
-  // Validate that the input has a valid WTF-8 encoding.
-  //
-  // This method checks for:
-  // - valid utf-8 endcoding (e.g. no over-long encodings),
-  // - absence of surrogate pairs,
-  // - valid code point range.
-  //
-  // In terms of the WTF-8 specification (https://simonsapin.github.io/wtf-8/),
-  // this function checks for a valid "generalized UTF-8" sequence, with the
-  // additional constraint that surrogate pairs are not allowed.
-  static bool ValidateEncoding(const uint8_t* str, size_t length);
-
-  static void ScanForSurrogates(v8::base::Vector<const uint8_t> wtf8,
-                                std::vector<size_t>* surrogate_offsets);
-};
-#endif  // V8_ENABLE_WEBASSEMBLY
 
 struct Uppercase {
   static bool Is(uchar c);

@@ -392,10 +392,6 @@ void WasmTableObject::Set(Isolate* isolate, DirectHandle<WasmTableObject> table,
   }
   switch (unsafe_type.generic_kind()) {
     case wasm::GenericKind::kExtern:
-    case wasm::GenericKind::kString:
-    case wasm::GenericKind::kStringViewWtf8:
-    case wasm::GenericKind::kStringViewWtf16:
-    case wasm::GenericKind::kStringViewIter:
     case wasm::GenericKind::kEq:
     case wasm::GenericKind::kStruct:
     case wasm::GenericKind::kArray:
@@ -448,11 +444,7 @@ DirectHandle<Object> WasmTableObject::Get(Isolate* isolate,
   } else {
     bool is_func = false;
     switch (unsafe_type.generic_kind()) {
-      case wasm::GenericKind::kStringViewWtf8:
-      case wasm::GenericKind::kStringViewWtf16:
-      case wasm::GenericKind::kStringViewIter:
       case wasm::GenericKind::kExtern:
-      case wasm::GenericKind::kString:
       case wasm::GenericKind::kEq:
       case wasm::GenericKind::kI31:
       case wasm::GenericKind::kStruct:
@@ -3234,15 +3226,6 @@ MaybeDirectHandle<Object> JSToWasmObject(Isolate* isolate,
   if (expected.is_nullable() && IsNull(*value, isolate)) {
     if (expected.is_abstract_ref()) {
       switch (expected.generic_kind()) {
-        case GenericKind::kStringViewWtf8:
-          *error_message = "stringview_wtf8 has no JS representation";
-          return {};
-        case GenericKind::kStringViewWtf16:
-          *error_message = "stringview_wtf16 has no JS representation";
-          return {};
-        case GenericKind::kStringViewIter:
-          *error_message = "stringview_iter has no JS representation";
-          return {};
         case GenericKind::kExn:
           *error_message = "invalid type (ref null exn)";
           return {};
@@ -3387,19 +3370,6 @@ MaybeDirectHandle<Object> JSToWasmObject(Isolate* isolate,
           "in i31ref range";
       return {};
     }
-    case GenericKind::kString:
-      if (IsString(*value)) return value;
-      *error_message = "wrong type (expected a string)";
-      return {};
-    case GenericKind::kStringViewWtf8:
-      *error_message = "stringview_wtf8 has no JS representation";
-      return {};
-    case GenericKind::kStringViewWtf16:
-      *error_message = "stringview_wtf16 has no JS representation";
-      return {};
-    case GenericKind::kStringViewIter:
-      *error_message = "stringview_iter has no JS representation";
-      return {};
     case GenericKind::kNoFunc:
     case GenericKind::kNoExtern:
     case GenericKind::kNoExn:

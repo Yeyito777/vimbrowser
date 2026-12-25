@@ -1516,9 +1516,6 @@ void WebAssemblyTableImpl(const v8::FunctionCallbackInfo<v8::Value>& info) {
       type = i::wasm::kWasmFuncRef;
     } else if (string->IsEqualTo(base::CStrVector("externref"))) {
       type = i::wasm::kWasmExternRef;
-    } else if (enabled_features.has_stringref() &&
-               string->IsEqualTo(base::CStrVector("stringref"))) {
-      type = i::wasm::kWasmStringRef;
     } else if (string->IsEqualTo(base::CStrVector("anyref"))) {
       type = i::wasm::kWasmAnyRef;
     } else if (string->IsEqualTo(base::CStrVector("eqref"))) {
@@ -1598,21 +1595,6 @@ void WebAssemblyTableImpl(const v8::FunctionCallbackInfo<v8::Value>& info) {
     }
   } else if (initial > 0) {
     DCHECK_EQ(type, table_obj->unsafe_type());
-    if (type.is_abstract_ref()) {
-      switch (type.generic_kind()) {
-        case i::wasm::GenericKind::kString:
-          thrower.TypeError(
-              "Missing initial value when creating stringref table");
-          return;
-        case i::wasm::GenericKind::kStringViewWtf8:
-        case i::wasm::GenericKind::kStringViewWtf16:
-        case i::wasm::GenericKind::kStringViewIter:
-          thrower.TypeError("%s has no JS representation", type.name().c_str());
-          return;
-        default:
-          break;
-      }
-    }
   }
   v8::ReturnValue<v8::Value> return_value = info.GetReturnValue();
   return_value.Set(Utils::ToLocal(i::Cast<i::JSObject>(table_obj)));
@@ -1740,9 +1722,6 @@ std::optional<i::wasm::ValueType> GetValueType(
     return i::wasm::kWasmFuncRef;
   } else if (string->IsEqualTo(base::CStrVector("eqref"))) {
     return i::wasm::kWasmEqRef;
-  } else if (enabled_features.has_stringref() &&
-             string->IsEqualTo(base::CStrVector("stringref"))) {
-    return i::wasm::kWasmStringRef;
   } else if (string->IsEqualTo(base::CStrVector("anyref"))) {
     return i::wasm::kWasmAnyRef;
   } else if (string->IsEqualTo(base::CStrVector("structref"))) {
@@ -2409,9 +2388,6 @@ V8_WARN_UNUSED_RESULT bool WasmObjectToJSReturnValue(
     ErrorThrower* thrower) {
   if (unsafe_type.is_abstract_ref()) {
     switch (unsafe_type.generic_kind()) {
-      case i::wasm::GenericKind::kStringViewIter:
-      case i::wasm::GenericKind::kStringViewWtf8:
-      case i::wasm::GenericKind::kStringViewWtf16:
       case i::wasm::GenericKind::kExn:
       case i::wasm::GenericKind::kNoExn:
         thrower->TypeError("invalid type %s", unsafe_type.name().c_str());
@@ -3421,16 +3397,6 @@ CompileTimeImports WasmJs::CompileTimeImportsFromArgument(
         if (builtin->IsEqualTo(base::CStrVector("js-string"))) {
           result.Add(CompileTimeImport::kJsString);
           continue;
-        }
-        if (enabled_features.has_imported_strings_utf8()) {
-          if (builtin->IsEqualTo(base::CStrVector("text-encoder"))) {
-            result.Add(CompileTimeImport::kTextEncoder);
-            continue;
-          }
-          if (builtin->IsEqualTo(base::CStrVector("text-decoder"))) {
-            result.Add(CompileTimeImport::kTextDecoder);
-            continue;
-          }
         }
         if (enabled_features.has_custom_descriptors() &&
             v8_flags.experimental_wasm_js_interop) {

@@ -146,8 +146,7 @@ std::string ValueTypeBase::name() const {
         return "nullfuncref";
       }
     }
-    bool shorthand =
-        (is_nullable() || is_sentinel() || is_string_view()) && !is_exact();
+    bool shorthand = (is_nullable() || is_sentinel()) && !is_exact();
     bool append_ref = is_nullable() && !is_sentinel() && !is_exact();
     if (!shorthand) buf << "(ref ";
     if (!shorthand && is_nullable()) buf << "null ";

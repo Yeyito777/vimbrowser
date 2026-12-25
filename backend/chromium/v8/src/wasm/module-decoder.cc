@@ -48,8 +48,6 @@ const char* SectionName(SectionCode code) {
       return "Data";
     case kTagSectionCode:
       return "Tag";
-    case kStringRefSectionCode:
-      return "StringRef";
     case kDataCountSectionCode:
       return "DataCount";
     case kNameSectionCode:

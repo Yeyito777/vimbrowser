@@ -129,8 +129,6 @@ void array_fill_wrapper(Address raw_array, uint32_t index, uint32_t length,
                         uint32_t emit_write_barrier, uint32_t raw_type,
                         Address initial_value_addr);
 
-double flat_string_to_f64(Address string_address);
-
 // Called from the stack switching builtins to handle some of the
 // platform-independent stack switching logic: updating the stack limit,
 // validating the switch, debug traces, managing the stack memory, etc.

@@ -730,23 +730,8 @@ constexpr bool CanTriggerGC(T... properties) {
   F(WasmAllocateSuspender, 0, 1)                                 \
   F(ClearWasmSuspenderResumeField, 1, 1)                         \
   F(WasmCastToSpecialPrimitiveArray, 2, 1)                       \
-  F(WasmStringNewSegmentWtf8, 5, 1)                              \
-  F(WasmStringNewWtf8, 5, 1)                                     \
-  F(WasmStringNewWtf8Array, 4, 1)                                \
-  F(WasmStringNewWtf16, 4, 1)                                    \
   F(WasmStringNewWtf16Array, 3, 1)                               \
-  F(WasmStringConst, 2, 1)                                       \
-  F(WasmStringMeasureUtf8, 1, 1)                                 \
-  F(WasmStringMeasureWtf8, 1, 1)                                 \
-  F(WasmStringEncodeWtf8, 5, 1)                                  \
-  F(WasmStringEncodeWtf16, 6, 1)                                 \
-  F(WasmStringEncodeWtf8Array, 4, 1)                             \
-  F(WasmStringToUtf8Array, 1, 1)                                 \
-  F(WasmStringAsWtf8, 1, 1)                                      \
-  F(WasmStringViewWtf8Encode, 7, 1)                              \
-  F(WasmStringViewWtf8Slice, 3, 1)                               \
   F(WasmStringFromCodePoint, 1, 1)                               \
-  F(WasmStringHash, 1, 1, RuntimeCallProperty::kCannotTriggerGC) \
   F(WasmSubstring, 3, 1)                                         \
   F(WasmConfigureAllPrototypes, 4, 1)                            \
   F(WasmConfigureAllPrototypesOpt, 3, 1)                         \

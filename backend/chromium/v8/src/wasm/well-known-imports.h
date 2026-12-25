@@ -38,14 +38,10 @@ enum class WellKnownImport : uint8_t {
   kStringEquals,
   kStringFromCharCode,
   kStringFromCodePoint,
-  kStringFromUtf8Array,
   kStringFromWtf16Array,
-  kStringIntoUtf8Array,
   kStringLength,
-  kStringMeasureUtf8,
   kStringSubstring,
   kStringTest,
-  kStringToUtf8Array,
   kStringToWtf16Array,
 
   // JS Prototypes setup (Custom Descriptors proposal)
@@ -95,12 +91,8 @@ enum class WellKnownImport : uint8_t {
   // String-related functions:
   kDoubleToString,
   kIntToString,
-  kParseFloat,
 
-  kStringIndexOf,
   kStringIndexOfImported,
-  kStringToLocaleLowerCaseStringref,
-  kStringToLowerCaseStringref,
   kStringToLowerCaseImported,
   // Fast API calls:
   kFastAPICall,

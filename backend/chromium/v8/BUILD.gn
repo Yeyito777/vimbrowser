@@ -4788,7 +4788,6 @@ v8_header_set("v8_internal_headers") {
       "src/wasm/well-known-imports.h",
       "src/wasm/wrappers-inl.h",
       "src/wasm/wrappers.h",
-      "third_party/utf8-decoder/generalized-utf8-decoder.h",
     ]
 
     if (v8_enable_drumbrake) {

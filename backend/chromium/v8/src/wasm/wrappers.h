@@ -165,36 +165,6 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
                    MemoryRepresentation::Uint16(), Map::kInstanceTypeOffset);
   }
 
-  OpIndex BuildCheckString(OpIndex input, OpIndex js_context,
-                           CanonicalValueType type) {
-    auto done = __ NewBlock();
-    auto type_error = __ NewBlock();
-    ScopedVar<Object> result(this,
-                             __ template LoadRoot<RootIndex::kWasmNull>());
-    __ GotoIf(__ IsSmi(input), type_error, BranchHint::kFalse);
-    if (type.is_nullable()) {
-      auto not_null = __ NewBlock();
-      __ GotoIfNot(
-          __ TaggedEqual(input, __ template LoadRoot<RootIndex::kNullValue>()),
-          not_null);
-      __ Goto(done);
-      __ Bind(not_null);
-    }
-    V<Map> map = LoadMap(input);
-    OpIndex instance_type = LoadInstanceType(map);
-    OpIndex check = __ Uint32LessThan(instance_type,
-                                      __ Word32Constant(FIRST_NONSTRING_TYPE));
-    result = input;
-    __ GotoIf(check, done, BranchHint::kTrue);
-    __ Goto(type_error);
-    __ Bind(type_error);
-    __ WasmCallRuntime(__ phase_zone(), Runtime::kWasmThrowJSTypeError, {},
-                       js_context);
-    __ Unreachable();
-    __ Bind(done);
-    return result;
-  }
-
   V<Float32> BuildChangeTaggedToFloat32(OpIndex value, OpIndex context) {
     ScopedVar<Float32> result(this, OpIndex::Invalid());
     // The builtin below does handle both the Smi and HeapNumber case as
@@ -321,9 +291,6 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
           }
           return input;
         }
-        case GenericKind::kString:
-          return BuildCheckString(input, context, type);
-
         case GenericKind::kNoExtern:
         case GenericKind::kNoFunc:
         case GenericKind::kNone:
@@ -341,9 +308,6 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
         case GenericKind::kExternString:
         case GenericKind::kExn:
         case GenericKind::kNoExn:
-        case GenericKind::kStringViewWtf8:
-        case GenericKind::kStringViewWtf16:
-        case GenericKind::kStringViewIter:
           // If this is reached, then IsJSCompatibleSignature() is too
           // permissive.
           UNREACHABLE();
