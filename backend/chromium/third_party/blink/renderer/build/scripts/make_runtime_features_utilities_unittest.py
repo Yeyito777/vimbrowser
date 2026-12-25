@@ -98,7 +98,6 @@ class MakeRuntimeFeaturesUtilitiesTest(unittest.TestCase):
             # Something may change these.
             feature('switchable', 'stable', switchable=True),
             feature('public', 'stable', public=True),
-            feature('browser', 'stable', browser_process_read_access=True),
             feature('trial', 'stable', origin_trial_feature_name='trial'),
             feature('own_base_feature', 'stable', base_feature='Other'),
             # Dependencies and implications count.

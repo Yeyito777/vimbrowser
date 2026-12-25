@@ -10,16 +10,11 @@
 
 namespace blink {
 
-class RuntimeFeatureStateOverrideContext;
-
 // A pure virtual interface for checking the availability of origin trial
-// features in a context as well as whether a feature's state has been
-// overridden.
+// features in a context.
 class PLATFORM_EXPORT FeatureContext {
  public:
   virtual bool FeatureEnabled(mojom::blink::OriginTrialFeature) const = 0;
-  virtual RuntimeFeatureStateOverrideContext*
-  GetRuntimeFeatureStateOverrideContext() const = 0;
 };
 
 }  // namespace blink

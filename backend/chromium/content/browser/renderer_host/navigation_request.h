@@ -69,7 +69,6 @@
 #include "services/network/public/mojom/blocked_by_response_reason.mojom-shared.h"
 #include "services/network/public/mojom/content_security_policy.mojom.h"
 #include "services/network/public/mojom/web_sandbox_flags.mojom-shared.h"
-#include "third_party/blink/public/common/runtime_feature_state/runtime_feature_state_context.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
 #include "third_party/blink/public/mojom/confidence_level.mojom.h"
 #include "third_party/blink/public/mojom/lcp_critical_path_predictor/lcp_critical_path_predictor.mojom.h"
@@ -960,16 +959,6 @@ class CONTENT_EXPORT NavigationRequest
   void SetViewTransitionState(
       std::unique_ptr<ScopedViewTransitionResources> resources,
       blink::ViewTransitionState view_transition_state);
-
-  // Returns a const reference to a blink::RuntimeFeatureStateContext (RFSC)
-  // object. Once the commit params are sent to the renderer we no longer allow
-  // write access to the RFSC, but read access is still available.
-  //
-  // Note: This method has another
-  // version, `GetMutableRuntimeFeatureStateContext()`, accessible via
-  // NavigationHandle and will return a mutable reference to the RFSC.
-  const blink::RuntimeFeatureStateContext& GetRuntimeFeatureStateContext()
-      const;
 
   BrowsingContextGroupSwap browsing_context_group_swap() const {
     return browsing_context_group_swap_;
@@ -2545,12 +2534,6 @@ class CONTENT_EXPORT NavigationRequest
       fetch_later_loader_factory_context_;
 
   scoped_refptr<NavigationOrDocumentHandle> navigation_or_document_handle_;
-
-  // Exposes getters and setters for Blink Runtime-Enabled Features to the
-  // browser process. Any feature set using the RuntimeFeatureStateContext
-  // before navigation commit will be communicated back to the renderer process.
-  // NOTE: these feature changes will apply to the "to-be-created" document.
-  blink::RuntimeFeatureStateContext runtime_feature_state_context_;
 
   // Whether a Cookie header added to this request should not be overwritten by
   // the network service.

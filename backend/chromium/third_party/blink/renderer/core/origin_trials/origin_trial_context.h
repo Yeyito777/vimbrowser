@@ -10,8 +10,6 @@
 #include "base/time/time.h"
 #include "third_party/blink/public/common/origin_trials/trial_token.h"
 #include "third_party/blink/public/common/origin_trials/trial_token_validator.h"
-#include "third_party/blink/public/mojom/origin_trials/origin_trial_state_host.mojom-blink.h"
-#include "third_party/blink/public/mojom/runtime_feature_state/runtime_feature.mojom-shared.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
 #include "third_party/blink/renderer/platform/mojo/heap_mojo_remote.h"
@@ -51,13 +49,6 @@ struct OriginTrialResult {
   String trial_name;
   OriginTrialStatus status;
   Vector<OriginTrialTokenResult> token_results;
-};
-
-// `status` is kEnabled if one or more OriginTrialFeatures are enabled.
-// `features` is a Vector containing all of the enabled features.
-struct OriginTrialFeaturesEnabled {
-  OriginTrialStatus status;
-  Vector<mojom::blink::OriginTrialFeature> features;
 };
 
 // The Origin Trials Framework provides limited access to experimental features,
@@ -190,11 +181,6 @@ class CORE_EXPORT OriginTrialContext final
     return trial_results_;
   }
 
-  const HashMap<mojom::blink::OriginTrialFeature, Vector<String>>
-  GetFeatureToTokensForTesting() const {
-    return feature_to_tokens_;
-  }
-
  private:
   struct OriginInfo {
     const scoped_refptr<const SecurityOrigin> origin;
@@ -211,11 +197,10 @@ class CORE_EXPORT OriginTrialContext final
   // invalid in the browser's present configuration).
   bool CanEnableTrialFromName(const StringView& trial_name);
 
-  // Enable features by trial name. Returns a OriginTrialFeaturesEnabled struct
-  // containing whether one or more trials were enabled, and a Vector of the
-  // OriginTrialFeatures representing those trials.
-  OriginTrialFeaturesEnabled EnableTrialFromName(const String& trial_name,
-                                                 base::Time expiry_time);
+  // Enable features by trial name. Returns kEnabled if one or more
+  // OriginTrialFeatures were enabled.
+  OriginTrialStatus EnableTrialFromName(const String& trial_name,
+                                        base::Time expiry_time);
 
   // Validate the trial token. If valid, the trial named in the token is
   // added to the list of enabled trials. Returns true or false to indicate if
@@ -261,11 +246,6 @@ class CORE_EXPORT OriginTrialContext final
   // This field is mainly used for devtools support, but
   // `OriginTrialContext::GetTokens` also depends on the structure.
   HashMap</* Trial Name */ String, OriginTrialResult> trial_results_;
-  // Stores the OriginTrialFeature enum value along with its corresponding
-  // validated and parsed trial tokens. Used for security checks in the
-  // browser's RuntimeFeatureChangeImpl.
-  HashMap<mojom::blink::OriginTrialFeature, Vector</*Raw Token*/ String>>
-      feature_to_tokens_;
 };
 
 }  // namespace blink

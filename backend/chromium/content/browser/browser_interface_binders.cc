@@ -125,7 +125,6 @@
 #include "third_party/blink/public/mojom/mediastream/media_devices.mojom.h"
 #include "third_party/blink/public/mojom/mediastream/media_stream.mojom.h"
 #include "third_party/blink/public/mojom/notifications/notification_service.mojom.h"
-#include "third_party/blink/public/mojom/origin_trials/origin_trial_state_host.mojom.h"
 #include "third_party/blink/public/mojom/peerconnection/peer_connection_tracker.mojom.h"
 #include "third_party/blink/public/mojom/permissions/permission.mojom.h"
 #include "third_party/blink/public/mojom/picture_in_picture/picture_in_picture.mojom.h"
@@ -766,12 +765,6 @@ void PopulateFrameBinders(
   map->Add<blink::mojom::SpeculationHost>(&SpeculationHostImpl::Bind);
   map->Add<blink::mojom::AnchorElementInteractionHost>(
       &AnchorElementInteractionHostImpl::Create);
-
-
-
-
-  map->Add<blink::mojom::OriginTrialStateHost>(
-      &OriginTrialStateHostImpl::Create);
   map->Add<blink::mojom::StorageAccessHandle>(&StorageAccessHandle::Create);
 
   // This should be last to allow overrides of any interface.

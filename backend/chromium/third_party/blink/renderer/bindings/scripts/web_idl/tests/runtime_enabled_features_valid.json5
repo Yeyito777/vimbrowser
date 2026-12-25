@@ -6,16 +6,11 @@
     },
     origin_trial_feature_name: {
     },
-    browser_process_read_write_access: {
-      default: false,
-      value_type: "bool",
-    },
   },
 
   data: [
     {
       name: "Feature1",
-      browser_process_read_write_access: true,
       status: "stable",
     },
     {
