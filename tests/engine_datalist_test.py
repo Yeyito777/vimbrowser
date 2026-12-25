@@ -617,6 +617,7 @@ def composing(binary, shots):
                windowsVirtualKeyCode=40)
         assert any("keydown ArrowDown" in e for e in f.log()), "a key during a composition"
         f.call("Input.insertText", text="p")
+        time.sleep(0.3)  # The list for the finished text looks like the one before it.
         f.shows("apple", "apricot", "grape")
         f.keys("Down", "Return")
         f.closed("composed")
