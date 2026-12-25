@@ -64,20 +64,6 @@ cc::ManagedMemoryPolicy GetGpuMemoryPolicy(
   actual.priority_cutoff_when_visible =
       gpu::MemoryAllocation::CUTOFF_ALLOW_NICE_TO_HAVE;
 
-  // If the value was overridden on the command line, use the specified value.
-  static bool client_hard_limit_bytes_overridden =
-      base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kForceGpuMemAvailableMb);
-  if (client_hard_limit_bytes_overridden) {
-    if (base::StringToSizeT(
-            base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
-                switches::kForceGpuMemAvailableMb),
-            &actual.bytes_limit_when_visible)) {
-      actual.bytes_limit_when_visible *= 1024 * 1024;
-    }
-    return actual;
-  }
-
   // This calculation will increase the tile memory size. It should apply to
   // the other plateforms if no regression on Mac.
   //
@@ -157,54 +143,6 @@ cc::LayerTreeSettings GenerateLayerTreeSettings(
   // TODO(danakj): This should not be a setting O_O; it should change when the
   // device scale factor on LayerTreeHost changes.
   settings.default_tile_size = gfx::Size(default_tile_size, default_tile_size);
-  if (cmd.HasSwitch(switches::kDefaultTileWidth)) {
-    int tile_width = 0;
-    switch_value_as_int(cmd, switches::kDefaultTileWidth, 1,
-                        std::numeric_limits<int>::max(), &tile_width);
-    settings.default_tile_size.set_width(tile_width);
-  }
-  if (cmd.HasSwitch(switches::kDefaultTileHeight)) {
-    int tile_height = 0;
-    switch_value_as_int(cmd, switches::kDefaultTileHeight, 1,
-                        std::numeric_limits<int>::max(), &tile_height);
-    settings.default_tile_size.set_height(tile_height);
-  }
-
-  if (cmd.HasSwitch(switches::kMinHeightForGpuRasterTile)) {
-    int min_height_for_gpu_raster_tile = 0;
-    switch_value_as_int(cmd, switches::kMinHeightForGpuRasterTile, 1,
-                        std::numeric_limits<int>::max(),
-                        &min_height_for_gpu_raster_tile);
-    settings.min_height_for_gpu_raster_tile = min_height_for_gpu_raster_tile;
-  }
-
-  int max_untiled_layer_width = settings.max_untiled_layer_size.width();
-  if (cmd.HasSwitch(switches::kMaxUntiledLayerWidth)) {
-    switch_value_as_int(cmd, switches::kMaxUntiledLayerWidth, 1,
-                        std::numeric_limits<int>::max(),
-                        &max_untiled_layer_width);
-  }
-  int max_untiled_layer_height = settings.max_untiled_layer_size.height();
-  if (cmd.HasSwitch(switches::kMaxUntiledLayerHeight)) {
-    switch_value_as_int(cmd, switches::kMaxUntiledLayerHeight, 1,
-                        std::numeric_limits<int>::max(),
-                        &max_untiled_layer_height);
-  }
-
-  settings.max_untiled_layer_size =
-      gfx::Size(max_untiled_layer_width, max_untiled_layer_height);
-
-  int gpu_rasterization_msaa_sample_count = -1;
-  if (cmd.HasSwitch(switches::kGpuRasterizationMSAASampleCount)) {
-    std::string string_value =
-        cmd.GetSwitchValueASCII(switches::kGpuRasterizationMSAASampleCount);
-    bool parsed_msaa_sample_count =
-        base::StringToInt(string_value, &gpu_rasterization_msaa_sample_count);
-    DCHECK(parsed_msaa_sample_count) << string_value;
-    DCHECK_GE(gpu_rasterization_msaa_sample_count, 0);
-  }
-  settings.gpu_rasterization_msaa_sample_count =
-      gpu_rasterization_msaa_sample_count;
 
   settings.can_use_lcd_text = platform->IsLcdTextEnabled();
   settings.use_zero_copy = cmd.HasSwitch(switches::kEnableZeroCopy);
@@ -312,14 +250,8 @@ cc::LayerTreeSettings GenerateLayerTreeSettings(
   settings.memory_policy = GetGpuMemoryPolicy(defaults, initial_screen_size,
                                               initial_device_scale_factor);
 
-  settings.disallow_non_exact_resource_reuse =
-      cmd.HasSwitch(::switches::kDisallowNonExactResourceReuse);
-
   settings.wait_for_all_pipeline_stages_before_draw =
       cmd.HasSwitch(::switches::kRunAllCompositorStagesBeforeDraw);
-
-  settings.enable_image_animation_resync =
-      !cmd.HasSwitch(switches::kDisableImageAnimationResync);
 
   settings.disable_frame_rate_limit =
       cmd.HasSwitch(::switches::kDisableFrameRateLimit);

@@ -26,10 +26,6 @@ bool IsPartialRasterEnabled();
 // Returns true if all compositor resources should use GPU memory buffers.
 bool IsGpuMemoryBufferCompositorResourcesEnabled();
 
-// Returns the number of multisample antialiasing samples (via flags) for
-// GPU rasterization.
-int GpuRasterizationMSAASampleCount();
-
 // Returns the number of raster threads to use for compositing.
 int NumberOfRendererRasterThreads();
 

@@ -6,15 +6,6 @@
 
 namespace switches {
 
-// Disables layer-edge anti-aliasing in the compositor.
-const char kDisableCompositedAntialiasing[] =
-    "disable-composited-antialiasing";
-
-// Disables sending the next BeginMainFrame before the previous commit
-// activates. Overrides the kEnableMainFrameBeforeActivation flag.
-const char kDisableMainFrameBeforeActivation[] =
-    "disable-main-frame-before-activation";
-
 // Enables sending the next BeginMainFrame before the previous commit activates.
 const char kEnableMainFrameBeforeActivation[] =
     "enable-main-frame-before-activation";

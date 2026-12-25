@@ -9,7 +9,6 @@ module viz.mojom;
 const int64 kInvalidDisplayId = -1;
 
 struct RendererSettings {
-  bool allow_antialiasing;
   bool partial_swap_enabled;
   int32 slow_down_compositing_scale_factor;
 

@@ -21,7 +21,6 @@ class VIZ_COMMON_EXPORT RendererSettings {
   RendererSettings(const RendererSettings& other);
   ~RendererSettings();
 
-  bool allow_antialiasing = true;
   bool partial_swap_enabled = false;
 
   int slow_down_compositing_scale_factor = 1;

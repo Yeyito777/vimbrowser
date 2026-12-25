@@ -211,8 +211,7 @@ void HeadsUpDisplayLayerImpl::UpdateHudTexture(
             : layer_tree_impl()->task_runner_provider()->MainThreadTaskRunner();
     pool_ = std::make_unique<ResourcePool>(
         resource_provider, layer_tree_frame_sink->context_provider(),
-        std::move(task_runner), ResourcePool::kDefaultExpirationDelay,
-        layer_tree_impl()->settings().disallow_non_exact_resource_reuse);
+        std::move(task_runner), ResourcePool::kDefaultExpirationDelay);
   }
 
   // Return ownership of the previous frame's resource to the pool, so we

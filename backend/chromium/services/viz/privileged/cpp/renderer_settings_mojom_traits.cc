@@ -29,7 +29,6 @@ bool StructTraits<viz::mojom::DebugRendererSettingsDataView,
 bool StructTraits<viz::mojom::RendererSettingsDataView, viz::RendererSettings>::
     Read(viz::mojom::RendererSettingsDataView data,
          viz::RendererSettings* out) {
-  out->allow_antialiasing = data.allow_antialiasing();
   out->partial_swap_enabled = data.partial_swap_enabled();
   out->slow_down_compositing_scale_factor =
       data.slow_down_compositing_scale_factor();

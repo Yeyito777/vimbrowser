@@ -392,9 +392,7 @@ LayerTreeHostImpl::LayerTreeHostImpl(
       id_(id),
       // It is safe to use base::Unretained here since we will outlive the
       // ImageAnimationController.
-      image_animation_controller_(GetTaskRunner(),
-                                  this,
-                                  settings_.enable_image_animation_resync),
+      image_animation_controller_(GetTaskRunner(), this),
       frame_trackers_(settings.commit_to_active_tree),
       has_input_resetter_(
           GetTaskRunner(),
@@ -2506,26 +2504,22 @@ void LayerTreeHostImpl::DidDrawAllLayers(const FrameData& frame) {
 }
 
 int LayerTreeHostImpl::RequestedMSAASampleCount() const {
-  if (settings_.gpu_rasterization_msaa_sample_count == -1) {
-    // On "low-end" devices use 4 samples per pixel to save memory.
-    if (base::SysInfo::IsLowEndDevice()) {
-      return 4;
-    }
-
-    // Use the most up-to-date version of device_scale_factor that we have.
-    float device_scale_factor = pending_tree_
-                                    ? pending_tree_->device_scale_factor()
-                                    : active_tree_->device_scale_factor();
-
-    // Note: this is invalid for HiDPI devices, the device scale factor should
-    // be multiplied by `active_tree()->painted_device_scale_factor()`. This was
-    // experimented with, but since DMSAA is used almost everywhere, did not
-    // make a difference in the end. Regardless, the above computation is
-    // technically incorrect.
-    return device_scale_factor >= 2.0f ? 4 : 8;
+  // On "low-end" devices use 4 samples per pixel to save memory.
+  if (base::SysInfo::IsLowEndDevice()) {
+    return 4;
   }
 
-  return settings_.gpu_rasterization_msaa_sample_count;
+  // Use the most up-to-date version of device_scale_factor that we have.
+  float device_scale_factor = pending_tree_
+                                  ? pending_tree_->device_scale_factor()
+                                  : active_tree_->device_scale_factor();
+
+  // Note: this is invalid for HiDPI devices, the device scale factor should
+  // be multiplied by `active_tree()->painted_device_scale_factor()`. This was
+  // experimented with, but since DMSAA is used almost everywhere, did not
+  // make a difference in the end. Regardless, the above computation is
+  // technically incorrect.
+  return device_scale_factor >= 2.0f ? 4 : 8;
 }
 
 void LayerTreeHostImpl::UpdateRasterCapabilities() {
@@ -3421,8 +3415,7 @@ bool LayerTreeHostImpl::InitializeFrameSink(
 
   resource_pool_ = std::make_unique<ResourcePool>(
       resource_provider_.get(), layer_tree_frame_sink_->context_provider(),
-      GetTaskRunner(), ResourcePool::kDefaultExpirationDelay,
-      settings_.disallow_non_exact_resource_reuse);
+      GetTaskRunner(), ResourcePool::kDefaultExpirationDelay);
 
   CreateTileManagerResources();
   RecreateTileResources();

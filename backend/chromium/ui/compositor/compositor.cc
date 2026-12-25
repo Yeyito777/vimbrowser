@@ -171,9 +171,6 @@ Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
   settings.memory_policy.priority_cutoff_when_visible =
       gpu::MemoryAllocation::CUTOFF_ALLOW_NICE_TO_HAVE;
 
-  settings.disallow_non_exact_resource_reuse =
-      command_line->HasSwitch(switches::kDisallowNonExactResourceReuse);
-
   settings.wait_for_all_pipeline_stages_before_draw =
       command_line->HasSwitch(switches::kRunAllCompositorStagesBeforeDraw);
 
