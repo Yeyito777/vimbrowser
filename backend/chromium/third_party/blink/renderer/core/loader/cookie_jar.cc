@@ -6,13 +6,7 @@
 
 #include <cstdint>
 
-#include "base/debug/dump_without_crashing.h"
-#include "base/feature_list.h"
 #include "base/functional/callback_helpers.h"
-#include "base/metrics/field_trial_params.h"
-#include "base/rand_util.h"
-#include "base/strings/strcat.h"
-#include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "mojo/public/cpp/base/shared_memory_version.h"
 #include "services/network/public/mojom/restricted_cookie_manager.mojom-forward.h"
@@ -20,18 +14,12 @@
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
-#include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/platform/heap/persistent.h"
 #include "third_party/blink/renderer/platform/weborigin/kurl.h"
-#include "third_party/blink/renderer/platform/weborigin/kurl_hash.h"
-#include "third_party/blink/renderer/platform/wtf/hash_functions.h"
-#include "third_party/blink/renderer/platform/wtf/text/string_hash.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 
 namespace blink {
-namespace {
-}  // namespace
 
 CookieJar::CookieJar(blink::Document* document)
     : backend_(document->GetExecutionContext()), document_(document) {}
@@ -49,7 +37,6 @@ void CookieJar::SetCookie(const String& value) {
   if (cookie_url.IsEmpty())
     return;
 
-  base::ElapsedTimer timer;
   RequestRestrictedCookieManagerIfNeeded();
   const bool apply_devtools_overrides = ShouldApplyDevtoolsOverrides();
   required_committed_writes_++;
@@ -74,12 +61,6 @@ void CookieJar::SetCookie(const String& value) {
       return;
     }
     backend_answered_ = true;
-  }
-
-  base::TimeDelta elapsed = timer.Elapsed();
-
-  if (is_first_operation_) {
-    LogFirstCookieRequest(FirstCookieRequest::kFirstOperationWasSet);
   }
 }
 
@@ -134,13 +115,11 @@ String CookieJar::Cookies() {
     }
   }
 
-  base::TimeDelta elapsed = timer.Elapsed();
-
-  UpdateCacheAfterGetRequest(cookie_url, value, new_version);
-
-  if (is_first_operation_) {
-    LogFirstCookieRequest(FirstCookieRequest::kFirstOperationWasGet);
-  }
+  // Update the version to what it was before getting the string, ignoring any
+  // changes that could have happened since then. This ensures as "stale" a
+  // version as possible is used. This is the desired effect to avoid inhibiting
+  // IPCs when not desired.
+  last_version_ = new_version;
   return last_cookies_;
 }
 
@@ -155,9 +134,6 @@ bool CookieJar::CookiesEnabled() {
       cookie_url, document_->SiteForCookies(), document_->TopFrameOrigin(),
       document_->GetExecutionContext()->GetStorageAccessApiStatus(),
       ShouldApplyDevtoolsOverrides(), &cookies_enabled);
-  if (is_first_operation_) {
-    LogFirstCookieRequest(FirstCookieRequest::kFirstOperationWasCookiesEnabled);
-  }
   return cookies_enabled;
 }
 
@@ -222,24 +198,6 @@ void CookieJar::RequestRestrictedCookieManagerIfNeeded() {
         backend_.BindNewPipeAndPassReceiver(
             document_->GetTaskRunner(TaskType::kInternalDefault)));
   }
-}
-
-void CookieJar::UpdateCacheAfterGetRequest(const KURL& cookie_url,
-                                           const String& cookie_string,
-                                           uint64_t new_version) {
-  std::optional<unsigned> new_hash =
-      HashInts(blink::GetHash(cookie_url),
-               cookie_string.IsNull() ? 0 : blink::GetHash(cookie_string));
-
-  // Update the version to what it was before getting the string, ignoring any
-  // changes that could have happened since then. This ensures as "stale" a
-  // version as possible is used. This is the desired effect to avoid inhibiting
-  // IPCs when not desired.
-  last_version_ = new_version;
-}
-
-void CookieJar::LogFirstCookieRequest(FirstCookieRequest first_cookie_request) {
-  is_first_operation_ = false;
 }
 
 bool CookieJar::ShouldApplyDevtoolsOverrides() const {

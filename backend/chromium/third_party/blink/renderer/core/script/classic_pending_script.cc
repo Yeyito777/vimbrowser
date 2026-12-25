@@ -422,8 +422,6 @@ ClassicScript* ClassicPendingScript::GetSource() const {
   TRACE_EVENT0("blink", "ClassicPendingScript::GetSource");
   if (!is_external_) {
     DCHECK(!GetResource());
-        GetSchedulingType(), /*can_use_streamer=*/false,
-
     return ClassicScript::Create(
         source_text_for_inline_script_,
         ClassicScript::StripFragmentIdentifier(source_url_for_inline_script_),
