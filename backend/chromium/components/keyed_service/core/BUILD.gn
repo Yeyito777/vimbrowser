@@ -18,7 +18,6 @@ component("core") {
     "keyed_service_base_factory.h",
     "keyed_service_export.h",
     "keyed_service_factory.h",
-    "keyed_service_shutdown_notifier.h",
     "keyed_service_templated_factory.cc",
     "keyed_service_templated_factory.h",
     "refcounted_keyed_service.cc",

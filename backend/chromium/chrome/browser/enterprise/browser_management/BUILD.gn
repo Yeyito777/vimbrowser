@@ -19,7 +19,6 @@ source_set("management_identity_impl") {
     "//chrome/browser:browser_process",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/profiles:profile_util",
-    "//chrome/browser/ui:ui_features",
     "//chrome/common:constants",
     "//components/policy/core/browser",
     "//components/policy/core/common",

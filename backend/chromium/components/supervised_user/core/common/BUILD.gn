@@ -22,7 +22,6 @@ static_library("common") {
     ":buildflags",
     "//base",
     "//components/prefs",
-    "//components/signin/public/identity_manager",
     "//components/url_matcher",
     "//ui/base",
   ]

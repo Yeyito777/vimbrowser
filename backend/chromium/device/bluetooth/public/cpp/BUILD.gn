@@ -4,14 +4,9 @@
 
 source_set("cpp") {
   sources = [
-    "bluetooth_address.h",
     "bluetooth_uuid.h",
   ]
   deps = [ "//base" ]
   public_deps = [ ":features" ]
 }
 
-component("features") {
-  deps = [ "//base" ]
-  defines = [ "BLUETOOTH_FEATURES_IMPLEMENTATION" ]
-}

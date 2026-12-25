@@ -192,13 +192,6 @@ source_set("filters") {
     deps += [ "//media/base/mac" ]
   }
 
-  if (use_vaapi) {
-    sources += [
-      "h26x_annex_b_bitstream_builder.cc",
-      "h26x_annex_b_bitstream_builder.h",
-    ]
-  }
-
   if (enable_hls_demuxer) {
     sources += [
       "hls_data_source_provider.cc",

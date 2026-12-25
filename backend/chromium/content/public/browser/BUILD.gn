@@ -198,8 +198,6 @@ source_set("browser_sources") {
     "network_service_instance.h",
     "network_service_util.cc",
     "network_service_util.h",
-    "origin_trial_status_change_details.cc",
-    "origin_trial_status_change_details.h",
     "overlay_window.h",
     "page.h",
     "page_manifest_manager.h",

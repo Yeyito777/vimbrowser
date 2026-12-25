@@ -44,13 +44,3 @@ component("shared_typemap_traits") {
   ]
 }
 
-component("switches") {
-  public = [
-    "gamepad_switches.h",
-  ]
-  sources = [
-    "gamepad_features_export.h",
-  ]
-  public_deps = [ "//base" ]
-  defines = [ "GAMEPAD_FEATURES_IMPLEMENTATION" ]
-}

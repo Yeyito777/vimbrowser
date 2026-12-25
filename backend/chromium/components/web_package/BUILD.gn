@@ -8,7 +8,6 @@ static_library("web_package") {
   sources = [
     "input_reader.cc",
     "input_reader.h",
-    "signed_web_bundles/types.h",
     "web_bundle_builder.h",
     "web_bundle_parser.cc",
     "web_bundle_parser.h",
@@ -26,18 +25,7 @@ static_library("web_package") {
   ]
 
   public_deps = [
-    "//components/web_package:mojom_mapped_types",
     "//components/web_package/mojom",
-  ]
-}
-
-source_set("mojom_mapped_types") {
-  visibility = [ "./*" ]
-
-  deps = [
-    "//base",
-    "//crypto",
-    "//mojo/public/cpp/bindings",
   ]
 }
 

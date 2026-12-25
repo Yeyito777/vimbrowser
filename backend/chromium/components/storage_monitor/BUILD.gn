@@ -7,8 +7,6 @@ import("//build/config/features.gni")
 component("storage_monitor") {
   sources = [
     "media_storage_util.h",
-    "removable_device_constants.h",
-    "removable_storage_observer.h",
     "storage_info.h",
     "storage_monitor.h",
   ]
@@ -41,11 +39,6 @@ component("storage_monitor") {
   }
 
   if (use_udev) {
-    if (is_linux) {
-      sources += [
-        "udev_util_linux.h",
-      ]
-    }
     deps += [ "//device/udev_linux" ]
   }
 }

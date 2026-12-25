@@ -90,7 +90,6 @@ source_set("browser") {
     "//components/payments/mojom",
     "//components/power_monitor",
     "//components/schema_org/common:mojom",
-    "//components/services/filesystem:lib",
     "//components/services/quarantine",
     "//components/services/storage",
     "//components/services/storage:filesystem_proxy_factory",
@@ -1989,9 +1988,6 @@ source_set("browser") {
 
     "tracing/tracing_ui.cc",
     "tracing/tracing_ui.h",
-  ]
-
-  deps += [
   ]
 
   deps += [

@@ -4,7 +4,6 @@
 
 source_set("split_tabs") {
   sources = [
-    "split_tab_id.h",
     "split_tab_visual_data.h",
   ]
 

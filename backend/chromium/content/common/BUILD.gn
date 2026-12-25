@@ -78,7 +78,6 @@ source_set("common") {
     "features.h",
     "fetch/fetch_request_type_converters.cc",
     "fetch/fetch_request_type_converters.h",
-    "font_list.h",
     "in_process_child_thread_params.cc",
     "in_process_child_thread_params.h",
     "input/synthetic_gesture.cc",
@@ -265,10 +264,6 @@ source_set("common") {
       "mac/system_policy.h",
     ]
     deps += [ "//sandbox/mac:seatbelt" ]
-  }
-
-  if (is_apple) {
-    sources += [ "font_list_mac.mm" ]
   }
 
   sources -= [ "cursors/webcursor_ash.cc" ]

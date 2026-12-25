@@ -41,7 +41,6 @@ source_set("impl") {
     "//chrome/app:generated_resources",
     "//chrome/browser:browser_process",
     "//chrome/browser/profiles:profile",
-    "//chrome/browser/ui:ui_features",
     "//chrome/common:non_code_constants",
     "//components/search_engines",
     "//components/strings:components_strings",

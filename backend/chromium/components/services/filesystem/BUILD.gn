@@ -4,17 +4,3 @@
 
 import("//testing/test.gni")
 
-static_library("lib") {
-  sources = [
-    "directory_impl.h",
-    "shared_temp_dir.h",
-    "util.h",
-  ]
-
-  deps = [
-    "//base",
-    "//components/services/filesystem/public/mojom",
-    "//mojo/public/cpp/system",
-    "//url",
-  ]
-}

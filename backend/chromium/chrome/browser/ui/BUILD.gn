@@ -92,7 +92,6 @@ static_library("ui") {
     # should be added to //chrome/browser:browser_generated_files.
     "//chrome/browser:browser_public_dependencies",
     "//chrome/browser:primitives",
-    "//chrome/browser/feedback",
     "//chrome/browser/headless",
     "//chrome/browser/media/webrtc",
     "//chrome/browser/ui/tabs:tab_enums",
@@ -100,7 +99,6 @@ static_library("ui") {
 
   deps = [
     ":browser_element_identifiers",
-    ":ui_features",
     ":url_identity",
     "//base",
     "//base:debugging_buildflags",
@@ -132,7 +130,6 @@ static_library("ui") {
     "//chrome/browser/devtools",
     "//chrome/browser/enterprise/browser_management:management_identity",
     "//chrome/browser/favicon",
-    "//chrome/browser/feedback:feedback_impl",
     "//chrome/browser/file_system_access",
     "//chrome/browser/finds",
     "//chrome/browser/finds/core",
@@ -242,12 +239,10 @@ static_library("ui") {
     "//components/security_interstitials/core",
     "//components/security_state/content",
     "//components/security_state/core",
-    "//components/send_tab_to_self",
     "//components/sessions",
     "//components/sharing_message",
     "//components/sharing_message:buildflags",
     "//components/signin/public/base:signin_buildflags",
-    "//components/signin/public/identity_manager",
     "//components/site_engagement/content",
     "//components/site_engagement/core/mojom:mojo_bindings",
     "//components/strings",
@@ -260,7 +255,6 @@ static_library("ui") {
     "//components/update_client",
     "//components/url_formatter",
     "//components/url_formatter/spoof_checks/top_domains:common",
-    "//components/user_manager",
     "//components/user_prefs",
     "//components/vector_icons",
     "//components/viz/host",
@@ -313,7 +307,6 @@ static_library("ui") {
     "//ui/gfx/geometry",
     "//ui/menus",
     "//ui/native_theme",
-    "//ui/native_window_tracker",
     "//ui/resources",
     "//ui/shell_dialogs",
     "//ui/snapshot",
@@ -341,11 +334,9 @@ static_library("ui") {
     # TODO(crbug.com/40161499): Remove this circular dependency.
     "//chrome/browser/devtools",
     "//chrome/browser/favicon",
-    "//chrome/browser/feedback",
 
     # TODO(crbug.com/364667551): Remove this circular dependency when
     # c/b/ui/webui/feedback/feedback_dialog.h gets componentized.
-    "//chrome/browser/feedback:feedback_impl",
 
     "//chrome/browser/permissions",
 
@@ -397,7 +388,6 @@ static_library("ui") {
 
   # !is_android
   sources += [
-    "accelerator_table.h",
     "tab_modal_confirm_dialog_delegate.cc",
     "tab_modal_confirm_dialog_delegate.h",
     "webui/chrome_content_browser_client_webui_part.cc",
@@ -429,8 +419,6 @@ static_library("ui") {
     "//chrome/browser/ui/tab_sharing:impl",
 
     # No reason for this dependencies be out of alphabetical order.
-    "//chrome/browser/feedback:feedback_enum",
-    "//chrome/browser/image_editor",
     "//chrome/browser/image_editor:image_editor_component_util",
     "//chrome/browser/media/prefs",
     "//chrome/browser/smart_card",
@@ -477,9 +465,6 @@ static_library("ui") {
   public_deps += [
     "//chrome/browser/ui/tabs:tab_enums",
   ]
-  if (use_aura) {
-    public_deps += []
-  }
 
   # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".
   # Non-android circular dependencies
@@ -540,10 +525,6 @@ static_library("ui") {
     deps += [ "//ui/base/ime/linux" ]
   }
 
-  if (!is_official_build) {
-    sources += []
-  }
-
   if (enable_devtools_frontend) {
     sources += [
       "webui/devtools/devtools_ui.cc",
@@ -558,8 +539,6 @@ static_library("ui") {
     "//chrome/browser/lifetime:termination_notification",
     "//chrome/browser/themes",
   ]
-
-  sources += []
 
   deps += [
     "//chrome/app:generated_resources",
@@ -805,7 +784,6 @@ static_library("ui") {
       # componentized:
       # c/b/ui/browser.h, browser_finder.h, browser_window.h.
       # c/b/ui/passwords/passwords_model_delegate.h, passwords_client_ui_delegate.h.
-      "//components/commerce/core:pref_names",
       "//components/constrained_window",
       "//components/fullscreen_control",
       "//components/global_media_controls",
@@ -1021,7 +999,6 @@ static_library("ui") {
   }
 
   if (enable_session_service) {
-    deps += []
 
     # TODO(crbug.com/427204855): Remove this circular include once
     # "chrome/browser/ui/browser.h" and
@@ -1068,13 +1045,10 @@ source_set("layout_constants") {
 
   deps = [
     "//base",
-    "//chrome/browser/ui:ui_features",
     "//chrome/common:chrome_features",
     "//ui/base",
     "//ui/base:features",
   ]
-
-  deps += []
 }
 
 source_set("url_identity") {
@@ -1090,22 +1064,6 @@ source_set("url_identity") {
     "//url",
   ]
   deps += [ "//components/webapps/isolated_web_apps:scheme" ]
-}
-
-source_set("ui_features") {
-  sources = [
-  ]
-  public_deps = [
-    "//base",
-    "//build:branding_buildflags",
-    "//chrome/browser:browser_process",
-    "//chrome/common:buildflags",
-  ]
-  deps = [
-    "//chrome/common:chrome_features",
-    "//content/public/common",
-    "//ui/base:features",
-  ]
 }
 
 source_set("browser_navigator_params_headers") {

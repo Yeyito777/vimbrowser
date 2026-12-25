@@ -91,7 +91,6 @@ source_set("webrtc") {
     "//chrome/browser/picture_in_picture",
     "//chrome/browser/policy:policy_util",
     "//chrome/browser/profiles:profile_util",
-    "//chrome/browser/ui:ui_features",
     "//chrome/common",
     "//chrome/common:channel_info",
     "//chrome/common:chrome_features",
@@ -103,7 +102,6 @@ source_set("webrtc") {
     "//components/media_device_salt",
     "//components/pref_registry",
     "//components/url_formatter",
-    "//components/user_manager:common",
     "//components/user_prefs",
     "//components/vector_icons",
     "//components/version_info",
@@ -134,10 +132,6 @@ source_set("webrtc") {
     "desktop_media_picker_utils.h",
     "tab_desktop_media_list.cc",
     "tab_desktop_media_list.h",
-  ]
-  public_deps += [
-  ]
-  deps += [
   ]
 
   if (enable_screen_capture) {

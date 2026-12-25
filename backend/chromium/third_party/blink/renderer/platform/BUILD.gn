@@ -1519,8 +1519,6 @@ component("platform") {
       "fonts/mac/font_matcher_mac.mm",
       "mac/color_mac.h",
       "mac/color_mac.mm",
-      "mac/graphics_context_canvas.h",
-      "mac/graphics_context_canvas.mm",
       "peerconnection/rtc_video_encoder.cc",
       "peerconnection/rtc_video_encoder.h",
       "peerconnection/rtc_video_encoder_factory.cc",

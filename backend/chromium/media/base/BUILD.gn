@@ -103,7 +103,6 @@ source_set("base") {
     "callback_timeout_helpers.h",
     "capture_version.cc",
     "capture_version.h",
-    "cdm_callback_promise.h",
     "cdm_capability.cc",
     "cdm_capability.h",
     "cdm_config.h",
@@ -408,8 +407,6 @@ source_set("base") {
   }
 
   if (enable_libaom) {
-    sources += [
-    ]
     deps += [ "//third_party/libaom" ]
   }
 

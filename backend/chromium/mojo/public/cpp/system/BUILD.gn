@@ -24,7 +24,6 @@ component("system") {
     "handle_signals_state.h",
     "invitation.cc",
     "invitation.h",
-    "isolated_connection.h",
     "message.cc",
     "message.h",
     "message_pipe.h",
@@ -44,9 +43,6 @@ component("system") {
   ]
 
   # vimbrowser: link-dead on Linux, but macOS helper/app-shim connections use it.
-  if (is_mac) {
-    sources += [ "isolated_connection.cc" ]
-  }
 
   public_deps = [
     "//base",

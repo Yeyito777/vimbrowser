@@ -108,7 +108,6 @@ component("base") {
   sources = [
     "accelerators/accelerator.cc",
     "accelerators/accelerator.h",
-    "accelerators/command.h",
     "class_properties.cc",
     "class_properties.h",
     "class_property.cc",
@@ -156,8 +155,6 @@ component("base") {
     "resource/resource_bundle.h",
     "resource/scoped_startup_resource_bundle.cc",
     "resource/scoped_startup_resource_bundle.h",
-    "scoped_visibility_tracker.cc",
-    "scoped_visibility_tracker.h",
     "template_expressions.cc",
     "template_expressions.h",
     "ui_base_paths.cc",
@@ -243,9 +240,6 @@ component("base") {
       "l10n/l10n_util_mac.mm",
     ]
   }
-
-  sources += [
-  ]
 
   if (use_blink) {
     sources += [

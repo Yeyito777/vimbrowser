@@ -28,7 +28,6 @@ component("global_media_controls") {
     "//ui/accessibility:ax_base",
     "//ui/accessibility:ax_enums_mojo",
     "//ui/color",
-    "//ui/message_center/public/cpp",
   ]
 
   public_deps = [

@@ -24,7 +24,6 @@ source_set("parsers") {
     "vp9_raw_bits_reader.h",
     "vp9_uncompressed_header_parser.cc",
     "vp9_uncompressed_header_parser.h",
-    "webp_parser.h",
   ]
   if (enable_platform_hevc) {
     sources += [

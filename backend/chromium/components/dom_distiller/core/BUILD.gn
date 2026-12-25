@@ -2,10 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-source_set("prefs") {
-  sources = [ "pref_names.h" ]
-}
-
 component("dom_distiller_features") {
   defines = [ "IS_DOM_DISTILLER_FEATURES_IMPL" ]
 
@@ -15,7 +11,6 @@ component("dom_distiller_features") {
   ]
 
   deps = [
-    ":prefs",
     "//base",
   ]
 }
@@ -30,7 +25,6 @@ static_library("core") {
   ]
 
   public_deps = [
-    ":prefs",
     "//components/dom_distiller/core:dom_distiller_features",
     "//net",
   ]

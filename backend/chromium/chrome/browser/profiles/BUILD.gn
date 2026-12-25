@@ -12,7 +12,6 @@ import("//components/enterprise/buildflags/buildflags.gni")
 # target (maybe both) for those eventually.
 source_set("profiles") {
   sources = [
-    "incognito_helpers.h",
     "profile_key.cc",
     "profile_key.h",
     "profiles_state.h",
@@ -21,9 +20,6 @@ source_set("profiles") {
   ]
 
   # Only the macOS framework links this.
-  if (is_mac) {
-    sources += [ "incognito_helpers.cc" ]
-  }
 
   # Cannot depend on //chrome/browser:browser.
   deps = [
@@ -135,7 +131,6 @@ source_set("profile_util_impl") {
     "//chrome/browser/history",
     "//chrome/browser/prefs",
     "//chrome/browser/profiles",
-    "//chrome/browser/ui:ui_features",
     "//chrome/browser/ui/profiles",
     "//chrome/common",
     "//chrome/common:constants",
@@ -148,7 +143,6 @@ source_set("profile_util_impl") {
     "//components/prefs",
     "//components/profile_metrics",
     "//components/signin/public/base",
-    "//components/signin/public/identity_manager",
     "//components/supervised_user/core/browser",
     "//components/sync_preferences",
     "//components/vector_icons",
@@ -163,9 +157,6 @@ source_set("profile_util_impl") {
     "//ui/gfx/geometry",
     "//ui/native_theme",
     "//url",
-  ]
-
-  deps += [
   ]
 }
 
@@ -200,7 +191,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/preloading/prefetch/no_state_prefetch",
     "//chrome/browser/storage_access_api",
     "//chrome/browser/ui",
-    "//chrome/browser/ui:ui_features",
     "//chrome/browser/ui/find_bar",
     "//chrome/browser/ui/prefs",
     "//chrome/browser/ui/startup",
@@ -225,7 +215,6 @@ source_set("profiles_extra_parts_impl") {
 
   deps += [
     "//chrome/browser/devtools",
-    "//chrome/browser/feedback",
     "//chrome/browser/themes",
   ]
 
@@ -234,6 +223,4 @@ source_set("profiles_extra_parts_impl") {
   if (enable_captive_portal_detection) {
     deps += [ "//chrome/browser/captive_portal" ]
   }
-
-  deps += []
 }
