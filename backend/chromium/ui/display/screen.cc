@@ -15,7 +15,6 @@
 #include "build/build_config.h"
 #include "ui/display/display.h"
 #include "ui/display/display_util.h"
-#include "ui/display/tablet_state.h"
 #include "ui/display/types/display_constants.h"
 #include "ui/gfx/geometry/rect.h"
 

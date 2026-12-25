@@ -10,6 +10,7 @@
 #include <QuartzCore/CVDisplayLink.h>
 #include <stdint.h>
 
+#include <array>
 #include <map>
 #include <memory>
 

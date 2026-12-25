@@ -31,7 +31,6 @@ class Rect;
 
 namespace display {
 class DisplayObserver;
-enum class TabletState;
 
 // A utility class for getting various info about screen size, displays,
 // cursor position, etc.
