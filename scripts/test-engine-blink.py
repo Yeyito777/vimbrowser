@@ -160,8 +160,8 @@ def check_generated(out, dawn):
     viz = "services/viz/privileged/mojom/gl/"
     check(viz + "gpu_host.mojom.h", ["DidUpdateGPUInfo"], ["GetIsolationKey"],
           ["CreateWebNNWeightsFile"])
-    check(viz + "gpu_service.mojom.h", ["GetVideoMemoryUsageStats"], ["GetDawnInfo"],
-          ["BindWebNNContextProvider"])
+    check(viz + "gpu_service.mojom.h", ["EstablishGpuChannel"], ["GetDawnInfo"],
+          ["BindWebNNContextProvider", "GetVideoMemoryUsageStats"])
     check("media/mojo/mojom/media_types.mojom.h", ["PredictionFeatures", "PredictionTargets"],
           retired=["AudioPipelineInfo", "VideoPipelineInfo", "WatchTimeKey", "RendererType"])
     check("third_party/blink/public/mojom/background_sync/background_sync.mojom.h",
