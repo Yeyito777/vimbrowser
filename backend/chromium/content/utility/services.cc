@@ -67,11 +67,6 @@
 
 
 
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-#include "media/capture/capture_switches.h"
-#include "services/viz/public/cpp/gpu/gpu.h"
-#include "services/viz/public/mojom/gpu.mojom.h"
-#endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
 
 namespace content {
 NetworkBinderCreationCallback& GetNetworkBinderCreationCallbackForTesting() {
@@ -221,14 +216,6 @@ auto RunVideoCapture(
     mojo::PendingReceiver<video_capture::mojom::VideoCaptureService> receiver) {
   auto service = std::make_unique<UtilityThreadVideoCaptureServiceImpl>(
       std::move(receiver), base::SingleThreadTaskRunner::GetCurrentDefault());
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-  mojo::PendingRemote<viz::mojom::Gpu> remote_gpu;
-  UtilityThread::Get()->BindHostReceiver(
-      remote_gpu.InitWithNewPipeAndPassReceiver());
-  std::unique_ptr<viz::Gpu> viz_gpu = viz::Gpu::Create(
-      std::move(remote_gpu), UtilityThread::Get()->GetIOTaskRunner());
-  service->SetVizGpu(std::move(viz_gpu));
-#endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
 
   return service;
 }

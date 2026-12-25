@@ -30,8 +30,6 @@ std::string ContextTypeToString(ContextType type) {
       return "RendererRasterWorker";
     case ContextType::VIDEO_ACCELERATOR:
       return "VideoAccelerator";
-    case ContextType::VIDEO_CAPTURE:
-      return "VideoCapture";
     case ContextType::VIDEO_TRACK_RECORDER:
       return "VideoTrackRecorder";
     case ContextType::WEBCODECS_READBACK:

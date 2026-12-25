@@ -86,9 +86,7 @@ class PLATFORM_EXPORT RTCVideoEncoder : public webrtc::VideoEncoder {
 
   int32_t InitializeEncoder(
       const media::VideoEncodeAccelerator::Config& vea_config);
-  void UpdateEncoderInfo(
-      media::VideoEncoderInfo encoder_info,
-      std::vector<webrtc::VideoFrameBuffer::Type> preferred_pixel_formats);
+  void UpdateEncoderInfo(media::VideoEncoderInfo encoder_info);
   void SetError(uint32_t impl_id);
   void ReleaseImpl();
 

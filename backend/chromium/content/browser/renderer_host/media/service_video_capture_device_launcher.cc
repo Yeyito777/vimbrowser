@@ -12,7 +12,6 @@
 #include "content/browser/renderer_host/media/service_launched_video_capture_device.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
-#include "media/capture/capture_switches.h"
 #include "media/capture/video/video_capture_device.h"
 #include "media/capture/video/video_frame_receiver_on_task_runner.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
@@ -20,10 +19,6 @@
 #include "services/video_capture/public/cpp/receiver_media_to_mojo_adapter.h"
 #include "services/video_capture/public/mojom/video_frame_handler.mojom.h"
 
-
-#if BUILDFLAG(IS_LINUX)
-#include "content/browser/gpu/gpu_data_manager_impl.h"
-#endif
 
 #if BUILDFLAG(IS_MAC)
 #include "media/capture/video/apple/video_capture_device_factory_apple.h"
@@ -148,22 +143,10 @@ void ServiceVideoCaptureDeviceLauncher::LaunchDeviceAsync(
   new_params.power_line_frequency =
       media::VideoCaptureDevice::GetPowerLineFrequency(params);
 
-  // GpuMemoryBuffer-based VideoCapture buffer works only on the Chrome OS,
-  // Windows and Linux VideoCaptureDevice implementations.
 #if BUILDFLAG(IS_MAC)
-  // For mac(https://crbug.com/1175142), zero-copy is always enabled unless the
-  // user explicitly asks to disable it.
+  // Cameras on macOS deliver frames without a copy (https://crbug.com/1175142).
   if (media::ShouldEnableGpuMemoryBuffer(device_id)) {
     new_params.buffer_type = media::VideoCaptureBufferType::kGpuMemoryBuffer;
-  }
-#else
-  if (switches::IsVideoCaptureUseGpuMemoryBufferEnabled()) {
-#if BUILDFLAG(IS_LINUX)
-    // On Linux, additionally check whether the NV12 GPU memory buffer is
-    // supported.
-    if (GpuDataManagerImpl::GetInstance()->IsGpuMemoryBufferNV12Supported())
-#endif
-      new_params.buffer_type = media::VideoCaptureBufferType::kGpuMemoryBuffer;
   }
 #endif
 

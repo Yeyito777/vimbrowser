@@ -57,7 +57,6 @@ class FakeVideoCaptureDevice : public VideoCaptureDevice {
   enum class DeliveryMode {
     USE_DEVICE_INTERNAL_BUFFERS,
     USE_CLIENT_PROVIDED_BUFFERS,
-    USE_GPU_MEMORY_BUFFERS,
   };
 
   enum class DisplayMediaType { ANY, MONITOR, WINDOW, BROWSER };
@@ -140,11 +139,10 @@ class FrameDelivererFactory {
                         const FakeDeviceState* device_state);
   ~FrameDelivererFactory();
 
-  std::unique_ptr<FrameDeliverer> CreateFrameDeliverer(
-      const VideoCaptureFormat& format,
-      bool video_capture_use_gmb);
+  std::unique_ptr<FrameDeliverer>
+  CreateFrameDeliverer(const VideoCaptureFormat &format);
 
- private:
+private:
   const FakeVideoCaptureDevice::DeliveryMode delivery_mode_;
   raw_ptr<const FakeDeviceState> device_state_ = nullptr;
 };

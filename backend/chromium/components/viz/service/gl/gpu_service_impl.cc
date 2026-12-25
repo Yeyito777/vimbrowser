@@ -253,10 +253,6 @@ void GpuServiceImpl::InitializeWithHostInternal(
 
   mojo::Remote<mojom::GpuHost> gpu_host(std::move(pending_gpu_host));
 
-#if BUILDFLAG(IS_LINUX)
-  gpu_extra_info_.is_gmb_nv12_supported = IsGMBNV12Supported();
-#endif
-
   gpu_host->DidInitialize(gpu_info_, gpu_feature_info_,
                           gpu_info_for_hardware_gpu_,
                           gpu_feature_info_for_hardware_gpu_, gpu_extra_info_);
@@ -575,35 +571,6 @@ void GpuServiceImpl::Hang() {
 gpu::Scheduler* GpuServiceImpl::GetGpuScheduler() {
   return scheduler_;
 }
-
-#if BUILDFLAG(IS_LINUX)
-bool GpuServiceImpl::IsGMBNV12Supported() {
-  CHECK(main_runner_->BelongsToCurrentThread());
-
-  // Determine whether it's possible to create an NV12 NativePixmap with
-  // GPU_READ_CPU_READ_WRITE usage (the relevant usage for the clients of this
-  // method).
-  auto format = MultiPlaneFormat::kNV12;
-  auto buffer_usage = gfx::BufferUsage::GPU_READ_CPU_READ_WRITE;
-
-  if (!gpu::SharedImageFactory::IsNativeBufferSupported(format,
-                                                        buffer_usage)) {
-    return false;
-  }
-
-  auto size = gfx::Size(2, 2);
-  scoped_refptr<gfx::NativePixmap> pixmap =
-      ui::OzonePlatform::GetInstance()
-          ->GetSurfaceFactoryOzone()
-          ->CreateNativePixmap(gpu::kNullSurfaceHandle,
-                               size, format, buffer_usage, size);
-  if (!pixmap.get() || pixmap->ExportHandle().planes.empty()) {
-    return false;
-  }
-
-  return true;
-}
-#endif
 
 gpu::SyncPointManager* GpuServiceImpl::CreateSyncPointManager() {
   owned_sync_point_manager_ = std::make_unique<gpu::SyncPointManager>();

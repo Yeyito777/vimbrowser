@@ -1609,7 +1609,6 @@ component("platform") {
     "//crypto",
     "//gin",
     "//media",
-    "//media/capture:capture_switches",
     "//media/capture/mojom:video_capture",
     "//media/mojo/clients",
     "//media/webrtc",

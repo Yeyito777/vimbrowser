@@ -6,7 +6,6 @@
 
 #include "build/build_config.h"
 #include "media/base/media_switches.h"
-#include "media/capture/capture_switches.h"
 
 namespace media {
 

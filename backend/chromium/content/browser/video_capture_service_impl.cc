@@ -13,7 +13,6 @@
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/child_process_host.h"
 #include "content/public/browser/service_process_host.h"
-#include "content/public/browser/service_process_host_passkeys.h"
 #include "content/public/browser/video_capture_service.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/content_switches.h"
@@ -38,8 +37,6 @@ class VideoCaptureServiceLauncher {
           receiver) {
     ServiceProcessHost::Options options;
     options.WithDisplayName("Video Capture");
-    // TODO(crbug.com/328099369) Remove once gpu client is provided directly.
-    options.WithGpuClient(ServiceProcessHostGpuClient::GetPassKey());
 #if BUILDFLAG(IS_MAC)
     // On Mac, the service requires a CFRunLoop which is provided by a
     // UI message loop. See https://crbug.com/834581.

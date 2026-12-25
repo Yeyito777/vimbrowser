@@ -59,10 +59,6 @@ void LaunchServiceProcess(mojo::GenericPendingReceiver receiver,
   if (service_options.child_flags) {
     utility_options.WithChildFlags(*service_options.child_flags);
   }
-  if (service_options.allow_gpu_client.has_value() &&
-      service_options.allow_gpu_client.value()) {
-    utility_options.WithGpuClientAllowed();
-  }
 
   utility_options.WithBoundServiceInterfaceOnChildProcess(std::move(receiver));
 

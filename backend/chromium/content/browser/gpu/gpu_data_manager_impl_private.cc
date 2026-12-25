@@ -866,10 +866,4 @@ void GpuDataManagerImplPrivate::FallBackToNextGpuModeDueToCrash() {
   }
 }
 
-#if BUILDFLAG(IS_LINUX)
-bool GpuDataManagerImplPrivate::IsGpuMemoryBufferNV12Supported() {
-  return gpu_extra_info_.is_gmb_nv12_supported;
-}
-#endif  // BUILDFLAG(IS_LINUX)
-
 }  // namespace content
