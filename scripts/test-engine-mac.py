@@ -124,6 +124,7 @@ def main():
         run(python, "tests/engine_crash_test.py", binary)
         run(python, "tests/engine_sandbox_mac_test.py", binary)
         run(python, "tests/engine_command_test.py", binary)
+        run(python, "tests/engine_late_keys_test.py", binary)
         run(python, "tests/engine_eval_test.py", binary, "--limit")
         run(python, "tests/engine_fast_call_test.py", binary)
         run(python, "tests/engine_wasm_trap_test.py", binary)

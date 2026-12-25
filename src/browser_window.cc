@@ -134,7 +134,7 @@ public:
 
   bool OnKeyEvent(CefRefPtr<CefBrowser> browser, const CefKeyEvent &event,
                   CefEventHandle os_event) override {
-    return owner_ && owner_->IsCommandLineActive();
+    return owner_ && owner_->KeepReturnedKey(event);
   }
 
 private:
@@ -2075,6 +2075,21 @@ bool BrowserWindow::OnAccelerator(CefRefPtr<CefWindow> window, int command_id) {
     }
   }
   return false;
+}
+
+bool BrowserWindow::KeepReturnedKey(const CefKeyEvent& event) const {
+  // HandleBrowserKeyEvent() has judged this key before the page got it, and the
+  // page's answer comes back after keys typed since. If Views passed it on to
+  // the window and its accelerators, it would act a second time and in the mode
+  // those keys have led to: an `a` typed into the page undid the Escape after
+  // it, an `f` started hints and a `:` opened the prompt.
+#if defined(__APPLE__)
+  // The application menu gets its shortcuts, such as Cmd+Q, after the page.
+  if (event.modifiers & EVENTFLAG_COMMAND_DOWN) {
+    return mode_ != Mode::kNormal;
+  }
+#endif
+  return true;
 }
 
 bool BrowserWindow::HandleBrowserKeyEvent(const CefKeyEvent& event) {
