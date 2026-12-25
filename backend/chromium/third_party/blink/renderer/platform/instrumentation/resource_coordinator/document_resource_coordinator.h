@@ -33,7 +33,6 @@ class PLATFORM_EXPORT DocumentResourceCoordinator final {
       delete;
   ~DocumentResourceCoordinator();
 
-  void SetNetworkAlmostIdle();
   void SetIsAdFrame(bool is_ad_frame);
   void OnWebMemoryMeasurementRequested(
       WebMemoryMeasurementMode mode,
@@ -44,7 +43,6 @@ class PLATFORM_EXPORT DocumentResourceCoordinator final {
 
   mojo::Remote<performance_manager::mojom::blink::DocumentCoordinationUnit>
       service_;
-
 };
 
 }  // namespace blink

@@ -17,13 +17,11 @@ constexpr char WorkerNodeImpl::kDefaultPriorityReason[] =
 
 using PriorityAndReason = execution_context_priority::PriorityAndReason;
 
-WorkerNodeImpl::WorkerNodeImpl(const std::string& browser_context_id,
-                               WorkerType worker_type,
+WorkerNodeImpl::WorkerNodeImpl(WorkerType worker_type,
                                ProcessNodeImpl* process_node,
                                const blink::WorkerToken& worker_token,
                                const url::Origin& origin)
-    : browser_context_id_(browser_context_id),
-      worker_type_(worker_type),
+    : worker_type_(worker_type),
       process_node_(process_node),
       worker_token_(worker_token),
       origin_(origin) {
@@ -41,11 +39,6 @@ WorkerNodeImpl::~WorkerNodeImpl() {
 WorkerNode::WorkerType WorkerNodeImpl::GetWorkerType() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return worker_type_;
-}
-
-const std::string& WorkerNodeImpl::GetBrowserContextID() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return browser_context_id_;
 }
 
 const blink::WorkerToken& WorkerNodeImpl::GetWorkerToken() const {

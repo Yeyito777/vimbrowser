@@ -15,7 +15,6 @@
 namespace performance_manager {
 
 class Graph;
-class GraphFeatures;
 
 using GraphCreatedCallback = base::OnceCallback<void(Graph*)>;
 
@@ -23,24 +22,8 @@ using GraphCreatedCallback = base::OnceCallback<void(Graph*)>;
 // and PerformanceManagerRegistry.
 class PerformanceManagerLifetime {
  public:
-  PerformanceManagerLifetime(const GraphFeatures&,
-                             GraphCreatedCallback,
-                             PrefService* pref_service = nullptr);
+  PerformanceManagerLifetime(GraphCreatedCallback, PrefService* pref_service);
   ~PerformanceManagerLifetime();
-
-  // Allows specifying an additional callback that will be invoked in tests.
-  static void SetAdditionalGraphCreatedCallbackForTesting(
-      GraphCreatedCallback graph_created_callback);
-
-  // Sets an override for the features enabled in testing. These will be used
-  // instead of the features passed to the PerformanceManagerLifetime
-  // constructor in tests. Individual tests can enable more features by
-  // creating another GraphFeatures object and calling its ConfigureGraph
-  // method.
-  //
-  // This needs to be set before any PerformanceManagerLifetime is created. In
-  // browser tests this occurs as part of Chrome browser main parts.
-  static void SetGraphFeaturesOverrideForTesting(const GraphFeatures&);
 
  private:
   std::unique_ptr<PerformanceManager> performance_manager_;

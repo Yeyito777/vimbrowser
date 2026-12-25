@@ -117,10 +117,6 @@ struct SameDocNavigationScreenshotDestinationToken {
   mojo_base.mojom.UnguessableToken value;
 };
 
-struct V8ContextToken {
-  mojo_base.mojom.UnguessableToken value;
-};
-
 struct ViewTransitionToken {
   mojo_base.mojom.UnguessableToken value;
 };

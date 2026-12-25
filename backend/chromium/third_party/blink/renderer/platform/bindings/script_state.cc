@@ -8,7 +8,6 @@
 #include "third_party/blink/renderer/platform/bindings/v8_binding.h"
 #include "third_party/blink/renderer/platform/bindings/v8_per_context_data.h"
 #include "third_party/blink/renderer/platform/instrumentation/instance_counters.h"
-#include "third_party/blink/renderer/platform/instrumentation/resource_coordinator/renderer_resource_coordinator.h"
 
 namespace blink {
 
@@ -40,8 +39,6 @@ ScriptState::ScriptState(v8::Local<v8::Context> context,
   context_.SetWeak(this, &OnV8ContextCollectedCallback);
   context->SetAlignedPointerInEmbedderData(kV8ContextPerContextDataIndex, this,
                                            gin::kBlinkScriptState);
-  RendererResourceCoordinator::Get()->OnScriptStateCreated(this,
-                                                           execution_context);
 }
 
 ScriptState::~ScriptState() {
@@ -49,7 +46,6 @@ ScriptState::~ScriptState() {
   DCHECK(context_.IsEmpty());
   InstanceCounters::DecrementCounter(
       InstanceCounters::kDetachedScriptStateCounter);
-  RendererResourceCoordinator::Get()->OnScriptStateDestroyed(this);
 }
 
 void ScriptState::Trace(Visitor* visitor) const {
@@ -68,7 +64,6 @@ void ScriptState::DisposePerContextData() {
   per_context_data_ = nullptr;
   InstanceCounters::IncrementCounter(
       InstanceCounters::kDetachedScriptStateCounter);
-  RendererResourceCoordinator::Get()->OnScriptStateDetached(this);
 }
 
 void ScriptState::DissociateContext() {

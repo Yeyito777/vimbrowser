@@ -33,8 +33,6 @@ NodeAttachedDataStorage& GetStorage(const Node* node) {
       return GetStorageImpl(FrameNodeImpl::FromNode(node));
     case NodeTypeEnum::kWorker:
       return GetStorageImpl(WorkerNodeImpl::FromNode(node));
-    case NodeTypeEnum::kSystem:
-      NOTREACHED();
   }
   NOTREACHED();
 }

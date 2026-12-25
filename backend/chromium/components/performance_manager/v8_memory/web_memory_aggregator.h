@@ -68,7 +68,7 @@ class WebMemoryAggregator {
       mojom::WebMemoryMeasurement* measurement);
 
   // Sets the id and src attributes of |breakdown| using those stored in the
-  // V8ContextTracker for the given |frame_node|.
+  // renderer for the given |frame_node|.
   static void SetBreakdownAttributionFromFrame(
       const FrameNode* frame_node,
       mojom::WebMemoryBreakdownEntry* breakdown);

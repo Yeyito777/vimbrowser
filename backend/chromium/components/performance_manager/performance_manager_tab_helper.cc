@@ -30,46 +30,6 @@
 
 namespace performance_manager {
 
-namespace {
-
-// Returns true if the opener relationship exists, false otherwise.
-bool ConnectWindowOpenRelationshipIfExists(PerformanceManagerTabHelper* helper,
-                                           content::WebContents* web_contents) {
-  // Prefer to use GetOpener() if available, as it is more specific and points
-  // directly to the frame that actually called window.open.
-  auto* opener_rfh = web_contents->GetOpener();
-  if (!opener_rfh) {
-    // If the child page is opened with "noopener" then the parent document
-    // maintains the ability to close the child, but the child can't reach back
-    // and see it's parent. In this case there will be no "opener", but there
-    // will be an "original opener".
-    if (content::WebContents* original_opener_wc =
-            web_contents->GetFirstWebContentsInLiveOriginalOpenerChain()) {
-      opener_rfh = original_opener_wc->GetPrimaryMainFrame();
-    }
-  }
-
-  if (!opener_rfh)
-    return false;
-
-  // Connect this new page to its opener.
-  auto* opener_wc = content::WebContents::FromRenderFrameHost(opener_rfh);
-  auto* opener_helper = PerformanceManagerTabHelper::FromWebContents(opener_wc);
-  DCHECK(opener_helper);  // We should already have seen the opener WC.
-
-  // On CrOS the opener can be the ChromeKeyboardWebContents, whose RFHs never
-  // make it to a "created" state, so the PM never learns about them.
-  // https://crbug.com/1090374
-  auto* opener_frame_node = opener_helper->GetFrameNode(opener_rfh);
-  if (!opener_frame_node)
-    return false;
-
-  helper->primary_page_node()->SetOpenerFrameNode(opener_frame_node);
-  return true;
-}
-
-}  // namespace
-
 PerformanceManagerTabHelper::PerformanceManagerTabHelper(
     content::WebContents* web_contents)
     : content::WebContentsObserver(web_contents),
@@ -85,18 +45,9 @@ PerformanceManagerTabHelper::PerformanceManagerTabHelper(
   DCHECK_EQ(1u, frame_count);
 #endif
 
-  PagePropertyFlags initial_property_flags;
-  if (web_contents->GetVisibility() == content::Visibility::VISIBLE) {
-    initial_property_flags.Put(PagePropertyFlag::kIsVisible);
-  }
-  if (web_contents->IsCurrentlyAudible()) {
-    initial_property_flags.Put(PagePropertyFlag::kIsAudible);
-  }
-
   // Create the page node.
   page_node_ = PerformanceManagerImpl::CreatePageNode(
-      web_contents->GetWeakPtr(), web_contents->GetBrowserContext()->UniqueId(),
-      web_contents->GetVisibleURL(), initial_property_flags);
+      web_contents->GetVisibility() == content::Visibility::VISIBLE);
 
   // If the main frame was activated during WebContentsImpl::Init, we missed the
   // RenderFrameCreated notification, so synthesize it now.
@@ -105,8 +56,6 @@ PerformanceManagerTabHelper::PerformanceManagerTabHelper(
   if (main_rfh->IsRenderFrameLive()) {
     RenderFrameCreated(main_rfh);
   }
-
-  ConnectWindowOpenRelationshipIfExists(this, web_contents);
 }
 
 PerformanceManagerTabHelper::~PerformanceManagerTabHelper() {
@@ -295,10 +244,6 @@ void PerformanceManagerTabHelper::OnVisibilityChanged(
   }
 }
 
-void PerformanceManagerTabHelper::OnAudioStateChanged(bool audible) {
-  page_node_->SetIsAudible(audible);
-}
-
 void PerformanceManagerTabHelper::OnFrameAudioStateChanged(
     content::RenderFrameHost* render_frame_host,
     bool is_audible) {
@@ -375,28 +320,11 @@ void PerformanceManagerTabHelper::DidFinishNavigation(
       render_frame_host->GetLastCommittedOrigin(),
       navigation_handle->IsSameDocument(),
       navigation_handle->IsServedFromBackForwardCache());
-
-  if (!navigation_handle->IsInPrimaryMainFrame())
-    return;
-
-  page_node_->OnMainFrameNavigationCommitted(
-      navigation_handle->GetNavigationId(),
-      render_frame_host->GetLastCommittedURL());
 }
 
 void PerformanceManagerTabHelper::WebContentsDestroyed() {
   TearDownAndSelfDelete();
   // `this` is now invalid.
-}
-
-void PerformanceManagerTabHelper::OnWebContentsFocused(
-    content::RenderWidgetHost* render_widget_host) {
-  page_node_->SetIsFocused(/*is_focused=*/true);
-}
-
-void PerformanceManagerTabHelper::OnWebContentsLostFocus(
-    content::RenderWidgetHost* render_widget_host) {
-  page_node_->SetIsFocused(/*is_focused=*/false);
 }
 
 void PerformanceManagerTabHelper::BindDocumentCoordinationUnit(

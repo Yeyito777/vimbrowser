@@ -46,13 +46,11 @@ ProcessNodeImpl* GetProcessNode(int render_process_id) {
 }  // namespace
 
 WorkerWatcher::WorkerWatcher(
-    const std::string& browser_context_id,
     content::DedicatedWorkerService* dedicated_worker_service,
     content::SharedWorkerService* shared_worker_service,
     ServiceWorkerContextAdapter* service_worker_context_adapter,
     FrameNodeSource* frame_node_source)
-    : browser_context_id_(browser_context_id),
-      frame_node_source_(frame_node_source) {
+    : frame_node_source_(frame_node_source) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(dedicated_worker_service);
   DCHECK(shared_worker_service);
@@ -166,9 +164,8 @@ void WorkerWatcher::OnWorkerCreated(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   auto worker_node = PerformanceManagerImpl::CreateWorkerNode(
-      browser_context_id_, WorkerNode::WorkerType::kDedicated,
-      GetProcessNode(worker_process_id), dedicated_worker_token,
-      security_origin);
+      WorkerNode::WorkerType::kDedicated, GetProcessNode(worker_process_id),
+      dedicated_worker_token, security_origin);
   auto insertion_result = dedicated_worker_nodes_.emplace(
       dedicated_worker_token, std::move(worker_node));
   DCHECK(insertion_result.second);
@@ -259,8 +256,8 @@ void WorkerWatcher::OnWorkerCreated(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   auto worker_node = PerformanceManagerImpl::CreateWorkerNode(
-      browser_context_id_, WorkerNode::WorkerType::kShared,
-      GetProcessNode(worker_process_id), shared_worker_token, security_origin);
+      WorkerNode::WorkerType::kShared, GetProcessNode(worker_process_id),
+      shared_worker_token, security_origin);
 
   bool inserted =
       shared_worker_nodes_.emplace(shared_worker_token, std::move(worker_node))
@@ -340,7 +337,7 @@ void WorkerWatcher::OnVersionStartedRunning(
 
   const auto& [it, node_inserted] = service_worker_nodes_.emplace(
       version_id, PerformanceManagerImpl::CreateWorkerNode(
-                      browser_context_id_, WorkerNode::WorkerType::kService,
+                      WorkerNode::WorkerType::kService,
                       GetProcessNode(running_info.render_process_id),
                       running_info.token, running_info.key.origin()));
   DCHECK(node_inserted);
@@ -496,28 +493,6 @@ void WorkerWatcher::OnControlleeNavigationCommitted(
   WorkerNodeImpl* service_worker_node = GetServiceWorkerNode(version_id);
   if (service_worker_node)
     AddFrameClientConnection(service_worker_node, render_frame_host_id);
-}
-
-WorkerNodeImpl* WorkerWatcher::FindWorkerNodeForToken(
-    const blink::WorkerToken& token) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (token.Is<blink::DedicatedWorkerToken>()) {
-    return GetDedicatedWorkerNode(token.GetAs<blink::DedicatedWorkerToken>());
-  }
-  if (token.Is<blink::SharedWorkerToken>()) {
-    return GetSharedWorkerNode(token.GetAs<blink::SharedWorkerToken>());
-  }
-  if (token.Is<blink::ServiceWorkerToken>()) {
-    // Service workers are keyed by version ID, not token.
-    const auto it = service_worker_ids_by_token_.find(
-        token.GetAs<blink::ServiceWorkerToken>());
-    if (it == service_worker_ids_by_token_.end()) {
-      return nullptr;
-    }
-    // at() asserts that the id is in `service_worker_nodes_`.
-    return service_worker_nodes_.at(it->second).get();
-  }
-  NOTREACHED();
 }
 
 void WorkerWatcher::AddFrameClientConnection(

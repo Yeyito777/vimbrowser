@@ -5,22 +5,19 @@
 #include "components/performance_manager/embedder/performance_manager_lifetime.h"
 
 #include "base/functional/bind.h"
-#include "base/no_destructor.h"
-#include "base/notreached.h"
 #include "components/performance_manager/decorators/frame_visibility_decorator.h"
-#include "components/performance_manager/decorators/page_load_tracker_decorator.h"
-#include "components/performance_manager/embedder/graph_features.h"
+#include "components/performance_manager/decorators/process_priority_aggregator.h"
 #include "components/performance_manager/execution_context/execution_context_registry_impl.h"
 #include "components/performance_manager/execution_context_priority/force_foreground_voter.h"
 #include "components/performance_manager/execution_context_priority/frame_audible_voter.h"
 #include "components/performance_manager/execution_context_priority/frame_capturing_media_stream_voter.h"
 #include "components/performance_manager/execution_context_priority/frame_visibility_voter.h"
 #include "components/performance_manager/execution_context_priority/inherit_client_priority_voter.h"
+#include "components/performance_manager/graph/tracing_observer.h"
 #include "components/performance_manager/performance_manager_impl.h"
 #include "components/performance_manager/public/execution_context_priority/priority_voting_system.h"
 #include "components/performance_manager/public/graph/graph.h"
 #include "components/performance_manager/public/user_tuning/prefs.h"
-#include "components/performance_manager/v8_memory/v8_context_tracker.h"
 #include "components/prefs/pref_service.h"
 
 #if BUILDFLAG(IS_MAC)
@@ -30,12 +27,6 @@
 namespace performance_manager {
 
 namespace {
-
-GraphCreatedCallback* GetAdditionalGraphCreatedCallback() {
-  static base::NoDestructor<GraphCreatedCallback>
-      additional_graph_created_callback;
-  return additional_graph_created_callback.get();
-}
 
 // Adds the default set of execution context voters.
 void AddVoters(GraphImpl* graph, PrefService* pref_service) {
@@ -81,40 +72,26 @@ void AddVoters(GraphImpl* graph, PrefService* pref_service) {
   }
 }
 
-std::optional<GraphFeatures>* GetGraphFeaturesOverride() {
-  static std::optional<GraphFeatures> graph_features_override;
-  return &graph_features_override;
-}
-
-void OnGraphCreated(const GraphFeatures& graph_features,
-                    GraphCreatedCallback external_graph_created_callback,
-                    PrefService* pref_service) {
-  GraphImpl* graph = PerformanceManagerImpl::GetGraphImpl();
-
-  auto graph_features_override = *GetGraphFeaturesOverride();
-  const GraphFeatures& configured_features =
-      graph_features_override ? *graph_features_override : graph_features;
-
-  // Install required features on the graph.
-  configured_features.ConfigureGraph(graph);
-
-  AddVoters(graph, pref_service);
-
-  // Run graph created callbacks.
-  std::move(external_graph_created_callback).Run(graph);
-  if (*GetAdditionalGraphCreatedCallback())
-    std::move(*GetAdditionalGraphCreatedCallback()).Run(graph);
+void InstallGraphFeatures(Graph* graph) {
+  graph->PassToGraph(std::make_unique<FrameVisibilityDecorator>());
+  // The PriorityVotingSystem depends on FrameVisibilityDecorator and so must be
+  // installed after.
+  graph->PassToGraph(
+      std::make_unique<execution_context_priority::PriorityVotingSystem>());
+  graph->PassToGraph(std::make_unique<ProcessPriorityAggregator>());
+  graph->PassToGraph(std::make_unique<TracingObserverList>());
 }
 
 }  // namespace
 
 PerformanceManagerLifetime::PerformanceManagerLifetime(
-    const GraphFeatures& graph_features,
     GraphCreatedCallback graph_created_callback,
     PrefService* pref_service) {
   performance_manager_ = PerformanceManagerImpl::Create();
-  OnGraphCreated(graph_features, std::move(graph_created_callback),
-                 pref_service);
+  GraphImpl* graph = PerformanceManagerImpl::GetGraphImpl();
+  InstallGraphFeatures(graph);
+  AddVoters(graph, pref_service);
+  std::move(graph_created_callback).Run(graph);
   performance_manager_registry_ =
       performance_manager::PerformanceManagerRegistry::Create();
 }
@@ -127,18 +104,6 @@ PerformanceManagerLifetime::~PerformanceManagerLifetime() {
   performance_manager_registry_.reset();
   performance_manager::DestroyPerformanceManager(
       std::move(performance_manager_));
-}
-
-// static
-void PerformanceManagerLifetime::SetAdditionalGraphCreatedCallbackForTesting(
-    GraphCreatedCallback graph_created_callback) {
-  *GetAdditionalGraphCreatedCallback() = std::move(graph_created_callback);
-}
-
-// static
-void PerformanceManagerLifetime::SetGraphFeaturesOverrideForTesting(
-    const GraphFeatures& graph_features_override) {
-  *GetGraphFeaturesOverride() = graph_features_override;
 }
 
 void DestroyPerformanceManager(std::unique_ptr<PerformanceManager> instance) {

@@ -21,7 +21,7 @@ ForceForegroundVoter::~ForceForegroundVoter() = default;
 
 void ForceForegroundVoter::InitializeOnGraph(Graph* graph,
                                              VotingChannel voting_channel) {
-  CHECK(graph->HasOnlySystemNode());
+  CHECK(graph->IsEmpty());
   voting_channel_ = std::move(voting_channel);
   graph->AddFrameNodeObserver(this);
   graph->AddWorkerNodeObserver(this);

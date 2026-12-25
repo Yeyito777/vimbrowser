@@ -28,13 +28,6 @@ void SetProcessPriority(const ProcessNode* process_node,
                         base::Process::Priority priority) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
 
-
-  if (process_node->GetProcessType() != content::PROCESS_TYPE_RENDERER) {
-    // This is triggered from ProcessNode observers that fire for all process
-    // types, but only renderer processes have a RenderProcessHostProxy.
-    return;
-  }
-
   // If the process has already exited, don't attempt to set the priority.
   if (process_node->GetExitStatus().has_value()) {
     return;
@@ -81,7 +74,7 @@ void ProcessPriorityPolicy::ClearCallbackForTesting() {
 }
 
 void ProcessPriorityPolicy::OnPassedToGraph(Graph* graph) {
-  DCHECK(graph->HasOnlySystemNode());
+  DCHECK(graph->IsEmpty());
   graph->AddProcessNodeObserver(this);
 }
 
