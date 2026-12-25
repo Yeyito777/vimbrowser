@@ -55,8 +55,6 @@ class ServiceWorkerStorageControlImpl
 
   void OnNoLiveVersion(int64_t version_id);
 
-  void LazyInitializeForTest();
-
  private:
   ServiceWorkerStorageControlImpl(
       const base::FilePath& user_data_directory,
@@ -178,17 +176,6 @@ class ServiceWorkerStorageControlImpl
   void ApplyPolicyUpdates(
       const std::vector<mojom::StoragePolicyUpdatePtr> policy_updates,
       ApplyPolicyUpdatesCallback callback) override;
-  void GetPurgingResourceIdsForTest(
-      GetPurgingResourceIdsForTestCallback callback) override;
-  void GetPurgingResourceIdsForLiveVersionForTest(
-      int64_t version_id,
-      GetPurgingResourceIdsForTestCallback callback) override;
-  void GetPurgeableResourceIdsForTest(
-      GetPurgeableResourceIdsForTestCallback callback) override;
-  void GetUncommittedResourceIdsForTest(
-      GetUncommittedResourceIdsForTestCallback callback) override;
-  void SetPurgingCompleteCallbackForTest(
-      SetPurgingCompleteCallbackForTestCallback callback) override;
 
   using ResourceList = std::vector<mojom::ServiceWorkerResourceRecordPtr>;
 

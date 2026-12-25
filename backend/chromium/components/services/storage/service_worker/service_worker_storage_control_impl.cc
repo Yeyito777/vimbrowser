@@ -122,10 +122,6 @@ void ServiceWorkerStorageControlImpl::OnNoLiveVersion(int64_t version_id) {
   live_versions_.erase(it);
 }
 
-void ServiceWorkerStorageControlImpl::LazyInitializeForTest() {
-  storage_->LazyInitializeForTest();  // IN-TEST
-}
-
 void ServiceWorkerStorageControlImpl::Disable(DisableCallback callback) {
   storage_->Disable();
   std::move(callback).Run();
@@ -416,41 +412,6 @@ void ServiceWorkerStorageControlImpl::ApplyPolicyUpdates(
     const std::vector<mojom::StoragePolicyUpdatePtr> policy_updates,
     ApplyPolicyUpdatesCallback callback) {
   storage_->ApplyPolicyUpdates(std::move(policy_updates), std::move(callback));
-}
-
-void ServiceWorkerStorageControlImpl::GetPurgingResourceIdsForTest(
-    GetPurgeableResourceIdsForTestCallback callback) {
-  storage_->GetPurgingResourceIdsForTest(std::move(callback));  // IN-TEST
-}
-
-void ServiceWorkerStorageControlImpl::
-    GetPurgingResourceIdsForLiveVersionForTest(
-        int64_t version_id,
-        GetPurgeableResourceIdsForTestCallback callback) {
-  auto it = live_versions_.find(version_id);
-  if (it == live_versions_.end()) {
-    std::move(callback).Run(ServiceWorkerDatabase::Status::kErrorNotFound,
-                            std::vector<int64_t>{});
-    return;
-  }
-
-  std::move(callback).Run(ServiceWorkerDatabase::Status::kOk,
-                          it->second->purgeable_resources());
-}
-
-void ServiceWorkerStorageControlImpl::GetPurgeableResourceIdsForTest(
-    GetPurgeableResourceIdsForTestCallback callback) {
-  storage_->GetPurgeableResourceIdsForTest(std::move(callback));  // IN-TEST
-}
-
-void ServiceWorkerStorageControlImpl::GetUncommittedResourceIdsForTest(
-    GetPurgeableResourceIdsForTestCallback callback) {
-  storage_->GetUncommittedResourceIdsForTest(std::move(callback));  // IN-TEST
-}
-
-void ServiceWorkerStorageControlImpl::SetPurgingCompleteCallbackForTest(
-    SetPurgingCompleteCallbackForTestCallback callback) {
-  storage_->SetPurgingCompleteCallbackForTest(std::move(callback));  // IN-TEST
 }
 
 void ServiceWorkerStorageControlImpl::DidFindRegistrationForClientUrl(

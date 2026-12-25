@@ -339,25 +339,4 @@ interface ServiceWorkerStorageControl {
   // This is analogous to LocalStorageControl::ApplyPolicyUpdates.
   ApplyPolicyUpdates(array<StoragePolicyUpdate> policy_updates) =>
       (ServiceWorkerDatabaseStatus status);
-
-  // Gets resource ids which are scheduled to purge.
-  GetPurgingResourceIdsForTest() => (ServiceWorkerDatabaseStatus status,
-                                     array<int64> resource_ids);
-
-  // Gets resource ids which will be scheduled to purge once the version with
-  // the given id is no longer alive.
-  GetPurgingResourceIdsForLiveVersionForTest(int64 version_id) =>
-      (ServiceWorkerDatabaseStatus status,
-      array<int64> resource_ids);
-
-  // Gets resource ids which are purgeable.
-  GetPurgeableResourceIdsForTest() => (ServiceWorkerDatabaseStatus status,
-                                       array<int64> resource_ids);
-  // Gets resource ids which are uncommitted.
-  GetUncommittedResourceIdsForTest() => (ServiceWorkerDatabaseStatus status,
-                                         array<int64> resource_ids);
-  // Sets a callback which is executed when purging resources completes.
-  // Only a single callback can be set at a time. Overlapped calls are not
-  // allowed.
-  SetPurgingCompleteCallbackForTest() => ();
 };
