@@ -136,7 +136,8 @@ class BrowserWindow final : public CefWindowDelegate,
   void OnDevToolsNativeHintOpenTab(const std::string& url);
   void OnDevToolsNativeHintFocusedEditable();
   void OnDevToolsNativeHintsStopped();
-  bool IsCommandLineActive() const { return mode_ != Mode::kNormal; }
+  // Whether to end a key here that the page has left unhandled.
+  bool KeepReturnedKey(const CefKeyEvent& event) const;
   bool HandleBrowserKeyEvent(const CefKeyEvent& event);
   void ShowDevToolsForClient(
       BrowserClient* client,
