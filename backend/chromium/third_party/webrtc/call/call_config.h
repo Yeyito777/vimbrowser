@@ -52,7 +52,6 @@ struct CallConfig {
   TaskQueueBase* network_task_queue_ = nullptr;
 
   Metronome* decode_metronome = nullptr;
-  Metronome* encode_metronome = nullptr;
 
   // The burst interval of the pacer, see TaskQueuePacedSender constructor.
   std::optional<TimeDelta> pacer_burst_interval;

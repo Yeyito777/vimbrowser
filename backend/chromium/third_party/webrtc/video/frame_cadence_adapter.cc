@@ -21,8 +21,6 @@
 #include <vector>
 
 #include "absl/algorithm/container.h"
-#include "absl/cleanup/cleanup.h"
-#include "api/metronome/metronome.h"
 #include "api/scoped_refptr.h"
 #include "api/sequence_checker.h"
 #include "api/task_queue/pending_task_safety_flag.h"
@@ -35,7 +33,6 @@
 #include "rtc_base/logging.h"
 #include "rtc_base/race_checker.h"
 #include "rtc_base/rate_statistics.h"
-#include "rtc_base/synchronization/mutex.h"
 #include "rtc_base/system/no_unique_address.h"
 #include "rtc_base/task_utils/repeating_task.h"
 #include "rtc_base/thread_annotations.h"
@@ -255,94 +252,9 @@ class ZeroHertzAdapterMode : public AdapterMode {
   ScopedTaskSafety safety_;
 };
 
-// Implements a frame cadence adapter supporting VSync aligned encoding.
-class VSyncEncodeAdapterMode : public AdapterMode {
- public:
-  VSyncEncodeAdapterMode(Clock* clock,
-                         TaskQueueBase* queue,
-                         scoped_refptr<PendingTaskSafetyFlag> queue_safety_flag,
-                         Metronome* metronome,
-                         TaskQueueBase* worker_queue,
-                         FrameCadenceAdapterInterface::Callback* callback)
-      : clock_(clock),
-        queue_(queue),
-        queue_safety_flag_(queue_safety_flag),
-        callback_(callback),
-        metronome_(metronome),
-        worker_queue_(worker_queue) {
-    queue_sequence_checker_.Detach();
-    worker_sequence_checker_.Detach();
-  }
-
-  void PrepareShutdown() {
-    MutexLock lock(&queue_lock_);
-    queue_ = nullptr;
-  }
-
-  // Adapter overrides.
-  void OnFrame(Timestamp post_time,
-               bool queue_overload,
-               const VideoFrame& frame) override;
-
-  std::optional<uint32_t> GetInputFrameRateFps() override {
-    RTC_DCHECK_RUN_ON(&queue_sequence_checker_);
-    return last_frame_rate_;
-  }
-
-  void UpdateFrameRate(Timestamp frame_timestamp) override {
-    RTC_DCHECK_RUN_ON(&queue_sequence_checker_);
-    // RateStatistics will calculate a too high rate immediately after Update.
-    last_frame_rate_ = input_framerate_.Rate(frame_timestamp.ms());
-    input_framerate_.Update(1, frame_timestamp.ms());
-  }
-
-  void EncodeAllEnqueuedFrames();
-
- private:
-  // Holds input frames coming from the client ready to be encoded.
-  struct InputFrameRef {
-    InputFrameRef(const VideoFrame& video_frame, Timestamp time_when_posted_us)
-        : time_when_posted_us(time_when_posted_us),
-          video_frame(std::move(video_frame)) {}
-    Timestamp time_when_posted_us;
-    const VideoFrame video_frame;
-  };
-
-  Clock* const clock_;
-  // Protects `queue_`.
-  // TODO: crbug.com/358040973 - We should eventually figure out a way to avoid
-  // lock protection.
-  Mutex queue_lock_;
-  TaskQueueBase* queue_ RTC_GUARDED_BY(queue_lock_)
-      RTC_PT_GUARDED_BY(queue_lock_);
-  RTC_NO_UNIQUE_ADDRESS SequenceChecker queue_sequence_checker_;
-  scoped_refptr<PendingTaskSafetyFlag> queue_safety_flag_;
-  // Input frame rate statistics for use when not in zero-hertz mode.
-  std::optional<uint64_t> last_frame_rate_
-      RTC_GUARDED_BY(queue_sequence_checker_);
-  RateStatistics input_framerate_ RTC_GUARDED_BY(queue_sequence_checker_){
-      FrameCadenceAdapterInterface::kFrameRateAveragingWindowSizeMs, 1000};
-  FrameCadenceAdapterInterface::Callback* const callback_;
-
-  Metronome* metronome_;
-  TaskQueueBase* const worker_queue_;
-  RTC_NO_UNIQUE_ADDRESS SequenceChecker worker_sequence_checker_;
-  // `worker_safety_` protects tasks on the worker queue related to
-  // `metronome_` since metronome usage must happen on worker thread.
-  ScopedTaskSafetyDetached worker_safety_;
-  Timestamp expected_next_tick_ RTC_GUARDED_BY(worker_sequence_checker_) =
-      Timestamp::PlusInfinity();
-  // Vector of input frames to be encoded.
-  std::vector<InputFrameRef> input_queue_
-      RTC_GUARDED_BY(worker_sequence_checker_);
-};
-
 class FrameCadenceAdapterImpl : public FrameCadenceAdapterInterface {
  public:
-  FrameCadenceAdapterImpl(Clock* clock,
-                          TaskQueueBase* queue,
-                          Metronome* metronome,
-                          TaskQueueBase* worker_queue);
+  FrameCadenceAdapterImpl(Clock* clock, TaskQueueBase* queue);
   ~FrameCadenceAdapterImpl() override;
 
   // FrameCadenceAdapterInterface overrides.
@@ -377,10 +289,6 @@ class FrameCadenceAdapterImpl : public FrameCadenceAdapterInterface {
   // - zero-hertz mode enabled
   bool IsZeroHertzScreenshareEnabled() const RTC_RUN_ON(queue_);
 
-  // Configures current adapter on non-ZeroHertz mode, called when Initialize or
-  // MaybeReconfigureAdapters.
-  void ConfigureCurrentAdapterWithoutZeroHertz();
-
   // Handles adapter creation on configuration changes.
   void MaybeReconfigureAdapters(bool was_zero_hertz_enabled) RTC_RUN_ON(queue_);
 
@@ -390,20 +298,13 @@ class FrameCadenceAdapterImpl : public FrameCadenceAdapterInterface {
   // Used for verifying that timestamps are monotonically increasing.
   std::optional<Timestamp> last_incoming_frame_timestamp_;
 
-  // The three possible modes we're under.
+  // The two possible modes we're under.
   std::optional<PassthroughAdapterMode> passthrough_adapter_;
   std::optional<ZeroHertzAdapterMode> zero_hertz_adapter_;
-  // The `vsync_encode_adapter_` must be destroyed on the worker queue since
-  // VSync metronome needs to happen on worker thread.
-  std::unique_ptr<VSyncEncodeAdapterMode> vsync_encode_adapter_;
   // If set, zero-hertz mode has been enabled.
   std::optional<ZeroHertzModeParams> zero_hertz_params_;
   // Cache for the current adapter mode.
   AdapterMode* current_adapter_mode_ = nullptr;
-
-  // VSync encoding is used when this valid.
-  Metronome* const metronome_;
-  TaskQueueBase* const worker_queue_;
 
   // Set up during Initialize.
   Callback* callback_ = nullptr;
@@ -762,106 +663,18 @@ void ZeroHertzAdapterMode::MaybeStartRefreshFrameRequester() {
   }
 }
 
-void VSyncEncodeAdapterMode::OnFrame(Timestamp post_time,
-                                     bool queue_overload,
-                                     const VideoFrame& frame) {
-  // We expect `metronome_` and `EncodeAllEnqueuedFrames()` runs on
-  // `worker_queue_`.
-  if (!worker_queue_->IsCurrent()) {
-    worker_queue_->PostTask(SafeTask(
-        worker_safety_.flag(), [this, post_time, queue_overload, frame] {
-          OnFrame(post_time, queue_overload, frame);
-        }));
-    return;
-  }
-
-  RTC_DCHECK_RUN_ON(&worker_sequence_checker_);
-  TRACE_EVENT0("webrtc", "VSyncEncodeAdapterMode::OnFrame");
-
-  input_queue_.emplace_back(std::move(frame), post_time);
-
-  // The `metronome_` tick period maybe throttled in some case, so here we only
-  // align encode task to VSync event when `metronome_` tick period is less
-  // than 34ms (30Hz).
-  static constexpr TimeDelta kMaxAllowedDelay = TimeDelta::Millis(34);
-  if (metronome_->TickPeriod() <= kMaxAllowedDelay) {
-    // The metronome is ticking frequently enough that it is worth the extra
-    // delay.
-    metronome_->RequestCallOnNextTick(
-        SafeTask(worker_safety_.flag(), [this] { EncodeAllEnqueuedFrames(); }));
-  } else {
-    // The metronome is ticking too infrequently, encode immediately.
-    EncodeAllEnqueuedFrames();
-  }
-}
-
-void VSyncEncodeAdapterMode::EncodeAllEnqueuedFrames() {
-  RTC_DCHECK_RUN_ON(&worker_sequence_checker_);
-  TRACE_EVENT0("webrtc", "VSyncEncodeAdapterMode::EncodeAllEnqueuedFrames");
-
-  // Local time in webrtc time base.
-  Timestamp post_time = clock_->CurrentTime();
-
-  for (auto& input : input_queue_) {
-    TRACE_EVENT1("webrtc", "FrameCadenceAdapterImpl::EncodeAllEnqueuedFrames",
-                 "VSyncEncodeDelay",
-                 (post_time - input.time_when_posted_us).ms());
-
-    const VideoFrame frame = std::move(input.video_frame);
-    MutexLock lock(&queue_lock_);
-    if (queue_) {
-      queue_->PostTask(SafeTask(queue_safety_flag_, [this, post_time, frame] {
-        {
-          MutexLock lock(&queue_lock_);
-          if (!queue_) {
-            return;
-          }
-          RTC_DCHECK_RUN_ON(queue_);
-        }
-
-        // TODO(b/304158952): Support more refined queue overload control.
-        // Not running under mutex is safe since `callback_` existence is
-        // guaranteed to exist as long as running encode queue tasks exist.
-        callback_->OnFrame(post_time, /*queue_overload=*/false, frame);
-      }));
-    }
-  }
-
-  input_queue_.clear();
-}
-
 FrameCadenceAdapterImpl::FrameCadenceAdapterImpl(Clock* clock,
-                                                 TaskQueueBase* queue,
-                                                 Metronome* metronome,
-                                                 TaskQueueBase* worker_queue)
-    : clock_(clock),
-      queue_(queue),
-      metronome_(metronome),
-      worker_queue_(worker_queue) {}
+                                                 TaskQueueBase* queue)
+    : clock_(clock), queue_(queue) {}
 
 FrameCadenceAdapterImpl::~FrameCadenceAdapterImpl() {
   RTC_DLOG(LS_VERBOSE) << __func__ << " this " << this;
-
-  // VSync adapter needs to be destroyed on worker queue when metronome is
-  // valid.
-  if (metronome_) {
-    vsync_encode_adapter_->PrepareShutdown();
-    absl::Cleanup cleanup = [adapter = std::move(vsync_encode_adapter_)] {};
-    worker_queue_->PostTask([cleanup = std::move(cleanup)] {});
-  }
 }
 
 void FrameCadenceAdapterImpl::Initialize(Callback* callback) {
   callback_ = callback;
-  // Use VSync encode mode if metronome is valid, otherwise passthrough mode
-  // would be used.
-  if (metronome_) {
-    vsync_encode_adapter_ = std::make_unique<VSyncEncodeAdapterMode>(
-        clock_, queue_, safety_.flag(), metronome_, worker_queue_, callback_);
-  } else {
-    passthrough_adapter_.emplace(callback);
-  }
-  ConfigureCurrentAdapterWithoutZeroHertz();
+  passthrough_adapter_.emplace(callback);
+  current_adapter_mode_ = &passthrough_adapter_.value();
 }
 
 void FrameCadenceAdapterImpl::SetZeroHertzModeEnabled(
@@ -880,16 +693,10 @@ std::optional<uint32_t> FrameCadenceAdapterImpl::GetInputFrameRateFps() {
 void FrameCadenceAdapterImpl::UpdateFrameRate(Timestamp frame_timestamp) {
   RTC_DCHECK_RUN_ON(queue_);
   // The frame rate need not be updated for the zero-hertz adapter. The
-  // vsync encode and passthrough adapter however uses it. Always pass frames
-  // into the vsync encode or passthrough to keep the estimation alive should
-  // there be an adapter switch.
-  if (metronome_) {
-    RTC_CHECK(vsync_encode_adapter_);
-    vsync_encode_adapter_->UpdateFrameRate(frame_timestamp);
-  } else {
-    RTC_CHECK(passthrough_adapter_);
-    passthrough_adapter_->UpdateFrameRate(frame_timestamp);
-  }
+  // passthrough adapter however uses it. Always pass frames into the
+  // passthrough to keep the estimation alive should there be an adapter switch.
+  RTC_CHECK(passthrough_adapter_);
+  passthrough_adapter_->UpdateFrameRate(frame_timestamp);
 }
 
 void FrameCadenceAdapterImpl::UpdateLayerQualityConvergence(
@@ -991,17 +798,6 @@ bool FrameCadenceAdapterImpl::IsZeroHertzScreenshareEnabled() const {
          zero_hertz_params_.has_value();
 }
 
-void FrameCadenceAdapterImpl::ConfigureCurrentAdapterWithoutZeroHertz() {
-  // Enable VSyncEncodeAdapterMode if metronome is valid.
-  if (metronome_) {
-    RTC_CHECK(vsync_encode_adapter_);
-    current_adapter_mode_ = vsync_encode_adapter_.get();
-  } else {
-    RTC_CHECK(passthrough_adapter_);
-    current_adapter_mode_ = &passthrough_adapter_.value();
-  }
-}
-
 void FrameCadenceAdapterImpl::MaybeReconfigureAdapters(
     bool was_zero_hertz_enabled) {
   RTC_DCHECK_RUN_ON(queue_);
@@ -1025,7 +821,8 @@ void FrameCadenceAdapterImpl::MaybeReconfigureAdapters(
       zero_hertz_adapter_ = std::nullopt;
       RTC_LOG(LS_INFO) << "Zero hertz mode disabled.";
     }
-    ConfigureCurrentAdapterWithoutZeroHertz();
+    RTC_CHECK(passthrough_adapter_);
+    current_adapter_mode_ = &passthrough_adapter_.value();
   }
 }
 
@@ -1033,11 +830,8 @@ void FrameCadenceAdapterImpl::MaybeReconfigureAdapters(
 
 std::unique_ptr<FrameCadenceAdapterInterface>
 FrameCadenceAdapterInterface::Create(Clock* clock,
-                                     TaskQueueBase* queue,
-                                     Metronome* metronome,
-                                     TaskQueueBase* worker_queue) {
-  return std::make_unique<FrameCadenceAdapterImpl>(clock, queue, metronome,
-                                                   worker_queue);
+                                     TaskQueueBase* queue) {
+  return std::make_unique<FrameCadenceAdapterImpl>(clock, queue);
 }
 
 }  // namespace webrtc

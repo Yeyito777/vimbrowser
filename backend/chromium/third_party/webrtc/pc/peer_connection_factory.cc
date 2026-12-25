@@ -94,8 +94,7 @@ PeerConnectionFactory::PeerConnectionFactory(
                        : ConnectionContext::Create(env_, dependencies)),
       codec_vendor_(media_engine(), context_->use_rtx()),
       event_log_factory_(std::move(dependencies->event_log_factory)),
-      decode_metronome_(std::move(dependencies->decode_metronome)),
-      encode_metronome_(std::move(dependencies->encode_metronome)) {}
+      decode_metronome_(std::move(dependencies->decode_metronome)) {}
 
 PeerConnectionFactory::PeerConnectionFactory(
     PeerConnectionFactoryDependencies dependencies)
@@ -108,7 +107,6 @@ PeerConnectionFactory::~PeerConnectionFactory() {
   worker_thread()->BlockingCall([this] {
     RTC_DCHECK_RUN_ON(worker_thread());
     decode_metronome_ = nullptr;
-    encode_metronome_ = nullptr;
   });
 }
 
@@ -272,7 +270,6 @@ std::unique_ptr<Call> PeerConnectionFactory::CreateCall_w(
   call_config.bitrate_config.max_bitrate_bps = 2'000'000;
 
   call_config.decode_metronome = decode_metronome_.get();
-  call_config.encode_metronome = encode_metronome_.get();
   call_config.pacer_burst_interval = configuration.pacer_burst_interval;
   return context_->call_factory()->CreateCall(std::move(call_config));
 }

@@ -37,9 +37,7 @@ void RTCEncodedUnderlyingSourceWrapper::CreateAudioUnderlyingSource(
   audio_from_encoder_underlying_source_ =
       MakeGarbageCollected<RTCEncodedAudioUnderlyingSource>(
           script_state_, std::move(disconnect_callback_source),
-          base::FeatureList::IsEnabled(
-              kWebRtcRtpScriptTransformerFrameRestrictions),
-          owner_id, Controller());
+          /*enable_frame_restrictions=*/true, owner_id, Controller());
 }
 
 void RTCEncodedUnderlyingSourceWrapper::CreateVideoUnderlyingSource(
@@ -50,9 +48,7 @@ void RTCEncodedUnderlyingSourceWrapper::CreateVideoUnderlyingSource(
   video_from_encoder_underlying_source_ =
       MakeGarbageCollected<RTCEncodedVideoUnderlyingSource>(
           script_state_, std::move(disconnect_callback_source),
-          base::FeatureList::IsEnabled(
-              kWebRtcRtpScriptTransformerFrameRestrictions),
-          owner_id, Controller());
+          /*enable_frame_restrictions=*/true, owner_id, Controller());
 }
 
 RTCEncodedUnderlyingSourceWrapper::VideoTransformer

@@ -344,10 +344,8 @@ void MediaStreamTrackImpl::setEnabled(bool enabled) {
 
   component_->SetEnabled(enabled);
 
-  if (base::FeatureList::IsEnabled(kPropagateEnabledEventForWebRtcAudioTrack)) {
-    // Propagate the enabled state to the underlying platform track.
-    PropagateTrackEnabled(enabled);
-  }
+  // Propagate the enabled state to the underlying platform track.
+  PropagateTrackEnabled(enabled);
 
   SendLogMessage(String::Format("%s({enabled=%s})", __func__,
                                 base::ToString(enabled).c_str()));
@@ -1003,8 +1001,6 @@ void MediaStreamTrackImpl::PropagateTrackEnded() {
 }
 
 void MediaStreamTrackImpl::PropagateTrackEnabled(bool enabled) {
-  CHECK(
-      base::FeatureList::IsEnabled(kPropagateEnabledEventForWebRtcAudioTrack));
   // The enabled state is propagated only when the track belongs to a WebRTC
   // stream, because in that case, the Audio Media Element receives the stream
   // directly from the source, bypassing WebMediaStreamAudioSink. Therefore,
