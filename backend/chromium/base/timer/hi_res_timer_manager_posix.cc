@@ -8,8 +8,7 @@
 
 namespace base {
 
-HighResolutionTimerManager::HighResolutionTimerManager()
-    : hi_res_clock_available_(false) {}
+HighResolutionTimerManager::HighResolutionTimerManager() = default;
 
 HighResolutionTimerManager::~HighResolutionTimerManager() = default;
 

@@ -6,7 +6,6 @@ static_library("core") {
   sources = [
     "core_favicon_service.cc",
     "core_favicon_service.h",
-    "fallback_url_util.cc",
     "favicon_client.h",
     "favicon_driver.cc",
     "favicon_driver.h",

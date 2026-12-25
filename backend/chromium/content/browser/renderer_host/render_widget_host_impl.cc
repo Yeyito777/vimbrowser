@@ -939,7 +939,6 @@ blink::VisualProperties RenderWidgetHostImpl::GetVisualProperties() {
 
   blink::VisualProperties visual_properties;
   visual_properties.screen_infos = GetScreenInfos();
-  auto& current_screen_info = visual_properties.screen_infos.mutable_current();
 
   // For testing, override the raster color profile.
   // Note: this needs to be done here and not earlier in the pipeline because

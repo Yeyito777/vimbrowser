@@ -40,7 +40,6 @@ QuicStreamId QuicWriteBlockedList::PopFront() {
   const auto [id, priority] =
       priority_write_scheduler_.PopNextReadyStreamAndPriority();
   const spdy::SpdyPriority urgency = priority.urgency;
-  const bool incremental = priority.incremental;
 
   last_priority_popped_ = urgency;
 

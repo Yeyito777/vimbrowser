@@ -52,8 +52,6 @@ constexpr unsigned char kIndexedDBKeyArrayTypeByte = 4;
 constexpr unsigned char kIndexedDBKeyMinKeyTypeByte = 5;
 constexpr unsigned char kIndexedDBKeyBinaryTypeByte = 6;
 
-constexpr unsigned char kSentinel = 0x0;
-
 constexpr unsigned char kIndexedDBKeyPathTypeCodedByte1 = 0;
 constexpr unsigned char kIndexedDBKeyPathTypeCodedByte2 = 0;
 
@@ -96,14 +94,6 @@ inline void EncodeIntSafely(int64_t value, int64_t max, std::string* into) {
   CHECK_LE(value, max, base::NotFatalUntil::M146);
   return EncodeInt(value, into);
 }
-
-// Constants used for EncodeBinaryWithSentinel().
-// The amount of data written in between markers/sentinels.
-constexpr size_t kChunkSize = 8;
-// Used to stuff the last chunk after running out of payload bytes. This needs
-// to be zero so that a shorter string that's a prefix of a longer string sorts
-// before the longer string.
-constexpr char kPaddingByte = 0x0;
 
 }  // namespace
 

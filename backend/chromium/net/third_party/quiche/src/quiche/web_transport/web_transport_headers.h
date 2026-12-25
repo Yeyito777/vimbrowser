@@ -31,28 +31,6 @@ QUICHE_EXPORT bool ValidateSubprotocolList(
     absl::Span<const absl::string_view> list);
 QUICHE_EXPORT bool ValidateSubprotocolList(absl::Span<const std::string> list);
 
-// A deserialized representation of WebTransport-Init header that is used to
-// indicate the initial stream flow control windows in WebTransport over HTTP/2.
-// Specification:
-// https://www.ietf.org/archive/id/draft-ietf-webtrans-http2-07.html#name-flow-control-header-field
-struct QUICHE_EXPORT WebTransportInitHeader {
-  // Initial flow control window for unidirectional streams opened by the
-  // header's recipient.
-  uint64_t initial_unidi_limit = 0;
-  // Initial flow control window for bidirectional streams opened by the
-  // header's recipient.
-  uint64_t initial_incoming_bidi_limit = 0;
-  // Initial flow control window for bidirectional streams opened by the
-  // header's sender.
-  uint64_t initial_outgoing_bidi_limit = 0;
-
-  bool operator==(const WebTransportInitHeader& other) const {
-    return initial_unidi_limit == other.initial_unidi_limit &&
-           initial_incoming_bidi_limit == other.initial_incoming_bidi_limit &&
-           initial_outgoing_bidi_limit == other.initial_outgoing_bidi_limit;
-  }
-};
-
 }  // namespace webtransport
 
 #endif  // QUICHE_WEB_TRANSPORT_WEB_TRANSPORT_HEADERS_H_

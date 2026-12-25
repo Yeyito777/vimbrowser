@@ -123,7 +123,6 @@ class MEDIA_EXPORT HlsRenditionImpl : public HlsRendition {
   // Decrypt full segments if using AES128 or AES256.
   scoped_refptr<hls::MediaSegment> segment_with_key_;
   std::vector<uint8_t> key_;
-  std::array<uint8_t, crypto::aes_cbc::kBlockSize> iv_;
 
   std::unique_ptr<MediaLog> media_log_;
 

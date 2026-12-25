@@ -189,7 +189,6 @@ class MEDIA_EXPORT AudioOutputDevice : public AudioRendererSink,
   Error had_error_ = kNoError;
 
   // Last set volume.
-  double volume_ = 1.0;
 
   // The media session ID used to identify which input device to be started.
   // Only used by Unified IO.

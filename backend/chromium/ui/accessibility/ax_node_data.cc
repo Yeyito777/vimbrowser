@@ -36,10 +36,6 @@ bool IsFlagSet(uint64_t bitfield, uint32_t flag) {
   return (bitfield & (1ULL << flag)) != 0;
 }
 
-uint32_t ModifyFlag(uint32_t bitfield, uint32_t flag, bool set) {
-  return set ? (bitfield |= (1U << flag)) : (bitfield &= ~(1U << flag));
-}
-
 uint64_t ModifyFlag(uint64_t bitfield, uint32_t flag, bool set) {
   return set ? (bitfield |= (1ULL << flag)) : (bitfield &= ~(1ULL << flag));
 }

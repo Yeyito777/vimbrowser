@@ -66,15 +66,6 @@
 
 namespace blink {
 namespace {
-// https://fetch.spec.whatwg.org/#cors-unsafe-request-header-byte
-bool IsCorsUnsafeRequestHeaderByte(char c) {
-  const auto u = static_cast<uint8_t>(c);
-  return (u < 0x20 && u != 0x09) || u == 0x22 || u == 0x28 || u == 0x29 ||
-         u == 0x3a || u == 0x3c || u == 0x3e || u == 0x3f || u == 0x40 ||
-         u == 0x5b || u == 0x5c || u == 0x5d || u == 0x7b || u == 0x7d ||
-         u == 0x7f;
-}
-
 }  // anonymous namespace
 
 const uint64_t EventSource::kDefaultReconnectDelay = 3000;

@@ -980,7 +980,6 @@ void QuicSession::OnStreamClosed(QuicStreamId stream_id) {
     return;
   }
   QuicStream* stream = it->second.get();
-  StreamType type = stream->type();
 
   const bool stream_waiting_for_acks = stream->IsWaitingForAcks();
   if (stream_waiting_for_acks) {

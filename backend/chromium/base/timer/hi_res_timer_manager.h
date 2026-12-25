@@ -34,7 +34,6 @@ class BASE_EXPORT HighResolutionTimerManager
   void OnResume() override;
 
  private:
-  bool hi_res_clock_available_;
 
 };
 

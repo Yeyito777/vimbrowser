@@ -28,11 +28,6 @@ void EncodeBigEndianFixed64(uint64_t number, std::string* output) {
       .copy_from(base::U64ToBigEndian(number));
 }
 
-std::string_view MakeStringView(base::span<const uint8_t> bytes) {
-  return std::string_view(reinterpret_cast<const char*>(bytes.data()),
-                          bytes.size());
-}
-
 }  // namespace
 
 namespace leveldb_scopes {

@@ -42,31 +42,6 @@
 
 namespace blink {
 
-namespace {
-
-bool HasValidBoundingBoxForContainer(const LayoutObject* object) {
-  if (auto* svg_shape = DynamicTo<LayoutSVGShape>(object)) {
-    return !svg_shape->IsShapeEmpty();
-  }
-  if (auto* text = DynamicTo<LayoutSVGText>(object)) {
-    return text->IsObjectBoundingBoxValid();
-  }
-  if (auto* svg_container = DynamicTo<LayoutSVGContainer>(object)) {
-    return svg_container->IsObjectBoundingBoxValid() &&
-           !svg_container->IsSVGHiddenContainer();
-  }
-  if (auto* foreign_object = DynamicTo<LayoutSVGForeignObject>(object)) {
-    return foreign_object->IsObjectBoundingBoxValid();
-  }
-  if (auto* svg_image = DynamicTo<LayoutSVGImage>(object)) {
-    return svg_image->IsObjectBoundingBoxValid();
-  }
-
-  return false;
-}
-
-}  // namespace
-
 SVGGraphicsElement::SVGGraphicsElement(const QualifiedName& tag_name,
                                        Document& document,
                                        ConstructionType construction_type)

@@ -28,16 +28,6 @@
 
 namespace bookmarks {
 
-namespace {
-
-// Returns true if `prefix` is a prefix of `string`.
-bool IsPrefix(const std::u16string& prefix, const std::u16string& string) {
-  return prefix.size() <= string.size() &&
-         prefix.compare(0, prefix.size(), string, 0, prefix.size()) == 0;
-}
-
-}  // namespace
-
 TitledUrlIndex::TitledUrlIndex(std::unique_ptr<TitledUrlNodeSorter> sorter)
     : sorter_(std::move(sorter)) {}
 

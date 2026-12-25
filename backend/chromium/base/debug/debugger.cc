@@ -16,8 +16,6 @@
 
 namespace base::debug {
 
-static bool is_debug_ui_suppressed = false;
-
 bool WaitForDebugger(int wait_seconds, bool silent) {
   for (int i = 0; i < wait_seconds * 10; ++i) {
     if (BeingDebugged()) {
