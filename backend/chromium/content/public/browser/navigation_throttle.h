@@ -65,11 +65,6 @@ class CONTENT_EXPORT NavigationThrottle {
     // net::ERR_BLOCKED_BY_CLIENT being loaded in the frame that is navigated.
     BLOCK_REQUEST,
 
-    // Blocks a navigation taking place in a subframe, and collapses the frame
-    // owner element in the parent document (i.e. removes it from the layout).
-    // This can only be returned from WillStartRequest or WillRedirectRequest.
-    BLOCK_REQUEST_AND_COLLAPSE,
-
     // Blocks a navigation due to rules asserted by a response (for instance,
     // embedding restrictions like 'X-Frame-Options'). This result will only
     // be returned from WillProcessResponse.
@@ -220,9 +215,8 @@ class CONTENT_EXPORT NavigationThrottle {
 
   // Cancels a navigation that was previously deferred by this
   // NavigationThrottle. |result|'s action should be equal to either:
-  //  - NavigationThrottle::CANCEL,
-  //  - NavigationThrottle::CANCEL_AND_IGNORE, or
-  //  - NavigationThrottle::BLOCK_REQUEST_AND_COLLAPSE.
+  //  - NavigationThrottle::CANCEL, or
+  //  - NavigationThrottle::CANCEL_AND_IGNORE.
   // Note: this may lead to the deletion of the NavigationHandle and its
   // associated NavigationThrottles, including this one.
   virtual void CancelDeferredNavigation(ThrottleCheckResult result);

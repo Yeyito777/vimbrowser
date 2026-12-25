@@ -597,11 +597,6 @@ void RemoteFrame::DispatchLoadEventForFrameOwner() {
   Owner()->DispatchLoad();
 }
 
-void RemoteFrame::Collapse(bool collapsed) {
-  FrameOwner* owner = Owner();
-  To<HTMLFrameOwnerElement>(owner)->SetCollapsed(collapsed);
-}
-
 void RemoteFrame::Focus() {
   FocusImpl();
 }

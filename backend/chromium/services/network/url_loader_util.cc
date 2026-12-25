@@ -8,7 +8,6 @@
 #include <optional>
 
 #include "base/containers/enum_set.h"
-#include "base/containers/to_vector.h"
 #include "base/feature_list.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/strings/strcat.h"
@@ -675,8 +674,6 @@ mojom::URLResponseHeadPtr BuildResponseHead(
   response->auth_challenge_info = url_request.auth_challenge_info();
   response->has_range_requested = url_request.extra_request_headers().HasHeader(
       net::HttpRequestHeaders::kRange);
-  response->dns_aliases =
-      base::ToVector(url_request.response_info().dns_aliases);
   // [spec]: https://fetch.spec.whatwg.org/#http-network-or-cache-fetch
   // 13. Set response’s request-includes-credentials to includeCredentials.
   response->request_include_credentials = url_request.allow_credentials();

@@ -303,15 +303,6 @@ void FrameTreeNode::SetOriginalOpener(FrameTreeNode* opener) {
   }
 }
 
-void FrameTreeNode::SetCollapsed(bool collapsed) {
-  DCHECK(!IsMainFrame());
-  if (is_collapsed_ == collapsed)
-    return;
-
-  is_collapsed_ = collapsed;
-  render_manager_.OnDidChangeCollapsedState(collapsed);
-}
-
 void FrameTreeNode::SetPendingFramePolicy(blink::FramePolicy frame_policy) {
   pending_frame_policy_.sandbox_flags = frame_policy.sandbox_flags;
 

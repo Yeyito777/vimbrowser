@@ -99,11 +99,6 @@ class COMPONENT_EXPORT(NETWORK_CPP_BASE)
     return status.resolve_error_info;
   }
 
-  static bool should_collapse_initiator(
-      const network::URLLoaderCompletionStatus& status) {
-    return status.should_collapse_initiator;
-  }
-
   static bool Read(network::mojom::URLLoaderCompletionStatusDataView data,
                    network::URLLoaderCompletionStatus* out);
 };

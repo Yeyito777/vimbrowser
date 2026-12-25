@@ -84,7 +84,7 @@ void HTMLImageLoader::NoImageResourceToLoad() {
     return;
 
   if (auto* image = DynamicTo<HTMLImageElement>(GetElement()))
-    image->EnsureCollapsedOrFallbackContent();
+    image->EnsureFallbackContent();
   else if (auto* input = DynamicTo<HTMLInputElement>(GetElement()))
     input->EnsureFallbackContent();
 }
@@ -97,7 +97,7 @@ void HTMLImageLoader::ImageNotifyFinished(ImageResourceContent*) {
   bool load_error = cached_image->ErrorOccurred();
   if (auto* image = DynamicTo<HTMLImageElement>(*element)) {
     if (load_error) {
-      image->EnsureCollapsedOrFallbackContent();
+      image->EnsureFallbackContent();
     } else {
       image->EnsurePrimaryContent();
     }
