@@ -86,9 +86,7 @@ BlinkStorageKey::BlinkStorageKey(const StorageKey& storage_key)
           storage_key.CopyWithForceEnabledThirdPartyStoragePartitioning()
               .ancestor_chain_bit()) {
   // Because we're converting from a StorageKey, we'll assume `storage_key` was
-  // constructed correctly and take its members directly. We do this since the
-  // incoming StorageKey's state could depend on RuntimeFeatureState's state and
-  // we'd be unable to properly recreate it by just looking at the feature flag.
+  // constructed correctly and take its members directly.
   DCHECK(IsValid());
 }
 

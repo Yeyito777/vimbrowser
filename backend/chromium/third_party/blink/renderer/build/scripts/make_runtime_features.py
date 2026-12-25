@@ -134,16 +134,6 @@ class RuntimeFeatureWriter(BaseRuntimeFeatureWriter):
             self.generate_web_implementation,
         }
 
-        self._overridable_features = util.overridable_features(self._features)
-
-        overridable_set = set()
-        for feature in self._overridable_features:
-            overridable_set.add(str(feature['name']))
-
-        for feature in self._features:
-            feature['is_overridable_feature'] = str(
-                feature['name']) in overridable_set
-
     def _template_inputs(self):
         return {
             'features': self._features,

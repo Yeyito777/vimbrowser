@@ -37,7 +37,6 @@
 #include "third_party/blink/public/mojom/frame/frame.mojom.h"
 #include "third_party/blink/public/mojom/navigation/navigation_params.mojom.h"
 #include "third_party/blink/public/mojom/navigation/prefetched_signed_exchange_info.mojom.h"
-#include "third_party/blink/public/mojom/runtime_feature_state/runtime_feature.mojom.h"
 #include "ui/gfx/text_elider.h"
 
 using base::UTF16ToUTF8;
@@ -986,8 +985,6 @@ NavigationEntryImpl::ConstructCommitNavigationParams(
           network::mojom::NavigationDeliveryType::kDefault,
           /*view_transition_state=*/std::nullopt,
           soft_navigation_heuristics_task_id,
-          /*modified_runtime_features=*/
-          base::flat_map<::blink::mojom::RuntimeFeature, bool>(),
           /*not_restored_reasons=*/nullptr,
           /*load_with_storage_access=*/
           net::StorageAccessApiStatus::kNone,

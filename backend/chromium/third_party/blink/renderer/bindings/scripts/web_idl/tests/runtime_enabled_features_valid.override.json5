@@ -2,7 +2,6 @@
   data: [
     {
       name: "Feature1",
-      browser_process_read_write_access: false,
       status: "stable",
     },
     {
@@ -15,7 +14,6 @@
     },
     {
       name: "Feature5",
-      browser_process_read_write_access: true,
       status: "stable",
     },
     {

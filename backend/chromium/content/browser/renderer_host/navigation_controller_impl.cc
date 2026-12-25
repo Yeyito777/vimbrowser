@@ -116,7 +116,6 @@
 #include "third_party/blink/public/common/page_state/page_state_serialization.h"
 #include "third_party/blink/public/mojom/navigation/navigation_params.mojom.h"
 #include "third_party/blink/public/mojom/navigation/prefetched_signed_exchange_info.mojom.h"
-#include "third_party/blink/public/mojom/runtime_feature_state/runtime_feature.mojom.h"
 #include "url/url_constants.h"
 
 namespace content {
@@ -4060,8 +4059,6 @@ NavigationControllerImpl::CreateNavigationRequestFromLoadParams(
           network::mojom::NavigationDeliveryType::kDefault,
           /*view_transition_state=*/std::nullopt,
           /*soft_navigation_heuristics_task_id=*/std::nullopt,
-          /*modified_runtime_features=*/
-          base::flat_map<::blink::mojom::RuntimeFeature, bool>(),
           /*not_restored_reasons=*/nullptr,
           /*load_with_storage_access=*/
           net::StorageAccessApiStatus::kNone,

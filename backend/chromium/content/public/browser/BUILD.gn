@@ -279,8 +279,6 @@ source_set("browser_sources") {
     "replaced_navigation_entry_data.h",
     "resource_coordinator_service.h",
     "restore_type.h",
-    "runtime_feature_state/runtime_feature_state_document_data.cc",
-    "runtime_feature_state/runtime_feature_state_document_data.h",
     "sandboxed_process_launcher_delegate.cc",
     "sandboxed_process_launcher_delegate.h",
     "scoped_accessibility_mode.h",

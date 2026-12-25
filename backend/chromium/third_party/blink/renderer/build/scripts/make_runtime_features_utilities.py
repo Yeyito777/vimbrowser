@@ -114,9 +114,8 @@ def fixed_features(features):
     def may_change(feature):
         return (in_origin_trial(feature) or any(
             feature.get(key)
-            for key in ('switchable', 'public', 'browser_process_read_access',
-                        'browser_process_read_write_access',
-                        'is_protected_feature', 'base_feature_status'))
+            for key in ('switchable', 'public', 'is_protected_feature',
+                        'base_feature_status'))
                 or feature.get('base_feature') not in (None, '', 'none'))
 
     def evaluate(name):
@@ -147,39 +146,3 @@ def fixed_features(features):
     for name in by_name:
         evaluate(name)
     return {name: v for name, v in values.items() if v is not None}
-
-
-def browser_read_access(features):
-    return [
-        f for f in features if f['browser_process_read_access']
-        or f['browser_process_read_write_access']
-    ]
-
-def browser_read_access_with_third_party(features):
-    return [
-        f for f in features if (f['browser_process_read_access']
-                                or f['browser_process_read_write_access'])
-        and f['origin_trial_allows_third_party']
-    ]
-
-
-def browser_write_access(features):
-    return [f for f in features if f['browser_process_read_write_access']]
-
-def overridable_features(features):
-    """
-    Returns a deduplicate list of features that runtime feature state needs to
-    keep track of (see runtime_feature_state_override_context).
-
-    The features are usually origin trials that involves browser components
-    (e.g. persisted storage) or browser controlled features (e.g. Blink
-    extensions).
-    """
-    feature_list = browser_read_access(features)
-    seen = set()
-    final_list = []
-    for f in feature_list:
-        if f['name'] not in seen:
-            seen.add(f['name'])
-            final_list.append(f)
-    return final_list
