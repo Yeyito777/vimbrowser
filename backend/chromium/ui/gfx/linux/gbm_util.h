@@ -8,7 +8,6 @@
 #include <cstdint>
 
 #include "ui/gfx/buffer_types.h"
-#include "ui/ozone/public/native_pixmap_usage.h"
 
 namespace ui {
 

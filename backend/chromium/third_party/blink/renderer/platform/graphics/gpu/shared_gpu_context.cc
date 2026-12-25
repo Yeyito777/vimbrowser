@@ -28,23 +28,6 @@
 
 namespace blink {
 
-namespace {
-
-std::optional<bool> g_use_mappable_shared_images_for_canvas_2d_for_testing;
-std::optional<bool> g_low_latency_usage_supported_for_canvas_2d_for_testing;
-std::optional<bool> g_webgl_image_chromium_enabled_for_testing;
-
-#if BUILDFLAG(IS_APPLE)
-bool IsDelegatedCompositingEnabled() {
-  static const bool backed_by_io_surface =
-      base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kEnableGpuMemoryBufferCompositorResources);
-  return backed_by_io_surface;
-}
-#endif
-
-}  // namespace
-
 SharedGpuContext* SharedGpuContext::GetInstanceForCurrentSequence() {
   static base::SequenceLocalStorageSlot<SharedGpuContext>
       sequence_local_instance;
@@ -271,9 +254,6 @@ void SharedGpuContext::Reset() {
   this_ptr->shared_image_interface_provider_.reset();
   this_ptr->context_provider_wrapper_.reset();
   this_ptr->context_provider_factory_.Reset();
-  g_use_mappable_shared_images_for_canvas_2d_for_testing.reset();
-  g_low_latency_usage_supported_for_canvas_2d_for_testing.reset();
-  g_webgl_image_chromium_enabled_for_testing.reset();
 }
 
 bool SharedGpuContext::AllowSoftwareToAcceleratedCanvasUpgrade() {
@@ -288,71 +268,20 @@ bool SharedGpuContext::AllowSoftwareToAcceleratedCanvasUpgrade() {
                   gpu::DISABLE_SOFTWARE_TO_ACCELERATED_CANVAS_UPGRADE);
 }
 
-bool SharedGpuContext::UseMappableSharedImagesForCanvas2D() {
-  if (g_use_mappable_shared_images_for_canvas_2d_for_testing) {
-    return g_use_mappable_shared_images_for_canvas_2d_for_testing.value();
-  }
-
-#if BUILDFLAG(IS_APPLE)
-  // Native mappable SharedImage is always available on Apple platforms. If
-  // delegated compositing is enabled, we exploit this fact to use mappable
-  // SharedImages as the backing for 2D canvases. Note that we know that in
-  // this case they will have SCANOUT usage added as well (see the method
-  // below).
-  return IsDelegatedCompositingEnabled();
-#else
-  return false;
-#endif
-}
-
-bool SharedGpuContext::UseOverlaysForCanvas2D() {
+bool SharedGpuContext::UseOverlaysForCanvas() {
 #if BUILDFLAG(IS_APPLE)
   // Delegated compositing on Apple platforms is all-or-nothing as there is no
   // API for partial delegation. Hence, if delegated compositing is enabled, we
-  // want 2D canvases to end up in overlays.
+  // want canvases to end up in overlays.
   // We could consider extending this to other platforms that use delegated
   // compositing (e.g., Windows).
-  return IsDelegatedCompositingEnabled();
+  static const bool backed_by_io_surface =
+      base::CommandLine::ForCurrentProcess()->HasSwitch(
+          switches::kEnableGpuMemoryBufferCompositorResources);
+  return backed_by_io_surface;
 #else
   return false;
 #endif
-}
-
-bool SharedGpuContext::LowLatencyUsageSupportedForCanvas2D(
-    RasterMode raster_mode) {
-  if (g_low_latency_usage_supported_for_canvas_2d_for_testing) {
-    return g_low_latency_usage_supported_for_canvas_2d_for_testing.value();
-  }
-
-  // Concurrent read/write only makes sense if raster writes are happening via
-  // the GPU.
-  if (raster_mode == RasterMode::kCPU) {
-    return false;
-  }
-
-  // NOTE: crbug.com/41435781 would need to be resolved in order to support
-  // low-latency usage on Mac (currently setting the desynchronized attribute
-  // on a canvas is a no-op on Mac). If/once that bug is resolved, determine
-  // whether this method can then return true on Apple if
-  // IsDelegatedCompositingEnabled() holds.
-  return false;
-}
-
-bool SharedGpuContext::WebGLImageChromiumEnabled() {
-  if (g_webgl_image_chromium_enabled_for_testing) {
-    return g_webgl_image_chromium_enabled_for_testing.value();
-  }
-
-#if BUILDFLAG(IS_APPLE)
-  static const bool enable_web_gl_image_chromium =
-      base::CommandLine::ForCurrentProcess()->HasSwitch(
-          blink::switches::kEnableGpuMemoryBufferCompositorResources);
-#else
-  static const bool enable_web_gl_image_chromium =
-      base::CommandLine::ForCurrentProcess()->HasSwitch(
-          blink::switches::kEnableWebGLImageChromium);
-#endif
-  return enable_web_gl_image_chromium;
 }
 
 }  // namespace blink

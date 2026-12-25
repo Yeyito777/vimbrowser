@@ -373,12 +373,6 @@ void CanvasResourceProviderSharedImage::RegisterUnusedResource(
 
 scoped_refptr<CanvasResourceSharedImage>
 CanvasResourceProviderSharedImage::NewOrRecycledResource() {
-  if (IsSingleBuffered()) {
-    CHECK(unused_resources_.empty());
-    num_inflight_resources_ = max_inflight_resources_ = 1;
-    return CreateResource();
-  }
-
   if (unused_resources_.empty()) {
     scoped_refptr<CanvasResourceSharedImage> resource = CreateResource();
     if (!resource) {
@@ -433,21 +427,13 @@ void CanvasResourceProviderSharedImage::RecycleResource(
   // whether the state of the resource provider has changed such that the
   // resource has become unusable in the interim.
   if (resource->HasOneRef() && resource_recycling_enabled_ &&
-      !IsSingleBuffered() && IsResourceUsable(resource.get())) {
+      IsResourceUsable(resource.get())) {
     RegisterUnusedResource(std::move(resource));
   }
 }
 
 bool CanvasResourceProviderSharedImage::ShouldReplaceTargetBuffer(
     PaintImage::ContentId content_id) {
-  // If the canvas is single buffered, concurrent read/writes to the resource
-  // are allowed. Note that we ignore the resource lost case as well since
-  // that only indicates that we did not get a sync token for read/write
-  // synchronization which is not a requirement for single buffered canvas.
-  if (IsSingleBuffered()) {
-    return false;
-  }
-
   // If the resource was lost, we can not use it for writes again.
   if (resource()->IsLost()) {
     return true;
@@ -475,7 +461,7 @@ void CanvasResourceProviderSharedImage::EnsureWriteAccess() {
   DCHECK(resource_);
   // In software mode, we don't need write access to the resource during
   // drawing since it is executed on CPU memory managed by Skia.
-  DCHECK(resource_->HasOneRef() || IsSingleBuffered() || !is_accelerated_)
+  DCHECK(resource_->HasOneRef() || !is_accelerated_)
       << "Write access requires exclusive access to the resource";
   DCHECK(!resource()->is_cross_thread())
       << "Write access is only allowed on the owning thread";
@@ -755,10 +741,6 @@ bool CanvasResourceProviderSharedImage::IsValid() const {
   return !IsGpuContextLost() && GetSkSurface();
 }
 
-bool CanvasResourceProviderSharedImage::IsSingleBuffered() const {
-  return shared_image_usage_flags_.Has(
-      gpu::SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE);
-}
 
 void CanvasNon2DResourceProviderSharedImage::EndExternalWrite(
     const gpu::SyncToken& external_write_sync_token) {
@@ -1145,8 +1127,7 @@ std::unique_ptr<T> CanvasResourceProvider::CreateSharedImageProviderBase(
     return nullptr;
   }
 
-  // If we cannot use overlay, we have to remove the scanout flag and the
-  // concurrent read write flag.
+  // If we cannot use overlay, we have to remove the scanout flag.
   const auto& shared_image_caps = context_provider_wrapper->ContextProvider()
                                       .SharedImageInterface()
                                       ->GetCapabilities();
@@ -1156,9 +1137,7 @@ std::unique_ptr<T> CanvasResourceProvider::CreateSharedImageProviderBase(
 
 
   if (!is_overlay_supported) {
-    shared_image_usage_flags.RemoveAll(
-        gpu::SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE |
-        gpu::SHARED_IMAGE_USAGE_SCANOUT);
+    shared_image_usage_flags.RemoveAll(gpu::SHARED_IMAGE_USAGE_SCANOUT);
   }
 
 #if BUILDFLAG(IS_MAC)

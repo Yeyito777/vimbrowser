@@ -181,7 +181,6 @@ class MappableBufferTest : public testing::Test {
       gfx::BufferUsage::SCANOUT,
       gfx::BufferUsage::SCANOUT_CPU_READ_WRITE,
       gfx::BufferUsage::GPU_READ_CPU_READ_WRITE,
-      gfx::BufferUsage::SCANOUT_FRONT_RENDERING,
       gfx::BufferUsage::SCANOUT_VEA_CPU_READ,
   };
   std::array<viz::SharedImageFormat, 13> formats_ = {
@@ -202,7 +201,6 @@ class MappableBufferTest : public testing::Test {
       gfx::BufferUsage::GPU_READ,
       gfx::BufferUsage::SCANOUT,
       gfx::BufferUsage::SCANOUT_CAMERA_READ_WRITE,
-      gfx::BufferUsage::CAMERA_AND_CPU_READ_WRITE,
       gfx::BufferUsage::SCANOUT_CPU_READ_WRITE,
       gfx::BufferUsage::GPU_READ_CPU_READ_WRITE,
       gfx::BufferUsage::SCANOUT_VEA_CPU_READ,

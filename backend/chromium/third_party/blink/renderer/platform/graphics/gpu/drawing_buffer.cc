@@ -1854,7 +1854,7 @@ scoped_refptr<DrawingBuffer::ColorBuffer> DrawingBuffer::CreateColorBuffer(
   bool should_use_chromium_image = false;
   if (SharedGpuContext::IsGpuCompositingEnabled() &&
       chromium_image_usage_ == kAllowChromiumImage) {
-    should_use_chromium_image = SharedGpuContext::WebGLImageChromiumEnabled();
+    should_use_chromium_image = SharedGpuContext::UseOverlaysForCanvas();
   }
   if (should_use_chromium_image) {
     // Some older Intel GPUs (i8xx) don't support RGBX overlays.

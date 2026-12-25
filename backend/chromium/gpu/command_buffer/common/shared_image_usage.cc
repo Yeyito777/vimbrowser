@@ -52,7 +52,6 @@ std::string CreateLabelForSharedImageUsage(SharedImageUsageSet usage) {
       {SHARED_IMAGE_USAGE_GLES2_WRITE, "Gles2Write"},
       {SHARED_IMAGE_USAGE_RASTER_WRITE, "RasterWrite"},
       {SHARED_IMAGE_USAGE_WEBGPU_WRITE, "WebgpuWrite"},
-      {SHARED_IMAGE_USAGE_PROTECTED_VIDEO, "ProtectedVideo"},
       {SHARED_IMAGE_USAGE_CPU_ONLY_READ_WRITE, "CpuOnlyReadWrite"},
       {SHARED_IMAGE_USAGE_RASTER_COPY_SOURCE, "RasterCopySource"},
       {SHARED_IMAGE_USAGE_CPU_READ, "CpuRead"},

@@ -121,7 +121,6 @@ bool ClientNativePixmapDmaBuf::IsConfigurationSupported(
              format == viz::SinglePlaneFormat::kBGRA_8888 ||
              format == viz::SinglePlaneFormat::kRGBA_1010102 ||
              format == viz::SinglePlaneFormat::kBGRA_1010102;
-    case gfx::BufferUsage::SCANOUT_FRONT_RENDERING:
     case gfx::BufferUsage::SCANOUT_CPU_READ_WRITE:
       // TODO(crbug.com/954233): RG_88 is enabled only with
       // --enable-native-gpu-memory-buffers . Otherwise it breaks some telemetry
@@ -150,9 +149,7 @@ bool ClientNativePixmapDmaBuf::IsConfigurationSupported(
           format == viz::SinglePlaneFormat::kBGRA_8888 ||
           format == viz::SinglePlaneFormat::kRGBX_8888 ||
           format == viz::SinglePlaneFormat::kRGBA_8888;
-    case gfx::BufferUsage::SCANOUT_VDA_WRITE:  // fallthrough
-    case gfx::BufferUsage::PROTECTED_SCANOUT:
-    case gfx::BufferUsage::PROTECTED_SCANOUT_VDA_WRITE:
+    case gfx::BufferUsage::SCANOUT_VDA_WRITE:
       return false;
 
     case gfx::BufferUsage::GPU_READ_CPU_READ_WRITE:
@@ -180,9 +177,6 @@ bool ClientNativePixmapDmaBuf::IsConfigurationSupported(
       // successfully allocated. For example, allocating NV12 for
       // SCANOUT_CAMERA_READ_WRITE may only work on Intel boards.
       return format == viz::MultiPlaneFormat::kNV12;
-    case gfx::BufferUsage::CAMERA_AND_CPU_READ_WRITE:
-      // R_8 is used as the underlying pixel format for BLOB buffers.
-      return format == viz::SinglePlaneFormat::kR_8;
     case gfx::BufferUsage::SCANOUT_VEA_CPU_READ:
     case gfx::BufferUsage::VEA_READ_CAMERA_AND_CPU_READ_WRITE:
       return format == viz::MultiPlaneFormat::kYV12 ||

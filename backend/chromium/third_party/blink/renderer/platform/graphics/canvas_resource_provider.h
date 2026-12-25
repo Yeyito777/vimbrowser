@@ -399,7 +399,6 @@ class PLATFORM_EXPORT CanvasResourceProviderSharedImage
   // queue, thus reducing latency, but with the possible side effects of tearing
   // (in cases where the resource is scanned out directly) and irregular frame
   // rate.
-  bool IsSingleBuffered() const;
 
   bool WritePixels(const SkImageInfo& orig_info,
                    const void* pixels,

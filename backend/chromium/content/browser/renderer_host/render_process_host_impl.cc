@@ -2878,7 +2878,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       blink::switches::kEnableLeakDetectionHeapSnapshot,
       blink::switches::kEnablePreferCompositingToLCDText,
       blink::switches::kEnableRasterSideDarkModeForImages,
-      blink::switches::kEnableWebGLImageChromium,
       blink::switches::
           kGpuMemoryBufferReadbackFromTextureForceDisabledForDebugging,
       blink::switches::kNetworkQuietTimeout,
