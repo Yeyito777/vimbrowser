@@ -39,9 +39,7 @@ void SetGtkTransientForAura(GtkWidget* dialog,
                             GtkUiPlatform* platform);
 
 // Clears the transient parent for |dialog|.
-void ClearAuraTransientParent(GtkWidget* dialog,
-                              aura::Window* parent,
-                              GtkUiPlatform* platform);
+void ClearAuraTransientParent(GtkWidget* dialog);
 
 // Disable input events handling on `parent` to make `dialog` modal.  The caller
 // is responsible for running the returned closure when the dialog is hidden to

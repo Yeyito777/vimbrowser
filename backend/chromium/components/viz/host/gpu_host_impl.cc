@@ -121,36 +121,12 @@ GpuHostImpl::GpuHostImpl(Delegate* delegate,
     task_runner = ui::WindowResizeHelperMac::Get()->task_runner();
 #endif
 
-
-  mojom::GpuServiceCreationParamsPtr gpu_service_params =
-      mojom::GpuServiceCreationParams::New();
-#if BUILDFLAG(IS_OZONE)
-
-#if BUILDFLAG(IS_LINUX)
-  // Linux has an issue when running in single-process mode wherein
-  // GetPlatformRuntimeProperties() browser-side calls can have a data race with
-  // in-process GPU service initialization. The call to
-  // GetPlatformRuntimeProperties() below tickles that data race. Note that
-  // running in single-process mode on Linux is done only in test contexts.
-  const bool can_initialize_supports_overlays =
-      !params_.gpu_service_running_in_process;
-#else
-  constexpr bool can_initialize_supports_overlays = true;
-#endif
-
-  if (can_initialize_supports_overlays) {
-    gpu_service_params->supports_overlays = ui::OzonePlatform::GetInstance()
-                                                ->GetPlatformRuntimeProperties()
-                                                .supports_overlays;
-  }
-#endif
-
   viz_main_->CreateGpuService(
       gpu_service_remote_.BindNewPipeAndPassReceiver(task_runner),
       gpu_host_receiver_.BindNewPipeAndPassRemote(task_runner),
       gpu_logging_receiver_.BindNewPipeAndPassRemote(task_runner),
       std::move(discardable_manager_remote),
-      use_shader_cache_shm_count_.CloneRegion(), std::move(gpu_service_params));
+      use_shader_cache_shm_count_.CloneRegion());
   MaybeSendFontRenderParams();
 
 #if BUILDFLAG(IS_OZONE)

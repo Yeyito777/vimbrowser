@@ -225,28 +225,21 @@ void GpuServiceImpl::UpdateGPUInfo() {
 void GpuServiceImpl::InitializeWithHost(
     mojo::PendingRemote<mojom::GpuHost> pending_gpu_host,
     gpu::GpuProcessShmCount use_shader_cache_shm_count,
-    scoped_refptr<gl::GLSurface> default_offscreen_surface,
-    mojom::GpuServiceCreationParamsPtr creation_params) {
+    scoped_refptr<gl::GLSurface> default_offscreen_surface) {
   gpu::SyncPointManager* sync_point_manager = CreateSyncPointManager();
-#if BUILDFLAG(IS_OZONE)
-  gpu::SharedImageManager* shared_image_manager =
-      CreateSharedImageManager(creation_params->supports_overlays);
-#else
   gpu::SharedImageManager* shared_image_manager = CreateSharedImageManager();
-#endif
   gpu::Scheduler* scheduler = CreateScheduler(sync_point_manager);
 
-  InitializeWithHostInternal(
-      std::move(pending_gpu_host), std::move(use_shader_cache_shm_count),
-      default_offscreen_surface, std::move(creation_params), sync_point_manager,
-      shared_image_manager, scheduler);
+  InitializeWithHostInternal(std::move(pending_gpu_host),
+                             std::move(use_shader_cache_shm_count),
+                             default_offscreen_surface, sync_point_manager,
+                             shared_image_manager, scheduler);
 }
 
 void GpuServiceImpl::InitializeWithHostInternal(
     mojo::PendingRemote<mojom::GpuHost> pending_gpu_host,
     gpu::GpuProcessShmCount use_shader_cache_shm_count,
     scoped_refptr<gl::GLSurface> default_offscreen_surface,
-    mojom::GpuServiceCreationParamsPtr creation_params,
     gpu::SyncPointManager* sync_point_manager,
     gpu::SharedImageManager* shared_image_manager,
     gpu::Scheduler* scheduler) {
@@ -617,14 +610,10 @@ gpu::SyncPointManager* GpuServiceImpl::CreateSyncPointManager() {
   return owned_sync_point_manager_.get();
 }
 
-gpu::SharedImageManager* GpuServiceImpl::CreateSharedImageManager(
-    bool supports_overlays) {
+gpu::SharedImageManager* GpuServiceImpl::CreateSharedImageManager() {
   // The viz thread reads shared bitmaps through the manager.
   owned_shared_image_manager_ = std::make_unique<gpu::SharedImageManager>(
       /*thread_safe=*/true, io_runner_);
-#if BUILDFLAG(IS_OZONE)
-  owned_shared_image_manager_->SetSupportsOverlays(supports_overlays);
-#endif
   return owned_shared_image_manager_.get();
 }
 

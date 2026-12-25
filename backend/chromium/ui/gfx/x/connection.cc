@@ -100,18 +100,6 @@ Window GetWindowPropertyAsWindow(const GetPropertyResponse& value) {
   return Window::None;
 }
 
-std::map<std::string, std::string> ParseXResources(std::string_view resources) {
-  std::map<std::string, std::string> result;
-  base::StringPairs pairs;
-  base::SplitStringIntoKeyValuePairs(resources, ':', '\n', &pairs);
-  for (const auto& pair : pairs) {
-    auto key = base::TrimWhitespaceASCII(pair.first, base::TRIM_ALL);
-    auto value = base::TrimWhitespaceASCII(pair.second, base::TRIM_ALL);
-    result[std::string(key)] = std::string(value);
-  }
-  return result;
-}
-
 }  // namespace
 
 // static
@@ -202,7 +190,7 @@ Connection::Connection(const std::string& address)
   root_props_ = std::make_unique<PropertyCache>(
       this, default_root(),
       std::vector<Atom>{GetAtom("_NET_SUPPORTING_WM_CHECK"),
-                        GetAtom("_NET_SUPPORTED"), Atom::RESOURCE_MANAGER},
+                        GetAtom("_NET_SUPPORTED")},
       base::BindRepeating(&Connection::OnRootPropertyChanged,
                           base::Unretained(this)));
 }
@@ -960,9 +948,6 @@ void Connection::OnRootPropertyChanged(Atom property,
           this, wm_window,
           std::vector<Atom>{check_atom, GetAtom("_NET_WM_NAME")});
     }
-  } else if (property == Atom::RESOURCE_MANAGER) {
-    xresources_ = ParseXResources(
-        base::as_string_view(PropertyCache::GetAsSpan<char>(value)));
   }
 }
 

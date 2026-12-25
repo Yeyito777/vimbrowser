@@ -39,7 +39,6 @@ class GtkUiPlatform {
   // function abstracts away such functionality.
   virtual void SetGtkWidgetTransientFor(GtkWidget* widget,
                                         gfx::AcceleratedWidget parent) = 0;
-  virtual void ClearTransientFor(gfx::AcceleratedWidget parent) = 0;
 
   // Presents |window|, doing all the necessary platform-specific operations
   // needed, if any.

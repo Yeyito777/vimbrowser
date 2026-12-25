@@ -32,10 +32,6 @@ class COMPONENT_EXPORT(LINUX_UI) LinuxUiDelegate {
 
   virtual LinuxUiBackend GetBackend() const = 0;
 
-  // Only implemented on X11.
-  virtual void SetTransientWindowForParent(gfx::AcceleratedWidget parent,
-                                           gfx::AcceleratedWidget transient);
-
   // Exports a prefixed, platform-dependent (X11 or Wayland) window handle for
   // an Aura window id, then calls the given callback with the handle. Runs
   // `callback` with an empty string on failure or if window exporting is not

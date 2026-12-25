@@ -479,29 +479,11 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
     // If set, the window size will follow the content preferred size.
     bool autosize = false;
 
-#if BUILDFLAG(IS_OZONE)
-    // Specifies whether the Widget should use a desktop native widget.
-    //   true: desktop native widget will always be used
-    //   false: desktop native widget will never be used
-    //   unspecified: depends on experiment kOzoneBubblesUsePlatformWidgets and
-    //     whether the platform actually supports desktop native subwindows (see
-    //     ozone_platform.h `supports_subwindows_as_accelerated_widgets`)
-    // See crbug.com/1280332
-    std::optional<bool> use_accelerated_widget_override;
-#endif
-
     // Contains any properties with which the native widget should be
     // initialized prior to adding it to the window hierarchy. All the
     // properties in |init_properties_container| will be moved to the native
     // widget.
     ui::PropertyHandler init_properties_container;
-
-#if BUILDFLAG(IS_OZONE)
-    // Only used by Wayland for root level windows. Specifies whether this
-    // window should request the wayland compositor to send key events,
-    // even if it matches with the compositor's keyboard shortcuts.
-    bool inhibit_keyboard_shortcuts = false;
-#endif
 
 #if BUILDFLAG(IS_MAC)
     // If set to true, tags the widget as an invisible overlay widget that

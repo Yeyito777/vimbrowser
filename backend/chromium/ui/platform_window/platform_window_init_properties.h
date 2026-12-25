@@ -106,12 +106,6 @@ struct COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindowInitProperties {
   std::optional<int64_t> display_id;
 #endif
 
-#if BUILDFLAG(IS_OZONE)
-  // Specifies whether the current window requests key-events that matches
-  // system shortcuts.
-  bool inhibit_keyboard_shortcuts = false;
-#endif
-
 };
 
 }  // namespace ui

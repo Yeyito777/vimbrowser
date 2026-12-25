@@ -736,9 +736,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   // associated this this.
   bool registered_frame_sink_id_ = false;
 
-  // Used by tests to disable registering the FrameSinkId with the Compositor.
-  bool disable_frame_sink_id_registration_ = false;
-
   // Set to true if SetEmbedFrameSinkId() has been called.
   bool embeds_external_client_ = false;
 

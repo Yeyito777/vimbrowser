@@ -118,9 +118,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
 
     // Task runner corresponding to the main thread.
     scoped_refptr<base::SingleThreadTaskRunner> main_thread_task_runner;
-
-    // Whether the GPU service is running in the host process.
-    bool gpu_service_running_in_process = false;
   };
 
   enum class EstablishChannelStatus {

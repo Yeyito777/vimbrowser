@@ -97,10 +97,6 @@ class EVENTS_EXPORT PlatformEventSource {
   PlatformEventDispatcherList dispatchers_;
   raw_ptr<PlatformEventDispatcher> overridden_dispatcher_;
 
-  // Used to keep track of whether the current override-dispatcher has been
-  // reset and a previous override-dispatcher has been restored.
-  bool overridden_dispatcher_restored_;
-
   static bool ignore_native_platform_events_;
 };
 

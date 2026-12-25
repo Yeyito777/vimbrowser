@@ -94,12 +94,6 @@
 #include "components/viz/service/display_embedder/skia_output_device_gl.h"
 #endif
 
-#if BUILDFLAG(IS_OZONE)
-#include "ui/ozone/public/ozone_platform.h"
-#include "ui/ozone/public/platform_window_surface.h"
-#include "ui/ozone/public/surface_factory_ozone.h"
-#endif
-
 
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include "gpu/command_buffer/service/dawn_context_provider.h"
@@ -1627,15 +1621,6 @@ void SkiaOutputSurfaceImplOnGpu::SetVSyncDisplayID(int64_t display_id) {
 bool SkiaOutputSurfaceImplOnGpu::Initialize() {
   TRACE_EVENT0("viz", "SkiaOutputSurfaceImplOnGpu::Initialize");
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-#if BUILDFLAG(IS_OZONE)
-  gpu::SurfaceHandle surface_handle = dependency_->GetSurfaceHandle();
-  if (surface_handle != gpu::kNullSurfaceHandle) {
-    window_surface_ = ui::OzonePlatform::GetInstance()
-                          ->GetSurfaceFactoryOzone()
-                          ->CreatePlatformWindowSurface(surface_handle);
-  }
-#endif
-
   context_state_ = dependency_->GetSharedContextState();
   DCHECK(context_state_);
   if (!context_state_->gr_context() &&

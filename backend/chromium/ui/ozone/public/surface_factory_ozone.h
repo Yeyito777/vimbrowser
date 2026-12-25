@@ -34,7 +34,6 @@ namespace gpu {
 namespace ui {
 
 class SurfaceOzoneCanvas;
-class PlatformWindowSurface;
 
 // The Ozone interface allows external implementations to hook into Chromium to
 // provide a system specific implementation. The Ozone interface supports two
@@ -73,11 +72,6 @@ class COMPONENT_EXPORT(OZONE_BASE) SurfaceFactoryOzone {
 
   // Returns the platform's GLOzone if this process uses GL, or null.
   GLOzone* GetCurrentGLOzone();
-
-  // Creates a rendering and presentation API agnostic surface for a platform
-  // window.
-  virtual std::unique_ptr<PlatformWindowSurface> CreatePlatformWindowSurface(
-      gfx::AcceleratedWidget window);
 
   // Create SurfaceOzoneCanvas for the specified gfx::AcceleratedWidget.
   //

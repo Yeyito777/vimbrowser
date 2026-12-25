@@ -13,7 +13,6 @@
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "ui/gfx/native_pixmap.h"
 #include "ui/gl/gl_implementation.h"
-#include "ui/ozone/public/platform_window_surface.h"
 #include "ui/ozone/public/surface_ozone_canvas.h"
 
 namespace ui {
@@ -30,12 +29,6 @@ GLOzone* SurfaceFactoryOzone::GetCurrentGLOzone() {
   return gl::GetGLImplementation() == gl::kGLImplementationEGLANGLE
              ? GetGLOzone()
              : nullptr;
-}
-
-std::unique_ptr<PlatformWindowSurface>
-SurfaceFactoryOzone::CreatePlatformWindowSurface(
-    gfx::AcceleratedWidget widget) {
-  return nullptr;
 }
 
 std::unique_ptr<SurfaceOzoneCanvas> SurfaceFactoryOzone::CreateCanvasForWidget(

@@ -268,8 +268,6 @@ class DISPLAY_EXPORT Display final {
   gfx::Point native_origin_;
   gfx::Rect work_area_;
   float device_scale_factor_;
-  float pixels_per_inch_x_;
-  float pixels_per_inch_y_;
   Rotation rotation_ = ROTATE_0;
   std::optional<Rotation> panel_rotation_;
   TouchSupport touch_support_ = TouchSupport::UNKNOWN;

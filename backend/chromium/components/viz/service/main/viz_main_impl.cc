@@ -131,8 +131,7 @@ void VizMainImpl::CreateGpuService(
     mojo::PendingRemote<
         discardable_memory::mojom::DiscardableSharedMemoryManager>
         discardable_memory_manager,
-    base::UnsafeSharedMemoryRegion use_shader_cache_shm_region,
-    mojom::GpuServiceCreationParamsPtr params) {
+    base::UnsafeSharedMemoryRegion use_shader_cache_shm_region) {
   DCHECK(gpu_thread_task_runner_->BelongsToCurrentThread());
 
   mojo::Remote<mojom::GpuHost> gpu_host(std::move(pending_gpu_host));
@@ -170,7 +169,7 @@ void VizMainImpl::CreateGpuService(
   gpu_service_->InitializeWithHost(
       gpu_host.Unbind(),
       gpu::GpuProcessShmCount(std::move(use_shader_cache_shm_region)),
-      gpu_init_->TakeDefaultOffscreenSurface(), std::move(params));
+      gpu_init_->TakeDefaultOffscreenSurface());
 
   gpu_service_->Bind(std::move(pending_receiver));
 

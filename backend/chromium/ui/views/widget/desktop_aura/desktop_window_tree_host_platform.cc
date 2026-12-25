@@ -32,7 +32,6 @@
 #include "ui/display/screen.h"
 #include "ui/display/types/display_constants.h"
 #include "ui/gfx/geometry/dip_util.h"
-#include "ui/ozone/public/ozone_platform.h"
 #include "ui/platform_window/extensions/workspace_extension.h"
 #include "ui/platform_window/platform_window.h"
 #include "ui/platform_window/platform_window_delegate.h"
@@ -144,29 +143,6 @@ ui::PlatformWindowInitProperties ConvertWidgetInitParamsToInitProperties(
   if (params.parent && params.parent->GetHost()) {
     properties.parent_widget = params.parent->GetHost()->GetAcceleratedWidget();
   }
-
-#if BUILDFLAG(IS_OZONE)
-  if (ui::OzonePlatform::GetInstance()
-          ->GetPlatformProperties()
-          .set_parent_for_non_top_level_windows) {
-    // If context has been set, use that as the parent_widget so that Wayland
-    // creates a correct hierarchy of windows.
-    if (params.context) {
-      auto* host = params.context->GetHost();
-      // Use this context as a parent widget iff the host for a root window is
-      // set (this happens during OnNativeWidgetCreated). Otherwise, the context
-      // can be a native window of a WindowTreeHost created by
-      // WindowTreeHost::Create, which we don't want to have as a context (this
-      // happens in tests - called by TestScreen, AuraTestHelper,
-      // aura::DemoMain, and SitePerProcessBrowserTest).
-      if (host && host->window()->GetProperty(kHostForRootWindow)) {
-        properties.parent_widget = host->GetAcceleratedWidget();
-      }
-    }
-  }
-  properties.inhibit_keyboard_shortcuts = params.inhibit_keyboard_shortcuts;
-#endif
-
 
   return properties;
 }

@@ -104,8 +104,7 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
   void InitializeWithHost(
       mojo::PendingRemote<mojom::GpuHost> gpu_host,
       gpu::GpuProcessShmCount use_shader_cache_shm_count,
-      scoped_refptr<gl::GLSurface> default_offscreen_surface,
-      mojom::GpuServiceCreationParamsPtr creation_params);
+      scoped_refptr<gl::GLSurface> default_offscreen_surface);
 
   void Bind(mojo::PendingReceiver<mojom::GpuService> pending_receiver);
 
@@ -242,7 +241,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
       mojo::PendingRemote<mojom::GpuHost> gpu_host,
       gpu::GpuProcessShmCount use_shader_cache_shm_count,
       scoped_refptr<gl::GLSurface> default_offscreen_surface,
-      mojom::GpuServiceCreationParamsPtr creation_params,
       gpu::SyncPointManager* sync_point_manager,
       gpu::SharedImageManager* shared_image_manager,
       gpu::Scheduler* scheduler);
@@ -252,10 +250,7 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
 
   // Private helper methods to create objects needed by this class during init.
   gpu::SyncPointManager* CreateSyncPointManager();
-  // supports_overlays is only queried when using Ozone.
-  // It should not be supplied otherwise.
-  gpu::SharedImageManager* CreateSharedImageManager(
-      bool supports_overlays = false);
+  gpu::SharedImageManager* CreateSharedImageManager();
   gpu::Scheduler* CreateScheduler(gpu::SyncPointManager* sync_point_manager);
 
 

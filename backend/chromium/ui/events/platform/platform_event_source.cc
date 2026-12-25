@@ -26,8 +26,7 @@ bool PlatformEventSource::ignore_native_platform_events_ = false;
 
 PlatformEventSource::PlatformEventSource()
     : resetter_(&event_source, this, nullptr),
-      overridden_dispatcher_(nullptr),
-      overridden_dispatcher_restored_(false) {}
+      overridden_dispatcher_(nullptr) {}
 
 PlatformEventSource::~PlatformEventSource() {
   CHECK_EQ(this, event_source);
@@ -57,7 +56,6 @@ void PlatformEventSource::RemovePlatformEventDispatcher(
 std::unique_ptr<ScopedEventDispatcher> PlatformEventSource::OverrideDispatcher(
     PlatformEventDispatcher* dispatcher) {
   CHECK(dispatcher);
-  overridden_dispatcher_restored_ = false;
   return std::make_unique<ScopedEventDispatcher>(&overridden_dispatcher_,
                                                  dispatcher);
 }
@@ -78,8 +76,6 @@ uint32_t PlatformEventSource::DispatchEvent(PlatformEvent platform_event) {
     }
   }
 
-  overridden_dispatcher_restored_ = false;
-
   return action;
 }
 
@@ -88,7 +84,6 @@ void PlatformEventSource::OnDispatcherListChanged() {
 
 void PlatformEventSource::OnOverriddenDispatcherRestored() {
   CHECK(overridden_dispatcher_);
-  overridden_dispatcher_restored_ = true;
 }
 
 }  // namespace ui

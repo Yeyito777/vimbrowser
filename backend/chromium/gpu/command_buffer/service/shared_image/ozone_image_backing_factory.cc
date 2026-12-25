@@ -263,15 +263,10 @@ bool OzoneImageBackingFactory::IsSupported(
     return false;
   }
 
-  bool platform_supports_overlays = ui::OzonePlatform::GetInstance()
-                                        ->GetPlatformRuntimeProperties()
-                                        .supports_overlays;
-  // If overlays are not supported by the Ozone platform, then only display
-  // compositor output images allocated through OzoneImageBacking may use
-  // OverlayRepresentation.
+  // Overlays are not supported by X11, so only display compositor output images
+  // allocated through OzoneImageBacking may use OverlayRepresentation.
   bool used_by_overlay = usage.Has(SHARED_IMAGE_USAGE_SCANOUT) &&
-                         (platform_supports_overlays ||
-                          usage.Has(SHARED_IMAGE_USAGE_DISPLAY_WRITE));
+                         usage.Has(SHARED_IMAGE_USAGE_DISPLAY_WRITE);
   // We may rely on implicit synchronization for GL/Overlay synchronization in
   // case GpuFence support is not available.
   bool gl_overlay_requires_fence_sync =

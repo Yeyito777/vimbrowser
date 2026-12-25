@@ -129,16 +129,6 @@ base::ListValue ScreenOzone::GetGpuExtraInfo(
   return platform_screen_->GetGpuExtraInfo(gpu_extra_info);
 }
 
-std::optional<float> ScreenOzone::GetPreferredScaleFactorForWindow(
-    gfx::NativeWindow window) const {
-  return ui::OzonePlatform::GetInstance()
-                 ->GetPlatformRuntimeProperties()
-                 .supports_per_window_scaling
-             ? platform_screen_->GetPreferredScaleFactorForAcceleratedWidget(
-                   GetAcceleratedWidgetForWindow(window))
-             : Screen::GetPreferredScaleFactorForWindow(window);
-}
-
 bool ScreenOzone::IsHeadless() const {
   return platform_screen_->IsHeadless();
 }

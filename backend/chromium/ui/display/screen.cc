@@ -27,7 +27,7 @@ Screen* g_screen;
 
 }  // namespace
 
-Screen::Screen() : display_id_for_new_windows_(kInvalidDisplayId) {}
+Screen::Screen() = default;
 
 Screen::~Screen() = default;
 
