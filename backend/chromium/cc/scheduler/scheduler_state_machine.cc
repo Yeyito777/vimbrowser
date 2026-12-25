@@ -28,6 +28,8 @@ namespace {
 // Surfaces and CompositorTimingHistory don't support more than 1 pending swap.
 const int kMaxPendingSubmitFrames = 1;
 
+constexpr int kMaximumNumberOfFailedDrawsBeforeDrawIsForced = 3;
+
 }  // namespace
 
 SchedulerStateMachine::SchedulerStateMachine(const SchedulerSettings& settings)
@@ -1035,7 +1037,7 @@ void SchedulerStateMachine::DidDrawInternal(DrawResult draw_result) {
       consecutive_cant_draw_count_ = 0;
 
       if (consecutive_checkerboard_animations_ >=
-              settings_.maximum_number_of_failed_draws_before_draw_is_forced &&
+              kMaximumNumberOfFailedDrawsBeforeDrawIsForced &&
           forced_redraw_state_ == ForcedRedrawOnTimeoutState::IDLE) {
         // We need to force a draw, but it doesn't make sense to do this until
         // we've committed and have new textures.

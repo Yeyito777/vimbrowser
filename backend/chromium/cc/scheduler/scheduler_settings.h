@@ -43,8 +43,6 @@ class CC_EXPORT SchedulerSettings {
   // elsewhere by default.
   bool wait_for_all_pipeline_stages_before_draw = false;
 
-  int maximum_number_of_failed_draws_before_draw_is_forced = 3;
-
   // Whether to disable the limit by which frames are drawn. If this is set,
   // draws are not throttled when pending frames exceed the allowed maximum, as
   // they would be under the default settings.

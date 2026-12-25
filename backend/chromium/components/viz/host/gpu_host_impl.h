@@ -223,7 +223,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
   void DidCreateOffscreenContext(const GURL& url) override;
   void DidDestroyOffscreenContext(const GURL& url) override;
   void DidDestroyChannel(int32_t client_id) override;
-  void DidDestroyAllChannels() override;
   void DidLoseContext(gpu::error::ContextLostReason reason,
                       const GURL& active_url) override;
   void DisableGpuCompositing() override;

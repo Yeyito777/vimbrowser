@@ -23,8 +23,6 @@ SchedulerSettings::AsValue() const {
   state->SetBoolean("main_frame_before_activation_enabled",
                     main_frame_before_activation_enabled);
   state->SetBoolean("commit_to_active_tree", commit_to_active_tree);
-  state->SetInteger("maximum_number_of_failed_draws_before_draw_is_forced",
-                    maximum_number_of_failed_draws_before_draw_is_forced);
   state->SetBoolean("wait_for_all_pipeline_stages_before_draw",
                     wait_for_all_pipeline_stages_before_draw);
   state->SetBoolean("disable_frame_rate_limit", disable_frame_rate_limit);

@@ -39,10 +39,6 @@ class VIZ_COMMON_EXPORT FrameSinkBundleId {
   uint32_t bundle_id_{0};
 };
 
-struct FrameSinkBundleIdHash {
-  size_t operator()(const FrameSinkBundleId& key) const { return key.hash(); }
-};
-
 }  // namespace viz
 
 #endif  // COMPONENTS_VIZ_COMMON_SURFACES_FRAME_SINK_BUNDLE_ID_H_

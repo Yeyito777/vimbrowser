@@ -208,10 +208,6 @@ void GpuChannelManager::RemoveChannel(int client_id) {
   std::unique_ptr<GpuChannel> channel = std::move(it->second);
   gpu_channels_.erase(it);
   channel.reset();
-
-  if (gpu_channels_.empty()) {
-    delegate_->DidDestroyAllChannels();
-  }
 }
 
 GpuChannel* GpuChannelManager::LookupChannel(int32_t client_id) const {
