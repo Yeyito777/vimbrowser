@@ -25,12 +25,6 @@
 #include "base/strings/stringprintf.h"
 #include "base/synchronization/lock.h"
 #include "build/build_config.h"
-#include "components/crash/core/common/crash_key.h"
-#include "components/gwp_asan/buildflags/buildflags.h"
-
-#if BUILDFLAG(ENABLE_GWP_ASAN_MALLOC)
-#include "components/gwp_asan/client/sampling_malloc_shims.h"  // nogncheck
-#endif
 
 // Deallocated objects are re-classed as |CrZombie|.  No superclass
 // because then the class would have to override many/most of the
@@ -114,14 +108,8 @@ void ZombieDealloc(id self, SEL _cmd) {
   DCHECK_EQ(_cmd, @selector(dealloc));
 
   // Use the original |-dealloc| if the object doesn't wish to be
-  // zombied or GWP-ASan is the backing allocator.
-#if BUILDFLAG(ENABLE_GWP_ASAN_MALLOC)
-  bool gwp_asan_allocation = gwp_asan::IsGwpAsanMallocAllocation(self);
-#else
-  bool gwp_asan_allocation = false;
-#endif
-  if ((!g_zombieAllObjects && ![self shouldBecomeCrZombie]) ||
-      gwp_asan_allocation) {
+  // zombied.
+  if (!g_zombieAllObjects && ![self shouldBecomeCrZombie]) {
     g_originalDeallocIMP(self, _cmd);
     return;
   }
@@ -231,19 +219,6 @@ void ZombieObjectCrash(id object, SEL aSelector, SEL viaSelector) {
   if (viaSelector != NULL) {
     const char* viaName = sel_getName(viaSelector);
     base::StringAppendF(&aString, " (via -%s)", viaName);
-  }
-
-  // Set a value for breakpad to report.
-  static crash_reporter::CrashKeyString<256> zombie_key("zombie");
-  zombie_key.Set(aString);
-
-  // Encode trace into a breakpad key.
-  static crash_reporter::CrashKeyString<1024> zombie_trace_key(
-      "zombie_dealloc_bt");
-  if (found) {
-    crash_reporter::SetCrashKeyStringToStackTrace(
-        &zombie_trace_key,
-        base::debug::StackTrace(base::span(record.trace, record.traceDepth)));
   }
 
   // Log -dealloc backtrace in debug builds then crash with a useful
