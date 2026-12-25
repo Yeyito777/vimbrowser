@@ -12,6 +12,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 
 import psutil
 
@@ -99,12 +100,14 @@ def session(binary, scratch, sandbox):
                 assert set(result.values()) == {sandbox}, (role, result)
         if sandbox:
             # The network process does need its own files, and only it does.
-            # Its token database lies next to the cookies, and is there without any.
-            tokens = Path(b.profile).resolve() / "cef/Default/Trust Tokens"
-            until(tokens.exists, "the network process's database")
+            b.browser_cdp("Storage.setCookies", cookies=[
+                {"name": "a", "value": "b", "url": "https://example.test/",
+                 "expires": time.time() + 9999}])
+            cookies = Path(b.profile).resolve() / "cef/Default/Cookies"
+            until(cookies.exists, "the network process's database")
             for role, members in processes(b).items():
                 for pid, _ in members:
-                    refused = denied(pid, "file-write-data", PATH, tokens)
+                    refused = denied(pid, "file-write-data", PATH, cookies)
                     assert refused == (role != "network.mojom.NetworkService"), (role, refused)
 
 
