@@ -11,7 +11,6 @@
 #include <vector>
 
 #include "base/strings/utf_string_conversions.h"
-#include "mojo/public/cpp/bindings/map_traits_absl.h"
 #include "mojo/public/cpp/bindings/struct_traits.h"
 #include "third_party/blink/public/common/common_export.h"
 #include "third_party/blink/public/common/manifest/manifest.h"
@@ -74,36 +73,6 @@ struct BLINK_COMMON_EXPORT
 };
 
 template <>
-struct BLINK_COMMON_EXPORT StructTraits<
-    blink::mojom::ManifestLocalizedTextObjectDataView,
-    blink::Manifest::ManifestLocalizedTextObject> {
-  static std::u16string_view value(
-      const blink::Manifest::ManifestLocalizedTextObject& obj) {
-    return internal::TruncateString16(obj.value);
-  }
-  static std::optional<std::u16string_view> lang(
-      const blink::Manifest::ManifestLocalizedTextObject& obj) {
-    return internal::TruncateOptionalString16(obj.lang);
-  }
-  static const std::optional<blink::mojom::Manifest_TextDirection>& dir(
-      const blink::Manifest::ManifestLocalizedTextObject& obj) {
-    return obj.dir;
-  }
-  static bool Read(blink::mojom::ManifestLocalizedTextObjectDataView data,
-                   blink::Manifest::ManifestLocalizedTextObject* out);
-};
-
-// StructTraits for icu::Locale - enables automatic conversion in mojo.
-// Serializes using ICU's getName() format ("en_US").
-// This allows icu::Locale to be used as map keys with mojom Locale type.
-template <>
-struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::LocaleDataView,
-                                        icu::Locale> {
-  static std::string_view tag(const icu::Locale& locale);
-  static bool Read(blink::mojom::LocaleDataView data, icu::Locale* out);
-};
-
-template <>
 struct BLINK_COMMON_EXPORT
     StructTraits<blink::mojom::ManifestShortcutItemDataView,
                  ::blink::Manifest::ShortcutItem> {
@@ -129,34 +98,6 @@ struct BLINK_COMMON_EXPORT
   static const std::vector<::blink::Manifest::ImageResource>& icons(
       const ::blink::Manifest::ShortcutItem& shortcut) {
     return shortcut.icons;
-  }
-
-  static const std::optional<
-      absl::flat_hash_map<icu::Locale,
-                          std::vector<blink::Manifest::ImageResource>>>&
-  icons_localized(const blink::Manifest::ShortcutItem& shortcut) {
-    return shortcut.icons_localized;
-  }
-
-  static const std::optional<
-      absl::flat_hash_map<icu::Locale,
-                          blink::Manifest::ManifestLocalizedTextObject>>&
-  name_localized(const blink::Manifest::ShortcutItem& shortcut) {
-    return shortcut.name_localized;
-  }
-
-  static const std::optional<
-      absl::flat_hash_map<icu::Locale,
-                          blink::Manifest::ManifestLocalizedTextObject>>&
-  short_name_localized(const blink::Manifest::ShortcutItem& shortcut) {
-    return shortcut.short_name_localized;
-  }
-
-  static const std::optional<
-      absl::flat_hash_map<icu::Locale,
-                          blink::Manifest::ManifestLocalizedTextObject>>&
-  description_localized(const blink::Manifest::ShortcutItem& shortcut) {
-    return shortcut.description_localized;
   }
 
   static bool Read(blink::mojom::ManifestShortcutItemDataView data,
@@ -368,11 +309,6 @@ struct BLINK_COMMON_EXPORT StructTraits<
   static ::blink::mojom::DisplayMode display(
       const ::blink::Manifest::DisplayOverride& item) {
     return item.display();
-  }
-
-  static const std::vector<::blink::SafeUrlPattern>& url_patterns(
-      const ::blink::Manifest::DisplayOverride& item) {
-    return item.url_patterns();
   }
 
   static bool Read(blink::mojom::DisplayOverrideItemDataView data,
