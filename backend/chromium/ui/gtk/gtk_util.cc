@@ -219,18 +219,9 @@ void SetGtkTransientForAura(GtkWidget* dialog,
   g_object_set_data(G_OBJECT(dialog), kAuraTransientParent, parent);
 }
 
-void ClearAuraTransientParent(GtkWidget* dialog,
-                              aura::Window* parent,
-                              GtkUiPlatform* platform) {
+void ClearAuraTransientParent(GtkWidget* dialog) {
   CHECK(dialog);
   g_object_set_data(G_OBJECT(dialog), kAuraTransientParent, nullptr);
-
-  if (!parent || !parent->GetHost()) {
-    return;
-  }
-
-  gfx::AcceleratedWidget parent_id = parent->GetHost()->GetAcceleratedWidget();
-  platform->ClearTransientFor(parent_id);
 }
 
 base::OnceClosure DisableHostInputHandling(GtkWidget* dialog,

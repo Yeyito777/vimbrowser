@@ -38,11 +38,9 @@ source_set("lib") {
     "//services/video_capture/public/cpp",
     "//services/video_capture/public/mojom",
     "//services/video_capture/public/mojom:constants",
-    "//services/viz/public/cpp/gpu",
   ]
 
   deps = [
     "//media/capture:capture_lib",
-    "//media/capture:capture_switches",
   ]
 }

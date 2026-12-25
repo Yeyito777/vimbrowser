@@ -70,12 +70,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindow
   virtual void ReleaseCapture() = 0;
   virtual bool HasCapture() const = 0;
 
-  // Sets and releases video capture state for the platform-window.
-  virtual void SetVideoCapture();
-  // NOTE: This may not be called if the platform-window is deleted while
-  // video capture is still active.
-  virtual void ReleaseVideoCapture();
-
   // Enters or exits fullscreen when `fullscreen` is true or false respectively.
   // This operation may have no effect if the window is already in the specified
   // state. `target_display_id` indicates the display where the window should be
@@ -142,8 +136,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindow
   // not set, flashing must be stopped.
   virtual void FlashFrame(bool flash_frame);
 
-  using ShapeRects = std::vector<gfx::Rect>;
-
   // Sets the aspect ratio of the Platform Window, which will be
   // maintained during interactive resizing. This size disregards title bar and
   // borders. Once set, some platforms ensure the content will only size to
@@ -160,11 +152,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindow
   // Enables or disables platform provided animations of the PlatformWindow.
   // If |enabled| is set to false, animations are disabled.
   virtual void SetVisibilityChangedAnimationsEnabled(bool enabled);
-
-  // Returns true if window shape should be updated in host,
-  // otherwise false when platform window or specific frame views updates the
-  // window shape.
-  virtual bool ShouldUpdateWindowShape() const;
 
   // Returns true if the WM supports setting the frame extents for client side
   // decorations.  This typically requires a compositor and an extension for

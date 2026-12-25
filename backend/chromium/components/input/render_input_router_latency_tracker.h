@@ -7,7 +7,6 @@
 
 #include <stdint.h>
 
-#include "base/memory/raw_ptr.h"
 #include "base/sequence_checker.h"
 #include "components/input/event_with_latency_info.h"
 #include "base/component_export.h"
@@ -16,13 +15,11 @@
 
 namespace input {
 
-class RenderInputRouterDelegate;
-
 // Utility class for tracking the latency of events passing through
 // a given RenderWidgetHost.
 class COMPONENT_EXPORT(INPUT) RenderInputRouterLatencyTracker {
  public:
-  explicit RenderInputRouterLatencyTracker(RenderInputRouterDelegate* delegate);
+  RenderInputRouterLatencyTracker();
 
   RenderInputRouterLatencyTracker(const RenderInputRouterLatencyTracker&) =
       delete;
@@ -48,21 +45,10 @@ class COMPONENT_EXPORT(INPUT) RenderInputRouterLatencyTracker {
                        ui::LatencyInfo* latency,
                        blink::mojom::InputEventResultState ack_result);
 
-  void reset_delegate() { render_input_router_delegate_ = nullptr; }
-
  private:
   bool has_seen_first_gesture_scroll_update_ = false;
   int64_t gesture_scroll_id_ = -1;
   int64_t touch_trace_id_ = -1;
-
-  // Whether the current stream of touch events includes more than one active
-  // touch point. This is set in OnInputEvent, and cleared in OnInputEventAck.
-  bool active_multi_finger_gesture_;
-  // Whether the touch start for the current stream of touch events had its
-  // default action prevented. Only valid for single finger gestures.
-  bool touch_start_default_prevented_;
-
-  raw_ptr<RenderInputRouterDelegate> render_input_router_delegate_;
 
   // This class expects to be constructed and used on the same sequence.
   SEQUENCE_CHECKER(sequence_checker_);

@@ -74,9 +74,6 @@ static_library("ui") {
     "webui/version/version_ui.h",
   ]
 
-  if (enable_session_service) {
-  }
-
   defines = []
   libs = []
 
@@ -400,7 +397,6 @@ static_library("ui") {
 
   # !is_android
   sources += [
-    "accelerator_table.cc",
     "accelerator_table.h",
     "tab_modal_confirm_dialog_delegate.cc",
     "tab_modal_confirm_dialog_delegate.h",
@@ -417,9 +413,6 @@ static_library("ui") {
     "webui/theme_source.cc",
     "webui/theme_source.h",
   ]
-
-  if (is_chrome_branded) {
-  }
 
   # Non-android deps for "ui" target.
   deps += [
@@ -587,9 +580,6 @@ static_library("ui") {
   ]
 
   if (is_mac) {
-  }
-
-  if (is_mac) {
     sources += [
       "cocoa/accelerators_cocoa.h",
       "cocoa/accelerators_cocoa.mm",
@@ -724,8 +714,6 @@ static_library("ui") {
       "views/desktop_capture/share_this_tab_dialog_views.h",
       "views/desktop_capture/share_this_tab_source_view.cc",
       "views/desktop_capture/share_this_tab_source_view.h",
-      "views/dotted_icon.cc",
-      "views/dotted_icon.h",
       "views/hover_button_controller.cc",
       "views/hover_button_controller.h",
       "views/javascript_tab_modal_dialog_view_views.cc",
@@ -954,7 +942,6 @@ static_library("ui") {
     }
 
     sources += [
-      "idle_dialog.h",
       "views/screen_capture_notification_ui_views.cc",
     ]
     deps += [
@@ -1152,5 +1139,3 @@ static_library("browser_element_identifiers") {
   public_deps = [ "//ui/base/interaction" ]
 }
 
-if (use_aura) {
-}

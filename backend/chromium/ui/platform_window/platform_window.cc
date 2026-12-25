@@ -43,17 +43,9 @@ void PlatformWindow::SetOpacity(float opacity) {}
 
 void PlatformWindow::SetVisibilityChangedAnimationsEnabled(bool enabled) {}
 
-bool PlatformWindow::ShouldUpdateWindowShape() const {
-  return false;
-}
-
 bool PlatformWindow::CanSetDecorationInsets() const {
   return false;
 }
-
-void PlatformWindow::SetVideoCapture() {}
-
-void PlatformWindow::ReleaseVideoCapture() {}
 
 void PlatformWindow::ShowWindowControlsMenu(const gfx::Point& point) {}
 

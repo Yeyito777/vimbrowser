@@ -18,9 +18,6 @@ DesktopWindowTreeHost::GetOwnedWindowTreeHosts() {
   return WindowTreeHosts();
 }
 
-void DesktopWindowTreeHost::UpdateWindowShapeIfNeeded(
-    const ui::PaintContext& context) {}
-
 void DesktopWindowTreeHost::PaintAsActiveChanged() {}
 
 void DesktopWindowTreeHost::ShowWindowControlsMenu(const gfx::Point& point) {}

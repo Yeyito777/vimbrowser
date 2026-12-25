@@ -41,8 +41,6 @@ class COMPONENT_EXPORT(GFX) GpuFence {
   enum FenceStatus { kSignaled, kNotSignaled, kInvalid };
   static FenceStatus GetStatusChangeTime(int fd, base::TimeTicks* time);
 
-  base::TimeTicks GetMaxTimestamp() const;
-
  private:
   gfx::GpuFenceHandle fence_handle_;
 };

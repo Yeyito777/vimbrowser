@@ -23,8 +23,6 @@ bool IsMouseOrTouchpadPresent() {
   return std::ranges::any_of(device_data_manager->GetTouchpadDevices(),
                              std::identity(), &InputDevice::enabled) ||
          std::ranges::any_of(device_data_manager->GetMouseDevices(),
-                             std::identity(), &InputDevice::enabled) ||
-         std::ranges::any_of(device_data_manager->GetPointingStickDevices(),
                              std::identity(), &InputDevice::enabled);
 }
 

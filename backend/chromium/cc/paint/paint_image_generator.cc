@@ -33,9 +33,8 @@ SkISize PaintImageGenerator::GetSupportedDecodeSize(
   return info_.dimensions();
 }
 
-const ImageHeaderMetadata*
-PaintImageGenerator::GetMetadataForDecodeAcceleration() const {
-  return nullptr;
+gfx::HDRMetadata PaintImageGenerator::GetHDRMetadata() const {
+  return gfx::HDRMetadata();
 }
 
 }  // namespace cc

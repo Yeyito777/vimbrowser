@@ -11,7 +11,6 @@ component("unowned_user_data") {
   defines = [ "IS_UNOWNED_USER_DATA_IMPL" ]
 
   public = [
-    "scoped_unowned_user_data.h",
     "unowned_user_data_host.h",
     "user_data_factory.h",
   ]

@@ -23,7 +23,6 @@
 #include "media/audio/fake_audio_input_stream.h"
 #include "media/base/video_frame.h"
 #include "media/capture/mojom/image_capture_types.h"
-#include "media/capture/video/mappable_shared_image_utils.h"
 #include "skia/ext/font_utils.h"
 #include "skia/ext/legacy_display_globals.h"
 #include "third_party/skia/include/core/SkBitmap.h"
@@ -86,8 +85,7 @@ PixelFormatMatchType DetermineFormatMatchType(
 
 VideoCaptureFormat FindClosestSupportedFormat(
     const VideoCaptureFormat& requested_format,
-    const VideoCaptureFormats& supported_formats,
-    bool video_capture_use_gmb) {
+    const VideoCaptureFormats& supported_formats) {
   DCHECK(!supported_formats.empty());
   int best_index = 0;
   PixelFormatMatchType best_format_match = PixelFormatMatchType::INCOMPATIBLE;
@@ -122,14 +120,7 @@ VideoCaptureFormat FindClosestSupportedFormat(
     }
   }
 
-  VideoCaptureFormat format = supported_formats[best_index];
-  // We use NV12 as the underlying opaque pixel format for GpuMemoryBuffer
-  // frames.
-  if (video_capture_use_gmb) {
-    format.pixel_format = PIXEL_FORMAT_NV12;
-  }
-
-  return format;
+  return supported_formats[best_index];
 }
 
 gfx::ColorSpace GetDefaultColorSpace(VideoPixelFormat format) {
@@ -273,18 +264,6 @@ class JpegEncodingFrameDeliverer : public FrameDeliverer {
   std::vector<unsigned char> jpeg_buffer_;
 };
 
-// Delivers frames using GpuMemoryBuffer buffers reserved from the client buffer
-// pool via OnIncomingCapturedBuffer();
-class GpuMemoryBufferFrameDeliverer : public FrameDeliverer {
- public:
-  GpuMemoryBufferFrameDeliverer(
-      std::unique_ptr<PacmanFramePainter> frame_painter);
-  ~GpuMemoryBufferFrameDeliverer() override;
-
-  // Implementation of FrameDeliveryStrategy
-  void PaintAndDeliverNextFrame(base::TimeDelta timestamp_to_paint) override;
-};
-
 FrameDelivererFactory::FrameDelivererFactory(
     FakeVideoCaptureDevice::DeliveryMode delivery_mode,
     const FakeDeviceState* device_state)
@@ -293,8 +272,7 @@ FrameDelivererFactory::FrameDelivererFactory(
 FrameDelivererFactory::~FrameDelivererFactory() = default;
 
 std::unique_ptr<FrameDeliverer> FrameDelivererFactory::CreateFrameDeliverer(
-    const VideoCaptureFormat& format,
-    bool video_capture_use_gmb) {
+    const VideoCaptureFormat& format) {
   PacmanFramePainter::Format painter_format;
   switch (format.pixel_format) {
     case PIXEL_FORMAT_I420:
@@ -325,11 +303,6 @@ std::unique_ptr<FrameDeliverer> FrameDelivererFactory::CreateFrameDeliverer(
     delivery_mode =
         FakeVideoCaptureDevice::DeliveryMode::USE_DEVICE_INTERNAL_BUFFERS;
   }
-  if (video_capture_use_gmb) {
-    DLOG(INFO) << "Forcing GpuMemoryBufferFrameDeliverer";
-    delivery_mode =
-        FakeVideoCaptureDevice::DeliveryMode::USE_GPU_MEMORY_BUFFERS;
-  }
 
   switch (delivery_mode) {
     case FakeVideoCaptureDevice::DeliveryMode::USE_DEVICE_INTERNAL_BUFFERS:
@@ -342,9 +315,6 @@ std::unique_ptr<FrameDeliverer> FrameDelivererFactory::CreateFrameDeliverer(
       }
     case FakeVideoCaptureDevice::DeliveryMode::USE_CLIENT_PROVIDED_BUFFERS:
       return std::make_unique<ClientBufferFrameDeliverer>(
-          std::move(frame_painter));
-    case FakeVideoCaptureDevice::DeliveryMode::USE_GPU_MEMORY_BUFFERS:
-      return std::make_unique<GpuMemoryBufferFrameDeliverer>(
           std::move(frame_painter));
   }
   NOTREACHED();
@@ -584,15 +554,13 @@ void FakeVideoCaptureDevice::AllocateAndStart(
     std::unique_ptr<VideoCaptureDevice::Client> client) {
   DCHECK(thread_checker_.CalledOnValidThread());
 
-  bool video_capture_use_gmb =
-      (params.buffer_type == VideoCaptureBufferType::kGpuMemoryBuffer);
-  VideoCaptureFormat selected_format = FindClosestSupportedFormat(
-      params.requested_format, supported_formats_, video_capture_use_gmb);
+  VideoCaptureFormat selected_format =
+      FindClosestSupportedFormat(params.requested_format, supported_formats_);
 
   beep_time_ = base::TimeDelta();
   elapsed_time_ = base::TimeDelta();
-  frame_deliverer_ = frame_deliverer_factory_->CreateFrameDeliverer(
-      selected_format, video_capture_use_gmb);
+  frame_deliverer_ =
+      frame_deliverer_factory_->CreateFrameDeliverer(selected_format);
   device_state_->format.frame_size = selected_format.frame_size;
   frame_deliverer_->Initialize(device_state_->format.pixel_format,
                                std::move(client), device_state_.get());
@@ -927,46 +895,6 @@ void JpegEncodingFrameDeliverer::PaintAndDeliverNextFrame(
       CalculateTimeSinceFirstInvocation(now),
       /*capture_begin_timestamp=*/std::nullopt,
       /*metadata=*/std::nullopt);
-}
-
-GpuMemoryBufferFrameDeliverer::GpuMemoryBufferFrameDeliverer(
-    std::unique_ptr<PacmanFramePainter> frame_painter)
-    : FrameDeliverer(std::move(frame_painter)) {}
-
-GpuMemoryBufferFrameDeliverer::~GpuMemoryBufferFrameDeliverer() = default;
-
-void GpuMemoryBufferFrameDeliverer::PaintAndDeliverNextFrame(
-    base::TimeDelta timestamp_to_paint) {
-  if (!client())
-    return;
-
-  scoped_refptr<gpu::ClientSharedImage> shared_image;
-  VideoCaptureDevice::Client::Buffer capture_buffer;
-  const gfx::Size& buffer_size = device_state()->format.frame_size;
-  auto reserve_result = AllocateNV12SharedImage(client(), buffer_size,
-                                                &shared_image, &capture_buffer);
-  if (reserve_result != VideoCaptureDevice::Client::ReserveResult::kSucceeded) {
-    client()->OnFrameDropped(
-        ConvertReservationFailureToFrameDropReason(reserve_result));
-    return;
-  }
-  auto scoped_mapping = shared_image->Map();
-  UNSAFE_TODO(memset(scoped_mapping->GetMemoryForPlane(0).data(), 0,
-                     scoped_mapping->Stride(0) * buffer_size.height()));
-  UNSAFE_TODO(memset(scoped_mapping->GetMemoryForPlane(1).data(), 0,
-                     scoped_mapping->Stride(1) * (buffer_size.height() / 2)));
-  frame_painter()->PaintFrame(timestamp_to_paint,
-                              scoped_mapping->GetMemoryForPlane(0).data(),
-                              scoped_mapping->Stride(0));
-  base::TimeTicks now = base::TimeTicks::Now();
-  VideoCaptureFormat modified_format = device_state()->format;
-  // When GpuMemoryBuffer is used, the frame data is opaque to the CPU for most
-  // of the time.  Currently the only supported underlying format is NV12.
-  modified_format.pixel_format = PIXEL_FORMAT_NV12;
-  client()->OnIncomingCapturedBuffer(
-      std::move(capture_buffer), modified_format, now,
-      CalculateTimeSinceFirstInvocation(now),
-      /*capture_begin_timestamp=*/std::nullopt, /*metadata=*/std::nullopt);
 }
 
 void FakeVideoCaptureDevice::BeepAndScheduleNextCapture(

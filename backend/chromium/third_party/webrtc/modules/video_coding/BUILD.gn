@@ -13,7 +13,6 @@ import("../../webrtc.gni")
 rtc_library("encoded_frame") {
   visibility = [ "*" ]
   sources = [
-    "encoded_frame.cc",
     "encoded_frame.h",
   ]
   deps = [
@@ -283,7 +282,6 @@ rtc_library("video_codec_interface") {
     "include/video_error_codes.h",
     "include/video_error_codes_utils.cc",
     "include/video_error_codes_utils.h",
-    "video_coding_defines.cc",
   ]
   deps = [
     ":codec_globals_headers",

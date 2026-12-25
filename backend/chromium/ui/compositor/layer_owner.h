@@ -8,7 +8,6 @@
 #include <memory>
 
 #include "base/memory/raw_ptr.h"
-#include "base/observer_list.h"
 #include "ui/compositor/compositor_export.h"
 
 namespace ui {
@@ -17,18 +16,6 @@ class Layer;
 
 class COMPOSITOR_EXPORT LayerOwner {
  public:
-  class Observer {
-   public:
-    // Called when the |layer()| of this LayerOwner has been recreated (i.e.
-    // RecreateLayer() was called). |old_layer| should not be retained after
-    // this as it may be destroyed soon.
-    // The new layer can be retrieved from LayerOwner::layer().
-    virtual void OnLayerRecreated(ui::Layer* old_layer) = 0;
-
-   protected:
-    virtual ~Observer() = default;
-  };
-
   explicit LayerOwner();
   explicit LayerOwner(std::unique_ptr<Layer> layer);
 
@@ -36,9 +23,6 @@ class COMPOSITOR_EXPORT LayerOwner {
   LayerOwner& operator=(const LayerOwner&) = delete;
 
   virtual ~LayerOwner();
-
-  void AddObserver(Observer* observer);
-  void RemoveObserver(Observer* observer);
 
   // Releases the owning reference to its layer, and returns it.
   // This is used when you need to animate the presentation of the owner just
@@ -79,8 +63,6 @@ class COMPOSITOR_EXPORT LayerOwner {
   // e.g. fading it out when it is destroyed.
   std::unique_ptr<Layer> layer_owner_;
   raw_ptr<Layer> layer_ = nullptr;
-
-  base::ObserverList<Observer>::Unchecked observers_;
 };
 
 }  // namespace ui

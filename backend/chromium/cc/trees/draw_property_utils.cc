@@ -1409,8 +1409,8 @@ void RecordRenderSurfaceReasonsForTracing(
                        TRACE_EVENT_SCOPE_THREAD, "total",
                        render_surface_list->size());
 
-  // kTest is the last value which is not included for tracing.
-  constexpr auto kNumReasons = static_cast<size_t>(RenderSurfaceReason::kTest);
+  constexpr size_t kNumReasons =
+      static_cast<size_t>(RenderSurfaceReason::kMaxValue) + 1;
   std::array<int, kNumReasons> reason_counts = {0};
   for (const RenderSurfaceImpl* render_surface : *render_surface_list) {
     const auto* effect_node =

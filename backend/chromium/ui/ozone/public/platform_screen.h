@@ -121,12 +121,6 @@ class COMPONENT_EXPORT(OZONE_BASE) PlatformScreen {
   virtual base::ListValue GetGpuExtraInfo(
       const gfx::GpuExtraInfo& gpu_extra_info);
 
-  // Returns the preferred scale factor for a |widget|, if any. Used, for
-  // example, in Wayland implementation when wp-fractional-scale protocol is
-  // available.
-  virtual std::optional<float> GetPreferredScaleFactorForAcceleratedWidget(
-      gfx::AcceleratedWidget widget) const;
-
   // Returns true when running in headless mode.
   virtual bool IsHeadless() const;
 

@@ -5,7 +5,6 @@
 #include "ui/linux/linux_ui_delegate.h"
 
 #include "base/check_op.h"
-#include "base/notreached.h"
 
 namespace ui {
 
@@ -25,14 +24,6 @@ LinuxUiDelegate::LinuxUiDelegate() {
 LinuxUiDelegate::~LinuxUiDelegate() {
   DCHECK_EQ(instance_, this);
   instance_ = nullptr;
-}
-
-void LinuxUiDelegate::SetTransientWindowForParent(
-    gfx::AcceleratedWidget parent,
-    gfx::AcceleratedWidget transient) {
-  // This function should not be called when using a platform that doesn't
-  // implement it.
-  NOTREACHED();
 }
 
 }  // namespace ui

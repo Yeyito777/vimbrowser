@@ -11,11 +11,9 @@ component("interaction") {
   public = [
     "element_highlighter.h",
     "element_identifier.h",
-    "element_specifier.h",
     "element_tracker.h",
     "framework_specific_implementation.h",
     "framework_specific_registration_list.h",
-    "interaction_sequence.h",
   ]
 
   public_deps = [ "//ui/base/identifier" ]

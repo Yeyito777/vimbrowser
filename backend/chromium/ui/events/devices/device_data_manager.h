@@ -48,7 +48,6 @@ class EVENTS_DEVICES_EXPORT DeviceDataManager
 
   const std::vector<TouchscreenDevice>& GetTouchscreenDevices() const;
   const std::vector<InputDevice>& GetMouseDevices() const;
-  const std::vector<InputDevice>& GetPointingStickDevices() const;
   const std::vector<TouchpadDevice>& GetTouchpadDevices() const;
 
   bool AreTouchscreensEnabled() const;
@@ -80,10 +79,7 @@ class EVENTS_DEVICES_EXPORT DeviceDataManager
   void NotifyObserversTouchscreenDeviceConfigurationChanged();
   void NotifyObserversKeyboardDeviceConfigurationChanged();
   void NotifyObserversMouseDeviceConfigurationChanged();
-  void NotifyObserversPointingStickDeviceConfigurationChanged();
   void NotifyObserversTouchpadDeviceConfigurationChanged();
-  void NotifyObserversGraphicsTabletDeviceConfigurationChanged();
-  void NotifyObserversUncategorizedDeviceConfigurationChanged();
   void NotifyObserversDeviceListsComplete();
   void NotifyObserversStylusStateChanged(StylusState stylus_state);
 
@@ -92,10 +88,7 @@ class EVENTS_DEVICES_EXPORT DeviceDataManager
   std::vector<TouchscreenDevice> touchscreen_devices_;
   std::vector<KeyboardDevice> keyboard_devices_;
   std::vector<InputDevice> mouse_devices_;
-  std::vector<InputDevice> pointing_stick_devices_;
   std::vector<TouchpadDevice> touchpad_devices_;
-  std::vector<InputDevice> graphics_tablet_devices_;
-  std::vector<InputDevice> uncategorized_devices_;
   bool device_lists_complete_ = false;
 
   // TODO(crbug.com/484371187): Investigate if reentrancy can be removed.
@@ -107,9 +100,6 @@ class EVENTS_DEVICES_EXPORT DeviceDataManager
       observers_;
 
   bool touch_screens_enabled_ = true;
-
-  // Set to true when ConfigureTouchDevices() is called.
-  bool are_touchscreen_target_displays_valid_ = false;
 
   // Contains touchscreen device info for each device mapped by device ID.
   base::flat_map<int, TouchDeviceTransform> touch_map_;

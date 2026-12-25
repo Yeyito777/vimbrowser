@@ -66,8 +66,6 @@ const char* LayerTypeAsString(LayerType type) {
       return "cc::SurfaceLayerImpl";
     case LayerType::kPicture:
       return "cc::PictureLayerImpl";
-    case LayerType::kMirror:
-      return "cc::MirrorLayerImpl";
     case LayerType::kHeadsUpDisplay:
       return "cc::HeadsUpDisplayLayerImpl";
     case LayerType::kUIResource:

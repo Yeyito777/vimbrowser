@@ -230,7 +230,7 @@ void SelectFileDialogLinuxGtk::OnWindowDestroying(aura::Window* window) {
     GtkWidget* dialog = pair.first;
     auto& state = pair.second;
     if (state.parent == window) {
-      ClearAuraTransientParent(dialog, window, platform_);
+      ClearAuraTransientParent(dialog);
       window->RemoveObserver(this);
       state.parent = nullptr;
       return;
@@ -629,7 +629,7 @@ void SelectFileDialogLinuxGtk::OnFileChooserDestroy(GtkWidget* dialog) {
   // while opening the file-picker.
   if (state.parent) {
     CHECK(dialog);
-    ClearAuraTransientParent(dialog, state.parent, platform_);
+    ClearAuraTransientParent(dialog);
     state.parent->RemoveObserver(this);
   }
   state.signals.clear();

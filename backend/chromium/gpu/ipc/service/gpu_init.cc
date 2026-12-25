@@ -52,7 +52,6 @@
 #endif
 
 #if BUILDFLAG(IS_OZONE)
-#include "ui/ozone/public/drm_modifiers_filter.h"
 #include "ui/ozone/public/ozone_platform.h"
 #include "ui/ozone/public/surface_factory_ozone.h"
 #endif
@@ -403,7 +402,7 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
   // We need to get supported formats before sandboxing to avoid an known
   // issue which breaks the camera preview. (b/166850715)
   {
-    TRACE_EVENT("gpu,startup", "ui::ozone::IsFormatSupportedForTexturing");
+    TRACE_EVENT("gpu,startup", "ui::ozone::CanImportNativePixmap");
     auto* surface_factory =
         ui::OzonePlatform::GetInstance()->GetSurfaceFactoryOzone();
     auto* gl_ozone = surface_factory->GetCurrentGLOzone();
@@ -520,11 +519,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
 
   init_successful_ = true;
   SetSkiaBackendType();
-#if BUILDFLAG(IS_OZONE)
-  ui::OzonePlatform::GetInstance()->AfterSandboxEntry();
-  [[maybe_unused]] auto* factory =
-      ui::OzonePlatform::GetInstance()->GetSurfaceFactoryOzone();
-#endif  // BUILDFLAG(IS_OZONE)
 
   if (!watchdog_thread_) {
     watchdog_init.SetGpuWatchdogPtr(nullptr);

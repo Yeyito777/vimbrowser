@@ -33,7 +33,6 @@ class CC_PAINT_EXPORT FilterOperation {
  public:
   // 4x5 color matrix equivalent to SkColorMatrix.
   using Matrix = std::array<float, 20>;
-  using ShapeRects = std::vector<gfx::Rect>;
   enum FilterType {
     GRAYSCALE,
     SEPIA,
@@ -46,12 +45,8 @@ class CC_PAINT_EXPORT FilterOperation {
     BLUR,
     DROP_SHADOW,
     COLOR_MATRIX,
-    ZOOM,
     REFERENCE,
-    SATURATING_BRIGHTNESS,  // Not used in CSS/SVG.
-    ALPHA_THRESHOLD,        // Not used in CSS/SVG.
-    OFFSET,                 // Not used in CSS/SVG.
-    FILTER_TYPE_LAST = OFFSET
+    FILTER_TYPE_LAST = REFERENCE
   };
 
   FilterOperation();
@@ -63,14 +58,13 @@ class CC_PAINT_EXPORT FilterOperation {
   FilterType type() const { return type_; }
 
   float amount() const {
-    DCHECK_NE(type_, ALPHA_THRESHOLD);
     DCHECK_NE(type_, COLOR_MATRIX);
     DCHECK_NE(type_, REFERENCE);
     return amount_;
   }
 
   gfx::Point offset() const {
-    DCHECK(type_ == DROP_SHADOW || type_ == OFFSET);
+    DCHECK_EQ(type_, DROP_SHADOW);
     return offset_;
   }
 
@@ -87,16 +81,6 @@ class CC_PAINT_EXPORT FilterOperation {
   const Matrix& matrix() const {
     DCHECK_EQ(type_, COLOR_MATRIX);
     return matrix_;
-  }
-
-  int zoom_inset() const {
-    DCHECK_EQ(type_, ZOOM);
-    return zoom_inset_;
-  }
-
-  const ShapeRects& shape() const {
-    DCHECK_EQ(type_, ALPHA_THRESHOLD);
-    return shape_;
   }
 
   SkTileMode blur_tile_mode() const {
@@ -152,25 +136,9 @@ class CC_PAINT_EXPORT FilterOperation {
     return FilterOperation(COLOR_MATRIX, matrix);
   }
 
-  static FilterOperation CreateZoomFilter(float amount, int inset) {
-    return FilterOperation(ZOOM, amount, inset);
-  }
-
   static FilterOperation CreateReferenceFilter(
       sk_sp<PaintFilter> image_filter) {
     return FilterOperation(REFERENCE, std::move(image_filter));
-  }
-
-  static FilterOperation CreateSaturatingBrightnessFilter(float amount) {
-    return FilterOperation(SATURATING_BRIGHTNESS, amount);
-  }
-
-  static FilterOperation CreateAlphaThresholdFilter(const ShapeRects& shape) {
-    return FilterOperation(ALPHA_THRESHOLD, shape);
-  }
-
-  static FilterOperation CreateOffsetFilter(const gfx::Point& offset) {
-    return FilterOperation(OFFSET, offset);
   }
 
   bool operator==(const FilterOperation& other) const;
@@ -187,14 +155,13 @@ class CC_PAINT_EXPORT FilterOperation {
   void set_type(FilterType type) { type_ = type; }
 
   void set_amount(float amount) {
-    DCHECK_NE(type_, ALPHA_THRESHOLD);
     DCHECK_NE(type_, COLOR_MATRIX);
     DCHECK_NE(type_, REFERENCE);
     amount_ = amount;
   }
 
   void set_offset(const gfx::Point& offset) {
-    DCHECK(type_ == DROP_SHADOW || type_ == OFFSET);
+    DCHECK_EQ(type_, DROP_SHADOW);
     offset_ = offset;
   }
 
@@ -212,16 +179,6 @@ class CC_PAINT_EXPORT FilterOperation {
     DCHECK_EQ(type_, COLOR_MATRIX);
     for (unsigned i = 0; i < 20; ++i)
       matrix_[i] = matrix[i];
-  }
-
-  void set_zoom_inset(int inset) {
-    DCHECK_EQ(type_, ZOOM);
-    zoom_inset_ = inset;
-  }
-
-  void set_shape(const ShapeRects& shape) {
-    DCHECK_EQ(type_, ALPHA_THRESHOLD);
-    shape_ = shape;
   }
 
   void set_blur_tile_mode(SkTileMode tile_mode) {
@@ -262,13 +219,7 @@ class CC_PAINT_EXPORT FilterOperation {
 
   FilterOperation(FilterType, const Matrix& matrix);
 
-  FilterOperation(FilterType type, float amount, int inset);
-
-  FilterOperation(FilterType type, const gfx::Point& offset);
-
   FilterOperation(FilterType type, sk_sp<PaintFilter> image_filter);
-
-  FilterOperation(FilterType type, const ShapeRects& shape);
 
   FilterType type_;
   float amount_;
@@ -276,10 +227,6 @@ class CC_PAINT_EXPORT FilterOperation {
   SkColor4f drop_shadow_color_;
   sk_sp<PaintFilter> image_filter_;
   Matrix matrix_;
-  int zoom_inset_;
-
-  // Use a collection of |gfx::Rect| to make serialization simpler.
-  ShapeRects shape_;
   SkTileMode blur_tile_mode_;
 };
 

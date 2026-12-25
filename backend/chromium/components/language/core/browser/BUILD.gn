@@ -6,10 +6,6 @@ static_library("browser") {
   sources = [
     "language_prefs.cc",
     "language_prefs.h",
-    "language_usage_metrics.cc",
-    "language_usage_metrics.h",
-    "locale_util.cc",
-    "locale_util.h",
     "pref_names.h",
     "url_language_histogram.cc",
     "url_language_histogram.h",

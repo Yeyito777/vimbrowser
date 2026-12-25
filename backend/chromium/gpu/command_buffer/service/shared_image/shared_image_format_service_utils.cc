@@ -501,21 +501,18 @@ wgpu::TextureAspect ToDawnTextureAspect(bool is_yuv_plane, int plane_index) {
 skgpu::graphite::TextureInfo GraphiteBackendTextureInfo(
     GrContextType gr_context_type,
     viz::SharedImageFormat format,
-    int plane_index,
-    bool is_yuv_plane,
-    bool mipmapped) {
+    int plane_index) {
   CHECK_EQ(gr_context_type, GrContextType::kGraphiteDawn);
   return skgpu::graphite::TextureInfos::MakeDawn(DawnBackendTextureInfo(
-      format, /*readonly=*/false, is_yuv_plane, plane_index,
-      /*array_slice=*/0, mipmapped, /*supports_multiplanar_rendering=*/false,
+      format, /*readonly=*/false, /*is_yuv_plane=*/false, plane_index,
+      /*array_slice=*/0, /*supports_multiplanar_rendering=*/false,
       /*supports_multiplanar_copy=*/false));
 }
 
 skgpu::graphite::TextureInfo GraphitePromiseTextureInfo(
     GrContextType gr_context_type,
     viz::SharedImageFormat format,
-    int plane_index,
-    bool mipmapped) {
+    int plane_index) {
   CHECK_EQ(gr_context_type, GrContextType::kGraphiteDawn);
   skgpu::graphite::DawnTextureInfo dawn_texture_info;
   wgpu::TextureFormat wgpu_view_format =
@@ -536,8 +533,7 @@ skgpu::graphite::TextureInfo GraphitePromiseTextureInfo(
   dawn_texture_info.fAspect = wgpu::TextureAspect::All;
   // For promise textures, just need TextureBinding usage for sampling.
   dawn_texture_info.fUsage = wgpu::TextureUsage::TextureBinding;
-  dawn_texture_info.fMipmapped =
-      mipmapped ? skgpu::Mipmapped::kYes : skgpu::Mipmapped::kNo;
+  dawn_texture_info.fMipmapped = skgpu::Mipmapped::kNo;
   return skgpu::graphite::TextureInfos::MakeDawn(dawn_texture_info);
 }
 
@@ -547,7 +543,6 @@ skgpu::graphite::DawnTextureInfo DawnBackendTextureInfo(
     bool is_yuv_plane,
     int plane_index,
     int array_slice,
-    bool mipmapped,
     bool supports_multiplanar_rendering,
     bool supports_multiplanar_copy) {
   skgpu::graphite::DawnTextureInfo dawn_texture_info;
@@ -569,8 +564,7 @@ skgpu::graphite::DawnTextureInfo DawnBackendTextureInfo(
         wgpu::TextureUsage::CopySrc | wgpu::TextureUsage::TextureBinding;
     dawn_texture_info.fUsage &= kReadOnlyTextureUsage;
   }
-  dawn_texture_info.fMipmapped =
-      mipmapped ? skgpu::Mipmapped::kYes : skgpu::Mipmapped::kNo;
+  dawn_texture_info.fMipmapped = skgpu::Mipmapped::kNo;
   dawn_texture_info.fSlice = array_slice;
   return dawn_texture_info;
 }

@@ -59,7 +59,6 @@ void FillGPUInfoFromSystemInfo(GPUInfo* gpu_info,
 
 // On Android, this calls CollectContextGraphicsInfo().
 // On other platforms, this calls CollectBasicGraphicsInfo().
-GPU_CONFIG_EXPORT void CollectGraphicsInfoForTesting(GPUInfo* gpu_info);
 
 // Collect Graphics info related to the current process
 GPU_CONFIG_EXPORT bool CollectGpuExtraInfo(gfx::GpuExtraInfo* gpu_extra_info,

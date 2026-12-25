@@ -58,7 +58,6 @@
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
 #include "third_party/skia/include/gpu/ganesh/gl/GrGLAssembleInterface.h"
 #include "third_party/skia/include/gpu/ganesh/gl/GrGLInterface.h"
-#include "ui/base/ozone_buildflags.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/gl/gl_context.h"
 #include "ui/gl/gl_implementation.h"
@@ -85,11 +84,6 @@
 #if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
 #include "base/test/clang_profiling.h"
 #endif
-
-#if BUILDFLAG(IS_OZONE)
-#include "ui/ozone/public/ozone_platform.h"
-#include "ui/ozone/public/surface_factory_ozone.h"
-#endif  // BUILDFLAG(IS_OZONE)
 
 namespace viz {
 
@@ -225,28 +219,21 @@ void GpuServiceImpl::UpdateGPUInfo() {
 void GpuServiceImpl::InitializeWithHost(
     mojo::PendingRemote<mojom::GpuHost> pending_gpu_host,
     gpu::GpuProcessShmCount use_shader_cache_shm_count,
-    scoped_refptr<gl::GLSurface> default_offscreen_surface,
-    mojom::GpuServiceCreationParamsPtr creation_params) {
+    scoped_refptr<gl::GLSurface> default_offscreen_surface) {
   gpu::SyncPointManager* sync_point_manager = CreateSyncPointManager();
-#if BUILDFLAG(IS_OZONE)
-  gpu::SharedImageManager* shared_image_manager =
-      CreateSharedImageManager(creation_params->supports_overlays);
-#else
   gpu::SharedImageManager* shared_image_manager = CreateSharedImageManager();
-#endif
   gpu::Scheduler* scheduler = CreateScheduler(sync_point_manager);
 
-  InitializeWithHostInternal(
-      std::move(pending_gpu_host), std::move(use_shader_cache_shm_count),
-      default_offscreen_surface, std::move(creation_params), sync_point_manager,
-      shared_image_manager, scheduler);
+  InitializeWithHostInternal(std::move(pending_gpu_host),
+                             std::move(use_shader_cache_shm_count),
+                             default_offscreen_surface, sync_point_manager,
+                             shared_image_manager, scheduler);
 }
 
 void GpuServiceImpl::InitializeWithHostInternal(
     mojo::PendingRemote<mojom::GpuHost> pending_gpu_host,
     gpu::GpuProcessShmCount use_shader_cache_shm_count,
     scoped_refptr<gl::GLSurface> default_offscreen_surface,
-    mojom::GpuServiceCreationParamsPtr creation_params,
     gpu::SyncPointManager* sync_point_manager,
     gpu::SharedImageManager* shared_image_manager,
     gpu::Scheduler* scheduler) {
@@ -259,10 +246,6 @@ void GpuServiceImpl::InitializeWithHostInternal(
           std::move(use_shader_cache_shm_count));
 
   mojo::Remote<mojom::GpuHost> gpu_host(std::move(pending_gpu_host));
-
-#if BUILDFLAG(IS_LINUX)
-  gpu_extra_info_.is_gmb_nv12_supported = IsGMBNV12Supported();
-#endif
 
   gpu_host->DidInitialize(gpu_info_, gpu_feature_info_,
                           gpu_info_for_hardware_gpu_,
@@ -435,7 +418,6 @@ bool GpuServiceImpl::IsExiting() const {
 void GpuServiceImpl::EstablishGpuChannel(int32_t client_id,
                                          uint64_t client_tracing_id,
                                          bool is_gpu_host,
-                                         bool enable_extra_handles_validation,
                                          EstablishGpuChannelCallback callback) {
   // This should always be called on the IO thread first.
   if (io_runner_->BelongsToCurrentThread()) {
@@ -460,15 +442,13 @@ void GpuServiceImpl::EstablishGpuChannel(int32_t client_id,
     main_runner_->PostTask(
         FROM_HERE, base::BindOnce(&GpuServiceImpl::EstablishGpuChannel,
                                   weak_ptr_, client_id, client_tracing_id,
-                                  is_gpu_host, enable_extra_handles_validation,
-                                  std::move(wrap_callback)));
+                                  is_gpu_host, std::move(wrap_callback)));
     return;
   }
 
   auto channel_token = base::UnguessableToken::Create();
   gpu::GpuChannel* gpu_channel = gpu_channel_manager_->EstablishChannel(
-      channel_token, client_id, client_tracing_id, is_gpu_host,
-      enable_extra_handles_validation);
+      channel_token, client_id, client_tracing_id, is_gpu_host);
 
   if (!gpu_channel) {
     // This returns a null handle, which is treated by the client as a failure
@@ -583,48 +563,15 @@ gpu::Scheduler* GpuServiceImpl::GetGpuScheduler() {
   return scheduler_;
 }
 
-#if BUILDFLAG(IS_LINUX)
-bool GpuServiceImpl::IsGMBNV12Supported() {
-  CHECK(main_runner_->BelongsToCurrentThread());
-
-  // Determine whether it's possible to create an NV12 NativePixmap with
-  // GPU_READ_CPU_READ_WRITE usage (the relevant usage for the clients of this
-  // method).
-  auto format = MultiPlaneFormat::kNV12;
-  auto buffer_usage = gfx::BufferUsage::GPU_READ_CPU_READ_WRITE;
-
-  if (!gpu::SharedImageFactory::IsNativeBufferSupported(format,
-                                                        buffer_usage)) {
-    return false;
-  }
-
-  auto size = gfx::Size(2, 2);
-  scoped_refptr<gfx::NativePixmap> pixmap =
-      ui::OzonePlatform::GetInstance()
-          ->GetSurfaceFactoryOzone()
-          ->CreateNativePixmap(gpu::kNullSurfaceHandle,
-                               size, format, buffer_usage, size);
-  if (!pixmap.get() || pixmap->ExportHandle().planes.empty()) {
-    return false;
-  }
-
-  return true;
-}
-#endif
-
 gpu::SyncPointManager* GpuServiceImpl::CreateSyncPointManager() {
   owned_sync_point_manager_ = std::make_unique<gpu::SyncPointManager>();
   return owned_sync_point_manager_.get();
 }
 
-gpu::SharedImageManager* GpuServiceImpl::CreateSharedImageManager(
-    bool supports_overlays) {
+gpu::SharedImageManager* GpuServiceImpl::CreateSharedImageManager() {
   // The viz thread reads shared bitmaps through the manager.
   owned_shared_image_manager_ = std::make_unique<gpu::SharedImageManager>(
       /*thread_safe=*/true, io_runner_);
-#if BUILDFLAG(IS_OZONE)
-  owned_shared_image_manager_->SetSupportsOverlays(supports_overlays);
-#endif
   return owned_shared_image_manager_.get();
 }
 

@@ -14,9 +14,6 @@ buildflag_header("signin_buildflags") {
 }
 
 static_library("base") {
-  sources = [
-    "consent_level.h",
-  ]
   deps = [ "//crypto" ]
   public_deps = [
     ":signin_buildflags",

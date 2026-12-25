@@ -113,10 +113,6 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
 
   bool IsGpuProcessUsingHardwareGpu() const;
 
-#if BUILDFLAG(IS_LINUX)
-  bool IsGpuMemoryBufferNV12Supported();
-#endif  // BUILDFLAG(IS_LINUX)
-
   void DisableDomainBlockingFor3DAPIsForTesting();
   void BlocklistWebGLForTesting();
   void SetSkiaGraphiteEnabledForTesting(bool enabled);

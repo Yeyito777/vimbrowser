@@ -30,10 +30,6 @@ class Location;
 
 namespace media {
 
-#if BUILDFLAG(IS_LINUX)
-class V4L2CaptureDelegateGpuHelper;
-#endif  // BUILDFLAG(IS_LINUX)
-
 // Class doing the actual Linux capture using V4L2 API. V4L2 SPLANE/MPLANE
 // capture specifics are implemented in derived classes. Created on the owner's
 // thread, otherwise living, operating and destroyed on |v4l2_task_runner_|.
@@ -146,12 +142,6 @@ class CAPTURE_EXPORT V4L2CaptureDelegate final {
 
   // Clockwise rotation in degrees. This value should be 0, 90, 180, or 270.
   int rotation_;
-
-#if BUILDFLAG(IS_LINUX)
-  // Support GPU memory buffer.
-  bool use_gpu_buffer_;
-  std::unique_ptr<V4L2CaptureDelegateGpuHelper> v4l2_gpu_helper_;
-#endif  // BUILDFLAG(IS_LINUX)
 
   base::WeakPtrFactory<V4L2CaptureDelegate> weak_factory_{this};
 };

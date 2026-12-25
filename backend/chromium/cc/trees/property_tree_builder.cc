@@ -98,8 +98,8 @@ class PropertyTreeBuilderContext {
       bool created_transform_node) const;
 
   // Returns true if the layer is a rounded corner layer that fits into the
-  // bounds of its parent after applying transforms, moving pixel filters and
-  // clipping bounds or it's a root layer with rounded corners.
+  // bounds of its parent after applying transforms and clipping bounds or it's
+  // a root layer with rounded corners.
   bool IsRoundedCornerLayerWithinParentLayerBounds(const Layer* layer) const;
 
   raw_ptr<LayerTreeHost> layer_tree_host_;
@@ -129,13 +129,6 @@ bool HasPotentiallyRunningOpacityAnimation(const MutatorHost& host,
 bool HasPotentialOpacityAnimation(const MutatorHost& host, Layer* layer) {
   return HasPotentiallyRunningOpacityAnimation(host, layer) ||
          layer->OpacityCanAnimateOnImplThread();
-}
-
-bool HasPotentiallyRunningFilterAnimation(const MutatorHost& host,
-                                          Layer* layer) {
-  return host.HasPotentiallyRunningAnimationForProperty(
-      layer->element_id(), layer->GetElementTypeForAnimation(),
-      TargetProperty::FILTER);
 }
 
 bool TransformIsAnimating(const MutatorHost& host, Layer* layer) {
@@ -204,21 +197,14 @@ void PropertyTreeBuilderContext::AddClipNodeIfNeeded(
     DataForRecursion* data_for_children) const {
   const int parent_id = data_from_ancestor.clip_tree_parent;
 
-  bool layer_clips_subtree = LayerClipsSubtree(layer);
-  bool requires_node =
-      layer_clips_subtree || layer->filters().HasFilterThatMovesPixels();
+  const bool requires_node = LayerClipsSubtree(layer);
   if (!requires_node) {
     data_for_children->clip_tree_parent = parent_id;
   } else {
     ClipNode node;
-    if (layer_clips_subtree) {
-      node.clip = layer->EffectiveClipRect();
-      // Move the clip bounds so that it is relative to the transform parent.
-      node.clip += layer->offset_to_transform_parent();
-    } else {
-      DCHECK(layer->filters().HasFilterThatMovesPixels());
-      node.pixel_moving_filter_id = layer->effect_tree_index();
-    }
+    node.clip = layer->EffectiveClipRect();
+    // Move the clip bounds so that it is relative to the transform parent.
+    node.clip += layer->offset_to_transform_parent();
     node.transform_id = created_transform_node
                             ? data_for_children->transform_tree_parent
                             : data_from_ancestor.transform_tree_parent;
@@ -311,7 +297,6 @@ bool PropertyTreeBuilderContext::AddTransformNodeIfNeeded(
     transform_tree_->SetRootScale(transform_tree_->device_scale_factor());
   } else {
     node->local = layer->transform();
-    node->origin = layer->transform_origin();
     node->post_translation =
         parent_offset + layer->position().OffsetFromOrigin();
   }
@@ -342,24 +327,6 @@ RenderSurfaceReason ComputeRenderSurfaceReason(const MutatorHost& mutator_host,
 
   if (layer->mask_layer()) {
     return RenderSurfaceReason::kMask;
-  }
-
-  if (layer->trilinear_filtering()) {
-    return RenderSurfaceReason::kTrilinearFiltering;
-  }
-
-  if (!layer->filters().IsEmpty()) {
-    return RenderSurfaceReason::kFilter;
-  }
-
-  if (!layer->backdrop_filters().IsEmpty()) {
-    return RenderSurfaceReason::kBackdropFilter;
-  }
-
-  // If the layer will use a CSS filter.  In this case, the animation
-  // will start and add a filter to this layer, so it needs a surface.
-  if (HasPotentiallyRunningFilterAnimation(mutator_host, layer)) {
-    return RenderSurfaceReason::kFilterAnimation;
   }
 
   int num_descendants_that_draw_content =
@@ -407,10 +374,6 @@ RenderSurfaceReason ComputeRenderSurfaceReason(const MutatorHost& mutator_host,
   if (layer->HasGradientMask() && at_least_two_layers_in_subtree_draw_content)
     return RenderSurfaceReason::kGradientMask;
 
-  // If we force it.
-  if (layer->force_render_surface_for_testing())
-    return RenderSurfaceReason::kTest;
-
   // If we cache it.
   if (layer->cache_render_surface())
     return RenderSurfaceReason::kCache;
@@ -418,10 +381,6 @@ RenderSurfaceReason ComputeRenderSurfaceReason(const MutatorHost& mutator_host,
   // If we'll make a copy of the layer's contents.
   if (layer->HasCopyRequest())
     return RenderSurfaceReason::kCopyRequest;
-
-  // If the layer is mirrored.
-  if (layer->mirror_count())
-    return RenderSurfaceReason::kMirrored;
 
   if (layer->subtree_capture_id().is_valid())
     return RenderSurfaceReason::kSubtreeIsBeingCaptured;
@@ -449,8 +408,6 @@ bool PropertyTreeBuilderContext::AddEffectNodeIfNeeded(
   const bool has_transparency = layer->EffectiveOpacity() != 1.f;
   const bool has_potential_opacity_animation =
       HasPotentialOpacityAnimation(*mutator_host_, layer);
-  const bool has_potential_filter_animation =
-      HasPotentiallyRunningFilterAnimation(*mutator_host_, layer);
 
   data_for_children->animation_axis_aligned_since_render_target &=
       AnimationsPreserveAxisAlignment(*mutator_host_, layer);
@@ -473,10 +430,10 @@ bool PropertyTreeBuilderContext::AddEffectNodeIfNeeded(
   bool has_non_axis_aligned_clip =
       not_axis_aligned_since_last_clip && LayerClipsSubtree(layer);
 
-  bool requires_node =
-      is_root || has_transparency || has_potential_opacity_animation ||
-      has_potential_filter_animation || has_non_axis_aligned_clip ||
-      should_create_render_surface || layer->HasMaskFilter();
+  bool requires_node = is_root || has_transparency ||
+                       has_potential_opacity_animation ||
+                       has_non_axis_aligned_clip ||
+                       should_create_render_surface || layer->HasMaskFilter();
 
   int parent_id = data_from_ancestor.effect_tree_parent;
 
@@ -512,18 +469,7 @@ bool PropertyTreeBuilderContext::AddEffectNodeIfNeeded(
         layer->bounds(), layer_tree_host_->device_scale_factor());
   }
   node->cache_render_surface = layer->cache_render_surface();
-  node->filters = layer->filters();
-  node->backdrop_filters = layer->backdrop_filters();
-  node->backdrop_filter_bounds = layer->backdrop_filter_bounds();
-  node->backdrop_filter_quality = layer->backdrop_filter_quality();
-  if (!node->backdrop_filters.IsEmpty() && layer->mask_layer()) {
-    DCHECK(layer->mask_layer()->element_id());
-    node->backdrop_mask_element_id = layer->mask_layer()->element_id();
-    layer->mask_layer()->SetIsBackdropFilterMask(true);
-  }
-  node->trilinear_filtering = layer->trilinear_filtering();
   node->has_potential_opacity_animation = has_potential_opacity_animation;
-  node->has_potential_filter_animation = has_potential_filter_animation;
   node->subtree_hidden = layer->hide_layer_and_subtree();
   node->effect_changed = layer->subtree_property_changed();
   node->subtree_has_copy_request = layer->subtree_has_copy_request();
@@ -669,10 +615,8 @@ bool PropertyTreeBuilderContext::IsRoundedCornerLayerWithinParentLayerBounds(
     return true;
   }
 
-  // TODO(crbug.com/40245439): support cases when the layer has transforms or
-  // pixel moving filters.
-  if (!layer->transform().IsIdentity() ||
-      layer->filters().HasFilterThatMovesPixels()) {
+  // TODO(crbug.com/40245439): support cases when the layer has transforms.
+  if (!layer->transform().IsIdentity()) {
     return false;
   }
 

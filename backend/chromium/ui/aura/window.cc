@@ -1250,14 +1250,7 @@ void Window::OnLayerOpacityChanged(ui::PropertyChangeReason reason) {
     observer.OnWindowOpacitySet(this, reason);
 }
 
-void Window::OnLayerAlphaShapeChanged() {
-  WindowOcclusionTracker::ScopedPause pause_occlusion_tracking;
-  for (WindowObserver& observer : observers_)
-    observer.OnWindowAlphaShapeSet(this);
-}
-
-void Window::OnLayerFillsBoundsOpaquelyChanged(
-    ui::PropertyChangeReason reason) {
+void Window::OnLayerFillsBoundsOpaquelyChanged() {
   // Let observers know that this window's transparent status has changed.
   // Transparent status can affect the occlusion computed for windows.
   WindowOcclusionTracker::ScopedPause pause_occlusion_tracking;
@@ -1270,7 +1263,7 @@ void Window::OnLayerFillsBoundsOpaquelyChanged(
 #endif
 
   for (WindowObserver& observer : observers_)
-    observer.OnWindowTransparentChanged(this, reason);
+    observer.OnWindowTransparentChanged(this);
 }
 
 void Window::OnLayerTransformed(const gfx::Transform& old_transform,
@@ -1431,8 +1424,9 @@ void Window::UpdateLayerName() {
 
 void Window::RegisterFrameSinkId() {
   DCHECK(frame_sink_id_.is_valid());
-  if (registered_frame_sink_id_ || disable_frame_sink_id_registration_)
+  if (registered_frame_sink_id_) {
     return;
+  }
   if (auto* compositor = layer()->GetCompositor()) {
     compositor->AddChildFrameSink(frame_sink_id_);
     registered_frame_sink_id_ = true;

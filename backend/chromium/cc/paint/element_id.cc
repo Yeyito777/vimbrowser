@@ -15,14 +15,6 @@
 
 namespace cc {
 
-ElementId LayerIdToElementIdForTesting(int layer_id) {
-  // This intentionally returns an ElementId that is different from layer_id
-  // and is unlikely to conflict with other ElementIds. This ensures testing of
-  // our code not to depend on that the UI compositor uses ElementId(layer_id)
-  // as the element id of a layer.
-  return ElementId(std::numeric_limits<int>::max() - layer_id);
-}
-
 void ElementId::AddToTracedValue(base::trace_event::TracedValue* res) const {
   res->BeginDictionary("element_id");
   res->SetInteger("id_", id_);

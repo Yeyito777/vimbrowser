@@ -39,10 +39,6 @@ int MemoryTracker::ClientId() const {
   return ChannelIdFromCommandBufferId(command_buffer_id_);
 }
 
-uint64_t MemoryTracker::ContextGroupTracingId() const {
-  return command_buffer_id_.GetUnsafeValue();
-}
-
 //
 // MemoryTypeTracker
 //

@@ -126,7 +126,6 @@ blink_core_sources_paint = [
   "paint_layer_scrollable_area.h",
   "paint_layer_stacking_node.cc",
   "paint_layer_stacking_node.h",
-  "paint_phase.cc",
   "paint_phase.h",
   "paint_property_tree_builder.cc",
   "paint_property_tree_builder.h",

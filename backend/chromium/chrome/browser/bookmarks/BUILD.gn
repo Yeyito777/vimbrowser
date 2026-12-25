@@ -4,7 +4,6 @@
 
 source_set("bookmarks") {
   public = [
-    "bookmark_html_writer.h",
     "bookmark_model_factory.h",
     "chrome_bookmark_client.h",
     "managed_bookmark_service_factory.h",
@@ -23,7 +22,6 @@ source_set("bookmarks") {
 
 source_set("impl") {
   sources = [
-    "bookmark_html_writer.cc",
     "bookmark_model_factory.cc",
     "chrome_bookmark_client.cc",
     "managed_bookmark_service_factory.cc",

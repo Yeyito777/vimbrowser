@@ -72,9 +72,7 @@ rtc_library("parameter") {
     "//third_party/abseil-cpp/absl/strings:string_view",
   ]
   sources = [
-    "parameter/add_incoming_streams_request_parameter.cc",
     "parameter/add_incoming_streams_request_parameter.h",
-    "parameter/add_outgoing_streams_request_parameter.cc",
     "parameter/add_outgoing_streams_request_parameter.h",
     "parameter/forward_tsn_supported_parameter.cc",
     "parameter/forward_tsn_supported_parameter.h",
@@ -88,7 +86,6 @@ rtc_library("parameter") {
     "parameter/parameter.h",
     "parameter/reconfiguration_response_parameter.cc",
     "parameter/reconfiguration_response_parameter.h",
-    "parameter/ssn_tsn_reset_request_parameter.cc",
     "parameter/ssn_tsn_reset_request_parameter.h",
     "parameter/state_cookie_parameter.cc",
     "parameter/state_cookie_parameter.h",
@@ -163,7 +160,6 @@ rtc_library("chunk") {
   sources = [
     "chunk/abort_chunk.cc",
     "chunk/abort_chunk.h",
-    "chunk/chunk.cc",
     "chunk/chunk.h",
     "chunk/cookie_ack_chunk.cc",
     "chunk/cookie_ack_chunk.h",

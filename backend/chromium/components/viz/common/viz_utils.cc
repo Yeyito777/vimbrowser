@@ -35,8 +35,7 @@ gfx::Rect GetExpandedRectForPixelMovingFilters(
     const CompositorRenderPassDrawQuad& rpdq,
     const cc::FilterOperations& filters) {
   SkMatrix local_matrix =
-      SkMatrix::Translate(rpdq.filters_origin.x(), rpdq.filters_origin.y());
-  local_matrix.postScale(rpdq.filters_scale.x(), rpdq.filters_scale.y());
+      SkMatrix::Scale(rpdq.filters_scale.x(), rpdq.filters_scale.y());
 
   return filters.MapRect(rpdq.visible_rect, local_matrix);
 }
@@ -52,8 +51,7 @@ gfx::Rect GetTargetExpandedRectForPixelMovingFilters(
 gfx::Rect GetExpandedRectForPixelMovingFilters(
     const AggregatedRenderPassDrawQuad& rpdq) {
   SkMatrix local_matrix =
-      SkMatrix::Translate(rpdq.filters_origin.x(), rpdq.filters_origin.y());
-  local_matrix.postScale(rpdq.filters_scale.x(), rpdq.filters_scale.y());
+      SkMatrix::Scale(rpdq.filters_scale.x(), rpdq.filters_scale.y());
 
   return rpdq.filters.MapRect(rpdq.visible_rect, local_matrix);
 }

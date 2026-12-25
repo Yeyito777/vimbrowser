@@ -158,14 +158,11 @@ sk_sp<PaintImageGenerator> DeferredImageDecoder::CreateGenerator() {
   // common, so we avoid worrying about this with the line below.
   can_yuv_decode_ &= !incremental_decode_needed_.value();
 
-  DCHECK(image_metadata_);
-  image_metadata_->all_data_received_prior_to_decode =
-      !incremental_decode_needed_.value();
-
+  DCHECK(hdr_metadata_);
   auto generator = DecodingImageGenerator::Create(
       frame_generator_, info, std::move(segment_reader), std::move(frames),
       complete_frame_content_id_, all_data_received_, can_yuv_decode_,
-      *image_metadata_);
+      *hdr_metadata_);
   first_decoding_generator_created_ = true;
 
   return generator;
@@ -185,7 +182,7 @@ bool DeferredImageDecoder::CreateGainmapGenerator(
   gainmap_generator = DecodingImageGenerator::Create(
       gainmap_->frame_generator, gainmap_image_info, gainmap_->data, frames,
       complete_frame_content_id_, all_data_received_, gainmap_->can_decode_yuv,
-      gainmap_->image_metadata);
+      gainmap_->hdr_metadata);
   gainmap_info = gainmap_->info;
   return true;
 }
@@ -235,11 +232,6 @@ bool DeferredImageDecoder::IsSizeAvailable() {
   // m_actualDecoder is 0 only if image decoding is deferred and that means
   // the image header decoded successfully and the size is available.
   return metadata_decoder_ ? metadata_decoder_->IsSizeAvailable() : true;
-}
-
-bool DeferredImageDecoder::HasEmbeddedColorProfile() const {
-  return metadata_decoder_ ? metadata_decoder_->HasEmbeddedColorProfile()
-                           : has_embedded_color_profile_;
 }
 
 gfx::Size DeferredImageDecoder::Size() const {
@@ -340,7 +332,6 @@ void DeferredImageDecoder::ActivateLazyDecoding() {
   has_hot_spot_ = metadata_decoder_->HotSpot(hot_spot_);
   filename_extension_ = metadata_decoder_->FilenameExtension();
   mime_type_ = metadata_decoder_->MimeType();
-  has_embedded_color_profile_ = metadata_decoder_->HasEmbeddedColorProfile();
   color_space_for_sk_images_ = metadata_decoder_->ColorSpaceForSkImages();
 
   const bool is_single_frame =
@@ -401,8 +392,7 @@ void DeferredImageDecoder::ActivateLazyGainmapDecoding() {
 
   // Populate metadata and save to the `gainmap_` member.
   gainmap->can_decode_yuv = gainmap_metadata_decoder->CanDecodeToYUV();
-  gainmap->image_metadata =
-      gainmap_metadata_decoder->MakeMetadataForDecodeAcceleration();
+  gainmap->hdr_metadata = gainmap_metadata_decoder->GetHDRMetadata();
   gainmap_ = std::move(gainmap);
 }
 
@@ -413,15 +403,12 @@ void DeferredImageDecoder::PrepareLazyDecodedFrames() {
   if (invalid_image_)
     return;
 
-  if (!image_metadata_)
-    image_metadata_ = metadata_decoder_->MakeMetadataForDecodeAcceleration();
-
-  // If the image contains a coded size with zero in either or both size
-  // dimensions, the image is invalid.
-  if (image_metadata_->coded_size.has_value() &&
-      image_metadata_->coded_size.value().IsEmpty()) {
-    invalid_image_ = true;
-    return;
+  if (!hdr_metadata_) {
+    if (!metadata_decoder_->HasValidCodedSize()) {
+      invalid_image_ = true;
+      return;
+    }
+    hdr_metadata_ = metadata_decoder_->GetHDRMetadata();
   }
 
   ActivateLazyDecoding();

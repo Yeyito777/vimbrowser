@@ -308,83 +308,11 @@ class MODULES_EXPORT Canvas2DRecorderContext : public CanvasPath {
 
   void Trace(Visitor*) const override;
 
-  enum DrawCallType {
-    kStrokePath = 0,
-    kFillPath,
-    kDrawVectorImage,
-    kDrawBitmapImage,
-    kFillText,
-    kStrokeText,
-    kFillRect,
-    kStrokeRect,
-    kDrawCallTypeCount  // used to specify the size of storage arrays
-  };
-
-  enum PathFillType {
-    kColorFillType,
-    kLinearGradientFillType,
-    kRadialGradientFillType,
-    kPatternFillType,
-    kPathFillTypeCount  // used to specify the size of storage arrays
-  };
-
   enum class OverdrawOp {
-    // Must remain in sync with CanvasOverdrawOp defined in
-    // tools/metrics/histograms/enums.xml
-    //
-    // Note: Several enum values are now obsolete because the use cases they
-    // covered were removed because they had low incidence rates in real-world
-    // web content.
-
-    kNone = 0,  // Not used in histogram
-
-    kTotal = 1,  // Counts total number of overdraw optimization hits.
-
-    // Ops. These are mutually exclusive for a given overdraw hit.
-    kClearRect = 2,
-    // kFillRect = 3,  // Removed due to low incidence
-    // kPutImageData = 4,  // Removed due to low incidence
-    kDrawImage = 5,
-    kContextReset = 6,
-    // kClearForSrcBlendMode = 7,  // Removed due to low incidence
-
-    // Modifiers
-    kHasTransform = 9,
-    // kSourceOverBlendMode = 10,  // Removed due to low incidence
-    // kClearBlendMode = 11,  // Removed due to low incidence
-    kHasClip = 12,
-    kHasClipAndTransform = 13,
-
-    kMaxValue = kHasClipAndTransform,
+    kNone,
+    kClearRect,
+    kDrawImage,
   };
-
-  struct UsageCounters {
-    int num_draw_calls[kDrawCallTypeCount];  // use DrawCallType enum as index
-    float bounding_box_perimeter_draw_calls[kDrawCallTypeCount];
-    float bounding_box_area_draw_calls[kDrawCallTypeCount];
-    float bounding_box_area_fill_type[kPathFillTypeCount];
-    int num_non_convex_fill_path_calls;
-    float non_convex_fill_path_area;
-    int num_radial_gradients;
-    int num_linear_gradients;
-    int num_patterns;
-    int num_draw_with_complex_clips;
-    int num_blurred_shadows;
-    float bounding_box_area_times_shadow_blur_squared;
-    float bounding_box_perimeter_times_shadow_blur_squared;
-    int num_filters;
-    int num_get_image_data_calls;
-    float area_get_image_data_calls;
-    int num_put_image_data_calls;
-    float area_put_image_data_calls;
-    int num_clear_rect_calls;
-    int num_draw_focus_calls;
-    int num_frames_since_reset;
-
-    UsageCounters();
-  };
-
-  const UsageCounters& GetUsage();
 
  protected:
   explicit Canvas2DRecorderContext(float effective_zoom = 1.0f);
@@ -437,7 +365,7 @@ class MODULES_EXPORT Canvas2DRecorderContext : public CanvasPath {
 
   virtual void DisableAcceleration() {}
 
-  void WillOverwriteCanvas(OverdrawOp);
+  void WillOverwriteCanvas();
 
   void SetColorScheme(mojom::blink::ColorScheme color_scheme) {
     if (color_scheme == color_scheme_) {
@@ -744,7 +672,7 @@ ALWAYS_INLINE void Canvas2DRecorderContext::CheckOverdraw(
     }
   }
 
-  WillOverwriteCanvas(overdraw_op);
+  WillOverwriteCanvas();
 }
 
 template <Canvas2DRecorderContext::OverdrawOp CurrentOverdrawOp,

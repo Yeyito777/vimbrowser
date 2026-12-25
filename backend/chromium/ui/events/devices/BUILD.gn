@@ -18,7 +18,6 @@ component("devices") {
     "keyboard_device.cc",
     "keyboard_device.h",
     "microphone_mute_switch_monitor.h",
-    "stylus_state.h",
     "touch_device_transform.cc",
     "touch_device_transform.h",
     "touchpad_device.cc",

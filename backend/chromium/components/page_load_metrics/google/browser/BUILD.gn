@@ -3,9 +3,5 @@
 # found in the LICENSE file.
 
 source_set("browser") {
-  sources = [
-    "prerender_prewarm_navigation_data.cc",
-    "prerender_prewarm_navigation_data.h",
-  ]
   public_deps = [ "//base" ]
 }

@@ -38,16 +38,8 @@ viz::mojom::FilterType CCFilterTypeToMojo(
       return viz::mojom::FilterType::DROP_SHADOW;
     case cc::FilterOperation::COLOR_MATRIX:
       return viz::mojom::FilterType::COLOR_MATRIX;
-    case cc::FilterOperation::ZOOM:
-      return viz::mojom::FilterType::ZOOM;
     case cc::FilterOperation::REFERENCE:
       return viz::mojom::FilterType::REFERENCE;
-    case cc::FilterOperation::SATURATING_BRIGHTNESS:
-      return viz::mojom::FilterType::SATURATING_BRIGHTNESS;
-    case cc::FilterOperation::ALPHA_THRESHOLD:
-      return viz::mojom::FilterType::ALPHA_THRESHOLD;
-    case cc::FilterOperation::OFFSET:
-      return viz::mojom::FilterType::OFFSET;
   }
   NOTREACHED();
 }
@@ -77,16 +69,8 @@ cc::FilterOperation::FilterType MojoFilterTypeToCC(
       return cc::FilterOperation::DROP_SHADOW;
     case viz::mojom::FilterType::COLOR_MATRIX:
       return cc::FilterOperation::COLOR_MATRIX;
-    case viz::mojom::FilterType::ZOOM:
-      return cc::FilterOperation::ZOOM;
     case viz::mojom::FilterType::REFERENCE:
       return cc::FilterOperation::REFERENCE;
-    case viz::mojom::FilterType::SATURATING_BRIGHTNESS:
-      return cc::FilterOperation::SATURATING_BRIGHTNESS;
-    case viz::mojom::FilterType::ALPHA_THRESHOLD:
-      return cc::FilterOperation::ALPHA_THRESHOLD;
-    case viz::mojom::FilterType::OFFSET:
-      return cc::FilterOperation::OFFSET;
   }
   NOTREACHED();
 }
@@ -111,7 +95,6 @@ bool StructTraits<viz::mojom::FilterOperationDataView, cc::FilterOperation>::
     case cc::FilterOperation::HUE_ROTATE:
     case cc::FilterOperation::INVERT:
     case cc::FilterOperation::BRIGHTNESS:
-    case cc::FilterOperation::SATURATING_BRIGHTNESS:
     case cc::FilterOperation::CONTRAST:
     case cc::FilterOperation::OPACITY:
       out->set_amount(data.amount());
@@ -144,32 +127,11 @@ bool StructTraits<viz::mojom::FilterOperationDataView, cc::FilterOperation>::
       }
       return true;
     }
-    case cc::FilterOperation::ZOOM: {
-      if (data.amount() < 0.f || data.zoom_inset() < 0)
-        return false;
-      out->set_amount(data.amount());
-      out->set_zoom_inset(data.zoom_inset());
-      return true;
-    }
     case cc::FilterOperation::REFERENCE: {
       sk_sp<cc::PaintFilter> filter;
       if (!data.ReadImageFilter(&filter))
         return false;
       out->set_image_filter(std::move(filter));
-      return true;
-    }
-    case cc::FilterOperation::ALPHA_THRESHOLD: {
-      cc::FilterOperation::ShapeRects shape;
-      if (!data.ReadShape(&shape))
-        return false;
-      out->set_shape(shape);
-      return true;
-    }
-    case cc::FilterOperation::OFFSET: {
-      gfx::Point offset;
-      if (!data.ReadOffset(&offset))
-        return false;
-      out->set_offset(offset);
       return true;
     }
   }

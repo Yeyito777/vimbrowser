@@ -96,7 +96,6 @@ bool StructTraits<
   if (!data.ReadMaskUvRect(&quad->mask_uv_rect) ||
       !data.ReadMaskTextureSize(&quad->mask_texture_size) ||
       !data.ReadFiltersScale(&quad->filters_scale) ||
-      !data.ReadFiltersOrigin(&quad->filters_origin) ||
       !data.ReadTexCoordRect(&quad->tex_coord_rect) ||
       !data.ReadRenderPassId(&quad->render_pass_id) ||
       !data.ReadMaskResourceId(&quad->resource_id)) {
@@ -108,7 +107,6 @@ bool StructTraits<
     return false;
   }
   quad->force_anti_aliasing_off = data.force_anti_aliasing_off();
-  quad->backdrop_filter_quality = data.backdrop_filter_quality();
   quad->intersects_damage_under = data.intersects_damage_under();
   return true;
 }

@@ -111,10 +111,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT CommandBufferService {
 
   int32_t put_offset() const { return put_offset_; }
 
-  void SetGetOffsetForTest(int32_t get_offset) {
-    state_.get_offset = get_offset;
-  }
-
   bool ShouldYield();
 
  private:

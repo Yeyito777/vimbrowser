@@ -41,12 +41,6 @@ class GPU_GLES2_EXPORT SharedImageManager
 
   ~SharedImageManager() override;
 
-#if BUILDFLAG(IS_OZONE)
-  void SetSupportsOverlays(bool supports_overlays) {
-    supports_overlays_on_ozone_ = supports_overlays;
-  }
-#endif
-
   // base::trace_event::MemoryDumpProvider implementation:
   bool OnMemoryDump(const base::trace_event::MemoryDumpArgs& args,
                     base::trace_event::ProcessMemoryDump* pmd) override;
@@ -110,9 +104,6 @@ class GPU_GLES2_EXPORT SharedImageManager
 
   bool is_thread_safe() const { return !!lock_; }
 
-#if BUILDFLAG(IS_OZONE)
-#endif
-
   bool SupportsScanoutImages();
 
  private:
@@ -128,10 +119,6 @@ class GPU_GLES2_EXPORT SharedImageManager
       GUARDED_BY(lock_);
 
   bool is_registered_as_memory_dump_provider_ = false;
-
-#if BUILDFLAG(IS_OZONE)
-  bool supports_overlays_on_ozone_ = false;
-#endif
 
   THREAD_CHECKER(thread_checker_);
 };

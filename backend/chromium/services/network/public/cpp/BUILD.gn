@@ -77,7 +77,6 @@ component("cpp") {
     "devtools_observer_util.h",
     "document_isolation_policy_parser.cc",
     "document_isolation_policy_parser.h",
-    "empty_url_loader_client.cc",
     "empty_url_loader_client.h",
     "header_util.cc",
     "header_util.h",
@@ -148,6 +147,11 @@ component("cpp") {
     "x_frame_options_parser.cc",
     "x_frame_options_parser.h",
   ]
+
+  # Only the macOS framework links this.
+  if (is_mac) {
+    sources += [ "empty_url_loader_client.cc" ]
+  }
 
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 

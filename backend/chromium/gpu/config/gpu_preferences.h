@@ -52,7 +52,6 @@ enum class GrContextType : uint32_t {
   kGraphiteDawn,
 };
 
-GPU_CONFIG_EXPORT std::string GrContextTypeToString(GrContextType type);
 
 // Used to represent the Skia backend that the GPU process has initialized.
 // These values are persisted to logs. Entries should not be renumbered and

@@ -20,7 +20,7 @@
 #include "base/strings/sys_string_conversions.h"
 #include "base/task/single_thread_task_runner.h"
 #include "media/base/mac/video_capture_device_avfoundation_helpers.h"
-#include "media/capture/capture_switches.h"
+#include "media/base/media_switches.h"
 #include "media/capture/video/apple/video_capture_device_apple.h"
 #import "media/capture/video/apple/video_capture_device_avfoundation.h"
 #import "media/capture/video/apple/video_capture_device_avfoundation_utils.h"
@@ -194,8 +194,9 @@ void VideoCaptureDeviceFactoryApple::GetDevicesInfo(
 }
 
 bool ShouldEnableGpuMemoryBuffer(const std::string& device_id) {
+  // The fake camera delivers frames in shared memory.
   return !base::CommandLine::ForCurrentProcess()->HasSwitch(
-             switches::kDisableVideoCaptureUseGpuMemoryBuffer) &&
+             switches::kUseFakeDeviceForMediaStream) &&
          !IsDeviceBlockedForAVFoundation(device_id);
 }
 

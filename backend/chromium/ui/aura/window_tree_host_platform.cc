@@ -169,18 +169,6 @@ WindowTreeHostPlatform::GetKeyboardLayoutMap() {
 #endif
 }
 
-void WindowTreeHostPlatform::OnVideoCaptureLockCreated() {
-  if (platform_window_) {
-    platform_window_->SetVideoCapture();
-  }
-}
-
-void WindowTreeHostPlatform::OnVideoCaptureLockDestroyed() {
-  if (platform_window_) {
-    platform_window_->ReleaseVideoCapture();
-  }
-}
-
 void WindowTreeHostPlatform::SetCursorNative(gfx::NativeCursor cursor) {
   if (cursor == current_cursor_)
     return;
@@ -326,39 +314,6 @@ void WindowTreeHostPlatform::OnOcclusionStateChanged(
       break;
   }
   SetNativeWindowOcclusionState(aura_occlusion_state, {});
-}
-
-int64_t WindowTreeHostPlatform::OnStateUpdate(
-    const PlatformWindowDelegate::State& old,
-    const PlatformWindowDelegate::State& latest) {
-  if (old.window_state != latest.window_state) {
-    OnWindowStateChanged(old.window_state, latest.window_state);
-  }
-
-  if (old.bounds_dip != latest.bounds_dip || old.size_px != latest.size_px ||
-      old.window_scale != latest.window_scale) {
-    bool origin_changed = old.bounds_dip.origin() != latest.bounds_dip.origin();
-    OnBoundsChanged({origin_changed});
-  }
-
-  const bool needs_frame = latest.WillProduceFrameOnUpdateFrom(old);
-  // Only set the sequence ID if this change will produce a frame.
-  // If it won't, we may wait indefinitely for a frame that will never come.
-  // If the compositor is not visible, we will not get a frame, so don't wait.
-  if (!needs_frame || !compositor()->IsVisible()) {
-    return -1;
-  }
-
-  // Update window()'s LocalSurfaceId. This will ensure that the parent ID is
-  // updated both here and for LayerTreeHostImpl. So, the CompositorFrame sent
-  // by LayerTreeHostImpl will include the updated parent ID for
-  // synchronization. Some operations may have already updated the
-  // LocalSurfaceId, but this only modifies pending commit state, so it's not
-  // expensive.
-  window()->AllocateLocalSurfaceId();
-  compositor()->SetLocalSurfaceIdFromParent(window()->GetLocalSurfaceId());
-
-  return window()->GetLocalSurfaceId().parent_sequence_number();
 }
 
 }  // namespace aura

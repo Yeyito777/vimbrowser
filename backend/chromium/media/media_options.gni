@@ -112,10 +112,6 @@ declare_args() {
       proprietary_codecs &&
       (use_fuzzing_engine || is_win || is_apple || is_linux)
 
-  # Determines if a GpuChannel is needed between media capture utility process
-  # and gpu process for a given platform.
-  enable_gpu_channel_media_capture =
-      is_linux || is_win || is_chromeos || is_apple || is_fuchsia
 }
 
 # Use another declare_args() to allow dependence on args defined above.

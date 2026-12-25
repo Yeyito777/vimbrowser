@@ -177,10 +177,6 @@ component("base") {
     "window_open_disposition_utils.h",
   ]
 
-  # Only the macOS framework links this.
-  if (is_mac) {
-  }
-
   libs = []
 
   if (is_mac) {

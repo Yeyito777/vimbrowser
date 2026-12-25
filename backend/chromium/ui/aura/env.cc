@@ -185,9 +185,6 @@ void Env::NotifyEventObservers(const ui::Event& event) {
 ////////////////////////////////////////////////////////////////////////////////
 // Env, private:
 
-// static
-bool Env::initial_throttle_input_on_resize_ = true;
-
 Env::Env()
     : env_controller_(std::make_unique<EnvInputStateController>(this)),
       gesture_recognizer_(std::make_unique<ui::GestureRecognizerImpl>()),

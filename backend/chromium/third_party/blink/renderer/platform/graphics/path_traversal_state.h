@@ -36,11 +36,7 @@ class PLATFORM_EXPORT PathTraversalState final {
   STACK_ALLOCATED();
 
  public:
-  enum PathTraversalAction {
-    kTraversalTotalLength,
-    kTraversalPointAtLength,
-    kTraversalNormalAngleAtLength
-  };
+  enum PathTraversalAction { kTraversalTotalLength, kTraversalPointAtLength };
 
   PathTraversalState(PathTraversalAction);
   PathTraversalState(const PathTraversalState&) = delete;
@@ -65,9 +61,7 @@ class PLATFORM_EXPORT PathTraversalState final {
   float total_length_;
   float desired_length_;
 
-  // For normal calculations
   gfx::PointF previous_;
-  float normal_angle_;  // degrees
 };
 
 }  // namespace blink

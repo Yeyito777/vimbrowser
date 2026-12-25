@@ -14,10 +14,6 @@ source_set("parsers") {
     "h264_level_limits.h",
     "h264_parser.cc",
     "h264_parser.h",
-    "h264_poc.cc",
-    "h264_poc.h",
-    "temporal_scalability_id_extractor.cc",
-    "temporal_scalability_id_extractor.h",
     "vp8_bool_decoder.cc",
     "vp8_bool_decoder.h",
     "vp8_parser.cc",
@@ -28,7 +24,6 @@ source_set("parsers") {
     "vp9_raw_bits_reader.h",
     "vp9_uncompressed_header_parser.cc",
     "vp9_uncompressed_header_parser.h",
-    "webp_parser.cc",
     "webp_parser.h",
   ]
   if (enable_platform_hevc) {
@@ -40,8 +35,6 @@ source_set("parsers") {
       sources += [
         "h265_parser.cc",
         "h265_parser.h",
-        "h265_poc.cc",
-        "h265_poc.h",
       ]
     }
   }

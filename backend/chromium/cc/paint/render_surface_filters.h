@@ -17,7 +17,7 @@ class CC_PAINT_EXPORT RenderSurfaceFilters {
  public:
   RenderSurfaceFilters() = delete;
 
-  // `layer_bounds` is only used for backdrop filters that reference ZOOM
+  // `layer_bounds` is only used to crop the input of backdrop blurs.
   static sk_sp<PaintFilter> BuildImageFilter(
       const FilterOperations& filters,
       const gfx::Rect& layer_bounds = {});

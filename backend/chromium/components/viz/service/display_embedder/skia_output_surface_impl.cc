@@ -407,9 +407,8 @@ void SkiaOutputSurfaceImpl::RecreateRootDDLRecorder() {
   }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
   GrSurfaceCharacterization characterization =
-      CreateGrSurfaceCharacterizationCurrentFrame(
-          size_, color_type_, alpha_type_, skgpu::Mipmapped::kNo,
-          sk_color_space_);
+      CreateGrSurfaceCharacterizationCurrentFrame(size_, color_type_,
+                                                  alpha_type_, sk_color_space_);
   CHECK(characterization.isValid());
   root_ddl_recorder_.emplace(characterization);
   // This will trigger the lazy initialization of the recorder
@@ -479,9 +478,7 @@ SkCanvas* SkiaOutputSurfaceImpl::BeginPaintCurrentFrame() {
     // CopyDst usage. So don't treat it like a root surface which generally
     // won't have or support those usages.
     skgpu::graphite::TextureInfo texture_info = gpu::GraphiteBackendTextureInfo(
-        gr_context_type_, format_, /*plane_index=*/0,
-        /*is_yuv_plane=*/false,
-        /*mipmapped=*/false);
+        gr_context_type_, format_, /*plane_index=*/0);
     CHECK(texture_info.isValid());
     current_paint_.emplace(graphite_recorder_, image_info, texture_info,
                            gpu::Mailbox());
@@ -515,8 +512,7 @@ void SkiaOutputSurfaceImpl::MakePromiseSkImage(
 
   auto format = image_context->format();
   if (format.is_single_plane() || format.PrefersExternalSampler()) {
-    MakePromiseSkImageSinglePlane(image_context_impl, /*mipmapped=*/false,
-                                  force_rgbx);
+    MakePromiseSkImageSinglePlane(image_context_impl, force_rgbx);
   } else {
     DCHECK(!force_rgbx);
     MakePromiseSkImageMultiPlane(image_context_impl);
@@ -530,7 +526,6 @@ void SkiaOutputSurfaceImpl::MakePromiseSkImage(
 
 void SkiaOutputSurfaceImpl::MakePromiseSkImageSinglePlane(
     ImageContextImpl* image_context,
-    bool mipmap,
     bool force_rgbx) {
   CHECK(!image_context->has_image());
   auto format = image_context->format();
@@ -553,8 +548,7 @@ void SkiaOutputSurfaceImpl::MakePromiseSkImageSinglePlane(
 #if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_recorder_) {
     skgpu::graphite::TextureInfo texture_info =
-        GetGraphitePromiseTextureInfo(image_context,
-                                      /*plane_index=*/0, mipmap);
+        GetGraphitePromiseTextureInfo(image_context, /*plane_index=*/0);
     SkColorInfo color_info(color_type, image_context->alpha_type(),
                            image_context->GetSkColorSpace());
     skgpu::Origin origin = image_context->origin() == kTopLeft_GrSurfaceOrigin
@@ -574,8 +568,7 @@ void SkiaOutputSurfaceImpl::MakePromiseSkImageSinglePlane(
         GetGrBackendFormatForTexture(image_context, /*plane_index=*/0);
     auto image = SkImages::PromiseTextureFrom(
         gr_context_thread_safe_, backend_format,
-        gfx::SizeToSkISize(image_context->size()),
-        mipmap ? skgpu::Mipmapped::kYes : skgpu::Mipmapped::kNo,
+        gfx::SizeToSkISize(image_context->size()), skgpu::Mipmapped::kNo,
         image_context->origin(), color_type, image_context->alpha_type(),
         image_context->GetSkColorSpace(), FulfillGanesh, CleanUp, fulfill);
     LOG_IF(ERROR, !image) << "Failed to create the promise sk image";
@@ -620,8 +613,8 @@ void SkiaOutputSurfaceImpl::MakePromiseSkImageMultiPlane(
       CHECK_EQ(image_context->origin(), kTopLeft_GrSurfaceOrigin);
       fulfill_array[plane_index] = FulfillForPlane(image_context, plane_index);
       fulfill_ptrs[plane_index] = &fulfill_array[plane_index];
-      texture_infos.emplace_back(GetGraphitePromiseTextureInfo(
-          image_context, plane_index, /*mipmap=*/false));
+      texture_infos.emplace_back(
+          GetGraphitePromiseTextureInfo(image_context, plane_index));
     }
 
     skgpu::graphite::YUVABackendTextureInfo yuva_backend_info(
@@ -733,7 +726,6 @@ SkCanvas* SkiaOutputSurfaceImpl::BeginPaintRenderPass(
     const gfx::Size& surface_size,
     SharedImageFormat format,
     RenderPassAlphaType alpha_type,
-    skgpu::Mipmapped mipmap,
     const gfx::ColorSpace& color_space,
     bool is_overlay,
     const gpu::Mailbox& mailbox) {
@@ -749,8 +741,7 @@ SkCanvas* SkiaOutputSurfaceImpl::BeginPaintRenderPass(
         gfx::SizeToSkISize(surface_size), color_type,
         static_cast<SkAlphaType>(alpha_type), color_space.ToSkColorSpace());
     skgpu::graphite::TextureInfo texture_info = gpu::GraphiteBackendTextureInfo(
-        gr_context_type_, format, /*plane_index=*/0,
-        /*is_yuv_plane=*/false, mipmap == skgpu::Mipmapped::kYes);
+        gr_context_type_, format, /*plane_index=*/0);
     if (!texture_info.isValid()) {
       DLOG(ERROR) << "BeginPaintRenderPass: invalid Graphite TextureInfo";
       return nullptr;
@@ -763,7 +754,7 @@ SkCanvas* SkiaOutputSurfaceImpl::BeginPaintRenderPass(
     GrSurfaceCharacterization characterization =
         CreateGrSurfaceCharacterizationRenderPass(
             surface_size, color_type, static_cast<SkAlphaType>(alpha_type),
-            mipmap, color_space.ToSkColorSpace(), is_overlay);
+            color_space.ToSkColorSpace(), is_overlay);
     if (!characterization.isValid()) {
       DLOG(ERROR) << "BeginPaintRenderPass: invalid GrSurfaceCharacterization";
       return nullptr;
@@ -799,9 +790,9 @@ SkCanvas* SkiaOutputSurfaceImpl::RecordOverdrawForCurrentPaint() {
   SkColorType color_type_with_alpha = SkColorType::kRGBA_8888_SkColorType;
 
   GrSurfaceCharacterization characterization =
-      CreateGrSurfaceCharacterizationRenderPass(
-          size_, color_type_with_alpha, alpha_type_, skgpu::Mipmapped::kNo,
-          sk_color_space_, /*is_overlay=*/false);
+      CreateGrSurfaceCharacterizationRenderPass(size_, color_type_with_alpha,
+                                                alpha_type_, sk_color_space_,
+                                                /*is_overlay=*/false);
   if (characterization.isValid()) {
     overdraw_surface_ddl_recorder_.emplace(characterization);
     overdraw_canvas_.emplace((overdraw_surface_ddl_recorder_->getCanvas()));
@@ -875,7 +866,6 @@ sk_sp<SkImage> SkiaOutputSurfaceImpl::MakePromiseSkImageFromRenderPass(
     const AggregatedRenderPassId& id,
     const gfx::Size& size,
     SharedImageFormat format,
-    bool mipmap,
     const gfx::ColorSpace& color_space,
     const gpu::Mailbox& mailbox) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -887,7 +877,7 @@ sk_sp<SkImage> SkiaOutputSurfaceImpl::MakePromiseSkImageFromRenderPass(
         std::make_unique<ImageContextImpl>(mailbox, size, format, color_space);
   }
   if (!image_context->has_image()) {
-    MakePromiseSkImageSinglePlane(image_context.get(), mipmap, false);
+    MakePromiseSkImageSinglePlane(image_context.get(), /*force_rgbx=*/false);
     if (!image_context->has_image()) {
       return nullptr;
     }
@@ -1087,7 +1077,6 @@ SkiaOutputSurfaceImpl::CreateGrSurfaceCharacterizationRenderPass(
     const gfx::Size& surface_size,
     SkColorType color_type,
     SkAlphaType alpha_type,
-    skgpu::Mipmapped mipmap,
     sk_sp<SkColorSpace> color_space,
     bool is_overlay) const {
   if (!gr_context_thread_safe_) {
@@ -1124,7 +1113,7 @@ SkiaOutputSurfaceImpl::CreateGrSurfaceCharacterizationRenderPass(
 
   auto characterization = gr_context_thread_safe_->createCharacterization(
       cache_max_resource_bytes, image_info, backend_format, sample_count,
-      kTopLeft_GrSurfaceOrigin, surface_props, mipmap,
+      kTopLeft_GrSurfaceOrigin, surface_props, skgpu::Mipmapped::kNo,
       /*willUseGLFBO0=*/false, /*isTextureable=*/true, skgpu::Protected::kNo);
   DCHECK(characterization.isValid());
   return characterization;
@@ -1135,7 +1124,6 @@ SkiaOutputSurfaceImpl::CreateGrSurfaceCharacterizationCurrentFrame(
     const gfx::Size& surface_size,
     SkColorType color_type,
     SkAlphaType alpha_type,
-    skgpu::Mipmapped mipmap,
     sk_sp<SkColorSpace> color_space) const {
   if (!gr_context_thread_safe_) {
     DLOG(ERROR) << "gr_context_thread_safe_ is null.";
@@ -1177,7 +1165,7 @@ SkiaOutputSurfaceImpl::CreateGrSurfaceCharacterizationCurrentFrame(
   bool is_textureable = !capabilities_.uses_default_gl_framebuffer;
   auto characterization = gr_context_thread_safe_->createCharacterization(
       cache_max_resource_bytes, image_info, backend_format, sample_count,
-      surface_origin, surface_props, mipmap,
+      surface_origin, surface_props, skgpu::Mipmapped::kNo,
       capabilities_.uses_default_gl_framebuffer, is_textureable,
       skgpu::Protected::kNo, /*vkRTSupportsInputAttachment=*/false,
       /*vulkanSecondaryCBCompatible=*/false);
@@ -1329,10 +1317,9 @@ void SkiaOutputSurfaceImpl::FlushGpuTasksWithImpl(
 skgpu::graphite::TextureInfo
 SkiaOutputSurfaceImpl::GetGraphitePromiseTextureInfo(
     ImageContextImpl* image_context,
-    int plane_index,
-    bool mipmap) {
-  return gpu::GraphitePromiseTextureInfo(
-      gr_context_type_, image_context->format(), plane_index, mipmap);
+    int plane_index) {
+  return gpu::GraphitePromiseTextureInfo(gr_context_type_,
+                                         image_context->format(), plane_index);
 }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 

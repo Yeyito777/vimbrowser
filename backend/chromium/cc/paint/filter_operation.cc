@@ -37,12 +37,6 @@ bool FilterOperation::operator==(const FilterOperation& other) const {
   if (type_ == REFERENCE) {
     return image_filter_.get() == other.image_filter_.get();
   }
-  if (type_ == ALPHA_THRESHOLD) {
-    return shape_ == other.shape_;
-  }
-  if (type_ == OFFSET) {
-    return offset_ == other.offset_;
-  }
   return amount_ == other.amount_;
 }
 
@@ -52,12 +46,10 @@ FilterOperation::FilterOperation(FilterType type, float amount)
     : type_(type),
       amount_(amount),
       offset_(0, 0),
-      drop_shadow_color_(SkColors::kTransparent),
-      zoom_inset_(0) {
+      drop_shadow_color_(SkColors::kTransparent) {
   DCHECK_NE(type_, DROP_SHADOW);
   DCHECK_NE(type_, COLOR_MATRIX);
   DCHECK_NE(type_, REFERENCE);
-  DCHECK_NE(type_, OFFSET);
   matrix_.fill(0.0f);
 }
 
@@ -68,7 +60,6 @@ FilterOperation::FilterOperation(FilterType type,
       amount_(amount),
       offset_(0, 0),
       drop_shadow_color_(SkColors::kTransparent),
-      zoom_inset_(0),
       blur_tile_mode_(tile_mode) {
   DCHECK_EQ(type_, BLUR);
   matrix_.fill(0.0f);
@@ -81,8 +72,7 @@ FilterOperation::FilterOperation(FilterType type,
     : type_(type),
       amount_(stdDeviation),
       offset_(offset),
-      drop_shadow_color_(color),
-      zoom_inset_(0) {
+      drop_shadow_color_(color) {
   DCHECK_EQ(type_, DROP_SHADOW);
   matrix_.fill(0.0f);
 }
@@ -92,29 +82,8 @@ FilterOperation::FilterOperation(FilterType type, const Matrix& matrix)
       amount_(0),
       offset_(0, 0),
       drop_shadow_color_(SkColors::kTransparent),
-      matrix_(matrix),
-      zoom_inset_(0) {
+      matrix_(matrix) {
   DCHECK_EQ(type_, COLOR_MATRIX);
-}
-
-FilterOperation::FilterOperation(FilterType type, float amount, int inset)
-    : type_(type),
-      amount_(amount),
-      offset_(0, 0),
-      drop_shadow_color_(SkColors::kTransparent),
-      zoom_inset_(inset) {
-  DCHECK_EQ(type_, ZOOM);
-  matrix_.fill(0.0f);
-}
-
-FilterOperation::FilterOperation(FilterType type, const gfx::Point& offset)
-    : type_(type),
-      amount_(0),
-      offset_(offset),
-      drop_shadow_color_(SkColors::kTransparent),
-      zoom_inset_(0) {
-  DCHECK_EQ(type_, OFFSET);
-  matrix_.fill(0.0f);
 }
 
 FilterOperation::FilterOperation(FilterType type,
@@ -123,20 +92,8 @@ FilterOperation::FilterOperation(FilterType type,
       amount_(0),
       offset_(0, 0),
       drop_shadow_color_(SkColors::kTransparent),
-      image_filter_(std::move(image_filter)),
-      zoom_inset_(0) {
+      image_filter_(std::move(image_filter)) {
   DCHECK_EQ(type_, REFERENCE);
-  matrix_.fill(0.0f);
-}
-
-FilterOperation::FilterOperation(FilterType type, const ShapeRects& shape)
-    : type_(type),
-      amount_(0),
-      offset_(0, 0),
-      drop_shadow_color_(SkColors::kTransparent),
-      zoom_inset_(0),
-      shape_(shape) {
-  DCHECK_EQ(type_, ALPHA_THRESHOLD);
   matrix_.fill(0.0f);
 }
 
@@ -171,17 +128,8 @@ static FilterOperation CreateNoOpFilter(FilterOperation::FilterType type) {
       matrix[0] = matrix[6] = matrix[12] = matrix[18] = 1.f;
       return FilterOperation::CreateColorMatrixFilter(matrix);
     }
-    case FilterOperation::ZOOM:
-      return FilterOperation::CreateZoomFilter(1.f, 0);
-    case FilterOperation::SATURATING_BRIGHTNESS:
-      return FilterOperation::CreateSaturatingBrightnessFilter(0.f);
     case FilterOperation::REFERENCE:
       return FilterOperation::CreateReferenceFilter(nullptr);
-    case FilterOperation::ALPHA_THRESHOLD:
-      return FilterOperation::CreateAlphaThresholdFilter(
-          FilterOperation::ShapeRects());
-    case FilterOperation::OFFSET:
-      return FilterOperation::CreateOffsetFilter(gfx::Point(0, 0));
   }
   NOTREACHED();
 }
@@ -200,14 +148,9 @@ static float ClampAmountForFilterType(float amount,
     case FilterOperation::BLUR:
     case FilterOperation::DROP_SHADOW:
       return std::max(amount, 0.f);
-    case FilterOperation::ZOOM:
-      return std::max(amount, 1.f);
     case FilterOperation::HUE_ROTATE:
-    case FilterOperation::SATURATING_BRIGHTNESS:
       return amount;
-    case FilterOperation::ALPHA_THRESHOLD:
     case FilterOperation::COLOR_MATRIX:
-    case FilterOperation::OFFSET:
     case FilterOperation::REFERENCE:
       NOTREACHED();
   }
@@ -238,13 +181,6 @@ FilterOperation FilterOperation::Blend(const FilterOperation* from,
     else
       blended_filter.set_image_filter(from_op.image_filter());
     return blended_filter;
-  } else if (to_op.type() == FilterOperation::ALPHA_THRESHOLD) {
-    if (progress > 0.5) {
-      blended_filter.set_shape(to_op.shape());
-    } else {
-      blended_filter.set_shape(from_op.shape());
-    }
-    return blended_filter;
   }
 
   blended_filter.set_amount(ClampAmountForFilterType(
@@ -262,11 +198,6 @@ FilterOperation FilterOperation::Blend(const FilterOperation* from,
     blended_filter.set_offset(blended_offset);
     blended_filter.set_drop_shadow_color(gfx::Tween::ColorValueBetween(
         progress, from_op.drop_shadow_color(), to_op.drop_shadow_color()));
-  } else if (to_op.type() == FilterOperation::ZOOM) {
-    blended_filter.set_zoom_inset(
-        std::max(gfx::Tween::LinearIntValueBetween(
-                     progress, from_op.zoom_inset(), to_op.zoom_inset()),
-                 0));
   }
 
   return blended_filter;
@@ -284,7 +215,6 @@ void FilterOperation::AsValueInto(base::trace_event::TracedValue* value) const {
     case FilterOperation::CONTRAST:
     case FilterOperation::OPACITY:
     case FilterOperation::BLUR:
-    case FilterOperation::SATURATING_BRIGHTNESS:
       value->SetDouble("amount", amount_);
       break;
     case FilterOperation::DROP_SHADOW:
@@ -300,10 +230,6 @@ void FilterOperation::AsValueInto(base::trace_event::TracedValue* value) const {
       value->EndArray();
       break;
     }
-    case FilterOperation::ZOOM:
-      value->SetDouble("amount", amount_);
-      value->SetDouble("inset", zoom_inset_);
-      break;
     case FilterOperation::REFERENCE: {
       value->SetBoolean("is_null", !image_filter_);
       if (image_filter_) {
@@ -312,19 +238,6 @@ void FilterOperation::AsValueInto(base::trace_event::TracedValue* value) const {
       }
       break;
     }
-    case FilterOperation::ALPHA_THRESHOLD: {
-      value->BeginArray("shape");
-      for (const gfx::Rect& rect : shape_) {
-        value->AppendInteger(rect.x());
-        value->AppendInteger(rect.y());
-        value->AppendInteger(rect.width());
-        value->AppendInteger(rect.height());
-      }
-      value->EndArray();
-    } break;
-    case FilterOperation::OFFSET:
-      MathUtil::AddToTracedValue("offset", offset_, value);
-      break;
   }
 }
 
@@ -382,17 +295,6 @@ gfx::Rect MapRectInternal(const FilterOperation& op,
         return rect;
       return gfx::SkIRectToRect(
           op.image_filter()->MapRect(gfx::RectToSkIRect(rect), ctm, direction));
-    }
-    case FilterOperation::OFFSET: {
-      SkVector mapped_offset = SkVector::Make(op.offset().x(), op.offset().y());
-      if (ctm) {
-          mapped_offset = ctm->mapVector(mapped_offset);
-      }
-      if (direction == SkImageFilter::kReverse_MapDirection)
-        mapped_offset = -mapped_offset;
-      return gfx::ToEnclosingRect(
-          gfx::RectF(rect) +
-          gfx::Vector2dF(mapped_offset.x(), mapped_offset.y()));
     }
     default:
       return rect;

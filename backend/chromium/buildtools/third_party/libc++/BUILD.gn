@@ -495,20 +495,13 @@ target(libcxx_target_type, "libc++") {
   # once submodule migration is done.
   sources = [
     "//third_party/libc++/src/src/algorithm.cpp",
-    "//third_party/libc++/src/src/any.cpp",
     "//third_party/libc++/src/src/atomic.cpp",
-    "//third_party/libc++/src/src/barrier.cpp",
-    "//third_party/libc++/src/src/bind.cpp",
     "//third_party/libc++/src/src/call_once.cpp",
-    "//third_party/libc++/src/src/charconv.cpp",
     "//third_party/libc++/src/src/chrono.cpp",
     "//third_party/libc++/src/src/condition_variable.cpp",
     "//third_party/libc++/src/src/condition_variable_destructor.cpp",
     "//third_party/libc++/src/src/error_category.cpp",
     "//third_party/libc++/src/src/exception.cpp",
-    "//third_party/libc++/src/src/filesystem/directory_iterator.cpp",
-    "//third_party/libc++/src/src/filesystem/filesystem_error.cpp",
-    "//third_party/libc++/src/src/filesystem/operations.cpp",
     "//third_party/libc++/src/src/filesystem/path.cpp",
     "//third_party/libc++/src/src/functional.cpp",
     "//third_party/libc++/src/src/future.cpp",
@@ -520,25 +513,14 @@ target(libcxx_target_type, "libc++") {
     "//third_party/libc++/src/src/memory.cpp",
     "//third_party/libc++/src/src/mutex.cpp",
     "//third_party/libc++/src/src/mutex_destructor.cpp",
-    "//third_party/libc++/src/src/new_handler.cpp",
     "//third_party/libc++/src/src/new_helpers.cpp",
     "//third_party/libc++/src/src/optional.cpp",
     "//third_party/libc++/src/src/random.cpp",
-    "//third_party/libc++/src/src/random_shuffle.cpp",
-    "//third_party/libc++/src/src/regex.cpp",
-    "//third_party/libc++/src/src/ryu/d2fixed.cpp",
-    "//third_party/libc++/src/src/ryu/d2s.cpp",
-    "//third_party/libc++/src/src/ryu/f2s.cpp",
     "//third_party/libc++/src/src/shared_mutex.cpp",
     "//third_party/libc++/src/src/stdexcept.cpp",
     "//third_party/libc++/src/src/string.cpp",
-    "//third_party/libc++/src/src/strstream.cpp",
     "//third_party/libc++/src/src/system_error.cpp",
     "//third_party/libc++/src/src/thread.cpp",
-    "//third_party/libc++/src/src/typeinfo.cpp",
-    "//third_party/libc++/src/src/valarray.cpp",
-    "//third_party/libc++/src/src/variant.cpp",
-    "//third_party/libc++/src/src/vector.cpp",
     "//third_party/libc++/src/src/verbose_abort.cpp",
   ]
 
@@ -554,10 +536,6 @@ target(libcxx_target_type, "libc++") {
   if (is_linux) {
     # These sources are necessary for the Centipede fuzzer,
     # which currently only needs to run on Linux.
-    sources += [
-      "//third_party/libc++/src/src/filesystem/directory_entry.cpp",
-      "//third_party/libc++/src/src/filesystem/filesystem_clock.cpp",
-    ]
   }
 
   include_dirs = [ "//third_party/libc++/src/src" ]

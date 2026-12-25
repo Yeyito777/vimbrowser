@@ -24,12 +24,10 @@ namespace {
 
 // When one of these properties is animated, a window is considered non-occluded
 // and cannot occlude other windows.
-// The window is considered VISIBLE when COLOR animation starts.
 constexpr ui::LayerAnimationElement::AnimatableProperties
     kSkipWindowWhenPropertiesAnimated =
         ui::LayerAnimationElement::TRANSFORM |
-        ui::LayerAnimationElement::BOUNDS | ui::LayerAnimationElement::OPACITY |
-        ui::LayerAnimationElement::COLOR;
+        ui::LayerAnimationElement::BOUNDS | ui::LayerAnimationElement::OPACITY;
 
 // When an animation ends for one of these properties, occlusion states might
 // be affected. The end of an animation for a property in
@@ -49,14 +47,6 @@ constexpr ui::LayerAnimationElement::AnimatableProperties
 // doesn't cause a call to Show()/Hide() on the Window of a
 // RenderWidgetHostViewAura. https://crbug.com/827268
 constexpr int kMaxRecomputeOcclusion = 3;
-
-bool WindowOrParentHasShape(const Window* window) {
-  if (window->layer()->alpha_shape())
-    return true;
-  if (window->parent())
-    return WindowOrParentHasShape(window->parent());
-  return false;
-}
 
 bool WindowHasOpaqueRegionsForOcclusion(const Window* window) {
   return !window->opaque_regions_for_occlusion().empty();
@@ -533,14 +523,11 @@ bool WindowOcclusionTracker::VisibleWindowCanOccludeOtherWindows(
   // Just check the alpha on this layer as an alpha on parent solid color layers
   // will not affect children's opacity.
   if (window->layer()->type() == ui::LAYER_SOLID_COLOR) {
-    auto color = ShouldUseTargetValues() ? window->layer()->GetTargetColor()
-                                         : window->layer()->background_color();
-    combined_opacity *= SkColorGetA(color) / 255.f;
+    combined_opacity *=
+        SkColorGetA(window->layer()->background_color()) / 255.f;
   }
   return (!window->GetTransparent() && WindowHasContent(window) &&
-          combined_opacity == 1.0f &&
-          // For simplicity, a shaped window is not considered opaque.
-          !WindowOrParentHasShape(window)) ||
+          combined_opacity == 1.0f) ||
          WindowHasOpaqueRegionsForOcclusion(window);
 }
 
@@ -728,14 +715,12 @@ bool WindowOcclusionTracker::WindowOrDescendantIsTrackedAndVisible(
 
 bool WindowOcclusionTracker::WindowOrDescendantCanOccludeOtherWindows(
     Window* window,
-    bool assume_parent_opaque,
-    bool assume_window_opaque) const {
+    bool assume_parent_opaque) const {
   const bool parent_window_is_opaque =
       assume_parent_opaque || !window->parent() ||
       window->parent()->layer()->GetCombinedOpacity() == 1.0f;
   const bool window_is_opaque =
-      parent_window_is_opaque &&
-      (assume_window_opaque || window->layer()->opacity() == 1.0f);
+      parent_window_is_opaque && window->layer()->opacity() == 1.0f;
 
   if (!WindowIsVisible(window) || !window->layer() || !window_is_opaque ||
       WindowIsAnimated(window)) {
@@ -1014,23 +999,9 @@ void WindowOcclusionTracker::OnWindowOpacitySet(
   });
 }
 
-void WindowOcclusionTracker::OnWindowAlphaShapeSet(Window* window) {
+void WindowOcclusionTracker::OnWindowTransparentChanged(Window* window) {
   MarkRootWindowAsDirtyAndMaybeComputeOcclusionIf(window, [=, this]() {
     return WindowOpacityChangeMayAffectOcclusionStates(window);
-  });
-}
-
-void WindowOcclusionTracker::OnWindowTransparentChanged(
-    Window* window,
-    ui::PropertyChangeReason reason) {
-  // Call MaybeObserveAnimatedWindow() outside the lambda so that the window can
-  // be marked as animated even when its root is dirty.
-  const bool animation_started =
-      (reason == ui::PropertyChangeReason::FROM_ANIMATION) &&
-      MaybeObserveAnimatedWindow(window);
-  MarkRootWindowAsDirtyAndMaybeComputeOcclusionIf(window, [=, this]() {
-    return animation_started ||
-           WindowOpacityChangeMayAffectOcclusionStates(window);
   });
 }
 

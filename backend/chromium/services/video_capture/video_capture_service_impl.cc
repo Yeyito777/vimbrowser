@@ -12,8 +12,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/task/thread_pool.h"
 #include "build/build_config.h"
-#include "gpu/config/gpu_driver_bug_workarounds.h"
-#include "gpu/ipc/client/client_shared_image_interface.h"
 #include "media/capture/video/create_video_capture_device_factory.h"
 #include "media/capture/video/video_capture_buffer_pool.h"
 #include "media/capture/video/video_capture_buffer_tracker.h"
@@ -24,126 +22,9 @@
 #include "services/video_capture/device_factory_impl.h"
 #include "services/video_capture/public/cpp/features.h"
 #include "services/video_capture/video_source_provider_impl.h"
-#include "services/viz/public/cpp/gpu/gpu.h"
 
-
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-#include "media/capture/capture_switches.h"
-#include "media/capture/video/video_capture_gpu_channel_host.h"
-#include "services/viz/public/cpp/gpu/context_provider_command_buffer.h"
-#endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
 
 namespace video_capture {
-
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-// Intended usage of this class is to create viz::Gpu in utility process and
-// connect to viz::GpuClient of browser process, which will call to Gpu service.
-// Also, this class holds the viz::ContextProvider to listen and monitor Gpu
-// context lost event. The viz::Gpu and viz::ContextProvider need be created in
-// the main thread of utility process. The |main_task_runner_| is initialized as
-// the default single thread task runner of main thread. The
-// viz::ContextProvider will call BindToCurrentSequence on |main_task_runner_|
-// sequence of main thread. Then, the gpu context lost event will be called in
-// the |main_task_runner_| sequence, which will be notified to the
-// media::VideoCaptureGpuChannelHost.
-class VideoCaptureServiceImpl::VizGpuContextProvider
-    : public viz::ContextLostObserver {
- public:
-  VizGpuContextProvider(std::unique_ptr<viz::Gpu> viz_gpu)
-      : main_task_runner_(base::SingleThreadTaskRunner::GetCurrentDefault()),
-        viz_gpu_(std::move(viz_gpu)) {
-    StartContextProviderIfNeeded();
-  }
-
-  ~VizGpuContextProvider() override {
-    // Ensure destroy context provider and not receive callbacks before clear up
-    // |viz_gpu_|.
-    if (context_provider_) {
-      // Ensure there are no dangling pointers.
-      media::VideoCaptureGpuChannelHost::GetInstance().SetSharedImageInterface(
-          nullptr);
-      context_provider_.reset();
-    }
-  }
-
-  // viz::ContextLostObserver implementation.
-  void OnContextLost() override {
-    context_provider_->RemoveObserver(this);
-    context_provider_.reset();
-    StartContextProviderIfNeeded();
-
-    // Notify context lost after new context ready.
-    media::VideoCaptureGpuChannelHost::GetInstance().OnContextLost();
-  }
-
-  gpu::GpuDriverBugWorkarounds GetGpuDriverBugWorkarounds() {
-    if (!viz_gpu_) {
-      return gpu::GpuDriverBugWorkarounds();
-    }
-    scoped_refptr<gpu::GpuChannelHost> gpu_channel_host =
-        viz_gpu_->GetGpuChannel();
-    if (!gpu_channel_host) {
-      return gpu::GpuDriverBugWorkarounds();
-    }
-    return gpu::GpuDriverBugWorkarounds(
-        gpu_channel_host->gpu_feature_info()
-            .enabled_gpu_driver_bug_workarounds);
-  }
-
- private:
-  void StartContextProviderIfNeeded() {
-    DCHECK_EQ(context_provider_, nullptr);
-    DCHECK(main_task_runner_->BelongsToCurrentThread());
-
-    // Reset GpuChannelHost and related objects to begin
-    // with. Set it back when GpuChannelHost is created/re-created successfully.
-    media::VideoCaptureGpuChannelHost::GetInstance().SetSharedImageInterface(
-        nullptr);
-
-    if (!viz_gpu_) {
-      return;
-    }
-
-    scoped_refptr<gpu::GpuChannelHost> gpu_channel_host =
-        viz_gpu_->GetGpuChannel();
-    if (!gpu_channel_host || gpu_channel_host->IsLost()) {
-      gpu_channel_host = viz_gpu_->EstablishGpuChannelSync();
-    }
-
-    if (!gpu_channel_host) {
-      return;
-    }
-
-    scoped_refptr<viz::ContextProvider> context_provider =
-        viz::ContextProviderCommandBuffer::CreateForGL(
-            std::move(gpu_channel_host), 0 /* stream ID */,
-            gpu::SchedulingPriority::kNormal,
-            GURL(std::string("chrome://gpu/VideoCapture")),
-            viz::command_buffer_metrics::ContextType::VIDEO_CAPTURE);
-
-    const gpu::ContextResult context_result =
-        context_provider->BindToCurrentSequence();
-    if (context_result != gpu::ContextResult::kSuccess) {
-      LOG(ERROR) << "Bind context provider failed.";
-      return;
-    }
-
-    context_provider->AddObserver(this);
-    context_provider_ = std::move(context_provider);
-
-    media::VideoCaptureGpuChannelHost::GetInstance().SetSharedImageInterface(
-        viz_gpu_->GetGpuChannel()->CreateClientSharedImageInterface());
-  }
-
-  // Task runner for operating |viz_gpu_| and
-  // |context_provider_| on. This must be the main service thread as the
-  // |viz_gpu_| required.
-  scoped_refptr<base::SingleThreadTaskRunner> main_task_runner_;
-  std::unique_ptr<viz::Gpu> viz_gpu_;
-  scoped_refptr<viz::ContextProvider> context_provider_;
-  base::WeakPtrFactory<VizGpuContextProvider> weak_ptr_factory_{this};
-};
-#endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
 
 VideoCaptureServiceImpl::VideoCaptureServiceImpl(
     mojo::PendingReceiver<mojom::VideoCaptureService> receiver,
@@ -171,41 +52,18 @@ void VideoCaptureServiceImpl::ConnectToVideoSourceProvider(
   video_source_provider_->AddClient(std::move(receiver));
 }
 
-void VideoCaptureServiceImpl::LazyInitializeGpuContextProvider() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-  if (!viz_gpu_context_provider_) {
-    viz_gpu_context_provider_ =
-        std::make_unique<VizGpuContextProvider>(std::move(viz_gpu_));
-  }
-#endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-}
-
 void VideoCaptureServiceImpl::LazyInitializeDeviceFactory() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   if (device_factory_)
     return;
 
-  LazyInitializeGpuContextProvider();
-
   // Create the platform-specific device factory.
   // The task runner passed to CreateFactory is used for things that need to
   // happen on a "UI thread equivalent", e.g. obtaining screen rotation on
   // Chrome OS.
-  gpu::GpuDriverBugWorkarounds* gpu_workarounds_ptr = nullptr;
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-  gpu::GpuDriverBugWorkarounds gpu_workarounds;
-  if (viz_gpu_context_provider_) {
-    gpu_workarounds = viz_gpu_context_provider_->GetGpuDriverBugWorkarounds();
-  }
-  gpu_workarounds_ptr = &gpu_workarounds;
-#endif
-
   std::unique_ptr<media::VideoCaptureDeviceFactory> media_device_factory =
-      media::CreateVideoCaptureDeviceFactory(ui_task_runner_,
-                                             gpu_workarounds_ptr);
+      media::CreateVideoCaptureDeviceFactory(ui_task_runner_);
 
   auto video_capture_system = std::make_unique<media::VideoCaptureSystemImpl>(
       std::move(media_device_factory));
@@ -246,10 +104,5 @@ void VideoCaptureServiceImpl::InitializeDeviceMonitor() {
 }
 
 
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-void VideoCaptureServiceImpl::SetVizGpu(std::unique_ptr<viz::Gpu> viz_gpu) {
-  viz_gpu_ = std::move(viz_gpu);
-}
-#endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
 
 }  // namespace video_capture

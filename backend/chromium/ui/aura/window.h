@@ -601,9 +601,7 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   void OnLayerTransformed(const gfx::Transform& old_transform,
                           ui::PropertyChangeReason reason) override;
   void OnLayerOpacityChanged(ui::PropertyChangeReason reason) override;
-  void OnLayerAlphaShapeChanged() override;
-  void OnLayerFillsBoundsOpaquelyChanged(
-      ui::PropertyChangeReason reason) override;
+  void OnLayerFillsBoundsOpaquelyChanged() override;
 
   // Overridden from ui::EventTarget:
   bool CanAcceptEvent(const ui::Event& event) override;
@@ -737,9 +735,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   // Set to true if |frame_sink_id_| has been registered in the Compositor
   // associated this this.
   bool registered_frame_sink_id_ = false;
-
-  // Used by tests to disable registering the FrameSinkId with the Compositor.
-  bool disable_frame_sink_id_registration_ = false;
 
   // Set to true if SetEmbedFrameSinkId() has been called.
   bool embeds_external_client_ = false;

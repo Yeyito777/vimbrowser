@@ -72,18 +72,15 @@ void PropertyTreeLayerTreeDelegate::OnElementFilterMutated(
     ElementId element_id,
     ElementListType list_type,
     const FilterOperations& filters) {
-  Layer* layer = host()->LayerByElementId(element_id);
-  DCHECK(layer);
-  layer->OnFilterAnimated(filters);
+  // Only transforms and opacity are animated in layer tree mode.
+  NOTREACHED();
 }
 
 void PropertyTreeLayerTreeDelegate::OnElementBackdropFilterMutated(
     ElementId element_id,
     ElementListType list_type,
     const FilterOperations& backdrop_filters) {
-  Layer* layer = host()->LayerByElementId(element_id);
-  DCHECK(layer);
-  layer->OnBackdropFilterAnimated(backdrop_filters);
+  NOTREACHED();
 }
 
 void PropertyTreeLayerTreeDelegate::OnElementOpacityMutated(

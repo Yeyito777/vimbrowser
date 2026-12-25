@@ -75,7 +75,6 @@ class X11Window : public PlatformWindow,
   void OnCursorUpdate();
 
   gfx::AcceleratedWidget GetWidget() const;
-  void SetTransientWindow(x11::Window window);
 
   bool has_pointer() const { return has_pointer_; }
 
@@ -260,9 +259,6 @@ class X11Window : public PlatformWindow,
 
   WindowTiledEdges GetTiledState() const;
 
-  // Called when |xwindow_|'s _NET_FRAME_EXTENTS property is updated.
-  void OnFrameExtentsUpdated();
-
   void OnConfigureEvent(const x11::ConfigureNotifyEvent& event);
 
   void OnWindowMapped();
@@ -353,9 +349,6 @@ class X11Window : public PlatformWindow,
   x11::Window xwindow_ = x11::Window::None;
   x11::Window x_root_window_ = x11::Window::None;
 
-  // Any native, modal dialog hanging from this window.
-  x11::Window transient_window_ = x11::Window::None;
-
   // Events selected on |xwindow_|.
   x11::ScopedEventSelector xwindow_events_;
 
@@ -372,9 +365,6 @@ class X11Window : public PlatformWindow,
 
   // Whether the window is visible with respect to Aura.
   bool window_mapped_in_client_ = false;
-
-  // Whether the window is mapped with respect to the X server.
-  bool window_mapped_in_server_ = false;
 
   // The bounds of `xwindow_`.  If `bounds_wm_sync_` is active, then
   // `last_set_bounds_px_` should be treated as the current bounds.  Otherwise,
@@ -429,9 +419,7 @@ class X11Window : public PlatformWindow,
 
   // Used for tracking activation state in {Before|After}ActivationStateChanged.
   bool was_active_ = false;
-  bool had_pointer_ = false;
   bool had_pointer_grab_ = false;
-  bool had_window_focus_ = false;
 
   // True if a Maximize() call should be done after mapping the window.
   bool should_maximize_after_map_ = false;
@@ -456,9 +444,6 @@ class X11Window : public PlatformWindow,
 
   // True if the window has title-bar / borders provided by the window manager.
   bool use_native_frame_ = false;
-
-  // The size of the window manager provided borders (if any).
-  gfx::Insets native_window_frame_borders_in_pixels_;
 
   // Used for synchronizing between `xwindow_` and the WM during resizing.
   x11::Sync::Counter update_counter_{};

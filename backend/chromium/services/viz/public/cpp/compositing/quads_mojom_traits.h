@@ -291,12 +291,6 @@ struct StructTraits<viz::mojom::CompositorRenderPassQuadStateDataView,
     return quad->filters_scale;
   }
 
-  static const gfx::PointF& filters_origin(const viz::DrawQuad& input) {
-    const viz::CompositorRenderPassDrawQuad* quad =
-        viz::CompositorRenderPassDrawQuad::MaterialCast(&input);
-    return quad->filters_origin;
-  }
-
   static const gfx::RectF& tex_coord_rect(const viz::DrawQuad& input) {
     const viz::CompositorRenderPassDrawQuad* quad =
         viz::CompositorRenderPassDrawQuad::MaterialCast(&input);
@@ -307,12 +301,6 @@ struct StructTraits<viz::mojom::CompositorRenderPassQuadStateDataView,
     const viz::CompositorRenderPassDrawQuad* quad =
         viz::CompositorRenderPassDrawQuad::MaterialCast(&input);
     return quad->force_anti_aliasing_off;
-  }
-
-  static float backdrop_filter_quality(const viz::DrawQuad& input) {
-    const viz::CompositorRenderPassDrawQuad* quad =
-        viz::CompositorRenderPassDrawQuad::MaterialCast(&input);
-    return quad->backdrop_filter_quality;
   }
 
   static bool intersects_damage_under(const viz::DrawQuad& input) {

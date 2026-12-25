@@ -19,7 +19,6 @@ source_set("child_sources") {
 
   sources = [
     "child_thread.h",
-    "image_decoder_utils.h",
   ]
 
   if (is_linux) {

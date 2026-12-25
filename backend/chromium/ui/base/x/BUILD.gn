@@ -44,8 +44,6 @@ component("x") {
     "x11_util.h",
     "x11_whole_screen_move_loop.cc",
     "x11_whole_screen_move_loop.h",
-    "x11_workspace_handler.cc",
-    "x11_workspace_handler.h",
     "x11_xrandr_interval_only_vsync_provider.cc",
     "x11_xrandr_interval_only_vsync_provider.h",
   ]

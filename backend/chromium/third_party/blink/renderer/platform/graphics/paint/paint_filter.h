@@ -8,7 +8,6 @@
 #include "cc/paint/paint_filter.h"  // IWYU pragma: export
 
 namespace blink {
-using cc::AlphaThresholdPaintFilter;
 using cc::ArithmeticPaintFilter;
 using cc::BlurPaintFilter;
 using cc::ColorFilterPaintFilter;
@@ -19,7 +18,6 @@ using cc::ImagePaintFilter;
 using cc::LightingDistantPaintFilter;
 using cc::LightingPointPaintFilter;
 using cc::LightingSpotPaintFilter;
-using cc::MagnifierPaintFilter;
 using cc::MatrixConvolutionPaintFilter;
 using cc::MatrixPaintFilter;
 using cc::MergePaintFilter;

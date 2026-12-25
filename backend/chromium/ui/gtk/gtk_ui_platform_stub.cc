@@ -24,8 +24,6 @@ void GtkUiPlatformStub::SetGtkWidgetTransientFor(
     GtkWidget* widget,
     gfx::AcceleratedWidget parent) {}
 
-void GtkUiPlatformStub::ClearTransientFor(gfx::AcceleratedWidget parent) {}
-
 void GtkUiPlatformStub::ShowGtkWindow(GtkWindow* window) {
   gtk_window_present(window);
 }

@@ -27,11 +27,6 @@
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 #include "ui/gl/trace_util.h"
 
-#if BUILDFLAG(IS_OZONE)
-#include "gpu/config/gpu_finch_features.h"
-#include "ui/ozone/public/ozone_platform.h"
-#endif
-
 #if DCHECK_IS_ON()
 #define CALLED_ON_VALID_THREAD()                      \
   do {                                                \
@@ -411,8 +406,6 @@ bool SharedImageManager::OnMemoryDump(
 bool SharedImageManager::SupportsScanoutImages() {
 #if BUILDFLAG(IS_APPLE)
   return true;
-#elif BUILDFLAG(IS_LINUX)
-  return supports_overlays_on_ozone_;
 #else
   return false;
 #endif

@@ -81,7 +81,6 @@
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
 #include "third_party/skia/include/private/chromium/GrDeferredDisplayList.h"
 #include "third_party/skia/modules/skcms/skcms.h"
-#include "third_party/skia/src/core/SkCanvasPriv.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/gfx/color_space.h"
 #include "ui/gfx/geometry/axis_transform2d.h"
@@ -399,7 +398,6 @@ SkiaRenderer::RenderPassBacking& SkiaRenderer::RenderPassBacking::operator=(
 
 SkiaRenderer::RenderPassBacking::RenderPassBacking(
     gfx::Size size,
-    bool generate_mipmap,
     gfx::ColorSpace color_space,
     RenderPassAlphaType alpha_type,
     SharedImageFormat format,
@@ -407,7 +405,6 @@ SkiaRenderer::RenderPassBacking::RenderPassBacking(
     bool is_root,
     bool is_scanout)
     : size(size),
-      generate_mipmap(generate_mipmap),
       color_space(color_space),
       alpha_type(alpha_type),
       format(format),
@@ -654,9 +651,6 @@ struct SkiaRenderer::DrawRPDQParams {
   // The content space bounds that includes any filtered extents. If empty,
   // the draw can be skipped. It may represent fractional pixel coverage.
   SkRect filter_bounds;
-
-  // Multiplier used for downscaling backdrop filter.
-  float backdrop_filter_quality = 1.0f;
 
   // Geometry from the bypassed RenderPassDrawQuad.
   std::optional<BypassGeometry> bypass_geometry;
@@ -1055,8 +1049,6 @@ void SkiaRenderer::BeginDrawingRenderPass(
     const RenderPassBacking& backing = iter->second;
     current_canvas_ = skia_output_surface_->BeginPaintRenderPass(
         render_pass->id, backing.size, backing.format, backing.alpha_type,
-        backing.generate_mipmap ? skgpu::Mipmapped::kYes
-                                : skgpu::Mipmapped::kNo,
         RenderPassBackingColorSpace(backing),
         /*is_overlay=*/backing.is_scanout, backing.mailbox);
   }
@@ -1304,9 +1296,8 @@ void SkiaRenderer::PrepareCanvasForRPDQ(const DrawRPDQParams& rpdq_params,
       gfx::RectFToSkRect(rpdq_params.bypass_geometry.has_value()
                              ? rpdq_params.bypass_geometry->clip_rect
                              : params->visible_rect);
-  current_canvas_->saveLayer(SkCanvasPriv::ScaledBackdropLayer(
-      &bounds, &layer_paint, rpdq_params.backdrop_filter.get(),
-      rpdq_params.backdrop_filter_quality, 0));
+  current_canvas_->saveLayer(SkCanvas::SaveLayerRec(
+      &bounds, &layer_paint, rpdq_params.backdrop_filter.get(), 0));
 
   // If we have backdrop filtered content (and not transparent black like with
   // regular render passes), we have to clear out the parts of the layer that
@@ -1573,10 +1564,6 @@ std::optional<const DrawQuad*> SkiaRenderer::CanPassBeDrawnDirectly(
   if (pass->quad_list.size() != 1) {
     return std::nullopt;
   }
-
-  // If it there are supposed to be mipmaps, the renderpass must exist
-  if (pass->generate_mipmap)
-    return std::nullopt;
 
     // Force passes whose backings can be directly scanned out from being a
     // bypass quad. This logic should mirror
@@ -2443,9 +2430,8 @@ SkiaRenderer::DrawRPDQParams SkiaRenderer::CalculateRPDQParams(
   // Calculate local matrix that's shared by filters and backdrop_filters. This
   // local matrix represents the UI display scale that's already been applied to
   // the DrawQuads but not any geometric properties of the filters.
-  SkMatrix local_matrix;
-  local_matrix.setTranslate(quad->filters_origin.x(), quad->filters_origin.y());
-  local_matrix.postScale(quad->filters_scale.x(), quad->filters_scale.y());
+  SkMatrix local_matrix =
+      SkMatrix::Scale(quad->filters_scale.x(), quad->filters_scale.y());
 
   auto to_sk_image_filter =
       [](sk_sp<cc::PaintFilter> paint_filter,
@@ -2483,13 +2469,11 @@ SkiaRenderer::DrawRPDQParams SkiaRenderer::CalculateRPDQParams(
 
   // Convert CC image filters for the backdrop into a SkImageFilter root node
   if (!quad->backdrop_filters.IsEmpty()) {
-    rpdq_params.backdrop_filter_quality = quad->backdrop_filter_quality;
-
     // quad->rect represents the layer's bounds *after* any display scale has
-    // been applied to it. The ZOOM FilterOperation uses the layer's bounds as
-    // its "lens" bounds. All image filters operate with a local matrix to
-    // match the display scale. We must undo the local matrix's effect on
-    // quad->rect to get the input bounds for ZOOM. Otherwise its lens would be
+    // been applied to it. The BLUR FilterOperation uses the layer's bounds to
+    // crop its input. All image filters operate with a local matrix to match
+    // the display scale. We must undo the local matrix's effect on quad->rect
+    // to get the input bounds for BLUR. Otherwise its crop would be
     // doubly-scaled while none of the other filter operations would align.
     SkMatrix inv_local_matrix;
     if (local_matrix.invert(&inv_local_matrix)) {
@@ -2743,17 +2727,12 @@ void SkiaRenderer::DrawRenderPassQuad(
   sk_sp<SkImage> content_image =
       skia_output_surface_->MakePromiseSkImageFromRenderPass(
           quad->render_pass_id, backing.size, backing.format,
-          backing.generate_mipmap, RenderPassBackingColorSpace(backing),
-          backing.mailbox);
+          RenderPassBackingColorSpace(backing), backing.mailbox);
   DLOG_IF(ERROR, !content_image)
       << "MakePromiseSkImageFromRenderPass() failed for render pass";
 
   if (!content_image)
     return;
-
-  if (backing.generate_mipmap)
-    params->sampling =
-        SkSamplingOptions(SkFilterMode::kLinear, SkMipmapMode::kLinear);
 
   params->vis_tex_coords = cc::MathUtil::ScaleRectProportional(
       quad->tex_coord_rect, gfx::RectF(quad->rect), params->visible_rect);
@@ -2900,8 +2879,6 @@ void SkiaRenderer::UpdateRenderPassTextures(
         backing.size.height() >= requirements.size.height();
     bool size_appropriate =
         backing.is_root ? size_is_exact_match : size_is_sufficient;
-    bool mipmap_appropriate =
-        !requirements.generate_mipmap || backing.generate_mipmap;
     bool no_change_in_format = requirements.format == backing.format;
     bool no_change_in_alpha_type =
         requirements.alpha_type == backing.alpha_type;
@@ -2909,9 +2886,8 @@ void SkiaRenderer::UpdateRenderPassTextures(
         requirements.color_space == backing.color_space;
     bool scanout_appropriate = requirements.is_scanout == backing.is_scanout;
 
-    if (!size_appropriate || !mipmap_appropriate || !no_change_in_format ||
-        !no_change_in_alpha_type || !no_change_in_color_space ||
-        !scanout_appropriate) {
+    if (!size_appropriate || !no_change_in_format || !no_change_in_alpha_type ||
+        !no_change_in_color_space || !scanout_appropriate) {
       passes_to_delete.push_back(backing_id);
     }
   }
@@ -2947,7 +2923,6 @@ void SkiaRenderer::AllocateRenderPassResourceIfNeeded(
     auto& root_pass_backing = render_pass_backings_[render_pass_id];
     root_pass_backing.is_root = true;
     root_pass_backing.mailbox = buffer_queue_->GetCurrentBuffer();
-    root_pass_backing.generate_mipmap = requirements.generate_mipmap;
     root_pass_backing.size = requirements.size;
     root_pass_backing.format = requirements.format;
     root_pass_backing.alpha_type = requirements.alpha_type;
@@ -2969,10 +2944,6 @@ void SkiaRenderer::AllocateRenderPassResourceIfNeeded(
 
   gpu::SharedImageUsageSet usage = gpu::SHARED_IMAGE_USAGE_DISPLAY_READ |
                                    gpu::SHARED_IMAGE_USAGE_DISPLAY_WRITE;
-  if (requirements.generate_mipmap) {
-    DCHECK(!requirements.is_scanout);
-    usage |= gpu::SHARED_IMAGE_USAGE_MIPMAP;
-  }
   if (requirements.is_scanout) {
     usage |= gpu::SHARED_IMAGE_USAGE_SCANOUT;
   }
@@ -2984,10 +2955,9 @@ void SkiaRenderer::AllocateRenderPassResourceIfNeeded(
 
   render_pass_backings_.emplace(
       render_pass_id,
-      RenderPassBacking(requirements.size, requirements.generate_mipmap,
-                        requirements.color_space, requirements.alpha_type,
-                        requirements.format, mailbox, is_root,
-                        requirements.is_scanout));
+      RenderPassBacking(requirements.size, requirements.color_space,
+                        requirements.alpha_type, requirements.format, mailbox,
+                        is_root, requirements.is_scanout));
   seen_render_pass_ids_.insert(render_pass_id);
 }
 
@@ -3104,7 +3074,6 @@ SkiaRenderer::GetOrCreateRenderPassOverlayBacking(
         kOverlayUsage, "RenderPassOverlay", gpu::kNullSurfaceHandle);
     overlay_params.render_pass_backing = {
         buffer_size,
-        /*generate_mipmap=*/false,
         color_space,
         RenderPassAlphaType::kPremul,
         buffer_format,
@@ -3301,7 +3270,7 @@ void SkiaRenderer::PrepareRenderPassOverlay(OverlayCandidate* overlay) {
     current_canvas_ = skia_output_surface_->BeginPaintRenderPass(
         quad->render_pass_id, dst_overlay_backing.size,
         dst_overlay_backing.format, dst_overlay_backing.alpha_type,
-        skgpu::Mipmapped::kNo, RenderPassBackingColorSpace(dst_overlay_backing),
+        RenderPassBackingColorSpace(dst_overlay_backing),
         /*is_overlay=*/true, overlay->mailbox);
     if (!current_canvas_) {
       DLOG(ERROR)
@@ -3335,7 +3304,7 @@ void SkiaRenderer::PrepareRenderPassOverlay(OverlayCandidate* overlay) {
       auto content_image =
           skia_output_surface_->MakePromiseSkImageFromRenderPass(
               quad->render_pass_id, src_quad_backing->size,
-              src_quad_backing->format, src_quad_backing->generate_mipmap,
+              src_quad_backing->format,
               RenderPassBackingColorSpace(*src_quad_backing),
               src_quad_backing->mailbox);
       if (!content_image) {
@@ -3344,11 +3313,6 @@ void SkiaRenderer::PrepareRenderPassOverlay(OverlayCandidate* overlay) {
         EndPaint(gfx::Rect(dst_overlay_backing.size), /*failed=*/true,
                  /*is_overlay=*/true);
         return;
-      }
-
-      if (src_quad_backing->generate_mipmap) {
-        params.sampling =
-            SkSamplingOptions(SkFilterMode::kLinear, SkMipmapMode::kLinear);
       }
 
       params.vis_tex_coords = cc::MathUtil::ScaleRectProportional(

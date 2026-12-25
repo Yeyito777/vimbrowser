@@ -6,7 +6,6 @@ component("account_id") {
   defines = [ "IS_COMPONENTS_ACCOUNT_ID_IMPL" ]
 
   sources = [
-    "account_id.cc",
     "account_id.h",
   ]
 

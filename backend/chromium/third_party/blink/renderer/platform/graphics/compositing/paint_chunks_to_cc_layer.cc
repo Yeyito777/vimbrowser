@@ -720,8 +720,6 @@ ScrollTranslationAction ConversionContext<Result>::StartEffect(
     }
   } else {
     // Handle filter effect.
-    // The `layer_bounds` parameter is only used to compute the ZOOM lens
-    // bounds, which we never generate.
     cc::PaintFlags filter_flags;
     filter_flags.setImageFilter(cc::RenderSurfaceFilters::BuildImageFilter(
         effect.Filter()->AsCcFilterOperations()));

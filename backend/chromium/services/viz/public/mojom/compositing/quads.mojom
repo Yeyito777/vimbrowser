@@ -54,15 +54,10 @@ struct CompositorRenderPassQuadState {
   // content-to-target-space scale, and device pixel ratio.
   gfx.mojom.Vector2dF filters_scale;
 
-  // The offset from the bounds of the root layer to the origin of the
-  // original primitive. This used to correctly position crop rects, lights,
-  // etc.
-  gfx.mojom.PointF filters_origin;
   // Render surface's non-normalized texture rect.
   gfx.mojom.RectF tex_coord_rect;
 
   bool force_anti_aliasing_off;
-  float backdrop_filter_quality;
   // Indicates if the quad intersects any damage coming from quads under it
   // rendering to the same target.
   bool intersects_damage_under;

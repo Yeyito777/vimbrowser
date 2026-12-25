@@ -132,7 +132,6 @@ blink_core_sources_bindings =
                     "core/v8/v8_binding_for_core.h",
                     "core/v8/v8_code_cache.cc",
                     "core/v8/v8_code_cache.h",
-                    "core/v8/v8_compile_hints_common.cc",
                     "core/v8/v8_compile_hints_common.h",
                     "core/v8/v8_compile_hints_for_streaming.cc",
                     "core/v8/v8_compile_hints_for_streaming.h",

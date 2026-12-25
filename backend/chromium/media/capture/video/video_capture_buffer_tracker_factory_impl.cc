@@ -12,8 +12,6 @@
 
 #if BUILDFLAG(IS_APPLE)
 #include "media/capture/video/apple/gpu_memory_buffer_tracker_apple.h"
-#elif BUILDFLAG(IS_LINUX)
-#include "media/capture/video/linux/v4l2_gpu_memory_buffer_tracker.h"
 #endif
 
 namespace media {
@@ -30,8 +28,6 @@ VideoCaptureBufferTrackerFactoryImpl::CreateTracker(
     case VideoCaptureBufferType::kGpuMemoryBuffer:
 #if BUILDFLAG(IS_APPLE)
       return std::make_unique<GpuMemoryBufferTrackerApple>();
-#elif BUILDFLAG(IS_LINUX)
-      return std::make_unique<V4L2GpuMemoryBufferTracker>();
 #else
       return nullptr;
 #endif

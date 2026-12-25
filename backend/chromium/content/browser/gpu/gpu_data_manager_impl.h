@@ -164,10 +164,6 @@ class CONTENT_EXPORT GpuDataManagerImpl : public GpuDataManager {
   // Disabled (in the viz case).
   bool IsGpuProcessUsingHardwareGpu() const;
 
-#if BUILDFLAG(IS_LINUX)
-  bool IsGpuMemoryBufferNV12Supported();
-#endif  // BUILDFLAG(IS_LINUX)
-
   // Binds a new Mojo receiver to handle requests from a renderer.
   static void BindReceiver(
       mojo::PendingReceiver<blink::mojom::GpuDataManager> receiver);

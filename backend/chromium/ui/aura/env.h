@@ -154,9 +154,8 @@ class AURA_EXPORT Env : public ui::EventTarget {
 
   std::unique_ptr<EnvInputStateController> env_controller_;
   int mouse_button_flags_ = 0;
-  // Location of last mouse event and touch event in screen coordinates.
+  // Location of last mouse event in screen coordinates.
   mutable gfx::Point last_mouse_location_;
-  mutable gfx::Point last_touch_location_;
   bool is_touch_down_ = false;
 
   std::unique_ptr<ui::GestureRecognizer> gesture_recognizer_;
@@ -166,9 +165,6 @@ class AURA_EXPORT Env : public ui::EventTarget {
   std::unique_ptr<ui::PlatformEventSource> event_source_;
 
   raw_ptr<ui::ContextFactory, DanglingUntriaged> context_factory_ = nullptr;
-
-  static bool initial_throttle_input_on_resize_;
-  bool throttle_input_on_resize_ = initial_throttle_input_on_resize_;
 
   std::unique_ptr<WindowOcclusionTracker> window_occlusion_tracker_;
 

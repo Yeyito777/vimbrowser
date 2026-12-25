@@ -502,11 +502,6 @@ void FillGPUInfoFromSystemInfo(GPUInfo* gpu_info,
   gpu_info->machine_model_version = system_info->machineModelVersion;
 }
 
-void CollectGraphicsInfoForTesting(GPUInfo* gpu_info) {
-  DCHECK(gpu_info);
-  CollectBasicGraphicsInfo(gpu_info);
-}
-
 bool CollectGpuExtraInfo(gfx::GpuExtraInfo* gpu_extra_info,
                          const GpuPreferences& prefs) {
   TRACE_EVENT("gpu,startup", "gpu_info_collector::CollectGpuExtraInfo");

@@ -54,14 +54,6 @@ ServiceProcessHost::Options::WithExtraCommandLineSwitches(
 }
 
 
-ServiceProcessHost::Options& ServiceProcessHost::Options::WithGpuClient(
-    base::PassKey<ServiceProcessHostGpuClient> passkey) {
-#if BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-  allow_gpu_client = true;
-#endif  // BUILDFLAG(ENABLE_GPU_CHANNEL_MEDIA_CAPTURE)
-  return *this;
-}
-
 ServiceProcessHost::Options ServiceProcessHost::Options::Pass() {
   return std::move(*this);
 }

@@ -105,10 +105,6 @@ void UpdateWidgetModalDialogPosition(views::Widget* widget,
 content::WebContents* GetTopLevelWebContents(
     content::WebContents* initiator_web_contents);
 
-// True if the platform supports global screen coordinates. This is typically
-// supported by most platforms except linux-wayland.
-bool SupportsGlobalScreenCoordinates();
-
 }  // namespace constrained_window
 
 #endif  // COMPONENTS_CONSTRAINED_WINDOW_CONSTRAINED_WINDOW_VIEWS_H_

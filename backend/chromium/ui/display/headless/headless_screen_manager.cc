@@ -5,6 +5,7 @@
 #include "ui/display/headless/headless_screen_manager.h"
 
 #include <algorithm>
+#include <ostream>
 
 #include "base/notimplemented.h"
 #include "ui/display/types/display_constants.h"

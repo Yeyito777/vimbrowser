@@ -77,7 +77,6 @@ class PLATFORM_EXPORT DeferredImageDecoder final {
   void SetData(scoped_refptr<SharedBuffer> data, bool all_data_received);
 
   bool IsSizeAvailable();
-  bool HasEmbeddedColorProfile() const;
   gfx::Size Size() const;
   gfx::Size FrameSizeAtIndex(wtf_size_t index) const;
   wtf_size_t FrameCount();
@@ -124,7 +123,6 @@ class PLATFORM_EXPORT DeferredImageDecoder final {
   AtomicString mime_type_;
   gfx::Size size_;
   int repetition_count_;
-  bool has_embedded_color_profile_ = false;
   bool all_data_received_;
   bool first_decoding_generator_created_;
   bool can_yuv_decode_;
@@ -142,7 +140,7 @@ class PLATFORM_EXPORT DeferredImageDecoder final {
 
   // Caches an image's metadata so it can outlive |metadata_decoder_| after all
   // data is received in cases where multiple generators are created.
-  std::optional<cc::ImageHeaderMetadata> image_metadata_;
+  std::optional<gfx::HDRMetadata> hdr_metadata_;
 
   // Caches frame state information.
   Vector<DeferredFrameData> frame_data_;
@@ -166,7 +164,7 @@ class PLATFORM_EXPORT DeferredImageDecoder final {
 
     // Metadata read from the gainmap image.
     bool can_decode_yuv = false;
-    cc::ImageHeaderMetadata image_metadata;
+    gfx::HDRMetadata hdr_metadata;
 
     // Frame generator for the gainmap image.
     scoped_refptr<ImageFrameGenerator> frame_generator;

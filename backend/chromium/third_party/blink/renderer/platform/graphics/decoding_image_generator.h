@@ -64,7 +64,7 @@ class PLATFORM_EXPORT DecodingImageGenerator final
       PaintImage::ContentId,
       bool all_data_received,
       bool can_yuv_decode,
-      const cc::ImageHeaderMetadata& image_metadata);
+      const gfx::HDRMetadata& hdr_metadata);
 
   DecodingImageGenerator(const DecodingImageGenerator&) = delete;
   DecodingImageGenerator& operator=(const DecodingImageGenerator&) = delete;
@@ -88,8 +88,7 @@ class PLATFORM_EXPORT DecodingImageGenerator final
 
   SkISize GetSupportedDecodeSize(const SkISize& requested_size) const override;
   PaintImage::ContentId GetContentIdForFrame(size_t frame_index) const override;
-  const cc::ImageHeaderMetadata* GetMetadataForDecodeAcceleration()
-      const override;
+  gfx::HDRMetadata GetHDRMetadata() const override;
 
  private:
   DecodingImageGenerator(scoped_refptr<ImageFrameGenerator>,
@@ -99,19 +98,14 @@ class PLATFORM_EXPORT DecodingImageGenerator final
                          PaintImage::ContentId,
                          bool all_data_received,
                          bool can_yuv_decode,
-                         const cc::ImageHeaderMetadata& image_metadata);
+                         const gfx::HDRMetadata& hdr_metadata);
 
   scoped_refptr<ImageFrameGenerator> frame_generator_;
   const scoped_refptr<SegmentReader> data_;  // Data source.
   const bool all_data_received_;
   const bool can_yuv_decode_;
   const PaintImage::ContentId complete_frame_content_id_;
-
-  // Image metadata, such as format (e.g. Jpeg or WebP), YUV subsampling factor
-  // (e.g. 444, 422, 420, etc.), size, and format-specific information that is
-  // useful for deciding which kind of decoding can be used (i.e. hardware
-  // acceleration or normal).
-  const cc::ImageHeaderMetadata image_metadata_;
+  const gfx::HDRMetadata hdr_metadata_;
 };
 
 }  // namespace blink

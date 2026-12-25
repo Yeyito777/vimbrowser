@@ -101,8 +101,7 @@ class VizMainImpl : public mojom::VizMain {
       mojo::PendingRemote<
           discardable_memory::mojom::DiscardableSharedMemoryManager>
           discardable_memory_manager,
-      base::UnsafeSharedMemoryRegion use_shader_cache_shm_region,
-      mojom::GpuServiceCreationParamsPtr params) override;
+      base::UnsafeSharedMemoryRegion use_shader_cache_shm_region) override;
   void SetRenderParams(
       gfx::FontRenderParams::SubpixelRendering subpixel_rendering,
       float text_contrast,

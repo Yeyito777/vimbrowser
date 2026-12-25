@@ -20,7 +20,6 @@
 #include "content/public/browser/browser_thread.h"
 
 #if BUILDFLAG(IS_LINUX)
-#include "ui/ozone/public/ozone_platform.h"
 #if BUILDFLAG(USE_DBUS)
 #include "components/dbus/thread_linux/dbus_thread_linux.h"
 #endif  // BUILDFLAG(USE_DBUS)
@@ -31,13 +30,6 @@
 ChromeBrowserMainPartsLinux::ChromeBrowserMainPartsLinux() = default;
 
 ChromeBrowserMainPartsLinux::~ChromeBrowserMainPartsLinux() = default;
-
-#if BUILDFLAG(IS_LINUX)
-void ChromeBrowserMainPartsLinux::PostMainMessageLoopRun() {
-  ChromeBrowserMainPartsPosix::PostMainMessageLoopRun();
-  ui::OzonePlatform::GetInstance()->PostMainMessageLoopRun();
-}
-#endif
 
 void ChromeBrowserMainPartsLinux::PreProfileInit() {
   // Needs to be called after we have chrome::DIR_USER_DATA and

@@ -14,6 +14,7 @@
 #include "third_party/skia/include/core/SkImageInfo.h"
 #include "third_party/skia/include/core/SkSize.h"
 #include "third_party/skia/include/core/SkYUVAPixmaps.h"
+#include "ui/gfx/hdr_metadata.h"
 
 namespace cc {
 
@@ -75,9 +76,8 @@ class CC_PAINT_EXPORT PaintImageGenerator : public SkRefCnt {
   const SkImageInfo& GetSkImageInfo() const { return info_; }
   const std::vector<FrameMetadata>& GetFrameMetadata() const { return frames_; }
 
-  // Returns the information required to decide whether or not hardware
-  // acceleration can be used to decode this image.
-  virtual const ImageHeaderMetadata* GetMetadataForDecodeAcceleration() const;
+  // Returns the HDR metadata included with the encoded image, if any.
+  virtual gfx::HDRMetadata GetHDRMetadata() const;
 
  protected:
   // |info| is the info for this paint image generator.

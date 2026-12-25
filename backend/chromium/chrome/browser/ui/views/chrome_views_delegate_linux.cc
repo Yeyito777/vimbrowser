@@ -15,7 +15,6 @@
 #include "ui/base/resource/resource_bundle.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/linux/linux_ui.h"
-#include "ui/ozone/public/ozone_platform.h"
 #include "ui/views/widget/widget_delegate.h"
 
 namespace {
@@ -49,18 +48,6 @@ NativeWidgetType GetNativeWidgetTypeForInitParams(
   // otherwise it's possible for things like menus to obscure the view.
   if (params.z_order &&
       params.z_order.value() == ui::ZOrderLevel::kSecuritySurface) {
-    return NativeWidgetType::kDesktopNativeWidgetAura;
-  }
-
-  const bool default_desktop_bubble =
-      (params.type == views::Widget::InitParams::TYPE_BUBBLE ||
-       params.type == views::Widget::InitParams::TYPE_POPUP) &&
-      ui::OzonePlatform::GetInstance()
-          ->GetPlatformRuntimeProperties()
-          .supports_subwindows_as_accelerated_widgets;
-
-  if (!params.child &&
-      params.use_accelerated_widget_override.value_or(default_desktop_bubble)) {
     return NativeWidgetType::kDesktopNativeWidgetAura;
   }
 

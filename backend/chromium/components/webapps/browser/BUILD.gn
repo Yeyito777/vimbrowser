@@ -20,7 +20,6 @@ source_set("browser") {
     "installable/installable_logging.h",
     "installable/installable_manager.cc",
     "installable/installable_manager.h",
-    "installable/installable_metrics.cc",
     "installable/installable_metrics.h",
     "installable/installable_page_data.cc",
     "installable/installable_page_data.h",

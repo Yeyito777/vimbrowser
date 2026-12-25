@@ -31,7 +31,6 @@ class Rect;
 
 namespace display {
 class DisplayObserver;
-enum class TabletState;
 
 // A utility class for getting various info about screen size, displays,
 // cursor position, etc.
@@ -96,19 +95,11 @@ class DISPLAY_EXPORT Screen {
   // Returns the display nearest the specified window.
   // If the window is NULL or the window is not rooted to a display this will
   // return the primary display.
-  //
-  // Warning: When determining which scale factor to use for a given native
-  // window, use `GetPreferredScaleFactorForWindow` instead, as it properly
-  // supports system-controlled per-window scaling, such as Wayland.
   virtual Display GetDisplayNearestWindow(gfx::NativeWindow window) const = 0;
 
   // Returns the display nearest the specified view. It may still use the window
   // that contains the view (i.e. if a window is spread over two displays,
   // the location of the view within that window won't influence the result).
-  //
-  // Warning: When determining which scale factor to use for a given native
-  // view, use `GetPreferredScaleFactorForView` instead, as it properly
-  // supports system-controlled per-window scaling, such as Wayland.
   virtual Display GetDisplayNearestView(gfx::NativeView view) const;
 
   // Returns the display nearest the specified DIP |point|.
@@ -173,12 +164,10 @@ class DISPLAY_EXPORT Screen {
   virtual base::ListValue GetGpuExtraInfo(
       const gfx::GpuExtraInfo& gpu_extra_info);
 
-  // Returns the preferred scale factor for |window|, if the underlying platform
-  // supports per-window scaling, otherwise returns the scale factor of display
-  // nearst to |window|, using GetDisplayNearest[Window|View].
-  virtual std::optional<float> GetPreferredScaleFactorForWindow(
+  // Returns the scale factor of the display nearest to |window| or |view|.
+  std::optional<float> GetPreferredScaleFactorForWindow(
       gfx::NativeWindow window) const;
-  virtual std::optional<float> GetPreferredScaleFactorForView(
+  std::optional<float> GetPreferredScaleFactorForView(
       gfx::NativeView view) const;
 
   // Returns true when running in headless mode.
@@ -186,19 +175,11 @@ class DISPLAY_EXPORT Screen {
 
  protected:
  private:
-  friend class ScopedDisplayForNewWindows;
-
   static gfx::NativeWindow GetWindowForView(gfx::NativeView view);
 
   // A flag indicates that the instance is a special one used during shutdown.
   bool shutdown_ = false;
 
-  int64_t display_id_for_new_windows_;
-  int64_t scoped_display_id_for_new_windows_ = display::kInvalidDisplayId;
-
-#if BUILDFLAG(IS_LINUX)
-  uint32_t screen_saver_suspension_count_ = 0;
-#endif  // BUILDFLAG(IS_LINUX)
 };
 
 #if BUILDFLAG(IS_APPLE)

@@ -8,11 +8,6 @@ static_library("core") {
   sources = [
     "bookmark_client_base.cc",
     "bookmark_client_base.h",
-    "power_bookmark_data_provider.h",
-    "power_bookmark_service.cc",
-    "power_bookmark_service.h",
-    "power_bookmark_utils.cc",
-    "power_bookmark_utils.h",
     "suggested_save_location_provider.h",
   ]
 

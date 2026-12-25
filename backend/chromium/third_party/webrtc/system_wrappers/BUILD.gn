@@ -38,7 +38,6 @@ rtc_library("metrics") {
   visibility = [ "*" ]
   sources = [
     "include/metrics.h",
-    "source/metrics.cc",
   ]
   if (rtc_exclude_metrics_default) {
     defines = [ "WEBRTC_EXCLUDE_METRICS_DEFAULT" ]

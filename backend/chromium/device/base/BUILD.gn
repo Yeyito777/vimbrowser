@@ -9,7 +9,6 @@ component("base") {
 
   sources = [
     "device_base_export.h",
-    "features.cc",
     "features.h",
   ]
 

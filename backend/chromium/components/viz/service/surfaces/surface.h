@@ -297,8 +297,6 @@ class VIZ_SERVICE_EXPORT Surface final : public FrameSinkObserver {
 
     CompositorFrame frame;
     uint32_t frame_index;
-    // Whether the frame has been displayed or not.
-    bool frame_drawn = false;
     bool frame_acked = false;
     // Whether there is a pending presentation callback (via DidPresentSurface).
     // This typically happens when a frame is swapped - the Display will ask

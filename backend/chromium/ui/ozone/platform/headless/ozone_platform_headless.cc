@@ -13,7 +13,6 @@
 #include "build/chromecast_buildflags.h"
 #include "ui/base/cursor/cursor_factory.h"
 #include "ui/base/ime/input_method_minimal.h"
-#include "ui/display/types/native_display_delegate.h"
 #include "ui/events/ozone/layout/keyboard_layout_engine_manager.h"
 #include "ui/events/ozone/layout/stub/stub_keyboard_layout_engine.h"
 #include "ui/events/platform/platform_event_source.h"
@@ -22,9 +21,7 @@
 #include "ui/ozone/platform/headless/headless_surface_factory.h"
 #include "ui/ozone/platform/headless/headless_window.h"
 #include "ui/ozone/platform/headless/headless_window_manager.h"
-#include "ui/ozone/public/gpu_platform_support_host.h"
 #include "ui/ozone/public/ozone_switches.h"
-#include "ui/ozone/public/system_input_injector.h"
 #include "ui/platform_window/platform_window_init_properties.h"
 
 
@@ -67,9 +64,6 @@ class OzonePlatformHeadlessImpl : public OzonePlatformHeadless {
   ui::SurfaceFactoryOzone* GetSurfaceFactoryOzone() override {
     return surface_factory_.get();
   }
-  GpuPlatformSupportHost* GetGpuPlatformSupportHost() override {
-    return gpu_platform_support_host_.get();
-  }
   std::unique_ptr<PlatformWindow> CreatePlatformWindow(
       PlatformWindowDelegate* delegate,
       PlatformWindowInitProperties properties) override {
@@ -77,10 +71,6 @@ class OzonePlatformHeadlessImpl : public OzonePlatformHeadless {
                                             properties.bounds);
   }
   bool IsWindowCompositingSupported() const override { return true; }
-  std::unique_ptr<display::NativeDisplayDelegate> CreateNativeDisplayDelegate()
-      override {
-    return nullptr;
-  }
   std::unique_ptr<PlatformScreen> CreateScreen() override {
     return std::make_unique<HeadlessScreen>();
   }
@@ -90,18 +80,6 @@ class OzonePlatformHeadlessImpl : public OzonePlatformHeadless {
       gfx::AcceleratedWidget widget) override {
     return std::make_unique<InputMethodMinimal>(ime_key_event_dispatcher);
   }
-
-// Desktop Linux, not CastOS.
-#if BUILDFLAG(IS_LINUX)
-  const PlatformProperties& GetPlatformProperties() override {
-    static base::NoDestructor<OzonePlatform::PlatformProperties> properties;
-    static bool initialized = false;
-    if (!initialized) {
-      initialized = true;
-    }
-    return *properties;
-  }
-#endif
 
   bool InitializeUI(const InitParams& params) override {
     window_manager_ = std::make_unique<HeadlessWindowManager>();
@@ -114,7 +92,6 @@ class OzonePlatformHeadlessImpl : public OzonePlatformHeadless {
         keyboard_layout_engine_.get());
 
     cursor_factory_ = std::make_unique<BitmapCursorFactory>();
-    gpu_platform_support_host_.reset(CreateStubGpuPlatformSupportHost());
 
     return true;
   }
@@ -130,7 +107,6 @@ class OzonePlatformHeadlessImpl : public OzonePlatformHeadless {
   std::unique_ptr<HeadlessSurfaceFactory> surface_factory_;
   std::unique_ptr<PlatformEventSource> platform_event_source_;
   std::unique_ptr<CursorFactory> cursor_factory_;
-  std::unique_ptr<GpuPlatformSupportHost> gpu_platform_support_host_;
   base::FilePath file_path_;
 };
 

@@ -16,7 +16,6 @@ static_library("browser") {
     "bookmark_client.h",
     "bookmark_codec.h",
     "bookmark_model.h",
-    "bookmark_model_load_waiter.h",
     "bookmark_model_observer.h",
     "bookmark_node.h",
     "bookmark_node_data.h",
@@ -41,14 +40,11 @@ static_library("browser") {
     "bookmark_load_details.cc",
     "bookmark_load_details.h",
     "bookmark_model.cc",
-    "bookmark_model_load_waiter.cc",
     "bookmark_node.cc",
-    "bookmark_node_data.cc",
     "bookmark_storage.cc",
     "bookmark_utils.cc",
     "bookmark_uuids.cc",
     "model_loader.cc",
-    "scoped_group_bookmark_actions.cc",
     "titled_url_index.cc",
     "titled_url_match.cc",
     "typed_count_sorter.cc",
@@ -57,6 +53,11 @@ static_library("browser") {
     "url_index.h",
     "uuid_index.h",
   ]
+
+  # Only the macOS framework links this.
+  if (is_mac) {
+    sources += [ "bookmark_node_data.cc" ]
+  }
 
   public_deps = [ "//components/bookmarks/common" ]
 
@@ -84,10 +85,6 @@ static_library("browser") {
     # This code has TOOLKIT_VIEWS ifdefs, but doesn't actually rely on anything
     # else in views.
     all_dependent_configs = [ "//ui/views:flags" ]
-  }
-
-  if (toolkit_views && !is_mac) {
-    sources += [ "bookmark_node_data_views.cc" ]
   }
 
   if (is_mac) {

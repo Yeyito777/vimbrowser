@@ -47,7 +47,6 @@ buildflag_header("buildflags") {
 
 source_set("channel_info") {
   sources = [
-    "channel_info.cc",
     "channel_info.h",
   ]
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
@@ -65,10 +64,6 @@ source_set("channel_info") {
 }
 
 source_set("ini_parser") {
-  sources = [
-    "ini_parser.cc",
-    "ini_parser.h",
-  ]
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
   deps = [ "//base" ]
 }

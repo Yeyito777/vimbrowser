@@ -79,14 +79,7 @@ const char* GetTraceNameFromType(blink::WebInputEvent::Type type) {
 }
 }  // namespace
 
-RenderInputRouterLatencyTracker::RenderInputRouterLatencyTracker(
-    RenderInputRouterDelegate* delegate)
-    : has_seen_first_gesture_scroll_update_(false),
-      gesture_scroll_id_(-1),
-      touch_trace_id_(-1),
-      active_multi_finger_gesture_(false),
-      touch_start_default_prevented_(false),
-      render_input_router_delegate_(delegate) {
+RenderInputRouterLatencyTracker::RenderInputRouterLatencyTracker() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 }
 
@@ -101,13 +94,6 @@ void RenderInputRouterLatencyTracker::OnInputEvent(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   OnEventStart(latency);
-
-  if (event.GetType() == WebInputEvent::Type::kTouchStart) {
-    const WebTouchEvent& touch_event =
-        *static_cast<const WebTouchEvent*>(&event);
-    DCHECK_GE(touch_event.touches_length, static_cast<unsigned>(1));
-    active_multi_finger_gesture_ = touch_event.touches_length != 1;
-  }
 
   // This is the only place to add the BEGIN_RWH component. So this component
   // should not already be present in the latency info.
@@ -184,18 +170,6 @@ void RenderInputRouterLatencyTracker::OnInputEventAck(
       ui::INPUT_EVENT_LATENCY_RENDERING_SCHEDULED_MAIN_COMPONENT, nullptr);
   rendering_scheduled |= latency->FindLatency(
       ui::INPUT_EVENT_LATENCY_RENDERING_SCHEDULED_IMPL_COMPONENT, nullptr);
-
-  if (WebInputEvent::IsTouchEventType(event.GetType())) {
-    const WebTouchEvent& touch_event =
-        *static_cast<const WebTouchEvent*>(&event);
-    if (event.GetType() == WebInputEvent::Type::kTouchStart) {
-      touch_start_default_prevented_ =
-          ack_result == blink::mojom::InputEventResultState::kConsumed;
-    } else if (event.GetType() == WebInputEvent::Type::kTouchEnd ||
-               event.GetType() == WebInputEvent::Type::kTouchCancel) {
-      active_multi_finger_gesture_ = touch_event.touches_length > 2;
-    }
-  }
 
   // If this event couldn't have caused a gesture event, and it didn't trigger
   // rendering, we're done processing it. If the event got coalesced then

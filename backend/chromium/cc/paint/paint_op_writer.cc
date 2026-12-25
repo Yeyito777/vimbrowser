@@ -37,7 +37,6 @@
 #include "third_party/skia/include/core/SkPath.h"
 #include "third_party/skia/include/core/SkRect.h"
 #include "third_party/skia/include/core/SkRefCnt.h"
-#include "third_party/skia/include/core/SkRegion.h"
 #include "third_party/skia/include/core/SkSamplingOptions.h"
 #include "third_party/skia/include/core/SkScalar.h"
 #include "third_party/skia/include/core/SkSize.h"
@@ -763,15 +762,8 @@ void PaintOpWriter::Write(const PaintFilter* filter, const SkM44& current_ctm) {
     case PaintFilter::Type::kDropShadow:
       Write(static_cast<const DropShadowPaintFilter&>(*filter), current_ctm);
       break;
-    case PaintFilter::Type::kMagnifier:
-      Write(static_cast<const MagnifierPaintFilter&>(*filter), current_ctm);
-      break;
     case PaintFilter::Type::kCompose:
       Write(static_cast<const ComposePaintFilter&>(*filter), current_ctm);
-      break;
-    case PaintFilter::Type::kAlphaThreshold:
-      Write(static_cast<const AlphaThresholdPaintFilter&>(*filter),
-            current_ctm);
       break;
     case PaintFilter::Type::kXfermode:
       Write(static_cast<const XfermodePaintFilter&>(*filter), current_ctm);
@@ -862,24 +854,10 @@ void PaintOpWriter::Write(const DropShadowPaintFilter& filter,
   Write(filter.input().get(), current_ctm);
 }
 
-void PaintOpWriter::Write(const MagnifierPaintFilter& filter,
-                          const SkM44& current_ctm) {
-  WriteSimple(filter.lens_bounds());
-  WriteSimple(filter.zoom_amount());
-  WriteSimple(filter.inset());
-  Write(filter.input().get(), current_ctm);
-}
-
 void PaintOpWriter::Write(const ComposePaintFilter& filter,
                           const SkM44& current_ctm) {
   Write(filter.outer().get(), current_ctm);
   Write(filter.inner().get(), current_ctm);
-}
-
-void PaintOpWriter::Write(const AlphaThresholdPaintFilter& filter,
-                          const SkM44& current_ctm) {
-  Write(filter.region());
-  Write(filter.input().get(), current_ctm);
 }
 
 void PaintOpWriter::Write(const XfermodePaintFilter& filter,
@@ -1103,16 +1081,6 @@ void PaintOpWriter::Write(const PaintRecord& record,
   // that it wrote at most as many bytes as we had left.
   DCHECK_LE(serializer.written(), remaining_bytes());
   DidWrite(serializer.written());
-}
-
-void PaintOpWriter::Write(const SkRegion& region) {
-  size_t bytes_required = region.writeToMemory(nullptr);
-  auto data = base::HeapArray<char>::Uninit(bytes_required);
-  size_t bytes_written = region.writeToMemory(data.data());
-  DCHECK_EQ(bytes_required, bytes_written);
-
-  WriteSize(bytes_written);
-  WriteData(base::as_byte_span(data));
 }
 
 }  // namespace cc

@@ -32,7 +32,6 @@
 #include "ui/display/screen.h"
 #include "ui/display/types/display_constants.h"
 #include "ui/gfx/geometry/dip_util.h"
-#include "ui/ozone/public/ozone_platform.h"
 #include "ui/platform_window/extensions/workspace_extension.h"
 #include "ui/platform_window/platform_window.h"
 #include "ui/platform_window/platform_window_delegate.h"
@@ -144,29 +143,6 @@ ui::PlatformWindowInitProperties ConvertWidgetInitParamsToInitProperties(
   if (params.parent && params.parent->GetHost()) {
     properties.parent_widget = params.parent->GetHost()->GetAcceleratedWidget();
   }
-
-#if BUILDFLAG(IS_OZONE)
-  if (ui::OzonePlatform::GetInstance()
-          ->GetPlatformProperties()
-          .set_parent_for_non_top_level_windows) {
-    // If context has been set, use that as the parent_widget so that Wayland
-    // creates a correct hierarchy of windows.
-    if (params.context) {
-      auto* host = params.context->GetHost();
-      // Use this context as a parent widget iff the host for a root window is
-      // set (this happens during OnNativeWidgetCreated). Otherwise, the context
-      // can be a native window of a WindowTreeHost created by
-      // WindowTreeHost::Create, which we don't want to have as a context (this
-      // happens in tests - called by TestScreen, AuraTestHelper,
-      // aura::DemoMain, and SitePerProcessBrowserTest).
-      if (host && host->window()->GetProperty(kHostForRootWindow)) {
-        properties.parent_widget = host->GetAcceleratedWidget();
-      }
-    }
-  }
-  properties.inhibit_keyboard_shortcuts = params.inhibit_keyboard_shortcuts;
-#endif
-
 
   return properties;
 }
@@ -295,8 +271,7 @@ void DesktopWindowTreeHostPlatform::OnWidgetInitDone() {
   // Once we can guarantee |NonClientView| is created OnWidgetInitDone,
   // UpdateWindowTransparency and FillsBoundsCompletely accordingly.
   desktop_native_widget_aura_->UpdateWindowTransparency();
-  GetContentWindow()->SetFillsBoundsCompletely(
-      GetWindowMaskForClipping().isEmpty());
+  GetContentWindow()->SetFillsBoundsCompletely(true);
 }
 
 void DesktopWindowTreeHostPlatform::SetBackgroundColor(
@@ -708,8 +683,7 @@ bool DesktopWindowTreeHostPlatform::ShouldUseNativeFrame() const {
 }
 
 bool DesktopWindowTreeHostPlatform::ShouldWindowContentsBeTransparent() const {
-  return platform_window()->ShouldWindowContentsBeTransparent() ||
-         !(GetWindowMaskForClipping().isEmpty());
+  return platform_window()->ShouldWindowContentsBeTransparent();
 }
 
 void DesktopWindowTreeHostPlatform::SetFullscreen(bool fullscreen,
@@ -787,17 +761,6 @@ bool DesktopWindowTreeHostPlatform::ShouldCreateVisibilityController() const {
   return true;
 }
 
-void DesktopWindowTreeHostPlatform::UpdateWindowShapeIfNeeded(
-    const ui::PaintContext& context) {
-  SkPath clip_path = GetWindowMaskForClipping();
-  if (clip_path.isEmpty()) {
-    return;
-  }
-
-  ui::PaintRecorder recorder(context, GetWindowBoundsInScreen().size());
-  recorder.canvas()->ClipPath(clip_path, true);
-}
-
 void DesktopWindowTreeHostPlatform::SetBoundsInDIP(const gfx::Rect& bounds) {
   platform_window()->SetBoundsInDIP(bounds);
 }
@@ -851,7 +814,6 @@ gfx::Rect DesktopWindowTreeHostPlatform::GetBoundsInDIP() const {
 }
 
 void DesktopWindowTreeHostPlatform::OnVideoCaptureLockCreated() {
-  WindowTreeHostPlatform::OnVideoCaptureLockCreated();
   has_video_capture_ = true;
 
   if (GetWidget() && GetWidget()->IsMinimized()) {
@@ -860,7 +822,6 @@ void DesktopWindowTreeHostPlatform::OnVideoCaptureLockCreated() {
 }
 
 void DesktopWindowTreeHostPlatform::OnVideoCaptureLockDestroyed() {
-  WindowTreeHostPlatform::OnVideoCaptureLockDestroyed();
   has_video_capture_ = false;
 
   if (GetWidget() && GetWidget()->IsMinimized()) {
@@ -1061,8 +1022,7 @@ void DesktopWindowTreeHostPlatform::ScheduleRelayout() {
     // Once |NonClientView| is invalidateLayout,
     // UpdateWindowTransparency and FillsBoundsCompletely accordingly.
     desktop_native_widget_aura_->UpdateWindowTransparency();
-    GetContentWindow()->SetFillsBoundsCompletely(
-        GetWindowMaskForClipping().isEmpty());
+    GetContentWindow()->SetFillsBoundsCompletely(true);
   }
 }
 
@@ -1077,13 +1037,6 @@ void DesktopWindowTreeHostPlatform::SetVisible(bool visible) {
 void DesktopWindowTreeHostPlatform::AddAdditionalInitProperties(
     const Widget::InitParams& params,
     ui::PlatformWindowInitProperties* properties) {}
-
-SkPath DesktopWindowTreeHostPlatform::GetWindowMaskForClipping() const {
-  if (!platform_window()->ShouldUpdateWindowShape()) {
-    return SkPath();
-  }
-  return GetWindowMask(GetWidget());
-}
 
 display::Display DesktopWindowTreeHostPlatform::GetDisplayNearestRootWindow()
     const {

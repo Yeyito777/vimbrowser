@@ -10,10 +10,7 @@ import("//chrome/common/features.gni")
 # //chrome/browser depend on this interface, and thus to prevent circular
 # dependencies this interface should not depend on anything else in //chrome.
 source_set("tabs_public") {
-  public = [
-    "tab_network_state.h",
-  ]
-  sources = [ "tab_network_state.cc" ]
+  public = []
   public_deps = [
     "//base",
     "//chrome/common:buildflags",

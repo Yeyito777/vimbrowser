@@ -117,7 +117,6 @@ rtc_library("rtc_event_bwe") {
 rtc_library("rtc_event_frame_events") {
   visibility = [ "*" ]
   sources = [
-    "rtc_event_log/events/rtc_event_frame_decoded.cc",
     "rtc_event_log/events/rtc_event_frame_decoded.h",
   ]
   deps = [

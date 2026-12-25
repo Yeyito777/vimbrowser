@@ -325,12 +325,10 @@ class AURA_EXPORT WindowOcclusionTracker : public ui::LayerAnimationObserver,
   // Returns true if |window| or one of its descendants is visible, has some
   // opaque region and is not in |animated_windows_|. If |assume_parent_opaque|
   // is true, the function assumes that the combined opacity of window->parent()
-  // is 1.0f. If |assume_window_opaque|, the function assumes that the opacity
-  // of |window| is 1.0f.
+  // is 1.0f.
   bool WindowOrDescendantCanOccludeOtherWindows(
       Window* window,
-      bool assume_parent_opaque = false,
-      bool assume_window_opaque = false) const;
+      bool assume_parent_opaque = false) const;
 
   // Returns true if changing the opacity or alpha state of |window| could
   // affect the occlusion state of a tracked window.
@@ -398,9 +396,7 @@ class AURA_EXPORT WindowOcclusionTracker : public ui::LayerAnimationObserver,
                              ui::PropertyChangeReason reason) override;
   void OnWindowOpacitySet(Window* window,
                           ui::PropertyChangeReason reason) override;
-  void OnWindowAlphaShapeSet(Window* window) override;
-  void OnWindowTransparentChanged(Window* window,
-                                  ui::PropertyChangeReason reason) override;
+  void OnWindowTransparentChanged(Window* window) override;
   void OnWindowTransformed(Window* window,
                            ui::PropertyChangeReason reason) override;
   void OnWindowStackingChanged(Window* window) override;
