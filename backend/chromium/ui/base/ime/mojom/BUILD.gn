@@ -10,9 +10,14 @@ component("shared_mojom_traits") {
   sources = [
     "ime_types_mojom_traits.cc",
     "ime_types_mojom_traits.h",
-    "text_edit_command_mojom_traits.cc",
     "text_edit_command_mojom_traits.h",
   ]
+
+  # Only the macOS framework links this.
+  if (is_mac) {
+    sources += [ "text_edit_command_mojom_traits.cc" ]
+  }
+
   public_deps = [
     ":mojom_shared",
     "//ui/base/ime:ime_types",

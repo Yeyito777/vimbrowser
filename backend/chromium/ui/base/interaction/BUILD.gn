@@ -29,10 +29,7 @@ component("interaction") {
   sources = [
     "element_highlighter.cc",
     "element_identifier.cc",
-    "element_specifier.cc",
     "element_tracker.cc",
-    "framework_specific_implementation.cc",
-    "interaction_sequence.cc",
   ]
 
   if (is_mac) {

@@ -291,10 +291,7 @@ component("keyboard_hook") {
 
   defines = [ "IS_KEYBOARD_HOOK_IMPL" ]
 
-  sources = [
-    "keyboard_hook_base.cc",
-    "keyboard_hook_base.h",
-  ]
+  sources = []
 
   deps = [
     "//base",

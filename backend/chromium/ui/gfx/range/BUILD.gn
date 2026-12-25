@@ -7,7 +7,6 @@ component("range") {
     "gfx_range_export.h",
     "range.cc",
     "range.h",
-    "range_f.cc",
     "range_f.h",
   ]
 

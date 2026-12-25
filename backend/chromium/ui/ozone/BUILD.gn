@@ -136,7 +136,6 @@ component("ozone_base") {
 component("native_pixmap_usage") {
   sources = [
     "public/native_pixmap_usage.h",
-    "public/native_pixmap_usage_utils.cc",
     "public/native_pixmap_usage_utils.h",
   ]
 

@@ -17,13 +17,11 @@ component("linux_ui") {
     "linux_ui_delegate_stub.h",
     "linux_ui_getter.h",
     "primary_paste_pref_observer.h",
-    "status_icon_linux.h",
   ]
   sources = [
     "linux_ui.cc",
     "linux_ui_delegate.cc",
     "linux_ui_getter.cc",
-    "status_icon_linux.cc",
   ]
   deps = [
     "//base",
