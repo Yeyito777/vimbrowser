@@ -22,8 +22,6 @@ class COMPONENT_EXPORT(INPUT) RenderInputRouterClient {
       const blink::WebMouseWheelEvent& wheel_event,
       const ui::LatencyInfo& latency_info) = 0;
 
-  virtual bool IsAutoscrollInProgress() = 0;
-
   virtual void SetMouseCapture(bool capture) = 0;
   virtual void SetAutoscrollSelectionActiveInMainFrame(
       bool autoscroll_selection) = 0;

@@ -33,11 +33,6 @@ viz::FrameSinkId RenderWidgetHostViewInput::GetRootFrameSinkId() {
   return viz::FrameSinkId();
 }
 
-bool RenderWidgetHostViewInput::ScreenRectIsUnstableFor(
-    const blink::WebInputEvent& event) {
-  return false;
-}
-
 bool RenderWidgetHostViewInput::ScreenRectIsUnstableForIOv2For(
     const blink::WebInputEvent& event) {
   return false;
@@ -223,8 +218,7 @@ void RenderWidgetHostViewInput::StopFlingingIfNecessary(
   if (!processed &&
       event.GetType() == blink::WebInputEvent::Type::kGestureScrollUpdate &&
       event.data.scroll_update.inertial_phase ==
-          blink::WebGestureEvent::InertialPhaseState::kMomentum &&
-      event.SourceDevice() != blink::WebGestureDevice::kSyntheticAutoscroll) {
+          blink::WebGestureEvent::InertialPhaseState::kMomentum) {
     StopFling();
     view_stopped_flinging_for_test_ = true;
   }

@@ -131,7 +131,7 @@ bool FlingController::ObserveAndMaybeConsumeGestureEvent(
   // fling_controller_ is in charge of handling GFS events and the events are
   // not sent to the renderer, the controller processes the fling and generates
   // fling progress events (wheel events for touchpad and GSU events for
-  // touchscreen and autoscroll) which are handled normally.
+  // touchscreen) which are handled normally.
   if (gesture_event.event.GetType() ==
       WebInputEvent::Type::kGestureFlingStart) {
     ProcessGestureFlingStart(gesture_event);
@@ -240,8 +240,7 @@ void FlingController::ProgressFling(
       (current_time - current_fling_parameters_.start_time).InSecondsF(),
       current_fling_parameters_.velocity, delta_to_scroll);
 
-  if (!fling_is_active && current_fling_parameters_.source_device !=
-                              blink::WebGestureDevice::kSyntheticAutoscroll) {
+  if (!fling_is_active) {
     fling_booster_.Reset();
     EndCurrentFling(current_time);
     return;
@@ -251,13 +250,6 @@ void FlingController::ProgressFling(
       std::abs(delta_to_scroll.y()) > kMinInertialScrollDelta) {
     base::TimeTicks event_generation_time =
         first_coalesced_frame_begin_time.value_or(current_time);
-
-    if (!first_fling_update_sent() &&
-        base::FeatureList::IsEnabled(
-            blink::features::kResampleScrollEventsForFling)) {
-      // Align the first update's timestamp with the original fling event time.
-      event_generation_time = current_fling_parameters_.fling_start_event_time;
-    }
 
     GenerateAndSendFlingProgressEvents(event_generation_time, delta_to_scroll);
     last_progress_time_ = current_time;
@@ -340,7 +332,6 @@ void FlingController::GenerateAndSendFlingProgressEvents(
       break;
     }
     case blink::WebGestureDevice::kTouchscreen:
-    case blink::WebGestureDevice::kSyntheticAutoscroll:
       GenerateAndSendGestureScrollEvents(
           event_generation_time, WebInputEvent::Type::kGestureScrollUpdate,
           delta);
@@ -362,7 +353,6 @@ void FlingController::GenerateAndSendFlingEndEvents(
                                  blink::WebMouseWheelEvent::kPhaseEnded);
       break;
     case blink::WebGestureDevice::kTouchscreen:
-    case blink::WebGestureDevice::kSyntheticAutoscroll:
       GenerateAndSendGestureScrollEvents(
           current_time, WebInputEvent::Type::kGestureScrollEnd);
       break;
@@ -403,9 +393,7 @@ bool FlingController::UpdateCurrentFlingState(
   current_fling_parameters_.modifiers = fling_start_event.GetModifiers();
   current_fling_parameters_.source_device = fling_start_event.SourceDevice();
 
-  if (fling_start_event.SourceDevice() ==
-          blink::WebGestureDevice::kSyntheticAutoscroll ||
-      last_seen_scroll_update_.is_null()) {
+  if (last_seen_scroll_update_.is_null()) {
     current_fling_parameters_.start_time = fling_start_event.TimeStamp();
   } else {
     // To maintain a smooth, continuous transition from a drag scroll to a fling
@@ -415,8 +403,7 @@ bool FlingController::UpdateCurrentFlingState(
   current_fling_parameters_.fling_start_event_time =
       fling_start_event.TimeStamp();
 
-  if (velocity.IsZero() && fling_start_event.SourceDevice() !=
-                               blink::WebGestureDevice::kSyntheticAutoscroll) {
+  if (velocity.IsZero()) {
     fling_booster_.Reset();
     EndCurrentFling(fling_start_event.TimeStamp());
     return false;

@@ -9,7 +9,6 @@ enum GestureDevice {
   kUninitialized,
   kTouchpad,
   kTouchscreen,
-  kSyntheticAutoscroll,
 
   // This is the device type used when generating synthetic gesture scrolls for
   // compositor thread scrollbar scrolling. Please refer to

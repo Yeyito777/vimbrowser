@@ -10,7 +10,6 @@ namespace ui {
 enum class ScrollInputType {
   kTouchscreen = 0,
   kWheel,
-  kAutoscroll,
   kScrollbar,
   kMaxValue = kScrollbar,
 };

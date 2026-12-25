@@ -239,8 +239,6 @@ class COMPONENT_EXPORT(INPUT) RenderWidgetHostInputEventRouter final
     route_to_root_for_devtools_ = route;
   }
 
-  void SetAutoScrollInProgress(bool is_autoscroll_in_progress);
-
   RenderWidgetHostViewInput* GetLastMouseMoveTargetForTest();
   RenderWidgetHostViewInput* GetLastMouseMoveRootViewForTest();
 
@@ -395,7 +393,6 @@ class COMPONENT_EXPORT(INPUT) RenderWidgetHostInputEventRouter final
   }
 
   void SetTouchscreenGestureTarget(RenderWidgetHostViewInput* target,
-                                   bool moved_recently,
                                    bool moved_recently_for_iov2);
   void ClearTouchscreenGestureTarget();
 
@@ -410,7 +407,6 @@ class COMPONENT_EXPORT(INPUT) RenderWidgetHostInputEventRouter final
   TargetMap touchscreen_gesture_target_map_;
   raw_ptr<RenderWidgetHostViewInput> touch_target_ = nullptr;
   base::WeakPtr<RenderWidgetHostViewInput> touchscreen_gesture_target_;
-  bool touchscreen_gesture_target_moved_recently_ = false;
   bool touchscreen_gesture_target_moved_recently_for_iov2_ = false;
   raw_ptr<RenderWidgetHostViewInput> touchpad_gesture_target_ = nullptr;
   raw_ptr<RenderWidgetHostViewInput> bubbling_gesture_scroll_target_ = nullptr;

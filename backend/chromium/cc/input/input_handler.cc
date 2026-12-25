@@ -205,7 +205,7 @@ InputHandler::ScrollStatus InputHandler::ScrollBegin(ScrollState* scroll_state,
     // The above finds the ScrollNode that's hit by the given point but we
     // still need to walk up the scroll tree looking for the first node that
     // can consume delta from the scroll state.
-    scrolling_node = FindNodeToLatch(scroll_state, starting_node, type);
+    scrolling_node = FindNodeToLatch(scroll_state, starting_node);
   }
 
   if (!scrolling_node) {
@@ -1442,8 +1442,6 @@ FrameSequenceTrackerType InputHandler::GetTrackerTypeForScroll(
       return FrameSequenceTrackerType::kTouchScroll;
     case ui::ScrollInputType::kScrollbar:
       return FrameSequenceTrackerType::kScrollbarScroll;
-    case ui::ScrollInputType::kAutoscroll:
-      return FrameSequenceTrackerType::kMaxType;
   }
 }
 
@@ -2027,11 +2025,9 @@ bool InputHandler::CanPropagate(ScrollNode* scroll_node, float x, float y) {
 }
 
 ScrollNode* InputHandler::FindNodeToLatch(ScrollState* scroll_state,
-                                          ScrollNode* starting_node,
-                                          ui::ScrollInputType type) {
+                                          ScrollNode* starting_node) {
   ScrollTree& scroll_tree = GetScrollTree();
   ScrollNode* scroll_node = nullptr;
-  ScrollNode* first_scrollable_node = nullptr;
   for (ScrollNode* cur_node = starting_node; cur_node;
        cur_node = scroll_tree.parent(cur_node)) {
     if (GetViewport().ShouldScroll(*cur_node)) {
@@ -2055,10 +2051,6 @@ ScrollNode* InputHandler::FindNodeToLatch(ScrollState* scroll_state,
       continue;
     }
 
-    if (!first_scrollable_node) {
-      first_scrollable_node = cur_node;
-    }
-
     if (CanConsumeDelta(*scroll_state, *cur_node)) {
       scroll_node = cur_node;
       break;
@@ -2079,14 +2071,6 @@ ScrollNode* InputHandler::FindNodeToLatch(ScrollState* scroll_state,
       scroll_state->set_is_scroll_chain_cut(true);
       break;
     }
-  }
-
-  // If the root scroller can not consume delta in an autoscroll, latch on
-  // to the top most autoscrollable scroller. See https://crbug.com/969150
-  if ((type == ui::ScrollInputType::kAutoscroll) && first_scrollable_node) {
-    // If scroll_node is nullptr or delta can not be consumed
-    if (!(scroll_node && CanConsumeDelta(*scroll_state, *scroll_node)))
-      scroll_node = first_scrollable_node;
   }
 
   return scroll_node;

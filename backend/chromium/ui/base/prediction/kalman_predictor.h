@@ -27,27 +27,24 @@ class COMPONENT_EXPORT(UI_BASE_PREDICTION) KalmanPredictor
   KalmanPredictor(const KalmanPredictor&) = delete;
   KalmanPredictor& operator=(const KalmanPredictor&) = delete;
 
-  ~KalmanPredictor() override;
-
-  const char* GetName() const override;
+  ~KalmanPredictor();
 
   // Reset the predictor to initial state.
-  void Reset() override;
+  void Reset();
 
   // Store current input in queue.
-  void Update(const InputData& cur_input) override;
+  void Update(const InputData& cur_input);
 
   // Return if there is enough data in the queue to generate prediction.
-  bool HasPrediction() const override;
+  bool HasPrediction() const;
 
   // Generate the prediction based on stored points and given time_stamp.
   // Return false if no prediction available.
   std::unique_ptr<InputData> GeneratePrediction(
-      base::TimeTicks predict_time,
-      base::TimeDelta frame_interval) override;
+      base::TimeTicks predict_time);
 
   // Return the filtered value of time intervals.
-  base::TimeDelta TimeInterval() const override;
+  base::TimeDelta TimeInterval() const;
 
  private:
   gfx::Vector2dF PredictVelocity() const;
