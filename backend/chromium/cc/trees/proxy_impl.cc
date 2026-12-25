@@ -336,7 +336,6 @@ void ProxyImpl::NotifyReadyToCommitOnImpl(
   auto& begin_main_frame_metrics = commit_state->begin_main_frame_metrics;
   host_impl_->ReadyToCommit(scroll_and_viewport_changes_synced);
 
-  int source_frame_number = commit_state->source_frame_number;
   data_for_commit_ = std::make_unique<DataForCommit>(
       std::make_unique<ScopedCommitCompletionEvent>(
           completion_event, start_time, MainThreadTaskRunner(),
