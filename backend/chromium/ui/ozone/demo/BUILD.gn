@@ -2,7 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//gpu/vulkan/features.gni")
 
 group("demo") {
   deps = [
@@ -57,7 +56,6 @@ executable("ozone_demo") {
     ":ozone_demo_lib",
     "//components/tracing:tracing_config",
     "//components/viz/common/resources:shared_image_format",
-    "//gpu/vulkan:buildflags",
     "//mojo/core/embedder",
     "//ui/events/ozone/layout",
     "//ui/gl",
@@ -65,15 +63,6 @@ executable("ozone_demo") {
     "//ui/ozone",
   ]
 
-  if (enable_vulkan) {
-    sources += [
-      "vulkan_overlay_renderer.cc",
-      "vulkan_overlay_renderer.h",
-      "vulkan_renderer.cc",
-      "vulkan_renderer.h",
-    ]
-    deps += [ "//gpu/vulkan/init" ]
-  }
 }
 
 executable("skia_demo") {

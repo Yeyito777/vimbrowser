@@ -236,9 +236,6 @@ x11::Future<void> SendClientMessage(
         static_cast<int>(x11::EventMask::SubstructureNotify) |
         static_cast<int>(x11::EventMask::SubstructureRedirect)));
 
-// Return true if VulkanSurface is supported.
-COMPONENT_EXPORT(UI_BASE_X) bool IsVulkanSurfaceSupported();
-
 // Returns an icon for a native window referred by |target_window_id|. Can be
 // any window on screen.
 COMPONENT_EXPORT(UI_BASE_X)

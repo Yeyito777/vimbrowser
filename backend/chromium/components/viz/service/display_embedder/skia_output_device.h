@@ -47,7 +47,6 @@ class Recording;
 
 namespace viz {
 
-class VulkanContextProvider;
 
 class VIZ_SERVICE_EXPORT SkiaOutputDevice {
  public:
@@ -68,8 +67,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
     SkCanvas* GetCanvas();
 
     // Ganesh
-    GrSemaphoresSubmitted Flush(VulkanContextProvider* vulkan_context_provider,
-                                std::vector<GrBackendSemaphore> end_semaphores,
+    GrSemaphoresSubmitted Flush(std::vector<GrBackendSemaphore> end_semaphores,
                                 base::OnceClosure on_finished);
     bool Wait(int num_semaphores,
               const GrBackendSemaphore wait_semaphores[],
@@ -139,10 +137,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
 
   // Submit the GrContext and run |callback| after. Note most but not all
   // implementations will run |callback| in this call stack.
-  // If the |sync_cpu| flag is true this function will return once the gpu
-  // has finished with all submitted work.
   virtual void Submit(scoped_refptr<gpu::SharedContextState> context_state,
-                      bool sync_cpu,
                       base::OnceClosure callback);
 
   // Presents the back buffer. Optional `update_rect` represents hint of the
@@ -221,7 +216,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
   virtual SkCanvas* GetCanvas(SkSurface* sk_surface);
   virtual GrSemaphoresSubmitted Flush(
       SkSurface* sk_surface,
-      VulkanContextProvider* vulkan_context_provider,
       std::vector<GrBackendSemaphore> end_semaphores,
       base::OnceClosure on_finished);
   virtual bool Wait(SkSurface* sk_surface,

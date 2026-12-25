@@ -234,7 +234,6 @@ HeadlessSurfaceFactory::CreateCanvasForWidget(gfx::AcceleratedWidget widget) {
 
 scoped_refptr<gfx::NativePixmap> HeadlessSurfaceFactory::CreateNativePixmap(
     gfx::AcceleratedWidget widget,
-    gpu::VulkanDeviceQueue* device_queue,
     gfx::Size size,
     viz::SharedImageFormat format,
     gfx::BufferUsage usage,

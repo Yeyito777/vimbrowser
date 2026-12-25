@@ -31,7 +31,6 @@ class GPU_GLES2_EXPORT OzoneImageBackingFactory
   ~OzoneImageBackingFactory() override;
 
   static gfx::GpuMemoryBufferHandle CreateGpuMemoryBufferHandle(
-      viz::VulkanContextProvider* vulkan_context_provider,
       const gfx::Size& size,
       viz::SharedImageFormat format,
       gfx::BufferUsage usage);
@@ -94,9 +93,6 @@ class GPU_GLES2_EXPORT OzoneImageBackingFactory
                    gfx::GpuMemoryBufferType gmb_type,
                    GrContextType gr_context_type,
                    base::span<const uint8_t> pixel_data) override;
-
-  bool CanImportNativePixmapToVulkan();
-  bool CanVulkanSynchronizeGpuFence();
 
   const scoped_refptr<SharedContextState> shared_context_state_;
   const GpuDriverBugWorkarounds workarounds_;

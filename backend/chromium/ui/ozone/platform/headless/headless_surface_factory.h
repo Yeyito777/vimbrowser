@@ -29,7 +29,6 @@ class HeadlessSurfaceFactory : public SurfaceFactoryOzone {
       gfx::AcceleratedWidget widget) override;
   scoped_refptr<gfx::NativePixmap> CreateNativePixmap(
       gfx::AcceleratedWidget widget,
-      gpu::VulkanDeviceQueue* device_queue,
       gfx::Size size,
       viz::SharedImageFormat format,
       gfx::BufferUsage usage,

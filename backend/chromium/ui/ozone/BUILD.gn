@@ -6,7 +6,6 @@ import("//build/buildflag_header.gni")
 import("//build/config/ozone.gni")
 import("//build/config/python.gni")
 import("//build/config/ui.gni")
-import("//gpu/vulkan/features.gni")
 import("//testing/test.gni")
 
 assert(use_ozone)
@@ -95,7 +94,6 @@ component("ozone_base") {
     ":ozone_switches",
     "//base",
     "//components/viz/common/resources:shared_image_format",
-    "//gpu/vulkan:buildflags",
     "//ipc",
     "//skia",
     "//ui/base:types",
@@ -111,10 +109,6 @@ component("ozone_base") {
     "//ui/gl",
     "//ui/ozone/public/mojom:gesture_properties_service",
   ]
-
-  if (enable_vulkan) {
-    public_deps += [ "//gpu/vulkan" ]
-  }
 
   if (is_linux) {
     public_deps += [ "//ui/linux:linux_ui" ]
@@ -245,7 +239,6 @@ source_set("drm_modifiers_filter") {
 
   deps = [ "//base" ]
 
-  visibility += [ "//gpu/vulkan" ]
 }
 
 action("generate_ozone_platform_list") {

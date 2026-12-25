@@ -31,7 +31,6 @@
 #include "gpu/command_buffer/common/sync_token.h"
 #include "gpu/command_buffer/service/task_graph.h"
 #include "gpu/config/gpu_preferences.h"
-#include "gpu/vulkan/vulkan_ycbcr_info.h"
 #include "media/gpu/buildflags.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "skia/buildflags.h"

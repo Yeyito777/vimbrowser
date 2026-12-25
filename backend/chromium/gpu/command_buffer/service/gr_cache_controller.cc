@@ -118,7 +118,6 @@ void GrCacheController::PurgeGrCache(uint64_t idle_id) {
 
   // Skia store VkPipeline cache only on demand. We do it when we're idle idle
   // as it might take time.
-  context_state_->StoreVkPipelineCacheIfNeeded();
 }
 
 }  // namespace raster

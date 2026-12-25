@@ -359,58 +359,6 @@ class WrappedMemoryCompoundImageRepresentation
   std::unique_ptr<MemoryImageRepresentation> wrapped_;
 };
 
-#if BUILDFLAG(ENABLE_VULKAN)
-class WrappedVulkanCompoundImageRepresentation
-    : public VulkanImageRepresentation {
- public:
-  WrappedVulkanCompoundImageRepresentation(
-      SharedImageManager* manager,
-      SharedImageBacking* backing,
-      MemoryTypeTracker* tracker,
-      gpu::VulkanDeviceQueue* vulkan_device_queue,
-      gpu::VulkanImplementation& vulkan_impl,
-      std::unique_ptr<VulkanImageRepresentation> wrapped)
-      : VulkanImageRepresentation(manager,
-                                  backing,
-                                  tracker,
-                                  nullptr,
-                                  vulkan_device_queue,
-                                  vulkan_impl),
-        wrapped_(std::move(wrapped)) {
-    DCHECK(wrapped_);
-  }
-
-  CompoundImageBacking* compound_backing() {
-    return static_cast<CompoundImageBacking*>(backing());
-  }
-
-  bool BeginAccess(AccessMode access_mode,
-                   std::vector<VkSemaphore>& begin_semaphores,
-                   std::vector<VkSemaphore>& end_semaphores) override {
-    compound_backing()->NotifyBeginAccess(wrapped_->backing(), access_mode,
-                                          SharedImageAccessStream::kVulkan);
-    if (!wrapped_->BeginAccess(access_mode, begin_semaphores, end_semaphores)) {
-      return false;
-    }
-    return true;
-  }
-
-  void EndAccess(bool is_read_only, VkSemaphore end_semaphore) override {
-    wrapped_->EndAccess(is_read_only, end_semaphore);
-    compound_backing()->NotifyEndAccess(
-        wrapped_->backing(),
-        is_read_only ? AccessMode::kRead : AccessMode::kWrite);
-  }
-
-  gpu::VulkanImage& GetVulkanImage() override {
-    return wrapped_->GetVulkanImage();
-  }
-
- private:
-  std::unique_ptr<VulkanImageRepresentation> wrapped_;
-};
-
-#endif
 
 // static
 bool CompoundImageBacking::IsValidSharedMemoryFormat(
@@ -1026,31 +974,6 @@ std::unique_ptr<MemoryImageRepresentation> CompoundImageBacking::ProduceMemory(
       manager, this, tracker, std::move(real_rep));
 }
 
-#if BUILDFLAG(ENABLE_VULKAN)
-std::unique_ptr<VulkanImageRepresentation> CompoundImageBacking::ProduceVulkan(
-    SharedImageManager* manager,
-    MemoryTypeTracker* tracker,
-    gpu::VulkanDeviceQueue* vulkan_device_queue,
-    gpu::VulkanImplementation& vulkan_impl,
-    bool needs_detiling) {
-  // For VulkanImageRepresentation, AccessParams is not needed as of now.
-  auto* backing =
-      GetOrAllocateBacking(SharedImageAccessStream::kVulkan, AccessParams());
-  if (!backing) {
-    return nullptr;
-  }
-
-  auto real_rep = backing->ProduceVulkan(manager, tracker, vulkan_device_queue,
-                                         vulkan_impl, needs_detiling);
-  if (!real_rep) {
-    return nullptr;
-  }
-
-  return std::make_unique<WrappedVulkanCompoundImageRepresentation>(
-      manager, this, tracker, vulkan_device_queue, vulkan_impl,
-      std::move(real_rep));
-}
-#endif
 
 base::trace_event::MemoryAllocatorDump* CompoundImageBacking::OnMemoryDump(
     const std::string& dump_name,
@@ -1292,9 +1215,6 @@ GPU_GLES2_EXPORT std::ostream& operator<<(
       break;
     case gpu::SharedImageAccessStream::kVaapi:
       os << "kVaapi";
-      break;
-    case gpu::SharedImageAccessStream::kVulkan:
-      os << "kVulkan";
       break;
   }
   return os;

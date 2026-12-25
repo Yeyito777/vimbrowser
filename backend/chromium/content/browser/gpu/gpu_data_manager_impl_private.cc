@@ -60,7 +60,6 @@
 #include "gpu/config/software_rendering_list_autogen.h"
 #include "gpu/ipc/common/memory_stats.h"
 #include "gpu/ipc/host/gpu_disk_cache.h"
-#include "gpu/vulkan/buildflags.h"
 #include "media/gpu/gpu_video_accelerator_util.h"
 #include "media/media_buildflags.h"
 #include "media/mojo/clients/mojo_video_decoder.h"
@@ -311,8 +310,6 @@ void GpuDataManagerImplPrivate::InitializeGpuModes() {
 #endif
     fallback_modes_.push_back(gpu::GpuMode::HARDWARE_GRAPHITE);
   } else {
-    // On Fuchsia Vulkan must be used when it's enabled by the WebEngine
-    // embedder. Falling back to SW compositing in that case is not supported.
     fallback_modes_.push_back(gpu::GpuMode::HARDWARE_GL);
   }
 
@@ -355,7 +352,6 @@ bool GpuDataManagerImplPrivate::GpuAccessAllowed(std::string* reason) const {
   switch (gpu_mode_) {
     case gpu::GpuMode::HARDWARE_GL:
     case gpu::GpuMode::HARDWARE_GRAPHITE:
-    case gpu::GpuMode::HARDWARE_VULKAN:
       return true;
     case gpu::GpuMode::SOFTWARE_GL:
       DCHECK(SoftwareGLAllowed());
@@ -543,17 +539,6 @@ void GpuDataManagerImplPrivate::UpdateGpuInfo(
     const gpu::GPUInfo& gpu_info,
     const std::optional<gpu::GPUInfo>& gpu_info_for_hardware_gpu) {
   gpu_info_ = gpu_info;
-#if BUILDFLAG(ENABLE_VULKAN)
-  // Remember the initial hardware_supports_vulkan value so it doesn't change
-  // if GPU process restarts as Vulkan might get disabled by GPU mode fallback.
-  if (fixed_gpu_info_.hardware_supports_vulkan.has_value()) {
-    gpu_info_.hardware_supports_vulkan =
-        *fixed_gpu_info_.hardware_supports_vulkan;
-  } else {
-    fixed_gpu_info_.hardware_supports_vulkan =
-        gpu_info.hardware_supports_vulkan;
-  }
-#endif
 
   bool needs_to_update_gpu_info_for_hardware_gpu =
       !gpu_info_for_hardware_gpu_.IsInitialized();
@@ -607,27 +592,18 @@ void GpuDataManagerImplPrivate::UpdateGpuFeatureInfo(
   } else {
     gpu_feature_info_ = gpu_feature_info;
   }
-  // With Vulkan or Graphite, GL might be blocked so don't fallback to it later.
+  // With Graphite, GL might be blocked so don't fallback to it later.
   if (HardwareAccelerationEnabled() &&
       gpu_feature_info_.status_values[gpu::GPU_FEATURE_TYPE_ACCELERATED_GL] !=
           gpu::GpuFeatureStatus::kGpuFeatureStatusEnabled) {
     std::erase(fallback_modes_, gpu::GpuMode::HARDWARE_GL);
   }
 
-  // If Vulkan or Graphite initialization fails, the GPU process can silently
+  // If Graphite initialization fails, the GPU process can silently
   // fallback to GL.
-  if (gpu_mode_ == gpu::GpuMode::HARDWARE_VULKAN &&
-      gpu_feature_info_.status_values[gpu::GPU_FEATURE_TYPE_VULKAN] !=
+  if (gpu_mode_ == gpu::GpuMode::HARDWARE_GRAPHITE &&
+      gpu_feature_info_.status_values[gpu::GPU_FEATURE_TYPE_SKIA_GRAPHITE] !=
           gpu::GpuFeatureStatus::kGpuFeatureStatusEnabled) {
-    // TODO(rivr): The GpuMode in GpuProcessHost will still be
-    // HARDWARE_VULKAN. This isn't a big issue right now because both GPU modes
-    // report to the same histogram. The first fallback will occur after 4
-    // crashes, instead of 3.
-    FallBackToNextGpuMode();
-  } else if (gpu_mode_ == gpu::GpuMode::HARDWARE_GRAPHITE &&
-             gpu_feature_info_
-                     .status_values[gpu::GPU_FEATURE_TYPE_SKIA_GRAPHITE] !=
-                 gpu::GpuFeatureStatus::kGpuFeatureStatusEnabled) {
     FallBackToNextGpuMode();
   }
   if (!gpu_feature_info_for_hardware_gpu_.IsInitialized()) {
@@ -722,7 +698,6 @@ void GpuDataManagerImplPrivate::AppendGpuCommandLine(
   switch (gpu_mode_) {
     case gpu::GpuMode::HARDWARE_GL:
     case gpu::GpuMode::HARDWARE_GRAPHITE:
-    case gpu::GpuMode::HARDWARE_VULKAN:
       use_gl = browser_command_line->GetSwitchValueASCII(switches::kUseGL);
       break;
     case gpu::GpuMode::SOFTWARE_GL:
@@ -760,11 +735,6 @@ void GpuDataManagerImplPrivate::UpdateGpuPreferences(
                                            .message_pump_type_for_gpu;
 #endif
 
-  // Disable loading VulkanImplementation if not using Ganesh/Vulkan.
-  if (gpu_mode_ != gpu::GpuMode::HARDWARE_VULKAN) {
-    gpu_preferences->use_vulkan = gpu::VulkanImplementationName::kNone;
-  }
-
   if (!HardwareAccelerationEnabled()) {
     gpu_preferences->gr_context_type = gpu::GrContextType::kNone;
   } else if (gpu_mode_ != gpu::GpuMode::HARDWARE_GRAPHITE) {
@@ -788,7 +758,6 @@ bool GpuDataManagerImplPrivate::HardwareAccelerationEnabled() const {
   switch (gpu_mode_) {
     case gpu::GpuMode::HARDWARE_GL:
     case gpu::GpuMode::HARDWARE_GRAPHITE:
-    case gpu::GpuMode::HARDWARE_VULKAN:
       return true;
     default:
       return false;
@@ -1014,7 +983,6 @@ void GpuDataManagerImplPrivate::RecordCompositingMode() {
   if (IsGpuCompositingDisabled()) {
     compositing_mode = CompositingMode::kSoftware;
   } else {
-    // TODO(penghuang): Record kVulkan here if we're using Vulkan.
     compositing_mode = CompositingMode::kGL;
   }
 

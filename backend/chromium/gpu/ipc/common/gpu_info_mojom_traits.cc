@@ -8,9 +8,6 @@
 #include "base/notreached.h"
 #include "mojo/public/cpp/base/time_mojom_traits.h"
 
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "gpu/ipc/common/vulkan_info_mojom_traits.h"
-#endif
 
 namespace mojo {
 
@@ -39,8 +36,6 @@ EnumTraits<gpu::mojom::SkiaBackendType, gpu::SkiaBackendType>::ToMojom(
       return gpu::mojom::SkiaBackendType::kNone;
     case gpu::SkiaBackendType::kGaneshGL:
       return gpu::mojom::SkiaBackendType::kGaneshGL;
-    case gpu::SkiaBackendType::kGaneshVulkan:
-      return gpu::mojom::SkiaBackendType::kGaneshVulkan;
     case gpu::SkiaBackendType::kGraphiteDawnVulkan:
       return gpu::mojom::SkiaBackendType::kGraphiteDawnVulkan;
     case gpu::SkiaBackendType::kGraphiteDawnMetal:
@@ -64,9 +59,6 @@ bool EnumTraits<gpu::mojom::SkiaBackendType, gpu::SkiaBackendType>::FromMojom(
       return true;
     case gpu::mojom::SkiaBackendType::kGaneshGL:
       *out = gpu::SkiaBackendType::kGaneshGL;
-      return true;
-    case gpu::mojom::SkiaBackendType::kGaneshVulkan:
-      *out = gpu::SkiaBackendType::kGaneshVulkan;
       return true;
     case gpu::mojom::SkiaBackendType::kGraphiteDawnVulkan:
       *out = gpu::SkiaBackendType::kGraphiteDawnVulkan;
@@ -350,9 +342,6 @@ bool StructTraits<gpu::mojom::GpuInfoDataView, gpu::GPUInfo>::Read(
   out->subpixel_font_rendering = data.subpixel_font_rendering();
   out->visibility_callback_call_count = data.visibility_callback_call_count();
 
-#if BUILDFLAG(ENABLE_VULKAN)
-  out->hardware_supports_vulkan = data.hardware_supports_vulkan();
-#endif
 
   return data.ReadInitializationTime(&out->initialization_time) &&
          data.ReadGpu(&out->gpu) &&
@@ -377,9 +366,6 @@ bool StructTraits<gpu::mojom::GpuInfoDataView, gpu::GPUInfo>::Read(
              &out->video_decode_accelerator_supported_profiles) &&
          data.ReadVideoEncodeAcceleratorSupportedProfiles(
              &out->video_encode_accelerator_supported_profiles) &&
-#if BUILDFLAG(ENABLE_VULKAN)
-         data.ReadVulkanInfo(&out->vulkan_info) &&
-#endif
          true;
 }
 

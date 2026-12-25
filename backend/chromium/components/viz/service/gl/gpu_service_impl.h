@@ -34,7 +34,6 @@
 #include "gpu/ipc/service/gpu_channel_manager_delegate.h"
 #include "gpu/ipc/service/gpu_config.h"
 #include "gpu/ipc/service/x_util.h"
-#include "gpu/vulkan/buildflags.h"
 #include "media/media_buildflags.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/receiver.h"
@@ -55,7 +54,6 @@ class Scheduler;
 class SharedContextState;
 class SharedImageManager;
 class SyncPointManager;
-class VulkanImplementation;
 }  // namespace gpu
 
 namespace gpu::webgpu {
@@ -67,7 +65,6 @@ class MediaGpuChannelManager;
 }  // namespace media
 
 namespace viz {
-class VulkanContextProvider;
 
 // This runs in the GPU process, and communicates with the gpu host (which is
 // the window server) over the mojom APIs. This is responsible for setting up
@@ -83,7 +80,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
 
     std::unique_ptr<gpu::GpuWatchdogThread> watchdog_thread;
     scoped_refptr<base::SingleThreadTaskRunner> io_runner;
-    raw_ptr<gpu::VulkanImplementation> vulkan_implementation = nullptr;
 #if BUILDFLAG(SKIA_USE_DAWN)
     std::unique_ptr<gpu::DawnContextProvider> dawn_context_provider;
 #endif
@@ -240,13 +236,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
     return gpu_preferences_;
   }
 
-#if BUILDFLAG(ENABLE_VULKAN)
-  VulkanContextProvider* vulkan_context_provider() const {
-    return vulkan_context_provider_.get();
-  }
-#else
-  VulkanContextProvider* vulkan_context_provider() const { return nullptr; }
-#endif
 
 #if BUILDFLAG(SKIA_USE_DAWN)
   gpu::DawnContextProvider* dawn_context_provider() const {
@@ -349,10 +338,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
       dawn_caching_interface_factory_;
 #endif
 
-#if BUILDFLAG(ENABLE_VULKAN)
-  raw_ptr<gpu::VulkanImplementation> vulkan_implementation_;
-  scoped_refptr<VulkanContextProvider> vulkan_context_provider_;
-#endif
 
 #if BUILDFLAG(SKIA_USE_DAWN)
   std::unique_ptr<gpu::DawnContextProvider> dawn_context_provider_;

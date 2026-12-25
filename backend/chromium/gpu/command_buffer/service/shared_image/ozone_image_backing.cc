@@ -14,7 +14,6 @@
 #include "base/notimplemented.h"
 #include "base/numerics/checked_math.h"
 #include "build/build_config.h"
-#include "components/viz/common/gpu/vulkan_context_provider.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "gpu/command_buffer/common/mailbox.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
@@ -40,12 +39,6 @@
 #include "ui/gl/buildflags.h"
 #include "ui/gl/scoped_make_current_unsafe.h"
 
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "gpu/command_buffer/service/shared_image/skia_vk_ozone_image_representation.h"
-#include "gpu/command_buffer/service/shared_image/vulkan_ozone_image_representation.h"
-#include "gpu/vulkan/vulkan_image.h"
-#include "gpu/vulkan/vulkan_implementation.h"
-#endif  // BUILDFLAG(ENABLE_VULKAN)
 
 #if BUILDFLAG(USE_DAWN)
 #include "gpu/command_buffer/service/dawn_context_provider.h"
@@ -267,57 +260,6 @@ OzoneImageBacking::ProduceSkiaGanesh(
     }
     return skia_representation;
   }
-  if (context_state->GrContextIsVulkan()) {
-#if BUILDFLAG(ENABLE_VULKAN)
-    auto* device_queue = context_state->vk_context_provider()->GetDeviceQueue();
-    auto* vulkan_implementation =
-        context_state->vk_context_provider()->GetVulkanImplementation();
-
-    std::vector<std::unique_ptr<VulkanImage>> vulkan_images;
-    if (format().is_single_plane() || format().PrefersExternalSampler()) {
-      // For multi-planar formats that are externally sampled, we import the
-      // entire GMB.
-      gfx::GpuMemoryBufferHandle gmb_handle = GetGpuMemoryBufferHandle();
-      auto vk_format = format().is_single_plane()
-                           ? ToVkFormat(format(), /*plane_index=*/0)
-                           : ToVkFormatExternalSampler(format());
-      auto vulkan_image = vulkan_implementation->CreateImageFromGpuMemoryHandle(
-          device_queue, std::move(gmb_handle), size(), vk_format,
-          gfx::ColorSpace());
-      if (!vulkan_image) {
-        return nullptr;
-      }
-      vulkan_images.push_back(std::move(vulkan_image));
-    } else {
-      // Set debug_label crash key for the OzoneImageBacking with multiplanar
-      // formats where we fail to get proper GpuMemoryBufferHandle.
-      SCOPED_CRASH_KEY_STRING32("ozone image backing", "debug label",
-                                debug_label());
-      // For multi-planar SharedImages, we create a VkImage per plane. We
-      // also need to pass the correct plane when creating the VulkanImage.
-      for (int i = 0; i < format().NumberOfPlanes(); i++) {
-        gfx::GpuMemoryBufferHandle gmb_handle =
-            GetSinglePlaneGpuMemoryBufferHandle(i);
-        gfx::Size plane_size = format().GetPlaneSize(i, size());
-        VkFormat vk_format = ToVkFormat(format(), i);
-        auto vulkan_image =
-            vulkan_implementation->CreateImageFromGpuMemoryHandle(
-                device_queue, std::move(gmb_handle), plane_size, vk_format,
-                gfx::ColorSpace());
-        if (!vulkan_image) {
-          return nullptr;
-        }
-        vulkan_images.push_back(std::move(vulkan_image));
-      }
-    }
-
-    return std::make_unique<SkiaVkOzoneImageRepresentation>(
-        manager, this, std::move(context_state), std::move(vulkan_images),
-        tracker);
-#else
-    NOTREACHED() << "Vulkan is disabled.";
-#endif  // BUILDFLAG(ENABLE_VULKAN)
-  }
   NOTIMPLEMENTED_LOG_ONCE();
   return nullptr;
 }
@@ -356,16 +298,11 @@ OzoneImageBacking::OzoneImageBacking(
   bool used_by_gl =
       (HasGLES2ReadOrWriteUsage(usage)) ||
       (used_by_skia && context_state_->gr_context_type() == GrContextType::kGL);
-  bool used_by_vulkan = used_by_skia && context_state_->gr_context_type() ==
-                                            GrContextType::kVulkan;
   bool used_by_webgpu = usage.HasAny(SHARED_IMAGE_USAGE_WEBGPU_READ |
                                      SHARED_IMAGE_USAGE_WEBGPU_WRITE);
   write_streams_count_ = 0;
   if (used_by_gl) {
     write_streams_count_++;  // gl can write
-  }
-  if (used_by_vulkan) {
-    write_streams_count_++;  // vulkan can write
   }
   if (used_by_webgpu) {
     write_streams_count_++;  // webgpu can write
@@ -374,9 +311,7 @@ OzoneImageBacking::OzoneImageBacking(
   if (write_streams_count_ == 1) {
     // Initialize last_write_stream_ if its a single stream for cases where
     // read happens before write eg. video decoder with usage set as SCANOUT.
-    last_write_stream_ = used_by_gl ? AccessStream::kGL
-                                    : (used_by_vulkan ? AccessStream::kVulkan
-                                                      : AccessStream::kWebGPU);
+    last_write_stream_ = used_by_gl ? AccessStream::kGL : AccessStream::kWebGPU;
   }
 }
 
@@ -393,66 +328,6 @@ OzoneImageBacking::~OzoneImageBacking() {
   }
 }
 
-#if BUILDFLAG(ENABLE_VULKAN)
-std::unique_ptr<VulkanImageRepresentation> OzoneImageBacking::ProduceVulkan(
-    SharedImageManager* manager,
-    MemoryTypeTracker* tracker,
-    gpu::VulkanDeviceQueue* vulkan_device_queue,
-    gpu::VulkanImplementation& vulkan_impl,
-    bool needs_detiling) {
-  // Creating a representation in GPU is not allowed when usage is CPU only.
-  CHECK(!(usage().Has(SHARED_IMAGE_USAGE_CPU_ONLY_READ_WRITE)));
-
-  viz::SharedImageFormat image_format = format();
-  gfx::Size image_size = size();
-  gfx::NativePixmapHandle native_pixmap_handle = pixmap_->ExportHandle();
-  if (needs_detiling && image_format == viz::MultiPlaneFormat::kP010) {
-    // This buffer is actually an MT2T buffer. MT2T is a 10-bit pixel format
-    // that only occupies 1.25 bytes per element. We plumb it as P010 since
-    // that's the closest existing pixel format, but import it into Vulkan as a
-    // "tall" NV12 image. The height adjustment is designed to make the plane
-    // size math work out, since NV12 is an 8-bit pixel format. This is how
-    // downstream detiling shaders expect the VkImage to be constructed.
-
-    CHECK(image_size.height() % 4 == 0);
-    constexpr int kMT2TBppNumerator = 5;
-    constexpr int kMT2TBppDenominator = 4;
-    image_format = viz::MultiPlaneFormat::kNV12;
-    image_format.SetPrefersExternalSampler();
-    image_size =
-        gfx::Size(image_size.width(), image_size.height() * kMT2TBppNumerator /
-                                          kMT2TBppDenominator);
-    base::CheckedNumeric<uint32_t> stride =
-        native_pixmap_handle.planes[0].stride;
-    stride *= kMT2TBppDenominator;
-    stride /= kMT2TBppNumerator;
-    if (!stride.IsValid()) {
-      return nullptr;
-    }
-    native_pixmap_handle.planes[0].stride = stride.ValueOrDie();
-    native_pixmap_handle.planes[1].stride =
-        native_pixmap_handle.planes[0].stride;
-    native_pixmap_handle.planes[0].size = image_size.GetArea();
-    native_pixmap_handle.planes[1].offset = image_size.GetArea();
-    native_pixmap_handle.planes[1].size = image_size.GetArea() / 2;
-  }
-  auto vulkan_image = vulkan_impl.CreateImageFromGpuMemoryHandle(
-      vulkan_device_queue,
-      gfx::GpuMemoryBufferHandle(std::move(native_pixmap_handle)), image_size,
-      image_format.PrefersExternalSampler()
-          ? ToVkFormatExternalSampler(image_format)
-          : ToVkFormatSinglePlanar(image_format),
-      color_space());
-
-  if (!vulkan_image) {
-    return nullptr;
-  }
-
-  return std::make_unique<VulkanOzoneImageRepresentation>(
-      manager, this, tracker, std::move(vulkan_image), vulkan_device_queue,
-      vulkan_impl);
-}
-#endif
 
 bool OzoneImageBacking::UploadFromMemory(const std::vector<SkPixmap>& pixmaps) {
   if (context_state_->context_lost()) {
@@ -553,20 +428,16 @@ bool OzoneImageBacking::UploadFromMemoryGraphite(
 void OzoneImageBacking::FlushAndSubmitIfNecessary(
     std::vector<GrBackendSemaphore> signal_semaphores,
     SharedContextState* const shared_context_state) {
-  bool sync_cpu = gpu::ShouldVulkanSyncCpuForSkiaSubmit(
-      shared_context_state->vk_context_provider());
   GrFlushInfo flush_info = {};
   if (!signal_semaphores.empty()) {
     flush_info = {
         .fNumSemaphores = signal_semaphores.size(),
         .fSignalSemaphores = signal_semaphores.data(),
     };
-    gpu::AddVulkanCleanupTaskForSkiaFlush(
-        shared_context_state->vk_context_provider(), &flush_info);
   }
 
   shared_context_state->gr_context()->flush(flush_info);
-  if (sync_cpu || !signal_semaphores.empty()) {
+  if (!signal_semaphores.empty()) {
     shared_context_state->gr_context()->submit();
   }
 }
@@ -630,7 +501,7 @@ bool OzoneImageBacking::BeginAccess(bool readonly,
         (write_streams_count_ > 1) || (last_write_stream_ != access_stream);
   } else {
     // Log if it's a single write stream and write comes from a different stream
-    // than expected (GL, Vulkan or WebGPU).
+    // than expected (GL or WebGPU).
     LOG_IF(DFATAL,
            write_streams_count_ == 1 && last_write_stream_ != access_stream)
         << "Unexpected write stream: " << static_cast<int>(access_stream)
