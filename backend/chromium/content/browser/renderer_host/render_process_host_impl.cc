@@ -36,7 +36,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/read_only_shared_memory_region.h"
-#include "base/memory/structured_shared_memory.h"
 #include "base/memory/unsafe_shared_memory_region.h"
 #include "base/message_loop/message_pump_type.h"
 #include "base/no_destructor.h"
@@ -1735,33 +1734,11 @@ void RenderProcessHostImpl::InitializeChannelProxy() {
       "ipc", "RenderProcessHostImpl.Channel.InitPauseToUnpauseTime",
       tracing_track_, ChromeTrackEvent::kRenderProcessHost, *this);
   channel_->Pause();
-  InitializeSharedMemoryRegionsOnceChannelIsUp();
-
   // Must register after binding `child_process_`.
   if (!run_renderer_in_process()) {
     memory_pressure_listener_registration_.emplace(
         base::MemoryPressureListenerTag::kRenderProcessHostImpl, this);
   }
-}
-
-void RenderProcessHostImpl::InitializeSharedMemoryRegionsOnceChannelIsUp() {
-  // It's possible for InitializeChannelProxy() to be called multiple times for
-  // the same host (e.g. from AgentSchedulingGroupHost::RenderProcessExited()).
-  // In that case, we only need to resend the read-only memory region.
-  if (!last_foreground_time_region_.has_value()) {
-    last_foreground_time_region_ =
-        base::AtomicSharedMemory<base::TimeTicks>::Create(
-            priority_.is_background() ? base::TimeTicks()
-                                      : base::TimeTicks::Now());
-    CHECK(last_foreground_time_region_.has_value());
-  }
-
-  // The RenderProcessHostImpl can be reused to host a new renderer process
-  // (such as when recovering from a renderer crash). Need to transfer
-  // duplicates of all handles in case this happens, so that the original
-  // handles can be shared again with the new process.
-  renderer_interface_->TransferSharedLastForegroundTime(
-      last_foreground_time_region_->DuplicateReadOnlyRegion());
 }
 
 void RenderProcessHostImpl::ResetChannelProxy() {
@@ -4637,13 +4614,6 @@ void RenderProcessHostImpl::UpdateControllerServiceWorkerProcessPriority() {
 }
 
 void RenderProcessHostImpl::SendProcessStateToRenderer() {
-  // `std::memory_order_relaxed` is sufficient as the recipient only reads the
-  // latest TimeTicks value it sees and doesn't depend on it reflecting anything
-  // about the state of other memory.
-  last_foreground_time_region_->WritableRef().store(
-      priority_.is_background() ? base::TimeTicks() : base::TimeTicks::Now(),
-      std::memory_order_relaxed);
-
   base::Process::Priority priority = priority_.GetProcessPriority();
   mojom::RenderProcessVisibleState visible_state =
       priority_.visible ? mojom::RenderProcessVisibleState::kVisible

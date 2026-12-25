@@ -23,7 +23,6 @@
 #include "base/memory/discardable_memory_allocator.h"
 #include "base/memory/memory_pressure_listener.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/memory/structured_shared_memory.h"
 #include "base/observer_list.h"
 #include "base/process/process.h"
 #include "base/task/sequenced_task_runner.h"
@@ -266,8 +265,6 @@ class CONTENT_EXPORT RenderThreadImpl
   gfx::ColorSpace GetRenderingColorSpace();
 
  private:
-  FRIEND_TEST_ALL_PREFIXES(RenderThreadImplBrowserTest,
-                           TransferSharedLastForegroundTime);
   friend class RenderThreadImplBrowserTest;
   friend class AgentSchedulingGroup;
 
@@ -287,8 +284,6 @@ class CONTENT_EXPORT RenderThreadImpl
   void CreateAssociatedAgentSchedulingGroup(
       mojo::PendingAssociatedReceiver<mojom::AgentSchedulingGroup>
           agent_scheduling_group) override;
-  void TransferSharedLastForegroundTime(
-      base::ReadOnlySharedMemoryRegion last_foreground_time_region) override;
   void OnNetworkConnectionChanged(
       net::NetworkChangeNotifier::ConnectionType type,
       double max_bandwidth_mbps) override;
@@ -365,14 +360,6 @@ class CONTENT_EXPORT RenderThreadImpl
   // process has yet to send an update and the state is unknown.
   std::optional<base::Process::Priority> process_priority_;
   std::optional<mojom::RenderProcessVisibleState> visible_state_;
-
-  // A read-only mapping of a std::atomic<base::TimeTicks> set to
-  // TimeTicks::Now() by RenderProcessHostImpl when this process is foregrounded
-  // and back to a null TimeTicks when it's backgrounded. Used to track the
-  // exact state of this process without relying on IPC (which can itself be
-  // delayed) for use cases that require that precision.
-  std::optional<base::AtomicSharedMemory<base::TimeTicks>::ReadOnlyMapping>
-      last_foreground_time_mapping_;
 
   blink::WebString user_agent_;
   blink::UserAgentMetadata user_agent_metadata_;

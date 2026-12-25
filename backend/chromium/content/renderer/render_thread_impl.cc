@@ -25,7 +25,6 @@
 #include "base/logging.h"
 #include "base/memory/discardable_memory_allocator.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/memory/structured_shared_memory.h"
 #include "base/message_loop/message_pump.h"
 #include "base/message_loop/message_pump_type.h"
 #include "base/metrics/field_trial.h"
@@ -1057,29 +1056,6 @@ void RenderThreadImpl::CreateAssociatedAgentSchedulingGroup(
         agent_scheduling_group) {
   agent_scheduling_groups_.emplace(std::make_unique<AgentSchedulingGroup>(
       *this, std::move(agent_scheduling_group)));
-}
-
-void RenderThreadImpl::TransferSharedLastForegroundTime(
-    base::ReadOnlySharedMemoryRegion last_foreground_time_region) {
-  if (!last_foreground_time_mapping_.has_value()) {
-    last_foreground_time_mapping_ =
-        base::AtomicSharedMemory<base::TimeTicks>::MapReadOnlyRegion(
-            std::move(last_foreground_time_region));
-  }
-
-  if (!IsSingleProcess()) {
-    // The pointer will only be valid until `last_foreground_time_mapping_` is
-    // unmapped. In multi-process mode, that's on process exit, so it's safe to
-    // save the pointer and never reset it. In single-process mode, it's
-    // important that other threads not have a copy of the pointer after `this`
-    // is destroyed. But also, since base stores the pointer in a per-process
-    // global, in single-process-mode each RenderThreadImpl would overwrite it
-    // and the stored value would be wrong for most "renderers" anyway. So the
-    // easiest way to avoid accessing the pointer after it's unmapped is to
-    // never set it in the first place.
-    base::internal::SetSharedLastForegroundTimeForMetrics(
-        last_foreground_time_mapping_->ReadOnlyPtr());
-  }
 }
 
 void RenderThreadImpl::OnNetworkConnectionChanged(

@@ -34,7 +34,6 @@ source_set("impl") {
   deps = [
     ":blocked_content",
     "//chrome/browser/content_settings:content_settings_factory",
-    "//chrome/browser/content_settings:content_settings_util",
     "//chrome/browser/profiles:profile",
     "//chrome/common:constants",
     "//chrome/common:mojo_bindings",

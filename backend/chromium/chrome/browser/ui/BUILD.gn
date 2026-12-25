@@ -132,8 +132,6 @@ static_library("ui") {
     "//chrome/browser/content_settings",
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/content_settings:content_settings_factory_impl",
-    "//chrome/browser/content_settings:content_settings_util",
-    "//chrome/browser/content_settings:content_settings_util_impl",
     "//chrome/browser/devtools",
     "//chrome/browser/enterprise/browser_management:management_identity",
     "//chrome/browser/favicon",
@@ -380,7 +378,6 @@ static_library("ui") {
     # TODO(crbug.com/366272539): It includes //c/b/ui/browser_dialogs.h.
     "//chrome/browser/ui/file_system_access:impl",
 
-    "//chrome/browser/content_settings:content_settings_util_impl",
     "//chrome/browser/prefs:impl",
 
     # TODO(crbug.com/364667551): includes //c/b/about_flags.h and other sources

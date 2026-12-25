@@ -501,7 +501,6 @@ static_library("browser") {
     # c/b/policy/profile_policy_connector.h
     "//chrome/browser/bookmarks:impl",
     "//chrome/browser/content_settings:content_settings_factory_impl",
-    "//chrome/browser/content_settings:content_settings_util_impl",
     "//chrome/browser/content_settings:impl",
 
     # TODO(crbug.com/353332589): Remove this circular dependency once the
@@ -692,8 +691,6 @@ static_library("browser") {
     "//chrome/browser/content_settings",
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/content_settings:content_settings_factory_impl",
-    "//chrome/browser/content_settings:content_settings_util",
-    "//chrome/browser/content_settings:content_settings_util_impl",
     "//chrome/browser/content_settings:impl",
     "//chrome/browser/custom_handlers",
     "//chrome/browser/data_saver",
