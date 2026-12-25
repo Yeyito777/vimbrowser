@@ -28,22 +28,6 @@ namespace {
 
 const char kPatternSeparator[] = ",";
 
-struct ContentSettingsStringMapping {
-  ContentSetting content_setting;
-};
-const auto kContentSettingsStringMapping =
-    std::to_array<ContentSettingsStringMapping>({
-        {CONTENT_SETTING_DEFAULT, "default"},
-        {CONTENT_SETTING_ALLOW, "allow"},
-        {CONTENT_SETTING_BLOCK, "block"},
-        {CONTENT_SETTING_ASK, "ask"},
-        {CONTENT_SETTING_SESSION_ONLY, "session_only"},
-    });
-static_assert(std::size(kContentSettingsStringMapping) ==
-                  CONTENT_SETTING_NUM_SETTINGS,
-              "kContentSettingsToFromString should have "
-              "CONTENT_SETTING_NUM_SETTINGS elements");
-
 // Content settings sorted from most to least permissive. The order is chosen
 // to check if a permission grants more rights than another. This is intuitive
 // for ALLOW, ASK and BLOCK. SESSION_ONLY belongs between ALLOW and ASK.
