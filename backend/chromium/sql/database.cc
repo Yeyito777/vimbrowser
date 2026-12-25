@@ -37,7 +37,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/not_fatal_until.h"
 #include "base/notimplemented.h"
 #include "base/notreached.h"
@@ -50,7 +49,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/threading/scoped_blocking_call.h"
 #include "base/time/time.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/memory_dump_manager.h"
 #include "base/trace_event/trace_event.h"
 #include "base/types/pass_key.h"
@@ -63,7 +61,6 @@
 #include "sql/sqlite_result_code_values.h"
 #include "sql/statement.h"
 #include "sql/statement_id.h"
-#include "sql/streaming_blob_handle.h"
 #include "sql/transaction.h"
 #include "third_party/sqlite/sqlite3.h"
 
@@ -184,57 +181,6 @@ std::string AsUTF8ForSQL(const base::FilePath& path) {
 #endif
 }
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// LINT.IfChange(OpenDatabaseFailedReason)
-enum class OpenDatabaseFailedReason {
-  kAlreadyOpened = 0,
-  kIncorrectPath = 1,
-  kSqliteOpenFailed = 2,
-  kLockingModeFailed = 3,
-  kMetadataLoadingFailed = 4,
-  kPageSizeFailed = 5,
-  kPragmaSynchronousFailed = 6,
-  kPragmaJournalFailed = 7,
-  kMaxValue = kPragmaJournalFailed
-};
-
-// LINT.ThenChange(//tools/metrics/histograms/metadata/sql/enums.xml)
-// Reports the reason for a failure in Database::Open(...).
-void RecordOpenDatabaseFailureReason(const std::string& histogram_tag,
-                                     OpenDatabaseFailedReason reason) {
-  base::UmaHistogramEnumeration(
-      base::StrCat({"Sql.Database.Open.FailureReason.", histogram_tag}),
-      reason);
-}
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// LINT.IfChange(RazeDatabaseFailedReason)
-enum class RazeDatabaseFailedReason {
-  kPoisoned = 0,
-  kPendingTransaction = 1,
-  kCantOpenInMemory = 2,
-  kAutoVacuumFailed = 3,
-  kSchemaFailed = 4,
-  kLocked = 5,
-  kTruncateFailed = 6,
-  kBackupFailed = 7,
-  kPageSizeFailed = 8,
-  kUnknownError = 9,
-  kCheckpointFailed = 10,
-  kMaxValue = kCheckpointFailed
-};
-
-// LINT.ThenChange(//tools/metrics/histograms/metadata/sql/enums.xml)
-// Reports the reason for a failure in Database::Raze(...).
-void RecordRazeDatabaseFailureReason(const std::string& histogram_tag,
-                                     RazeDatabaseFailedReason reason) {
-  base::UmaHistogramEnumeration(
-      base::StrCat({"Sql.Database.Raze.FailureReason.", histogram_tag}),
-      reason);
-}
-
 }  // namespace
 
 DatabaseOptions::DatabaseOptions() = default;
@@ -263,21 +209,6 @@ bool Database::IsExpectedSqliteError(int sqlite_error_code) {
 }
 
 // static
-void Database::SetScopedErrorExpecter(
-    Database::ScopedErrorExpecterCallback* cb,
-    base::PassKey<test::ScopedErrorExpecter>) {
-  CHECK(!current_expecter_cb_);
-  current_expecter_cb_ = cb;
-}
-
-// static
-void Database::ResetScopedErrorExpecter(
-    base::PassKey<test::ScopedErrorExpecter>) {
-  CHECK(current_expecter_cb_);
-  current_expecter_cb_ = nullptr;
-}
-
-// static
 base::FilePath Database::JournalPath(const base::FilePath& db_path) {
   return base::FilePath(db_path.value() + FILE_PATH_LITERAL("-journal"));
 }
@@ -285,11 +216,6 @@ base::FilePath Database::JournalPath(const base::FilePath& db_path) {
 // static
 base::FilePath Database::WriteAheadLogPath(const base::FilePath& db_path) {
   return base::FilePath(db_path.value() + FILE_PATH_LITERAL("-wal"));
-}
-
-// static
-base::FilePath Database::SharedMemoryFilePath(const base::FilePath& db_path) {
-  return base::FilePath(db_path.value() + FILE_PATH_LITERAL("-shm"));
 }
 
 // static
@@ -317,11 +243,7 @@ void Database::OnWalDataCommit(base::cstring_view db_name, int pages) {
   // checkpointing the database in WAL mode.
   static constexpr int kDefaultWalAutoCheckpoint = 1000;
 
-  if (options_.wal_commit_callback_ && db_name == kSqliteMainDatabaseName) {
-    // The creator has specified their own callback and this is the main
-    // database.
-    options_.wal_commit_callback_.Run(pages);
-  } else if (pages >= kDefaultWalAutoCheckpoint) {
+  if (pages >= kDefaultWalAutoCheckpoint) {
     // Perform the default behavior of checkpointing if more than 1000 pages are
     // in the log.
     (void)WalCheckpointImpl(db_name, /*is_auto_checkpoint=*/true,
@@ -351,37 +273,13 @@ int Database::WalCheckpointImpl(base::cstring_view db_name,
   std::optional<base::ScopedBlockingCall> scoped_blocking_call;
   InitScopedBlockingCall(FROM_HERE, &scoped_blocking_call);
 
-  base::ElapsedTimer timer;
   const int result = sqlite3_wal_checkpoint_v2(
       db_, db_name.c_str(),
       truncate ? SQLITE_CHECKPOINT_TRUNCATE : SQLITE_CHECKPOINT_PASSIVE,
       /*pnLog=*/&log_frame_count,
       /*pnCkpt=*/&checkpointed_frame_count);
-  RecordTimingHistogram(is_auto_checkpoint
-                            ? "Sql.Database.AutoCheckpoint.Time."
-                            : "Sql.Database.ManualCheckpoint.Time.",
-                        timer.Elapsed());
   TRACE_EVENT_END("sql", "result", result, "log_frame_count", log_frame_count,
                   "checkpointed_frame_count", checkpointed_frame_count);
-  scoped_blocking_call.reset();
-
-  // Expected result codes, among others:
-  // - SQLITE_BUSY if the lock could not be acquired. Not possible if the
-  //   database is in exclusive mode.
-  // - SQLITE_LOCKED if a transaction is open.
-  // - SQLITE_READONLY if the db is in read-only mode.
-  UmaHistogramSqliteResult(
-      base::StrCat({"Sql.Database.", (is_auto_checkpoint ? "Auto" : "Manual"),
-                    "Checkpoint.Result.", histogram_tag()}),
-      result);
-
-  if (checkpointed_frame_count > 0) {
-    base::UmaHistogramCounts10000(
-        base::StrCat({"Sql.Database.", (is_auto_checkpoint ? "Auto" : "Manual"),
-                      "Checkpoint.FrameCount.", histogram_tag()}),
-        checkpointed_frame_count);
-  }
-
   return result;
 }
 
@@ -475,16 +373,12 @@ Database::Database(Database::Tag tag) : Database(DatabaseOptions{}, tag) {}
 
 Database::Database(DatabaseOptions options, Database::Tag tag)
     : options_(options),
-      mmap_disabled_(!options.mmap_enabled_),
-      histogram_tag_(tag.value),
-      tracing_track_name_(base::StrCat({"Database: ", histogram_tag_})) {
+      tag_(tag.value),
+      tracing_track_name_(base::StrCat({"Database: ", tag_})) {
   DCHECK_GE(options.page_size_, 512);
   DCHECK_LE(options.page_size_, 65536);
   DCHECK(!(options.page_size_ & (options.page_size_ - 1)))
       << "page_size must be a power of two";
-  DCHECK(!options_.mmap_alt_status_discouraged_ ||
-         options_.enable_views_discouraged_)
-      << "mmap_alt_status requires views";
 
   // It's valid to construct a database on a sequence and then pass it to a
   // different sequence before usage.
@@ -510,23 +404,15 @@ bool Database::Open(const base::FilePath& path) {
     PreloadInternal(path);
   }
 
-  {
-    ScopedOpenErrorReporter reporter(this,
-                                     "Sql.Database.Open.FirstAttempt.Error");
-    if (OpenInternal(path_string)) {
-      return true;
-    }
+  if (OpenInternal(path_string)) {
+    return true;
   }
   // OpenInternal() may have run the error callback before returning false. If
   // the error callback poisoned `this`, the database may have been recovered or
   // razed, so a second attempt may succeed.
   if (poisoned_) {
     Close();
-    {
-      ScopedOpenErrorReporter reporter(this,
-                                       "Sql.Database.Open.SecondAttempt.Error");
-      return OpenInternal(path_string);
-    }
+    return OpenInternal(path_string);
   }
   // Otherwise, do not attempt to reopen.
   return false;
@@ -550,10 +436,6 @@ void Database::CloseInternal(bool forced) {
   TRACE_EVENT0("sql", "Database::CloseInternal");
 
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  CHECK_EQ(outstanding_blob_count_, 0U)
-      << "All StreamingBlobHandles should be destroyed before closing "
-         "sql::Database";
 
   // TODO(shess): Calling "PRAGMA journal_mode = DELETE" at this point
   // will delete the -journal file.  For ChromiumOS or other more
@@ -677,10 +559,6 @@ void Database::Close() {
 // false.  The downside then is that it allows open-ended use of memory for
 // large transactions.
 void Database::ReleaseCacheMemoryIfNeeded(bool implicit_change_performed) {
-  if (!options_.release_memory_after_writes_) {
-    return;
-  }
-
   TRACE_EVENT0("sql", "Database::ReleaseCacheMemoryIfNeeded");
   // The database could have been closed during a transaction as part of error
   // recovery.
@@ -774,13 +652,6 @@ sqlite3_file* Database::GetSqliteVfsFile() {
   return result;
 }
 
-void Database::RecordTimingHistogram(std::string_view name_prefix,
-                                     base::TimeDelta timing) const {
-  base::UmaHistogramCustomMicrosecondsTimes(
-      base::StrCat({name_prefix, histogram_tag()}), timing,
-      base::Microseconds(0), base::Minutes(1), 100);
-}
-
 perfetto::NamedTrack Database::GetTracingNamedTrack() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return perfetto::NamedTrack(perfetto::DynamicString(tracing_track_name_),
@@ -821,27 +692,18 @@ bool Database::RazeInternal() {
 
   if (!db_) {
     DCHECK(poisoned_) << "Cannot raze null db";
-    RecordRazeDatabaseFailureReason(histogram_tag_,
-                                    RazeDatabaseFailedReason::kPoisoned);
     return false;
   }
 
   DCHECK_GE(transaction_nesting_, 0);
   if (transaction_nesting_ > 0) {
-    RecordRazeDatabaseFailureReason(
-        histogram_tag_, RazeDatabaseFailedReason::kPendingTransaction);
     return false;
   }
 
-  Database null_db(
-      DatabaseOptions()
-          .set_page_size(options_.page_size_)
-          .set_enable_views_discouraged(options_.enable_views_discouraged_),
-      "RazeNullDB");
+  Database null_db(DatabaseOptions().set_page_size(options_.page_size_),
+                   "RazeNullDB");
   if (!null_db.OpenInMemory()) {
     DLOG(FATAL) << "Unable to open in-memory database.";
-    RecordRazeDatabaseFailureReason(
-        histogram_tag_, RazeDatabaseFailedReason::kCantOpenInMemory);
     return false;
   }
 
@@ -853,8 +715,6 @@ bool Database::RazeInternal() {
   // database to the new version of the database, incremented by one
   // so that other readers see the schema change and act accordingly.
   if (!null_db.Execute("PRAGMA schema_version = 1")) {
-    RecordRazeDatabaseFailureReason(histogram_tag_,
-                                    RazeDatabaseFailedReason::kSchemaFailed);
     return false;
   }
 
@@ -873,8 +733,6 @@ bool Database::RazeInternal() {
 
   // The destination database was locked.
   if (sqlite_result_code == SqliteResultCode::kBusy) {
-    RecordRazeDatabaseFailureReason(histogram_tag_,
-                                    RazeDatabaseFailedReason::kLocked);
     return false;
   }
 
@@ -889,15 +747,11 @@ bool Database::RazeInternal() {
     sqlite3_file* file = GetSqliteVfsFile();
     if (!file || file->pMethods->xTruncate(file, 0) != SQLITE_OK) {
       DLOG(FATAL) << "Failed to truncate file.";
-      RecordRazeDatabaseFailureReason(
-          histogram_tag_, RazeDatabaseFailedReason::kTruncateFailed);
       return false;
     }
 
     sqlite_result_code = BackupDatabaseForRaze(null_db.db_, db_);
     if (sqlite_result_code != SqliteResultCode::kDone) {
-      RecordRazeDatabaseFailureReason(histogram_tag_,
-                                      RazeDatabaseFailedReason::kBackupFailed);
       return false;
     }
   }
@@ -911,8 +765,6 @@ bool Database::RazeInternal() {
     const std::string page_size_sql = base::StrCat(
         {"PRAGMA page_size=", base::NumberToString(options_.page_size_)});
     if (!Execute(page_size_sql)) {
-      RecordRazeDatabaseFailureReason(
-          histogram_tag_, RazeDatabaseFailedReason::kPageSizeFailed);
       return false;
     }
     // Page size isn't changed until the database is vacuumed.
@@ -924,9 +776,6 @@ bool Database::RazeInternal() {
 
     sqlite_result_code = BackupDatabaseForRaze(null_db.db_, db_);
     if (sqlite_result_code != SqliteResultCode::kDone) {
-      RecordRazeDatabaseFailureReason(histogram_tag_,
-                                      RazeDatabaseFailedReason::kBackupFailed);
-
       return false;
     }
   }
@@ -934,12 +783,6 @@ bool Database::RazeInternal() {
   if (sqlite_result_code != SqliteResultCode::kDone) {
     NOTIMPLEMENTED() << "Unhandled sqlite3_backup_step() error: "
                      << sqlite_result_code;
-    RecordRazeDatabaseFailureReason(histogram_tag_,
-                                    RazeDatabaseFailedReason::kUnknownError);
-    base::UmaHistogramSparse(
-        base::StrCat(
-            {"Sql.Database.Raze.UnhandledErrorCode.", histogram_tag()}),
-        static_cast<int>(sqlite_result_code));
     return false;
   }
 
@@ -948,8 +791,6 @@ bool Database::RazeInternal() {
   // The database can still contain old data if the Checkpoint fails so fail the
   // Raze.
   if (!CheckpointDatabase()) {
-    RecordRazeDatabaseFailureReason(
-        histogram_tag_, RazeDatabaseFailedReason::kCheckpointFailed);
     return false;
   }
 
@@ -959,11 +800,7 @@ bool Database::RazeInternal() {
 bool Database::Raze() {
   TRACE_EVENT0("sql", "Database::Raze");
 
-  base::ElapsedTimer raze_timer;
-  bool result = RazeInternal();
-  RecordTimingHistogram("Sql.Database.RazeTime.", raze_timer.Elapsed());
-
-  return result;
+  return RazeInternal();
 }
 
 bool Database::RazeAndPoison() {
@@ -1323,7 +1160,6 @@ bool Database::ExecuteWithTimeout(base::cstring_view sql,
   SqliteResultCode sqlite_result_code = ExecuteAndReturnResultCode(sql);
   sqlite3_busy_timeout(db_, 0);
   if (sqlite_result_code != SqliteResultCode::kOk) {
-    MaybeReportErrorDuringOpen(sqlite_result_code);
     OnSqliteError(ToSqliteErrorCode(sqlite_result_code), nullptr, sql.c_str());
     // At this point, `this` may have been modified or even deleted as a result
     // of the caller-provided error callback.
@@ -1403,11 +1239,6 @@ scoped_refptr<Database::StatementRef> Database::GetUniqueStatement(
   return GetStatementImpl(sql, /*is_readonly=*/false);
 }
 
-scoped_refptr<Database::StatementRef> Database::GetReadonlyStatement(
-    base::cstring_view sql) {
-  return GetStatementImpl(sql, /*is_readonly=*/true);
-}
-
 scoped_refptr<Database::StatementRef> Database::GetStatementImpl(
     base::cstring_view sql,
     bool is_readonly) {
@@ -1477,66 +1308,6 @@ scoped_refptr<Database::StatementRef> Database::GetStatementImpl(
   return base::MakeRefCounted<StatementRef>(this, sqlite_statement, true);
 }
 
-std::optional<StreamingBlobHandle> Database::GetStreamingBlob(
-    base::cstring_view table,
-    base::cstring_view column,
-    int64_t row_id,
-    bool readonly) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!db_) {
-    DCHECK(poisoned_) << "Illegal use of Database without a db";
-    return std::nullopt;
-  }
-
-  sqlite3_blob* blob_handle = nullptr;
-  auto sqlite_result_code =
-      sqlite3_blob_open(db_, kSqliteMainDatabaseName, table.c_str(),
-                        column.c_str(), row_id, readonly ? 0 : 1, &blob_handle);
-  if (sqlite_result_code != SQLITE_OK) {
-    OnSqliteError(ToSqliteErrorCode(ToSqliteResultCode((sqlite_result_code))),
-                  nullptr, "-- sqlite3_blob_open()");
-
-    return std::nullopt;
-  }
-
-  CHECK(blob_handle);
-  ++outstanding_blob_count_;
-  return StreamingBlobHandle(base::PassKey<Database>(), blob_handle,
-                             base::BindOnce(&Database::OnStreamingBlobClosed,
-                                            weak_factory_.GetWeakPtr()));
-}
-
-void Database::OnStreamingBlobClosed(SqliteResultCode result,
-                                     const char* error_source) {
-  --outstanding_blob_count_;
-  if (handling_error_nesting_ == 0 && !IsSqliteSuccessCode(result)) {
-    OnSqliteError(ToSqliteErrorCode(result), nullptr, error_source);
-  }
-}
-
-std::string Database::GetSchema() {
-  // The ORDER BY should not be necessary, but relying on organic
-  // order for something like this is questionable.
-  static constexpr char kSql[] =
-      "SELECT type, name, tbl_name, sql "
-      "FROM sqlite_schema ORDER BY 1, 2, 3, 4";
-  Statement statement(GetUniqueStatement(kSql));
-
-  std::string schema;
-  while (statement.Step()) {
-    schema += statement.ColumnStringView(0);
-    schema += '|';
-    schema += statement.ColumnStringView(1);
-    schema += '|';
-    schema += statement.ColumnStringView(2);
-    schema += '|';
-    schema += statement.ColumnStringView(3);
-    schema += '\n';
-  }
-
-  return schema;
-}
-
 bool Database::IsSQLValid(base::cstring_view sql) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
@@ -1576,19 +1347,9 @@ bool Database::IsSQLValid(base::cstring_view sql) {
   return true;
 }
 
-bool Database::DoesIndexExist(std::string_view index_name) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return DoesSchemaItemExist(index_name, "index");
-}
-
 bool Database::DoesTableExist(std::string_view table_name) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return DoesSchemaItemExist(table_name, "table");
-}
-
-bool Database::DoesViewExist(std::string_view view_name) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return DoesSchemaItemExist(view_name, "view");
 }
 
 bool Database::DoesSchemaItemExist(std::string_view name,
@@ -1721,49 +1482,12 @@ const char* Database::GetErrorMessage() const {
   return sqlite3_errmsg(db_);
 }
 
-Database::ScopedOpenErrorReporter::ScopedOpenErrorReporter(
-    Database* db,
-    std::string_view histogram)
-    : db_(db), histogram_(histogram) {
-  db_->open_error_reporting_callback_ =
-      base::BindRepeating(&Database::ScopedOpenErrorReporter::OnErrorDuringOpen,
-                          base::Unretained(this));
-}
-
-Database::ScopedOpenErrorReporter::~ScopedOpenErrorReporter() {
-  db_->open_error_reporting_callback_.Reset();
-}
-
-void Database::ScopedOpenErrorReporter::OnErrorDuringOpen(
-    SqliteResultCode code) {
-  // Use `base::UmaHistogramSparse` because sqlite result codes aren't
-  // sequential. The large integers they represent make it so that the
-  // non-sparse histograms end up with too many buckets.
-  if (db_->histogram_tag().empty()) {
-    base::UmaHistogramSparse(base::StrCat({histogram_, ".NoTag"}),
-                             static_cast<int>(code));
-  } else {
-    base::UmaHistogramSparse(
-        base::StrCat({histogram_, ".", db_->histogram_tag()}),
-        static_cast<int>(code));
-  }
-}
-
-void Database::MaybeReportErrorDuringOpen(SqliteResultCode code) {
-  if (open_error_reporting_callback_) {
-    open_error_reporting_callback_.Run(code);
-  }
-}
-
 bool Database::OpenInternal(const std::string& db_file_path) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TRACE_EVENT1("sql", "Database::OpenInternal", "path", db_file_path);
-  base::ElapsedTimer timer;
 
   if (is_open()) {
     DLOG(FATAL) << "sql::Database is already open.";
-    RecordOpenDatabaseFailureReason(histogram_tag_,
-                                    OpenDatabaseFailedReason::kAlreadyOpened);
     return false;
   }
 
@@ -1788,30 +1512,18 @@ bool Database::OpenInternal(const std::string& db_file_path) {
   //
   // SQLITE_OPEN_EXRESCODE enables the full range of SQLite error codes. See
   // https://www.sqlite.org/rescode.html for details.
-  int open_flags = SQLITE_OPEN_EXRESCODE | SQLITE_OPEN_PRIVATECACHE;
-
-  if (options_.read_only_) {
-    open_flags |= (SQLITE_OPEN_READONLY);
-  } else {
-    open_flags |= (SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE);
-  }
-
-  std::string uri_file_path = db_file_path;
-  if (options_.exclusive_database_file_lock_) {
-    NOTREACHED()
-        << "exclusive_database_file_lock is only supported on Windows.";
-  }
+  static constexpr int kOpenFlags = SQLITE_OPEN_EXRESCODE |
+                                    SQLITE_OPEN_PRIVATECACHE |
+                                    SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE;
 
   sqlite3* db = nullptr;
   SqliteResultCode sqlite_result_code;
   {
     TRACE_EVENT1("sql", "Database::OpenInternal sqlite3_open_v2", "path",
                  db_file_path);
-    base::ElapsedTimer library_call_timer;
-
     sqlite_result_code = ToSqliteResultCode(
-        sqlite3_open_v2(uri_file_path.c_str(), &db, open_flags,
-                        options_.vfs_name_discouraged_));
+        sqlite3_open_v2(db_file_path.c_str(), &db, kOpenFlags,
+                        /*zVfs=*/nullptr));
 
     // If SQLITE_OPEN_READWRITE is specified, the database must not be opened in
     // read-only mode. If it is, set the result code to
@@ -1821,18 +1533,10 @@ bool Database::OpenInternal(const std::string& db_file_path) {
     // initial read/write attempt fails. See the winOpen SQLite function for
     // details:
     // https://source.chromium.org/chromium/chromium/src/+/main:third_party/sqlite/src/src/os_win.c;l=5266-5269;drc=9bf5bea60709d4afa37a085b86de3651b0ddd5c9
-    if (sqlite_result_code == SqliteResultCode::kOk && db) {
-      const bool is_readonly =
-          sqlite3_db_readonly(db, kSqliteMainDatabaseName) == 1;
-      if (options_.read_only_) {
-        DCHECK(is_readonly);
-      } else if (is_readonly) {
-        sqlite_result_code = SqliteResultCode::kReadOnly;
-      }
+    if (sqlite_result_code == SqliteResultCode::kOk && db &&
+        sqlite3_db_readonly(db, kSqliteMainDatabaseName) == 1) {
+      sqlite_result_code = SqliteResultCode::kReadOnly;
     }
-
-    RecordTimingHistogram("Sql.Database.Success.SqliteOpenTime.",
-                          library_call_timer.Elapsed());
   }
 
   if (sqlite_result_code == SqliteResultCode::kOk) {
@@ -1846,9 +1550,6 @@ bool Database::OpenInternal(const std::string& db_file_path) {
       sqlite3_close(db);
     }
 
-    RecordOpenDatabaseFailureReason(
-        histogram_tag_, OpenDatabaseFailedReason::kSqliteOpenFailed);
-    MaybeReportErrorDuringOpen(sqlite_result_code);
     OnSqliteError(ToSqliteErrorCode(sqlite_result_code), nullptr,
                   "-- sqlite3_open_v2()");
     return false;
@@ -1866,196 +1567,161 @@ bool Database::OpenInternal(const std::string& db_file_path) {
       "Chrome assumes SQLite is configured to default to EXCLUSIVE locking");
   if (!options_.exclusive_locking_) {
     if (!Execute("PRAGMA locking_mode=NORMAL")) {
-      RecordOpenDatabaseFailureReason(
-          histogram_tag_, OpenDatabaseFailedReason::kLockingModeFailed);
       return false;
     }
   }
 
-  if (!options_.read_only_) {
-    // The sqlite3_open*() methods only perform I/O on the database file if a
-    // hot journal is found. Force SQLite to parse the header and database
-    // schema, so we can signal irrecoverable corruption early.
-    //
-    // sqlite3_table_column_metadata() causes SQLite to parse the database
-    // schema. Since the schema is stored inside a table B-tree, parsing the
-    // schema implies parsing the database header.
-    //
-    // sqlite3_table_column_metadata() can be used with a null database name,
-    // but that will cause it to search for the table in all databases that are
-    // ATTACHed to the connection. While Chrome features (almost) never use
-    // ATTACHed databases, we prefer to be explicit here.
-    //
-    // sqlite3_table_column_metadata() can be used with a null column name, and
-    // will report on the existence of the table with the given name. This is
-    // sufficient for the purpose of getting SQLite to parse the database
-    // schema. See https://www.sqlite.org/c3ref/table_column_metadata.html for
-    // details.
-    static constexpr char kSqliteSchemaTable[] = "sqlite_schema";
-    sqlite_result_code = ToSqliteResultCode(sqlite3_table_column_metadata(
-        db_, kSqliteMainDatabaseName, kSqliteSchemaTable,
-        /*zColumnName=*/nullptr,
-        /*pzDataType=*/nullptr, /*pzCollSeq=*/nullptr, /*pNotNull=*/nullptr,
-        /*pPrimaryKey=*/nullptr, /*pAutoinc=*/nullptr));
-    if (sqlite_result_code != SqliteResultCode::kOk) {
-      MaybeReportErrorDuringOpen(sqlite_result_code);
-      OnSqliteError(ToSqliteErrorCode(sqlite_result_code), nullptr,
-                    "-- sqlite3_table_column_metadata()");
-      RecordOpenDatabaseFailureReason(
-          histogram_tag_, OpenDatabaseFailedReason::kMetadataLoadingFailed);
-      return false;
-    }
+  // The sqlite3_open*() methods only perform I/O on the database file if a
+  // hot journal is found. Force SQLite to parse the header and database
+  // schema, so we can signal irrecoverable corruption early.
+  //
+  // sqlite3_table_column_metadata() causes SQLite to parse the database
+  // schema. Since the schema is stored inside a table B-tree, parsing the
+  // schema implies parsing the database header.
+  //
+  // sqlite3_table_column_metadata() can be used with a null database name,
+  // but that will cause it to search for the table in all databases that are
+  // ATTACHed to the connection. While Chrome features (almost) never use
+  // ATTACHed databases, we prefer to be explicit here.
+  //
+  // sqlite3_table_column_metadata() can be used with a null column name, and
+  // will report on the existence of the table with the given name. This is
+  // sufficient for the purpose of getting SQLite to parse the database
+  // schema. See https://www.sqlite.org/c3ref/table_column_metadata.html for
+  // details.
+  static constexpr char kSqliteSchemaTable[] = "sqlite_schema";
+  sqlite_result_code = ToSqliteResultCode(sqlite3_table_column_metadata(
+      db_, kSqliteMainDatabaseName, kSqliteSchemaTable,
+      /*zColumnName=*/nullptr,
+      /*pzDataType=*/nullptr, /*pzCollSeq=*/nullptr, /*pNotNull=*/nullptr,
+      /*pPrimaryKey=*/nullptr, /*pAutoinc=*/nullptr));
+  if (sqlite_result_code != SqliteResultCode::kOk) {
+    OnSqliteError(ToSqliteErrorCode(sqlite_result_code), nullptr,
+                  "-- sqlite3_table_column_metadata()");
+    return false;
   }
 
   const base::TimeDelta kBusyTimeout = base::Seconds(kBusyTimeoutSeconds);
 
-  if (options_.read_only_) {
-    // This options isn't compatible with read-only mode.
-    CHECK_EQ(options_.page_size_, DatabaseOptions::kDefaultPageSize);
-  } else {
-    // Needs to happen before entering WAL mode. Will only work if this the
-    // first time the database is being opened in WAL mode.
-    const std::string page_size_sql =
-        base::StringPrintf("PRAGMA page_size=%d", options_.page_size_);
-    if (!ExecuteWithTimeout(page_size_sql, kBusyTimeout)) {
-      RecordOpenDatabaseFailureReason(
-          histogram_tag_, OpenDatabaseFailedReason::kPageSizeFailed);
+  // Needs to happen before entering WAL mode. Will only work if this the
+  // first time the database is being opened in WAL mode.
+  const std::string page_size_sql =
+      base::StringPrintf("PRAGMA page_size=%d", options_.page_size_);
+  if (!ExecuteWithTimeout(page_size_sql, kBusyTimeout)) {
+    return false;
+  }
+
+  // https://www.sqlite.org/pragma.html#pragma_journal_mode
+  // WAL - Use a write-ahead log instead of a journal file.
+  // DELETE (default) - delete -journal file to commit.
+  // TRUNCATE - truncate -journal file to commit.
+  // PERSIST - zero out header of -journal file to commit.
+  // TRUNCATE should be faster than DELETE because it won't need directory
+  // changes for each transaction.  PERSIST may break the spirit of using
+  // secure_delete.
+  //
+  // Needs to be performed after setting exclusive locking mode. Otherwise can
+  // fail if underlying VFS doesn't support shared memory.
+  if (UseWALMode()) {
+    // Set the synchronous flag, which controls how aggressively SQLite writes
+    // data to disk.
+    //
+    // This is set to NORMAL. In WAL mode, synchronous=NORMAL means
+    // SQLite syncs at critical moments (like checkpoints), but not for every
+    // individual transaction. An OS crash or power failure may cause the loss
+    // of transactions that occurred since the last checkpoint, but the
+    // database file itself will not be corrupted.
+    // See https://www.sqlite.org/pragma.html#pragma_synchronous for more
+    // details.
+    //
+    // TODO(shuagga@microsoft.com): Evaluate if this loss of durability is a
+    // concern.
+    if (!Execute("PRAGMA synchronous=NORMAL")) {
       return false;
     }
 
-    // https://www.sqlite.org/pragma.html#pragma_journal_mode
-    // WAL - Use a write-ahead log instead of a journal file.
-    // DELETE (default) - delete -journal file to commit.
-    // TRUNCATE - truncate -journal file to commit.
-    // PERSIST - zero out header of -journal file to commit.
-    // TRUNCATE should be faster than DELETE because it won't need directory
-    // changes for each transaction.  PERSIST may break the spirit of using
-    // secure_delete.
+    // Opening the db in WAL mode can fail (eg if the underlying VFS doesn't
+    // support shared memory and we are not in exclusive locking mode).
+    if (!Execute("PRAGMA journal_mode=WAL")) {
+      return false;
+    }
+
+    // Register a WAL commit hook. This is used to checkpoint
+    // the database.
+    sqlite3_wal_hook(db_, &Database::WalCommitHook, this);
+  } else {
+    // For speed, change the journal mode from the default DELETE to TRUNCATE.
+    // Both modes will delete the rollback journal at the conclusion of every
+    // transaction, but TRUNCATE is faster because it avoids touching the
+    // journal's parent directory[0].
     //
-    // Needs to be performed after setting exclusive locking mode. Otherwise can
-    // fail if underlying VFS doesn't support shared memory.
-    if (UseWALMode()) {
-      // Set the synchronous flag, which controls how aggressively SQLite writes
-      // data to disk.
-      //
-      // If `no_sync_on_wal_mode_` is true, this is set to OFF. With
-      // synchronous=OFF, SQLite hands data to the OS for writing but doesn't
-      // wait for it to complete. This is very fast, but an OS crash or power
-      // failure can lead to database corruption. Data is safe from an
-      // application crash.
-      //
-      // Otherwise, this is set to NORMAL. In WAL mode, synchronous=NORMAL means
-      // SQLite syncs at critical moments (like checkpoints), but not for every
-      // individual transaction. An OS crash or power failure may cause the loss
-      // of transactions that occurred since the last checkpoint, but the
-      // database file itself will not be corrupted.
-      // See https://www.sqlite.org/pragma.html#pragma_synchronous for more
-      // details.
-      //
-      // TODO(shuagga@microsoft.com): Evaluate if this loss of durability is a
-      // concern.
-      if (!Execute(options_.no_sync_on_wal_mode_
-                       ? base::cstring_view("PRAGMA synchronous=OFF")
-                       : base::cstring_view("PRAGMA synchronous=NORMAL"))) {
-        RecordOpenDatabaseFailureReason(
-            histogram_tag_, OpenDatabaseFailedReason::kPragmaSynchronousFailed);
-        return false;
-      }
-
-      // Opening the db in WAL mode can fail (eg if the underlying VFS doesn't
-      // support shared memory and we are not in exclusive locking mode).
-      if (!Execute("PRAGMA journal_mode=WAL")) {
-        RecordOpenDatabaseFailureReason(
-            histogram_tag_, OpenDatabaseFailedReason::kPragmaJournalFailed);
-        return false;
-      }
-
-      // Register a WAL commit hook. This is used to report metrics and to call
-      // the caller's `wal_commit_callback_` if they have provided one.
-      sqlite3_wal_hook(db_, &Database::WalCommitHook, this);
-    } else {
-      // For speed, change the journal mode from the default DELETE to TRUNCATE.
-      // Both modes will delete the rollback journal at the conclusion of every
-      // transaction, but TRUNCATE is faster because it avoids touching the
-      // journal's parent directory[0].
-      //
-      // PERSIST may be even faster because it zeroes out the journal's header
-      // without fully deleting its contents. Chrome used PERSIST until 2015,
-      // but switched to TRUNCATE to ensure that potentially-sensitive
-      // information is deleted from disk[1].
-      //
-      // Per the SQLite docs[2], setting the journal mode has a sharp edge: the
-      // operation may succeed without actually changing the mode! It only makes
-      // sense to tolerate this successful failure because the default mode also
-      // deletes the journal's contents.
-      //
-      // [0]: https://crbug.com/118470#c4
-      // [1]: https://crbug.com/493008
-      // [2]: https://www.sqlite.org/pragma.html#pragma_journal_mode
-      if (!Execute("PRAGMA journal_mode=TRUNCATE")) {
-        RecordOpenDatabaseFailureReason(
-            histogram_tag_, OpenDatabaseFailedReason::kPragmaJournalFailed);
-        return false;
-      }
+    // PERSIST may be even faster because it zeroes out the journal's header
+    // without fully deleting its contents. Chrome used PERSIST until 2015,
+    // but switched to TRUNCATE to ensure that potentially-sensitive
+    // information is deleted from disk[1].
+    //
+    // Per the SQLite docs[2], setting the journal mode has a sharp edge: the
+    // operation may succeed without actually changing the mode! It only makes
+    // sense to tolerate this successful failure because the default mode also
+    // deletes the journal's contents.
+    //
+    // [0]: https://crbug.com/118470#c4
+    // [1]: https://crbug.com/493008
+    // [2]: https://www.sqlite.org/pragma.html#pragma_journal_mode
+    if (!Execute("PRAGMA journal_mode=TRUNCATE")) {
+      return false;
     }
   }
 
   CHECK(db_);
 
-  if (options_.read_only_) {
-    // These options are not compatible with read-only mode.
-    CHECK(!options_.flush_to_media_);
-    CHECK_EQ(options_.cache_size_, 0);
-  } else {
-    if (options_.flush_to_media_) {
-      std::ignore = Execute("PRAGMA fullfsync=1");
-    }
+  if (options_.flush_to_media_) {
+    std::ignore = Execute("PRAGMA fullfsync=1");
+  }
 
-    if (options_.cache_size_ != 0) {
-      const std::string cache_size_sql = base::StrCat(
-          {"PRAGMA cache_size=", base::NumberToString(options_.cache_size_)});
-      std::ignore = ExecuteWithTimeout(cache_size_sql, kBusyTimeout);
-    }
+  if (options_.cache_size_ != 0) {
+    const std::string cache_size_sql = base::StrCat(
+        {"PRAGMA cache_size=", base::NumberToString(options_.cache_size_)});
+    std::ignore = ExecuteWithTimeout(cache_size_sql, kBusyTimeout);
+  }
 
-    static_assert(SQLITE_SECURE_DELETE == 1,
-                  "Chrome assumes secure_delete is on by default.");
+  static_assert(SQLITE_SECURE_DELETE == 1,
+                "Chrome assumes secure_delete is on by default.");
 
-    // When SQLite needs to grow a database file, it uses a configurable
-    // increment. Larger values reduce filesystem fragmentation and mmap()
-    // churn, as the database file is grown less often. Smaller values waste
-    // less disk space.
-    //
-    // We currently set different values for small vs large files.
-    //
-    // TODO(crbug.com/40827336): Replace file size-based heuristic with a
-    // DatabaseOptions member. Use the DatabaseOptions value for temporary
-    // databases as well.
-    sqlite3_file* file = GetSqliteVfsFile();
+  // When SQLite needs to grow a database file, it uses a configurable
+  // increment. Larger values reduce filesystem fragmentation and mmap()
+  // churn, as the database file is grown less often. Smaller values waste
+  // less disk space.
+  //
+  // We currently set different values for small vs large files.
+  //
+  // TODO(crbug.com/40827336): Replace file size-based heuristic with a
+  // DatabaseOptions member. Use the DatabaseOptions value for temporary
+  // databases as well.
+  sqlite3_file* file = GetSqliteVfsFile();
 
-    // GetSqliteVfsFile() returns null for in-memory and temporary databases.
-    // This is fine, because these databases start out empty, so the heuristic
-    // below would never set a chunk size on them anyway.
-    if (file) {
-      sqlite3_int64 db_size = 0;
-      sqlite_result_code =
-          ToSqliteResultCode(file->pMethods->xFileSize(file, &db_size));
-      if (sqlite_result_code == SqliteResultCode::kOk && db_size > 16 * 1024) {
-        int chunk_size = 4 * 1024;
-        if (db_size > 128 * 1024) {
-          chunk_size = 32 * 1024;
-        }
-
-        sqlite3_file_control(db_, /*zDbName=*/nullptr, SQLITE_FCNTL_CHUNK_SIZE,
-                             &chunk_size);
+  // GetSqliteVfsFile() returns null for in-memory and temporary databases.
+  // This is fine, because these databases start out empty, so the heuristic
+  // below would never set a chunk size on them anyway.
+  if (file) {
+    sqlite3_int64 db_size = 0;
+    sqlite_result_code =
+        ToSqliteResultCode(file->pMethods->xFileSize(file, &db_size));
+    if (sqlite_result_code == SqliteResultCode::kOk && db_size > 16 * 1024) {
+      int chunk_size = 4 * 1024;
+      if (db_size > 128 * 1024) {
+        chunk_size = 32 * 1024;
       }
+
+      sqlite3_file_control(db_, /*zDbName=*/nullptr, SQLITE_FCNTL_CHUNK_SIZE,
+                           &chunk_size);
     }
   }
 
   // How much to map if no errors are found. 50MB encompasses the 99th
   // percentile of Chrome databases in the wild, so this should be good.
   static constexpr size_t kMmapEverything = 256 * 1024 * 1024;
-  size_t mmap_size =
-      (mmap_disabled_ || !db_ || poisoned_) ? 0 : kMmapEverything;
+  size_t mmap_size = (!db_ || poisoned_) ? 0 : kMmapEverything;
 
   // We explicitly issue a "PRGAMA mmap_size=0" to disable memory-mapping. We
   // could skip executing the PRAGMA in that case, and use a static_assert to
@@ -2078,12 +1744,9 @@ bool Database::OpenInternal(const std::string& db_file_path) {
 
   DCHECK(!memory_dump_provider_);
   memory_dump_provider_ =
-      std::make_unique<DatabaseMemoryDumpProvider>(db_, histogram_tag_);
+      std::make_unique<DatabaseMemoryDumpProvider>(db_, tag_);
   base::trace_event::MemoryDumpManager::GetInstance()->RegisterDumpProvider(
       memory_dump_provider_.get(), "sql::Database", /*task_runner=*/nullptr);
-
-  RecordTimingHistogram("Sql.Database.Success.OpenInternalTime.",
-                        timer.Elapsed());
 
   return is_open();
 }
@@ -2118,14 +1781,12 @@ void Database::ConfigureSqliteDatabaseObject() {
       << "sqlite3_db_config(SQLITE_DBCONFIG_ENABLE_FKEY) should not fail";
 
   sqlite_result_code = ToSqliteResultCode(
-      sqlite3_db_config(db_, SQLITE_DBCONFIG_ENABLE_TRIGGER,
-                        options_.enable_triggers_ ? 1 : 0, nullptr));
+      sqlite3_db_config(db_, SQLITE_DBCONFIG_ENABLE_TRIGGER, 0, nullptr));
   DCHECK_EQ(sqlite_result_code, SqliteResultCode::kOk)
       << "sqlite3_db_config() should not fail";
 
   sqlite_result_code = ToSqliteResultCode(
-      sqlite3_db_config(db_, SQLITE_DBCONFIG_ENABLE_VIEW,
-                        options_.enable_views_discouraged_ ? 1 : 0, nullptr));
+      sqlite3_db_config(db_, SQLITE_DBCONFIG_ENABLE_VIEW, 0, nullptr));
   DCHECK_EQ(sqlite_result_code, SqliteResultCode::kOk)
       << "sqlite3_db_config() should not fail";
 }
@@ -2169,15 +1830,6 @@ void Database::OnSqliteError(SqliteErrorCode sqlite_error_code,
 
   ++handling_error_nesting_;
 
-  // Use `base::UmaHistogramSparse` because sqlite result codes aren't
-  // sequential. The large integers they represent make it so that the
-  // non-sparse histograms end up with too many buckets.
-  if (!histogram_tag().empty()) {
-    base::UmaHistogramSparse(
-        base::StrCat({"Sql.Database.Statement.Error.", histogram_tag()}),
-        static_cast<int>(sqlite_error_code));
-  }
-
   // Log errors for developers.
   //
   // This block is wrapped around a DCHECK_IS_ON() check so we don't waste CPU
@@ -2190,7 +1842,7 @@ void Database::OnSqliteError(SqliteErrorCode sqlite_error_code,
     logged_statement = sql_statement;
   }
 
-  std::string database_id = histogram_tag_;
+  std::string database_id = tag_;
   if (database_id.empty()) {
     database_id = DbPath().BaseName().AsUTF8Unsafe();
   }

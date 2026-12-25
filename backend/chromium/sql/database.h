@@ -36,11 +36,9 @@
 #include "base/time/time.h"
 #include "base/types/pass_key.h"
 #include "sql/internal_api_token.h"
-#include "sql/sql_name_variants.h"
 #include "sql/sqlite_result_code.h"
 #include "sql/sqlite_result_code_values.h"
 #include "sql/statement_id.h"
-#include "sql/streaming_blob_handle.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_set.h"
 
 // Forward declaration for SQLite structures. Headers in the public sql:: API
@@ -104,25 +102,6 @@ struct COMPONENT_EXPORT(SQL) DatabaseOptions {
     return *this;
   }
 
-  // If true, enables exclusive=true vfs URI parameter on the database file.
-  // This is only supported on Windows.
-  //
-  // If this option is true then the database file cannot be opened by any
-  // processes on the system until the database has been closed. Note, this is
-  // not the same as `exclusive_locking` above, which refers to
-  // advisory/cooperative locks. This option sets file handle sharing attributes
-  // to prevent the database files from being opened from any process including
-  // being opened a second time by the hosting process.
-  //
-  // This option is experimental and will be merged into the `exclusive_locking`
-  // option above if proven to cause no OS compatibility issues.
-  // TODO(crbug.com/40262539): Merge into above option, if possible.
-  DatabaseOptions& set_exclusive_database_file_lock(
-      bool exclusive_database_file_lock) {
-    exclusive_database_file_lock_ = exclusive_database_file_lock;
-    return *this;
-  }
-
   // If true, enables SQLite's Write-Ahead Logging (WAL).
   //
   // WAL integration is under development, and should not be used in shipping
@@ -145,14 +124,9 @@ struct COMPONENT_EXPORT(SQL) DatabaseOptions {
   //   auto-checkpoint size. The size is fixed at 1000 pages. Contact OWNERS if
   //   you have a use-case to specify a different value for auto-checkpointing.
   //
-  // - Auto-checkpointing can be disabled by supplying a WAL commit callback;
-  //   see `set_wal_commit_callback()`.
-  //
   // - Manual checkpointing should be done via calls to `CheckpointDatabase()`;
   //   not by executing `PRAGMA wal_checkpoint`. `CheckpointDatabase()` may be
   //   called at any time; regardless of automatic vs. manual checkpointing.
-  //
-  // - This option is not supported in read-only mode.
   //
   // More details at https://www.sqlite.org/wal.html
   DatabaseOptions& set_wal_mode(bool wal_mode) {
@@ -191,8 +165,6 @@ struct COMPONENT_EXPORT(SQL) DatabaseOptions {
   // until the data is written to the persistent media. This guarantees
   // durability in the event of power loss, which is needed to guarantee the
   // integrity of non-WAL databases.
-  //
-  // Note: This option is not supported in read-only mode.
   DatabaseOptions& set_flush_to_media(bool flush_to_media) {
     flush_to_media_ = flush_to_media;
     return *this;
@@ -224,145 +196,22 @@ struct COMPONENT_EXPORT(SQL) DatabaseOptions {
   //
   // 0 invokes SQLite's default, which is currently to size up the cache to use
   // exactly 2,048,000 bytes of RAM.
-  //
-  // Note: This option is not supported in read-only mode.
   DatabaseOptions& set_cache_size(int cache_size) {
     cache_size_ = cache_size;
     return *this;
   }
 
-  // Stores mmap failures in the SQL schema, instead of the meta table.
-  //
-  // This option is strongly discouraged for new databases, and will eventually
-  // be removed.
-  //
-  // If this option is true, the mmap status is stored in the database schema.
-  // Like any other schema change, changing the mmap status invalidates all
-  // pre-compiled SQL statements.
-  DatabaseOptions& set_mmap_alt_status_discouraged(
-      bool mmap_alt_status_discouraged) {
-    mmap_alt_status_discouraged_ = mmap_alt_status_discouraged;
-    return *this;
-  }
-
-  // If true, enables SQL views (a discouraged feature) for this database.
-  //
-  // The use of views is discouraged for Chrome code. See README.md for details
-  // and recommended replacements.
-  //
-  // If this option is false, CREATE VIEW and DROP VIEW succeed, but SELECT
-  // statements targeting views fail.
-  DatabaseOptions& set_enable_views_discouraged(bool enable_views_discouraged) {
-    enable_views_discouraged_ = enable_views_discouraged;
-    return *this;
-  }
-
-  // If true, enables SQL triggers for this database.
-  //
-  // The use of triggers should be thoughtful. See README.md for details.
-  //
-  // If this option is false, CREATE TRIGGER and DROP TRIGGER succeed, but the
-  // triggers won't fire.
-  DatabaseOptions& set_enable_triggers(bool enable_triggers) {
-    enable_triggers_ = enable_triggers;
-    return *this;
-  }
-
-  // If non-null, specifies the vfs implementation for the database to look for.
-  // Most use-cases do not require the use of a
-  // VFS(https://www.sqlite.org/vfs.html). This option should only be used when
-  // there is a clear need for it.
-  DatabaseOptions& set_vfs_name_discouraged(const char* vfs_name_discouraged) {
-    vfs_name_discouraged_ = vfs_name_discouraged;
-    return *this;
-  }
-
-  // If true database attempts using memory mapped files. True by default. Only
-  // set to false when a condition is known that prevents the use of memory
-  // mapped files. See https://www.sqlite.org/mmap.html.
-  DatabaseOptions& set_mmap_enabled(bool mmap_enabled) {
-    mmap_enabled_ = mmap_enabled;
-    return *this;
-  }
-
-  // If true, the database is opened in read-only mode. All operations requiring
-  // write access will fail, including insert statements and some pragmas.
-  // Queries on the database will fail in the presence of a hot journal since
-  // the database file can't be modified to apply it. This must be used in the
-  // VFS returns read-only file descriptors, but not otherwise.
-  DatabaseOptions& set_read_only(bool read_only) {
-    read_only_ = read_only;
-    return *this;
-  }
-
-  // If true, disables synchronous writes for the WAL. When this option is true,
-  // `PRAGMA synchronous = OFF` is used. Otherwise,
-  // `PRAGMA synchronous = NORMAL` is used. See
-  // https://www.sqlite.org/pragma.html#pragma_synchronous for more details.
-  DatabaseOptions& set_no_sync_on_wal_mode(bool no_sync_on_wal_mode) {
-    no_sync_on_wal_mode_ = no_sync_on_wal_mode;
-    return *this;
-  }
-
-  // Set a WAL commit callback for configuring manual WAL checkpointing.
-  //
-  // Automatic checkpointing is disabled when this callback is provided. The
-  // callback is run each time data is committed to the database, with the
-  // number of pages currently in the write-ahead log file (including those that
-  // were just committed).
-  //
-  // The owner of the database is responsible for calling CheckpointDatabase()
-  // at appropriate times. The owner may choose to do so within the callback,
-  // or at any other time. This is useful for performance tuning, allowing
-  // checkpoints to be performed only when the process is idle to avoid
-  // blocking the main database sequence.
-  //
-  // When the callback is not set, `sql::Database` will automatically checkpoint
-  // the database when the WAL file reaches 1000 pages.
-  //
-  // This option is only effective when WAL mode is enabled.
-  DatabaseOptions& set_wal_commit_callback(
-      base::RepeatingCallback<void(int)> wal_commit_callback) {
-    CHECK(wal_commit_callback);
-    wal_commit_callback_ = std::move(wal_commit_callback);
-    return *this;
-  }
-
-  // If true, the database will aggressively release its cached memory after
-  // writes are committed. This historically mitigated memory usage by releasing
-  // dirty cache pages that are no longer needed (especially in memory-mapped
-  // mode where the OS manages the cache). If false, memory consumption may
-  // increase, and callers should ensure that they configure `set_cache_size`
-  // appropriately to constrain memory growth. True by default.
-  DatabaseOptions& set_release_memory_after_writes(
-      bool release_memory_after_writes) {
-    release_memory_after_writes_ = release_memory_after_writes;
-    return *this;
-  }
-
  private:
   friend class Database;
-  FRIEND_TEST_ALL_PREFIXES(DatabaseOptionsTest,
-                           EnableViewsDiscouraged_FalseByDefault);
   FRIEND_TEST_ALL_PREFIXES(DatabaseOptionsTest, FlushToDisk_FalseByDefault);
   FRIEND_TEST_ALL_PREFIXES(SQLDatabaseTest, ReOpenWithDifferentJournalMode);
 
   bool exclusive_locking_ = true;
-  bool exclusive_database_file_lock_ = false;
-  bool release_memory_after_writes_ = true;
   bool wal_mode_ = false;
   bool flush_to_media_ = false;
   int page_size_ = kDefaultPageSize;
   int cache_size_ = 0;
   bool preload_ = false;
-  bool mmap_alt_status_discouraged_ = false;
-  bool enable_views_discouraged_ = false;
-  const char* vfs_name_discouraged_ = nullptr;
-  bool mmap_enabled_ = true;
-  bool read_only_ = false;
-  bool enable_triggers_ = false;
-  bool no_sync_on_wal_mode_ = false;
-  base::RepeatingCallback<void(int)> wal_commit_callback_;
 };
 
 // Handle to an open SQLite database.
@@ -379,11 +228,8 @@ class COMPONENT_EXPORT(SQL) Database {
   class StatementRef;  // Forward declaration, see real one below.
 
  public:
-  // A convenience struct to
-  // 1. Convert (often implicitly) a static const char* string to a database tag
-  // to pass to the Database constructors
-  // 2. Check that the tag is in the DatabaseTag histogram variant list, at
-  // compile time.
+  // A convenience struct to convert (often implicitly) a static const char*
+  // string to a database tag to pass to the Database constructors.
   //
   // There is nothing special to do to use this struct. For example, the
   // following works out of the box:
@@ -399,15 +245,7 @@ class COMPONENT_EXPORT(SQL) Database {
   struct Tag {
     // Purposely not explicit to avoid requiring callers to wrap their tag
     // string.
-    consteval Tag(const char* tag_value) : value(tag_value) {
-      if (!sql_metrics::IsValidDatabaseTag(tag_value)) {
-        // This will never actually invoke what's under NOTREACHED(), but
-        // NOTREACHED() is invalid in a consteval context so compilation will
-        // fail iff the string is invalid.
-        NOTREACHED() << "Invalid database tag. Did you add it to the "
-                        "DatabaseTag variant in sql/histograms.xml?";
-      }
-    }
+    consteval Tag(const char* tag_value) : value(tag_value) {}
 
     std::string_view value;
   };
@@ -419,11 +257,8 @@ class COMPONENT_EXPORT(SQL) Database {
   // Most operations on the new instance will fail until Open() / OpenInMemory()
   // is called.
   //
-  // `tag` is a string uniquely identifying this database for metrics. This
-  // class automatically uses `tag` to determine which histogram to record to
-  // for timing and error histograms. Tests that don't care about those
-  // histograms values can use `sql::test::kTestTag` from
-  // sql/test/test_helpers.h.
+  // `tag` is a string uniquely identifying this database in traces and memory
+  // dumps.
   Database(DatabaseOptions options, Tag tag);
 
   // Convenience constructor for callers that use default options.
@@ -442,9 +277,6 @@ class COMPONENT_EXPORT(SQL) Database {
 
   // Returns whether a database will be opened in WAL mode.
   bool UseWALMode() const;
-
-  // Opt out of memory-mapped file I/O.
-  void set_mmap_disabled() { mmap_disabled_ = true; }
 
   // Set an error-handling callback.  On errors, the error number (and
   // statement, if available) will be passed to the callback.
@@ -469,8 +301,6 @@ class COMPONENT_EXPORT(SQL) Database {
   }
   void reset_error_callback() { error_callback_.Reset(); }
   bool has_error_callback() const { return !error_callback_.is_null(); }
-
-  const std::string& histogram_tag() const { return histogram_tag_; }
 
   // Reports memory usage into provided memory dump with the given name.
   bool ReportMemoryUsage(base::trace_event::ProcessMemoryDump* pmd,
@@ -698,25 +528,6 @@ class COMPONENT_EXPORT(SQL) Database {
   // See GetCachedStatement above for examples and error information.
   scoped_refptr<StatementRef> GetUniqueStatement(base::cstring_view sql);
 
-  // Returns a non-cached statement same as `GetUniqueStatement()`, except
-  // returns an invalid statement if the statement makes direct changes to the
-  // database file. This readonly check does not include changes made by
-  // application-defined functions. See more at:
-  // https://www.sqlite.org/c3ref/stmt_readonly.html.
-  scoped_refptr<Database::StatementRef> GetReadonlyStatement(
-      base::cstring_view sql);
-
-  // Opens a blob for streaming. Returns nullopt on failure. Note that this
-  // should only be called if the given table, column, and row is known to
-  // exist --- everything else is an error. For a list of failure modes, see
-  // https://www.sqlite.org/c3ref/blob_open.html
-  //
-  // See `StreamingBlobHandle` docs for notes on lifetime.
-  std::optional<StreamingBlobHandle> GetStreamingBlob(base::cstring_view table,
-                                                      base::cstring_view column,
-                                                      int64_t row_id,
-                                                      bool readonly);
-
   // Performs a passive checkpoint on the main attached database if it is in
   // WAL mode. Returns true if the checkpoint was successful and false in case
   // of an error. It is a no-op if the database is not in WAL mode.
@@ -733,13 +544,7 @@ class COMPONENT_EXPORT(SQL) Database {
 
   // Info querying -------------------------------------------------------------
 
-  // Returns true if the given structure exists.  Instead of test-then-create,
-  // callers should almost always prefer the "IF NOT EXISTS" version of the
-  // CREATE statement.
-  // TODO(https://crbug.com/341639215): these should take a `base::cstring`.
-  bool DoesIndexExist(std::string_view index_name);
   bool DoesTableExist(std::string_view table_name);
-  bool DoesViewExist(std::string_view table_name);
 
   // Returns true if a column with the given name exists in the given table.
   //
@@ -781,11 +586,6 @@ class COMPONENT_EXPORT(SQL) Database {
   // last sqlite operation.
   const char* GetErrorMessage() const;
 
-  // Return a reproducible representation of the schema equivalent to
-  // running the following statement at a sqlite3 command-line:
-  //   SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY 1, 2, 3, 4;
-  std::string GetSchema();
-
   // Returns |true| if there is an error expecter (see SetErrorExpecter), and
   // that expecter returns |true| when passed |error|.  Clients which provide an
   // |error_callback| should use IsExpectedSqliteError() to check for unexpected
@@ -817,17 +617,6 @@ class COMPONENT_EXPORT(SQL) Database {
   // the existence of specific files.
   static base::FilePath WriteAheadLogPath(const base::FilePath& db_path);
 
-  // Computes the path of a database's shared memory (SHM) file.
-  //
-  // The SHM file is used to coordinate between multiple processes using the
-  // same database in WAL mode. Thus, this file only exists for databases using
-  // WAL and not opened in exclusive mode.
-  //
-  // This is intended for internal use and tests. To preserve our ability to
-  // iterate on our SQLite configuration, features must avoid relying on
-  // the existence of specific files.
-  static base::FilePath SharedMemoryFilePath(const base::FilePath& db_path);
-
   // Internal state accessed by other classes in //sql.
   base::WeakPtr<Database> GetWeakPtr(InternalApiToken);
   sqlite3* db(InternalApiToken) const { return db_; }
@@ -835,10 +624,6 @@ class COMPONENT_EXPORT(SQL) Database {
 
   // Interface with sql::test::ScopedErrorExpecter.
   using ScopedErrorExpecterCallback = base::RepeatingCallback<bool(int)>;
-  static void SetScopedErrorExpecter(ScopedErrorExpecterCallback* expecter,
-                                     base::PassKey<test::ScopedErrorExpecter>);
-  static void ResetScopedErrorExpecter(
-      base::PassKey<test::ScopedErrorExpecter>);
 
  private:
   // Statement accesses StatementRef which we don't want to expose to everybody
@@ -850,27 +635,6 @@ class COMPONENT_EXPORT(SQL) Database {
   FRIEND_TEST_ALL_PREFIXES(SQLDatabaseTest, RegisterIntentToUpload);
   FRIEND_TEST_ALL_PREFIXES(SQLiteFeaturesTest, WALNoClose);
   FRIEND_TEST_ALL_PREFIXES(SQLEmptyPathDatabaseTest, EmptyPathTest);
-
-  // A scoped utility to setup error reporting during the `Open()` operation
-  class ScopedOpenErrorReporter {
-   public:
-    // db: the database to instrument. Must outlive `this`
-    // histogram: the histogram to record the error code into. Will
-    // automatically be suffixed with `Database::histogram_tag()` if it's
-    // specified, "NoTag" otherwise.
-    ScopedOpenErrorReporter(Database* db, std::string_view histogram);
-    ~ScopedOpenErrorReporter();
-
-   private:
-    // The callback that will be invoked by the database in case of an error.
-    void OnErrorDuringOpen(SqliteResultCode code);
-
-    raw_ptr<Database> db_;
-    std::string_view histogram_;
-  };
-
-  // Invoke `open_error_reporting_callback_` if it's set.
-  void MaybeReportErrorDuringOpen(SqliteResultCode code);
 
   // Implements Open(), OpenInMemory().
   //
@@ -893,11 +657,6 @@ class COMPONENT_EXPORT(SQL) Database {
   // Internal close function used by Close() and RazeAndPoison().
   // |forced| indicates that orderly-shutdown checks should not apply.
   void CloseInternal(bool forced);
-
-  // Called when a blob opened with `GetStreamingBlob()` is closed. `result` may
-  // or may not be an error; if it is, `error_source` identifies which sqlite3
-  // call caused the error.
-  void OnStreamingBlobClosed(SqliteResultCode result, const char* error_source);
 
   // Construct a ScopedBlockingCall to annotate IO calls, but only if
   // database wasn't open in memory. ScopedBlockingCall uses |from_here| to
@@ -1096,16 +855,8 @@ class COMPONENT_EXPORT(SQL) Database {
   // This method must only be called while the database is successfully opened.
   sqlite3_file* GetSqliteVfsFile();
 
-  // Records a histogram named `name_prefix` suffixed with this database's
-  // histogram tag. For instance, `RecordTimingHistogram("Foo.", ...)` called on
-  // a database with the tag "Bar" will record into "Foo.Bar". This function
-  // chooses reasonable bucketing parameters for typical database operations
-  // timing and reports in microseconds.
-  void RecordTimingHistogram(std::string_view name_prefix,
-                             base::TimeDelta timing) const;
-
   // Returns the name of the track in which to record this database's events
-  // based on its histogram tag.
+  // based on its tag.
   perfetto::NamedTrack GetTracingNamedTrack() const;
 
   // Will eventually be checked on all methods. See https://crbug.com/1306694
@@ -1129,9 +880,6 @@ class COMPONENT_EXPORT(SQL) Database {
   // us when it's created or destroyed. This allows us to potentially close
   // any open statements when we encounter an error.
   absl::flat_hash_set<raw_ptr<StatementRef>> open_statements_;
-
-  // The number of blobs open for streaming, tracked for debugging purposes.
-  size_t outstanding_blob_count_ = 0;
 
   // When non-zero, indicates that `this` is inside `OnSqliteError()`.
   size_t handling_error_nesting_ = 0;
@@ -1177,7 +925,7 @@ class COMPONENT_EXPORT(SQL) Database {
   ErrorCallback error_callback_;
 
   // Developer-friendly database ID used in logging output and memory dumps.
-  std::string histogram_tag_;
+  std::string tag_;
 
   // Persist the track name as a member since perfetto needs the original string
   // for the name to remain alive (without taking ownership of it).
@@ -1185,11 +933,6 @@ class COMPONENT_EXPORT(SQL) Database {
 
   // Stores the dump provider object when db is open.
   std::unique_ptr<DatabaseMemoryDumpProvider> memory_dump_provider_;
-
-  // If set, this callback will be invoked when an sqlite error is triggered
-  // during `OpenInternal` or `Execute`s triggered from `Open`.
-  base::RepeatingCallback<void(SqliteResultCode)>
-      open_error_reporting_callback_;
 
   // Weak factory for tracking lifetime of `this` (as opposed to
   // `weak_factory_`, which will also invalidate pointers if the database is

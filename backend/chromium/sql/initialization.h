@@ -15,7 +15,7 @@ namespace sql {
 //
 // When `create_wrapper` is true, this will create a functionality-modifying
 // wrapper VFS and install it as the default. See `CreateVfsWrapper()`.
-void COMPONENT_EXPORT(SQL) EnsureSqliteInitialized(bool create_wrapper = true);
+void COMPONENT_EXPORT(SQL) EnsureSqliteInitialized();
 
 }  // namespace sql
 
