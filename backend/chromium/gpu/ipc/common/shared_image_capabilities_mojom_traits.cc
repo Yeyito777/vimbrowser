@@ -13,15 +13,11 @@ bool StructTraits<gpu::mojom::SharedImageCapabilitiesDataView,
          gpu::SharedImageCapabilities* out) {
   out->supports_scanout_shared_images = data.supports_scanout_shared_images();
 
-
-  out->supports_luminance_shared_images =
-      data.supports_luminance_shared_images();
   out->supports_r16_shared_images = data.supports_r16_shared_images();
   out->supports_ycbcr_nv12_sampling = data.supports_ycbcr_nv12_sampling();
   out->supports_ycbcr_p010_sampling = data.supports_ycbcr_p010_sampling();
   out->is_r16f_supported = data.is_r16f_supported();
 
-  out->shared_image_swap_chain = data.shared_image_swap_chain();
 
 #if BUILDFLAG(IS_MAC)
   out->texture_target_for_io_surfaces = data.texture_target_for_io_surfaces();

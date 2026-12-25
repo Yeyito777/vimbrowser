@@ -33,7 +33,6 @@ bool StructTraits<viz::mojom::RendererSettingsDataView, viz::RendererSettings>::
   out->partial_swap_enabled = data.partial_swap_enabled();
   out->slow_down_compositing_scale_factor =
       data.slow_down_compositing_scale_factor();
-  out->auto_resize_output_surface = data.auto_resize_output_surface();
 
 #if BUILDFLAG(IS_MAC)
   out->display_id = data.display_id();

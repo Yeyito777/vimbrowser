@@ -413,16 +413,6 @@ bool SharedGpuContext::LowLatencyUsageSupportedForCanvas2D(
     return false;
   }
 
-  // Swapchain-backed SharedImages always support low-latency usages.
-  bool can_use_swapchain = ContextProviderWrapper()
-                               ->ContextProvider()
-                               .SharedImageInterface()
-                               ->GetCapabilities()
-                               .shared_image_swap_chain;
-  if (can_use_swapchain) {
-    return true;
-  }
-
 #if BUILDFLAG(IS_ANDROID)
   // Low-latency usage on Android is possible only with SurfaceControl.
   if (!::features::IsAndroidSurfaceControlEnabled()) {

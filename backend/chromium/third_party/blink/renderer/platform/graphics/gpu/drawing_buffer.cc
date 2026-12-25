@@ -271,11 +271,6 @@ DrawingBuffer::DrawingBuffer(
                                 : kOpaque_SkAlphaType),
       requested_format_(want_alpha_channel ? GL_RGBA8 : GL_RGB8),
       context_info_(context_info),
-      using_swap_chain_(ContextProvider()
-                            ->SharedImageInterface()
-                            ->GetCapabilities()
-                            .shared_image_swap_chain &&
-                        desynchronized),
       low_latency_enabled_(desynchronized),
       want_depth_(want_depth),
       want_stencil_(want_stencil),
@@ -456,8 +451,6 @@ bool DrawingBuffer::PrepareTransferableResource(
     *out_resource = viz::TransferableResource::Make(
         shared_image, viz::TransferableResource::ResourceSource::kDrawingBuffer,
         sync_token);
-    out_resource->is_low_latency_rendering = shared_image->usage().Has(
-        gpu::SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE);
   } else {
     // Populate the TransferableResource with a SharedImage for the software
     // compositor.
@@ -476,9 +469,6 @@ bool DrawingBuffer::PrepareTransferableResource(
         resource.shared_image,
         viz::TransferableResource::ResourceSource::kDrawingBuffer,
         resource.sync_token);
-
-    out_resource->is_low_latency_rendering = resource.shared_image->usage().Has(
-        gpu::SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE);
 
     // This holds a ref on the DrawingBuffer that will keep it alive until the
     // mailbox is released (and while the release callback is running). It also
@@ -913,11 +903,8 @@ bool DrawingBuffer::Initialize(const gfx::Size& size, bool use_multisampling) {
 
   auto webgl_preferences = ContextProvider()->GetWebglPreferences();
 
-  // We can't use anything other than explicit resolve for swap chain, as the
-  // D3D11 texture backing the back buffer is single-sampled.
-  bool supports_implicit_resolve =
-      !using_swap_chain_ && extensions_util_->SupportsExtension(
-                                "GL_EXT_multisampled_render_to_texture");
+  bool supports_implicit_resolve = extensions_util_->SupportsExtension(
+      "GL_EXT_multisampled_render_to_texture");
 
   const auto& gpu_feature_info = ContextProvider()->GetGpuFeatureInfo();
   // With graphite, Skia is not using ANGLE, so ANGLE will never be able to know
@@ -1895,60 +1882,40 @@ scoped_refptr<DrawingBuffer::ColorBuffer> DrawingBuffer::CreateColorBuffer(
 #endif  // BUILDFLAG(IS_MAC)
 
   SkAlphaType back_buffer_alpha_type = kPremul_SkAlphaType;
-  if (using_swap_chain_) {
-    usage = usage | gpu::SHARED_IMAGE_USAGE_SCANOUT;
-    usage = usage | gpu::SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE;
-  } else {
-    // First see if creating a SharedImage that can be used as an overlay is
-    // feasible.
-    bool should_use_chromium_image = false;
-    if (SharedGpuContext::IsGpuCompositingEnabled() &&
-        chromium_image_usage_ == kAllowChromiumImage) {
-      should_use_chromium_image =
-          SharedGpuContext::WebGLImageChromiumEnabled() ||
-          (low_latency_enabled() &&
-           base::FeatureList::IsEnabled(
-               features::kLowLatencyWebGLImageChromium));
+  // First see if creating a SharedImage that can be used as an overlay is
+  // feasible.
+  bool should_use_chromium_image = false;
+  if (SharedGpuContext::IsGpuCompositingEnabled() &&
+      chromium_image_usage_ == kAllowChromiumImage) {
+    should_use_chromium_image =
+        SharedGpuContext::WebGLImageChromiumEnabled() ||
+        (low_latency_enabled() &&
+         base::FeatureList::IsEnabled(features::kLowLatencyWebGLImageChromium));
+  }
+  if (should_use_chromium_image) {
+    // Some older Intel GPUs (i8xx) don't support RGBX overlays.
+    if (color_buffer_format_ == viz::SinglePlaneFormat::kRGBX_8888 &&
+        GraphicsContext3DUtils::IsScanoutSupportedForCanvasWithFormat(
+            viz::SinglePlaneFormat::kBGRX_8888, caps)) {
+      color_buffer_format_ = viz::SinglePlaneFormat::kBGRX_8888;
     }
-    if (should_use_chromium_image) {
-      // Android's SharedImage backing for ChromiumImage does not support BGRX.
 
-      // TODO(b/286417069): BGRX has issues when Vulkan is used for raster and
-      // composite. Using BGRX is technically possible but will require a lot
-      // of work given the current state of the codebase. There are projects in
-      // flight that will make using BGRX a lot easier, but until then, simply
-      // use RGBX when Vulkan is enabled.
-      const auto& gpu_feature_info = ContextProvider()->GetGpuFeatureInfo();
-      const bool allow_bgrx =
-          gpu_feature_info.status_values[gpu::GPU_FEATURE_TYPE_VULKAN] !=
-          gpu::kGpuFeatureStatusEnabled;
-
-      // For ChromeOS explicitly specify BGRX instead of RGBX since some older
-      // Intel GPUs (i8xx) don't support RGBX overlays.
-      if (color_buffer_format_ == viz::SinglePlaneFormat::kRGBX_8888 &&
-          allow_bgrx &&
-          GraphicsContext3DUtils::IsScanoutSupportedForCanvasWithFormat(
-              viz::SinglePlaneFormat::kBGRX_8888, caps)) {
-        color_buffer_format_ = viz::SinglePlaneFormat::kBGRX_8888;
-      }
-
-      if (GraphicsContext3DUtils::IsScanoutSupportedForCanvasWithFormat(
-              color_buffer_format_, caps)) {
-        usage = usage | gpu::SHARED_IMAGE_USAGE_SCANOUT;
-        if (low_latency_enabled()) {
-          usage = usage | gpu::SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE;
-        }
+    if (GraphicsContext3DUtils::IsScanoutSupportedForCanvasWithFormat(
+            color_buffer_format_, caps)) {
+      usage = usage | gpu::SHARED_IMAGE_USAGE_SCANOUT;
+      if (low_latency_enabled()) {
+        usage = usage | gpu::SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE;
       }
     }
+  }
 
-    // Set the correct SkAlphaType on the new shared image if not using as an
-    // overlay (note that in the case of creating a SharedImage that can be
-    // used as an overlay we instead keep this buffer premultiplied, draw to
-    // |premultiplied_alpha_false_mailbox_|, and convert during copy).
-    if (requested_alpha_type_ == kUnpremul_SkAlphaType &&
-        !usage.Has(gpu::SHARED_IMAGE_USAGE_SCANOUT)) {
-      back_buffer_alpha_type = kUnpremul_SkAlphaType;
-    }
+  // Set the correct SkAlphaType on the new shared image if not using as an
+  // overlay (note that in the case of creating a SharedImage that can be
+  // used as an overlay we instead keep this buffer premultiplied, draw to
+  // |premultiplied_alpha_false_mailbox_|, and convert during copy).
+  if (requested_alpha_type_ == kUnpremul_SkAlphaType &&
+      !usage.Has(gpu::SHARED_IMAGE_USAGE_SCANOUT)) {
+    back_buffer_alpha_type = kUnpremul_SkAlphaType;
   }
 
   back_buffer_shared_image = sii->CreateSharedImage(
@@ -1971,7 +1938,7 @@ scoped_refptr<DrawingBuffer::ColorBuffer> DrawingBuffer::CreateColorBuffer(
     staging_texture_needed_ = true;
   }
 
-  // Import the backbuffer of swap chain or allocated SharedImage into GL.
+  // Import the allocated SharedImage into GL.
   std::unique_ptr<gpu::SharedImageTexture> si_texture =
       back_buffer_shared_image->CreateGLTexture(gl_);
   GLenum si_texture_target = back_buffer_shared_image->GetTextureTarget();

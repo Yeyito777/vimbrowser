@@ -8,13 +8,10 @@ module gpu.mojom;
 struct SharedImageCapabilities {
   bool supports_scanout_shared_images;
 
-  bool supports_luminance_shared_images;
   bool supports_r16_shared_images;
   bool supports_ycbcr_nv12_sampling;
   bool supports_ycbcr_p010_sampling;
   bool is_r16f_supported;
-
-  bool shared_image_swap_chain;
 
   [EnableIf=is_mac]
   uint32 texture_target_for_io_surfaces;

@@ -46,7 +46,6 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
     bool oes_standard_derivatives = false;
     bool oes_egl_image_external = false;
     bool oes_egl_image_external_essl3 = false;
-    bool oes_compressed_etc1_rgb8_texture = false;
     bool enable_texture_half_float_linear = false;
     bool angle_translated_shader_source = false;
     bool arb_texture_rectangle = false;
@@ -64,7 +63,6 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
     bool ext_texture_norm16 = false;
     bool chromium_image_ar30 = false;
     bool chromium_image_ab30 = false;
-    bool emulate_primitive_restart_fixed_index = false;
     bool ext_render_buffer_format_bgra8888 = false;
     bool ext_multisample_compatibility = false;
     bool ext_blend_func_extended = false;

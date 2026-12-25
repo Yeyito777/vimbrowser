@@ -33,10 +33,6 @@ static ResourceId CreateResourceInLayerTree(
           GL_TEXTURE_2D),
       TransferableResource::ResourceSource::kTest, gpu::SyncToken());
 
-  if (resource_context.is_low_latency_rendering) {
-    resource.is_low_latency_rendering = true;
-  }
-
   ResourceId resource_id =
       child_resource_provider->ImportResource(resource, base::DoNothing());
 
