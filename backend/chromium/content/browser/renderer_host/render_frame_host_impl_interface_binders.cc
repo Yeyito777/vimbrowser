@@ -104,10 +104,7 @@ class RenderViewHostMessageFilter : public mojo::MessageFilter {
 std::unique_ptr<mojo::MessageFilter>
 RenderFrameHostImpl::CreateMessageFilterForAssociatedReceiver(
     const char* interface_name) {
-  return std::make_unique<BackForwardCacheMessageFilter>(this, interface_name,
-                                                         policy);
-  filter_chain->Add(std::make_unique<RenderViewHostMessageFilter>(this));
-  // RenderViewHostMessageFilter might drop messages so add
+  return std::make_unique<RenderViewHostMessageFilter>(this);
 }
 
 void RenderFrameHostImpl::SetUpMojoConnection() {
