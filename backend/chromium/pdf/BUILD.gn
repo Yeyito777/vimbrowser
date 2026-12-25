@@ -66,7 +66,6 @@ if (enable_pdf) {
       "pdf_caret_client.h",
       "pdf_rect.cc",
       "pdf_rect.h",
-      "pdf_transform.h",
       "pdf_utils/dates.cc",
       "pdf_utils/dates.h",
       "pdf_utils/text_util.cc",

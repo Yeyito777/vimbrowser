@@ -102,7 +102,6 @@
 
 #include "chrome/browser/media/unified_autoplay_config.h"
 
-#include "chrome/browser/nearby_sharing/common/nearby_share_prefs.h"
 #include "chrome/browser/ui/webui/new_tab_page/ntp_pref_names.h"
 #include "components/headless/policy/headless_mode_prefs.h"
 #include "components/live_caption/pref_names.h"

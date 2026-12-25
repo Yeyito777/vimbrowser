@@ -170,8 +170,6 @@ static_library("browser") {
     "component_updater/registration.h",
     "component_updater/ssl_error_assistant_component_installer.cc",
     "component_updater/ssl_error_assistant_component_installer.h",
-    "defaults.cc",
-    "defaults.h",
     "download/chrome_download_manager_delegate.cc",
     "download/chrome_download_manager_delegate.h",
     "download/download_confirmation_reason.h",

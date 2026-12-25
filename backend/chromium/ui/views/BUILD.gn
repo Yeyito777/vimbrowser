@@ -197,7 +197,6 @@ component("views") {
     "controls/views_text_services_context_menu_base.h",
     "drag_controller.h",
     "drag_utils.h",
-    "event_monitor.h",
     "focus/focus_manager.h",
     "focus/focus_manager_delegate.h",
     "focus/focus_manager_factory.h",

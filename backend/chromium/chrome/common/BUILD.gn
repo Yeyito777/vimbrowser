@@ -23,7 +23,6 @@ fuzzer_test("ini_parser_fuzzer") {
   sources = [ "ini_parser_fuzzer.cc" ]
   deps = [
     "//base",
-    "//chrome/common:ini_parser",
   ]
 
   # Large ini files can cause test cases to timeout
@@ -63,11 +62,6 @@ source_set("channel_info") {
   }
 }
 
-source_set("ini_parser") {
-  configs += [ "//build/config/compiler:wexit_time_destructors" ]
-  deps = [ "//base" ]
-}
-
 group("common") {
   public_deps = [ ":common_lib" ]
 }
@@ -88,7 +82,6 @@ static_library("common_lib") {
   sources = [
     "chrome_content_client.cc",
     "chrome_content_client.h",
-    "chrome_isolated_world_ids.h",
     "chrome_result_codes.cc",
     "chrome_result_codes.h",
     "content_restriction.h",
@@ -122,7 +115,6 @@ static_library("common_lib") {
   public_deps = [
     ":buildflags",
     ":channel_info",
-    ":ini_parser",
     ":mojo_bindings",
     ":offline_page_auto_fetcher_mojom",
     ":request_code_constants",

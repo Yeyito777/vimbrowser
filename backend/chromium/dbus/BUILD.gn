@@ -14,7 +14,6 @@ component("dbus") {
     "bus.cc",
     "bus.h",
     "dbus_export.h",
-    "dbus_result.h",
     "dbus_statistics.cc",
     "dbus_statistics.h",
     "error.cc",
@@ -37,7 +36,6 @@ component("dbus") {
     "string_util.h",
     "util.cc",
     "util.h",
-    "values_util.h",
   ]
 
   defines = [ "DBUS_IMPLEMENTATION" ]

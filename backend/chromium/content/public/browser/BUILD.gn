@@ -107,8 +107,6 @@ source_set("browser_sources") {
     "devtools_socket_factory.h",
     "disallow_activation_reason.h",
     "document_picture_in_picture_window_controller.h",
-    "document_ref.cc",
-    "document_ref.h",
     "document_service.h",
     "document_service_internal.cc",
     "document_service_internal.h",

@@ -613,10 +613,6 @@ source_set("libcef_static") {
           "libcef/browser/views/view_util_mac.mm",
           "libcef/common/util_mac.h",
           "libcef/common/util_mac.mm",
-
-          # For Chrome runtime support.
-          "//chrome/app/chrome_main_mac.h",
-          "//chrome/app/chrome_main_mac.mm",
         ]
   } else {
     sources +=

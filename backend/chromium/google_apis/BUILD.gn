@@ -96,7 +96,6 @@ component("google_apis") {
   sources = [
     "api_key_cache.cc",
     "api_key_cache.h",
-    "credentials_mode.h",
     "default_api_keys-inc.cc",
     "default_api_keys.h",
     "gaia/core_account_id.cc",

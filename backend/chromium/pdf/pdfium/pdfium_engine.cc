@@ -49,7 +49,6 @@
 #include "pdf/loader/url_loader.h"
 #include "pdf/page_character_index.h"
 #include "pdf/pdf_caret.h"
-#include "pdf/pdf_transform.h"
 #include "pdf/pdf_utils/text_util.h"
 #include "pdf/pdfium/pdfium_api_string_buffer_adapter.h"
 #include "pdf/pdfium/pdfium_api_wrappers.h"

@@ -434,7 +434,6 @@ component("data_exchange") {
   defines = [ "IS_UI_BASE_DATA_EXCHANGE_IMPL" ]
 
   sources = [
-    "dragdrop/download_file_info.h",
     "dragdrop/download_file_interface.h",
     "dragdrop/os_exchange_data_provider.h",
     "dragdrop/os_exchange_data_provider_factory_ozone.cc",

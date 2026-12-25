@@ -161,7 +161,6 @@
 #include "content/public/browser/context_menu_params.h"
 #include "content/public/browser/cookie_access_details.h"
 #include "content/public/browser/disallow_activation_reason.h"
-#include "content/public/browser/document_ref.h"
 #include "content/public/browser/document_service_internal.h"
 #include "content/public/browser/download_manager.h"
 #include "content/public/browser/error_navigation_trigger.h"

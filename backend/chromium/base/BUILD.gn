@@ -1031,8 +1031,6 @@ component("base") {
     "debug/crash_logging.h",
     "debug/stack_trace.cc",
     "debug/stack_trace.h",
-    "files/drive_info.cc",
-    "files/drive_info.h",
     "files/file_enumerator.cc",
     "files/file_enumerator.h",
     "files/file_util.cc",
@@ -1096,10 +1094,6 @@ component("base") {
     "files/file_util_posix.cc",
     "memory/page_size_posix.cc",
   ]
-
-  if (!is_apple) {
-    sources += [ "files/drive_info_posix.cc" ]
-  }
 
   sources += [
     "process/process_metrics_posix.cc",
@@ -1239,7 +1233,6 @@ component("base") {
       "enterprise_util.cc",
       "enterprise_util.h",
       "enterprise_util_mac.mm",
-      "files/drive_info_mac.cc",
       "files/file_path_watcher_fsevents.cc",
       "files/file_path_watcher_fsevents.h",
       "files/file_path_watcher_kqueue.cc",
