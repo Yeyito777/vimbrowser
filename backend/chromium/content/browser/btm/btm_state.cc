@@ -10,14 +10,13 @@
 namespace content {
 
 BtmState::BtmState(BtmStorage* storage, std::string site)
-    : storage_(storage), site_(std::move(site)), was_loaded_(false) {}
+    : storage_(storage), site_(std::move(site)) {}
 
 BtmState::BtmState(BtmStorage* storage,
                    std::string site,
                    const StateValue& state)
     : storage_(storage),
       site_(std::move(site)),
-      was_loaded_(true),
       state_(state) {}
 
 BtmState::BtmState(BtmState&&) = default;

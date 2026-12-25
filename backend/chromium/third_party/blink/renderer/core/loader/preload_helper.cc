@@ -99,21 +99,6 @@ class LoadDictionaryWhenIdleTask final : public IdleTask {
   Member<PendingLinkPreload> pending_preload_;
 };
 
-void SendMessageToConsoleForPossiblyNullDocument(
-    ConsoleMessage* console_message,
-    Document* document,
-    LocalFrame* frame) {
-  DCHECK(document || frame);
-  DCHECK(!document || document->GetFrame() == frame);
-  // Route the console message through Document if possible, so that script line
-  // numbers can be included. Otherwise, route directly to the FrameConsole, to
-  // ensure we never drop a message.
-  if (document)
-    document->AddConsoleMessage(console_message);
-  else
-    frame->Console().AddMessage(console_message);
-}
-
 bool IsSupportedType(ResourceType resource_type, const String& mime_type) {
   if (mime_type.empty())
     return true;

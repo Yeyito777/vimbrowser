@@ -128,23 +128,6 @@ void DidFindRegistrationForStartActiveWorker(
           std::move(callback)));
 }
 
-void DidStartWorker(
-    scoped_refptr<ServiceWorkerVersion> version,
-    ServiceWorkerContext::StartWorkerCallback info_callback,
-    ServiceWorkerContext::StatusCodeResponseCallback failure_callback,
-    blink::ServiceWorkerStatusCode start_worker_status) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (start_worker_status != blink::ServiceWorkerStatusCode::kOk) {
-    std::move(failure_callback)
-        .Run(StatusCodeResponse{.status_code = start_worker_status});
-    return;
-  }
-  EmbeddedWorkerInstance* instance = version->embedded_worker();
-  std::move(info_callback)
-      .Run(version->version_id(), instance->process_id(), instance->thread_id(),
-           version->worker_host()->token());
-}
-
 void RunOnceClosure(scoped_refptr<ServiceWorkerContextWrapper> ref_holder,
                     base::OnceClosure task) {
   std::move(task).Run();

@@ -704,9 +704,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   // content module.
   static size_t GetMaxRendererProcessCount();
 
-  // TODO(siggi): Remove once https://crbug.com/806661 is resolved.
-  using AnalyzeHungRendererFunction = void (*)(const base::Process& renderer);
-
   // Allows tests to override host interface binding behavior. Any interface
   // binding request which would normally pass through the RPH's internal
   // IOThreadHostImpl::BindHostReceiver() will pass through |callback| first if
