@@ -41,13 +41,6 @@ const PaintImage::Id PaintImage::kInvalidId = -2;
 const PaintImage::ContentId PaintImage::kInvalidContentId = -1;
 const PaintImage::GeneratorClientId PaintImage::kDefaultGeneratorClientId = 0;
 
-ImageHeaderMetadata::ImageHeaderMetadata() = default;
-ImageHeaderMetadata::ImageHeaderMetadata(const ImageHeaderMetadata& other) =
-    default;
-ImageHeaderMetadata& ImageHeaderMetadata::operator=(
-    const ImageHeaderMetadata& other) = default;
-ImageHeaderMetadata::ImageHeaderMetadata::~ImageHeaderMetadata() = default;
-
 PaintImage::PaintImage() = default;
 PaintImage::PaintImage(const PaintImage& other) = default;
 PaintImage::PaintImage(PaintImage&& other) = default;
@@ -357,10 +350,11 @@ gfx::ContentColorUsage PaintImage::GetContentColorUsage() const {
   return gfx::ContentColorUsage::kWideColorGamut;
 }
 
-const ImageHeaderMetadata* PaintImage::GetImageHeaderMetadata() const {
-  if (paint_image_generator_)
-    return paint_image_generator_->GetMetadataForDecodeAcceleration();
-  return nullptr;
+gfx::HDRMetadata PaintImage::GetHDRMetadata() const {
+  if (paint_image_generator_) {
+    return paint_image_generator_->GetHDRMetadata();
+  }
+  return gfx::HDRMetadata();
 }
 
 bool PaintImage::IsYuv(

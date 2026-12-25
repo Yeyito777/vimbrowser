@@ -103,20 +103,6 @@ bool IsSimpleLossyWebPImage(const sk_sp<const SkData>& blob) {
          !UNSAFE_TODO(memcmp(blob->bytes() + 8UL, "WEBPVP8 ", 8));
 }
 
-// This method parses |blob|'s header and emits a UMA with the file format, as
-// defined by WebP, see WebPFileFormat.
-void UpdateWebPFileFormatUMA(const sk_sp<const SkData>& blob) {
-  if (!blink::IsMainThread()) {
-    return;
-  }
-
-  WebPBitstreamFeatures features;
-  if (WebPGetFeatures(blob->bytes(), blob->size(), &features) !=
-      VP8_STATUS_OK) {
-    return;
-  }
-}
-
 }  // namespace
 
 namespace blink {
@@ -304,7 +290,6 @@ bool WEBPImageDecoder::UpdateDemuxer() {
       return SetFailed();
     }
 
-    UpdateWebPFileFormatUMA(consolidated_data_);
 
     format_flags_ = WebPDemuxGetI(demux_, WEBP_FF_FORMAT_FLAGS);
     if (!(format_flags_ & ANIMATION_FLAG)) {
@@ -780,17 +765,6 @@ bool WEBPImageDecoder::DecodeSingleFrame(const uint8_t* data_bytes,
       Clear();
       return SetFailed();
   }
-}
-
-cc::ImageHeaderMetadata WEBPImageDecoder::MakeMetadataForDecodeAcceleration()
-    const {
-  cc::ImageHeaderMetadata image_metadata =
-      ImageDecoder::MakeMetadataForDecodeAcceleration();
-
-  DCHECK(consolidated_data_);
-  image_metadata.webp_is_non_extended_lossy =
-      IsSimpleLossyWebPImage(consolidated_data_);
-  return image_metadata;
 }
 
 bool WEBPImageDecoder::FrameStatusSufficientForSuccessors(wtf_size_t index) {

@@ -89,11 +89,7 @@ class PLATFORM_EXPORT JPEGImageDecoder final : public ImageDecoder {
   // ImageDecoder:
   void DecodeSize() override;
   void Decode(wtf_size_t) override;
-  cc::ImageHeaderMetadata MakeMetadataForDecodeAcceleration() const override;
-
-  // Attempts to calculate the coded size of the JPEG image. Returns a zero
-  // initialized gfx::Size upon failure.
-  gfx::Size GetImageCodedSize() const;
+  bool HasValidCodedSize() const override;
 
   // Decodes the image. If decoding fails but there is no more
   // data coming, sets the "decode failure" flag.
