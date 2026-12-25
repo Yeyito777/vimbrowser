@@ -478,13 +478,9 @@ constexpr int kGearboxGenericBuiltinIdOffset = -2;
   CPP(EmptyFunction, kDontAdaptArgumentsSentinel)                              \
   CPP(EmptyFunction1, JSParameterCount(1))                                     \
   CPP(Illegal, kDontAdaptArgumentsSentinel)                                    \
-  CPP(IllegalInvocationThrower, kDontAdaptArgumentsSentinel)                   \
   CPP(StrictPoisonPillThrower, JSParameterCount(0))                            \
   CPP(UnsupportedThrower, kDontAdaptArgumentsSentinel)                         \
   TFJ(ReturnReceiver, kJSArgcReceiverSlots, kReceiver)                         \
-                                                                               \
-  /* AbstractModuleSource */                                                   \
-  CPP(AbstractModuleSourceToStringTag, JSParameterCount(0))                    \
                                                                                \
   /* Array */                                                                  \
   TFC(ArrayConstructor, JSTrampoline)                                          \

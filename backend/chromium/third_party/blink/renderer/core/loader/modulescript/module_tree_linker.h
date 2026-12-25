@@ -53,7 +53,6 @@ class CORE_EXPORT ModuleTreeLinker final : public SingleModuleClient {
                  ModuleType,
                  const ScriptFetchOptions&,
                  base::PassKey<ModuleTreeLinkerRegistry>,
-                 v8::ModuleImportPhase,
                  String referrer);
   void FetchRootInline(ModuleScript*, base::PassKey<ModuleTreeLinkerRegistry>);
 
@@ -74,7 +73,7 @@ class CORE_EXPORT ModuleTreeLinker final : public SingleModuleClient {
 #endif
   void AdvanceState(State);
 
-  void NotifyModuleLoadFinished(ModuleScript*, v8::ModuleImportPhase) override;
+  void NotifyModuleLoadFinished(ModuleScript*) override;
   void FetchDescendants(const ModuleScript*);
 
   // Completion of [FD].

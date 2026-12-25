@@ -782,11 +782,6 @@ Builtins::JSBuiltinStateFlags Builtins::GetJSBuiltinState(Builtin builtin) {
       // Various feature-dependent builtins.
       //
 
-    // --js-source-phase-imports
-    case Builtin::kIllegalInvocationThrower:
-    case Builtin::kAbstractModuleSourceToStringTag:
-      RETURN_FLAG_DEPENDENT_BUILTIN_STATE(v8_flags.js_source_phase_imports);
-
     // --js-promise-try
     case Builtin::kPromiseTry:
       RETURN_FLAG_DEPENDENT_BUILTIN_STATE(v8_flags.js_promise_try);

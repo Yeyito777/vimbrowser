@@ -108,45 +108,17 @@ v8::Local<v8::Module> ModuleRecordResolverImpl::Resolve(
     const ModuleRequest& module_request,
     v8::Local<v8::Module> referrer,
     ExceptionState& exception_state) {
-  CHECK_EQ(module_request.import_phase, ModuleImportPhase::kEvaluation);
   ModuleScript* module_script = ResolveImpl(module_request, referrer);
   // <spec step="8">Assert: resolved module script is a module script (i.e., is
   // not null or "fetching").</spec>
   //
   // <spec step="9">Assert: resolved module script's record is not null.</spec>
   DCHECK(module_script);
-  if (module_script->IsWasmModuleRecord()) {
-    exception_state.ThrowSyntaxError(
-        StrCat({module_request.specifier, kWasmImportInEvaluationPhaseError}));
-    return v8::Local<v8::Module>();
-  }
   v8::Local<v8::Module> record = module_script->V8Module();
   CHECK(!record.IsEmpty());
 
   // <spec step="10">Return resolved module script's record.</spec>
   return record;
-}
-
-v8::Local<v8::WasmModuleObject> ModuleRecordResolverImpl::ResolveSource(
-    const ModuleRequest& module_request,
-    v8::Local<v8::Module> referrer,
-    ExceptionState& exception_state) {
-  DCHECK_EQ(module_request.import_phase, ModuleImportPhase::kSource);
-  ModuleScript* module_script = ResolveImpl(module_request, referrer);
-  // <spec step="8">Assert: resolved module script is a module script (i.e., is
-  // not null or "fetching").</spec>
-  //
-  // <spec step="9">Assert: resolved module script's record is not null.</spec>
-  DCHECK(module_script);
-  if (!module_script->IsWasmModuleRecord()) {
-    exception_state.ThrowSyntaxError(
-        StrCat({module_request.specifier, kNonWasmImportInSourcePhaseError}));
-    return v8::Local<v8::WasmModuleObject>();
-  }
-  v8::Local<v8::WasmModuleObject> module_source = module_script->WasmModule();
-  CHECK(!module_source.IsEmpty());
-  // <spec step="10">Return resolved module script's record.</spec>
-  return module_source;
 }
 
 void ModuleRecordResolverImpl::ContextDestroyed() {

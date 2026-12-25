@@ -575,8 +575,7 @@ void PreloadHelper::ModulePreloadIfNeeded(
     if (client) {
       modulator->TaskRunner()->PostTask(
           FROM_HERE, BindOnce(&SingleModuleClient::NotifyModuleLoadFinished,
-                              WrapPersistent(client), nullptr,
-                              ModuleImportPhase::kEvaluation));
+                              WrapPersistent(client), nullptr));
     }
     return;
   }
@@ -671,8 +670,7 @@ void PreloadHelper::ModulePreloadIfNeeded(
                          params.referrer_policy,
                          mojom::blink::FetchPriorityHint::kAuto,
                          RenderBlockingBehavior::kNonBlocking),
-      Referrer::NoReferrer(),
-      TextPosition::MinimumPosition(), ModuleImportPhase::kEvaluation);
+      Referrer::NoReferrer(), TextPosition::MinimumPosition());
 
   // Step 13. "Fetch a modulepreload module script graph given url, destination,
   // settings object, and options. Wait until the algorithm asynchronously

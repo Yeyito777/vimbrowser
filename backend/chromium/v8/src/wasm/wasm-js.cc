@@ -3219,42 +3219,8 @@ void WasmJs::InstallModule(Isolate* isolate,
   DirectHandle<JSGlobalObject> global = isolate->global_object();
   DirectHandle<NativeContext> native_context(global->native_context(), isolate);
 
-  DirectHandle<JSFunction> module_constructor;
-  if (v8_flags.js_source_phase_imports) {
-    DirectHandle<FunctionTemplateInfo>
-        intrinsic_abstract_module_source_interface_template =
-            NewFunctionTemplate(isolate, nullptr, false);
-    DirectHandle<JSObject> abstract_module_source_prototype =
-        DirectHandle<JSObject>(
-            native_context->abstract_module_source_prototype(), isolate);
-    ApiNatives::AddDataProperty(
-        isolate, intrinsic_abstract_module_source_interface_template,
-        isolate->factory()->prototype_string(),
-        abstract_module_source_prototype, NONE);
-
-    // Check that this is a reinstallation of the Module object.
-    DirectHandle<String> name = v8_str(isolate, "Module");
-    CHECK(
-        JSObject::HasRealNamedProperty(isolate, webassembly, name).ToChecked());
-    // Reinstall the Module object with AbstractModuleSource as prototype.
-    module_constructor =
-        CreateFunc(isolate, name, wasm::WebAssemblyModule, true,
-                   SideEffectType::kHasNoSideEffect,
-                   intrinsic_abstract_module_source_interface_template);
-    // WebAssembly.Module is a subclass of %AbstractModuleSource%, hence
-    // Object.GetPrototypeOf(WebAssembly.Module) === %AbstractModuleSource%.
-    JSObject::ForceSetPrototype(
-        isolate, module_constructor,
-        direct_handle(native_context->abstract_module_source_function(),
-                      isolate));
-    module_constructor->shared()->set_length(1);
-    JSObject::SetOwnPropertyIgnoreAttributes(webassembly, name,
-                                             module_constructor, DONT_ENUM)
-        .Assert();
-  } else {
-    module_constructor = InstallConstructorFunc(isolate, webassembly, "Module",
-                                                wasm::WebAssemblyModule);
-  }
+  DirectHandle<JSFunction> module_constructor = InstallConstructorFunc(
+      isolate, webassembly, "Module", wasm::WebAssemblyModule);
   SetupConstructor(isolate, module_constructor, WASM_MODULE_OBJECT_TYPE,
                    WasmModuleObject::kHeaderSize, "WebAssembly.Module");
   native_context->set_wasm_module_constructor(*module_constructor);
@@ -3285,10 +3251,6 @@ void WasmJs::Install(Isolate* isolate) {
   // installed as "WebAssembly" property.
   DirectHandle<JSObject> webassembly(native_context->wasm_webassembly_object(),
                                      isolate);
-  if (v8_flags.js_source_phase_imports) {
-    // Reinstall the Module object with the experimental interface.
-    InstallModule(isolate, webassembly);
-  }
 
   // Expose the API on the global object if not in jitless mode (with more
   // subtleties).

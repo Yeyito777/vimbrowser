@@ -2203,11 +2203,6 @@ Local<String> ModuleRequest::GetSpecifier() const {
   return ToApiHandle<String>(i::direct_handle(self->specifier(), i_isolate));
 }
 
-ModuleImportPhase ModuleRequest::GetPhase() const {
-  auto self = Utils::OpenDirectHandle(this);
-  return self->phase();
-}
-
 int ModuleRequest::GetSourceOffset() const {
   return Utils::OpenDirectHandle(this)->position();
 }
@@ -2299,7 +2294,7 @@ Location Module::SourceOffsetToLocation(int offset) const {
   return v8::Location(info.line, info.column);
 }
 
-Local<Value> Module::GetModuleNamespace(v8::ModuleImportPhase phase) {
+Local<Value> Module::GetModuleNamespace() {
   Utils::ApiCheck(
       GetStatus() >= kInstantiated, "v8::Module::GetModuleNamespace",
       "v8::Module::GetModuleNamespace must be used on an instantiated module");
@@ -2308,7 +2303,7 @@ Local<Value> Module::GetModuleNamespace(v8::ModuleImportPhase phase) {
   i::DisallowJavascriptExecutionDebugOnly no_execution(i_isolate);
   i::DisallowExceptionsDebugOnly no_exceptions(i_isolate);
   i::DirectHandle<i::JSModuleNamespace> module_namespace =
-      i::Module::GetModuleNamespace(i_isolate, self, phase);
+      i::Module::GetModuleNamespace(i_isolate, self);
   return ToApiHandle<Value>(module_namespace);
 }
 
@@ -2372,15 +2367,13 @@ int Module::GetIdentityHash() const {
 }
 
 Maybe<bool> Module::InstantiateModule(
-    Local<Context> context, ResolveModuleByIndexCallback module_callback,
-    ResolveSourceByIndexCallback source_callback) {
+    Local<Context> context, ResolveModuleByIndexCallback module_callback) {
   auto i_isolate = i::Isolate::Current();
   EnterV8Scope<> api_scope{i_isolate, context,
                            RCCId::kAPI_Module_InstantiateModule};
 
   i::Module::UserResolveCallbacks callbacks;
   callbacks.module_callback_by_index = module_callback;
-  callbacks.source_callback_by_index = source_callback;
   if (!i::Module::Instantiate(i_isolate, Utils::OpenHandle(this), context,
                               callbacks)) {
     return {};
@@ -2389,14 +2382,12 @@ Maybe<bool> Module::InstantiateModule(
 }
 
 Maybe<bool> Module::InstantiateModule(Local<Context> context,
-                                      ResolveModuleCallback module_callback,
-                                      ResolveSourceCallback source_callback) {
+                                      ResolveModuleCallback module_callback) {
   auto i_isolate = i::Isolate::Current();
   EnterV8Scope<> api_scope{i_isolate, context,
                            RCCId::kAPI_Module_InstantiateModule};
   i::Module::UserResolveCallbacks callbacks;
   callbacks.module_callback = module_callback;
-  callbacks.source_callback = source_callback;
   if (!i::Module::Instantiate(i_isolate, Utils::OpenHandle(this), context,
                               callbacks)) {
     return {};
@@ -2420,57 +2411,6 @@ MaybeLocal<Value> Module::Evaluate(Local<Context> context) {
                   "Expected instantiated module");
 
   return api_scope.EscapeMaybe(i::Module::Evaluate(i_isolate, self));
-}
-
-MaybeLocal<Value> Module::EvaluateForImportDefer(Local<Context> context) {
-  auto i_isolate = i::Isolate::Current();
-  TRACE_EVENT_CALL_STATS_SCOPED(i_isolate, "v8", "V8.Execute");
-  EnterV8Scope<InternalEscapableScope> api_scope{i_isolate, context,
-                                                 RCCId::kAPI_Module_Evaluate};
-  auto self = Utils::OpenHandle(this);
-  i::Zone zone(i_isolate->allocator(), ZONE_NAME);
-  i::ZoneVector<i::Handle<i::SourceTextModule>> evaluation_list(&zone);
-  i::UnorderedModuleSet seen_modules(&zone);
-  i::UnorderedModuleSet evaluation_set(&zone);
-  if (i::IsSourceTextModule(*self)) {
-    i::SourceTextModule::GatherAsynchronousTransitiveDependencies(
-        i_isolate, self, &evaluation_set, &evaluation_list, &seen_modules);
-  }
-
-  if (evaluation_list.empty()) {
-    Local<Value> module_namespace =
-        this->GetModuleNamespace(ModuleImportPhase::kDefer);
-    Local<Promise::Resolver> module_resolver =
-        Promise::Resolver::New(context).ToLocalChecked();
-    module_resolver->Resolve(context, module_namespace).ToChecked();
-    return api_scope.Escape(module_resolver->GetPromise());
-  }
-
-  i::DirectHandleVector<i::JSPromise> promises(i_isolate);
-  for (size_t i = 0; i < evaluation_list.size(); i++) {
-    i::Handle<i::Module> dep_module = evaluation_list[i];
-    Local<Module> v8_dep_module = Utils::ToLocal(dep_module);
-    MaybeLocal<Value> maybe_eval_result = v8_dep_module->Evaluate(context);
-    if (maybe_eval_result.IsEmpty()) {
-      return api_scope.EscapeMaybe(MaybeLocal<Value>());
-    }
-    Local<Value> eval_result = maybe_eval_result.ToLocalChecked();
-    CHECK(eval_result->IsPromise());
-    i::DirectHandle<i::JSPromise> promise_handle =
-        Utils::OpenDirectHandle(*eval_result.As<Promise>());
-    promises.push_back(promise_handle);
-  }
-
-  // TODO(caiolima): The call to native Promise "then" is yet to be approved
-  // on https://github.com/tc39/proposal-defer-import-eval/pull/77. Revisit it
-  // after a decision is made.
-  i::MaybeHandle<i::JSPromise> maybe_promise_all_result =
-      i::JSPromise::PerformPromiseAll(i_isolate, promises);
-  if (maybe_promise_all_result.is_null()) {
-    return api_scope.EscapeMaybe(MaybeLocal<Value>());
-  }
-  return api_scope.Escape(
-      Utils::ToLocal(maybe_promise_all_result.ToHandleChecked()));
 }
 
 Local<Module> Module::CreateSyntheticModule(
@@ -10032,12 +9972,6 @@ void Isolate::SetHostImportModuleDynamicallyCallback(
     HostImportModuleDynamicallyCallback callback) {
   i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(this);
   i_isolate->SetHostImportModuleDynamicallyCallback(callback);
-}
-
-void Isolate::SetHostImportModuleWithPhaseDynamicallyCallback(
-    HostImportModuleWithPhaseDynamicallyCallback callback) {
-  i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(this);
-  i_isolate->SetHostImportModuleWithPhaseDynamicallyCallback(callback);
 }
 
 void Isolate::SetHostInitializeImportMetaObjectCallback(

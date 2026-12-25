@@ -258,47 +258,23 @@ MaybeHandle<Cell> SourceTextModule::ResolveImport(
       Cast<ModuleRequest>(
           module->info()->module_requests()->get(module_request_index)),
       isolate);
-  ModuleImportPhase phase = module_request->phase();
-  switch (phase) {
-    case ModuleImportPhase::kSource: {
-      DCHECK(v8_flags.js_source_phase_imports);
-
-      // https://tc39.es/proposal-source-phase-imports/#sec-source-text-module-record-initialize-environment
-      // InitializeEnvironment
-      // 7.c. Else if in.[[ImportName]] is source, then
-      // 7.c.i. Let moduleSourceObject be ? importedModule.GetModuleSource().
-      // 7.c.ii. Perform ! env.CreateImmutableBinding(in.[[LocalName]], true).
-      // 7.c.iii. Perform ! env.InitializeBinding(in.[[LocalName]],
-      //          moduleSourceObject).
-      Handle<Cell> cell = isolate->factory()->NewCell();
-      cell->set_value(module->requested_modules()->get(module_request_index));
-      return cell;
-    }
-    case ModuleImportPhase::kDefer:
-    case ModuleImportPhase::kEvaluation: {
-      Handle<Module> requested_module(
-          Cast<Module>(module->requested_modules()->get(module_request_index)),
-          isolate);
-      DirectHandle<String> module_specifier(
-          Cast<String>(module_request->specifier()), isolate);
-      Handle<String> name;
-      if (maybe_name.ToHandle(&name)) {
-        MaybeHandle<Cell> result =
-            Module::ResolveExport(isolate, requested_module, module_specifier,
-                                  name, loc, must_resolve, resolve_set);
-        DCHECK_IMPLIES(isolate->has_exception(), result.is_null());
-        return result;
-      } else {
-        // This is to resolve an indirect include of the * as namespace.
-        // b. If in.[[ImportName]] is namespace-object, then
-        //   i. Let namespace be GetModuleNamespace(importedModule,
-        //   in.[[ModuleRequest]].[[Phase]]).
-        return GetModuleNamespaceCell(isolate, requested_module, phase);
-      }
-    }
-    default:
-      UNREACHABLE();
+  Handle<Module> requested_module(
+      Cast<Module>(module->requested_modules()->get(module_request_index)),
+      isolate);
+  DirectHandle<String> module_specifier(
+      Cast<String>(module_request->specifier()), isolate);
+  Handle<String> name;
+  if (maybe_name.ToHandle(&name)) {
+    MaybeHandle<Cell> result =
+        Module::ResolveExport(isolate, requested_module, module_specifier, name,
+                              loc, must_resolve, resolve_set);
+    DCHECK_IMPLIES(isolate->has_exception(), result.is_null());
+    return result;
   }
+  // This is to resolve an indirect include of the * as namespace.
+  // b. If in.[[ImportName]] is namespace-object, then
+  //   i. Let namespace be GetModuleNamespace(importedModule).
+  return GetModuleNamespaceCell(isolate, requested_module);
 }
 
 MaybeHandle<Cell> SourceTextModule::ResolveExportUsingStarExports(
@@ -382,72 +358,32 @@ bool SourceTextModule::PrepareInstantiate(
     DirectHandle<String> specifier(module_request->specifier(), isolate);
     DirectHandle<FixedArray> import_attributes(
         module_request->import_attributes(), isolate);
-    switch (module_request->phase()) {
-      case ModuleImportPhase::kDefer:
-      case ModuleImportPhase::kEvaluation: {
-        v8::Local<v8::Module> api_requested_module;
-        if (callbacks.module_callback != nullptr) {
-          if (!callbacks
-                   .module_callback(
-                       context, v8::Utils::ToLocal(specifier),
-                       v8::Utils::FixedArrayToLocal(import_attributes),
-                       v8::Utils::ToLocal(Cast<Module>(module)))
-                   .ToLocal(&api_requested_module)) {
-            return false;
-          }
-        } else {
-          DCHECK_NOT_NULL(callbacks.module_callback_by_index);
-          if (!callbacks
-                   .module_callback_by_index(
-                       context, i, v8::Utils::ToLocal(Cast<Module>(module)))
-                   .ToLocal(&api_requested_module)) {
-            return false;
-          }
-        }
-        DirectHandle<Module> requested_module =
-            Utils::OpenDirectHandle(*api_requested_module);
-        requested_modules->set(i, *requested_module);
-        break;
+    v8::Local<v8::Module> api_requested_module;
+    if (callbacks.module_callback != nullptr) {
+      if (!callbacks
+               .module_callback(context, v8::Utils::ToLocal(specifier),
+                                v8::Utils::FixedArrayToLocal(import_attributes),
+                                v8::Utils::ToLocal(Cast<Module>(module)))
+               .ToLocal(&api_requested_module)) {
+        return false;
       }
-      case ModuleImportPhase::kSource: {
-        DCHECK(v8_flags.js_source_phase_imports);
-        v8::Local<v8::Object> api_requested_module_source;
-        if (callbacks.source_callback != nullptr) {
-          if (!callbacks
-                   .source_callback(
-                       context, v8::Utils::ToLocal(specifier),
-                       v8::Utils::FixedArrayToLocal(import_attributes),
-                       v8::Utils::ToLocal(Cast<Module>(module)))
-                   .ToLocal(&api_requested_module_source)) {
-            return false;
-          }
-        } else {
-          DCHECK_NOT_NULL(callbacks.source_callback_by_index);
-          if (!callbacks
-                   .source_callback_by_index(
-                       context, i, v8::Utils::ToLocal(Cast<Module>(module)))
-                   .ToLocal(&api_requested_module_source)) {
-            return false;
-          }
-        }
-        DirectHandle<JSReceiver> requested_module_source =
-            Utils::OpenDirectHandle(*api_requested_module_source);
-        requested_modules->set(i, *requested_module_source);
-        break;
+    } else {
+      DCHECK_NOT_NULL(callbacks.module_callback_by_index);
+      if (!callbacks
+               .module_callback_by_index(
+                   context, i, v8::Utils::ToLocal(Cast<Module>(module)))
+               .ToLocal(&api_requested_module)) {
+        return false;
       }
-      default:
-        UNREACHABLE();
     }
+    DirectHandle<Module> requested_module =
+        Utils::OpenDirectHandle(*api_requested_module);
+    requested_modules->set(i, *requested_module);
   }
 
   // Recurse.
   const uint32_t requested_modules_len = requested_modules->ulength().value();
   for (uint32_t i = 0; i < requested_modules_len; ++i) {
-    DirectHandle<ModuleRequest> module_request(
-        Cast<ModuleRequest>(module_requests->get(i)), isolate);
-    if (module_request->phase() == ModuleImportPhase::kSource) {
-      continue;
-    }
     DirectHandle<Module> requested_module(
         Cast<Module>(requested_modules->get(i)), isolate);
     if (!Module::PrepareInstantiate(isolate, requested_module, context,
@@ -616,17 +552,10 @@ bool SourceTextModule::FinishInstantiate(
   (*dfs_index)++;
 
   // Recurse.
-  DirectHandle<FixedArray> module_requests(module->info()->module_requests(),
-                                           isolate);
   DirectHandle<FixedArray> requested_modules(module->requested_modules(),
                                              isolate);
   const uint32_t requested_modules_len = requested_modules->ulength().value();
   for (uint32_t i = 0; i < requested_modules_len; ++i) {
-    DirectHandle<ModuleRequest> module_request(
-        Cast<ModuleRequest>(module_requests->get(i)), isolate);
-    if (module_request->phase() == ModuleImportPhase::kSource) {
-      continue;
-    }
     Handle<Module> requested_module(Cast<Module>(requested_modules->get(i)),
                                     isolate);
     if (!Module::FinishInstantiate(isolate, requested_module, stack, dfs_index,
@@ -726,10 +655,6 @@ void SourceTextModule::FetchStarExports(Isolate* isolate,
       continue;  // Indirect export.
     }
 
-    DCHECK_EQ(Cast<ModuleRequest>(module->info()->module_requests()->get(
-                                      entry->module_request()))
-                  ->phase(),
-              ModuleImportPhase::kEvaluation);
     Handle<Module> requested_module(
         Cast<Module>(module->requested_modules()->get(entry->module_request())),
         isolate);
@@ -841,15 +766,10 @@ void SourceTextModule::GatherAvailableAncestors(
 DirectHandle<JSModuleNamespace> SourceTextModule::GetModuleNamespace(
     Isolate* isolate, DirectHandle<SourceTextModule> module,
     int module_request_index) {
-  Tagged<ModuleRequest> module_request = Cast<ModuleRequest>(
-      module->info()->module_requests()->get(module_request_index));
-  DCHECK_NE(module_request->phase(), ModuleImportPhase::kSource);
-
   Handle<Module> requested_module(
       Cast<Module>(module->requested_modules()->get(module_request_index)),
       isolate);
-  return Module::GetModuleNamespace(isolate, requested_module,
-                                    module_request->phase());
+  return Module::GetModuleNamespace(isolate, requested_module);
 }
 
 MaybeHandle<JSObject> SourceTextModule::GetImportMeta(
@@ -1247,7 +1167,6 @@ MaybeDirectHandle<Object> SourceTextModule::InnerModuleEvaluation(
   // 4. Assert: module.[[Status]] is LINKED.
   CHECK_EQ(module_status, kLinked);
 
-  DirectHandle<FixedArray> module_requests;
   DirectHandle<FixedArray> requested_modules;
 
   {
@@ -1272,8 +1191,6 @@ MaybeDirectHandle<Object> SourceTextModule::InnerModuleEvaluation(
     stack->push_front(module);
 
     // Recursion.
-    module_requests =
-        direct_handle(raw_module->info()->module_requests(), isolate);
     requested_modules = direct_handle(raw_module->requested_modules(), isolate);
   }
 
@@ -1283,34 +1200,17 @@ MaybeDirectHandle<Object> SourceTextModule::InnerModuleEvaluation(
   // be spec compliant.
   UnorderedModuleSet evaluation_set(&zone);
   ZoneVector<Handle<Module>> evaluation_list(&zone);
-  UnorderedModuleSet seen_modules(&zone);
   const uint32_t requested_modules_len = requested_modules->ulength().value();
   for (uint32_t i = 0; i < requested_modules_len; ++i) {
-    DirectHandle<ModuleRequest> module_request(
-        Cast<ModuleRequest>(module_requests->get(i)), isolate);
-
-    if (module_request->phase() == ModuleImportPhase::kSource) {
-      continue;
-    }
-
     Handle<Module> requested_module(Cast<Module>(requested_modules->get(i)),
                                     isolate);
-    if (module_request->phase() == ModuleImportPhase::kDefer) {
-      ZoneVector<Handle<SourceTextModule>> async_evaluation_list(&zone);
-      GatherAsynchronousTransitiveDependencies(
-          isolate, requested_module, &evaluation_set, &async_evaluation_list,
-          &seen_modules);
-      for (auto async_module : async_evaluation_list) {
-        evaluation_list.push_back(async_module);
-      }
-    } else if (evaluation_set.insert(requested_module).second) {
+    if (evaluation_set.insert(requested_module).second) {
       evaluation_list.push_back(requested_module);
     }
   }
 
   // 11. For each ModuleRequest Record required of module.[[RequestedModules]],
   for (size_t i = 0, length = evaluation_list.size(); i < length; ++i) {
-    // b. If requiredModule.[[Phase]] is evaluation, then
     Handle<Module> requested_module = evaluation_list[i];
     // c. If requiredModule is a Cyclic Module Record, then
     if (IsSourceTextModule(*requested_module)) {
@@ -1428,100 +1328,6 @@ MaybeDirectHandle<Object> SourceTextModule::InnerModuleEvaluation(
   return result;
 }
 
-// https://tc39.es/proposal-defer-import-eval/#sec-GatherAsynchronousTransitiveDependencies
-void SourceTextModule::GatherAsynchronousTransitiveDependencies(
-    Isolate* isolate, Handle<Module> module, UnorderedModuleSet* evaluation_set,
-    ZoneVector<Handle<SourceTextModule>>* evaluation_list,
-    UnorderedModuleSet* seen_set) {
-  if (!seen_set->insert(module).second) {
-    return;
-  }
-
-  if (!IsSourceTextModule(*module)) {
-    return;
-  }
-
-  Handle<SourceTextModule> source_text_module = Cast<SourceTextModule>(module);
-  if (source_text_module->status() == kEvaluating ||
-      module->status() == kEvaluatingAsync || module->status() == kEvaluated) {
-    return;
-  }
-
-  if (source_text_module->has_toplevel_await()) {
-    if (evaluation_set->insert(source_text_module).second) {
-      evaluation_list->push_back(source_text_module);
-    }
-    return;
-  }
-
-  DirectHandle<FixedArray> module_requests(
-      source_text_module->info()->module_requests(), isolate);
-  DirectHandle<FixedArray> requested_modules(
-      source_text_module->requested_modules(), isolate);
-  const uint32_t requested_modules_len = requested_modules->ulength().value();
-  for (uint32_t i = 0; i < requested_modules_len; ++i) {
-    DirectHandle<ModuleRequest> module_request(
-        Cast<ModuleRequest>(module_requests->get(i)), isolate);
-
-    // Only process evaluation phase modules (skip source phase)
-    if (module_request->phase() == ModuleImportPhase::kSource) {
-      continue;
-    }
-
-    Handle<Module> requested_module(Cast<Module>(requested_modules->get(i)),
-                                    isolate);
-
-    GatherAsynchronousTransitiveDependencies(
-        isolate, requested_module, evaluation_set, evaluation_list, seen_set);
-  }
-}
-
-// https://tc39.es/proposal-defer-import-eval/#sec-ReadyForSyncExecution
-bool SourceTextModule::ReadyForSyncExecution(Isolate* isolate,
-                                             Handle<Module> module,
-                                             UnorderedModuleSet* seen) {
-  if (!seen->insert(module).second) {
-    return true;
-  }
-
-  if (!IsSourceTextModule(*module)) {
-    return true;
-  }
-
-  Handle<SourceTextModule> source_text_module = Cast<SourceTextModule>(module);
-  if (source_text_module->status() == kEvaluated) {
-    return true;
-  }
-
-  if (source_text_module->status() == kEvaluating ||
-      source_text_module->status() == kEvaluatingAsync) {
-    return false;
-  }
-
-  if (source_text_module->has_toplevel_await()) {
-    return false;
-  }
-
-  DirectHandle<FixedArray> module_requests(
-      source_text_module->info()->module_requests(), isolate);
-  DirectHandle<FixedArray> requested_modules(
-      source_text_module->requested_modules(), isolate);
-  const uint32_t requested_modules_len = requested_modules->ulength().value();
-  for (uint32_t i = 0; i < requested_modules_len; ++i) {
-    DirectHandle<ModuleRequest> module_request(
-        Cast<ModuleRequest>(module_requests->get(i)), isolate);
-    if (module_request->phase() == ModuleImportPhase::kSource) {
-      continue;
-    }
-    Handle<Module> requested_module(Cast<Module>(requested_modules->get(i)),
-                                    isolate);
-    if (!ReadyForSyncExecution(isolate, requested_module, seen)) {
-      return false;
-    }
-  }
-  return true;
-}
-
 void SourceTextModule::Reset(Isolate* isolate,
                              DirectHandle<SourceTextModule> module) {
   Factory* factory = isolate->factory();
@@ -1587,14 +1393,9 @@ void SourceTextModule::InnerGetStalledTopLevelAwaitModule(
     return;
   }
   // The module isn't what we are looking for, continue looking in the graph.
-  Tagged<FixedArray> requests = info()->module_requests();
   Tagged<FixedArray> requested = requested_modules();
   const uint32_t length = requested->ulength().value();
   for (uint32_t i = 0; i < length; ++i) {
-    Tagged<ModuleRequest> request = Cast<ModuleRequest>(requests->get(i));
-    if (request->phase() != ModuleImportPhase::kEvaluation) {
-      continue;
-    }
     Tagged<Module> requested_module = Cast<Module>(requested->get(i));
     if (IsSourceTextModule(requested_module) &&
         visited->insert(handle(requested_module, isolate)).second) {

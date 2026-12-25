@@ -188,8 +188,6 @@ void ScriptResource::Trace(Visitor* visitor) const {
   TextResource::Trace(visitor);
 }
 
-// TODO(https://crbug.com/42204365): Investigate if we need special support for
-// Wasm resources.
 void ScriptResource::OnMemoryDump(WebMemoryDumpLevelOfDetail level_of_detail,
                                   WebProcessMemoryDump* memory_dump) const {
   Resource::OnMemoryDump(level_of_detail, memory_dump);
@@ -210,31 +208,11 @@ const ParkableString& ScriptResource::GetSourceText() {
     SCOPED_UMA_HISTOGRAM_TIMER_MICROS("Blink.Script.SourceTextTime");
     String source_text = DecodedText();
     ClearData();
-
     SetDecodedSize(source_text.CharactersSizeInBytes());
     source_text_ = ParkableString(source_text.ReleaseImpl());
   }
 
   return source_text_;
-}
-
-std::variant<ParkableString, base::HeapArray<uint8_t>>
-ScriptResource::GetSourceTextOrWasmSource(ResolvedModuleType module_type) {
-  if (module_type == ResolvedModuleType::kWasm) {
-    return GetWasmSource();
-  }
-  return GetSourceText();
-}
-
-base::HeapArray<uint8_t> ScriptResource::GetWasmSource() {
-  // Data is not cleared for Wasm resources.
-  // TODO(https://crbug.com/425682456): Currently this assumption doesn't hold.
-  CHECK(IsLoaded());
-  CHECK(MIMETypeRegistry::IsWasmMIMEType(GetResponse().HttpContentType()));
-  CHECK(Data());
-  auto data_array = base::HeapArray<uint8_t>::Uninit(Data()->size());
-  CHECK(Data()->GetBytes(data_array));
-  return data_array;
 }
 
 String ScriptResource::TextForInspector() const {
@@ -253,9 +231,6 @@ String ScriptResource::TextForInspector() const {
   // ... or we either haven't started loading and haven't received data yet, or
   // we finished loading with an error/cancellation, and thus don't have data.
   // In both cases, we can treat the resource as empty.
-  //
-  // Also Wasm resources are not decoded, so we return an empty string.
-  // TODO(https://crbug.com/42204365): Investigate if we need inspector support.
   return "";
 }
 

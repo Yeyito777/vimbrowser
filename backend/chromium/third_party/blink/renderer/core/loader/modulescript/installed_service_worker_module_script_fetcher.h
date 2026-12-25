@@ -27,8 +27,7 @@ class CORE_EXPORT InstalledServiceWorkerModuleScriptFetcher final
              ModuleType,
              ResourceFetcher*,
              ModuleGraphLevel,
-             ModuleScriptFetcher::Client*,
-             ModuleImportPhase) override;
+             ModuleScriptFetcher::Client*) override;
 
   void Trace(Visitor*) const override;
 

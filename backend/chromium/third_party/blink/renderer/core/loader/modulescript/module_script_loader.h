@@ -63,6 +63,7 @@ class CORE_EXPORT ModuleScriptLoader final
   void NotifyFetchFinishedSuccess(const ModuleScriptCreationParams&) override;
   void NotifyFetchFinishedError(
       const HeapVector<Member<ConsoleMessage>>& error_messages) override;
+
   bool IsInitialState() const { return state_ == State::kInitial; }
   bool HasFinished() const { return state_ == State::kFinished; }
 
@@ -76,9 +77,7 @@ class CORE_EXPORT ModuleScriptLoader final
                      ModuleGraphLevel,
                      ModuleScriptCustomFetchType);
 
-  void AdvanceState(
-      State new_state,
-      ModuleImportPhase import_phase = ModuleImportPhase::kEvaluation);
+  void AdvanceState(State new_state);
 
   using PassKey = base::PassKey<ModuleScriptLoader>;
   // PassKey should be private and cannot be accessed from outside, but allow

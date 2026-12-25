@@ -1228,7 +1228,7 @@ std::ostream& operator<<(std::ostream& os, VariableAllocationInfo var_info) {
 
 template <typename IsolateT>
 Handle<ModuleRequest> ModuleRequest::New(
-    IsolateT* isolate, DirectHandle<String> specifier, ModuleImportPhase phase,
+    IsolateT* isolate, DirectHandle<String> specifier,
     DirectHandle<FixedArray> import_attributes, int position) {
   auto result = Cast<ModuleRequest>(
       isolate->factory()->NewStruct(MODULE_REQUEST_TYPE, AllocationType::kOld));
@@ -1238,19 +1238,17 @@ Handle<ModuleRequest> ModuleRequest::New(
   raw->set_import_attributes(*import_attributes);
   raw->set_flags(0);
 
-  raw->set_phase(phase);
   DCHECK_GE(position, 0);
   raw->set_position(position);
   return result;
 }
 
 template Handle<ModuleRequest> ModuleRequest::New(
-    Isolate* isolate, DirectHandle<String> specifier, ModuleImportPhase phase,
+    Isolate* isolate, DirectHandle<String> specifier,
     DirectHandle<FixedArray> import_attributes, int position);
 template Handle<ModuleRequest> ModuleRequest::New(
     LocalIsolate* isolate, DirectHandle<String> specifier,
-    ModuleImportPhase phase, DirectHandle<FixedArray> import_attributes,
-    int position);
+    DirectHandle<FixedArray> import_attributes, int position);
 
 template <typename IsolateT>
 Handle<SourceTextModuleInfoEntry> SourceTextModuleInfoEntry::New(

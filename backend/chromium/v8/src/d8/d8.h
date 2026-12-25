@@ -756,11 +756,6 @@ class Shell : public i::AllStatic {
       Local<Context> context, Local<Data> host_defined_options,
       Local<Value> resource_name, Local<String> specifier,
       Local<FixedArray> import_attributes);
-  static MaybeLocal<Promise> HostImportModuleWithPhaseDynamically(
-      Local<Context> context, Local<Data> host_defined_options,
-      Local<Value> resource_name, Local<String> specifier,
-      ModuleImportPhase phase, Local<FixedArray> import_attributes);
-
   static void ModuleResolutionSuccessCallback(
       const v8::FunctionCallbackInfo<v8::Value>& info);
   static void ModuleResolutionFailureCallback(
@@ -872,9 +867,6 @@ class Shell : public i::AllStatic {
   static void DisposeRealm(const v8::FunctionCallbackInfo<v8::Value>& info,
                            int index);
 
-  static MaybeLocal<Object> FetchModuleSource(
-      v8::Local<v8::Module> origin_module, v8::Local<v8::Context> context,
-      const std::string& file_name, ModuleType module_type);
   static MaybeLocal<Module> FetchModuleTree(v8::Local<v8::Module> origin_module,
                                             v8::Local<v8::Context> context,
                                             const std::string& file_name,

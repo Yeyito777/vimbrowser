@@ -51,11 +51,6 @@ class CORE_EXPORT ModuleRecordResolverImpl final
                                 v8::Local<v8::Module> referrer,
                                 ExceptionState&) final;
 
-  v8::Local<v8::WasmModuleObject> ResolveSource(
-      const ModuleRequest& module_request,
-      v8::Local<v8::Module> referrer,
-      ExceptionState&) final;
-
   // Implements ExecutionContextLifecycleObserver:
   void ContextDestroyed() final;
 
