@@ -19,7 +19,6 @@ import("//third_party/blink/renderer/config.gni")
 # //content/public/common has private dependencies there.
 mojom("mojom_platform") {
   sources = [
-    "ad_tagging/ad_evidence.mojom",
     "annotation/annotation.mojom",
     "associated_interfaces/associated_interfaces.mojom",
     "autoplay/autoplay.mojom",
@@ -414,15 +413,6 @@ mojom("mojom_platform") {
       ]
       traits_headers = [ "//third_party/blink/public/common/context_menu_data/context_menu_mojom_traits.h" ]
       traits_public_deps = [ "//ui/base/mojom:ui_base_types" ]
-    },
-    {
-      types = [
-        {
-          mojom = "blink.mojom.FrameAdEvidence"
-          cpp = "::blink::FrameAdEvidence"
-        },
-      ]
-      traits_headers = [ "//third_party/blink/public/common/frame/frame_ad_evidence_mojom_traits.h" ]
     },
     {
       types = [

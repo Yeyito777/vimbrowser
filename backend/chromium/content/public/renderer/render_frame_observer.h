@@ -174,25 +174,6 @@ class CONTENT_EXPORT RenderFrameObserver {
   virtual void OnMainFrameViewportRectangleChanged(
       const gfx::Rect& main_frame_viewport_rect) {}
 
-  // Called when an ad element's geometry changed. An empty `ad_rect` is used to
-  // signal the removal of the element. Only invoked on the main frame.
-  virtual void OnMainFrameAdRectangleChanged(int element_id,
-                                             const gfx::Rect& ad_rect) {}
-
-  // Overlay-popup-ad violates The Better Ads Standards
-  // (https://www.betterads.org/standards/). This method will be called when an
-  // overlay-popup-ad is detected, to let the embedder
-  // (i.e. subresource_filter::ContentSubresourceFilterThrottleManager) know the
-  // violation so as to apply further interventions.
-  virtual void OnOverlayPopupAdDetected() {}
-
-  // Large-sticky-ad violates The Better Ads Standards
-  // (https://www.betterads.org/standards/). This method will be called when a
-  // large-sticky-ad is detected, to let the embedder
-  // (i.e. subresource_filter::ContentSubresourceFilterThrottleManager) know the
-  // violation so as to apply further interventions.
-  virtual void OnLargeStickyAdDetected() {}
-
   // Called to give the embedder an opportunity to bind an interface request
   // for a frame. If the request can be bound, |interface_pipe| will be taken.
   virtual void OnInterfaceRequestForFrame(

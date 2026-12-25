@@ -378,7 +378,6 @@ component("core") {
     "//base",
     "//components/performance_manager/public/mojom:mojom_blink",
     "//components/shared_highlighting/core/common",
-    "//components/subresource_filter/core/common",
     "//components/web_package",
     "//gin",
     "//gpu/config",

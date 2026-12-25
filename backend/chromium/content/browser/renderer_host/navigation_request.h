@@ -230,7 +230,6 @@ class CONTENT_EXPORT NavigationRequest
       bool is_form_submission,
       std::unique_ptr<NavigationUIData> navigation_ui_data,
       bool started_with_transient_activation,
-      bool started_by_ad,
       bool is_pdf,
       bool is_container_initiated = false,
       bool has_rel_opener = false,
@@ -317,7 +316,6 @@ class CONTENT_EXPORT NavigationRequest
   void SetReferrer(blink::mojom::ReferrerPtr referrer) override;
   bool HasUserGesture() override;
   bool StartedWithTransientActivation() override;
-  bool StartedByAd() override;
   ui::PageTransition GetPageTransition() override;
   NavigationUIData* GetNavigationUIData() override;
   net::Error GetNetErrorCode() override;

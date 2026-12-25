@@ -39,14 +39,12 @@ class CORE_EXPORT CSSUrlData : public GarbageCollected<CSSUrlData> {
   CSSUrlData(const AtomicString& unresolved_url,
              const KURL& resolved_url,
              const Referrer&,
-             bool is_from_origin_clean_style_sheet,
-             bool is_ad_related);
+             bool is_from_origin_clean_style_sheet);
   CSSUrlData(base::PassKey<CSSUrlData>,
              const AtomicString& unresolved_url,
              const AtomicString& resolved_url,
              const Referrer&,
              bool is_from_origin_clean_style_sheet,
-             bool is_ad_related,
              bool is_local,
              bool potentially_dangling_markup);
 
@@ -90,7 +88,6 @@ class CORE_EXPORT CSSUrlData : public GarbageCollected<CSSUrlData> {
   bool IsFromOriginCleanStyleSheet() const {
     return is_from_origin_clean_style_sheet_;
   }
-  bool IsAdRelated() const { return is_ad_related_; }
 
   // Returns true if this URL is "local" to the specified Document (either by
   // being a fragment-only URL or by matching the document URL).
@@ -113,9 +110,6 @@ class CORE_EXPORT CSSUrlData : public GarbageCollected<CSSUrlData> {
   // Whether the stylesheet that requested this image is origin-clean:
   // https://drafts.csswg.org/cssom-1/#concept-css-style-sheet-origin-clean-flag
   const bool is_from_origin_clean_style_sheet_;
-
-  // Whether this was created by an ad-related CSSParserContext.
-  const bool is_ad_related_;
 
   // The url passed into the constructor had the PotentiallyDanglingMarkup flag
   // set. That information needs to be passed on to the fetch code to block such

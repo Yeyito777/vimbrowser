@@ -125,7 +125,7 @@ interface CoreProbes {
   void DidReceiveScriptResponse(ExecutionContext*, uint64_t identifier);
   void DomContentLoadedEventFired([Keep] LocalFrame*);
   void LoadEventFired([Keep] LocalFrame*);
-  void FrameAttachedToParent([Keep] LocalFrame*, const AdTracker::AdScriptAncestry& ad_script_ancestry);
+  void FrameAttachedToParent([Keep] LocalFrame*);
   void FrameDetachedFromParent([Keep] LocalFrame*, FrameDetachType);
   void FrameSubtreeWillBeDetached(LocalFrame*, Frame*);
   void DidStartProvisionalLoad([Keep] LocalFrame*);
@@ -241,7 +241,6 @@ interface CoreProbes {
   void SpeculationCandidatesUpdated([Keep] Document&, const HeapVector<Member<SpeculationCandidate>>& candidates);
   void DidInitializeFrameWidget(LocalFrame* document);
   void UpdateScrollableFlag([Keep] Node* node, std::optional<bool>);
-  void UpdateAdRelatedState([Keep] Node& node, bool is_ad_related);
   void WillHidePopover([Keep] HTMLElement* element, bool* force_open);
   void UpdateAffectedByStartingStylesFlag([Keep] Node* node, std::optional<bool> override_flag);
 }

@@ -42,7 +42,6 @@ class Modulator;
 class ModuleTreeClient;
 class ResourceFetcher;
 class WorkerResourceTimingNotifier;
-class SubresourceFilter;
 class WebContentSettingsClient;
 class WebWorkerFetchContext;
 class WorkerNavigator;
@@ -262,9 +261,8 @@ class CORE_EXPORT WorkerOrWorkletGlobalScope
   // |inside_settings_resource_fetcher_|) for disposing and pausing/unpausing.
   HeapHashSet<WeakMember<ResourceFetcher>> resource_fetchers_;
 
-  // A WorkerOrWorkletGlobalScope has one WebWorkerFetchContext and one
-  // corresponding SubresourceFilter, which are shared by all
-  // WorkerFetchContexts of |this| global scope, i.e. those behind
+  // A WorkerOrWorkletGlobalScope has one WebWorkerFetchContext, which is shared
+  // by all WorkerFetchContexts of |this| global scope, i.e. those behind
   // ResourceFetchers created by EnsureFetcher() and
   // CreateOutsideSettingsFetcher().
   // As all references to |web_worker_fetch_context_| are on the context
@@ -275,7 +273,6 @@ class CORE_EXPORT WorkerOrWorkletGlobalScope
   // things at a single place. Currently they are placed here and subclasses of
   // WebWorkerFetchContext.
   const scoped_refptr<WebWorkerFetchContext> web_worker_fetch_context_;
-  Member<SubresourceFilter> subresource_filter_;
 
   Member<WorkerOrWorkletScriptController> script_controller_;
   const mojom::blink::V8CacheOptions v8_cache_options_;

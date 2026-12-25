@@ -118,8 +118,6 @@ source_set("common") {
     "features.cc",
     "fetch/fetch_api_request_body_mojom_traits.cc",
     "frame/delegated_capability_request_token.cc",
-    "frame/frame_ad_evidence.cc",
-    "frame/frame_ad_evidence_mojom_traits.cc",
     "frame/frame_policy.cc",
     "frame/frame_policy_mojom_traits.cc",
     "frame/frame_visual_properties.cc",

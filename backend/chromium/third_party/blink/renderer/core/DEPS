@@ -61,7 +61,6 @@ include_rules = [
     "+cc/trees/scroll_source_type.h",
     "+cc/trees/target_property.h",
     "+cc/trees/ukm_manager.h",
-    "+components/subresource_filter/core/common/scoped_rule.h",
     "+components/performance_manager/public/mojom/coordination_unit.mojom-blink.h",
     "+components/performance_manager/public/mojom/web_memory.mojom-blink.h",
     "+components/viz/common/frame_timing_details.h",
@@ -149,9 +148,6 @@ specific_include_rules = {
         "+base/threading/thread_task_runner_handle.h",
         # Test harness may use cc directly instead of going through WebViewImpl etc.
         "+cc",
-        "+components/subresource_filter/content/renderer",
-        "+components/subresource_filter/core/common",
-        "+components/subresource_filter/core/mojom",
         "+components/ukm/test_ukm_recorder.h",
         "+components/viz/test",
 	# TODO(crbug.com/838693): Test harnesses use LayerTreeView

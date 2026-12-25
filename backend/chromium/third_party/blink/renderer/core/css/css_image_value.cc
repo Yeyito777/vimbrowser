@@ -56,9 +56,6 @@ FetchParameters CSSImageValue::PrepareFetch(
       ReferrerUtils::MojoReferrerPolicyResolveDefault(
           referrer.referrer_policy));
   resource_request.SetReferrerString(referrer.referrer);
-  if (url_data.IsAdRelated()) {
-    resource_request.SetIsAdResource();
-  }
   ExecutionContext* execution_context = document.GetExecutionContext();
   ResourceLoaderOptions options(execution_context->GetCurrentWorld());
   options.initiator_info.name = initiator_name_.empty()

@@ -670,12 +670,11 @@ void FrameTree::FrameRemoved(FrameTreeNode* frame) {
     focused_frame_tree_node_id_ = FrameTreeNodeId();
 }
 
-bool FrameTree::IsLoadingIncludingInnerFrameTrees(
-    bool exclude_ad_subframes) const {
-  return GetLoadingState(exclude_ad_subframes) != LoadingState::NONE;
+bool FrameTree::IsLoadingIncludingInnerFrameTrees() const {
+  return GetLoadingState() != LoadingState::NONE;
 }
 
-LoadingState FrameTree::GetLoadingState(bool exclude_ad_subframes) const {
+LoadingState FrameTree::GetLoadingState() const {
   // The overall loading state for the FrameTree matches the root node's loading
   // state if the root is loading.
   if (root_.GetLoadingState() != LoadingState::NONE) {
@@ -688,11 +687,6 @@ LoadingState FrameTree::GetLoadingState(bool exclude_ad_subframes) const {
   for (const FrameTreeNode* node_to_check :
        const_cast<FrameTree*>(this)->Nodes()) {
     if (node_to_check->IsLoading()) {
-      if (exclude_ad_subframes &&
-          node_to_check->current_frame_host()->IsAdFrame()) {
-        continue;
-      }
-
       return LoadingState::LOADING_WITHOUT_UI;
     }
   }

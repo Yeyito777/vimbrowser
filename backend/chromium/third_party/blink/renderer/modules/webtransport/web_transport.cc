@@ -30,7 +30,6 @@
 #include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/inspector/console_message.h"
 #include "third_party/blink/renderer/core/loader/base_fetch_context.h"
-#include "third_party/blink/renderer/core/loader/subresource_filter.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/core/streams/readable_stream.h"
 #include "third_party/blink/renderer/core/streams/readable_stream_byob_request.h"
@@ -1375,19 +1374,6 @@ void WebTransport::Init(const String& url_for_diagnostics,
         SchedulingPolicy{SchedulingPolicy::DisableBackForwardCache()});
   }
 
-  if (DoesSubresourceFilterBlockConnection(url_)) {
-    // SubresourceFilter::ReportLoad() may report an actual message.
-    ScriptValue dom_exception(
-        script_state_->GetIsolate(),
-        V8ThrowDOMException::CreateOrEmpty(
-            script_state_->GetIsolate(), DOMExceptionCode::kNetworkError, ""));
-
-    connection_pending_ = false;
-    ready_->Reject(dom_exception);
-    closed_->Reject(dom_exception);
-    is_url_blocked = true;
-  }
-
   if (!is_url_blocked) {
     execution_context->GetBrowserInterfaceBroker().GetInterface(
         connector_.BindNewPipeAndPassReceiver(
@@ -1442,15 +1428,6 @@ void WebTransport::Init(const String& url_for_diagnostics,
   received_bidirectional_streams_ =
       ReadableStream::CreateWithCountQueueingStrategy(
           script_state_, received_bidirectional_streams_underlying_source_, 1);
-}
-
-bool WebTransport::DoesSubresourceFilterBlockConnection(const KURL& url) {
-  ResourceFetcher* resource_fetcher = GetExecutionContext()->Fetcher();
-  SubresourceFilter* subresource_filter =
-      static_cast<BaseFetchContext*>(&resource_fetcher->Context())
-          ->GetSubresourceFilter();
-  return subresource_filter &&
-         !subresource_filter->AllowWebTransportConnection(url);
 }
 
 void WebTransport::Dispose() {

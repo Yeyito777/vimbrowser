@@ -547,7 +547,6 @@ blink::mojom::CommonNavigationParamsPtr MakeCommonNavigationParams(
     std::unique_ptr<blink::WebNavigationInfo> info,
     int load_flags,
     bool has_download_sandbox_flag,
-    bool from_ad,
     bool is_history_navigation_in_new_child_frame,
     network::mojom::RequestDestination request_destination) {
   // A valid RequestorOrigin is always expected to be present.
@@ -585,7 +584,7 @@ blink::mojom::CommonNavigationParamsPtr MakeCommonNavigationParams(
   download_policy.ApplyDownloadFramePolicy(
       info->is_opener_navigation, info->url_request.HasUserGesture(),
       info->url_request.RequestorOrigin().CanAccess(current_origin),
-      has_download_sandbox_flag, from_ad);
+      has_download_sandbox_flag);
 
   std::optional<GURL> initiator_base_url;
   GURL requestor_base_url(info->requestor_base_url);
@@ -3604,12 +3603,6 @@ void RenderFrameImpl::DidFinishSameDocumentNavigation(
   same_document_params->same_document_metrics_token =
       same_document_metrics_token;
 
-  // `IsAdScriptInStack()` is the primary check. The IsAdFrame() check really
-  // only covers an edge scenario of a genuine user click (e.g., <a> tag) within
-  // an ad frame triggering a fragment navigation.
-  same_document_params->caused_by_ad =
-      GetWebFrame()->IsAdFrame() || GetWebFrame()->IsAdScriptInStack();
-
   DidCommitNavigationInternal(
       commit_type, transition, navigation_state.get(),
       network::ParsedPermissionsPolicy(),   // permissions_policy_header
@@ -3813,25 +3806,6 @@ void RenderFrameImpl::OnMainFrameViewportRectangleChanged(
     for (auto& observer : observers_) {
       observer.OnMainFrameViewportRectangleChanged(main_frame_viewport_rect);
     }
-  }
-}
-
-void RenderFrameImpl::OnMainFrameAdRectangleChanged(int element_id,
-                                                    const gfx::Rect& ad_rect) {
-  for (auto& observer : observers_) {
-    observer.OnMainFrameAdRectangleChanged(element_id, ad_rect);
-  }
-}
-
-void RenderFrameImpl::OnOverlayPopupAdDetected() {
-  for (auto& observer : observers_) {
-    observer.OnOverlayPopupAdDetected();
-  }
-}
-
-void RenderFrameImpl::OnLargeStickyAdDetected() {
-  for (auto& observer : observers_) {
-    observer.OnLargeStickyAdDetected();
   }
 }
 
@@ -5050,16 +5024,13 @@ void RenderFrameImpl::OpenURL(std::unique_ptr<blink::WebNavigationInfo> info) {
   bool has_download_sandbox_flag =
       info->initiator_frame_has_download_sandbox_flag ||
       current_frame_has_download_sandbox_flag;
-  bool from_ad = info->initiator_frame_is_ad || frame_->IsAdFrame();
 
   params->download_policy.ApplyDownloadFramePolicy(
       info->is_opener_navigation, info->url_request.HasUserGesture(),
       info->url_request.RequestorOrigin().CanAccess(
           frame_->GetSecurityOrigin()),
-      has_download_sandbox_flag, from_ad);
+      has_download_sandbox_flag);
 
-  params->started_by_ad =
-      info->initiator_frame_is_ad || info->is_ad_script_in_stack;
   params->has_rel_opener = info->has_rel_opener;
 
   GetFrameHost()->OpenURL(std::move(params));
@@ -5357,21 +5328,17 @@ void RenderFrameImpl::BeginNavigationInternal(
           blink::GetMixedContentContextTypeForWebURLRequest(info->url_request),
           is_form_submission, was_initiated_by_link_click,
           info->force_history_push, client_side_redirect_url,
-          std::move(devtools_initiator),
-          renderer_before_unload_start, renderer_before_unload_end,
-          before_unload_dialog_opened, before_unload_dialog_closed,
+          std::move(devtools_initiator), renderer_before_unload_start,
+          renderer_before_unload_end, before_unload_dialog_opened,
+          before_unload_dialog_closed,
           /*started_with_transient_activation=*/
-          info->url_request.HasUserGesture(),
-          /*started_by_ad=*/
-          (info->initiator_frame_is_ad || info->is_ad_script_in_stack),
-          info->is_container_initiated, info->storage_access_api_status,
-          info->has_rel_opener);
+          info->url_request.HasUserGesture(), info->is_container_initiated,
+          info->storage_access_api_status, info->has_rel_opener);
 
   bool current_frame_has_download_sandbox_flag = !frame_->IsAllowedToDownload();
   bool has_download_sandbox_flag =
       info->initiator_frame_has_download_sandbox_flag ||
       current_frame_has_download_sandbox_flag;
-  bool from_ad = info->initiator_frame_is_ad || frame_->IsAdFrame();
 
   mojo::PendingRemote<blink::mojom::NavigationStateKeepAliveHandle>
       initiator_navigation_state_keep_alive_handle =
@@ -5382,7 +5349,7 @@ void RenderFrameImpl::BeginNavigationInternal(
 
   blink::mojom::CommonNavigationParamsPtr common_params =
       MakeCommonNavigationParams(frame_->GetSecurityOrigin(), std::move(info),
-                                 load_flags, has_download_sandbox_flag, from_ad,
+                                 load_flags, has_download_sandbox_flag,
                                  is_history_navigation_in_new_child_frame,
                                  request_destination);
 
@@ -5715,11 +5682,9 @@ WebView* RenderFrameImpl::CreateNewWindow(
       // `openee_can_access_opener_origin` only matters for opener navigations,
       // so its value here is irrelevant.
       /*openee_can_access_opener_origin=*/true,
-      !GetWebFrame()->IsAllowedToDownload(), GetWebFrame()->IsAdFrame());
+      !GetWebFrame()->IsAllowedToDownload());
 
   params->started_with_transient_activation = request.HasUserGesture();
-  params->started_by_ad =
-      GetWebFrame()->IsAdFrame() || GetWebFrame()->IsAdScriptInStack();
 
   // We preserve this information before sending the message since |params| is
   // moved on send.

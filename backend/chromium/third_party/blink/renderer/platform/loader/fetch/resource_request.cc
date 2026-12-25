@@ -223,10 +223,6 @@ std::unique_ptr<ResourceRequest> ResourceRequestHead::CreateRedirectRequest(
 
   request->SetCorsPreflightPolicy(CorsPreflightPolicy());
 
-  if (const std::optional<AdProvenance>& ad_provenance = GetAdProvenance()) {
-    request->SetIsAdResource(*ad_provenance);
-  }
-
   request->SetUpgradeIfInsecure(UpgradeIfInsecure());
   request->SetIsAutomaticUpgrade(IsAutomaticUpgrade());
   request->SetRequestedWithHeader(GetRequestedWithHeader());

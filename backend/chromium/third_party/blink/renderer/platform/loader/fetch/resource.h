@@ -449,9 +449,6 @@ class PLATFORM_EXPORT Resource : public GarbageCollected<Resource>,
     return CalculateOverheadSize();
   }
 
-  // Sets the ResourceRequest to be tagged as an ad.
-  void SetIsAdResource(AdProvenance ad_provenance);
-
   void DidRemoveClientOrObserver();
 
   void SetIsPreloadedByEarlyHints() { is_preloaded_by_early_hints_ = true; }

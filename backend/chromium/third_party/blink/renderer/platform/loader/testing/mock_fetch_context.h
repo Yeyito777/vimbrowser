@@ -96,21 +96,6 @@ class MockFetchContext : public FetchContext {
         weak_wrapper_resource_load_info_notifier_->AsWeakPtr());
   }
 
-  std::optional<AdProvenance> CalculateIfAdSubresource(
-      const ResourceRequestHead& resource_request,
-      base::optional_ref<const KURL> alias_url,
-      ResourceType type,
-      const FetchInitiatorInfo& initiator_info,
-      bool scan_stack_for_ads) override {
-    const KURL url =
-        alias_url.has_value() ? alias_url.value() : resource_request.Url();
-
-    if (tagged_urls_.Contains(url.GetString())) {
-      return subresource_filter::ScopedRule();
-    }
-    return std::nullopt;
-  }
-
   void SetResourceLoadInfoNotifier(
       mojom::ResourceLoadInfoNotifier* resource_load_info_notifier) {
     resource_load_info_notifier_ = resource_load_info_notifier;

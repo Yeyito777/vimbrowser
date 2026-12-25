@@ -123,7 +123,6 @@
 #include "third_party/blink/renderer/core/loader/prefetched_signed_exchange_manager.h"
 #include "third_party/blink/renderer/core/loader/preload_helper.h"
 #include "third_party/blink/renderer/core/loader/progress_tracker.h"
-#include "third_party/blink/renderer/core/loader/subresource_filter.h"
 #include "third_party/blink/renderer/core/navigation_api/navigation_api.h"
 #include "third_party/blink/renderer/core/origin_trials/origin_trial_context.h"
 #include "third_party/blink/renderer/core/page/focus_controller.h"
@@ -344,7 +343,6 @@ struct SameSizeAsDocumentLoader
   Member<LocalFrame> frame;
   Member<HistoryItem> history_item;
   Member<DocumentParser> parser;
-  Member<SubresourceFilter> subresource_filter;
   AtomicString original_referrer;
   ResourceResponse response;
   mutable WrappedResourceResponse response_wrapper;
@@ -701,7 +699,6 @@ void DocumentLoader::Trace(Visitor* visitor) const {
   visitor->Trace(frame_);
   visitor->Trace(history_item_);
   visitor->Trace(parser_);
-  visitor->Trace(subresource_filter_);
   visitor->Trace(content_security_notifier_);
   visitor->Trace(document_load_timing_);
   visitor->Trace(prefetched_signed_exchange_manager_);
@@ -3206,13 +3203,6 @@ void DocumentLoader::SetCodeCacheHost(
   pending_code_cache_host_for_background_ =
       mojo::PendingRemote<mojom::blink::CodeCacheHost>(
           std::move(code_cache_host_for_background));
-}
-
-void DocumentLoader::SetSubresourceFilter(
-    WebDocumentSubresourceFilter* subresource_filter) {
-  DCHECK(subresource_filter);
-  subresource_filter_ = MakeGarbageCollected<SubresourceFilter>(
-      frame_->DomWindow(), base::WrapUnique(subresource_filter));
 }
 
 WebDocumentLoader::ExtraData* DocumentLoader::GetExtraData() const {

@@ -114,7 +114,6 @@ class LocalFrameClient;
 class MHTMLArchive;
 class PrefetchedSignedExchangeManager;
 class SerializedScriptValue;
-class SubresourceFilter;
 class WebServiceWorkerNetworkProvider;
 
 namespace mojom {
@@ -180,7 +179,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   ExtraData* GetExtraData() const override;
   std::unique_ptr<ExtraData> CloneExtraData() override;
   void SetExtraData(std::unique_ptr<ExtraData>) override;
-  void SetSubresourceFilter(WebDocumentSubresourceFilter*) override;
   void SetServiceWorkerNetworkProvider(
       std::unique_ptr<WebServiceWorkerNetworkProvider>) override;
   // May return null before the first HTML tag is inserted by the
@@ -209,10 +207,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   bool HasLoadedNonInitialEmptyDocument() const override;
 
   MHTMLArchive* Archive() const { return archive_.Get(); }
-
-  SubresourceFilter* GetSubresourceFilter() const {
-    return subresource_filter_.Get();
-  }
 
   // TODO(dcheng, japhet): Some day, Document::Url() will always match
   // DocumentLoader::Url(), and one of them will be removed. Today is not that
@@ -604,8 +598,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   // document.open() may create a new parser at a later point, but this
   // will not be updated.
   Member<DocumentParser> parser_;
-
-  Member<SubresourceFilter> subresource_filter_;
 
   const AtomicString original_referrer_;
 
