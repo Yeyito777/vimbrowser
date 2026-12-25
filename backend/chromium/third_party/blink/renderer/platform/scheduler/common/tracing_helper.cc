@@ -186,9 +186,6 @@ RendererMainThreadTaskExecution::TaskType TaskTypeToProto(TaskType task_type) {
     case TaskType::kInternalFrameLifecycleControl:
       return RendererMainThreadTaskExecution::
           TASK_TYPE_INTERNAL_FRAME_LIFE_CYCLE_CONTROL;
-    case TaskType::kMainThreadTaskQueueNonWaking:
-      return RendererMainThreadTaskExecution::
-          TASK_TYPE_MAIN_THREAD_TASK_QUEUE_NON_WAKING;
     case TaskType::kInternalFindInPage:
       return RendererMainThreadTaskExecution::TASK_TYPE_INTERNAL_FIND_IN_PAGE;
     case TaskType::kInternalHighPriorityLocalFrame:

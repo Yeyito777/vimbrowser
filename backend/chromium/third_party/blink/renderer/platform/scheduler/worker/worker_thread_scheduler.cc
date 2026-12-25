@@ -7,9 +7,7 @@
 #include <memory>
 
 #include "base/functional/bind.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/metrics/histogram_macros.h"
-#include "base/strings/string_number_conversions.h"
 #include "base/task/sequence_manager/sequence_manager.h"
 #include "base/task/sequence_manager/task_queue.h"
 #include "base/task/single_thread_task_runner.h"
@@ -21,9 +19,6 @@
 #include "third_party/blink/renderer/platform/scheduler/common/auto_advancing_virtual_time_domain.h"
 #include "third_party/blink/renderer/platform/scheduler/common/features.h"
 #include "third_party/blink/renderer/platform/scheduler/common/process_state.h"
-#include "third_party/blink/renderer/platform/scheduler/common/throttling/cpu_time_budget_pool.h"
-#include "third_party/blink/renderer/platform/scheduler/common/throttling/task_queue_throttler.h"
-#include "third_party/blink/renderer/platform/scheduler/common/throttling/wake_up_budget_pool.h"
 #include "third_party/blink/renderer/platform/scheduler/public/event_loop.h"
 #include "third_party/blink/renderer/platform/scheduler/worker/non_main_thread_scheduler_helper.h"
 #include "third_party/blink/renderer/platform/scheduler/worker/worker_scheduler_impl.h"
@@ -33,57 +28,6 @@ namespace blink {
 namespace scheduler {
 
 using base::sequence_manager::TaskQueue;
-
-namespace {
-
-// Worker throttling trial
-const char kWorkerThrottlingTrial[] = "BlinkSchedulerDedicatedWorkerThrottling";
-const char kWorkerThrottlingMaxBudgetParam[] = "max_budget_ms";
-const char kWorkerThrottlingRecoveryRateParam[] = "recovery_rate";
-const char kWorkerThrottlingMaxDelayParam[] = "max_delay_ms";
-
-constexpr base::TimeDelta kDefaultMaxBudget = base::Seconds(1);
-constexpr double kDefaultRecoveryRate = 0.01;
-constexpr base::TimeDelta kDefaultMaxThrottlingDelay = base::Seconds(60);
-
-std::optional<base::TimeDelta> GetMaxBudgetLevel() {
-  int max_budget_level_ms;
-  if (!base::StringToInt(
-          base::GetFieldTrialParamValue(kWorkerThrottlingTrial,
-                                        kWorkerThrottlingMaxBudgetParam),
-          &max_budget_level_ms)) {
-    return kDefaultMaxBudget;
-  }
-  if (max_budget_level_ms < 0)
-    return std::nullopt;
-  return base::Milliseconds(max_budget_level_ms);
-}
-
-double GetBudgetRecoveryRate() {
-  double recovery_rate;
-  if (!base::StringToDouble(
-          base::GetFieldTrialParamValue(kWorkerThrottlingTrial,
-                                        kWorkerThrottlingRecoveryRateParam),
-          &recovery_rate)) {
-    return kDefaultRecoveryRate;
-  }
-  return recovery_rate;
-}
-
-std::optional<base::TimeDelta> GetMaxThrottlingDelay() {
-  int max_throttling_delay_ms;
-  if (!base::StringToInt(
-          base::GetFieldTrialParamValue(kWorkerThrottlingTrial,
-                                        kWorkerThrottlingMaxDelayParam),
-          &max_throttling_delay_ms)) {
-    return kDefaultMaxThrottlingDelay;
-  }
-  if (max_throttling_delay_ms < 0)
-    return std::nullopt;
-  return base::Milliseconds(max_throttling_delay_ms);
-}
-
-}  // namespace
 
 WorkerThreadScheduler::WorkerThreadScheduler(
     ThreadType thread_type,
@@ -101,11 +45,6 @@ WorkerThreadScheduler::WorkerThreadScheduler(
                    idle_helper_queue_->GetTaskQueue()),
       lifecycle_state_(proxy ? proxy->lifecycle_state()
                              : SchedulingLifecycleState::kNotThrottled) {
-  if (thread_type == ThreadType::kDedicatedWorkerThread &&
-      base::FeatureList::IsEnabled(kDedicatedWorkerThrottling)) {
-    CreateBudgetPools();
-  }
-
   GetHelper().SetObserver(this);
 
   TRACE_EVENT_OBJECT_CREATED_WITH_ID(
@@ -192,9 +131,6 @@ void WorkerThreadScheduler::OnTaskCompleted(
   task_timing->RecordTaskEnd(lazy_now);
   DispatchOnTaskCompletionCallbacks();
 
-  if (task_queue) {
-    task_queue->OnTaskRunTimeReported(task_timing);
-  }
 }
 
 SchedulerHelper* WorkerThreadScheduler::GetSchedulerHelperForTesting() {
@@ -236,26 +172,6 @@ void WorkerThreadScheduler::UnregisterWorkerScheduler(
 scoped_refptr<NonMainThreadTaskQueue>
 WorkerThreadScheduler::ControlTaskQueue() {
   return GetHelper().ControlNonMainThreadTaskQueue();
-}
-
-void WorkerThreadScheduler::CreateBudgetPools() {
-  if (wake_up_budget_pool_ && cpu_time_budget_pool_)
-    return;
-  base::TimeTicks now = GetTickClock()->NowTicks();
-  wake_up_budget_pool_ =
-      std::make_unique<WakeUpBudgetPool>("worker_wake_up_pool");
-  cpu_time_budget_pool_ = std::make_unique<CPUTimeBudgetPool>(
-      "worker_cpu_time_pool", &traceable_variable_controller_, now);
-
-  cpu_time_budget_pool_->SetMaxBudgetLevel(now, GetMaxBudgetLevel());
-  cpu_time_budget_pool_->SetTimeBudgetRecoveryRate(now,
-                                                   GetBudgetRecoveryRate());
-  cpu_time_budget_pool_->SetMaxThrottlingDelay(now, GetMaxThrottlingDelay());
-}
-
-void WorkerThreadScheduler::SetCPUTimeBudgetPoolForTesting(
-    std::unique_ptr<CPUTimeBudgetPool> cpu_time_budget_pool) {
-  cpu_time_budget_pool_ = std::move(cpu_time_budget_pool);
 }
 
 HashSet<WorkerSchedulerImpl*>&

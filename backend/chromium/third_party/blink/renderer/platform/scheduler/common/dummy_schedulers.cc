@@ -85,17 +85,13 @@ class DummyFrameScheduler : public FrameScheduler {
 
   void SetFrameVisible(bool) override {}
   bool IsFrameVisible() const override { return true; }
-  void SetVisibleAreaLarge(bool) override {}
-  void SetHadUserActivation(bool) override {}
   bool IsPageVisible() const override { return true; }
   void SetPaused(bool) override {}
   void SetShouldReportPostedTasksWhenDisabled(bool) override {}
   void SetCrossOriginToNearestMainFrame(bool) override {}
-  void SetAgentClusterId(const base::UnguessableToken&) override {}
   bool IsCrossOriginToNearestMainFrame() const override { return false; }
   void SetIsAdFrame(bool is_ad_frame) override {}
   bool IsAdFrame() const override { return false; }
-  bool IsInEmbeddedFrameTree() const override { return false; }
   void TraceUrlChange(const String&) override {}
   FrameType GetFrameType() const override { return FrameType::kMainFrame; }
   WebScopedVirtualTimePauser CreateWebScopedVirtualTimePauser(
@@ -159,7 +155,6 @@ class DummyPageScheduler : public PageScheduler {
   std::unique_ptr<FrameScheduler> CreateFrameScheduler(
       FrameScheduler::Delegate* delegate,
       const LocalFrameToken& frame_token,
-      bool is_in_embedded_frame_tree,
       FrameScheduler::FrameType) override {
     return CreateDummyFrameScheduler(agent_group_scheduler_->Isolate());
   }
@@ -308,15 +303,6 @@ class DummyWebMainThreadScheduler : public WebThreadScheduler,
       override {
     return std::make_unique<WebAgentGroupScheduler>(
         CreateAgentGroupScheduler());
-  }
-
-  scoped_refptr<base::SingleThreadTaskRunner> NonWakingTaskRunner() override {
-    DCHECK(IsMainThread());
-    return base::SingleThreadTaskRunner::GetCurrentDefault();
-  }
-
-  AgentGroupScheduler* GetCurrentAgentGroupScheduler() override {
-    return nullptr;
   }
 
   std::unique_ptr<RendererPauseHandle> PauseScheduler() override {

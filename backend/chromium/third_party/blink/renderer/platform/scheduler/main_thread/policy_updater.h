@@ -10,11 +10,10 @@
 
 namespace blink::scheduler {
 
-class AgentGroupSchedulerImpl;
 class FrameSchedulerImpl;
 class PageSchedulerImpl;
 
-// Updates policy for a frame, page or agent at the end of a scope.
+// Updates policy for a frame or page at the end of a scope.
 class PolicyUpdater {
   STACK_ALLOCATED();
 
@@ -26,16 +25,14 @@ class PolicyUpdater {
   PolicyUpdater(const PolicyUpdater&) = delete;
   PolicyUpdater& operator=(const PolicyUpdater&) = delete;
 
-  // Schedules a call to `UpdatePolicy()` on a frame, page or agent group when
+  // Schedules a call to `UpdatePolicy()` on a frame or page when
   // this object is deleted.
   void UpdateFramePolicy(FrameSchedulerImpl* frame);
   void UpdatePagePolicy(PageSchedulerImpl* page);
-  void UpdateAgentGroupPolicy(AgentGroupSchedulerImpl* agent_group);
 
  private:
   raw_ptr<FrameSchedulerImpl> frame_;
   raw_ptr<PageSchedulerImpl> page_;
-  AgentGroupSchedulerImpl* agent_group_{nullptr};
 };
 
 }  // namespace blink::scheduler

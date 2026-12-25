@@ -91,7 +91,7 @@ class PLATFORM_EXPORT MainThreadTaskQueue
     // 22 : kWebSchedulingBestEffort, obsolete.
 
     kWebScheduling = 24,
-    kNonWaking = 25,
+    // 25 : kNonWaking, obsolete.
 
     kIPCTrackingForCachedPages = 26,
 
@@ -154,7 +154,6 @@ class PLATFORM_EXPORT MainThreadTaskQueue
       kLoading = 3,
       kLoadingControl = 4,
       kFindInPage = 5,
-      kExperimentalDatabase = 6,
       kHighPriorityLocalFrame = 7,
       kCompositor = 8,  // Main-thread only.
       kInput = 9,
@@ -384,11 +383,6 @@ class PLATFORM_EXPORT MainThreadTaskQueue
 
     QueueCreationParams SetShouldNotifyObservers(bool run_observers) {
       spec = spec.SetShouldNotifyObservers(run_observers);
-      return *this;
-    }
-
-    QueueCreationParams SetNonWaking(bool non_waking) {
-      spec = spec.SetNonWaking(non_waking);
       return *this;
     }
 

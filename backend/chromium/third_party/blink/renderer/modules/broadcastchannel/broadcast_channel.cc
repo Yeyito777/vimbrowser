@@ -128,7 +128,6 @@ void BroadcastChannel::CloseInternal() {
     receiver_.reset();
   if (associated_remote_.is_bound())
     associated_remote_.reset();
-  feature_handle_for_scheduler_.reset();
 }
 
 const AtomicString& BroadcastChannel::InterfaceName() const {
@@ -167,8 +166,7 @@ void BroadcastChannel::OnMessage(BlinkCloneableMessage message) {
     event = MessageEvent::CreateError(context->GetSecurityOrigin());
   }
 
-  if (base::FeatureList::IsEnabled(features::kBFCacheOpenBroadcastChannel) &&
-      context->is_in_back_forward_cache()) {
+  if (context->is_in_back_forward_cache()) {
     LocalDOMWindow* window = DynamicTo<LocalDOMWindow>(context);
     CHECK(window);
     if (LocalFrame* frame = window->GetFrame()) {
@@ -216,12 +214,6 @@ BroadcastChannel::BroadcastChannel(
       receiver_(this, execution_context),
       remote_client_(execution_context),
       associated_remote_(execution_context) {
-  if (!base::FeatureList::IsEnabled(features::kBFCacheOpenBroadcastChannel)) {
-    feature_handle_for_scheduler_ =
-        execution_context->GetScheduler()->RegisterFeature(
-            SchedulingPolicy::Feature::kBroadcastChannel,
-            {SchedulingPolicy::DisableBackForwardCache()});
-  }
   provider->ConnectToChannel(
       name_,
       receiver_.BindNewEndpointAndPassRemote(
@@ -255,12 +247,6 @@ BroadcastChannel::BroadcastChannel(
       receiver_(this, execution_context),
       remote_client_(execution_context),
       associated_remote_(execution_context) {
-  if (!base::FeatureList::IsEnabled(features::kBFCacheOpenBroadcastChannel)) {
-    feature_handle_for_scheduler_ =
-        execution_context->GetScheduler()->RegisterFeature(
-            SchedulingPolicy::Feature::kBroadcastChannel,
-            {SchedulingPolicy::DisableBackForwardCache()});
-  }
   // Note: We cannot associate per-frame task runner here, but postTask
   //       to it manually via EnqueueEvent, since the current expectation
   //       is to receive messages even after close for which queued before

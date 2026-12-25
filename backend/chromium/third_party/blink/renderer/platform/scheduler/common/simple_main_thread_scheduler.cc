@@ -53,17 +53,7 @@ SimpleMainThreadScheduler::CleanupTaskRunner() {
   return base::SingleThreadTaskRunner::GetCurrentDefault();
 }
 
-scoped_refptr<base::SingleThreadTaskRunner>
-SimpleMainThreadScheduler::NonWakingTaskRunner() {
-  return base::SingleThreadTaskRunner::GetCurrentDefault();
-}
-
 AgentGroupScheduler* SimpleMainThreadScheduler::CreateAgentGroupScheduler() {
-  return nullptr;
-}
-
-AgentGroupScheduler*
-SimpleMainThreadScheduler::GetCurrentAgentGroupScheduler() {
   return nullptr;
 }
 

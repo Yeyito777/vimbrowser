@@ -50,7 +50,6 @@
 #include "third_party/blink/renderer/controller/dev_tools_frontend_impl.h"
 #include "third_party/blink/renderer/controller/javascript_call_stack_generator.h"
 #include "third_party/blink/renderer/controller/memory_coordinator/v8_heap_memory_signal_generator.h"
-#include "third_party/blink/renderer/controller/memory_saver_controller.h"
 #include "third_party/blink/renderer/controller/performance_manager/v8_detailed_memory_reporter_impl.h"
 #include "third_party/blink/renderer/core/animation/animation_clock.h"
 #include "third_party/blink/renderer/core/dom/document.h"
@@ -235,7 +234,6 @@ void BlinkInitializer::RegisterInterfaces(mojo::BinderMap& binders) {
 }
 
 void BlinkInitializer::RegisterMemoryWatchers(Platform* platform) {
-  MemorySaverController::Initialize();
 }
 
 void BlinkInitializer::InitLocalFrame(LocalFrame& frame) const {
