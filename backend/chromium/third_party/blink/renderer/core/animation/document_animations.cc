@@ -34,7 +34,6 @@
 
 #include "cc/animation/animation_host.h"
 #include "cc/animation/animation_timeline.h"
-#include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/renderer/core/animation/animation_clock.h"
 #include "third_party/blink/renderer/core/animation/animation_timeline.h"
 #include "third_party/blink/renderer/core/animation/animation_trigger.h"
@@ -318,10 +317,10 @@ HeapVector<Member<Animation>> DocumentAnimations::getAnimations(
 }
 
 void DocumentAnimations::DetachCompositorTimelines() {
-  if (!Platform::Current()->IsThreadedAnimationEnabled() ||
-      !document_->GetSettings()->GetAcceleratedCompositingEnabled() ||
-      !document_->GetPage())
+  if (!document_->GetSettings()->GetAcceleratedCompositingEnabled() ||
+      !document_->GetPage()) {
     return;
+  }
 
   for (auto& timeline : timelines_) {
     cc::AnimationTimeline* compositor_timeline = timeline->CompositorTimeline();

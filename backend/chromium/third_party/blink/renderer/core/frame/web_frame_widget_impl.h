@@ -364,12 +364,7 @@ class CORE_EXPORT WebFrameWidgetImpl
   void ResetFirstPaintStateForMainFrame();
 
   // WebWidget overrides.
-  void InitializeCompositing(const display::ScreenInfos& screen_infos,
-                             const cc::LayerTreeSettings* settings) override;
-  void InitializeCompositingFromPreviousWidget(
-      const display::ScreenInfos& screen_infos,
-      const cc::LayerTreeSettings* settings,
-      WebFrameWidget& previous_widget) override;
+  void InitializeCompositing(const display::ScreenInfos& screen_infos) override;
   void SetCompositorVisible(bool visible) override;
   gfx::Size Size() override;
   void Resize(const gfx::Size& size_with_dsf) override;
@@ -529,7 +524,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   cc::LayerTreeHost* LayerTreeHostForTesting() const;
   // Ask compositor to composite a frame for testing. This will generate a
   // BeginMainFrame, and update the document lifecycle.
-  void SynchronouslyCompositeForTesting(base::TimeTicks frame_time);
 
   // Sets the device color space for testing.
   void SetDeviceColorSpaceForTesting(const gfx::ColorSpace& color_space);
@@ -853,10 +847,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   Page* GetPage() const;
 
   mojom::blink::FrameWidgetHost* GetAssociatedFrameWidgetHost() const;
-
-  void InitializeCompositingInternal(const display::ScreenInfos& screen_infos,
-                                     const cc::LayerTreeSettings* settings,
-                                     WebFrameWidget* previous_widget);
 
   // Enable or disable auto-resize. This is part of
   // UpdateVisualProperties though tests may call to it more directly.

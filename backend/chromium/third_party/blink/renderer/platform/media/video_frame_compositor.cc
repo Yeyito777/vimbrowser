@@ -6,7 +6,6 @@
 
 #include <memory>
 
-#include "base/synchronization/waitable_event.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/default_tick_clock.h"
@@ -68,13 +67,9 @@ VideoFrameCompositor::GetUpdateSubmissionStateCallback() {
   return update_submission_state_callback_;
 }
 
-void VideoFrameCompositor::SetIsSurfaceVisible(
-    bool is_visible,
-    base::WaitableEvent* done_event) {
+void VideoFrameCompositor::SetIsSurfaceVisible(bool is_visible) {
   DCHECK(task_runner_->BelongsToCurrentThread());
   submitter_->SetIsSurfaceVisible(is_visible);
-  if (done_event)
-    done_event->Signal();
 }
 
 void VideoFrameCompositor::InitializeSubmitter() {

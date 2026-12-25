@@ -16,21 +16,13 @@
 #include "ui/gfx/geometry/size.h"
 
 namespace base {
-class WaitableEvent;
 }
 
 namespace cc {
 
 // If given true, we should submit frames, as we are unoccluded on screen.
 // If given false, we should not submit compositor frames.
-// The second parameter is only used in tests to ensure that the
-// UpdateSubmissionStateCB is called synchronously relative to the calling
-// thread. That is, the calling thread will block on the given waitable event
-// when calling the callback. It is the responsibility of the callback to signal
-// the event once the state has been updated. If blocking is not required, then
-// the second parameter will be nullptr.
-using UpdateSubmissionStateCB =
-    base::RepeatingCallback<void(bool is_visible, base::WaitableEvent*)>;
+using UpdateSubmissionStateCB = base::RepeatingCallback<void(bool is_visible)>;
 
 // A layer that renders a surface referencing the output of another compositor
 // instance or client.

@@ -1018,8 +1018,7 @@ void InitializeFrameWidgetForFrame(
       /*hidden=*/true);
 
   web_frame_widget->InitializeCompositing(
-      widget_params->visual_properties.screen_infos,
-      /*settings=*/nullptr);
+      widget_params->visual_properties.screen_infos);
 
   // The WebFrameWidget should start with valid VisualProperties, including a
   // non-zero size. While WebFrameWidget would not normally receive IPCs and
@@ -1364,8 +1363,7 @@ RenderFrameImpl* RenderFrameImpl::CreateMainFrame(
       /*is_for_scalable_page=*/true,
       /*hidden=*/true);
   web_frame_widget->InitializeCompositing(
-      params->widget_params->visual_properties.screen_infos,
-      /*settings=*/nullptr);
+      params->widget_params->visual_properties.screen_infos);
 
   // The WebFrame created here was already attached to the Page as its main
   // frame, and the WebFrameWidget has been initialized, so we can call

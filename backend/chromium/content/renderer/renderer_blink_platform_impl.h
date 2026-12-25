@@ -101,7 +101,6 @@ class CONTENT_EXPORT RendererBlinkPlatformImpl : public BlinkPlatformImpl {
   void SetSuddenTerminationAllowed(bool allowed) override;
   viz::FrameSinkId GenerateFrameSinkId() override;
   bool IsLockedToSite() const override;
-  bool IsThreadedAnimationEnabled() override;
   bool IsGpuCompositingDisabled() const override;
   bool IsLcdTextEnabled() override;
   bool IsElasticOverscrollEnabledOnRoot() override;

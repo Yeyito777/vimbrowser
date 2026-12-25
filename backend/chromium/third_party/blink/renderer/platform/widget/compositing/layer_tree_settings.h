@@ -17,7 +17,6 @@ PLATFORM_EXPORT cc::ManagedMemoryPolicy GetGpuMemoryPolicy(
     float initial_device_scale_factor);
 
 cc::LayerTreeSettings GenerateLayerTreeSettings(
-    bool has_compositor,
     bool is_for_embedded_frame,
     bool is_for_scalable_page,
     const gfx::Size& initial_screen_size,

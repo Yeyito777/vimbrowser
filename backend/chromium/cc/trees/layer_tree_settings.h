@@ -29,7 +29,6 @@ class CC_EXPORT LayerTreeSettings {
   SchedulerSettings ToSchedulerSettings() const;
   TileManagerSettings ToTileManagerSettings() const;
 
-  bool single_thread_proxy_scheduler = true;
   bool main_frame_before_activation_enabled = false;
   bool can_use_lcd_text = true;
   int gpu_rasterization_msaa_sample_count = -1;

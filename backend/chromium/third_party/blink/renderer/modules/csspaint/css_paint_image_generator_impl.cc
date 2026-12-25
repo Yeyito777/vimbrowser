@@ -69,18 +69,10 @@ bool CSSPaintImageGeneratorImpl::GetValidDocumentDefinition(
   // In off-thread CSS Paint, we register CSSPaintDefinition on the worklet
   // thread first. Once the same CSSPaintDefinition is successfully registered
   // to all the paint worklet global scopes, we then post to the main thread and
-  // register that CSSPaintDefinition on the main thread. So for the off-thread
-  // case, as long as the DocumentPaintDefinition exists in the map, it should
-  // be valid.
-  if (paint_worklet_->IsOffMainThread()) {
-    DCHECK(definition);
-    return true;
-  }
-  if (definition && definition->GetRegisteredDefinitionCount() !=
-                        PaintWorklet::kNumGlobalScopesPerThread) {
-    definition = nullptr;
-  }
-  return definition;
+  // register that CSSPaintDefinition on the main thread. So as long as the
+  // DocumentPaintDefinition exists in the map, it should be valid.
+  DCHECK(definition);
+  return true;
 }
 
 unsigned CSSPaintImageGeneratorImpl::GetRegisteredDefinitionCountForTesting()

@@ -38,7 +38,6 @@ class WidgetScheduler;
 
 class PLATFORM_EXPORT LayerTreeView
     : public cc::LayerTreeHostClient,
-      public cc::LayerTreeHostSingleThreadClient,
       public cc::LayerTreeHostSchedulingClient {
  public:
   LayerTreeView(LayerTreeViewDelegate* delegate,
@@ -49,8 +48,7 @@ class PLATFORM_EXPORT LayerTreeView
 
   // The |main_thread| is the task runner that the compositor will use for the
   // main thread (where it is constructed). The |compositor_thread| is the task
-  // runner for the compositor thread, but is null if the compositor will run in
-  // single-threaded mode (in tests only).
+  // runner for the compositor thread.
   void Initialize(const cc::LayerTreeSettings& settings,
                   scoped_refptr<base::SingleThreadTaskRunner> main_thread,
                   scoped_refptr<base::SingleThreadTaskRunner> compositor_thread,
@@ -60,23 +58,15 @@ class PLATFORM_EXPORT LayerTreeView
   // destroyed.
   void Disconnect();
 
-  // Drops any references back to the current delegate and attaches to
-  // `delegate` if non-null.
-  void ClearPreviousDelegateAndReattachIfNeeded(
-      LayerTreeViewDelegate* delegate,
-      scoped_refptr<scheduler::WidgetScheduler> scheduler);
+  // Drops any references back to the current delegate, but keeps the frame sink
+  // until this object is destroyed.
+  void DetachDelegate();
 
   cc::AnimationHost* animation_host() { return animation_host_.get(); }
 
   void SetVisible(bool visible);
 
   // cc::LayerTreeHostClient implementation.
-  // NOTE: LayerTreeView allows re-attaching itself to a different delegate.
-  // Since the compositor is threaded, we could receive callbacks from the host
-  // which are tied to content committed by the previous delegate.
-  //
-  // Ensure such callbacks have a `source_frame_number` to ensure callbacks
-  // associated with the previous delegate are safely discarded.
   void WillBeginMainFrame() override;
   void DidBeginMainFrame() override;
   void WillUpdateLayers() override;
@@ -98,11 +88,10 @@ class PLATFORM_EXPORT LayerTreeView
   void DidInitializeLayerTreeFrameSink() override;
   void DidFailToInitializeLayerTreeFrameSink() override;
   void WillCommit(const cc::CommitState&) override;
-  void DidCommit(int source_frame_number,
-                 base::TimeTicks commit_start_time,
+  void DidCommit(base::TimeTicks commit_start_time,
                  base::TimeTicks commit_finish_time) override;
-  void DidCommitAndDrawFrame(int source_frame_number) override;
-  void DidCompletePageScaleAnimation(int source_frame_number) override;
+  void DidCommitAndDrawFrame() override;
+  void DidCompletePageScaleAnimation() override;
   void DidPresentCompositorFrame(
       uint32_t frame_token,
       const viz::FrameTimingDetails& frame_timing_details) override;
@@ -111,15 +100,9 @@ class PLATFORM_EXPORT LayerTreeView
   std::unique_ptr<cc::BeginMainFrameMetrics> GetBeginMainFrameMetrics()
       override;
   void DidObserveFirstScrollDelay(
-      int source_frame_number,
       base::TimeDelta first_scroll_delay,
       base::TimeTicks first_scroll_timestamp) override;
   std::string GetPausedDebuggerLocalizedMessage() override;
-
-  // cc::LayerTreeHostSingleThreadClient implementation.
-  void DidSubmitCompositorFrame() override;
-  void DidLoseLayerTreeFrameSink() override;
-  void ScheduleAnimationForWebTests() override;
 
   // cc::LayerTreeHostSchedulingClient implementation.
   void DidRunBeginMainFrame() override;
@@ -187,11 +170,6 @@ class PLATFORM_EXPORT LayerTreeView
       std::vector<base::OnceCallback<void(gfx::CALayerResult error_code)>>>>
       core_animation_error_code_callbacks_;
 #endif
-
-  // Tracks the source frame number for the first main frame when a new
-  // delegate is bound to this view. This is used to safely ignore redundant
-  // callbacks which are tied to content produced by the previous delegate.
-  int first_source_frame_for_current_delegate_ = 0;
 
   base::WeakPtrFactory<LayerTreeView> weak_factory_{this};
   base::WeakPtrFactory<LayerTreeView> weak_factory_for_delegate_{this};

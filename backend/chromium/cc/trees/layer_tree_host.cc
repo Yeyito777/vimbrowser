@@ -112,8 +112,8 @@ std::unique_ptr<LayerTreeHost> LayerTreeHost::CreateThreaded(
       params.main_task_runner;
   DCHECK(main_task_runner);
   DCHECK(impl_task_runner);
-  auto layer_tree_host = base::WrapUnique(
-      new LayerTreeHost(std::move(params), CompositorMode::THREADED));
+  DCHECK(!params.settings->commit_to_active_tree);
+  auto layer_tree_host = base::WrapUnique(new LayerTreeHost(std::move(params)));
   layer_tree_host->InitializeThreaded(std::move(main_task_runner),
                                       std::move(impl_task_runner));
   return layer_tree_host;
@@ -125,16 +125,15 @@ std::unique_ptr<LayerTreeHost> LayerTreeHost::CreateSingleThreaded(
   DCHECK(params.settings);
   scoped_refptr<base::SingleThreadTaskRunner> main_task_runner =
       params.main_task_runner;
-  auto layer_tree_host = base::WrapUnique(
-      new LayerTreeHost(std::move(params), CompositorMode::SINGLE_THREADED));
+  DCHECK(params.settings->commit_to_active_tree);
+  auto layer_tree_host = base::WrapUnique(new LayerTreeHost(std::move(params)));
   layer_tree_host->InitializeSingleThreaded(single_thread_client,
                                             std::move(main_task_runner));
   return layer_tree_host;
 }
 
-LayerTreeHost::LayerTreeHost(InitParams params, CompositorMode mode)
+LayerTreeHost::LayerTreeHost(InitParams params)
     : image_worker_task_runner_(std::move(params.image_worker_task_runner)),
-      compositor_mode_(mode),
       ui_resource_manager_(std::make_unique<UIResourceManager>()),
       client_(params.client),
       scheduling_client_(params.scheduling_client),
@@ -402,8 +401,9 @@ std::unique_ptr<CommitState> LayerTreeHost::ActivateCommitState() {
 }
 
 void LayerTreeHost::WaitForProtectedSequenceCompletion() const {
-  if (compositor_mode_ == CompositorMode::SINGLE_THREADED)
+  if (settings_.commit_to_active_tree) {
     return;
+  }
   WaitForCommitCompletion(/* for_protected_sequence */ true);
 }
 
@@ -432,8 +432,7 @@ bool LayerTreeHost::IsUsingLayerLists() const {
   return settings_.use_layer_lists;
 }
 
-void LayerTreeHost::CommitComplete(int source_frame_number,
-                                   const CommitTimestamps& commit_timestamps) {
+void LayerTreeHost::CommitComplete(const CommitTimestamps& commit_timestamps) {
   DCHECK(IsMainThread());
 
   // At this point, commit_completion_event_ could be for the *next* commit, and
@@ -450,10 +449,9 @@ void LayerTreeHost::CommitComplete(int source_frame_number,
   }
   if (commit_completion_event_ && commit_completion_event_->IsSignaled())
     WaitForCommitCompletion(/* for_protected_sequence */ false);
-  client_->DidCommit(source_frame_number, commit_timestamps.start,
-                     commit_timestamps.finish);
+  client_->DidCommit(commit_timestamps.start, commit_timestamps.finish);
   if (did_complete_scale_animation_) {
-    client_->DidCompletePageScaleAnimation(source_frame_number);
+    client_->DidCompletePageScaleAnimation();
     did_complete_scale_animation_ = false;
   }
 }
@@ -779,14 +777,6 @@ bool LayerTreeHost::IsVisible() const {
   return visible_;
 }
 
-void LayerTreeHost::CompositeForTest(base::TimeTicks frame_begin_time,
-                                     bool raster,
-                                     base::OnceClosure callback) {
-  DCHECK(!settings_.single_thread_proxy_scheduler);
-  proxy_->CompositeImmediatelyForTest(frame_begin_time, raster,  // IN-TEST
-                                      std::move(callback));
-}
-
 bool LayerTreeHost::UpdateLayers() {
   if (!root_layer()) {
     property_trees()->clear();
@@ -838,11 +828,10 @@ std::string LayerTreeHost::LayersAsString() const {
 }
 
 void LayerTreeHost::DidObserveFirstScrollDelay(
-    int source_frame_number,
     base::TimeDelta first_scroll_delay,
     base::TimeTicks first_scroll_timestamp) {
   DCHECK(IsMainThread());
-  client_->DidObserveFirstScrollDelay(source_frame_number, first_scroll_delay,
+  client_->DidObserveFirstScrollDelay(first_scroll_delay,
                                       first_scroll_timestamp);
 }
 
@@ -1107,20 +1096,6 @@ void LayerTreeHost::SetPaintWorkletLayerPainter(
   DCHECK(task_runner_provider_->HasImplThread())
       << "PaintWorkletLayerPainter not supported in single-thread mode";
   proxy_->SetPaintWorkletLayerPainter(std::move(painter));
-}
-
-bool LayerTreeHost::IsSingleThreaded() const {
-  DCHECK(IsMainThread());
-  DCHECK(compositor_mode_ != CompositorMode::SINGLE_THREADED ||
-         !task_runner_provider_->HasImplThread());
-  return compositor_mode_ == CompositorMode::SINGLE_THREADED;
-}
-
-bool LayerTreeHost::IsThreaded() const {
-  DCHECK(IsMainThread());
-  DCHECK(compositor_mode_ != CompositorMode::THREADED ||
-         task_runner_provider_->HasImplThread());
-  return compositor_mode_ == CompositorMode::THREADED;
 }
 
 void LayerTreeHost::RequestPresentationTimeForNextFrame(

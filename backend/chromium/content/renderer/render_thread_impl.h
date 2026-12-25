@@ -179,8 +179,6 @@ class CONTENT_EXPORT RenderThreadImpl
   void SetScrollAnimatorEnabled(bool enable_scroll_animator,
                                 base::PassKey<AgentSchedulingGroup>);
 
-  bool IsThreadedAnimationEnabled();
-
   // viz::mojom::CompositingModeWatcher implementation.
   void CompositingModeFallbackToSoftware() override;
 
@@ -483,7 +481,6 @@ class CONTENT_EXPORT RenderThreadImpl
   bool is_lcd_text_enabled_;
   bool is_elastic_overscroll_enabled_on_root_;
   bool is_elastic_overscroll_supported_;
-  bool is_threaded_animation_enabled_;
   bool is_scroll_animator_enabled_;
 
   // Target rendering ColorSpace.

@@ -419,11 +419,6 @@ bool RendererBlinkPlatformImpl::IsScrollAnimatorEnabled() {
   return thread ? thread->IsScrollAnimatorEnabled() : false;
 }
 
-bool RendererBlinkPlatformImpl::IsThreadedAnimationEnabled() {
-  RenderThreadImpl* thread = RenderThreadImpl::current();
-  return thread ? thread->IsThreadedAnimationEnabled() : true;
-}
-
 double RendererBlinkPlatformImpl::AudioHardwareSampleRate() {
   return GetAudioHardwareParams().sample_rate();
 }

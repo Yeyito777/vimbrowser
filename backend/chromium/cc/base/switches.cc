@@ -6,8 +6,6 @@
 
 namespace switches {
 
-const char kDisableThreadedAnimation[] = "disable-threaded-animation";
-
 // Disables layer-edge anti-aliasing in the compositor.
 const char kDisableCompositedAntialiasing[] =
     "disable-composited-antialiasing";

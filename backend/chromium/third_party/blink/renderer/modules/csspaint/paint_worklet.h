@@ -45,7 +45,6 @@ class MODULES_EXPORT PaintWorklet : public Worklet,
                              const gfx::SizeF& container_size);
 
   int WorkletId() const { return worklet_id_; }
-  bool IsOffMainThread() const { return is_paint_off_thread_; }
 
   void Trace(Visitor*) const override;
 
@@ -88,8 +87,6 @@ class MODULES_EXPORT PaintWorklet : public Worklet,
   void SetProxyClientForTesting(PaintWorkletProxyClient* proxy_client) {
     proxy_client_ = proxy_client;
   }
-
-  void ResetIsPaintOffThreadForTesting();
 
  protected:
   // Since paint worklet has more than one global scope, we MUST override this
@@ -141,12 +138,6 @@ class MODULES_EXPORT PaintWorklet : public Worklet,
   // The proxy client associated with this PaintWorklet. We keep a reference in
   // to ensure that all global scopes get the same proxy client.
   Member<PaintWorkletProxyClient> proxy_client_;
-
-  // When running layout test, paint worklet has to be on the main thread
-  // because "enable-threaded-compositing" is off by default. However, some unit
-  // tests may be testing the functionality of the APIs when the paint worklet
-  // is off the main thread.
-  bool is_paint_off_thread_;
 };
 
 }  // namespace blink

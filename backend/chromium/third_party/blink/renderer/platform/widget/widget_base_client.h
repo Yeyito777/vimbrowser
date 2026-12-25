@@ -169,8 +169,6 @@ class WidgetBaseClient {
   virtual float GetTestingDeviceScaleFactorOverride() { return 0.f; }
 
   // Test-specific methods below this point.
-  virtual void ScheduleAnimationForWebTests() {}
-
   // Inform the widget that it was hidden.
   virtual void WasHidden() {}
 

@@ -36,7 +36,6 @@
 
 #include "cc/animation/animation_id_provider.h"
 #include "cc/animation/filter_animation_curve.h"
-#include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/renderer/core/animation/animation_effect.h"
 #include "third_party/blink/renderer/core/animation/css/compositor_keyframe_color.h"
 #include "third_party/blink/renderer/core/animation/css/compositor_keyframe_double.h"
@@ -532,13 +531,9 @@ CompositorAnimations::CheckCanStartElementOnCompositor(
     const EffectModel& model) {
   FailureReasons reasons = kNoFailure;
 
-  // Both of these checks are required. It is legal to enable the compositor
-  // thread but disable threaded animations, and there are situations where
-  // threaded animations are enabled globally but this particular LocalFrame
-  // does not have a compositor (e.g. for overlays).
+  // This particular LocalFrame may not have a compositor (e.g. for overlays).
   const Settings* settings = target_element.GetDocument().GetSettings();
-  if ((settings && !settings->GetAcceleratedCompositingEnabled()) ||
-      !Platform::Current()->IsThreadedAnimationEnabled()) {
+  if (settings && !settings->GetAcceleratedCompositingEnabled()) {
     reasons |= kAcceleratedAnimationsDisabled;
   }
 
