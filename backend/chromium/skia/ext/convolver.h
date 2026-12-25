@@ -120,18 +120,6 @@ class ConvolutionFilter1D {
     return &filter_values_[filter.data_location];
   }
 
-  // Retrieves the filter for the offset 0, presumed to be the one and only.
-  // The offset and length of the filter values are put into the corresponding
-  // out arguments (see AddFilter). Note that |filter_legth| and
-  // |specified_filter_length| may be different if leading/trailing zeros of the
-  // original floating point form were clipped.
-  // There will be |filter_length| values in the return array.
-  // Returns NULL if the filter is 0-length (for instance when all floating
-  // point values passed to AddFilter were clipped to 0).
-  SK_API const Fixed* GetSingleFilter(int* specified_filter_length,
-                                      int* filter_offset,
-                                      int* filter_length) const;
-
   inline void PaddingForSIMD() {
     // Padding |padding_count| of more dummy coefficients after the coefficients
     // of last filter to prevent SIMD instructions which load 8 or 16 bytes

@@ -38,11 +38,6 @@ PageState ToPageState(const ExplodedPageState& state) {
   return PageState::CreateFromEncodedData(std::move(encoded_data));
 }
 
-void RecursivelyRemovePasswordData(ExplodedFrameState* state) {
-  if (state->http_body.contains_passwords)
-    state->http_body = ExplodedHttpBody();
-}
-
 void RecursivelyRemoveScrollOffset(ExplodedFrameState* state) {
   state->scroll_offset = gfx::Point();
   state->visual_viewport_scroll_offset = gfx::PointF();
@@ -128,16 +123,6 @@ std::vector<base::FilePath> PageState::GetReferencedFiles() const {
     ToFilePathVector(state.referenced_files, &results);
 
   return results;
-}
-
-PageState PageState::RemovePasswordData() const {
-  ExplodedPageState state;
-  if (!DecodePageState(data_, &state))
-    return PageState();  // Oops!
-
-  RecursivelyRemovePasswordData(&state.top);
-
-  return ToPageState(state);
 }
 
 PageState PageState::RemoveScrollOffset() const {

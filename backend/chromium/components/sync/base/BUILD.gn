@@ -5,7 +5,6 @@
 # Local selection names, policy preferences and legacy account dictionaries.
 static_library("base") {
   sources = [
-    "collaboration_id.h",
     "pref_names.h",
     "user_selectable_type.cc",
     "user_selectable_type.h",

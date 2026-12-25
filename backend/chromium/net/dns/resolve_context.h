@@ -169,10 +169,6 @@ class NET_EXPORT_PRIVATE ResolveContext : public base::CheckedObserver {
   void InvalidateCachesAndPerSessionData(const DnsSession* new_session,
                                          bool network_change);
 
-  const DnsSession* current_session_for_testing() const {
-    return current_session_.get();
-  }
-
   // Returns IsolationInfo that should be used for DoH requests. Using a single
   // transient IsolationInfo ensures that DNS requests aren't pooled with normal
   // web requests, but still allows them to be pooled with each other, to allow

@@ -40,21 +40,5 @@ devtools_entrypoint("bundle") {
     ":css_files",
   ]
 
-  visibility = [
-    ":unittests",
-    "../:*",
-  ]
-}
-
-ts_library("unittests") {
-  testonly = true
-
-  sources = [ "NodeMain.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../../core/sdk:bundle",
-    "../../../generated:protocol",
-    "../../../testing",
-  ]
+  visibility = [ "../:*" ]
 }

@@ -28,12 +28,6 @@ inline constexpr uint64_t kNumMicrosPerSecond =
 inline constexpr uint32_t kDefaultNumConnections = 2;
 // Default initial maximum size in bytes of a QUIC packet.
 inline constexpr QuicByteCount kDefaultMaxPacketSize = 1250;
-// Tunnels (such as MASQUE and QBONE) reduce the inner MTU so they work best
-// with a higher outer MTU. This means that outer connections could fail on some
-// networks where the UDP MTU is between 1250 and 1350, but allows inner QUIC
-// connections to still have 1200 bytes of UDP MTU, even if we apply two nested
-// levels of connect-udp proxying, as we do for IP Protection.
-inline constexpr QuicByteCount kDefaultMaxPacketSizeForTunnels = 1350;
 // The maximum packet size of any QUIC packet over IPv6, based on ethernet's max
 // size, minus the IP and UDP headers. IPv6 has a 40 byte header, UDP adds an
 // additional 8 bytes.  This is a total overhead of 48 bytes.  Ethernet's
@@ -46,8 +40,6 @@ inline constexpr QuicByteCount kMaxV4PacketSize = 1472;
 inline constexpr QuicByteCount kMaxIncomingPacketSize = kMaxV4PacketSize;
 // The maximum outgoing packet size allowed.
 inline constexpr QuicByteCount kMaxOutgoingPacketSize = kMaxV6PacketSize;
-// ETH_MAX_MTU - MAX(sizeof(iphdr), sizeof(ip6_hdr)) - sizeof(udphdr).
-inline constexpr QuicByteCount kMaxGsoPacketSize = 65535 - 40 - 8;
 // The maximal IETF DATAGRAM frame size we'll accept. Choosing 2^16 ensures
 // that it is greater than the biggest frame we could ever fit in a QUIC packet.
 inline constexpr QuicByteCount kMaxAcceptedDatagramFrameSize = 65536;
@@ -58,9 +50,6 @@ inline constexpr QuicByteCount kDefaultMaxPacketSizeTransportParam = 65527;
 // Used in QUIC for congestion window computations in bytes.
 inline constexpr QuicByteCount kDefaultTCPMSS = 1460;
 inline constexpr QuicByteCount kMaxSegmentSize = kDefaultTCPMSS;
-// The minimum size of a packet which can elicit a version negotiation packet,
-// as per section 8.1 of the QUIC spec.
-inline constexpr QuicByteCount kMinPacketSizeForVersionNegotiation = 1200;
 
 // We match SPDY's use of 32 (since we'd compete with SPDY).
 inline constexpr QuicPacketCount kInitialCongestionWindow = 32;
@@ -69,18 +58,12 @@ inline constexpr QuicPacketCount kInitialCongestionWindow = 32;
 // This is only enforced when true is false.
 inline constexpr QuicByteCount kMinimumFlowControlSendWindow =
     16 * 1024;  // 16 KB
-// Default size of initial flow control window, for both stream and session.
-inline constexpr QuicByteCount kDefaultFlowControlSendWindow =
-    16 * 1024;  // 16 KB
 
 // Maximum flow control receive window limits for connection and stream.
 inline constexpr QuicByteCount kStreamReceiveWindowLimit =
     16 * 1024 * 1024;  // 16 MB
 inline constexpr QuicByteCount kSessionReceiveWindowLimit =
     24 * 1024 * 1024;  // 24 MB
-
-// Default size of the socket receive buffer in bytes.
-inline constexpr QuicByteCount kDefaultSocketReceiveBuffer = 1024 * 1024;
 
 // The lower bound of an untrusted initial rtt value.
 inline constexpr uint32_t kMinUntrustedInitialRoundTripTimeUs =
@@ -143,11 +126,6 @@ inline constexpr size_t kDefaultMaxUndecryptablePackets = 10;
 
 // Default ping timeout.
 inline constexpr int64_t kPingTimeoutSecs = 15;  // 15 secs.
-
-// Available streams are ones with IDs less than the highest stream that has
-// been opened which have neither been opened or reset. The limit on the number
-// of available streams is 10 times the limit on the number of open streams.
-inline constexpr int kMaxAvailableStreamsMultiplier = 10;
 
 // The 1st PTO is armed with max of earliest in flight sent time + PTO
 // delay and kFirstPtoSrttMultiplier * srtt from last in flight packet.

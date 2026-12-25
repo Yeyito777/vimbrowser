@@ -22,18 +22,6 @@
 
 namespace quic {
 
-struct QUICHE_EXPORT PemReadResult {
-  enum Status { kOk, kEof, kError };
-  Status status;
-  std::string contents;
-  // The type of the PEM message (e.g., if the message starts with
-  // "-----BEGIN CERTIFICATE-----", the |type| would be "CERTIFICATE").
-  std::string type;
-};
-
-// Reads |input| line-by-line and returns the next available PEM message.
-QUICHE_EXPORT PemReadResult ReadNextPemMessage(std::istream* input);
-
 // Cryptograhpic algorithms recognized in X.509.
 enum class PublicKeyType {
   kRsa,
@@ -56,10 +44,6 @@ class QUICHE_EXPORT CertificateView {
   // error.
   static std::unique_ptr<CertificateView> ParseSingleCertificate(
       absl::string_view certificate);
-
-  // Loads all PEM-encoded X.509 certificates found in the |input| stream
-  // without parsing them.  Returns an empty vector if any parsing error occurs.
-  static std::vector<std::string> LoadPemFromStream(std::istream* input);
 
   QuicWallTime validity_start() const { return validity_start_; }
   QuicWallTime validity_end() const { return validity_end_; }
@@ -101,15 +85,6 @@ class QUICHE_EXPORT CertificatePrivateKey {
  public:
   explicit CertificatePrivateKey(bssl::UniquePtr<EVP_PKEY> private_key)
       : private_key_(std::move(private_key)) {}
-
-  // Loads a DER-encoded PrivateKeyInfo structure (RFC 5958) as a private key.
-  static std::unique_ptr<CertificatePrivateKey> LoadFromDer(
-      absl::string_view private_key);
-
-  // Loads a private key from a PEM file formatted according to RFC 7468.  Also
-  // supports legacy OpenSSL RSA key format ("BEGIN RSA PRIVATE KEY").
-  static std::unique_ptr<CertificatePrivateKey> LoadPemFromStream(
-      std::istream* input);
 
   // |signature_algorithm| is a TLS signature algorithm ID.
   std::string Sign(absl::string_view input, uint16_t signature_algorithm) const;

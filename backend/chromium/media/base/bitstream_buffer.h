@@ -60,12 +60,6 @@ class MEDIA_EXPORT BitstreamBuffer {
   scoped_refptr<DecoderBuffer> ToDecoderBuffer();
   scoped_refptr<DecoderBuffer> ToDecoderBuffer(off_t offset, size_t size);
 
-  // TODO(crbug.com/40563697): As this is only used by Android, include
-  // EncryptionScheme and optional EncryptionPattern when updating for Android.
-  void SetDecryptionSettings(const std::string& key_id,
-                             const std::string& iv,
-                             const std::vector<SubsampleEntry>& subsamples);
-
   // Taking the region invalidates the one in this BitstreamBuffer.
   base::UnsafeSharedMemoryRegion TakeRegion() { return std::move(region_); }
 

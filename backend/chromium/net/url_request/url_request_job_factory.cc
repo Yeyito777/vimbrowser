@@ -129,11 +129,4 @@ bool URLRequestJobFactory::IsSafeRedirectTarget(const GURL& location) const {
   return it->second->IsSafeRedirectTarget(location);
 }
 
-void URLRequestJobFactory::SetInterceptorForTesting(
-    URLRequestInterceptor* interceptor) {
-  DCHECK(!interceptor || !g_interceptor_for_testing);
-
-  g_interceptor_for_testing = interceptor;
-}
-
 }  // namespace net

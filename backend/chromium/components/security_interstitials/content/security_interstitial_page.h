@@ -54,12 +54,6 @@ class SecurityInterstitialPage {
   // Invoked when the user interacts with the interstitial.
   virtual void CommandReceived(const std::string& command) {}
 
-  // If `this` was created for a post commit error page,
-  // `error_page_navigation_handle` is the navigation created for this blocking
-  // page.
-  virtual void CreatedPostCommitErrorPageNavigation(
-      content::NavigationHandle* error_page_navigation_handle) {}
-
   // Returns the controller client handling this page.
   SecurityInterstitialControllerClient* controller() const;
 

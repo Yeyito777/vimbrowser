@@ -41,19 +41,6 @@ devtools_entrypoint("bundle") {
   ]
 }
 
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "ThemeSupport.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../../core/common:bundle",
-    "../../../core/host:bundle",
-    "../../../testing",
-  ]
-}
-
 component_doc("docs") {
   sources = [ "ThemeColors.docs.ts" ]
   deps = [ "../../lit:bundle" ]

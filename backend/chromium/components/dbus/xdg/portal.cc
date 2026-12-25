@@ -61,14 +61,6 @@ class PortalRegistrar {
                             weak_ptr_factory_.GetWeakPtr()));
   }
 
-  void SetStateForTesting(PortalRegistrarState state) {
-    state_ = state;
-    bus_ = nullptr;
-    version_ = (state == PortalRegistrarState::kSuccess) ? 3 : 0;
-    callbacks_.clear();
-    weak_ptr_factory_.InvalidateWeakPtrs();
-  }
-
  private:
   void OnSystemdUnitNameSet(internal::SystemdUnitStatus status) {
     systemd_unit_status_ = status;

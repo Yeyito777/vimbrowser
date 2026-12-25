@@ -23,7 +23,7 @@
       (x86_64 translated)
     </message>
   </if>
-  <if expr="is_macosx or is_win">
+  <if expr="is_macosx">
     <message name="IDS_VERSION_UI_64BIT_ARM" desc="On the chrome://version page, an indicator that this is an instance of Chromium built for the 64-bit Arm processor. Translation is not needed; this is a technical term.">
       (arm64)
     </message>

@@ -45,7 +45,6 @@ class ProcessMemoryDump;
 }  // namespace base
 
 namespace gfx {
-class D3DSharedFence;
 }  // namespace gfx
 
 namespace gpu {

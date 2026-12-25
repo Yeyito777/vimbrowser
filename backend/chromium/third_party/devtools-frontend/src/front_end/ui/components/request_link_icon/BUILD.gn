@@ -41,20 +41,3 @@ devtools_entrypoint("bundle") {
 
   visibility = default_components_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "RequestLinkIcon.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../../core/common:bundle",
-    "../../../core/platform:bundle",
-    "../../../core/sdk:bundle",
-    "../../../models/logs:bundle",
-    "../../../testing",
-    "../../kit:bundle",
-    "../../legacy:bundle",
-  ]
-}

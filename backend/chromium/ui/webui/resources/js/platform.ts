@@ -13,9 +13,6 @@ export const isWindows = /Win/.test(navigator.platform);
 /** Whether this is the ChromeOS/ash web browser. */
 export const isChromeOS = (() => {
   let returnValue = false;
-  // <if expr="is_chromeos">
-  returnValue = true;
-  // </if>
   return returnValue;
 })();
 

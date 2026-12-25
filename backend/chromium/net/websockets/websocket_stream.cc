@@ -517,26 +517,4 @@ std::unique_ptr<WebSocketStreamRequest> WebSocketStream::CreateAndConnectStream(
   return std::move(request);
 }
 
-std::unique_ptr<WebSocketStreamRequest>
-WebSocketStream::CreateAndConnectStreamForTesting(
-    const GURL& socket_url,
-    const std::vector<std::string>& requested_subprotocols,
-    const url::Origin& origin,
-    StorageAccessApiStatus storage_access_api_status,
-    const IsolationInfo& isolation_info,
-    const HttpRequestHeaders& additional_headers,
-    URLRequestContext* url_request_context,
-    const NetLogWithSource& net_log,
-    NetworkTrafficAnnotationTag traffic_annotation,
-    std::unique_ptr<WebSocketStream::ConnectDelegate> connect_delegate,
-    std::unique_ptr<base::OneShotTimer> timer,
-    std::unique_ptr<WebSocketStreamRequestAPI> api_delegate) {
-  auto request = std::make_unique<WebSocketStreamRequestImpl>(
-      socket_url, requested_subprotocols, url_request_context, origin,
-      storage_access_api_status, isolation_info, additional_headers,
-      traffic_annotation, std::move(connect_delegate), std::move(api_delegate));
-  request->Start(std::move(timer));
-  return std::move(request);
-}
-
 }  // namespace net

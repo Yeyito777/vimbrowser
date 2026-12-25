@@ -106,23 +106,8 @@ class NET_EXPORT DnsClient {
   // whether secure and insecure transactions are enabled.
   virtual base::DictValue GetDnsConfigAsValueForNetLog() const = 0;
 
-  virtual std::optional<DnsConfig> GetSystemConfigForTesting() const = 0;
-  virtual DnsConfigOverrides GetConfigOverridesForTesting() const = 0;
-
-  virtual void SetTransactionFactoryForTesting(
-      std::unique_ptr<DnsTransactionFactory> factory) = 0;
-  virtual void SetAddressSorterForTesting(
-      std::unique_ptr<AddressSorter> address_sorter) = 0;
-
   // Creates default client.
   static std::unique_ptr<DnsClient> CreateClient(NetLog* net_log);
-
-  // Creates a client for testing.  Allows using a mock ClientSocketFactory and
-  // a deterministic random number generator. |socket_factory| must outlive
-  // the returned DnsClient.
-  static std::unique_ptr<DnsClient> CreateClientForTesting(
-      NetLog* net_log,
-      const RandIntCallback& rand_int_callback);
 };
 
 }  // namespace net

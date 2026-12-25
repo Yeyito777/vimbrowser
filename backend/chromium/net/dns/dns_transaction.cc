@@ -211,16 +211,6 @@ class DnsOverHttpsProbeRunner : public DnsProbeRunner {
     }
   }
 
-  base::TimeDelta GetDelayUntilNextProbeForTest(
-      size_t doh_server_index) const override {
-    if (doh_server_index >= probe_stats_list_.size() ||
-        !probe_stats_list_[doh_server_index])
-      return base::TimeDelta();
-
-    return probe_stats_list_[doh_server_index]
-        ->backoff_entry->GetTimeUntilRelease();
-  }
-
  private:
   struct ProbeStats {
     ProbeStats()
@@ -1016,10 +1006,6 @@ class DnsTransactionFactoryImpl : public DnsTransactionFactory {
       ResolveContext* resolve_context) override {
     return std::make_unique<DnsOverHttpsProbeRunner>(
         session_->GetWeakPtr(), resolve_context->GetWeakPtr());
-  }
-
-  SecureDnsMode GetSecureDnsModeForTest() override {
-    return session_->config().secure_dns_mode;
   }
 
  private:

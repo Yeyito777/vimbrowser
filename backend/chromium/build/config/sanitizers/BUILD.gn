@@ -58,9 +58,6 @@ group("deps") {
       deps += [ "//third_party/instrumented_libs:deps" ]
     }
   }
-  if (fail_on_san_warnings) {
-    data += [ "//tools/memory/sanitizer/escalate_sanitizer_warnings.py" ]
-  }
   if (is_asan || is_ubsan_any) {
     if (is_win || is_apple) {
       data_deps = [ ":copy_sanitizer_runtime" ]
@@ -199,7 +196,6 @@ static_library("options_sources") {
 
 if (use_dlcloseshim) {
   source_set("dlclose_shim") {
-    sources = [ "//build/sanitizers/dlcloseshim.c" ]
   }
 } else {
   group("dlclose_shim") {

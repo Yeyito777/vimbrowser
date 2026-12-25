@@ -19,17 +19,11 @@
 
 namespace bookmarks {
 
-namespace {
-
-}  // namespace
-
 #if !BUILDFLAG(IS_APPLE)
 namespace {
 constexpr size_t kMaxVectorPreallocateSize = 10000;
 }  // namespace
 
-const char BookmarkNodeData::kClipboardFormatString[] =
-    "chromium/x-bookmark-entries";
 #endif
 
 BookmarkNodeData::Element::Element() : is_url(false), id_(0) {}
@@ -214,25 +208,6 @@ bool BookmarkNodeData::ReadFromVector(
   for (const auto& node : nodes) {
     elements.emplace_back(node);
   }
-
-  CHECK(is_valid());
-  return true;
-}
-
-bool BookmarkNodeData::ReadFromTuple(const GURL& url,
-                                     const std::u16string& title) {
-  Clear();
-
-  if (!url.is_valid()) {
-    return false;
-  }
-
-  Element element;
-  element.title = title;
-  element.url = url;
-  element.is_url = true;
-
-  elements.push_back(element);
 
   CHECK(is_valid());
   return true;

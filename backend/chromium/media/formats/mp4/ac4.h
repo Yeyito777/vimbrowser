@@ -48,19 +48,6 @@ class MEDIA_EXPORT AC4 {
   std::vector<uint8_t> StreamInfo() const;
 
  private:
-  // Use to parse AC4 DSI when dsi version is 1
-  bool ParseAc4DsiV1(BitReader& reader);
-  bool ParseAc4PresentationV1Dsi(BitReader& reader,
-                                 int pres_bytes,
-                                 int& consumed_pres_bytes,
-                                 uint8_t bitstream_version,
-                                 uint8_t presentation_version);
-  bool ParseAc4SubstreamGroupDsi(BitReader& reader,
-                                 uint8_t bitstream_version,
-                                 uint8_t presentation_version,
-                                 uint8_t presentation_level);
-  void LogAC4Parameters();
-
   std::vector<AC4StreamInfo> stream_info_internals_;
 };
 

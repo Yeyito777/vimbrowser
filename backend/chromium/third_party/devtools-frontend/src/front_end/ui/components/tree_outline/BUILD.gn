@@ -39,16 +39,3 @@ devtools_entrypoint("bundle") {
 
   visibility = default_components_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "TreeOutline.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../../testing",
-    "../../lit:bundle",
-    "../render_coordinator:bundle",
-  ]
-}

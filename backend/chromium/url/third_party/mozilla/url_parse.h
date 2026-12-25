@@ -355,11 +355,6 @@ std::ostream& operator<<(std::ostream& os, const Parsed& parsed);
 // See https://url.spec.whatwg.org/#is-special
 COMPONENT_EXPORT(URL) Parsed ParseStandardUrl(std::string_view url);
 COMPONENT_EXPORT(URL) Parsed ParseStandardUrl(std::u16string_view url);
-// TODO(crbug.com/325408566): Remove once all third-party libraries use the
-// overloads above.
-UNSAFE_BUFFER_USAGE COMPONENT_EXPORT(URL) void ParseStandardURL(const char* url,
-                                                                int url_len,
-                                                                Parsed* parsed);
 
 // PathURL is for when the scheme is known not to have an authority (host)
 // section but that aren't file URLs either. The scheme is parsed, and
@@ -372,20 +367,6 @@ COMPONENT_EXPORT(URL)
 Parsed ParsePathUrl(std::string_view url, bool trim_path_end);
 COMPONENT_EXPORT(URL)
 Parsed ParsePathUrl(std::u16string_view url, bool trim_path_end);
-// TODO(crbug.com/325408566): Remove once openscreen starts using
-// ParseNonSpecialUrl(), now that kStandardCompliantNonSpecialSchemeURLParsing
-// has been launched. This is non-trivial because it involves:
-//
-// 1. Adding ParseNonSpecialUrl() into
-// https://quiche.googlesource.com/googleurl/+/refs/heads/master/url/third_party/mozilla/url_parse.h.
-// 2. Rolling quiche into openscreen, and making the change in openscreen to use
-// ParseNonSpecialUrl() instead of ParsePathURL().
-// 3. Removing all traces of ParsePathURL() from
-// url/third_party/mozilla/url_parse here in chromium.
-UNSAFE_BUFFER_USAGE COMPONENT_EXPORT(URL) void ParsePathURL(const char* url,
-                                                            int url_len,
-                                                            bool trim_path_end,
-                                                            Parsed* parsed);
 
 // ParseFileUrl is for file URLs. There are some special rules for interpreting
 // these.

@@ -1855,20 +1855,6 @@ void ChromeFileSystemAccessPermissionContext::
       file_picker_binding_context, url);
 }
 
-void ChromeFileSystemAccessPermissionContext::RevokeGrant(
-    const url::Origin& origin,
-    const base::FilePath& file_path) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  auto key = PathAsPermissionKey(file_path);
-  const std::unique_ptr<Object> object = GetGrantedObject(origin, key);
-  if (object) {
-    RevokeObjectPermission(origin, key);
-  }
-
-  RevokeActiveGrants(origin, file_path);
-}
-
 // All tabs for a given origin have been backgrounded or cleared in the past
 // 16 hours. When this happens, we update the given origin's `OriginState` to
 // note that all tabs were recently backgrounded.

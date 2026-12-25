@@ -847,58 +847,6 @@ template("rtc_library") {
   }
 }
 
-template("rtc_executable") {
-  executable(target_name) {
-    forward_variables_from(invoker,
-                           "*",
-                           [
-                             "deps",
-                             "configs",
-                             "public_configs",
-                             "suppressed_configs",
-                             "visibility",
-                           ])
-    forward_variables_from(invoker, [ "visibility" ])
-    if (!defined(visibility)) {
-      visibility = webrtc_default_visibility
-    }
-    configs += invoker.configs
-    configs -= rtc_remove_configs
-    configs -= invoker.suppressed_configs
-    deps = invoker.deps
-
-    public_configs = [
-      rtc_common_inherited_config,
-      absl_include_config,
-      absl_define_config,
-    ]
-    if (defined(testonly) && testonly) {
-      public_configs += [ absl_flags_config ]
-    }
-    if (defined(invoker.public_configs)) {
-      public_configs += invoker.public_configs
-    }
-
-    # Convert abseil dependencies to //third_party/abseil-cpp:absl_full when
-    # build_with_chromium=true so that webrtc targets won't need exceptions to
-    # depend on individual absl targets.
-    # Note that //third_party/abseil-cpp:absl_full build target includes flags,
-    # but //third_party/abseil-cpp:absl target - doesn't. That allows webrtc
-    # executables, but not libraries to use absl flags.
-    if (build_with_chromium && defined(deps)) {
-      absl_dependencies =
-          filter_labels_include(deps, [ "//third_party/abseil-cpp/*" ])
-      if (absl_dependencies != []) {
-        filtered_deps =
-            filter_labels_exclude(deps, [ "//third_party/abseil-cpp/*" ])
-        deps = []
-        deps = filtered_deps
-        deps += [ "//third_party/abseil-cpp:absl_full" ]
-      }
-    }
-  }
-}
-
 template("rtc_shared_library") {
   shared_library(target_name) {
     forward_variables_from(invoker,

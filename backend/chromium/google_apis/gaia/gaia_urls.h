@@ -45,7 +45,6 @@ class COMPONENT_EXPORT(GOOGLE_APIS) GaiaUrls {
   const GURL& signin_chrome_sync_dice() const;
   const GURL& reauth_chrome_dice() const;
   const GURL& signin_chrome_sync_keys_retrieval_url() const;
-  const std::string_view signin_chrome_passkey_unlock_kdi_parameter() const;
   const GURL& signin_chrome_passkey_unlock_url() const;
   const GURL& signin_chrome_sync_keys_recoverability_degraded_url() const;
   const GURL& service_logout_url() const;
@@ -57,8 +56,6 @@ class COMPONENT_EXPORT(GOOGLE_APIS) GaiaUrls {
   const GURL& account_capabilities_batch_get_url() const;
   const GURL& account_capabilities_get_all_visible_url() const;
 
-  const std::string& oauth2_chrome_client_id() const;
-  const std::string& oauth2_chrome_client_secret() const;
   const GURL& oauth2_token_url() const;
   const GURL& oauth2_issue_token_url() const;
   const GURL& oauth2_token_info_url() const;
@@ -76,17 +73,6 @@ class COMPONENT_EXPORT(GOOGLE_APIS) GaiaUrls {
   const GURL& google_apis_origin_url() const;
 
   GURL ListAccountsURLWithSource(const std::string& source);
-  GURL LogOutURLWithSource(const std::string& source);
-  GURL GetCheckConnectionInfoURLWithSource(const std::string& source);
-
-  // Returns a Logout URL that continues to the given continue_url.
-  // If no continue_url is given, continues to https://accounts.google.com.
-  GURL LogOutURLWithContinueURL(const GURL& contine_url);
-
-  // Whether `gaia_url` points to the default Gaia URL or a custom one. Avoid
-  // using this method - it is intended for tweaking behavior for manual
-  // testing.
-  bool IsUsingDefaultGaiaOrigin() const;
 
  private:
   friend struct base::DefaultSingletonTraits<GaiaUrls>;

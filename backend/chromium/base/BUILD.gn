@@ -220,7 +220,6 @@ component("base") {
     "features.h",
     "file_version_info.h",
     "files/block_tests_writing_to_special_dirs.h",
-    "files/dir_reader_fallback.h",
     "files/file.cc",
     "files/file.h",
     "files/file_error_or.h",
@@ -304,7 +303,6 @@ component("base") {
     "memory/protected_memory.h",
     "memory/ptr_util.h",
     "memory/raw_ptr.h",
-    "memory/raw_ptr_cast.h",
     "memory/raw_ptr_exclusion.h",
     "memory/raw_ref.h",
     "memory/raw_span.h",
@@ -394,14 +392,12 @@ component("base") {
     "power_monitor/power_observer.h",
     "process/current_process.cc",
     "process/current_process.h",
-    "process/current_process_test.h",
     "process/environment_internal.cc",
     "process/environment_internal.h",
     "process/process.cc",
     "process/process.h",
     "process/process_handle.cc",
     "process/process_handle.h",
-    "process/process_info.h",
     "process/set_process_title.cc",
     "process/set_process_title.h",
     "profiler/module_cache.cc",
@@ -433,8 +429,6 @@ component("base") {
     "strings/cstring_view.h",
     "strings/escape.cc",
     "strings/escape.h",
-    "strings/levenshtein_distance.cc",
-    "strings/levenshtein_distance.h",
     "strings/pattern.cc",
     "strings/pattern.h",
     "strings/safe_sprintf.cc",
@@ -633,7 +627,6 @@ component("base") {
     "task/thread_type.h",
     "task/updateable_sequenced_task_runner.h",
     "test/scoped_logging_settings.h",
-    "test/spin_wait.h",
     "third_party/nspr/prtime.cc",
     "third_party/nspr/prtime.h",
     "thread_annotations.h",
@@ -685,8 +678,6 @@ component("base") {
     "time/tick_clock.h",
     "time/time.cc",
     "time/time.h",
-    "time/time_delta_from_string.cc",
-    "time/time_delta_from_string.h",
     "time/time_override.cc",
     "time/time_override.h",
     "timer/elapsed_timer.cc",
@@ -708,7 +699,6 @@ component("base") {
     "trace_event/trace_session_observer.cc",
     "trace_event/trace_session_observer.h",
     "traits_bag.h",
-    "tuple.h",
     "types/cxx26_projected_value_t.h",
     "types/expected.h",
     "types/expected_internal.h",
@@ -933,19 +923,7 @@ component("base") {
     libs += [ "atomic" ]
   }
 
-  if (use_allocator_shim) {
-    if (is_apple) {
-      sources += [ "allocator/early_zone_registration_apple.h" ]
-    }
-  }
 
-  if (use_clang_profiling) {
-    # Call-sites use this conditional on the CLANG_PROFILING macro, for clarity.
-    sources += [
-      "test/clang_profiling.cc",
-      "test/clang_profiling.h",
-    ]
-  }
 
   # Allow more direct string conversions on platforms with native utf8
   # strings
@@ -958,47 +936,6 @@ component("base") {
     configs += [ "//third_party/jdk" ]
   }
   if (is_robolectric) {
-    sources += [
-      "android/base_jni_init.cc",
-      "android/base_jni_init.h",
-      "android/callback_android.cc",
-      "android/callback_android.h",
-      "android/command_line_android.cc",
-      "android/command_line_android.h",
-      "android/int_string_callback.cc",
-      "android/int_string_callback.h",
-      "android/java_exception_reporter.cc",
-      "android/java_exception_reporter.h",
-      "android/jni_android.cc",
-      "android/jni_android.h",
-      "android/jni_array.cc",
-      "android/jni_array.h",
-      "android/jni_bytebuffer.cc",
-      "android/jni_bytebuffer.h",
-      "android/jni_registrar.cc",
-      "android/jni_registrar.h",
-      "android/jni_string.cc",
-      "android/jni_string.h",
-      "android/jni_utils.cc",
-      "android/jni_utils.h",
-      "android/jni_weak_ref.h",
-      "android/library_loader/anchor_functions.cc",
-      "android/library_loader/anchor_functions.h",
-      "android/library_loader/library_loader_hooks.cc",
-      "android/library_loader/library_loader_hooks.h",
-      "android/library_loader/library_prefetcher.cc",
-      "android/library_loader/library_prefetcher.h",
-      "android/library_loader/library_prefetcher_hooks.cc",
-      "android/native_uma_recorder.cc",
-      "android/scoped_java_ref.h",
-      "android/statistics_recorder_android.cc",
-      "android/token_android.cc",
-      "android/token_android.h",
-      "android/trace_event_binding.cc",
-      "android/trace_event_binding.h",
-      "android/unguessable_token_android.cc",
-      "android/unguessable_token_android.h",
-    ]
     deps += [
       ":base_minimal_jni($default_toolchain)",
       ":callback_jni($default_toolchain)",
@@ -1119,7 +1056,6 @@ component("base") {
       "memory/discardable_shared_memory.h",
       "memory/shared_memory_switch.cc",
       "memory/shared_memory_switch.h",
-      "process/kill.cc",
       "process/kill.h",
       "process/launch.cc",
       "process/launch.h",
@@ -1149,7 +1085,6 @@ component("base") {
       "allocator/partition_alloc_support.cc",
       "allocator/partition_alloc_support.h",
       "allocator/scheduler_loop_quarantine_config.h",
-      "allocator/scheduler_loop_quarantine_support.h",
     ]
   }
   if (use_allocator_shim) {
@@ -1278,7 +1213,6 @@ component("base") {
       "process/port_provider_mac.cc",
       "process/port_provider_mac.h",
       "process/process_handle_mac.cc",
-      "process/process_info_mac.mm",
       "process/process_iterator_mac.cc",
       "process/process_mac.cc",
       "process/process_metrics_mac.cc",
@@ -1429,7 +1363,6 @@ component("base") {
     "trace_event/memory_allocator_dump.h",
     "trace_event/memory_dump_manager.cc",
     "trace_event/memory_dump_manager.h",
-    "trace_event/memory_dump_manager_test_utils.h",
     "trace_event/memory_dump_provider.h",
     "trace_event/memory_dump_provider_info.cc",
     "trace_event/memory_dump_provider_info.h",
@@ -1462,7 +1395,6 @@ component("base") {
     "trace_event/traced_value.cc",
     "trace_event/traced_value.h",
     "trace_event/traced_value_support.h",
-    "trace_event/tracing_agent.h",
     "trace_event/typed_macros.h",
     "tracing/perfetto_platform.cc",
     "tracing/perfetto_platform.h",
@@ -1486,12 +1418,6 @@ component("base") {
 
   all_dependent_configs += [ "//third_party/perfetto/gn:public_config" ]
 
-  if (use_partition_alloc_as_malloc) {
-    sources += [
-      "trace_event/address_space_dump_provider.cc",
-      "trace_event/address_space_dump_provider.h",
-    ]
-  }
 
   if (using_sanitizer) {
     data += [ "//tools/valgrind/asan/" ]
@@ -1763,28 +1689,6 @@ buildflag_header("i18n_transliterator") {
   flags = [ "BUILD_RUST_TRANSLIT=$enable_rust_translit" ]
 }
 
-if (enable_rust_translit) {
-  rust_static_library("i18n_transliterator_ffi") {
-    allow_unsafe = true  # Needed for FFI that underpins the `cxx` crate.
-    crate_root = "i18n/transliterator.rs"
-    sources = [
-      "i18n/translit/custom_transliterator.rs",
-      "i18n/translit/mod.rs",
-      "i18n/transliterator.rs",
-    ]
-    cxx_bindings = [ "i18n/transliterator.rs" ]
-    visibility = [ ":i18n" ]
-    deps = [
-      "//third_party/rust/icu_casemap/v2:lib",
-      "//third_party/rust/icu_experimental/v0_4:lib",
-      "//third_party/rust/icu_locale_core/v2:lib",
-      "//third_party/rust/icu_normalizer/v2:lib",
-      "//third_party/rust/icu_properties/v2:lib",
-      "//third_party/rust/icu_provider/v2:lib",
-    ]
-  }
-}
-
 component("i18n") {
   output_name = "base_i18n"
   sources = [
@@ -1843,9 +1747,6 @@ component("i18n") {
     "//build:chromecast_buildflags",
   ]
 
-  if (enable_rust_translit) {
-    deps += [ ":i18n_transliterator_ffi" ]
-  }
   if (!is_debug) {
     configs -= [ "//build/config/compiler:default_optimization" ]
     configs += [ "//build/config/compiler:optimize_max" ]
@@ -1853,63 +1754,6 @@ component("i18n") {
 
   if (is_mac) {
     frameworks = [ "CoreFoundation.framework" ]
-  }
-}
-
-executable("build_utf8_validator_tables") {
-  sources = [ "i18n/build_utf8_validator_tables.cc" ]
-  deps = [
-    ":base",
-    "//build/win:default_exe_manifest",
-    "//third_party/icu:icuuc",
-  ]
-}
-
-if (is_apple) {
-  bundle_data("base_unittests_bundle_data") {
-    testonly = true
-    sources = [
-      "test/data/file_util/binary_file.bin",
-      "test/data/file_util/binary_file_diff.bin",
-      "test/data/file_util/binary_file_same.bin",
-      "test/data/file_util/blank_line.txt",
-      "test/data/file_util/blank_line_crlf.txt",
-      "test/data/file_util/crlf.txt",
-      "test/data/file_util/different.txt",
-      "test/data/file_util/different_first.txt",
-      "test/data/file_util/different_last.txt",
-      "test/data/file_util/empty1.txt",
-      "test/data/file_util/empty2.txt",
-      "test/data/file_util/first1.txt",
-      "test/data/file_util/first2.txt",
-      "test/data/file_util/original.txt",
-      "test/data/file_util/same.txt",
-      "test/data/file_util/same_length.txt",
-      "test/data/file_util/shortened.txt",
-      "test/data/json/bom_feff.json",
-      "test/data/pe_image_reader/signed.exe",
-      "test/data/serializer_nested_test.json",
-      "test/data/serializer_test.json",
-      "test/data/serializer_test_nowhitespace.json",
-    ]
-    outputs = [ "{{bundle_resources_dir}}/" +
-                "{{source_root_relative_dir}}/{{source_file_part}}" ]
-  }
-}
-
-if (is_apple) {
-  source_set("base_unittests_noarc") {
-    testonly = true
-    sources = [ "apple/scoped_nsobject_unittest.mm" ]
-
-    # Do not compile with ARC because this target has tests for code that does
-    # not compile with ARC.
-    configs -= [ "//build/config/compiler:enable_arc" ]
-    deps = [
-      ":base",
-      "//base/test:test_support",
-      "//testing/gtest",
-    ]
   }
 }
 
@@ -1949,251 +1793,7 @@ source_set("build_time") {
   public = [ "build_time.h" ]
 }
 
-if (enable_nocompile_tests) {
-  nocompile_source_set("base_nocompile_tests") {
-    sources = [
-      "allocator/partition_allocator/src/partition_alloc/partition_alloc_base/thread_annotations_pa_nocompile.nc",
-      "allocator/partition_allocator/src/partition_alloc/pointers/raw_ptr_nocompile.nc",
-      "allocator/partition_allocator/src/partition_alloc/pointers/raw_ref_nocompile.nc",
-      "byte_size_nocompile.nc",
-      "callback_list_nocompile.nc",
-      "check_deref_nocompile.nc",
-      "check_nocompile.nc",
-      "containers/buffer_iterator_nocompile.nc",
-      "containers/checked_iterators_nocompile.nc",
-      "containers/enum_set_nocompile.nc",
-      "containers/fixed_flat_map_nocompile.nc",
-      "containers/fixed_flat_set_nocompile.nc",
-      "containers/heap_array_nocompile.nc",
-      "containers/span_nocompile.nc",
-      "containers/to_value_list_nocompile.nc",
-      "containers/to_vector_nocompile.nc",
-      "debug/crash_logging_nocompile.nc",
-      "functional/bind_nocompile.nc",
-      "functional/callback_nocompile.nc",
-      "functional/function_ref_nocompile.nc",
-      "logging_nocompile.nc",
-      "memory/protected_memory_nocompile.nc",
-      "memory/ref_counted_nocompile.nc",
-      "memory/shared_memory_mapping_nocompile.nc",
-      "memory/structured_shared_memory_nocompile.nc",
-      "memory/weak_ptr_nocompile.nc",
-      "no_destructor_nocompile.nc",
-      "observer_list_nocompile.nc",
-      "run_loop_nocompile.nc",
-      "safe_numerics_nocompile.nc",
-      "sequence_checker_nocompile.nc",
-      "strings/cstring_view_nocompile.nc",
-      "strings/span_printf_nocompile.nc",
-      "strings/string_split_nocompile.nc",
-      "strings/string_view_util_nocompile.nc",
-      "synchronization/lock_nocompile.nc",
-      "task/bind_post_task_nocompile.nc",
-      "task/task_traits_nocompile.nc",
-      "test/bind_test_nocompile.nc",
-      "thread_annotations_nocompile.nc",
-      "traits_bag_nocompile.nc",
-      "types/expected_macros_nocompile.nc",
-      "types/optional_util_nocompile.nc",
-      "types/pass_key_nocompile.nc",
-      "types/variant_util_nocompile.nc",
-      "unsafe_buffers_nocompile.nc",
-      "values_nocompile.nc",
-    ]
-    sources += [ "containers/adapters_nocompile.nc" ]
-    deps = [ ":base" ]
-  }
-}
-
-if (is_robolectric) {
-  generate_jni("base_junit_tests_jni") {
-    testonly = true
-    sources = [ "android/junit/src/org/chromium/base/JniCallbacksTest.java" ]
-  }
-
-  shared_library_with_jni("libbase_junit_tests") {
-    testonly = true
-    enable_target = is_robolectric
-    sources = [
-      "android/jni_callbacks_test_support.cc",
-      "android/robolectric_jni_onload.cc",
-    ]
-    deps = [
-      ":base($robolectric_toolchain)",
-      ":base_junit_tests_jni($robolectric_toolchain)",
-    ]
-    java_targets = [ ":base_junit_tests" ]
-    visibility = [ ":*" ]
-
-    # Make jni.h available.
-    configs += [ "//third_party/jdk" ]
-  }
-}
   # is_android || is_robolectric
-
-# Keep the list of fuzzer_tests in alphabetical order.
-fuzzer_test("base64_decode_fuzzer") {
-  sources = [ "base64_decode_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//testing/libfuzzer:libfuzzer_base_wrappers",
-  ]
-}
-
-fuzzer_test("base64_encode_fuzzer") {
-  sources = [ "base64_encode_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//base/test:test_support",
-    "//testing/libfuzzer:libfuzzer_base_wrappers",
-  ]
-}
-
-fuzzer_test("base64url_fuzzer") {
-  sources = [ "base64url_fuzzer.cc" ]
-  deps = [ "//base" ]
-}
-
-fuzzer_test("base_json_correctness_fuzzer") {
-  sources = [ "json/json_correctness_fuzzer.cc" ]
-  deps = [
-    ":base",
-    "//testing/libfuzzer:libfuzzer_base_wrappers",
-  ]
-  dict = "//testing/libfuzzer/fuzzers/dicts/json.dict"
-}
-
-fuzzer_test("base_json_reader_fuzzer") {
-  sources = [ "json/json_reader_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//testing/libfuzzer:libfuzzer_base_wrappers",
-  ]
-  dict = "//testing/libfuzzer/fuzzers/dicts/json.dict"
-}
-
-fuzzer_test("base_json_string_escape_fuzzer") {
-  sources = [ "json/string_escape_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//testing/libfuzzer:libfuzzer_base_wrappers",
-  ]
-}
-
-if (is_mac) {
-  protoc_convert("base_mach_port_rendezvous_convert_corpus") {
-    sources = [
-      "test/data/mach_port_rendezvous_fuzz/dead_name.textproto",
-      "test/data/mach_port_rendezvous_fuzz/send.textproto",
-    ]
-    inputs = [ "//testing/libfuzzer/fuzzers/mach/mach_message.proto" ]
-    output_pattern = "$target_gen_dir/base_mach_port_rendezvous_corpus/{{source_name_part}}.binarypb"
-    args = [
-      "--encode=mach_fuzzer.MachMessage",
-      "-I",
-      rebase_path("//", root_build_dir),
-      rebase_path(inputs[0], root_build_dir),
-    ]
-  }
-  fuzzer_test("base_mach_port_rendezvous_fuzzer") {
-    sources = [ "apple/mach_port_rendezvous_fuzzer.cc" ]
-    deps = [
-      "//base",
-      "//testing/libfuzzer/fuzzers/mach:converter",
-      "//third_party/libprotobuf-mutator",
-    ]
-    seed_corpus = "$target_gen_dir/base_mach_port_rendezvous_corpus"
-    seed_corpus_deps = [ ":base_mach_port_rendezvous_convert_corpus" ]
-  }
-}
-
-fuzzer_test("command_line_fuzzer") {
-  sources = [ "command_line_fuzzer.cc" ]
-  deps = [ "//base" ]
-}
-
-fuzzer_test("escape_fuzzer") {
-  sources = [ "strings/escape_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//testing/libfuzzer:libfuzzer_base_wrappers",
-  ]
-}
-
-fuzzer_test("file_path_fuzzer") {
-  sources = [ "files/file_path_fuzzer.cc" ]
-  deps = [ "//base" ]
-}
-
-if (is_linux) {
-  fuzzer_test("mime_util_xdg_fuzzer") {
-    sources = [ "nix/mime_util_xdg_fuzzer.cc" ]
-    deps = [
-      "//base",
-      "//testing/libfuzzer:libfuzzer_base_wrappers",
-    ]
-  }
-}
-
-fuzzer_test("string_number_conversions_fuzzer") {
-  sources = [ "strings/string_number_conversions_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//testing/libfuzzer:libfuzzer_base_wrappers",
-  ]
-}
-
-fuzzer_test("string_pattern_fuzzer") {
-  sources = [ "strings/pattern_fuzzer.cc" ]
-  deps = [ "//base" ]
-}
-
-fuzzer_test("string_tokenizer_fuzzer") {
-  sources = [ "strings/string_tokenizer_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//testing/libfuzzer:libfuzzer_base_wrappers",
-  ]
-}
-
-fuzzer_test("substring_set_matcher_fuzzer") {
-  sources = [ "substring_set_matcher/substring_set_matcher_fuzzer.cc" ]
-  deps = [ "//base" ]
-}
-
-fuzzer_test("sys_string_conversions_fuzzer") {
-  sources = [ "strings/sys_string_conversions_fuzzer.cc" ]
-  deps = [ "//base" ]
-}
-
-fuzzer_test("time_delta_from_string_fuzzer") {
-  sources = [ "time/time_delta_from_string_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//testing/libfuzzer:libfuzzer_base_wrappers",
-  ]
-}
-
-fuzzer_test("time_fuzzer") {
-  sources = [ "time/time_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//base/test:test_support",
-  ]
-}
-
-fuzzer_test("utf_string_conversions_fuzzer") {
-  sources = [ "strings/utf_string_conversions_fuzzer.cc" ]
-  deps = [ "//base" ]
-}
-
-fuzzer_test("pickle_fuzzer") {
-  sources = [ "pickle_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//base/test:test_support",
-  ]
-}
 
 process_version("check_version_internal") {
   template_file = "//base/check_version_internal.h.in"

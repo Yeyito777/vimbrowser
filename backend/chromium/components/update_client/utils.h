@@ -107,10 +107,6 @@ bool CreateScopedTempDirectory(base::ScopedTempDir& dir);
 constexpr base::FilePath::StringType UTF8ToStringType(const std::string& utf8) {
   return utf8;
 }
-constexpr std::string StringTypeToUTF8(
-    const base::FilePath::StringType& stringtype) {
-  return stringtype;
-}
 
 // Perform a best-effort cleanup up of directories under `dir` that match
 // `matcher` and are `older_than`.

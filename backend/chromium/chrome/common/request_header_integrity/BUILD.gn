@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//build/buildflag_header.gni")
-import("//build/config/chrome_build.gni")
 import("//build/util/process_version.gni")
 import("//chrome/common/request_header_integrity/buildflags.gni")
 
@@ -25,35 +24,6 @@ config("header_name_defines") {
 
   if (copyright_header_name != "") {
     defines += [ "COPYRIGHT_HEADER_NAME=\"$copyright_header_name\"" ]
-  }
-}
-
-source_set("request_header_integrity") {
-  sources = [
-    "request_header_integrity_url_loader_throttle.cc",
-    "request_header_integrity_url_loader_throttle.h",
-  ]
-
-  configs += [ ":header_name_defines" ]
-
-  deps = [
-    "//base",
-    "//build:branding_buildflags",
-    "//chrome/common:channel_info",
-    "//components/embedder_support:user_agent",
-    "//components/google/core/common",
-    "//google_apis",
-    "//services/network/public/cpp",
-    "//services/network/public/mojom",
-    "//third_party/blink/public/common:headers",
-  ]
-
-  if (is_chrome_branded) {
-    sources += [ "internal/google_header_names.h" ]
-    deps += [
-      "internal:build_derived_values",
-      "internal:internal_header_integrity_seed",
-    ]
   }
 }
 

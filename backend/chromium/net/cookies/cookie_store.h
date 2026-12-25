@@ -73,14 +73,6 @@ class NET_EXPORT CookieStore {
       std::optional<CookieAccessResult> cookie_access_result =
           std::nullopt) = 0;
 
-  // Set the cookie on the cookie store. This is unsafe because it doesn't do
-  // any of the usual inclusion checks and will always insert the cookie, This
-  // should be used for testing only. Use this only if SetCanonicalCookieAsync
-  // does not fit your testing requirements.
-  virtual void SetUnsafeCanonicalCookieForTestAsync(
-      std::unique_ptr<CanonicalCookie> cookie,
-      SetCookiesCallback callback) = 0;
-
   // Obtains a CookieList for the given |url| and |options|. The returned
   // cookies are passed into |callback|, ordered by longest path, then earliest
   // creation date.
@@ -106,13 +98,6 @@ class NET_EXPORT CookieStore {
   // deleted, 0 otherwise.
   virtual void DeleteCanonicalCookieAsync(const CanonicalCookie& cookie,
                                           DeleteCallback callback) = 0;
-
-  // Deletes all of the cookies that have a creation_date matching
-  // |creation_range|. See CookieDeletionInfo::TimeRange::Matches().
-  // Calls |callback| with the number of cookies deleted.
-  virtual void DeleteAllCreatedInTimeRangeAsync(
-      const CookieDeletionInfo::TimeRange& creation_range,
-      DeleteCallback callback) = 0;
 
   // Deletes all of the cookies matching |delete_info|. This includes all
   // http_only and secure cookies. Avoid deleting cookies that could leave

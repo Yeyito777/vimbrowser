@@ -193,7 +193,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   bool HasBeenLoadedAsWebArchive() const override {
     return archive_ != nullptr;
   }
-  WebArchiveInfo GetArchiveInfo() const override;
   bool LastNavigationHadTransientUserActivation() const override {
     return last_navigation_had_transient_user_activation_;
   }

@@ -117,7 +117,6 @@ class CONTENT_EXPORT RenderWidgetHostViewMac
   bool HasFocus() override;
   void Hide() override;
   bool IsShowing() override;
-  void WasUnOccluded() override;
   void WasOccluded() override;
   gfx::Rect GetViewBounds() override;
   bool IsPointerLocked() override;
@@ -125,7 +124,6 @@ class CONTENT_EXPORT RenderWidgetHostViewMac
   void ShowDefinitionForSelection() override;
   void SpeakSelection() override;
   void TakeFallbackContentFrom(RenderWidgetHostView* view) override;
-  bool IsHTMLFormPopup() const override;
   uint64_t GetNSViewId() const override;
 
   // Implementation of RenderWidgetHostViewBase.
@@ -156,7 +154,6 @@ class CONTENT_EXPORT RenderWidgetHostViewMac
       base::TimeDelta timeout,
       base::OnceCallback<void(const content::CopyFromSurfaceResult&)> callback)
       override;
-  void EnsureSurfaceSynchronizedForWebTest() override;
   void FocusedNodeChanged(bool is_editable_node,
                           const gfx::Rect& node_bounds_in_screen) override;
   void InvalidateLocalSurfaceIdAndAllocationGroup() override;
@@ -184,7 +181,6 @@ class CONTENT_EXPORT RenderWidgetHostViewMac
   bool CanBePointerLocked() override;
   // Checks if the window is key, in addition to "focused".
   bool AccessibilityHasFocus() override;
-  bool GetIsPointerLockedUnadjustedMovementForTesting() override;
   // Returns true when running on a recent enough OS for unaccelerated pointer
   // events.
   bool LockKeyboard(std::optional<base::flat_set<ui::DomCode>> codes) override;

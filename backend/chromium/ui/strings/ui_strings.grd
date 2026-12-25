@@ -34,9 +34,7 @@ need to be translated for each locale.-->
     <output filename="ui_strings_en-GB.pak" type="data_package" lang="en-GB" />
     <output filename="ui_strings_en-US.pak" type="data_package" lang="en" />
     <output filename="ui_strings_es.pak" type="data_package" lang="es" />
-    <if expr="not is_ios">
-      <output filename="ui_strings_es-419.pak" type="data_package" lang="es-419" />
-    </if>
+    <output filename="ui_strings_es-419.pak" type="data_package" lang="es-419" />
     <output filename="ui_strings_et.pak" type="data_package" lang="et" />
     <output filename="ui_strings_eu.pak" type="data_package" lang="eu" />
     <output filename="ui_strings_fa.pak" type="data_package" lang="fa" />
@@ -77,9 +75,7 @@ need to be translated for each locale.-->
     <output filename="ui_strings_nb.pak" type="data_package" lang="no" />
     <output filename="ui_strings_pa.pak" type="data_package" lang="pa" />
     <output filename="ui_strings_pl.pak" type="data_package" lang="pl" />
-    <if expr="not is_ios">
-      <output filename="ui_strings_pt-BR.pak" type="data_package" lang="pt-BR" />
-    </if>
+    <output filename="ui_strings_pt-BR.pak" type="data_package" lang="pt-BR" />
     <output filename="ui_strings_pt-PT.pak" type="data_package" lang="pt-PT" />
     <output filename="ui_strings_or.pak" type="data_package" lang="or" />
     <output filename="ui_strings_ro.pak" type="data_package" lang="ro" />
@@ -384,7 +380,7 @@ need to be translated for each locale.-->
       <message name="IDS_CONCAT_TWO_STRINGS_WITH_PERIODS" desc="This string concatenates two other strings. In the English language, this particular concatenation is done via a period and a whitespace after the first string, and a period after the second string. For example: '1 compromised password. 2 weak passwords.'">
         <ph name="TYPE_1">$1<ex>2 compromised passwords</ex></ph>. <ph name="TYPE_2">$2<ex>7 weak passwords</ex></ph>.
       </message>
-      <if expr="is_win or is_macosx">
+      <if expr="is_macosx">
         <message name="IDS_APP_SAVEAS_ALL_FILES" desc="Save As dialog box default text">
           All Files
         </message>

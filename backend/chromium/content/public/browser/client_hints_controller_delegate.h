@@ -79,8 +79,6 @@ class CONTENT_EXPORT ClientHintsControllerDelegate {
 
   // Optionally implemented for use in tests. Forces gfx::Size to be empty in
   // all future navigations.
-  virtual void ForceEmptyViewportSizeForTesting(
-      bool should_force_empty_viewport_size) {}
   virtual bool ShouldForceEmptyViewportSize();
 };
 

@@ -72,7 +72,6 @@ class FontFallbackMap;
 class FontGlobalContext;
 class FontPlatformData;
 class SimpleFontData;
-class WebFontPrewarmer;
 
 enum class AlternateFontName {
   kAllowAlternate,

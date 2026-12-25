@@ -246,16 +246,6 @@ void WebNode::SimulateClick() {
                           SimulatedClickCreationScope::kFromUserAgent));
 }
 
-WebElementCollection WebNode::GetElementsByHTMLTagName(
-    const WebString& tag) const {
-  if (private_->IsContainerNode()) {
-    return WebElementCollection(
-        blink::To<ContainerNode>(private_.Get())
-            ->getElementsByTagNameNS(html_names::xhtmlNamespaceURI, tag));
-  }
-  return WebElementCollection();
-}
-
 WebElement WebNode::QuerySelector(const WebString& selector) const {
   if (!private_->IsContainerNode())
     return WebElement();

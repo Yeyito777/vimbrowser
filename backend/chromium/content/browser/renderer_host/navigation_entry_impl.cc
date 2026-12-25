@@ -679,10 +679,6 @@ bool NavigationEntryImpl::GetHasPostData() const {
   return frame_tree_->frame_entry->method() == "POST";
 }
 
-void NavigationEntryImpl::SetPostID(int64_t post_id) {
-  frame_tree_->frame_entry->set_post_id(post_id);
-}
-
 int64_t NavigationEntryImpl::GetPostID() const {
   return frame_tree_->frame_entry->post_id();
 }
@@ -753,10 +749,6 @@ NavigationEntryImpl::GetReplacedEntryData() const {
 
 bool NavigationEntryImpl::IsRestored() const {
   return restore_type_ == RestoreType::kRestored;
-}
-
-std::string NavigationEntryImpl::GetExtraHeaders() const {
-  return extra_headers_;
 }
 
 void NavigationEntryImpl::AddExtraHeaders(

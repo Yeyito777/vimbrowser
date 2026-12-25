@@ -136,7 +136,6 @@ class MEDIA_EXPORT PipelineImpl : public Pipeline {
   void OnVideoNaturalSizeChange(const gfx::Size& size);
   void OnVideoOpacityChange(bool opaque);
   void OnVideoAverageKeyframeDistanceUpdate();
-  void OnRemotePlayStateChange(MediaStatus::State state);
   void OnVideoFrameRateChange(std::optional<int> fps);
 
   // Task completion callbacks from RendererWrapper.

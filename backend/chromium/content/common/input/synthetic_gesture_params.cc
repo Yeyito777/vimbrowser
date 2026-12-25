@@ -14,19 +14,4 @@ SyntheticGestureParams::SyntheticGestureParams(
 
 SyntheticGestureParams::~SyntheticGestureParams() {}
 
-bool SyntheticGestureParams::IsGestureSourceTypeSupported(
-    mojom::GestureSourceType gesture_source_type) {
-  if (gesture_source_type == mojom::GestureSourceType::kDefaultInput)
-    return true;
-
-  // These values should change very rarely. We thus hard-code them here rather
-  // than having to query the brower's SyntheticGestureTarget.
-#if defined(USE_AURA)
-  return gesture_source_type == mojom::GestureSourceType::kTouchInput ||
-         gesture_source_type == mojom::GestureSourceType::kMouseInput;
-#else
-  return gesture_source_type == mojom::GestureSourceType::kMouseInput;
-#endif
-}
-
 }  // namespace content

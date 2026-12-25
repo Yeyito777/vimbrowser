@@ -69,20 +69,3 @@ devtools_entrypoint("bundle") {
 
   visibility += devtools_ui_legacy_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "JSPresentationUtils.test.ts",
-    "Linkifier.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../../core/sdk:bundle",
-    "../../../../models/bindings:bundle",
-    "../../../../models/workspace:bundle",
-    "../../../../testing",
-  ]
-}

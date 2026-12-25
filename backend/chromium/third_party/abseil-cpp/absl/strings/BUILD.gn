@@ -25,7 +25,6 @@ absl_source_set("strings") {
     "internal/charconv_parse.h",
     "internal/memutil.cc",
     "internal/memutil.h",
-    "internal/stl_type_traits.h",
     "internal/str_join_internal.h",
     "internal/str_split_internal.h",
     "internal/stringify_sink.cc",
@@ -90,7 +89,6 @@ absl_source_set("internal") {
   public = [
     "internal/escaping.h",
     "internal/ostringstream.h",
-    "internal/resize_uninitialized.h",
     "internal/utf8.h",
   ]
   deps = [
@@ -310,17 +308,6 @@ absl_source_set("cordz_update_scope") {
   ]
 }
 
-absl_source_set("cordz_sample_token") {
-  sources = [ "internal/cordz_sample_token.cc" ]
-  public = [ "internal/cordz_sample_token.h" ]
-  visibility = [ "//third_party/abseil-cpp/*" ]
-  deps = [
-    ":cordz_handle",
-    ":cordz_info",
-    "//third_party/abseil-cpp/absl/base:config",
-  ]
-}
-
 absl_source_set("cordz_functions") {
   sources = [ "internal/cordz_functions.cc" ]
   public = [ "internal/cordz_functions.h" ]
@@ -345,20 +332,4 @@ absl_source_set("cordz_statistics") {
 absl_source_set("has_ostream_operator") {
   public = [ "has_ostream_operator.h" ]
   deps = [ "//third_party/abseil-cpp/absl/base:config" ]
-}
-
-absl_source_set("generic_printer") {
-  sources = [
-    "internal/generic_printer.cc",
-    "internal/generic_printer_internal.h",
-  ]
-  public = [ "internal/generic_printer.h" ]
-  visibility = [ "//third_party/abseil-cpp/absl/*" ]
-  deps = [
-    ":str_format",
-    ":strings",
-    "//third_party/abseil-cpp/absl/base:config",
-    "//third_party/abseil-cpp/absl/log/internal:container",
-    "//third_party/abseil-cpp/absl/meta:requires",
-  ]
 }

@@ -114,18 +114,6 @@ class BLINK_COMMON_EXPORT TrialTokenValidator {
       base::span<const url::Origin> third_party_origins,
       base::Time current_time) const;
 
-  // Re-validate that `trial_name` is still enabled given the token information.
-  // The token from which the information was obtained should previously have
-  // been validated with either `ValidateToken` or `ValidateTokenAndTrial`, to
-  // ensure that it was a valid token for the origin to which we are applying
-  // it.
-  virtual bool RevalidateTokenAndTrial(
-      std::string_view trial_name,
-      const base::Time token_expiry_time,
-      const TrialToken::UsageRestriction token_usage_restriction,
-      std::string_view token_signature,
-      const base::Time current_time) const;
-
   // `request` must not be nullptr.
   // NOTE: This is not currently used, but remains here for future trials.
   bool RequestEnablesFeature(const net::URLRequest* request,

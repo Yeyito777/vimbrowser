@@ -697,14 +697,6 @@ DesktopMediaPickerDialogView::GetSelectedController() {
   return categories_[GetSelectedTabIndex()].controller.get();
 }
 
-DesktopMediaList::Type DesktopMediaPickerDialogView::GetSelectedSourceListType()
-    const {
-  const int index = GetSelectedTabIndex();
-  DCHECK_GE(index, 0);
-  DCHECK_LT(static_cast<size_t>(index), categories_.size());
-  return categories_[index].type;
-}
-
 bool DesktopMediaPickerDialogView::IsAudioSharingApprovedByUser() const {
   const int index = GetSelectedTabIndex();
   CHECK_GE(index, 0);

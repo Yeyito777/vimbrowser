@@ -135,7 +135,6 @@ class DesktopMediaPickerDialogView : public views::DialogDelegateView,
   const DesktopMediaListController* GetSelectedController() const;
   DesktopMediaListController* GetSelectedController();
 
-  DesktopMediaList::Type GetSelectedSourceListType() const;
   bool IsAudioSharingApprovedByUser() const;
 
   int GetLabelForWindowPaneAudioToggle() const;

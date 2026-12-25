@@ -40,25 +40,7 @@ x86_asm_sources = [
 ]
 
 x86_template_sources = []
-arm32_asm_sources = [
-  "libdav1d/src/arm/32/cdef.S",
-  "libdav1d/src/arm/32/cdef16.S",
-  "libdav1d/src/arm/32/filmgrain.S",
-  "libdav1d/src/arm/32/filmgrain16.S",
-  "libdav1d/src/arm/32/ipred.S",
-  "libdav1d/src/arm/32/ipred16.S",
-  "libdav1d/src/arm/32/itx.S",
-  "libdav1d/src/arm/32/itx16.S",
-  "libdav1d/src/arm/32/loopfilter.S",
-  "libdav1d/src/arm/32/loopfilter16.S",
-  "libdav1d/src/arm/32/looprestoration.S",
-  "libdav1d/src/arm/32/looprestoration16.S",
-  "libdav1d/src/arm/32/looprestoration_common.S",
-  "libdav1d/src/arm/32/mc.S",
-  "libdav1d/src/arm/32/mc16.S",
-  "libdav1d/src/arm/32/msac.S",
-  "libdav1d/src/arm/32/refmvs.S",
-]
+arm32_asm_sources = []
 
 arm64_asm_sources = [
   "libdav1d/src/arm/64/cdef.S",
@@ -83,18 +65,6 @@ arm64_asm_sources = [
 ]
 
 arm_template_sources = []
-riscv64_asm_sources = [
-  "libdav1d/src/riscv/64/cdef.S",
-  "libdav1d/src/riscv/64/cdef16.S",
-  "libdav1d/src/riscv/64/cpu.S",
-  "libdav1d/src/riscv/64/ipred.S",
-  "libdav1d/src/riscv/64/ipred16.S",
-  "libdav1d/src/riscv/64/itx.S",
-  "libdav1d/src/riscv/64/mc.S",
-  "libdav1d/src/riscv/64/mc16.S",
-  "libdav1d/src/riscv/64/pal.S",
-  "libdav1d/src/riscv/asm.S",
-]
 
 template_sources = [
   "libdav1d/src/cdef_apply_tmpl.c",

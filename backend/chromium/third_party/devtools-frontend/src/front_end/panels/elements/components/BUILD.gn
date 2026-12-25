@@ -84,31 +84,3 @@ devtools_entrypoint("bundle") {
     "../../protocol_monitor/*",
   ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-  sources = [
-    "AccessibilityTreeNode.test.ts",
-    "AdornerManager.test.ts",
-    "CSSHintDetailsView.test.ts",
-    "CSSPropertyDocsView.test.ts",
-    "CSSPropertyIconResolver.test.ts",
-    "CSSQuery.test.ts",
-    "CSSVariableValueView.test.ts",
-    "ComputedStyleProperty.test.ts",
-    "ComputedStyleTrace.test.ts",
-    "ElementsBreadcrumbs.test.ts",
-    "ElementsTreeExpandButton.test.ts",
-    "QueryContainer.test.ts",
-    "StylePropertyEditor.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../core/sdk:bundle",
-    "../../../testing",
-    "../../../ui/components/node_text:bundle",
-    "../../../ui/components/render_coordinator:bundle",
-    "../../../ui/legacy/components/inline_editor:bundle",
-  ]
-}

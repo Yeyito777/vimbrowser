@@ -26,7 +26,6 @@ class SecurityHandler;
 class StorageHandler;
 class SystemInfoHandler;
 class TargetHandler;
-class WindowManagerHandler;
 
 class ChromeDevToolsSession : public protocol::FrontendChannel {
  public:

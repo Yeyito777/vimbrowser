@@ -86,10 +86,6 @@ const mojom::Geoposition* PositionCacheImpl::FindPosition(
   return it->position();
 }
 
-size_t PositionCacheImpl::GetPositionCacheSize() const {
-  return data_.size();
-}
-
 const mojom::GeopositionResult* PositionCacheImpl::GetLastUsedNetworkPosition()
     const {
   GEOLOCATION_LOG(DEBUG) << "Get last used network position";

@@ -91,40 +91,6 @@ class POLICY_EXPORT PolicyService {
 
 // A registrar that only observes changes to particular policies within the
 // PolicyMap for the given policy namespace.
-class POLICY_EXPORT PolicyChangeRegistrar : public PolicyService::Observer {
- public:
-  typedef base::RepeatingCallback<void(const base::Value*, const base::Value*)>
-      UpdateCallback;
-
-  // Observes updates to the given (domain, component_id) namespace in the given
-  // |policy_service|, and notifies |observer| whenever any of the registered
-  // policy keys changes. Both the |policy_service| and the |observer| must
-  // outlive |this|.
-  PolicyChangeRegistrar(PolicyService* policy_service,
-                        const PolicyNamespace& ns);
-  PolicyChangeRegistrar(const PolicyChangeRegistrar&) = delete;
-  PolicyChangeRegistrar& operator=(const PolicyChangeRegistrar&) = delete;
-
-  ~PolicyChangeRegistrar() override;
-
-  // Will invoke |callback| whenever |policy_name| changes its value, as long
-  // as this registrar exists.
-  // Only one callback can be registed per policy name; a second call with the
-  // same |policy_name| will overwrite the previous callback.
-  void Observe(const std::string& policy_name, const UpdateCallback& callback);
-
-  // Implementation of PolicyService::Observer:
-  void OnPolicyUpdated(const PolicyNamespace& ns,
-                       const PolicyMap& previous,
-                       const PolicyMap& current) override;
-
- private:
-  typedef std::map<std::string, UpdateCallback> CallbackMap;
-
-  raw_ptr<PolicyService> policy_service_;
-  PolicyNamespace ns_;
-  CallbackMap callback_map_;
-};
 
 }  // namespace policy
 

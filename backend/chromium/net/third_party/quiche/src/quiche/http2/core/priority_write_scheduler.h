@@ -152,15 +152,6 @@ class QUICHE_EXPORT PriorityWriteScheduler {
   }
 
   // If the scheduler has any ready streams, returns the next scheduled
-  // ready stream, in the process transitioning the stream from ready to not
-  // ready.
-  //
-  // Preconditions: `HasReadyStreams() == true`
-  StreamIdType PopNextReadyStream() {
-    return std::get<0>(PopNextReadyStreamAndPriority());
-  }
-
-  // If the scheduler has any ready streams, returns the next scheduled
   // ready stream and its priority, in the process transitioning the stream from
   // ready to not ready.
   //
@@ -241,27 +232,6 @@ class QUICHE_EXPORT PriorityWriteScheduler {
     }
     ++num_ready_streams_;
     stream_info->ready = true;
-  }
-
-  // Marks the stream as not ready to write. If the stream is not registered or
-  // not ready, does nothing.
-  //
-  // Preconditions: `stream_id` should be registered.
-  void MarkStreamNotReady(StreamIdType stream_id) {
-    auto it = stream_infos_.find(stream_id);
-    if (it == stream_infos_.end()) {
-      QUICHE_BUG(spdy_bug_19_9) << "Stream " << stream_id << " not registered";
-      return;
-    }
-    StreamInfo* const stream_info = it->second.get();
-    if (!stream_info->ready) {
-      return;
-    }
-    bool erased = Erase(
-        &priority_infos_[PriorityTypeToInt()(stream_info->priority)].ready_list,
-        stream_info);
-    QUICHE_DCHECK(erased);
-    stream_info->ready = false;
   }
 
   // Returns true iff the scheduler has any ready streams.

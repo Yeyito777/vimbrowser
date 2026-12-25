@@ -98,10 +98,6 @@ class PdfViewerStreamManager
   static PdfViewerStreamManager* FromRenderFrameHost(
       content::RenderFrameHost* render_frame_host);
 
-  // Overrides factory for testing. Default (nullptr) value indicates regular
-  // (non-test) environment.
-  static void SetFactoryForTesting(Factory* factory);
-
   // Keep a response on the exact navigation until its embedder commits.
   // No replacement navigation, even to the same URL, can inherit it.
   void AttachStream(content::NavigationHandle& navigation,

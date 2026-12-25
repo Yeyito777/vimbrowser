@@ -355,7 +355,6 @@ class CONTENT_EXPORT WebContentsImpl
   void Stop() override;
   void SetPageFrozen(bool frozen) override;
   std::unique_ptr<WebContents> Clone() override;
-  void ReloadFocusedFrame() override;
   void Undo() override;
   void Redo() override;
   void Cut() override;
@@ -396,8 +395,6 @@ class CONTENT_EXPORT WebContentsImpl
   const std::string& GetContentsMimeType() override;
   blink::RendererPreferences* GetMutableRendererPrefs() override;
   void Close() override;
-  void SetClosedByUserGesture(bool value) override;
-  bool GetClosedByUserGesture() override;
   void SetPageScale(float page_scale_factor) override;
   gfx::Size GetPreferredSize() override;
   bool GotResponseToPointerLockRequest(
@@ -438,7 +435,6 @@ class CONTENT_EXPORT WebContentsImpl
   [[nodiscard]] base::ScopedClosureRunner ForSecurityDropFullscreen(
       int64_t display_id) override;
   void ResumeLoadingCreatedWebContents() override;
-  void SetIsOverlayContent(bool is_overlay_content) override;
   void ClearFocusedElement() override;
   bool IsShowingContextMenu() override;
   void SetShowingContextMenu(bool showing) override;

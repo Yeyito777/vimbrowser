@@ -6,7 +6,6 @@ import("//build/buildflag_header.gni")
 import("//build/config/ozone.gni")
 import("//build/config/pch.gni")
 import("//build/config/ui.gni")
-import("//build/nocompile.gni")
 import("//components/vector_icons/vector_icons.gni")
 import("//skia/features.gni")
 import("//testing/test.gni")
@@ -89,9 +88,6 @@ component("views") {
     "animation/animation_builder.h",
     "animation/animation_delegate_views.h",
     "animation/animation_sequence_block.h",
-    "animation/bounds_animator.h",
-    "animation/bounds_animator_observer.h",
-    "animation/bubble_slide_animator.h",
     "animation/compositor_animation_runner.h",
     "animation/flood_fill_ink_drop_ripple.h",
     "animation/ink_drop.h",
@@ -110,7 +106,6 @@ component("views") {
     "animation/ink_drop_util.h",
     "animation/pulsing_path_ink_drop_mask.h",
     "animation/scroll_animator.h",
-    "animation/slide_out_controller_delegate.h",
     "animation/square_ink_drop_ripple.h",
     "animation/widget_fade_animator.h",
     "background.h",
@@ -121,8 +116,6 @@ component("views") {
     "bubble/bubble_dialog_delegate_view.h",
     "bubble/bubble_dialog_model_host.h",
     "bubble/bubble_frame_view.h",
-    "bubble/tooltip_icon.h",
-    "button_drag_utils.h",
     "cascading_property.h",
     "context_menu_controller.h",
     "controls/button/button.h",
@@ -137,7 +130,6 @@ component("views") {
     "controls/button/md_text_button.h",
     "controls/button/radio_button.h",
     "controls/button/toggle_button.h",
-    "controls/dot_indicator.h",
     "controls/focus_ring.h",
     "controls/focusable_border.h",
     "controls/highlight_path_generator.h",
@@ -152,7 +144,6 @@ component("views") {
     "controls/menu/menu_delegate.h",
     "controls/menu/menu_host.h",
     "controls/menu/menu_host_root_view.h",
-    "controls/menu/menu_insertion_delegate_win.h",
     "controls/menu/menu_item_view.h",
     "controls/menu/menu_model_adapter.h",
     "controls/menu/menu_runner.h",
@@ -171,8 +162,6 @@ component("views") {
     "controls/prefix_delegate.h",
     "controls/prefix_selector.h",
     "controls/progress_bar.h",
-    "controls/resize_area.h",
-    "controls/resize_area_delegate.h",
     "controls/scroll_view.h",
     "controls/scrollbar/base_scroll_bar_thumb.h",
     "controls/scrollbar/overlay_scroll_bar.h",
@@ -190,9 +179,6 @@ component("views") {
     "controls/textfield/textfield_controller.h",
     "controls/textfield/textfield_model.h",
     "controls/throbber.h",
-    "controls/tree/tree_view.h",
-    "controls/tree/tree_view_controller.h",
-    "controls/tree/tree_view_drawing_provider.h",
     "controls/views_text_services_context_menu.h",
     "controls/views_text_services_context_menu_base.h",
     "drag_controller.h",
@@ -203,10 +189,8 @@ component("views") {
     "focus/focus_search.h",
     "focus/native_view_focus_manager.h",
     "input_event_activation_protector.h",
-    "interaction/element_highlighter_views.h",
     "interaction/element_tracker_views.h",
     "interaction/element_tracker_widget_state.h",
-    "layout/animating_layout_manager.h",
     "layout/box_layout.h",
     "layout/box_layout_view.h",
     "layout/delegating_layout_manager.h",
@@ -225,7 +209,6 @@ component("views") {
     "metadata/view_factory.h",
     "metadata/view_factory_internal.h",
     "metrics.h",
-    "mouse_watcher.h",
     "native_theme_delegate.h",
     "paint_info.h",
     "painter.h",
@@ -241,9 +224,7 @@ component("views") {
     "touchui/touch_selection_controller.h",
     "view.h",
     "view_class_properties.h",
-    "view_model.h",
     "view_observer.h",
-    "view_shadow.h",
     "view_targeter.h",
     "view_targeter_delegate.h",
     "view_tracker.h",
@@ -261,14 +242,11 @@ component("views") {
     "widget/root_view_targeter.h",
     "widget/sublevel_manager.h",
     "widget/tooltip_manager.h",
-    "widget/unique_widget_ptr.h",
     "widget/widget.h",
     "widget/widget_activation_delegate.h",
     "widget/widget_delegate.h",
     "widget/widget_deletion_observer.h",
     "widget/widget_observer.h",
-    "widget/widget_utils.h",
-    "window/caption_button_types.h",
     "window/client_view.h",
     "window/default_frame_view.h",
     "window/dialog_client_view.h",
@@ -277,7 +255,6 @@ component("views") {
     "window/frame_background.h",
     "window/frame_buttons.h",
     "window/frame_view.h",
-    "window/hit_test_utils.h",
     "window/native_frame_view.h",
     "window/non_client_view.h",
     "window/window_button_order_provider.h",
@@ -651,7 +628,6 @@ component("views") {
     if (enable_desktop_aura) {
       public += [
         "widget/desktop_aura/desktop_capture_client.h",
-        "widget/desktop_aura/desktop_drop_target_win.h",
         "widget/desktop_aura/desktop_event_client.h",
         "widget/desktop_aura/desktop_focus_rules.h",
         "widget/desktop_aura/desktop_native_cursor_manager.h",
@@ -705,10 +681,8 @@ component("views") {
         ]
       }
       if (use_atk) {
-        sources += [
-          "accessibility/view_ax_platform_node_delegate_auralinux.cc",
-          "accessibility/view_ax_platform_node_delegate_auralinux.h",
-        ]
+        sources +=
+            [ "accessibility/view_ax_platform_node_delegate_auralinux.h" ]
         configs += [ "//build/config/linux/atk" ]
       }
     }
@@ -730,12 +704,5 @@ component("views") {
 
   if (use_ozone) {
     deps += [ "//ui/ozone" ]
-  }
-}
-
-if (enable_nocompile_tests) {
-  nocompile_source_set("views_nocompile_tests") {
-    sources = [ "view_nocompile.nc" ]
-    deps = [ ":views" ]
   }
 }

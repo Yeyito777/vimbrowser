@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//media/gpu/args.gni")
-import("//testing/test.gni")
 import("//third_party/protobuf/proto_library.gni")
 
 # V4L2 and VAAPI for video acceleration should not be enabled simultaneously.
@@ -78,7 +77,6 @@ source_set("common") {
     "platform_video_frame_pool.h",
     "registered_frame_converter.cc",
     "registered_frame_converter.h",
-    "shaders/shaders.h",
     "video_decoder_pipeline.h",
   ]
 
@@ -188,27 +186,5 @@ source_set("video_frame_mapper") {
     "//media/gpu:common",
     "//media/gpu:video_frame_mapper_common",
   ]
-}
-
-if (use_v4l2_codec) {
-  test("image_processor_perf_test") {
-    sources = [ "image_processor_perf_test.cc" ]
-    deps = [
-      ":chromeos",
-      ":perf_test_utils",
-      "//base/test:test_support",
-      "//gpu:test_support",
-      "//media:test_support",
-      "//media/gpu:video_frame_mapper_common",
-      "//media/gpu/test:helpers",
-      "//media/gpu/test:video_test_environment",
-      "//testing/gmock",
-      "//testing/gtest",
-      "//testing/perf",
-      "//third_party/libyuv",
-      "//ui/gl",
-      "//ui/gl:test_support",
-    ]
-  }
 }
 

@@ -67,7 +67,6 @@ class NET_EXPORT ContextHostResolver : public HostResolver {
   base::DictValue GetDnsConfigAsValue() const override;
   void SetRequestContext(URLRequestContext* request_context) override;
   HostResolverManager* GetManagerForTesting() override;
-  const URLRequestContext* GetContextForTesting() const override;
 
   void SetTickClockForTesting(const base::TickClock* tick_clock);
 

@@ -84,9 +84,4 @@ bool XrandrIntervalOnlyVSyncProvider::GetVSyncParametersIfAvailable(
   return true;
 }
 
-bool XrandrIntervalOnlyVSyncProvider::SupportGetVSyncParametersIfAvailable()
-    const {
-  return true;
-}
-
 }  // namespace ui

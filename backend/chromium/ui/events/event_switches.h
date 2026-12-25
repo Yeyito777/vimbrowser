@@ -18,14 +18,6 @@ EVENTS_BASE_EXPORT extern const char kTouchDevices[];
 EVENTS_BASE_EXPORT extern const char kPenDevices[];
 #endif
 
-#if BUILDFLAG(IS_OZONE)
-EVENTS_BASE_EXPORT extern const char kEdgeTouchFiltering[];
-EVENTS_BASE_EXPORT extern const char kDisableCancelAllTouches[];
-EVENTS_BASE_EXPORT
-extern const char kEnableMicrophoneMuteSwitchDeviceSwitch[];
-
-#endif
-
 }  // namespace switches
 
 #endif  // UI_EVENTS_EVENT_SWITCHES_H_

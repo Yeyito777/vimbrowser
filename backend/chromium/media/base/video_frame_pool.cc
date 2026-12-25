@@ -163,10 +163,6 @@ scoped_refptr<VideoFrame> VideoFramePool::CreateFrame(
                             timestamp);
 }
 
-size_t VideoFramePool::GetPoolSizeForTesting() const {
-  return pool_->get_pool_size_for_testing();
-}
-
 void VideoFramePool::SetTickClockForTesting(const base::TickClock* tick_clock) {
   pool_->set_tick_clock_for_testing(tick_clock);
 }

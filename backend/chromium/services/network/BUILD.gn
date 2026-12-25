@@ -7,7 +7,6 @@ import("//build/config/pch.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
 import("//net/features.gni")
 import("//services/network/public/cpp/features.gni")
-import("//testing/libfuzzer/fuzzer_test.gni")
 
 component("network_service") {
   # Share the socket interfaces without pulling in platform socket headers.
@@ -178,7 +177,6 @@ component("network_service") {
     "ssl_config_type_converter.h",
     "ssl_private_key_proxy.cc",
     "ssl_private_key_proxy.h",
-    "stringify_enum.h",
     "throttling/network_conditions.cc",
     "throttling/network_conditions.h",
     "throttling/scoped_throttling_token.cc",
@@ -334,17 +332,4 @@ if (is_linux) {
     ]
     configs += [ "//build/config/compiler:wexit_time_destructors" ]
   }
-}
-
-fuzzer_test("network_content_security_policy_fuzzer") {
-  sources = [ "content_security_policy_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//net",
-    "//services/network:network_service",
-    "//services/network/public/cpp",
-    "//services/network/public/mojom",
-  ]
-  dict = "//testing/libfuzzer/fuzzers/dicts/content_security_policy.dict"
-  seed_corpus = "//testing/libfuzzer/fuzzers/content_security_policy_corpus"
 }

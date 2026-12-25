@@ -71,37 +71,10 @@ bool GaiaConfig::GetAPIKeyIfExists(std::string_view key,
   return true;
 }
 
-std::optional<bool> GaiaConfig::GetFlagIfExists(std::string_view key) {
-  const base::DictValue* flags = parsed_config_.FindDict("flags");
-  if (!flags) {
-    return std::nullopt;
-  }
-
-  return flags->FindBool(key);
-}
-
 void GaiaConfig::SerializeContentsToCommandLineSwitch(
     base::CommandLine* command_line) const {
   command_line->AppendSwitchASCII(switches::kGaiaConfigContents,
                                   base::WriteJson(parsed_config_).value_or(""));
-}
-
-// static
-std::unique_ptr<GaiaConfig> GaiaConfig::CreateFromCommandLineForTesting(
-    const base::CommandLine* command_line) {
-  return ReadConfigFromCommandLineSwitches(command_line);
-}
-
-// static
-base::ScopedClosureRunner GaiaConfig::SetScopedConfigForTesting(
-    std::unique_ptr<GaiaConfig> config) {
-  std::unique_ptr<GaiaConfig> previous_config =
-      std::exchange(*GetGlobalConfig(), std::move(config));
-  return base::ScopedClosureRunner(base::BindOnce(
-      [](std::unique_ptr<GaiaConfig> config_to_restore) {
-        *GetGlobalConfig() = std::move(config_to_restore);
-      },
-      std::move(previous_config)));
 }
 
 // static

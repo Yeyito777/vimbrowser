@@ -116,9 +116,6 @@ class CONTENT_EXPORT NavigationEarlyHintsManager {
 
   std::vector<GURL> TakePreloadedResourceURLs();
 
-  void SetNetworkContextForTesting(
-      network::mojom::NetworkContext* network_context);
-
  private:
   FRIEND_TEST_ALL_PREFIXES(NavigationEarlyHintsManagerTest, PreloadPriority);
   class PreloadURLLoaderClient;

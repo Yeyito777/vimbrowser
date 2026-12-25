@@ -122,14 +122,6 @@ bool ConfiguratorImpl::EnabledCupSigning() const {
   return true;
 }
 
-// The default implementation for most embedders returns an empty string.
-// Desktop embedders, such as the Windows component updater can provide a
-// meaningful implementation for this function.
-std::string ConfiguratorImpl::GetAppGuid() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return {};
-}
-
 std::unique_ptr<update_client::ProtocolHandlerFactory>
 ConfiguratorImpl::GetProtocolHandlerFactory() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);

@@ -44,24 +44,3 @@ blink_core_sources_exported = [
   "web_view_impl.h",
   "web_view_observer.cc",
 ]
-
-blink_core_tests_exported = [
-  "web_disallow_transition_scope_test.cc",
-  "web_document_subresource_filter_test.cc",
-  "web_document_test.cc",
-  "web_drag_data_test.cc",
-  "web_element_test.cc",
-  "web_frame_serializer_sanitization_test.cc",
-  "web_frame_serializer_test.cc",
-  "web_frame_serializer_test_helper.cc",
-  "web_frame_serializer_test_helper.h",
-  "web_image_test.cc",
-  "web_node_test.cc",
-  "web_plugin_container_test.cc",
-  "web_range_test.cc",
-  "web_scoped_window_focus_allowed_indicator_test.cc",
-  "web_selector_test.cc",
-  "web_serialized_script_value_test.cc",
-  "web_view_impl_test.cc",
-  "web_view_test.cc",
-]

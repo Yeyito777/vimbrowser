@@ -135,10 +135,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   WebDocumentLoader* GetDocumentLoader() const override;
   void SetReferrerForRequest(WebURLRequest&, const WebURL& referrer) override;
   void ExecuteScript(const WebScriptSource&) override;
-  void ExecuteScriptInIsolatedWorld(
-      int32_t world_id,
-      const WebScriptSource&,
-      BackForwardCacheAware back_forward_cache_aware) override;
   void ClearIsolatedWorldCSPForTesting(int32_t world_id) override;
   v8::MaybeLocal<v8::Value> CallFunctionEvenIfScriptDisabled(
       v8::Local<v8::Function>,
@@ -146,15 +142,6 @@ class CORE_EXPORT WebLocalFrameImpl final
       int argc,
       v8::Local<v8::Value> argv[]) override;
   v8::Local<v8::Context> MainWorldScriptContext() const override;
-  v8::Local<v8::Context> GetScriptContextFromWorldId(
-      v8::Isolate* isolate,
-      int world_id) const override;
-  void RequestExecuteV8Function(v8::Local<v8::Context>,
-                                v8::Local<v8::Function>,
-                                v8::Local<v8::Value> receiver,
-                                int argc,
-                                v8::Local<v8::Value> argv[],
-                                WebScriptExecutionCallback) override;
   void RequestExecuteScript(int32_t world_id,
                             base::span<const WebScriptSource> sources,
                             mojom::blink::UserActivationOption,
@@ -240,8 +227,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   bool HasVisibleContent() const override;
   gfx::Rect VisibleContentRect() const override;
   WebPerformanceMetricsForReporting PerformanceMetricsForReporting()
-      const override;
-  WebPerformanceMetricsForNestedContexts PerformanceMetricsForNestedContexts()
       const override;
   void WasHidden() override;
   void WasShown() override;

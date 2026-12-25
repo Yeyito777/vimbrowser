@@ -58,7 +58,6 @@ class TitledUrlIndex;
 class UrlIndex;
 
 struct UrlAndTitle;
-struct TitledUrlMatch;
 
 // BookmarkModel --------------------------------------------------------------
 
@@ -352,7 +351,6 @@ class BookmarkModel : public BookmarkUndoProvider,
   void SetNodeMetaInfo(const BookmarkNode* node,
                        const std::string& key,
                        const std::string& value);
-  void DeleteNodeMetaInfo(const BookmarkNode* node, const std::string& key);
 
   // Notify BookmarkModel that the favicons for the given page URLs (e.g.
   // http://www.google.com) and the given icon URL (e.g.
@@ -373,11 +371,6 @@ class BookmarkModel : public BookmarkUndoProvider,
   friend class BookmarkModelFaviconTest;
   friend class BookmarkStorage;
   friend class ScopedGroupBookmarkActions;
-
-  // BookmarkUndoProvider:
-  void RestoreRemovedNode(const BookmarkNode* parent,
-                          size_t index,
-                          std::unique_ptr<BookmarkNode> node) override;
 
   // Given a node that is already part of the model, it determines the
   // corresponding type for the purpose of understanding uniqueness properties

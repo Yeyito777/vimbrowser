@@ -4,7 +4,6 @@
 
 import("../../../../scripts/build/ninja/devtools_entrypoint.gni")
 import("../../../../scripts/build/ninja/devtools_module.gni")
-import("../../../../scripts/build/typescript/typescript.gni")
 import("../../visibility.gni")
 
 devtools_module("handlers") {
@@ -67,54 +66,4 @@ devtools_entrypoint("bundle") {
   ]
 
   visibility += devtools_models_visibility
-}
-
-ts_library("unittests") {
-  testonly = true
-
-  sources = [
-    "AnimationFramesHandler.test.ts",
-    "AnimationHandler.test.ts",
-    "AsyncJSCallsHandler.test.ts",
-    "AuctionWorkletsHandler.test.ts",
-    "DOMStatsHandler.test.ts",
-    "ExtensionTraceDataHandler.test.ts",
-    "FlowsHandler.test.ts",
-    "FramesHandler.test.ts",
-    "GPUHandler.test.ts",
-    "ImagePaintingHandler.test.ts",
-    "InitiatorsHandler.test.ts",
-    "InvalidationsHandler.test.ts",
-    "LargestImagePaintHandler.test.ts",
-    "LargestTextPaintHandler.test.ts",
-    "LayerTreeHandler.test.ts",
-    "LayoutShiftsHandler.test.ts",
-    "MemoryHandler.test.ts",
-    "MetaHandler.test.ts",
-    "NetworkRequestsHandler.test.ts",
-    "PageFramesHandler.test.ts",
-    "PageLoadMetricsHandler.test.ts",
-    "RendererHandler.test.ts",
-    "SamplesHandler.test.ts",
-    "ScreenshotsHandler.test.ts",
-    "ScriptsHandler.test.ts",
-    "SelectorStatsHandler.test.ts",
-    "Threads.test.ts",
-    "UserInteractionsHandler.test.ts",
-    "UserTimingsHandler.test.ts",
-    "WarningsHandler.test.ts",
-    "WorkersHandler.test.ts",
-    "helpers.test.ts",
-  ]
-
-  deps = [
-    "../../../core/platform:bundle",
-    "../../../core/sdk:bundle",
-    "../../../generated",
-    "../../../generated:protocol",
-    "../../../models/trace:bundle",
-    "../../../panels/timeline:bundle",
-    "../../../testing",
-    "../../cpu_profile:bundle",
-  ]
 }

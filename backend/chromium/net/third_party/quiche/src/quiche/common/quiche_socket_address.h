@@ -31,10 +31,6 @@ class QUICHE_EXPORT QuicheSocketAddress {
   bool IsInitialized() const;
   std::string ToString() const;
 
-  // TODO(ericorth): Convert usage over to socket_api::GetSocketAddress() and
-  // remove.
-  int FromSocket(int fd);
-
   QuicheSocketAddress Normalized() const;
 
   QuicheIpAddress host() const;

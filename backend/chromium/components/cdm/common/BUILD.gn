@@ -30,10 +30,6 @@ static_library("common") {
     "//media",
   ]
 
-  if (enable_playready) {
-    sources += [ "playready_cdm_common.h" ]
-  }
-
   if (enable_library_cdms) {
     sources += [
       "cdm_manifest.cc",

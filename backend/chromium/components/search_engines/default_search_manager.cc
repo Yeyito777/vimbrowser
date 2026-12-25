@@ -42,7 +42,6 @@ const char DefaultSearchManager::kPolicyOrigin[] = "policy_origin";
 const char DefaultSearchManager::kDisabledByPolicy[] = "disabled_by_policy";
 const char DefaultSearchManager::kIsActive[] = "is_active";
 const char DefaultSearchManager::kStarterPackId[] = "starter_pack_id";
-const char DefaultSearchManager::kEnforcedByPolicy[] = "enforced_by_policy";
 
 // static
 void DefaultSearchManager::RegisterProfilePrefs(

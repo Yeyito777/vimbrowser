@@ -41,12 +41,6 @@ AddressList::AddressList(const IPEndPoint& endpoint,
 AddressList::AddressList(std::vector<IPEndPoint> endpoints)
     : endpoints_(std::move(endpoints)) {}
 
-// static
-AddressList AddressList::CreateFromIPAddress(const IPAddress& address,
-                                             uint16_t port) {
-  return AddressList(IPEndPoint(address, port));
-}
-
 void AddressList::SetDnsAliases(std::vector<std::string> aliases) {
   // TODO(cammie): Track down the callers who use {""} for `aliases` and
   // update so that we can enforce by DCHECK below.

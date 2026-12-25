@@ -55,8 +55,6 @@ namespace network {
 
 namespace {
 
-using MdnsResponderServiceError = MdnsResponderManager::ServiceError;
-
 // RFC 6762, Section 6.
 //
 // The multicast of responses of the same record on an interface must be at

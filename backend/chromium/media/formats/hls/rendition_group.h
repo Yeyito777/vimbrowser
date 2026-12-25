@@ -68,10 +68,6 @@ class MEDIA_EXPORT RenditionGroup : public base::RefCounted<RenditionGroup> {
     }
     bool HasSharedTracks() const { return group_->HasTracks(); }
 
-    const scoped_refptr<RenditionGroup>& GetGroupForTesting() const {
-      return group_;
-    }
-
     void UpdateImplicitRenditionMediaTrackName(std::string name);
 
    private:
@@ -100,20 +96,7 @@ class MEDIA_EXPORT RenditionGroup : public base::RefCounted<RenditionGroup> {
                                          const GURL& default_rendition_uri,
                                          RenditionTrackId rendition_unique_id);
 
-  const std::optional<std::string>& GetIdForTesting() const { return id_; }
-
-  // Returns the set of renditions that belong to this group, in the order they
-  // appeared in the manifest.
-  const std::list<Rendition>& GetRenditionsForTesting() const {
-    return renditions_;
-  }
-
   bool HasTracks() const { return !tracks_.empty(); }
-
-  // Returns the rendition which was specified with the DEFAULT=YES attribute.
-  const std::optional<RenditionTrack> GetDefaultRenditionForTesting() const {
-    return default_rendition_;
-  }
 
  private:
   friend base::RefCounted<RenditionGroup>;

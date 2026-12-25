@@ -60,15 +60,3 @@ devtools_entrypoint("bundle") {
     "../../../ui/components/docs/*",
   ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "TimespanBreakdownOverlay.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../../../testing",
-    "../../../../ui/components/render_coordinator:bundle",
-  ]
-}

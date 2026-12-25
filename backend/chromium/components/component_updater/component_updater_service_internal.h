@@ -50,25 +50,15 @@ class CrxUpdateService : public ComponentUpdateService,
   void AddObserver(Observer* observer) override;
   void RemoveObserver(Observer* observer) override;
   bool RegisterComponent(const ComponentRegistration& component) override;
-  bool UnregisterComponent(const std::string& id) override;
-  std::vector<std::string> GetComponentIDs() const override;
   std::vector<ComponentInfo> GetComponents() const override;
-  OnDemandUpdater& GetOnDemandUpdater() override;
   void MaybeThrottle(const std::string& id,
                      base::OnceClosure callback) override;
-  bool GetComponentDetails(const std::string& id,
-                           CrxUpdateItem* item) const override;
   base::Version GetRegisteredVersion(const std::string& app_id) override;
   base::Version GetMaxPreviousProductVersion(
       const std::string& app_id) override;
 
   // Overrides for Observer.
   void OnEvent(const CrxUpdateItem& item) override;
-
-  // Overrides for OnDemandUpdater.
-  void OnDemandUpdate(const std::string& id,
-                      Priority priority,
-                      Callback callback) override;
 
  private:
   void Start();

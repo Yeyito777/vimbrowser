@@ -41,12 +41,6 @@ class BASE_EXPORT ScopedTempDir {
   [[nodiscard]] bool CreateUniqueTempDir(
       FilePath::StringViewType prefix = GetDefaultTempDirPrefix());
 
-  // Creates a unique directory under a given path, and takes ownership of it.
-  // The new directory name is in the format of "{prefix}yyyy".
-  [[nodiscard]] bool CreateUniqueTempDirUnderPath(
-      const FilePath& path,
-      FilePath::StringViewType prefix = GetDefaultTempDirPrefix());
-
   // Takes ownership of directory at |path|, creating it if necessary.
   // Don't call multiple times unless Take() has been called first.
   [[nodiscard]] bool Set(const FilePath& path);

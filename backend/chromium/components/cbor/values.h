@@ -114,11 +114,6 @@ class CBOR_EXPORT Value {
     UNDEFINED = 23,
   };
 
-  // Returns a Value with Type::INVALID_UTF8. This factory method lets tests
-  // encode such a value as a CBOR string. It should never be used outside of
-  // tests since encoding may yield invalid CBOR data.
-  static Value InvalidUTF8StringValueForTesting(std::string_view in_string);
-
   Value(Value&& that) noexcept;
   Value() noexcept;  // A NONE value.
 

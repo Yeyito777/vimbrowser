@@ -50,7 +50,6 @@ class NET_EXPORT UDPServerSocket : public DatagramServerSocket {
   void UseNonBlockingIO() override;
   const NetLogWithSource& NetLog() const override;
   void AllowAddressReuse() override;
-  void AllowBroadcast() override;
   void AllowAddressSharingForMulticast() override;
   int JoinGroup(const IPAddress& group_address) const override;
   int LeaveGroup(const IPAddress& group_address) const override;

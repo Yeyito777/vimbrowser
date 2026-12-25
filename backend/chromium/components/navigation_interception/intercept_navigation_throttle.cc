@@ -159,9 +159,4 @@ bool InterceptNavigationThrottle::ShouldCheckAsynchronously() const {
          navigation_handle()->GetURL().SchemeIsHTTPOrHTTPS() && !deferring_;
 }
 
-base::WeakPtr<InterceptNavigationThrottle>
-InterceptNavigationThrottle::GetWeakPtrForTesting() {
-  return weak_factory_.GetWeakPtr();
-}
-
 }  // namespace navigation_interception

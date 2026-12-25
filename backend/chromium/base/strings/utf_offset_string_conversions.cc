@@ -51,29 +51,6 @@ void OffsetAdjuster::AdjustOffset(const Adjustments& adjustments,
 }
 
 // static
-void OffsetAdjuster::UnadjustOffset(const Adjustments& adjustments,
-                                    size_t* offset) {
-  if (*offset == std::u16string::npos) {
-    return;
-  }
-  size_t original_lengths = 0;
-  size_t output_lengths = 0;
-  for (const auto& i : adjustments) {
-    if (*offset + original_lengths - output_lengths <= i.original_offset) {
-      break;
-    }
-    original_lengths += i.original_length;
-    output_lengths += i.output_length;
-    if ((*offset + original_lengths - output_lengths) <
-        (i.original_offset + i.original_length)) {
-      *offset = std::u16string::npos;
-      return;
-    }
-  }
-  *offset += original_lengths - output_lengths;
-}
-
-// static
 void OffsetAdjuster::MergeSequentialAdjustments(
     const Adjustments& first_adjustments,
     Adjustments* adjustments_on_adjusted_string) {

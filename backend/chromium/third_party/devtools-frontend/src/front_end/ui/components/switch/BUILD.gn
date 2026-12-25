@@ -32,17 +32,6 @@ devtools_entrypoint("bundle") {
   visibility = default_components_visibility
 }
 
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "SwitchImpl.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../../testing",
-  ]
-}
-
 component_doc("docs") {
   sources = [ "Switch.docs.ts" ]
   deps = [

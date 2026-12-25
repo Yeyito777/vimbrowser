@@ -102,10 +102,6 @@ uint32_t VideoBitrateAllocation::GetSumBps() const {
   return sum_bitrate_.target_bps();
 }
 
-uint32_t VideoBitrateAllocation::GetPeakBps() const {
-  return sum_bitrate_.peak_bps();
-}
-
 const Bitrate VideoBitrateAllocation::GetSumBitrate() const {
   return sum_bitrate_;
 }

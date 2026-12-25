@@ -51,11 +51,6 @@ class HttpStreamFactory::JobController
 
   ~JobController() override;
 
-  // Used in tests only for verification purpose.
-  const Job* main_job() const { return main_job_.get(); }
-  const Job* alternative_job() const { return alternative_job_.get(); }
-  const Job* dns_alpn_h3_job() const { return dns_alpn_h3_job_.get(); }
-
   // Methods below are called by HttpStreamFactory only.
   // Creates request and hands out to HttpStreamFactory, this will also create
   // Job(s) and start serving the created request.

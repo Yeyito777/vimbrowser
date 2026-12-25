@@ -22,23 +22,3 @@ source_set("lib") {
     "//components/services/unzip/public/mojom",
   ]
 }
-
-source_set("in_process") {
-  # NOTE: In-process unzipping is unsafe! Unfortunately on iOS we have no other
-  # choice, and some single-process embedders need access to an in-process
-  # unzipper.
-  sources = [
-    "in_process_unzipper.cc",
-    "in_process_unzipper.h",
-  ]
-
-  deps = [
-    ":lib",
-    "//base",
-  ]
-
-  public_deps = [
-    "//components/services/unzip/public/mojom",
-    "//mojo/public/cpp/bindings",
-  ]
-}

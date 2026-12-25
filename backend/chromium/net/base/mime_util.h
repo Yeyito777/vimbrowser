@@ -151,23 +151,6 @@ NET_EXPORT void GetExtensionsForMimeType(
 // The returned string is guaranteed to be at most 70 characters long.
 NET_EXPORT std::string GenerateMimeMultipartBoundary();
 
-// Prepares one value as part of a multi-part upload request.
-NET_EXPORT void AddMultipartValueForUpload(const std::string& value_name,
-                                           const std::string& value,
-                                           const std::string& mime_boundary,
-                                           const std::string& content_type,
-                                           std::string* post_data);
-
-// Prepares one value as part of a multi-part upload request, with file name as
-// an additional parameter.
-NET_EXPORT void AddMultipartValueForUploadWithFileName(
-    const std::string& value_name,
-    const std::string& file_name,
-    const std::string& value,
-    const std::string& mime_boundary,
-    const std::string& content_type,
-    std::string* post_data);
-
 // A test-only helper that overrides the functionality above while it is in
 // scope, causing any query for a mime type to return the supplied
 // `overriding_mime_type`. Functionality other than "get a mime type" is

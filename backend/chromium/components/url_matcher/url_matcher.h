@@ -136,20 +136,11 @@ class URL_MATCHER_EXPORT URLMatcherConditionFactory {
   // conditions and don't register them to a URLMatcher, they will continue to
   // consume memory. You need to call ForgetUnusedPatterns() or
   // URLMatcher::ClearUnusedConditionSets() in this case.
-  URLMatcherCondition CreateHostPrefixCondition(const std::string& prefix);
   URLMatcherCondition CreateHostSuffixCondition(const std::string& suffix);
-  URLMatcherCondition CreateHostContainsCondition(const std::string& str);
   URLMatcherCondition CreateHostEqualsCondition(const std::string& str);
 
-  URLMatcherCondition CreatePathPrefixCondition(const std::string& prefix);
-  URLMatcherCondition CreatePathSuffixCondition(const std::string& suffix);
-  URLMatcherCondition CreatePathContainsCondition(const std::string& str);
-  URLMatcherCondition CreatePathEqualsCondition(const std::string& str);
-
   URLMatcherCondition CreateQueryPrefixCondition(const std::string& prefix);
-  URLMatcherCondition CreateQuerySuffixCondition(const std::string& suffix);
   URLMatcherCondition CreateQueryContainsCondition(const std::string& str);
-  URLMatcherCondition CreateQueryEqualsCondition(const std::string& str);
 
   // This covers the common case, where you don't care whether a domain
   // "foobar.com" is expressed as "foobar.com" or "www.foobar.com", and it
@@ -169,15 +160,6 @@ class URL_MATCHER_EXPORT URLMatcherConditionFactory {
   // Canonicalizes a URL for "CreateOriginAndPathMatchesCondition" searches.
   std::string CanonicalizeURLForOriginAndPathRegexSearches(
       const GURL& url) const;
-
-  URLMatcherCondition CreateURLPrefixCondition(const std::string& prefix);
-  URLMatcherCondition CreateURLSuffixCondition(const std::string& suffix);
-  URLMatcherCondition CreateURLContainsCondition(const std::string& str);
-  URLMatcherCondition CreateURLEqualsCondition(const std::string& str);
-
-  URLMatcherCondition CreateURLMatchesCondition(const std::string& regex);
-  URLMatcherCondition CreateOriginAndPathMatchesCondition(
-      const std::string& regex);
 
   // Removes all patterns from |pattern_singletons_| that are not listed in
   // |used_patterns|. These patterns are not referenced any more and get
@@ -336,10 +318,6 @@ class URL_MATCHER_EXPORT URLMatcherCidrBlockFilter {
 
   ~URLMatcherCidrBlockFilter();
   bool IsMatch(const GURL& url) const;
-
-  // Creates a CIDR block.
-  static base::expected<URLMatcherCidrBlockFilter::CidrBlock, std::string>
-  CreateCidrBlock(const std::string& entry);
 
  private:
   std::vector<CidrBlock> cidr_blocks_;

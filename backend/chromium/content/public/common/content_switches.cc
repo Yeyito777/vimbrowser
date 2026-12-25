@@ -257,15 +257,6 @@ const char kDisableOriginTrialControlledBlinkFeatures[] =
 const char kEnableGpuMemoryBufferVideoFrames[] =
     "enable-gpu-memory-buffer-video-frames";
 
-// Enables Isolated Web Apps (IWAs) in a renderer process. There are two ways
-// to enable the IWAs: by feature flag and by enterprise policy. If IWAs are
-// enabled by any of the mentioned above ways then this flag is passed to
-// the renderer process. This flag should not be used from command line.
-// To enable IWAs from command line one should use kIsolatedWebApps feature
-// flag.
-const char kEnableIsolatedWebAppsInRenderer[] =
-    "enable-isolated-web-apps-in-renderer";
-
 // Force logging to be enabled.  Logging is disabled by default in release
 // builds.
 const char kEnableLogging[]                 = "enable-logging";
@@ -558,9 +549,6 @@ const char kUtilitySubType[] = "utility-sub-type";
 // Crash the Utility process early in start-up, for testing.
 const char kUtilityImmediateCrashForTesting[] =
     "utility-immediate-crash-for-testing";
-
-// Causes tests to attempt to verify pixel output.
-const char kVerifyPixels[] = "browser-ui-tests-verify-pixels";
 
 // Will add kWaitForDebugger to every child processes. If a value is passed, it
 // will be used as a filter to determine if the child process should have the

@@ -33,9 +33,6 @@ class CONTENT_EXPORT ZygoteHostImpl : public ZygoteHost {
 
   void Init(const base::CommandLine& cmd_line);
 
-  // Returns whether or not this pid is the pid of a zygote.
-  bool IsZygotePid(pid_t pid) override;
-
   int GetRendererSandboxStatus() override;
 
   pid_t LaunchZygote(base::CommandLine* cmd_line,

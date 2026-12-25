@@ -50,11 +50,6 @@ absl_source_set("config") {
   ]
 }
 
-absl_source_set("flags") {
-  public = [ "flags.h" ]
-  deps = [ "//third_party/abseil-cpp/absl/flags:flag" ]
-}
-
 absl_source_set("format") {
   sources = [ "log_format.cc" ]
   public = [ "log_format.h" ]
@@ -259,15 +254,5 @@ absl_source_set("vlog_config") {
     "//third_party/abseil-cpp/absl/memory",
     "//third_party/abseil-cpp/absl/strings",
     "//third_party/abseil-cpp/absl/synchronization",
-  ]
-}
-
-absl_source_set("container") {
-  sources = [ "container.h" ]
-  visibility = [ "//third_party/abseil-cpp/absl/*" ]
-  deps = [
-    "//third_party/abseil-cpp/absl/base:config",
-    "//third_party/abseil-cpp/absl/meta:requires",
-    "//third_party/abseil-cpp/absl/strings",
   ]
 }

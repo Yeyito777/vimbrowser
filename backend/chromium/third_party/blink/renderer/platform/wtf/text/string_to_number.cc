@@ -178,18 +178,6 @@ unsigned HexCharactersToUInt(base::span<const UChar> data,
   return ToIntegralType<unsigned, UChar, 16>(data, options, ok);
 }
 
-uint64_t HexCharactersToUInt64(base::span<const LChar> data,
-                               NumberParsingOptions options,
-                               bool* ok) {
-  return ToIntegralType<uint64_t, LChar, 16>(data, options, ok);
-}
-
-uint64_t HexCharactersToUInt64(base::span<const UChar> data,
-                               NumberParsingOptions options,
-                               bool* ok) {
-  return ToIntegralType<uint64_t, UChar, 16>(data, options, ok);
-}
-
 int CharactersToInt(base::span<const LChar> data,
                     NumberParsingOptions options,
                     bool* ok) {
@@ -353,15 +341,6 @@ std::optional<uint32_t> HexStringToUint(const StringView& input,
                        ? HexCharactersToUInt(input.Span8(), options, &ok)
                        : HexCharactersToUInt(input.Span16(), options, &ok);
   return ok ? std::optional<uint32_t>(value) : std::nullopt;
-}
-
-std::optional<uint64_t> HexStringToUint64(const StringView& input,
-                                          NumberParsingOptions options) {
-  bool ok = false;
-  uint64_t value = input.Is8Bit()
-                       ? HexCharactersToUInt64(input.Span8(), options, &ok)
-                       : HexCharactersToUInt64(input.Span16(), options, &ok);
-  return ok ? std::optional<uint64_t>(value) : std::nullopt;
 }
 
 std::optional<int32_t> StringToIntStrict(const StringView& input) {

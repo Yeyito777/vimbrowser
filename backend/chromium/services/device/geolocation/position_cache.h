@@ -33,9 +33,6 @@ class PositionCache {
   // the pointer, treat it as an iterator into the cache's internals.
   virtual const mojom::Geoposition* FindPosition(const WifiData& wifi_data) = 0;
 
-  // Returns the number of cached position responses stored in the cache.
-  virtual size_t GetPositionCacheSize() const = 0;
-
   // Returns most recently used position, or `nullptr` if
   // SetLastUsedNetworkPosition wasn't called yet.
   virtual const mojom::GeopositionResult* GetLastUsedNetworkPosition()

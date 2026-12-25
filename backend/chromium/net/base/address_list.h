@@ -40,9 +40,6 @@ class NET_EXPORT AddressList {
   // Creates an address list for a list of IP endpoints.
   explicit AddressList(std::vector<IPEndPoint> endpoints);
 
-  static AddressList CreateFromIPAddress(const IPAddress& address,
-                                         uint16_t port);
-
   friend bool operator==(const AddressList&, const AddressList&) = default;
 
   // The alias chain in no particular order.

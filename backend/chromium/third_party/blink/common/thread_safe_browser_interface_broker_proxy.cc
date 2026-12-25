@@ -32,19 +32,4 @@ void ThreadSafeBrowserInterfaceBrokerProxy::GetInterface(
   GetInterfaceImpl(std::move(receiver));
 }
 
-bool ThreadSafeBrowserInterfaceBrokerProxy::SetBinderForTesting(
-    std::string_view interface_name,
-    Binder binder) {
-  std::string name(interface_name);
-
-  base::AutoLock lock(binder_map_lock_);
-  if (!binder) {
-    binder_map_for_testing_.erase(name);
-    return true;
-  }
-
-  auto result = binder_map_for_testing_.emplace(name, std::move(binder));
-  return result.second;
-}
-
 }  // namespace blink

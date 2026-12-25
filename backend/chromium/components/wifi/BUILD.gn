@@ -33,26 +33,3 @@ component("wifi") {
 
 }
 
-static_library("test_support") {
-  sources = [
-    "fake_wifi_service.cc",
-    "fake_wifi_service.h",
-  ]
-
-  deps = [
-    ":wifi",
-    "//base",
-    "//components/onc",
-  ]
-}
-
-executable("wifi_test") {
-  sources = [ "wifi_test.cc" ]
-
-  deps = [
-    ":wifi",
-    "//base",
-    "//build/win:default_exe_manifest",
-    "//components/onc",
-  ]
-}

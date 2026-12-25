@@ -49,8 +49,6 @@ class CONTENT_EXPORT WebContentsDevToolsAgentHost
   void InnerDetach();
 
   // DevToolsAgentHost overrides.
-  void DisconnectWebContents() override;
-  void ConnectWebContents(WebContents* web_contents) override;
   BrowserContext* GetBrowserContext() override;
   WebContents* GetWebContents() override;
   std::string GetParentId() override;

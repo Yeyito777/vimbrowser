@@ -591,18 +591,6 @@ bool LibYUVImageProcessorBackend::needs_linear_output_buffers() const {
   return true;
 }
 
-std::vector<Fourcc> LibYUVImageProcessorBackend::GetSupportedOutputFormats(
-    Fourcc input_format) {
-  std::vector<Fourcc> supported_formats;
-  for (const auto& conv : kSupportFormatConversionArray) {
-    if (Fourcc::FromUint32(conv.input) &&
-        *Fourcc::FromUint32(conv.input) == input_format &&
-        Fourcc::FromUint32(conv.output))
-      supported_formats.emplace_back(*Fourcc::FromUint32(conv.output));
-  }
-  return supported_formats;
-}
-
 bool LibYUVImageProcessorBackend::supports_incoherent_buffers() const {
   return true;
 }

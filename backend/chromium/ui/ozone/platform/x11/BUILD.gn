@@ -107,10 +107,6 @@ source_set("x11") {
   }
 
   if (use_atk) {
-    sources += [
-      "atk_event_conversion.cc",
-      "atk_event_conversion.h",
-    ]
     configs += [ "//build/config/linux/atk" ]
     deps += [ "//ui/events/x" ]
   }

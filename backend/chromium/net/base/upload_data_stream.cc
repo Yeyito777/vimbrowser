@@ -140,11 +140,6 @@ bool UploadDataStream::IsInMemory() const {
   return false;
 }
 
-const std::vector<std::unique_ptr<UploadElementReader>>*
-UploadDataStream::GetElementReaders() const {
-  return nullptr;
-}
-
 void UploadDataStream::OnInitCompleted(int result) {
   DCHECK_NE(ERR_IO_PENDING, result);
   DCHECK(!initialized_successfully_);

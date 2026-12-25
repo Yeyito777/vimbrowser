@@ -93,10 +93,6 @@ class NET_EXPORT UploadDataStream {
   // chunked requests.
   virtual bool IsInMemory() const;
 
-  // Returns a list of element readers owned by |this|, if it has any.
-  virtual const std::vector<std::unique_ptr<UploadElementReader>>*
-  GetElementReaders() const;
-
   // Returns the upload progress. If the stream was not initialized
   // successfully, or has been reset and not yet re-initialized, returns an
   // empty UploadProgress.

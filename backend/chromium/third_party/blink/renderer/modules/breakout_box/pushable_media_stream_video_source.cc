@@ -52,11 +52,6 @@ bool PushableMediaStreamVideoSource::Broker::CanDiscardAlpha() {
   return can_discard_alpha_;
 }
 
-bool PushableMediaStreamVideoSource::Broker::RequireMappedFrame() {
-  base::AutoLock locker(lock_);
-  return feedback_.require_mapped_frame;
-}
-
 void PushableMediaStreamVideoSource::Broker::PushFrame(
     scoped_refptr<media::VideoFrame> video_frame,
     base::TimeTicks estimated_capture_time) {

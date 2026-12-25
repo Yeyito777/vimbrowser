@@ -39,19 +39,3 @@ devtools_entrypoint("bundle") {
     "../components:*",
   ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "LighthouseConverter.test.ts",
-    "PuppeteerConverter.test.ts",
-    "PuppeteerReplayConverter.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../testing",
-    "../models:bundle",
-  ]
-}

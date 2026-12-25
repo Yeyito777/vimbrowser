@@ -73,10 +73,3 @@ dawn_json_generator("webgpu_headers_gen") {
   target = "webgpu_headers"
   outputs = [ "webgpu-headers/webgpu.h" ]
 }
-
-###############################################################################
-# Dawn capture and replay serialization
-###############################################################################
-source_set("serialization") {
-  sources = [ "serialization/Schema.h" ]
-}

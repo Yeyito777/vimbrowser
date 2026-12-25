@@ -66,8 +66,6 @@ class ClientHints : public KeyedService,
       const gfx::Size& viewport_size) override;
   gfx::Size GetMostRecentMainFrameViewportSize() override;
 
-  void ForceEmptyViewportSizeForTesting(
-      bool should_force_empty_viewport_size) override;
   bool ShouldForceEmptyViewportSize() override;
 
  private:

@@ -151,51 +151,6 @@ std::optional<quic::QuicWallTime> ParseDerTime(unsigned tag,
   return QuicWallTime::FromUNIXSeconds(*unix_time);
 }
 
-PemReadResult ReadNextPemMessage(std::istream* input) {
-  constexpr absl::string_view kPemBegin = "-----BEGIN ";
-  constexpr absl::string_view kPemEnd = "-----END ";
-  constexpr absl::string_view kPemDashes = "-----";
-
-  std::string line_buffer, encoded_message_contents, expected_end;
-  bool pending_message = false;
-  PemReadResult result;
-  while (std::getline(*input, line_buffer)) {
-    absl::string_view line(line_buffer);
-    QuicheTextUtils::RemoveLeadingAndTrailingWhitespace(&line);
-
-    // Handle BEGIN lines.
-    if (!pending_message && absl::StartsWith(line, kPemBegin) &&
-        absl::EndsWith(line, kPemDashes)) {
-      result.type = std::string(
-          line.substr(kPemBegin.size(),
-                      line.size() - kPemDashes.size() - kPemBegin.size()));
-      expected_end = absl::StrCat(kPemEnd, result.type, kPemDashes);
-      pending_message = true;
-      continue;
-    }
-
-    // Handle END lines.
-    if (pending_message && line == expected_end) {
-      std::optional<std::string> data =
-          QuicheTextUtils::Base64Decode(encoded_message_contents);
-      if (data.has_value()) {
-        result.status = PemReadResult::kOk;
-        result.contents = *data;
-      } else {
-        result.status = PemReadResult::kError;
-      }
-      return result;
-    }
-
-    if (pending_message) {
-      encoded_message_contents.append(std::string(line));
-    }
-  }
-  bool eof_reached = input->eof() && !pending_message;
-  return PemReadResult{
-      (eof_reached ? PemReadResult::kEof : PemReadResult::kError), "", ""};
-}
-
 std::unique_ptr<CertificateView> CertificateView::ParseSingleCertificate(
     absl::string_view certificate) {
   std::unique_ptr<CertificateView> result(new CertificateView());
@@ -394,24 +349,6 @@ bool CertificateView::ParseExtensions(CBS extensions) {
   return true;
 }
 
-std::vector<std::string> CertificateView::LoadPemFromStream(
-    std::istream* input) {
-  std::vector<std::string> result;
-  for (;;) {
-    PemReadResult read_result = ReadNextPemMessage(input);
-    if (read_result.status == PemReadResult::kEof) {
-      return result;
-    }
-    if (read_result.status != PemReadResult::kOk) {
-      return std::vector<std::string>();
-    }
-    if (read_result.type != "CERTIFICATE") {
-      continue;
-    }
-    result.emplace_back(std::move(read_result.contents));
-  }
-}
-
 PublicKeyType CertificateView::public_key_type() const {
   return PublicKeyTypeFromKey(public_key_.get());
 }
@@ -464,65 +401,6 @@ bool CertificateView::VerifySignature(absl::string_view data,
       md_ctx.get(), reinterpret_cast<const uint8_t*>(signature.data()),
       signature.size(), reinterpret_cast<const uint8_t*>(data.data()),
       data.size());
-}
-
-std::unique_ptr<CertificatePrivateKey> CertificatePrivateKey::LoadFromDer(
-    absl::string_view private_key) {
-  std::unique_ptr<CertificatePrivateKey> result(new CertificatePrivateKey());
-  CBS private_key_cbs = StringPieceToCbs(private_key);
-  result->private_key_.reset(EVP_parse_private_key(&private_key_cbs));
-  if (result->private_key_ == nullptr || CBS_len(&private_key_cbs) != 0) {
-    return nullptr;
-  }
-  return result;
-}
-
-std::unique_ptr<CertificatePrivateKey> CertificatePrivateKey::LoadPemFromStream(
-    std::istream* input) {
-skip:
-  PemReadResult result = ReadNextPemMessage(input);
-  if (result.status != PemReadResult::kOk) {
-    return nullptr;
-  }
-  // RFC 5958 OneAsymmetricKey message.
-  if (result.type == "PRIVATE KEY") {
-    return LoadFromDer(result.contents);
-  }
-  // Legacy OpenSSL format: PKCS#1 (RFC 8017) RSAPrivateKey message.
-  if (result.type == "RSA PRIVATE KEY") {
-    CBS private_key_cbs = StringPieceToCbs(result.contents);
-    bssl::UniquePtr<RSA> rsa(RSA_parse_private_key(&private_key_cbs));
-    if (rsa == nullptr || CBS_len(&private_key_cbs) != 0) {
-      return nullptr;
-    }
-
-    std::unique_ptr<CertificatePrivateKey> key(new CertificatePrivateKey());
-    key->private_key_.reset(EVP_PKEY_new());
-    EVP_PKEY_assign_RSA(key->private_key_.get(), rsa.release());
-    return key;
-  }
-  // EC keys are sometimes generated with "openssl ecparam -genkey". If the user
-  // forgets -noout, OpenSSL will output a redundant copy of the EC parameters.
-  // Skip those.
-  if (result.type == "EC PARAMETERS") {
-    goto skip;
-  }
-  // Legacy OpenSSL format: RFC 5915 ECPrivateKey message.
-  if (result.type == "EC PRIVATE KEY") {
-    CBS private_key_cbs = StringPieceToCbs(result.contents);
-    bssl::UniquePtr<EC_KEY> ec_key(
-        EC_KEY_parse_private_key(&private_key_cbs, /*group=*/nullptr));
-    if (ec_key == nullptr || CBS_len(&private_key_cbs) != 0) {
-      return nullptr;
-    }
-
-    std::unique_ptr<CertificatePrivateKey> key(new CertificatePrivateKey());
-    key->private_key_.reset(EVP_PKEY_new());
-    EVP_PKEY_assign_EC_KEY(key->private_key_.get(), ec_key.release());
-    return key;
-  }
-  // Unknown format.
-  return nullptr;
 }
 
 std::string CertificatePrivateKey::Sign(absl::string_view input,

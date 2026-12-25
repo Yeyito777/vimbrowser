@@ -13,12 +13,4 @@ DownloadItem::Observer::~Observer() {
   CHECK(!IsInObserverList());
 }
 
-void DownloadItem::SetStateForTesting(DownloadState state) {
-  NOTREACHED();
-}
-
-void DownloadItem::SetDownloadUrlForTesting(const GURL& url) {
-  NOTREACHED();
-}
-
 }  // namespace download

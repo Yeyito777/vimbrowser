@@ -2831,16 +2831,6 @@ bool RenderFrameHostImpl::AccessibilityIsRootFrame() const {
   return !GetParentOrOuterDocumentOrEmbedder();
 }
 
-WebContentsAccessibility*
-RenderFrameHostImpl::AccessibilityGetWebContentsAccessibility() {
-  DCHECK(AccessibilityIsRootFrame());
-  auto* view = static_cast<RenderWidgetHostViewBase*>(GetView());
-  if (!view) {
-    return nullptr;
-  }
-  return view->GetWebContentsAccessibility();
-}
-
 bool RenderFrameHostImpl::AccessibilityIsWebContentSource() {
   return true;
 }

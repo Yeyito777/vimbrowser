@@ -93,13 +93,6 @@ class MEDIA_GPU_EXPORT DmabufVideoFramePool {
   // |parent_task_runner_| because it may invalidate weak ptrs.
   virtual void ReleaseAllFrames() = 0;
 
-  // Detailed information of the allocated GpuBufferLayout. Only valid after a
-  // successful Initialize() call, otherwise returns std::nullopt.
-  virtual std::optional<GpuBufferLayout> GetGpuBufferLayout() = 0;
-
-  // Returns true if and only if the pool is a mock pool used for testing.
-  virtual bool IsFakeVideoFramePool();
-
  protected:
   scoped_refptr<base::SequencedTaskRunner> parent_task_runner_;
 };

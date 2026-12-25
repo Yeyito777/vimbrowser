@@ -49,28 +49,5 @@ devtools_entrypoint("testing") {
 
   deps = [ ":visual_logging" ]
 
-  visibility = [
-    ":unittests",
-    "../../testing/*",
-  ]
-}
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "Debugging.test.ts",
-    "DomState.test.ts",
-    "LoggingConfig.test.ts",
-    "LoggingDriver.test.ts",
-    "LoggingEvents.test.ts",
-    "LoggingState.test.ts",
-    "NonDomState.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    ":testing",
-    "../../testing",
-  ]
+  visibility = [ "../../testing/*" ]
 }

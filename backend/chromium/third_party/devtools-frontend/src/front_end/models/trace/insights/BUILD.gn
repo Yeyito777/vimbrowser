@@ -58,35 +58,3 @@ devtools_entrypoint("bundle") {
 
   visibility += devtools_models_visibility
 }
-
-ts_library("unittests") {
-  testonly = true
-
-  sources = [
-    "CLSCulprits.test.ts",
-    "Cache.test.ts",
-    "Common.test.ts",
-    "DOMSize.test.ts",
-    "DocumentLatency.test.ts",
-    "DuplicatedJavaScript.test.ts",
-    "FontDisplay.test.ts",
-    "ForcedReflow.test.ts",
-    "INPBreakdown.test.ts",
-    "ImageDelivery.test.ts",
-    "LCPBreakdown.test.ts",
-    "LCPDiscovery.test.ts",
-    "LegacyJavaScript.test.ts",
-    "ModernHTTP.test.ts",
-    "NetworkDependencyTree.test.ts",
-    "RenderBlocking.test.ts",
-    "SlowCSSSelector.test.ts",
-    "Statistics.test.ts",
-    "ThirdParties.test.ts",
-    "Viewport.test.ts",
-  ]
-
-  deps = [
-    "../../../models/trace:bundle",
-    "../../../testing",
-  ]
-}

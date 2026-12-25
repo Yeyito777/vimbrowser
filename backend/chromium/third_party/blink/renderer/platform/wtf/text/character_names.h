@@ -175,7 +175,6 @@ const UChar kCjkWater = 0x6C34;
 const UChar kPrivateUseFirst = 0xE000;
 
 // U+F***
-const UChar kPrivateUseLast = 0xF8FF;
 const UChar kVariationSelector15 = 0xFE0E;
 const UChar kVariationSelector16 = 0xFE0F;
 const UChar kSesameDot = 0xFE45;
@@ -223,7 +222,6 @@ const UChar32 kMathBoldPiSymbol = 0x1D6E1;
 const UChar32 kMathItalicUpperAlpha = 0x1D6E2;
 const UChar32 kArabicMathematicalOperatorMeemWithHahWithTatweel = 0x1EEF0;
 const UChar32 kArabicMathematicalOperatorHahWithDal = 0x1EEF1;
-const UChar32 kRainbow = 0x1F308;
 const UChar32 kEye = 0x1F441;
 const UChar32 kBoy = 0x1F466;
 const UChar32 kMan = 0x1F468;

@@ -306,8 +306,6 @@
 #include "components/keep_alive_registry/keep_alive_registry.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom.h"
 
-#if BUILDFLAG(IS_LINUX)
-#endif
 
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
 #include "components/captive_portal/content/captive_portal_tab_helper.h"
@@ -2477,10 +2475,6 @@ void ChromeContentBrowserClient::
 
 }
 
-namespace {
-
-}  // namespace
-
 void ChromeContentBrowserClient::
     RegisterNonNetworkSubresourceURLLoaderFactories(
         int render_process_id,
@@ -3252,23 +3246,6 @@ bool ChromeContentBrowserClient::IsBlobUrlPartitioningEnabled(
           ->FindPreference(prefs::kPartitionedBlobUrlUsage);
 
   if (pref && pref->IsManaged() && pref->GetValue()->is_bool()) {
-    return pref->GetValue()->GetBool();
-  }
-  return true;
-}
-
-// TODO(crbug.com/40133611): ladan@ - Remove this method and its refrencesonce
-// ClearWindowNameForNewBrowsingContextGroup policy is removed.
-bool ChromeContentBrowserClient::
-    IsClearWindowNameForNewBrowsingContextGroupAllowed(
-        content::BrowserContext* browser_context) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  const PrefService::Preference* pref =
-      Profile::FromBrowserContext(browser_context)
-          ->GetPrefs()
-          ->FindPreference(prefs::kClearWindowNameForNewBrowsingContextGroup);
-
-  if (pref != nullptr && pref->IsManaged() && pref->GetValue()->is_bool()) {
     return pref->GetValue()->GetBool();
   }
   return true;

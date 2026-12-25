@@ -1818,11 +1818,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual bool IsBlobUrlPartitioningEnabled(
       content::BrowserContext* browser_context);
 
-  // Checks whether window.name is allowed to be cleared for top-level
-  // cross-site navigations that create a new BrowsingContextGroup.
-  virtual bool IsClearWindowNameForNewBrowsingContextGroupAllowed(
-      content::BrowserContext* browser_context);
-
   // Returns whether, when using SubCaptureTargets (cropTo, restrictTo),
   // the sub-capture target tokens should be associated with the *outermost*
   // main-frame or embedder. If not, then the direct main-frame will be used.

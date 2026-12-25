@@ -73,7 +73,6 @@ class PrefHashStoreImpl::PrefHashStoreTransactionImpl
   ~PrefHashStoreTransactionImpl() override;
 
   // PrefHashStoreTransaction implementation.
-  std::string_view GetStoreUMASuffix() const override;
   ValueState CheckValue(const std::string& path,
                         const base::Value* value,
                         std::optional<size_t> reporting_id) const override;
@@ -87,7 +86,6 @@ class PrefHashStoreImpl::PrefHashStoreTransactionImpl
   bool HasHash(const std::string& path) const override;
   void ImportHash(const std::string& path, const base::Value* hash) override;
   void ClearHash(const std::string& path) override;
-  bool IsSuperMACValid() const override;
   bool StampSuperMac() override;
 
   void StoreEncryptedHash(const std::string& path,
@@ -273,11 +271,6 @@ PrefHashStoreImpl::PrefHashStoreTransactionImpl::
     const base::DictValue* hashes_dict = contents_->GetContents();
     contents_->SetSuperMac(outer_->ComputeMac("", hashes_dict));
   }
-}
-
-std::string_view
-PrefHashStoreImpl::PrefHashStoreTransactionImpl::GetStoreUMASuffix() const {
-  return contents_->GetUMASuffix();
 }
 
 std::optional<std::string>
@@ -736,10 +729,6 @@ void PrefHashStoreImpl::PrefHashStoreTransactionImpl::ClearEncryptedHash(
   if (contents_->RemoveEntry(GetEncryptedHashKey(path)) && super_mac_valid_) {
     super_mac_dirty_ = true;
   }
-}
-
-bool PrefHashStoreImpl::PrefHashStoreTransactionImpl::IsSuperMACValid() const {
-  return super_mac_valid_;
 }
 
 bool PrefHashStoreImpl::PrefHashStoreTransactionImpl::StampSuperMac() {

@@ -38,10 +38,6 @@ struct COMPONENT_EXPORT(GOOGLE_APIS) CoreAccountId {
   // Checks if the account is valid or not.
   bool empty() const;
 
-  // Returns true if this CoreAccountId was created from an email.
-  // Returns false if it is empty.
-  bool IsEmail() const;
-
   // Return the string representation of a CoreAccountID.
   //
   // As explained above, the string representation of a CoreAccountId is
@@ -55,14 +51,6 @@ struct COMPONENT_EXPORT(GOOGLE_APIS) CoreAccountId {
   //
   // All constructors of this class are private or only used for tests as
   // clients should not be creating CoreAccountId objects directly.
-
-  // Create a CoreAccountId from a Gaia ID.
-  // Returns an empty CoreAccountId if |gaia_id| is empty.
-  static CoreAccountId FromGaiaId(const GaiaId& gaia_id);
-
-  // Create a CoreAccountId object from an email of a robot account.
-  // Returns an empty CoreAccountId if |email| is empty.
-  static CoreAccountId FromRobotEmail(const std::string& robot_email);
 
   // Create a CoreAccountId object from a string that was serialized via
   // |CoreAccountId::ToString()|.

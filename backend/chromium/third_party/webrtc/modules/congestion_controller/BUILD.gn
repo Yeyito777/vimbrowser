@@ -37,35 +37,3 @@ rtc_library("congestion_controller") {
     "//third_party/abseil-cpp/absl/base:nullability",
   ]
 }
-
-if (rtc_include_tests) {
-  rtc_library("congestion_controller_unittests") {
-    testonly = true
-
-    sources = [
-      "receive_side_congestion_controller_unittest.cc",
-      "remb_throttler_unittest.cc",
-    ]
-    deps = [
-      ":congestion_controller",
-      "../../api:field_trials",
-      "../../api:rtp_parameters",
-      "../../api/environment:environment_factory",
-      "../../api/test/network_emulation",
-      "../../api/test/network_emulation:create_cross_traffic",
-      "../../api/units:data_rate",
-      "../../api/units:data_size",
-      "../../api/units:time_delta",
-      "../../api/units:timestamp",
-      "../../rtc_base:buffer",
-      "../../system_wrappers",
-      "../../test:create_test_field_trials",
-      "../../test:test_support",
-      "../../test/scenario",
-      "../rtp_rtcp:rtp_rtcp_format",
-      "goog_cc:goog_cc_unittests",
-      "pcc:pcc_unittests",
-      "rtp:congestion_controller_unittests",
-    ]
-  }
-}

@@ -18,10 +18,6 @@ namespace content {
 
 CONTENT_EXPORT const gpu::GpuPreferences GetGpuPreferencesFromCommandLine();
 
-#if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
-CONTENT_EXPORT void DumpGpuProfilingData(base::OnceClosure callback);
-#endif
-
 }  // namespace content
 
 #endif  // CONTENT_PUBLIC_BROWSER_GPU_UTILS_H_

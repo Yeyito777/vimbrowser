@@ -12,21 +12,9 @@
 
 namespace headless {
 
-// Represents opaque headless mode state.
-class HeadlessModeHandle {
- public:
-  HeadlessModeHandle() = default;
-  virtual ~HeadlessModeHandle() = default;
-};
-
 // Returns positive if Chrome headless mode is in effect. In this mode Chrome is
 // running without any visible UI.
 bool IsHeadlessMode();
-
-// Initializes headless mode returning a handle that would clean up the state
-// upon destruction or a meaningful error message.
-base::expected<std::unique_ptr<HeadlessModeHandle>, std::string>
-InitHeadlessMode();
 
 }  // namespace headless
 

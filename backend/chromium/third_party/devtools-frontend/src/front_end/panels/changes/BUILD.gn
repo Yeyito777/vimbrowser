@@ -72,20 +72,3 @@ devtools_entrypoint("meta") {
 
   visibility = [ "../../entrypoints/*" ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "ChangesSidebar.test.ts",
-    "CombinedDiffView.test.ts",
-    "changes.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../models/workspace:bundle",
-    "../../models/workspace_diff:bundle",
-    "../../testing",
-  ]
-}

@@ -996,8 +996,6 @@ bool ContentBrowserClient::IsFileSystemURLNavigationAllowed(
   return false;
 }
 
-#if BUILDFLAG(IS_MAC)
-#endif
 
 bool ContentBrowserClient::
     IsTransientActivationRequiredForShowFileOrDirectoryPicker(
@@ -1017,11 +1015,6 @@ bool ContentBrowserClient::
 }
 
 bool ContentBrowserClient::IsBlobUrlPartitioningEnabled(
-    content::BrowserContext* browser_context) {
-  return true;
-}
-
-bool ContentBrowserClient::IsClearWindowNameForNewBrowsingContextGroupAllowed(
     content::BrowserContext* browser_context) {
   return true;
 }

@@ -63,25 +63,3 @@ devtools_entrypoint("bundle") {
     "../components/*",
   ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "RecorderSettings.test.ts",
-    "RecorderShortcutHelper.test.ts",
-    "RecordingPlayer.test.ts",
-    "SchemaUtils.test.ts",
-    "ScreenshotUtils.test.ts",
-    "Section.test.ts",
-    "recording-storage.test.ts",
-    "screenshot-storage.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../generated:protocol",
-    "../../../testing",
-    "../testing",
-  ]
-}

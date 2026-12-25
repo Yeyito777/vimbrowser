@@ -151,28 +151,9 @@ class ComponentUpdateService {
   // Adds component to be checked for updates.
   virtual bool RegisterComponent(const ComponentRegistration& component) = 0;
 
-  // Unregisters the component with the given ID. This means that the component
-  // is not going to be included in future update checks. If a download or
-  // update operation for the component is currently in progress, it will
-  // silently finish without triggering the next step.
-  // Note that the installer for the component is responsible for removing any
-  // existing versions of the component from disk. Returns true if the
-  // uninstall has completed successfully and the component files have been
-  // removed, or if the uninstalled has been deferred because the component
-  // is being updated. Returns false if the component id is not known or the
-  /// uninstall encountered an error.
-  virtual bool UnregisterComponent(const std::string& id) = 0;
-
-  // Returns a list of registered components.
-  virtual std::vector<std::string> GetComponentIDs() const = 0;
-
   // Returns a list of ComponentInfo objects describing all registered
   // components.
   virtual std::vector<ComponentInfo> GetComponents() const = 0;
-
-  // Returns an interface for on-demand updates. On-demand updates are
-  // proactively triggered outside the normal component update service schedule.
-  virtual OnDemandUpdater& GetOnDemandUpdater() = 0;
 
   // Triggers an on-demand update for component |id|. This can be used when
   // loading a resource that depends on this component.
@@ -188,11 +169,6 @@ class ComponentUpdateService {
   // is called while still on cooldown, |callback| will be called immediately.
   virtual void MaybeThrottle(const std::string& id,
                              base::OnceClosure callback) = 0;
-
-  // Returns details about registered component in the |item| parameter. The
-  // function returns true in case of success and false in case of errors.
-  virtual bool GetComponentDetails(const std::string& id,
-                                   CrxUpdateItem* item) const = 0;
 
  private:
   friend class screen_ai::ScreenAIDownloaderNonChromeOS;
@@ -223,16 +199,6 @@ class OnDemandUpdater {
   friend class WasmTtsEngineComponentInstallerPolicy;
   friend class SodaLanguagePackComponentInstallerPolicy;
   friend class ::CefComponentUpdaterImpl;
-
-  // Triggers an update check for a component. |id| is a value
-  // returned by GetCrxComponentID(). If an update for this component is already
-  // in progress, the function returns |kInProgress|. If an update is available,
-  // the update will be applied. The caller can subscribe to component update
-  // service notifications and provide an optional callback to get the result
-  // of the call. The function does not implement any cooldown interval.
-  virtual void OnDemandUpdate(const std::string& id,
-                              Priority priority,
-                              Callback callback) = 0;
 };
 
 // Creates the component updater.

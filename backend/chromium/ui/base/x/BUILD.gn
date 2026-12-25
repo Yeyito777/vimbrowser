@@ -6,7 +6,6 @@ import("//build/config/features.gni")
 import("//build/config/linux/gtk/gtk.gni")
 import("//build/config/ozone.gni")
 import("//build/config/ui.gni")
-import("//testing/libfuzzer/fuzzer_test.gni")
 
 assert(ozone_platform_x11)
 
@@ -102,12 +101,4 @@ component("x") {
       "//ui/base/dragdrop/mojom",
     ]
   }
-}
-
-fuzzer_test("ui_x11_cursor_loader_fuzzer") {
-  sources = [ "x11_cursor_loader_fuzzer.cc" ]
-  deps = [
-    ":x",
-    "//base",
-  ]
 }

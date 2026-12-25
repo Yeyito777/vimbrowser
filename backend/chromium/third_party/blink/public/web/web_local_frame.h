@@ -314,17 +314,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   // Executes script in the context of the current page.
   virtual void ExecuteScript(const WebScriptSource&) = 0;
 
-  // Executes JavaScript in a new world associated with the web frame.
-  // The script gets its own global scope and its own prototypes for
-  // intrinsic JavaScript objects (String, Array, and so-on). It also
-  // gets its own wrappers for all DOM nodes and DOM constructors.
-  //
-  // `world_id` must be > kMainDOMWorldId and < kEmbedderWorldIdLimit (a
-  // high number used internally).
-  virtual void ExecuteScriptInIsolatedWorld(int32_t world_id,
-                                            const WebScriptSource&,
-                                            BackForwardCacheAware) = 0;
-
   // Clears the isolated world CSP stored for |world_id| by this frame's
   // Document.
   virtual void ClearIsolatedWorldCSPForTesting(int32_t world_id) = 0;
@@ -344,25 +333,12 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   // be calling this API.
   virtual v8::Local<v8::Context> MainWorldScriptContext() const = 0;
 
-  virtual v8::Local<v8::Context> GetScriptContextFromWorldId(
-      v8::Isolate* isolate,
-      int world_id) const = 0;
-
   // The following RequestExecute*() functions execute script within the frame,
   // but respect script suspension (e.g. from devtools), allowing the script to
   // (potentially) finish executing asynchronously, at which point the
   // `WebScriptExecutionCallback` will be triggered. These methods are preferred
   // when the injected script should respect suspension (e.g., for script
   // inserted on behalf of a developer).
-
-  // Requests execution of the given function, but allowing for script
-  // suspension and asynchronous execution.
-  virtual void RequestExecuteV8Function(v8::Local<v8::Context>,
-                                        v8::Local<v8::Function>,
-                                        v8::Local<v8::Value> receiver,
-                                        int argc,
-                                        v8::Local<v8::Value> argv[],
-                                        WebScriptExecutionCallback) = 0;
 
   // Executes the script in the main world of the page.
   // Use kMainDOMWorldId to execute in the main world; otherwise,
@@ -614,8 +590,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
 
   virtual WebPerformanceMetricsForReporting PerformanceMetricsForReporting()
       const = 0;
-  virtual WebPerformanceMetricsForNestedContexts
-  PerformanceMetricsForNestedContexts() const = 0;
 
   // User activation -----------------------------------------------------------
 

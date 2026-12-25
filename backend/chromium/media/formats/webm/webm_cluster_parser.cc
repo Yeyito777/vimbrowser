@@ -21,7 +21,6 @@
 #include "media/base/timestamp_constants.h"
 #include "media/formats/webm/webm_constants.h"
 #include "media/formats/webm/webm_crypto_helpers.h"
-#include "media/formats/webm/webm_webvtt_parser.h"
 
 namespace media {
 

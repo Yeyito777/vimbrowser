@@ -78,7 +78,6 @@ class RenderWidgetHostImpl;
 class ScopedViewTransitionResources;
 class TextInputManager;
 class TouchSelectionControllerClientManager;
-class WebContentsAccessibility;
 class DelegatedFrameHost;
 class SyntheticGestureTarget;
 
@@ -102,10 +101,8 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   RenderWidgetHost* GetRenderWidgetHost() final;
   ui::TextInputClient* GetTextInputClient() override;
   void Show() final;
-  void WasUnOccluded() override {}
   void WasOccluded() override {}
   std::u16string GetSelectedText() override;
-  bool GetIsPointerLockedUnadjustedMovementForTesting() override;
   bool CanBePointerLocked() override;
   bool AccessibilityHasFocus() override;
   bool LockKeyboard(std::optional<base::flat_set<ui::DomCode>> codes) override;
@@ -168,7 +165,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   void NotifyVirtualKeyboardOverlayRect(
       const gfx::Rect& keyboard_rect) override {}
   void ShowInterestInElement(int) override {}
-  bool IsHTMLFormPopup() const override;
 
   // This only needs to be overridden by RenderWidgetHostViewBase subclasses
   // that handle content embedded within other RenderWidgetHostViews.
@@ -438,8 +434,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   TextInputManager* GetTextInputManager();
 
   virtual void DidNavigate();
-
-  virtual WebContentsAccessibility* GetWebContentsAccessibility();
 
   void set_is_evicted() { is_evicted_ = true; }
   void reset_is_evicted() { is_evicted_ = false; }

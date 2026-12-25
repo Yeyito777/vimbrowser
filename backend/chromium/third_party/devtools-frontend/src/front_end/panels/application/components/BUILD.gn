@@ -90,27 +90,3 @@ devtools_entrypoint("bundle") {
 
   visibility += devtools_panels_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "BackForwardCacheView.test.ts",
-    "BounceTrackingMitigationsView.test.ts",
-    "EndpointsGrid.test.ts",
-    "InterestGroupAccessGrid.test.ts",
-    "ProtocolHandlersView.test.ts",
-    "ReportsGrid.test.ts",
-    "ServiceWorkerRouterView.test.ts",
-    "SharedStorageAccessGrid.test.ts",
-    "SharedStorageMetadataView.test.ts",
-    "StorageMetadataView.test.ts",
-    "TrustTokensView.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../testing",
-    "../../../ui/components/render_coordinator:bundle",
-  ]
-}

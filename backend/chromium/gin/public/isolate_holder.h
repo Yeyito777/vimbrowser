@@ -140,13 +140,6 @@ class GIN_EXPORT IsolateHolder {
 
   void EnableIdleTasks(std::unique_ptr<V8IdleTaskRunner> idle_task_runner);
 
-  // This method returns V8IsolateMemoryDumpProvider of this isolate, used for
-  // testing.
-  V8IsolateMemoryDumpProvider* isolate_memory_dump_provider_for_testing()
-      const {
-    return isolate_memory_dump_provider_.get();
-  }
-
  private:
   void SetUp(scoped_refptr<base::SingleThreadTaskRunner> task_runner);
 

@@ -42,19 +42,6 @@ class DISPLAY_EXPORT Display final {
     ROTATE_270,
   };
 
-  // The display rotation can have multiple causes for change. A user can set a
-  // preference. On devices with accelerometers, they can change the rotation.
-  // RotationSource allows for the tracking of a Rotation per source of the
-  // change. ACTIVE is the current rotation of the display. Rotation changes not
-  // due to an accelerometer, nor the user, are to use this source directly.
-  // UNKNOWN is when no rotation source has been provided.
-  enum class RotationSource {
-    ACCELEROMETER = 0,
-    ACTIVE,
-    USER,
-    UNKNOWN,
-  };
-
   // Touch support for the display.
   enum class TouchSupport {
     UNKNOWN,

@@ -69,26 +69,12 @@ class COMPONENT_EXPORT(GOOGLE_APIS) GaiaConfig {
   // Otherwise, returns false. |out_api_key| will be unmodified.
   bool GetAPIKeyIfExists(std::string_view key, std::string* out_api_key);
 
-  // Searches for a boolean flag by `key`.
-  // Returns the value of the flag if it exists and contains a boolean value.
-  // Otherwise, returns std::nullopt.
-  std::optional<bool> GetFlagIfExists(std::string_view key);
-
   // Serializes the state of |this| into |command_line|, in a way that
   // GaiaConfig::GetInstance() would honor. Internally, it uses switch
   // |kGaiaConfigContents| for this purpose, which is appended to
   // |*command_line|.
   void SerializeContentsToCommandLineSwitch(
       base::CommandLine* command_line) const;
-
-  // Instantiates `GaiaConfig` with `base::CommandLine`. Used in tests.
-  [[nodiscard]] static std::unique_ptr<GaiaConfig>
-  CreateFromCommandLineForTesting(const base::CommandLine* command_line);
-
-  // Overrides the global instance of GaiaConfig with `config` and returns a
-  // scoped object that will restore the previous value once destroyed.
-  [[nodiscard]] static base::ScopedClosureRunner SetScopedConfigForTesting(
-      std::unique_ptr<GaiaConfig> config);
 
  private:
   static std::unique_ptr<GaiaConfig>* GetGlobalConfig();

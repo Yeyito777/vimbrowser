@@ -73,10 +73,6 @@ class QUICHE_EXPORT HpackDecoderAdapter {
   // of individual transport buffers.
   void set_max_decode_buffer_size_bytes(size_t max_decode_buffer_size_bytes);
 
-  // Specifies the maximum size of an on-the-wire header block that will be
-  // accepted.
-  void set_max_header_block_bytes(size_t max_header_block_bytes);
-
   // Error code if an error has occurred, Error::kOk otherwise.
   http2::HpackDecodingError error() const { return error_; }
 

@@ -39,9 +39,6 @@ static_library("net") {
   }
 
   if (use_nss_certs) {
-    sources += [
-      "x509_certificate_model_nss.h",
-    ]
     configs += [ "//build/config/linux/nss" ]
   }
 }

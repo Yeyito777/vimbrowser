@@ -16,7 +16,6 @@ source_set("trace_processor") {
   sources = [
     "iterator.h",
     "metatrace_config.h",
-    "read_trace.h",
     "summarizer.h",
     "trace_processor.h",
   ]

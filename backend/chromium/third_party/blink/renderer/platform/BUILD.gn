@@ -7,7 +7,6 @@ import("//build/buildflag_header.gni")
 import("//build/compiled_action.gni")
 import("//build/config/compiler/compiler.gni")
 import("//build/config/ui.gni")
-import("//build/nocompile.gni")
 import("//media/media_options.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
 import("//testing/test.gni")
@@ -377,7 +376,6 @@ component("platform") {
     "bindings/callback_interface_base.h",
     "bindings/callback_method_retriever.cc",
     "bindings/callback_method_retriever.h",
-    "bindings/cross_thread_copier.h",
     "bindings/cross_thread_source_location.cc",
     "bindings/cross_thread_source_location.h",
     "bindings/dictionary_base.cc",
@@ -623,7 +621,6 @@ component("platform") {
     "fonts/opentype/open_type_math_stretch_data.h",
     "fonts/opentype/open_type_math_support.cc",
     "fonts/opentype/open_type_math_support.h",
-    "fonts/opentype/open_type_math_test_fonts.h",
     "fonts/opentype/open_type_types.h",
     "fonts/opentype/open_type_vertical_data.cc",
     "fonts/opentype/open_type_vertical_data.h",
@@ -678,7 +675,6 @@ component("platform") {
     "fonts/shaping/shape_result_run.h",
     "fonts/shaping/shape_result_spacing.cc",
     "fonts/shaping/shape_result_spacing.h",
-    "fonts/shaping/shape_result_test_info.h",
     "fonts/shaping/shape_result_view.cc",
     "fonts/shaping/shape_result_view.h",
     "fonts/shaping/shaping_line_breaker.cc",
@@ -790,7 +786,6 @@ component("platform") {
     "graphics/color_behavior.h",
     "graphics/color_space_gamut.cc",
     "graphics/color_space_gamut.h",
-    "graphics/color_space_profile_data.h",
     "graphics/compositing/adjust_mask_layer_geometry.cc",
     "graphics/compositing/adjust_mask_layer_geometry.h",
     "graphics/compositing/chunk_to_layer_mapper.cc",
@@ -946,7 +941,6 @@ component("platform") {
     "graphics/image_orientation_enum.h",
     "graphics/image_pattern.cc",
     "graphics/image_pattern.h",
-    "graphics/image_to_buffer_copier.h",
     "graphics/intercepting_canvas.cc",
     "graphics/intercepting_canvas.h",
     "graphics/interpolation_space.cc",
@@ -1185,7 +1179,6 @@ component("platform") {
     "mojo/heap_mojo_receiver.h",
     "mojo/heap_mojo_receiver_set.h",
     "mojo/heap_mojo_remote.h",
-    "mojo/heap_mojo_remote_set.h",
     "mojo/heap_mojo_unique_receiver_set.h",
     "mojo/heap_mojo_wrapper_mode.h",
     "mojo/kurl_mojom_traits.h",
@@ -1221,8 +1214,6 @@ component("platform") {
     "peerconnection/audio_codec_factory.h",
     "peerconnection/gpu_codec_support_waiter.cc",
     "peerconnection/gpu_codec_support_waiter.h",
-    "peerconnection/instrumented_simulcast_adapter.h",
-    "peerconnection/instrumented_video_encoder_wrapper.h",
     "peerconnection/linear_histogram.cc",
     "peerconnection/linear_histogram.h",
     "peerconnection/resolution_monitor.cc",
@@ -1272,8 +1263,6 @@ component("platform") {
     "peerconnection/two_keys_adapter_map.h",
     "peerconnection/video_codec_factory.cc",
     "peerconnection/video_codec_factory.h",
-    "peerconnection/video_encoder_state_observer.h",
-    "peerconnection/video_encoder_state_observer_impl.h",
     "peerconnection/webrtc_audio_sink.cc",
     "peerconnection/webrtc_audio_sink.h",
     "peerconnection/webrtc_decoding_info_handler.cc",
@@ -1310,7 +1299,6 @@ component("platform") {
     "text/date_components.h",
     "text/date_time_format.cc",
     "text/date_time_format.h",
-    "text/decode_escape_sequences.h",
     "text/east_asian_spacing_type.h",
     "text/emoji_segmentation_category.h",
     "text/emoji_segmentation_category_inline_header.h",
@@ -1348,9 +1336,7 @@ component("platform") {
     "text/text_encoding_detector.h",
     "text/text_justify.h",
     "text/text_run.h",
-    "text/truncation.h",
     "text/unicode_bidi.h",
-    "text/unicode_range.h",
     "text/unicode_utilities.cc",
     "text/unicode_utilities.h",
     "text/web_entities.cc",
@@ -1446,7 +1432,6 @@ component("platform") {
     "widget/input/cursor_control_handler.h",
     "widget/input/elastic_overscroll_controller.cc",
     "widget/input/elastic_overscroll_controller.h",
-    "widget/input/elastic_overscroll_controller_bezier.h",
     "widget/input/elastic_overscroll_controller_exponential.cc",
     "widget/input/elastic_overscroll_controller_exponential.h",
     "widget/input/event_with_callback.cc",
@@ -1699,8 +1684,6 @@ component("platform") {
     ]
   } else if (is_apple) {
     sources += [ "text/apple/hyphenation_apple.cc" ]
-  } else {
-    sources += [ "text/hyphenation/hyphenation_null.cc" ]
   }
 
   if (current_cpu == "x86" || current_cpu == "x64") {
@@ -1735,22 +1718,6 @@ component("platform") {
   configs += blink_symbols_config
 }
 
-if (enable_nocompile_tests) {
-  nocompile_source_set("blink_platform_nocompile_tests") {
-    sources = [
-      "heap/test/heap_bind_nocompile.nc",
-      "wtf/cross_thread_functional_nocompile.nc",
-      "wtf/functional_nocompile.nc",
-      "wtf/text/string_view_nocompile.nc",
-    ]
-
-    deps = [
-      ":platform",
-      "//base",
-    ]
-  }
-}
-
 if (current_cpu == "x86" || current_cpu == "x64") {
   source_set("blink_x86_avx") {
     sources = blink_platform_avx_files
@@ -1762,281 +1729,6 @@ if (current_cpu == "x86" || current_cpu == "x64") {
     public_deps = [ ":blink_platform_public_deps" ]
     cflags = [ "-mavx" ]
   }
-}
-
-# Fuzzer for blink::unicode::MathVariant.
-fuzzer_test("math_transform_fuzzer") {
-  sources = [ "math_transform_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":platform",
-  ]
-  libfuzzer_options = [ "max_len=10" ]
-  dict = "//testing/libfuzzer/fuzzers/dicts/math_transform.dict"
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-fuzzer_test("layout_locale_fuzzer") {
-  sources = [ "text/layout_locale_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":platform",
-  ]
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-fuzzer_test("segmented_string_fuzzer") {
-  sources = [ "text/segmented_string_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":platform",
-  ]
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-# Fuzzer for blink::FindCategory.
-fuzzer_test("mathml_operator_dictionary_fuzzer") {
-  sources = [ "text/mathml_operator_dictionary_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":platform",
-  ]
-  libfuzzer_options = [ "max_len=10" ]
-  dict = "//testing/libfuzzer/fuzzers/dicts/mathml_operator_dictionary.dict"
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-if (rtc_use_h265) {
-  # Fuzzer for blink::H265ParameterSetsTracker
-  fuzzer_test("h265_parameter_sets_tracker_fuzzer") {
-    sources = [ "peerconnection/h265_parameter_sets_tracker_fuzzer.cc" ]
-    deps = [
-      ":blink_fuzzer_test_support",
-      ":platform",
-    ]
-    libfuzzer_options = [ "rss_limit_mb=8192" ]
-    additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-  }
-}
-
-# Fuzzer for blink::OpenTypeMathSupportTest.
-fuzzer_test("open_type_math_support_fuzzer") {
-  sources = [ "fonts/opentype/open_type_math_support_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":platform",
-  ]
-  seed_corpuses = [
-    "//third_party/blink/web_tests/external/wpt/fonts/math",
-    "//testing/libfuzzer/fuzzers/woff2_corpus",
-  ]
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-# Fuzzer for blink::StretchyOperatorShaper
-fuzzer_test("stretchy_operator_shaper_fuzzer") {
-  sources = [ "fonts/shaping/stretchy_operator_shaper_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":platform",
-  ]
-  seed_corpuses = [
-    "//third_party/blink/web_tests/external/wpt/fonts/math",
-    "//testing/libfuzzer/fuzzers/woff2_corpus",
-  ]
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-# Fuzzer for blink::MHTMLParser.
-fuzzer_test("mhtml_parser_fuzzer") {
-  sources = [ "mhtml/mhtml_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":platform",
-  ]
-  dict = "//testing/libfuzzer/fuzzers/dicts/mhtml.dict"
-  seed_corpus = "//third_party/blink/web_tests/mhtml"
-  additional_configs = [
-    "//third_party/blink/renderer/platform/wtf:wtf_config",
-    "//third_party/blink/renderer:config",
-    "//third_party/blink/renderer:inside_blink",
-  ]
-}
-
-# Fuzzer for blink::WebIconSizesParser.
-fuzzer_test("web_icon_sizes_fuzzer") {
-  sources = [ "exported/web_icon_sizes_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":platform",
-  ]
-  dict = "//testing/libfuzzer/fuzzers/dicts/web_icon_sizes.dict"
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-# Fuzzer for blink::AVIFImageDecoder
-fuzzer_test("blink_avif_decoder_fuzzer") {
-  sources = [ "image-decoders/avif/avif_image_decoder_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":blink_image_decoder_fuzzer_test_support",
-    ":platform",
-  ]
-  seed_corpuses = [ "//third_party/blink/web_tests/images/resources/avif" ]
-  libfuzzer_options = [
-    "rss_limit_mb=8192",
-
-    # Large AVIF images can take a while to decode under ASAN (especially when
-    # they are fuzzer generated). The default timeout is 25 seconds.
-    "timeout_per_input=50",
-  ]
-  centipede_options = libfuzzer_options
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-# Fuzzer for blink::ICOImageDecoder.
-fuzzer_test("blink_ico_decoder_fuzzer") {
-  sources = [ "image-decoders/ico/ico_image_decoder_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":platform",
-  ]
-  seed_corpuses = [ "//third_party/blink/web_tests/images/resources/icofuzz" ]
-  libfuzzer_options = [ "rss_limit_mb=8192" ]
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-# Fuzzer for blink::GIFImageDecoder
-fuzzer_test("blink_gif_decoder_fuzzer") {
-  sources = [ "image-decoders/gif/gif_image_decoder_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":platform",
-  ]
-  seed_corpuses = [ "//third_party/blink/web_tests/images/resources/giffuzz" ]
-  libfuzzer_options = [ "rss_limit_mb=8192" ]
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-fuzzer_test("blink_png_decoder_fuzzer") {
-  sources = [ "image-decoders/png/png_image_decoder_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":blink_image_decoder_fuzzer_test_support",
-    ":platform",
-  ]
-  dict = "//testing/libfuzzer/fuzzers/dicts/png.dict"
-  seed_corpuses = [
-    "//components/test/data/viz",
-    "//third_party/blink/web_tests/images/png-suite/samples",
-    "//third_party/blink/web_tests/images/resources/pngfuzz",
-  ]
-  libfuzzer_options = [ "rss_limit_mb=8192" ]
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-fuzzer_test("blink_jpeg_decoder_fuzzer") {
-  sources = [ "image-decoders/jpeg/jpeg_image_decoder_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":blink_image_decoder_fuzzer_test_support",
-    ":platform",
-  ]
-  seed_corpuses = [ "//third_party/blink/web_tests/images/resources/jpegfuzz" ]
-  libfuzzer_options = [ "rss_limit_mb=8192" ]
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-fuzzer_test("blink_bmp_decoder_fuzzer") {
-  sources = [ "image-decoders/bmp/bmp_image_decoder_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":blink_image_decoder_fuzzer_test_support",
-    ":platform",
-  ]
-  seed_corpuses = [ "//third_party/blink/web_tests/images/bmp-suite/good" ]
-
-  # TODO: crbug.com/324586211 - raise the memory limit to avoid OOMs in the
-  # fuzzer harness. This can be removed once the global memory limit is raised.
-  libfuzzer_options = [ "rss_limit_mb=4096" ]
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-# Fuzzer for blink::WEBPImageDecoder.
-fuzzer_test("blink_webp_decoder_fuzzer") {
-  sources = [ "image-decoders/webp/webp_image_decoder_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":platform",
-  ]
-  seed_corpuses = [ "//third_party/blink/web_tests/images/resources/webpfuzz" ]
-  libfuzzer_options = [ "rss_limit_mb=8192" ]
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-# Fuzzer for blink::DateTimeFormat.
-fuzzer_test("blink_date_time_format_fuzzer") {
-  sources = [ "text/date_time_format_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":platform",
-  ]
-  dict = "//testing/libfuzzer/fuzzers/dicts/date.dict"
-  seed_corpus = "text/date_time_format_fuzzer_seed_corpus"
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-# Fuzzer for blink::JSONParser.
-fuzzer_test("blink_json_parser_fuzzer") {
-  sources = [ "json/json_parser_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":platform",
-  ]
-  dict = "//testing/libfuzzer/fuzzers/dicts/json.dict"
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-# Fuzzer for blink::SecurityOrigin.
-fuzzer_test("blink_security_origin_fuzzer") {
-  sources = [ "weborigin/security_origin_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":platform",
-  ]
-  dict = "//url/gurl_fuzzer.dict"
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-fuzzer_test("blink_harfbuzz_shaper_fuzzer") {
-  sources = [ "fonts/shaping/harfbuzz_shaper_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":platform",
-    "//third_party/icu",
-  ]
-  libfuzzer_options = [ "max_len=256" ]
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-fuzzer_test("blink_http_parsers_fuzzer") {
-  sources = [ "network/http_parsers_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    ":platform",
-  ]
-  dict = "network/HTTPParsersFuzzer.dict"
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
-}
-
-fuzzer_test("blink_storage_key_fuzzer") {
-  sources = [ "storage/blink_storage_key_fuzzer.cc" ]
-  deps = [
-    ":blink_fuzzer_test_support",
-    "//third_party/blink/public/common",
-  ]
-  seed_corpus = "//third_party/blink/common/storage_key/storage_key_corpus"
-  additional_configs = [ "//third_party/blink/renderer:inside_blink" ]
 }
 
 # Fuzzer template for blink::TextCodec.

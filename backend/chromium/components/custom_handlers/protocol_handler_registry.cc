@@ -86,24 +86,6 @@ ProtocolHandlerRegistry::ProtocolHandlerRegistry(
       is_loading_(false),
       is_loaded_(false) {}
 
-void ProtocolHandlerRegistry::OnAcceptRegisterProtocolHandler(
-    const ProtocolHandler& handler) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (!RegisterProtocolHandler(handler, USER))
-    return;
-  SetDefault(handler);
-  Save();
-  NotifyChanged();
-}
-
-void ProtocolHandlerRegistry::OnIgnoreRegisterProtocolHandler(
-    const ProtocolHandler& handler) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  IgnoreProtocolHandler(handler, USER);
-  Save();
-  NotifyChanged();
-}
-
 void ProtocolHandlerRegistry::ClearDefault(const std::string& scheme) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 

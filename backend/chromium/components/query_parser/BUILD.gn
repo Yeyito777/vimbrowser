@@ -2,8 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//testing/libfuzzer/fuzzer_test.gni")
-
 source_set("query_parser") {
   sources = [
     "query_parser.cc",
@@ -16,14 +14,5 @@ source_set("query_parser") {
     "//base",
     "//base:i18n",
     "//third_party/icu",
-  ]
-}
-
-fuzzer_test("query_parser_fuzzer") {
-  sources = [ "query_parser_fuzzer.cc" ]
-  deps = [
-    ":query_parser",
-    "//base",
-    "//base:i18n",
   ]
 }

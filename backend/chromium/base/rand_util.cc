@@ -62,10 +62,6 @@ double RandDouble() {
   return BitsToOpenEndedUnitInterval(base::RandUint64());
 }
 
-float RandFloat() {
-  return BitsToOpenEndedUnitIntervalF(base::RandUint64());
-}
-
 bool RandBool() {
   uint8_t number;
   RandBytes(span_from_ref(number));
@@ -83,10 +79,6 @@ TimeDelta RandTimeDelta(TimeDelta start, TimeDelta limit) {
   const uint64_t delta_us = base::RandGenerator(static_cast<uint64_t>(range));
   // ...and because `range` fit in an `int64_t`, so will `delta_us`.
   return start + Microseconds(static_cast<int64_t>(delta_us));
-}
-
-TimeDelta RandTimeDeltaUpTo(TimeDelta limit) {
-  return RandTimeDelta(TimeDelta(), limit);
 }
 
 double BitsToOpenEndedUnitInterval(uint64_t bits) {
@@ -125,12 +117,6 @@ uint64_t RandGenerator(uint64_t range) {
   } while (value > max_acceptable_value);
 
   return value % range;
-}
-
-std::string RandBytesAsString(size_t length) {
-  std::string result(length, '\0');
-  RandBytes(as_writable_byte_span(result));
-  return result;
 }
 
 std::vector<uint8_t> RandBytesAsVector(size_t length) {

@@ -174,9 +174,6 @@ class NET_EXPORT ClientSocketHandle {
   void set_group_generation(int64_t group_generation) {
     group_generation_ = group_generation;
   }
-  void set_connection_attempts(const ConnectionAttempts& attempts) {
-    connection_attempts_ = attempts;
-  }
   ResolveErrorInfo resolve_error_info() const { return resolve_error_info_; }
 
   // Only valid if there is no |socket_|.

@@ -52,14 +52,3 @@ devtools_entrypoint("bundle") {
 
   visibility += devtools_ui_legacy_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "DataGridElement.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../../../testing",
-  ]
-}

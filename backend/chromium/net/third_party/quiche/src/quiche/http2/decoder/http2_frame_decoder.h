@@ -58,10 +58,6 @@ class QUICHE_EXPORT Http2FrameDecoder {
   void set_listener(Http2FrameDecoderListener* listener);
   Http2FrameDecoderListener* listener() const;
 
-  // The decoder will reject frame's whose payload
-  // length field exceeds the maximum payload size.
-  void set_maximum_payload_size(size_t v) { maximum_payload_size_ = v; }
-
   // Decodes the input up to the next frame boundary (i.e. at most one frame).
   //
   // Returns kDecodeDone if it decodes the final byte of a frame, OR if there

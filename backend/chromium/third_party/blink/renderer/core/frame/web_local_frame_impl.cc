@@ -316,13 +316,6 @@ class DummyFrameOwner final : public GarbageCollected<DummyFrameOwner>,
 
 static CreateWebFrameWidgetCallback* g_create_web_frame_widget = nullptr;
 
-void InstallCreateWebFrameWidgetHook(
-    CreateWebFrameWidgetCallback* create_widget) {
-  // This DCHECK's aims to avoid unexpected replacement of the hook.
-  DCHECK(!g_create_web_frame_widget || !create_widget);
-  g_create_web_frame_widget = create_widget;
-}
-
 WebFrameWidget* WebLocalFrame::InitializeFrameWidget(
     CrossVariantMojoAssociatedRemote<mojom::blink::FrameWidgetHostInterfaceBase>
         mojo_frame_widget_host,
@@ -569,41 +562,10 @@ WebLocalFrameImpl::PerformanceMetricsForReporting() const {
       DOMWindowPerformance::performance(*(GetFrame()->DomWindow())));
 }
 
-WebPerformanceMetricsForNestedContexts
-WebLocalFrameImpl::PerformanceMetricsForNestedContexts() const {
-  if (!GetFrame())
-    return WebPerformanceMetricsForNestedContexts();
-  return WebPerformanceMetricsForNestedContexts(
-      DOMWindowPerformance::performance(*(GetFrame()->DomWindow())));
-}
-
 void WebLocalFrameImpl::ExecuteScript(const WebScriptSource& source) {
   DCHECK(GetFrame());
   ClassicScript::CreateUnspecifiedScript(source)->RunScript(
       GetFrame()->DomWindow());
-}
-
-void WebLocalFrameImpl::ExecuteScriptInIsolatedWorld(
-    int32_t world_id,
-    const WebScriptSource& source_in,
-    BackForwardCacheAware back_forward_cache_aware) {
-  DCHECK(GetFrame());
-  CHECK_GT(world_id, DOMWrapperWorld::kMainWorldId);
-  CHECK_LT(world_id, DOMWrapperWorld::kDOMWrapperWorldEmbedderWorldIdLimit);
-
-  if (back_forward_cache_aware == BackForwardCacheAware::kPossiblyDisallow) {
-    GetFrame()->GetFrameScheduler()->RegisterStickyFeature(
-        SchedulingPolicy::Feature::kInjectedJavascript,
-        {SchedulingPolicy::DisableBackForwardCache()});
-  }
-
-  // Note: An error event in an isolated world will never be dispatched to
-  // a foreign world.
-  v8::HandleScope handle_scope(ToIsolate(GetFrame()));
-  ClassicScript::CreateUnspecifiedScript(source_in,
-                                         SanitizeScriptErrors::kDoNotSanitize)
-      ->RunScriptInIsolatedWorldAndReturnValue(GetFrame()->DomWindow(),
-                                               world_id);
 }
 
 void WebLocalFrameImpl::ClearIsolatedWorldCSPForTesting(int32_t world_id) {
@@ -653,21 +615,6 @@ void WebLocalFrameImpl::CollectGarbageForTesting() {
   ThreadState::Current()->CollectAllGarbageForTesting();
 }
 
-void WebLocalFrameImpl::RequestExecuteV8Function(
-    v8::Local<v8::Context> context,
-    v8::Local<v8::Function> function,
-    v8::Local<v8::Value> receiver,
-    int argc,
-    v8::Local<v8::Value> argv[],
-    WebScriptExecutionCallback callback) {
-  DCHECK(GetFrame());
-  const auto want_result_option =
-      callback ? mojom::blink::WantResultOption::kWantResult
-               : mojom::blink::WantResultOption::kNoResult;
-  PausableScriptExecutor::CreateAndRun(context, function, receiver, argc, argv,
-                                       want_result_option, std::move(callback));
-}
-
 void WebLocalFrameImpl::RequestExecuteScript(
     int32_t world_id,
     base::span<const WebScriptSource> sources,
@@ -700,14 +647,6 @@ v8::Local<v8::Context> WebLocalFrameImpl::MainWorldScriptContext() const {
   ScriptState* script_state = ToScriptStateForMainWorld(GetFrame());
   DCHECK(script_state);
   return script_state->GetContext();
-}
-
-v8::Local<v8::Context> WebLocalFrameImpl::GetScriptContextFromWorldId(
-    v8::Isolate* isolate,
-    int world_id) const {
-  DOMWrapperWorld* world =
-      DOMWrapperWorld::EnsureIsolatedWorld(isolate, world_id);
-  return ToScriptState(GetFrame(), *world)->GetContext();
 }
 
 v8::Local<v8::Object> WebLocalFrameImpl::GlobalProxy(

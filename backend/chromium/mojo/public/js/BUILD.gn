@@ -100,22 +100,6 @@ concatenate_files("generate_interface_support_js") {
   output = "interface_support.js"
 }
 
-if (generate_mojom_closure_libraries) {
-  js_library("bindings_lite_sources") {
-    sources = [
-      "$target_gen_dir/interface_support.js",
-      "$target_gen_dir/mojo_internal.js",
-      "compile_preamble.js",
-    ]
-    deps =
-        [ "//mojo/public/interfaces/bindings:bindings_js_library_for_compile" ]
-    extra_deps = [
-      ":generate_interface_support_js",
-      ":generate_mojo_internal_js",
-    ]
-  }
-}
-
 # All generated mojom JS modules consume the API defined by this module. The
 # uncompiled source is simply a concatenation of the various pieces listed
 # below.
@@ -136,7 +120,6 @@ if (generate_mojom_closure_libraries) {
   js_binary("bindings_lite") {
     outputs = [ "$target_gen_dir/mojo_bindings_lite.js" ]
     sources = []
-    deps = [ ":bindings_lite_sources" ]
     externs_list = [ "$externs_path/mojo_core.js" ]
     closure_flags = strict_error_checking_closure_args + [
                       "compilation_level=ADVANCED_OPTIMIZATIONS",
@@ -148,20 +131,9 @@ if (generate_mojom_closure_libraries) {
                     ]
   }
 
-  concatenate_files("bindings_compiled_module") {
-    inputs = [
-      "bindings_module_preamble.js.part",
-      "$target_gen_dir/mojo_bindings_lite.js",
-      "bindings_module_export.js.part",
-    ]
-    output = "bindings_compiled.js"
-    deps = [ ":bindings_lite" ]
-  }
-
   copy("bindings_module") {
     sources = [ "$target_gen_dir/bindings_compiled.js" ]
     outputs = [ "$target_gen_dir/bindings.js" ]
-    deps = [ ":bindings_compiled_module" ]
   }
 } else {
   action("bindings_lite") {
@@ -225,8 +197,4 @@ grit("resources") {
     ":bindings_module",
     "//mojo/public/mojom/base:base_js",
   ]
-}
-
-group("tests") {
-  deps = [ "//mojo/public/js/test:compile_test" ]
 }

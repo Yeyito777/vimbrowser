@@ -24,18 +24,3 @@ devtools_entrypoint("bundle") {
 
   visibility = default_components_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "HighlightElement.test.ts",
-    "HighlightManager.test.ts",
-    "MarkupHighlight.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../testing",
-  ]
-}

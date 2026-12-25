@@ -13,9 +13,6 @@ rtc_source_set("mutex") {
     "mutex.h",
     "mutex_pthread.h",
   ]
-  if (rtc_use_absl_mutex) {
-    sources += [ "mutex_abseil.h" ]
-  }
 
   deps = [
     "..:checks",
@@ -47,48 +44,4 @@ rtc_library("sequence_checker_internal") {
     "../../api/task_queue",
     "../system:rtc_export",
   ]
-}
-
-rtc_library("yield_policy") {
-  sources = [
-    "yield_policy.cc",
-    "yield_policy.h",
-  ]
-  deps = [
-    "..:checks",
-    "//third_party/abseil-cpp/absl/base:config",
-    "//third_party/abseil-cpp/absl/base:core_headers",
-  ]
-}
-
-if (rtc_include_tests && rtc_enable_google_benchmarks) {
-  rtc_library("synchronization_unittests") {
-    testonly = true
-    sources = [
-      "mutex_unittest.cc",
-      "yield_policy_unittest.cc",
-    ]
-    deps = [
-      ":mutex",
-      ":yield_policy",
-      "..:checks",
-      "..:macromagic",
-      "..:platform_thread",
-      "..:rtc_event",
-      "..:threading",
-      "../../api/units:time_delta",
-      "../../test:test_support",
-      "//third_party/google_benchmark",
-    ]
-  }
-
-  rtc_library("mutex_benchmark") {
-    testonly = true
-    sources = [ "mutex_benchmark.cc" ]
-    deps = [
-      ":mutex",
-      "../system:unused",
-      "//third_party/google_benchmark",
-    ]
-  }
 }

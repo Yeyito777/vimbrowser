@@ -106,15 +106,6 @@ void BrowserPolicyConnector::AttachPolicyStores(PrefServiceFactory* factory,
   factory->set_recommended_prefs(recommended_prefs_);
 }
 
-// static
-void BrowserPolicyConnector::SetPolicyProviderForTesting(
-    ConfigurationPolicyProvider* provider) {
-  // If this function is used by a test then it must be called before the
-  // browser is created, and GetPolicyService() gets called.
-  CHECK(!g_created_policy_service);
-  g_testing_provider = provider;
-}
-
 void BrowserPolicyConnector::NotifyWhenResourceBundleReady(
     base::OnceClosure closure) {
   DCHECK(!ui::ResourceBundle::HasSharedInstance());

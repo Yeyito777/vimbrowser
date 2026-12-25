@@ -83,7 +83,6 @@ class MEDIA_EXPORT AesDecryptor : public ContentDecryptionModule,
                              VideoDecodeCB video_decode_cb) override;
   void ResetDecoder(StreamType stream_type) override;
   void DeinitializeDecoder(StreamType stream_type) override;
-  bool CanAlwaysDecrypt() override;
 
  private:
   // Testing classes that needs to manipulate internal states for testing.
@@ -100,9 +99,6 @@ class MEDIA_EXPORT AesDecryptor : public ContentDecryptionModule,
   // is already in the list.
   bool CreateSession(const std::string& session_id,
                      CdmSessionType session_type);
-
-  // Gets the state of the session |session_id| as a JWK.
-  std::string GetSessionStateAsJWK(const std::string& session_id);
 
   // Update session |session_id| with the JWK provided in |json_web_key_set|.
   // Returns true and sets |key_added| if successful, otherwise returns false

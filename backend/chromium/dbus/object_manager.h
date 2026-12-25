@@ -198,22 +198,9 @@ class CHROME_DBUS_EXPORT ObjectManager final
   void RegisterInterface(const std::string& interface_name,
                          Interface* interface);
 
-  // Unregister the implementation class for the D-Bus interface named in
-  // |interface_name|, objects and properties of this interface will be
-  // ignored.
-  void UnregisterInterface(const std::string& interface_name);
-
-  // Checks whether an interface is registered.
-  bool IsInterfaceRegisteredForTesting(const std::string& interface_name) const;
-
   // Returns a list of object paths, in an undefined order, of objects known
   // to this manager.
   std::vector<ObjectPath> GetObjects();
-
-  // Returns the list of object paths, in an undefined order, of objects
-  // implementing the interface named in |interface_name| known to this manager.
-  std::vector<ObjectPath> GetObjectsWithInterface(
-      const std::string& interface_name);
 
   // Returns a ObjectProxy pointer for the given |object_path|. Unlike
   // the equivalent method on Bus this will return NULL if the object

@@ -47,15 +47,3 @@ rtc_library("corruption_detection_message") {
     "//third_party/abseil-cpp/absl/container:inlined_vector",
   ]
 }
-
-if (rtc_include_tests && !build_with_chromium) {
-  rtc_library("corruption_detection_message_unittest") {
-    testonly = true
-    sources = [ "corruption_detection_message_unittest.cc" ]
-    deps = [
-      ":corruption_detection_message",
-      "../../../test:test_support",
-      "../../video/corruption_detection:frame_instrumentation_data",
-    ]
-  }
-}

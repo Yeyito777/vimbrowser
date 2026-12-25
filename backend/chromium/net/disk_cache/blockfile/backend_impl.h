@@ -204,32 +204,8 @@ class NET_EXPORT_PRIVATE BackendImpl : public Backend {
   void IncrementIoCount();
   void DecrementIoCount();
 
-  // Sets internal parameters to enable unit testing mode.
-  void SetUnitTestMode();
-
-  // Sets the eviction algorithm to version 2.
-  void SetNewEviction();
-
   // Sets an explicit set of BackendFlags.
   void SetFlags(uint32_t flags);
-
-  // Clears the counter of references to test handling of corruptions.
-  void ClearRefCountForTest();
-
-  // Sends a dummy operation through the operation queue, for unit tests.
-  int FlushQueueForTest(CompletionOnceCallback callback);
-
-  // Runs the provided task on the cache thread. The task will be automatically
-  // deleted after it runs.
-  int RunTaskForTest(base::OnceClosure task, CompletionOnceCallback callback);
-
-  // Trims an entry (all if |empty| is true) from the list of deleted
-  // entries. This method should be called directly on the cache thread.
-  void TrimForTest(bool empty);
-
-  // Trims an entry (all if |empty| is true) from the list of deleted
-  // entries. This method should be called directly on the cache thread.
-  void TrimDeletedListForTest(bool empty);
 
   // Performs a simple self-check, and returns the number of dirty items
   // or an error code (negative value).

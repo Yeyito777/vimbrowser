@@ -160,10 +160,6 @@ class EVENTS_EXPORT EventRewriter {
   [[nodiscard]] static EventDispatchDetails SendEventFinally(
       const Continuation continuation,
       const Event* event);
-
-  // Discards an event, so that it will not be passed to the sink.
-  [[nodiscard]] static EventDispatchDetails DiscardEvent(
-      const Continuation continuation);
 };
 
 }  // namespace ui

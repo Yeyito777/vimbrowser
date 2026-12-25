@@ -97,7 +97,6 @@
 #include "content/public/browser/permission_controller.h"
 #include "content/public/browser/permission_descriptor_util.h"
 #include "content/public/browser/permission_result.h"
-#include "content/public/browser/private_aggregation_data_model.h"
 #include "content/public/browser/service_process_host.h"
 #include "content/public/browser/session_storage_usage_info.h"
 #include "content/public/browser/shared_cors_origin_access_list.h"
@@ -2418,14 +2417,6 @@ void StoragePartitionImpl::ResetURLLoaderFactories() {
       ->Reset();
   // Replacement factories follow ResetURLLoaderFactories on the same pipe.
   network_context_owner_->factory_reset_callbacks.Notify();
-}
-
-void StoragePartitionImpl::SetNetworkContextForTesting(
-    mojo::PendingRemote<network::mojom::NetworkContext>
-        network_context_remote) {
-  network_context_owner_->network_context.reset();
-  network_context_owner_->network_context.Bind(
-      std::move(network_context_remote));
 }
 
 base::WeakPtr<StoragePartitionImpl> StoragePartitionImpl::GetWeakPtr() {

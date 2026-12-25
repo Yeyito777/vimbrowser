@@ -420,13 +420,6 @@ source_set("sources") {
     "webgpu_absl_format.h",
   ]
 
-  if (dawn_use_x11) {
-    sources += [
-      "X11Functions.cpp",
-      "X11Functions.h",
-    ]
-  }
-
   # Only win32 app needs to link with user32.lib
   # In UWP, all available APIs are defined in WindowsApp.lib
   if (is_win && !dawn_is_winuwp) {
@@ -454,91 +447,8 @@ source_set("sources") {
   # Somehow use dxcompiler.lib makes CoreApp unable to activate
   # WinPIX should be added as third party tools and linked statically
 
-  if (dawn_enable_d3d11 || dawn_enable_d3d12) {
-    sources += [
-      "d3d/BackendD3D.cpp",
-      "d3d/BackendD3D.h",
-      "d3d/BlobD3D.cpp",
-      "d3d/BlobD3D.h",
-      "d3d/D3DCompilationRequest.h",
-      "d3d/D3DError.cpp",
-      "d3d/D3DError.h",
-      "d3d/DeviceD3D.cpp",
-      "d3d/DeviceD3D.h",
-      "d3d/Forward.h",
-      "d3d/KeyedMutex.cpp",
-      "d3d/KeyedMutex.h",
-      "d3d/PhysicalDeviceD3D.cpp",
-      "d3d/PhysicalDeviceD3D.h",
-      "d3d/PlatformFunctions.cpp",
-      "d3d/PlatformFunctions.h",
-      "d3d/QueueD3D.cpp",
-      "d3d/QueueD3D.h",
-      "d3d/ShaderUtils.cpp",
-      "d3d/ShaderUtils.h",
-      "d3d/SharedFenceD3D.cpp",
-      "d3d/SharedFenceD3D.h",
-      "d3d/SharedTextureMemoryD3D.cpp",
-      "d3d/SharedTextureMemoryD3D.h",
-      "d3d/SwapChainD3D.cpp",
-      "d3d/SwapChainD3D.h",
-      "d3d/UtilsD3D.cpp",
-      "d3d/UtilsD3D.h",
-      "d3d/d3d_platform.h",
-    ]
-  }
-
   if (dawn_enable_d3d11) {
     libs += [ "dxguid.lib" ]
-    sources += [
-      "d3d11/BackendD3D11.cpp",
-      "d3d11/BackendD3D11.h",
-      "d3d11/BindGroupD3D11.cpp",
-      "d3d11/BindGroupD3D11.h",
-      "d3d11/BindGroupLayoutD3D11.cpp",
-      "d3d11/BindGroupLayoutD3D11.h",
-      "d3d11/BindGroupTrackerD3D11.cpp",
-      "d3d11/BindGroupTrackerD3D11.h",
-      "d3d11/BufferD3D11.cpp",
-      "d3d11/BufferD3D11.h",
-      "d3d11/CommandBufferD3D11.cpp",
-      "d3d11/CommandBufferD3D11.h",
-      "d3d11/CommandRecordingContextD3D11.cpp",
-      "d3d11/CommandRecordingContextD3D11.h",
-      "d3d11/ComputePipelineD3D11.cpp",
-      "d3d11/ComputePipelineD3D11.h",
-      "d3d11/DeviceD3D11.cpp",
-      "d3d11/DeviceD3D11.h",
-      "d3d11/DeviceInfoD3D11.cpp",
-      "d3d11/DeviceInfoD3D11.h",
-      "d3d11/Forward.h",
-      "d3d11/PhysicalDeviceD3D11.cpp",
-      "d3d11/PhysicalDeviceD3D11.h",
-      "d3d11/PipelineLayoutD3D11.cpp",
-      "d3d11/PipelineLayoutD3D11.h",
-      "d3d11/PlatformFunctionsD3D11.cpp",
-      "d3d11/PlatformFunctionsD3D11.h",
-      "d3d11/QuerySetD3D11.cpp",
-      "d3d11/QuerySetD3D11.h",
-      "d3d11/QueueD3D11.cpp",
-      "d3d11/QueueD3D11.h",
-      "d3d11/RenderPipelineD3D11.cpp",
-      "d3d11/RenderPipelineD3D11.h",
-      "d3d11/SamplerD3D11.cpp",
-      "d3d11/SamplerD3D11.h",
-      "d3d11/ShaderModuleD3D11.cpp",
-      "d3d11/ShaderModuleD3D11.h",
-      "d3d11/SharedFenceD3D11.cpp",
-      "d3d11/SharedFenceD3D11.h",
-      "d3d11/SharedTextureMemoryD3D11.cpp",
-      "d3d11/SharedTextureMemoryD3D11.h",
-      "d3d11/SwapChainD3D11.cpp",
-      "d3d11/SwapChainD3D11.h",
-      "d3d11/TextureD3D11.cpp",
-      "d3d11/TextureD3D11.h",
-      "d3d11/UtilsD3D11.cpp",
-      "d3d11/UtilsD3D11.h",
-    ]
   }
 
   if (dawn_enable_d3d12) {
@@ -548,86 +458,6 @@ source_set("sources") {
       data_deps += [ "$dawn_root/third_party/gn/dxc:copy_dxil_dll" ]
     }
     libs += [ "dxguid.lib" ]
-    sources += [
-      "d3d12/BackendD3D12.cpp",
-      "d3d12/BackendD3D12.h",
-      "d3d12/BindGroupD3D12.cpp",
-      "d3d12/BindGroupD3D12.h",
-      "d3d12/BindGroupLayoutD3D12.cpp",
-      "d3d12/BindGroupLayoutD3D12.h",
-      "d3d12/BufferD3D12.cpp",
-      "d3d12/BufferD3D12.h",
-      "d3d12/CPUDescriptorHeapAllocationD3D12.cpp",
-      "d3d12/CPUDescriptorHeapAllocationD3D12.h",
-      "d3d12/CommandBufferD3D12.cpp",
-      "d3d12/CommandBufferD3D12.h",
-      "d3d12/CommandRecordingContext.cpp",
-      "d3d12/CommandRecordingContext.h",
-      "d3d12/ComputePipelineD3D12.cpp",
-      "d3d12/ComputePipelineD3D12.h",
-      "d3d12/D3D12Info.cpp",
-      "d3d12/D3D12Info.h",
-      "d3d12/DeviceD3D12.cpp",
-      "d3d12/DeviceD3D12.h",
-      "d3d12/Forward.h",
-      "d3d12/GPUDescriptorHeapAllocationD3D12.cpp",
-      "d3d12/GPUDescriptorHeapAllocationD3D12.h",
-      "d3d12/HeapAllocatorD3D12.cpp",
-      "d3d12/HeapAllocatorD3D12.h",
-      "d3d12/HeapD3D12.cpp",
-      "d3d12/HeapD3D12.h",
-      "d3d12/IntegerTypes.h",
-      "d3d12/PageableD3D12.cpp",
-      "d3d12/PageableD3D12.h",
-      "d3d12/PhysicalDeviceD3D12.cpp",
-      "d3d12/PhysicalDeviceD3D12.h",
-      "d3d12/PipelineLayoutD3D12.cpp",
-      "d3d12/PipelineLayoutD3D12.h",
-      "d3d12/PlatformFunctionsD3D12.cpp",
-      "d3d12/PlatformFunctionsD3D12.h",
-      "d3d12/QuerySetD3D12.cpp",
-      "d3d12/QuerySetD3D12.h",
-      "d3d12/QueueD3D12.cpp",
-      "d3d12/QueueD3D12.h",
-      "d3d12/RenderPassBuilderD3D12.cpp",
-      "d3d12/RenderPassBuilderD3D12.h",
-      "d3d12/RenderPipelineD3D12.cpp",
-      "d3d12/RenderPipelineD3D12.h",
-      "d3d12/ResidencyManagerD3D12.cpp",
-      "d3d12/ResidencyManagerD3D12.h",
-      "d3d12/ResourceAllocatorManagerD3D12.cpp",
-      "d3d12/ResourceAllocatorManagerD3D12.h",
-      "d3d12/ResourceHeapAllocationD3D12.cpp",
-      "d3d12/ResourceHeapAllocationD3D12.h",
-      "d3d12/ResourceTableD3D12.cpp",
-      "d3d12/ResourceTableD3D12.h",
-      "d3d12/SamplerD3D12.cpp",
-      "d3d12/SamplerD3D12.h",
-      "d3d12/SamplerHeapCacheD3D12.cpp",
-      "d3d12/SamplerHeapCacheD3D12.h",
-      "d3d12/ShaderModuleD3D12.cpp",
-      "d3d12/ShaderModuleD3D12.h",
-      "d3d12/ShaderVisibleDescriptorAllocatorD3D12.cpp",
-      "d3d12/ShaderVisibleDescriptorAllocatorD3D12.h",
-      "d3d12/SharedBufferMemoryD3D12.cpp",
-      "d3d12/SharedBufferMemoryD3D12.h",
-      "d3d12/SharedFenceD3D12.cpp",
-      "d3d12/SharedFenceD3D12.h",
-      "d3d12/SharedTextureMemoryD3D12.cpp",
-      "d3d12/SharedTextureMemoryD3D12.h",
-      "d3d12/StagingDescriptorAllocatorD3D12.cpp",
-      "d3d12/StagingDescriptorAllocatorD3D12.h",
-      "d3d12/StreamImplD3D12.cpp",
-      "d3d12/SwapChainD3D12.cpp",
-      "d3d12/SwapChainD3D12.h",
-      "d3d12/TextureCopySplitter.cpp",
-      "d3d12/TextureCopySplitter.h",
-      "d3d12/TextureD3D12.cpp",
-      "d3d12/TextureD3D12.h",
-      "d3d12/UtilsD3D12.cpp",
-      "d3d12/UtilsD3D12.h",
-      "d3d12/d3d12_platform.h",
-    ]
   }
 
   if (dawn_enable_metal) {
@@ -704,64 +534,11 @@ source_set("sources") {
   }
 
   if (dawn_enable_webgpu_on_webgpu) {
-    sources += [
-      "webgpu/BackendWGPU.cpp",
-      "webgpu/BackendWGPU.h",
-      "webgpu/BindGroupLayoutWGPU.cpp",
-      "webgpu/BindGroupLayoutWGPU.h",
-      "webgpu/BindGroupWGPU.cpp",
-      "webgpu/BindGroupWGPU.h",
-      "webgpu/BufferWGPU.cpp",
-      "webgpu/BufferWGPU.h",
-      "webgpu/CaptureContext.cpp",
-      "webgpu/CaptureContext.h",
-      "webgpu/CommandBufferHelpers.cpp",
-      "webgpu/CommandBufferHelpers.h",
-      "webgpu/CommandBufferWGPU.cpp",
-      "webgpu/CommandBufferWGPU.h",
-      "webgpu/ComputePipelineWGPU.cpp",
-      "webgpu/ComputePipelineWGPU.h",
-      "webgpu/DeviceWGPU.cpp",
-      "webgpu/DeviceWGPU.h",
-      "webgpu/ExternalTextureWGPU.cpp",
-      "webgpu/ExternalTextureWGPU.h",
-      "webgpu/Forward.h",
-      "webgpu/ObjectWGPU.h",
-      "webgpu/PhysicalDeviceWGPU.cpp",
-      "webgpu/PhysicalDeviceWGPU.h",
-      "webgpu/PipelineLayoutWGPU.cpp",
-      "webgpu/PipelineLayoutWGPU.h",
-      "webgpu/QuerySetWGPU.cpp",
-      "webgpu/QuerySetWGPU.h",
-      "webgpu/QueueWGPU.cpp",
-      "webgpu/QueueWGPU.h",
-      "webgpu/RecordableObject.cpp",
-      "webgpu/RecordableObject.h",
-      "webgpu/RenderBundleWGPU.cpp",
-      "webgpu/RenderBundleWGPU.h",
-      "webgpu/RenderPipelineWGPU.cpp",
-      "webgpu/RenderPipelineWGPU.h",
-      "webgpu/SamplerWGPU.cpp",
-      "webgpu/SamplerWGPU.h",
-      "webgpu/Serialization.cpp",
-      "webgpu/Serialization.h",
-      "webgpu/ShaderModuleWGPU.cpp",
-      "webgpu/ShaderModuleWGPU.h",
-      "webgpu/TextureWGPU.cpp",
-      "webgpu/TextureWGPU.h",
-      "webgpu/ToWGPU.cpp",
-      "webgpu/ToWGPU.h",
-      "webgpu/WebGPUError.h",
-    ]
     deps += [ "${dawn_root}/src/dawn:serialization" ]
   }
 
   if ((dawn_enable_opengl || dawn_enable_vulkan) &&
       dawn_enable_spirv_validation) {
-    sources += [
-      "SpirvValidation.cpp",
-      "SpirvValidation.h",
-    ]
     deps += [
       "${dawn_spirv_tools_dir}:spvtools_opt",
       "${dawn_spirv_tools_dir}:spvtools_val",
@@ -775,71 +552,6 @@ source_set("sources") {
       "${dawn_root}/third_party/khronos:khronos_platform",
     ]
     sources += get_target_outputs(":opengl_loader_gen")
-    sources += [
-      "opengl/BackendGL.cpp",
-      "opengl/BackendGL.h",
-      "opengl/BindGroupGL.cpp",
-      "opengl/BindGroupGL.h",
-      "opengl/BindGroupLayoutGL.cpp",
-      "opengl/BindGroupLayoutGL.h",
-      "opengl/BufferGL.cpp",
-      "opengl/BufferGL.h",
-      "opengl/CommandBufferGL.cpp",
-      "opengl/CommandBufferGL.h",
-      "opengl/ComputePipelineGL.cpp",
-      "opengl/ComputePipelineGL.h",
-      "opengl/ContextEGL.cpp",
-      "opengl/ContextEGL.h",
-      "opengl/DeviceGL.cpp",
-      "opengl/DeviceGL.h",
-      "opengl/DisplayEGL.cpp",
-      "opengl/DisplayEGL.h",
-      "opengl/EGLFunctions.cpp",
-      "opengl/EGLFunctions.h",
-      "opengl/Forward.h",
-      "opengl/GLFormat.cpp",
-      "opengl/GLFormat.h",
-      "opengl/IntegerTypes.h",
-      "opengl/OpenGLFunctions.cpp",
-      "opengl/OpenGLFunctions.h",
-      "opengl/OpenGLVersion.cpp",
-      "opengl/OpenGLVersion.h",
-      "opengl/PersistentPipelineStateGL.cpp",
-      "opengl/PersistentPipelineStateGL.h",
-      "opengl/PhysicalDeviceGL.cpp",
-      "opengl/PhysicalDeviceGL.h",
-      "opengl/PipelineGL.cpp",
-      "opengl/PipelineGL.h",
-      "opengl/PipelineLayoutGL.cpp",
-      "opengl/PipelineLayoutGL.h",
-      "opengl/QuerySetGL.cpp",
-      "opengl/QuerySetGL.h",
-      "opengl/QueueGL.cpp",
-      "opengl/QueueGL.h",
-      "opengl/RenderPipelineGL.cpp",
-      "opengl/RenderPipelineGL.h",
-      "opengl/SamplerGL.cpp",
-      "opengl/SamplerGL.h",
-      "opengl/ShaderModuleGL.cpp",
-      "opengl/ShaderModuleGL.h",
-      "opengl/SharedFenceEGL.cpp",
-      "opengl/SharedFenceEGL.h",
-      "opengl/SharedFenceGL.cpp",
-      "opengl/SharedFenceGL.h",
-      "opengl/SharedTextureMemoryEGL.cpp",
-      "opengl/SharedTextureMemoryEGL.h",
-      "opengl/SharedTextureMemoryGL.cpp",
-      "opengl/SharedTextureMemoryGL.h",
-      "opengl/SwapChainEGL.cpp",
-      "opengl/SwapChainEGL.h",
-      "opengl/TextureGL.cpp",
-      "opengl/TextureGL.h",
-      "opengl/UtilsEGL.cpp",
-      "opengl/UtilsEGL.h",
-      "opengl/UtilsGL.cpp",
-      "opengl/UtilsGL.h",
-      "opengl/opengl_platform.h",
-    ]
     include_dirs += [ "//third_party/khronos" ]
   }
 
@@ -934,21 +646,6 @@ source_set("sources") {
       "vulkan/external_semaphore/SemaphoreServiceImplementation.h",
     ]
 
-    if (is_linux || is_chromeos) {
-      sources += [
-        "vulkan/external_semaphore/SemaphoreServiceImplementationFD.cpp",
-        "vulkan/external_semaphore/SemaphoreServiceImplementationFD.h",
-      ]
-
-      if (is_linux || is_chromeos) {
-        sources += [
-          "vulkan/external_memory/MemoryServiceImplementationDmaBuf.cpp",
-          "vulkan/external_memory/MemoryServiceImplementationDmaBuf.h",
-          "vulkan/external_memory/MemoryServiceImplementationOpaqueFD.cpp",
-          "vulkan/external_memory/MemoryServiceImplementationOpaqueFD.h",
-        ]
-      }
-    }
     if (dawn_is_winuwp) {
       defines += [ "DAWN_IS_WINUWP" ]
     }

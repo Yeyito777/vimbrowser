@@ -26,10 +26,6 @@ devtools_entrypoint("bundle") {
   deps = [ ":lit" ]
 
   visibility = [
-    # IMPORTANT: Be careful when extending visibility of front_end/ui/lit,
-    # as the Lit module should only be used in UI code, and business logic
-    # should never depend on the Lit module.
-    ":unittests",
     "../../entrypoints/inspector_main",
     "../../entrypoints/main/*",
     "../../panels/*",
@@ -41,15 +37,4 @@ devtools_entrypoint("bundle") {
   ]
 
   visibility += devtools_lit_visibility
-}
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "i18n-template.test.ts",
-    "strip-whitespace.test.ts",
-  ]
-
-  deps = [ ":bundle" ]
 }

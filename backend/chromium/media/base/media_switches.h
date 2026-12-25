@@ -51,10 +51,7 @@ MEDIA_EXPORT extern const char kMSEAudioBufferSizeLimitMb[];
 MEDIA_EXPORT extern const char kMSEVideoBufferSizeLimitMb[];
 MEDIA_EXPORT extern const char kMuteAudio[];
 MEDIA_EXPORT extern const char kOverrideEnabledCdmInterfaceVersion[];
-MEDIA_EXPORT extern const char
-    kUnsafelyAllowProtectedMediaIdentifierForDomain[];
 MEDIA_EXPORT extern const char kUseFakeDeviceForMediaStream[];
-MEDIA_EXPORT extern const char kUseFakeMjpegDecodeAccelerator[];
 MEDIA_EXPORT extern const char kVideoThreads[];
 
 #if BUILDFLAG(ENABLE_PASSTHROUGH_AUDIO_CODECS)
@@ -81,9 +78,6 @@ MEDIA_EXPORT BASE_DECLARE_FEATURE(kFileDialogsTuckPictureInPicture);
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kHardwareMediaKeyHandling);
 
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kPlatformAudioEncoder);
-#if BUILDFLAG(ENABLE_PLATFORM_HEVC)
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kPlatformHEVCDecoderSupport);
-#endif  // BUILDFLAG(ENABLE_PLATFORM_HEVC)
 #if BUILDFLAG(IS_LINUX)
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kAcceleratedVideoDecodeLinux);
 #endif  // BUILDFLAG(IS_LINUX)

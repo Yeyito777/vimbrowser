@@ -109,8 +109,6 @@ class NGShapeCache : public GarbageCollected<NGShapeCache>,
   typedef HeapHashMap<String, WeakMember<const ShapeResult>> SmallStringMap;
   typedef HeapHashMap<String, Member<const ShapeResult>> SmallStringMapStrong;
 
-  static constexpr char kConsumerId[] = "NGShapeCache";
-
   template <typename StringMap, typename ShapeResultFunc>
   const ShapeResult* GetOrCreateImpl(StringMap& map,
                                      const String& text,

@@ -210,17 +210,6 @@ class QUICHE_EXPORT QuicSentPacketManager {
     return send_algorithm_->GetCongestionWindow() / max_packet_length;
   }
 
-  // Returns the size of the current congestion window size in bytes.
-  QuicByteCount GetCongestionWindowInBytes() const {
-    return send_algorithm_->GetCongestionWindow();
-  }
-
-  // Returns the number of bytes that are considered in-flight, i.e. not lost or
-  // acknowledged.
-  QuicByteCount GetBytesInFlight() const {
-    return unacked_packets_.bytes_in_flight();
-  }
-
   // Called when peer address changes. Must be called IFF the address change is
   // not NAT rebinding. Switches to a new send algorithm object and retransmits
   // all the in-flight packets.
@@ -274,10 +263,6 @@ class QUICHE_EXPORT QuicSentPacketManager {
   size_t GetConsecutivePtoCount() const { return consecutive_pto_count_; }
 
   void OnApplicationLimited();
-
-  const TcpCubicSenderBytes* GetSendAlgorithm() const {
-    return send_algorithm_.get();
-  }
 
   void SetSessionNotifier(SessionNotifierInterface* session_notifier) {
     unacked_packets_.SetSessionNotifier(session_notifier);

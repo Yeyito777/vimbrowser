@@ -19,7 +19,6 @@ component("browser") {
     "blob/blob_data_snapshot.h",
     "blob/blob_entry.cc",
     "blob/blob_entry.h",
-    "blob/blob_handle.h",
     "blob/blob_impl.cc",
     "blob/blob_impl.h",
     "blob/blob_memory_controller.cc",

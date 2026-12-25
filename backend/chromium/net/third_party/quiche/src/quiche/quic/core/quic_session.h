@@ -838,14 +838,6 @@ class QUICHE_EXPORT QuicSession
   // it has to be in the write blocked list.
   virtual bool CheckStreamWriteBlocked(QuicStream* stream) const;
 
-  // Sets the limit on the maximum number of new streams that can be created in
-  // a single event loop. Any addition stream data will be stored in a
-  // PendingStream until a subsequent event loop.
-  void set_max_streams_accepted_per_loop(
-      QuicStreamCount max_streams_accepted_per_loop) {
-    max_streams_accepted_per_loop_ = max_streams_accepted_per_loop;
-  }
-
   void set_delete_config(bool delete_config) {
     saved_config_.set_delete_config(delete_config);
   }

@@ -77,8 +77,6 @@ class CONTENT_EXPORT BrowsingDataRemoverImpl
   void AddObserver(Observer* observer) override;
   void RemoveObserver(Observer* observer) override;
 
-  uint64_t GetPendingTaskCountForTesting() override;
-
   void ClearClientHintCacheAndReply(const url::Origin& origin,
                                     base::OnceClosure callback);
 

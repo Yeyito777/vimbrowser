@@ -959,43 +959,6 @@ config("external_startup_data") {
   }
 }
 
-# List of defines that can appear in externally visible header files and that
-# are controlled by args.gn.
-# Make sure the |v8_generate_features_json| action is also updated when adding
-# or removing defines below.
-external_v8_defines = [
-  "V8_ARRAY_BUFFER_INTERNAL_FIELD_COUNT=${v8_array_buffer_internal_field_count}",
-  "V8_ARRAY_BUFFER_VIEW_INTERNAL_FIELD_COUNT=${v8_array_buffer_view_internal_field_count}",
-  "V8_PROMISE_INTERNAL_FIELD_COUNT=${v8_promise_internal_field_count}",
-  "V8_USE_DEFAULT_HASHER_SECRET=${v8_use_default_hasher_secret}",
-  "V8_ENABLE_CHECKS",
-  "V8_ENABLE_MEMORY_ACCOUNTING_CHECKS",
-  "V8_COMPRESS_POINTERS",
-  "V8_COMPRESS_POINTERS_IN_SHARED_CAGE",
-  "V8_31BIT_SMIS_ON_64BIT_ARCH",
-  "V8_COMPRESS_ZONES",
-  "V8_ENABLE_SANDBOX",
-  "V8_DEPRECATION_WARNINGS",
-  "V8_IMMINENT_DEPRECATION_WARNINGS",
-  "V8_USE_PERFETTO",
-  "V8_USE_PERFETTO_JSON_EXPORT",
-  "V8_USE_PERFETTO_SDK",
-  "V8_MAP_PACKING",
-  "V8_IS_TSAN",
-  "V8_ENABLE_DIRECT_HANDLE",
-  "V8_HAVE_TARGET_OS",
-  "V8_TARGET_OS_ANDROID",
-  "V8_TARGET_OS_FUCHSIA",
-  "V8_TARGET_OS_IOS",
-  "V8_TARGET_OS_LINUX",
-  "V8_TARGET_OS_MACOS",
-  "V8_TARGET_OS_WIN",
-  "V8_TARGET_OS_CHROMEOS",
-  "V8_TARGET_ARCH_ARM64",
-  "V8_TARGET_ARCH_PPC64",
-  "V8_TARGET_ARCH_MIPS64",
-  "V8_TARGET_ARCH_LOONG64",
-]
 
 enabled_external_v8_defines = [
   "V8_ARRAY_BUFFER_INTERNAL_FIELD_COUNT=${v8_array_buffer_internal_field_count}",
@@ -1087,7 +1050,6 @@ if (v8_current_cpu == "arm64") {
   enabled_external_v8_defines += [ "V8_TARGET_ARCH_LOONG64" ]
 }
 
-disabled_external_v8_defines = external_v8_defines - enabled_external_v8_defines
 
 # Put defines that are used in public headers here; public headers are
 # defined in "v8_headers" and are included by embedders of V8.
@@ -1101,17 +1063,6 @@ config("v8_header_features") {
   }
 }
 
-# List of defines that can appear in externally visible cppgc header files and
-# that are controlled by args.gn.
-external_cppgc_defines = [
-  "CPPGC_CAGED_HEAP",
-  "CPPGC_ENABLE_API_CHECKS",
-  "CPPGC_ENABLE_LARGER_CAGE",
-  "CPPGC_ENABLE_SLOW_API_CHECKS",
-  "CPPGC_POINTER_COMPRESSION",
-  "CPPGC_SLIM_WRITE_BARRIER",
-  "CPPGC_SUPPORTS_OBJECT_NAMES",
-]
 
 enabled_external_cppgc_defines = []
 
@@ -1143,8 +1094,6 @@ if (cppgc_enable_slim_write_barrier) {
   enabled_external_cppgc_defines += [ "CPPGC_SLIM_WRITE_BARRIER" ]
 }
 
-disabled_external_cppgc_defines =
-    external_cppgc_defines - enabled_external_cppgc_defines
 
 config("cppgc_header_features") {
   visibility = [ ":*" ]
@@ -1156,10 +1105,6 @@ config("cppgc_header_features") {
   }
 }
 
-enabled_external_defines =
-    enabled_external_v8_defines + enabled_external_cppgc_defines
-disabled_external_defines =
-    disabled_external_v8_defines + disabled_external_cppgc_defines
 
 # Put defines here that are only used in our internal files and NEVER in
 # external headers that embedders (such as chromium and node) might include.
@@ -2411,20 +2356,6 @@ if (v8_verify_torque_generation_invariance) {
     toolchain = "//build/toolchain/linux:clang_x64"
   }
 
-  action("compare_torque_runs") {
-    deps = [
-      ":run_torque_x64",
-      ":run_torque_x86",
-    ]
-    report_file = "$target_gen_dir/torque_comparison_results.txt"
-    script = "tools/compare_torque_output.py"
-    args = [
-      rebase_path("$target_gen_dir/torque-generated_x64", root_build_dir),
-      rebase_path("$target_gen_dir/torque-generated_x86", root_build_dir),
-      rebase_path(report_file, root_build_dir),
-    ]
-    outputs = [ report_file ]
-  }
 }
 
 group("v8_maybe_icu") {
@@ -2446,12 +2377,6 @@ group("v8_abseil") {
     "//third_party/abseil-cpp:absl_define_config",
     "//third_party/abseil-cpp:absl_include_config",
   ]
-}
-
-group("zoslib") {
-  if (current_os == "zos") {
-    deps = [ "//third_party/zoslib" ]
-  }
 }
 
 v8_header_set("torque_runtime_support") {
@@ -2876,18 +2801,6 @@ if (v8_verify_deterministic_mksnapshot) {
     }
   }
 
-  action("verify_deterministic_mksnapshot") {
-    deps = [ ":snapshot_set" ]
-    report_file = "$target_gen_dir/mksnapshot_comparison.txt"
-    script = "tools/snapshot/compare_mksnapshot_output.py"
-    args = [
-      rebase_path("$report_file", root_build_dir),
-      rebase_path("$target_gen_dir", root_build_dir),
-      rebase_path("$root_out_dir", root_build_dir),
-      "7",  # Length of the 'runs' list.
-    ]
-    outputs = [ report_file ]
-  }
 }
 
 if (v8_verify_builtins_compatibility) {
@@ -3382,7 +3295,6 @@ v8_header_set("v8_config_headers") {
 
   if (v8_generate_external_defines_header) {
     sources += [ "$target_gen_dir/include/v8-gn.h" ]
-    deps += [ ":gen_v8_gn" ]
   }
 }
 
@@ -3464,32 +3376,6 @@ v8_header_set("v8_headers") {
     ":v8_tracing",
     ":v8_version",
   ]
-}
-
-if (v8_generate_external_defines_header) {
-  action("gen_v8_gn") {
-    visibility = [ ":*" ]
-
-    script = "tools/gen-v8-gn.py"
-    outputs = [ "$target_gen_dir/include/v8-gn.h" ]
-
-    args = [
-      "-o",
-      rebase_path("$target_gen_dir/include/v8-gn.h", root_build_dir),
-    ]
-    foreach(define, enabled_external_defines) {
-      args += [
-        "-p",
-        define,
-      ]
-    }
-    foreach(define, disabled_external_defines) {
-      args += [
-        "-n",
-        define,
-      ]
-    }
-  }
 }
 
 # This is split out to share basic headers with Torque and everything else:(
@@ -5104,7 +4990,6 @@ v8_header_set("v8_internal_headers") {
       "src/codegen/riscv/extension-riscv-c.h",
       "src/codegen/riscv/extension-riscv-d.h",
       "src/codegen/riscv/extension-riscv-f.h",
-      "src/codegen/riscv/extension-riscv-inl.h",
       "src/codegen/riscv/extension-riscv-m.h",
       "src/codegen/riscv/extension-riscv-v.h",
       "src/codegen/riscv/extension-riscv-zicond.h",
@@ -5167,7 +5052,6 @@ v8_header_set("v8_internal_headers") {
       "src/codegen/riscv/extension-riscv-c.h",
       "src/codegen/riscv/extension-riscv-d.h",
       "src/codegen/riscv/extension-riscv-f.h",
-      "src/codegen/riscv/extension-riscv-inl.h",
       "src/codegen/riscv/extension-riscv-m.h",
       "src/codegen/riscv/extension-riscv-v.h",
       "src/codegen/riscv/extension-riscv-zicsr.h",
@@ -5181,7 +5065,6 @@ v8_header_set("v8_internal_headers") {
       "src/execution/riscv/frame-constants-riscv.h",
       "src/execution/riscv/simulator-riscv.h",
       "src/regexp/riscv/regexp-macro-assembler-riscv.h",
-      "src/wasm/baseline/riscv32/liftoff-assembler-riscv32-inl.h",
     ]
     if (v8_enable_sparkplug) {
       sources += [
@@ -5380,8 +5263,7 @@ v8_compiler_sources = [
 # Only verification builds instantiate the two experimental type-driven
 # graph copies. Standard optimization uses the TurboFan typer.
 if (v8_enable_debug_code) {
-  v8_compiler_sources += [
-  ]
+  v8_compiler_sources += []
 }
 
 if (v8_current_cpu == "x86") {
@@ -6972,7 +6854,6 @@ v8_component("v8_libbase") {
 
   if (current_os == "zos") {
     public_configs += [ ":zoslib_config" ]
-    deps += [ ":zoslib" ]
   }
 
   libs = []
@@ -7167,29 +7048,6 @@ v8_component("v8_libplatform") {
   }
 }
 
-v8_source_set("fuzzer_support") {
-  visibility = [ ":*" ]  # Only targets in this file can depend on this.
-
-  sources = [
-    "test/fuzzer/fuzzer-support.cc",
-    "test/fuzzer/fuzzer-support.h",
-  ]
-
-  configs = [ ":internal_config_base" ]
-
-  public_deps = [
-    ":v8",
-    ":v8_libbase",
-    ":v8_libplatform",
-    ":v8_maybe_icu",
-  ]
-  deps = [ ":v8_maybe_temporal" ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
 v8_source_set("v8_bigint") {
   sources = [
     "src/bigint/bigint-inl.h",
@@ -7340,10 +7198,6 @@ v8_header_set("cppgc_headers") {
     ":v8_libbase",
     ":v8_libplatform",
   ]
-
-  if (current_os == "zos" && is_component_build) {
-    deps += [ ":zoslib" ]
-  }
 
   public_deps = [ ":v8_config_headers" ]
 }
@@ -7560,8 +7414,6 @@ if (v8_enable_webassembly) {
       ### gcmole(all) ###
       "src/wasm/c-api.cc",
       "src/wasm/c-api.h",
-      "third_party/wasm-api/wasm.h",
-      "third_party/wasm-api/wasm.hh",
     ]
   }
 }
@@ -7841,7 +7693,7 @@ template("v8_fuzzer") {
 
     sources = invoker.sources
 
-    deps = [ ":fuzzer_support" ]
+    deps = []
     if (defined(invoker.deps)) {
       deps += invoker.deps
     }
@@ -7871,82 +7723,6 @@ template("v8_fuzzer") {
 }
 
 if (v8_enable_webassembly) {
-  if (v8_enable_drumbrake) {
-    v8_source_set("lib_wasm_interpreter_fuzzer_common") {
-      testonly = true
-
-      sources = [
-        "test/fuzzer/wasm/interpreter/interpreter-fuzzer-common.cc",
-        "test/fuzzer/wasm/interpreter/interpreter-fuzzer-common.h",
-      ]
-
-      deps = [
-        ":fuzzer_support",
-        ":v8_internal_headers",
-      ]
-
-      public_deps = [ ":wasm_test_common" ]
-
-      configs = [
-        ":external_config",
-        ":internal_config_base",
-      ]
-    }
-
-    v8_fuzzer("wasm_fast_interpreter_fuzzer") {
-      sources = [ "test/fuzzer/wasm/interpreter/fast-interpreter.cc" ]
-
-      deps = [ ":lib_wasm_interpreter_fuzzer_common" ]
-    }
-
-    v8_fuzzer("wasm_interpreter_diff_fuzzer") {
-      sources = [ "test/fuzzer/wasm/interpreter/interpreter-diff.cc" ]
-
-      deps = [ ":lib_wasm_interpreter_fuzzer_common" ]
-    }
-
-    v8_fuzzer("wasmgc_interpreter_fuzzer") {
-      sources = [ "test/fuzzer/wasm/interpreter/interpreter-wasmgc.cc" ]
-
-      deps = [ ":lib_wasm_interpreter_fuzzer_common" ]
-    }
-
-    v8_fuzzer("wasm_interpreter_init_expr_fuzzer") {
-      sources = [ "test/fuzzer/wasm/interpreter/interpreter-init-expr.cc" ]
-
-      deps = [ ":lib_wasm_interpreter_fuzzer_common" ]
-    }
-
-    v8_fuzzer("wasm_interpreter_simd_fuzzer") {
-      sources = [ "test/fuzzer/wasm/interpreter/interpreter-simd.cc" ]
-
-      deps = [ ":lib_wasm_interpreter_fuzzer_common" ]
-    }
-
-    v8_fuzzer("wasm_interpreter_all_fuzzer") {
-      sources = [ "test/fuzzer/wasm/interpreter/interpreter-all.cc" ]
-
-      deps = [ ":lib_wasm_interpreter_fuzzer_common" ]
-    }
-
-    v8_fuzzer("wasm_interpreter_all_multiple_modules_fuzzer") {
-      sources =
-          [ "test/fuzzer/wasm/interpreter/interpreter-all-multiple-modules.cc" ]
-      deps = [ ":lib_wasm_interpreter_fuzzer_common" ]
-    }
-
-    v8_fuzzer("wasm_interpreter_base_fuzzer") {
-      sources = [ "test/fuzzer/wasm/interpreter/interpreter-base.cc" ]
-
-      deps = [ ":lib_wasm_interpreter_fuzzer_common" ]
-    }
-
-    v8_fuzzer("wasm_interpreter_code_fuzzer") {
-      sources = [ "test/fuzzer/wasm/interpreter/interpreter-code.cc" ]
-
-      deps = [ ":lib_wasm_interpreter_fuzzer_common" ]
-    }
-  }
 
   template("v8_wasm_fuzzer") {
     forward_variables_from(invoker, "*")
@@ -7955,52 +7731,6 @@ if (v8_enable_webassembly) {
     }
   }
 
-  if (v8_wasm_random_fuzzers) {
-    v8_wasm_fuzzer("wasm_compile_fuzzer") {
-      sources = [
-        "test/common/wasm/test-signatures.h",
-        "test/fuzzer/wasm/compile.cc",
-      ]
-    }
-
-    v8_wasm_fuzzer("wasm_compile_simd_fuzzer") {
-      sources = [
-        "test/common/wasm/test-signatures.h",
-        "test/fuzzer/wasm/compile-simd.cc",
-      ]
-    }
-
-    v8_wasm_fuzzer("wasm_compile_revec_fuzzer") {
-      sources = [
-        "test/common/wasm/test-signatures.h",
-        "test/fuzzer/wasm/compile-revec.cc",
-      ]
-    }
-
-    v8_wasm_fuzzer("wasm_init_expr_fuzzer") {
-      sources = [ "test/fuzzer/wasm/init-expr.cc" ]
-    }
-
-    if (!v8_disable_write_barriers) {
-      v8_wasm_fuzzer("wasm_compile_all_fuzzer") {
-        sources = [
-          "test/common/wasm/test-signatures.h",
-          "test/fuzzer/wasm/compile-all.cc",
-        ]
-      }
-
-      v8_wasm_fuzzer("wasm_compile_wasmgc_fuzzer") {
-        sources = [
-          "test/common/wasm/test-signatures.h",
-          "test/fuzzer/wasm/compile-wasmgc.cc",
-        ]
-      }
-
-      v8_wasm_fuzzer("wasm_deopt_fuzzer") {
-        sources = [ "test/fuzzer/wasm/deopt.cc" ]
-      }
-    }
-  }  # v8_wasm_random_fuzzers
 }
 
 # Protobuf targets, used only when building outside of chromium.

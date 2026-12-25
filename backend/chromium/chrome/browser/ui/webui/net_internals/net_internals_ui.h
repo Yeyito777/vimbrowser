@@ -30,12 +30,6 @@ class NetInternalsUI : public content::WebUIController {
 
   NetInternalsUI(const NetInternalsUI&) = delete;
   NetInternalsUI& operator=(const NetInternalsUI&) = delete;
-
-  // This method is used to mock NetworkContext for testing.
-  // Specifically this is called by
-  // NetInternalsTest::MessageHandler::Set/ResetNetworkContextForTesting.
-  static void SetNetworkContextForTesting(
-      network::mojom::NetworkContext* network_context_for_testing);
 };
 
 #endif  // CHROME_BROWSER_UI_WEBUI_NET_INTERNALS_NET_INTERNALS_UI_H_

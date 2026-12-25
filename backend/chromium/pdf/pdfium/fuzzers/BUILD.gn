@@ -39,16 +39,12 @@ group("pdf_fuzzers") {
     ":pdf_cmap_fuzzer",
     ":pdf_codec_a85_fuzzer",
     ":pdf_codec_fax_fuzzer",
-    ":pdf_codec_icc_fuzzer",
     ":pdf_codec_jbig2_fuzzer",
     ":pdf_codec_rle_fuzzer",
     ":pdf_font_fuzzer",
-    ":pdf_jpx_fuzzer",
     ":pdf_psengine_fuzzer",
     ":pdf_scanlinecompositor_fuzzer",
     ":pdf_streamparser_fuzzer",
-    ":pdf_xml_fuzzer",
-    ":pdfium_fuzzer",
   ]
   deps += [
     ":pdf_cjs_util_fuzzer",
@@ -63,12 +59,6 @@ group("pdf_fuzzers") {
   }
 }
 
-pdfium_fuzzer_test("pdfium_fuzzer") {
-  dict = "dicts/pdf.dict"
-  seed_corpus = "//third_party/pdfium/testing/resources"
-  grammar_options = [ "grammar=PDF" ]
-}
-
 pdfium_fuzzer_test("pdf_cmap_fuzzer") {
 }
 
@@ -81,18 +71,10 @@ pdfium_fuzzer_test("pdf_codec_fax_fuzzer") {
 pdfium_fuzzer_test("pdf_codec_rle_fuzzer") {
 }
 
-pdfium_fuzzer_test("pdf_codec_icc_fuzzer") {
-  dict = "dicts/pdf_codec_icc.dict"
-}
-
 pdfium_fuzzer_test("pdf_codec_jbig2_fuzzer") {
 }
 
 pdfium_fuzzer_test("pdf_font_fuzzer") {
-}
-
-pdfium_fuzzer_test("pdf_jpx_fuzzer") {
-  seed_corpus = "corpora/pdf_jpx"
 }
 
 pdfium_fuzzer_test("pdf_psengine_fuzzer") {
@@ -102,11 +84,6 @@ pdfium_fuzzer_test("pdf_scanlinecompositor_fuzzer") {
 }
 
 pdfium_fuzzer_test("pdf_streamparser_fuzzer") {
-}
-
-pdfium_fuzzer_test("pdf_xml_fuzzer") {
-  dict = "dicts/pdf_xml.dict"
-  seed_corpus = "//third_party/libxml/fuzz/seed_corpus"
 }
 
 pdfium_fuzzer_test("pdf_cjs_util_fuzzer") {

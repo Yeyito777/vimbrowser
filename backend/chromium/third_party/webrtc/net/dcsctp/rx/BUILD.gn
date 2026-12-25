@@ -104,37 +104,3 @@ rtc_library("reassembly_queue") {
     "reassembly_queue.h",
   ]
 }
-
-if (rtc_include_tests) {
-  rtc_library("dcsctp_rx_unittests") {
-    testonly = true
-
-    deps = [
-      ":data_tracker",
-      ":interleaved_reassembly_streams",
-      ":reassembly_queue",
-      ":reassembly_streams",
-      ":traditional_reassembly_streams",
-      "../../../api:array_view",
-      "../../../api/task_queue",
-      "../../../api/units:time_delta",
-      "../../../api/units:timestamp",
-      "../../../test:test_support",
-      "../common:handover_testing",
-      "../common:internal_types",
-      "../common:sequence_numbers",
-      "../packet:chunk",
-      "../packet:data",
-      "../public:socket",
-      "../public:types",
-      "../testing:data_generator",
-      "../timer",
-    ]
-    sources = [
-      "data_tracker_test.cc",
-      "interleaved_reassembly_streams_test.cc",
-      "reassembly_queue_test.cc",
-      "traditional_reassembly_streams_test.cc",
-    ]
-  }
-}

@@ -77,11 +77,6 @@ class CAPTURE_EXPORT FakeVideoCaptureDeviceFactory
       const VideoCaptureDeviceDescriptor& device_descriptor) override;
   void GetDevicesInfo(GetDevicesInfoCallback callback) override;
 
-  int number_of_devices() {
-    DCHECK(thread_checker_.CalledOnValidThread());
-    return static_cast<int>(devices_config_.size());
-  }
-
 
  private:
   // Helper used in GetDevicesInfo().

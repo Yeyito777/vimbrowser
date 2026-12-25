@@ -7,7 +7,6 @@ source_set("bookmarks") {
     "bookmark_model_factory.h",
     "chrome_bookmark_client.h",
     "managed_bookmark_service_factory.h",
-    "url_and_id.h",
   ]
 
   public_deps = [

@@ -284,41 +284,4 @@ void SiteIsolationPolicy::ApplyPersistedIsolatedOrigins(
   }
 }
 
-// static
-void SiteIsolationPolicy::IsolateStoredOAuthSites(
-    content::BrowserContext* browser_context,
-    const std::vector<url::Origin>& logged_in_sites) {
-  // Only isolate logged-in sites if the corresponding feature is enabled and
-  // other isolation requirements (such as memory threshold) are satisfied.
-  // Note that we don't clear logged-in sites from prefs if site isolation is
-  // disabled so that they can be used if isolation is re-enabled later.
-  if (!IsIsolationForOAuthSitesEnabled()) {
-    return;
-  }
-
-  auto* policy = content::ChildProcessSecurityPolicy::GetInstance();
-  policy->AddFutureIsolatedOrigins(
-      logged_in_sites,
-      content::ChildProcessSecurityPolicy::IsolatedOriginSource::USER_TRIGGERED,
-      browser_context);
-}
-
-// static
-void SiteIsolationPolicy::IsolateNewOAuthURL(
-    content::BrowserContext* browser_context,
-    const GURL& signed_in_url) {
-  if (!IsIsolationForOAuthSitesEnabled()) {
-    return;
-  }
-
-  // OAuth information is currently persisted and restored by other layers. See
-  // login_detection::prefs::SaveSiteToOAuthSignedInList().
-  constexpr bool kShouldPersist = false;
-
-  content::SiteInstance::StartIsolatingSite(
-      browser_context, signed_in_url,
-      content::ChildProcessSecurityPolicy::IsolatedOriginSource::USER_TRIGGERED,
-      kShouldPersist);
-}
-
 }  // namespace site_isolation

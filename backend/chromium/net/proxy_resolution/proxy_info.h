@@ -41,9 +41,6 @@ class NET_EXPORT ProxyInfo {
   // that the direct connection is the result of configured proxy bypass rules.
   void UseDirectWithBypassedProxy();
 
-  // Sets the proxy list to a single entry, |proxy_chain|.
-  void UseProxyChain(const ProxyChain& proxy_chain);
-
   // Parses from the given PAC result.
   void UsePacString(const std::string& pac_string);
 

@@ -792,9 +792,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // heap-allocated pointer is owned by the caller.
   virtual std::unique_ptr<WebContents> Clone() = 0;
 
-  // Reloads the focused frame.
-  virtual void ReloadFocusedFrame() = 0;
-
   // Editing commands ----------------------------------------------------------
 
   virtual void Undo() = 0;
@@ -924,13 +921,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // Tells the tab to close now. The tab will take care not to close until it's
   // out of nested run loops.
   virtual void Close() = 0;
-
-  // Indicates if this tab was explicitly closed by the user (control-w, close
-  // tab menu item...). This is false for actions that indirectly close the tab,
-  // such as closing the window.  The setter is maintained by TabStripModel, and
-  // the getter only useful from within TAB_CLOSED notification
-  virtual void SetClosedByUserGesture(bool value) = 0;
-  virtual bool GetClosedByUserGesture() = 0;
 
   // Set the renderer's page scale to the given factor.
   virtual void SetPageScale(float page_scale_factor) = 0;
@@ -1131,9 +1121,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // should not yet be resumed. Then the client is responsible for calling this
   // as soon as they are ready.
   virtual void ResumeLoadingCreatedWebContents() = 0;
-
-  // Sets whether the WebContents is for overlaying content on a page.
-  virtual void SetIsOverlayContent(bool is_overlay_content) = 0;
 
   virtual int GetCurrentlyPlayingVideoCount() const = 0;
 

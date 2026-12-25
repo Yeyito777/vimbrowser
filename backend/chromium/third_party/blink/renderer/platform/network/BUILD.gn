@@ -40,7 +40,6 @@ blink_platform_sources("network") {
     "http_header_set.h",
     "http_parsers.cc",
     "http_parsers.h",
-    "http_request_headers_mojom_traits.h",
     "ip_address.h",
     "mime/content_type.cc",
     "mime/content_type.h",

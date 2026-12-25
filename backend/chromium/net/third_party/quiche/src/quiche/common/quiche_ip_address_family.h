@@ -18,7 +18,6 @@ enum class IpAddressFamily {
 };
 
 QUICHE_EXPORT int ToPlatformAddressFamily(IpAddressFamily family);
-QUICHE_EXPORT IpAddressFamily FromPlatformAddressFamily(int family);
 
 }  // namespace quiche
 

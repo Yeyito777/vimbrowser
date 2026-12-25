@@ -90,11 +90,6 @@ base::WeakPtr<PreconnectManager> PreconnectManagerImpl::GetWeakPtr() {
   return weak_factory_.GetWeakPtr();
 }
 
-void PreconnectManagerImpl::SetNetworkContextForTesting(
-    network::mojom::NetworkContext* network_context) {
-  network_context_ = network_context;
-}
-
 void PreconnectManagerImpl::Start(
     const GURL& url,
     std::vector<content::PreconnectRequest> requests,

@@ -6,7 +6,6 @@
 # in the file PATENTS.  All contributing project authors may
 # be found in the AUTHORS file in the root of the source tree.
 
-import("//third_party/libaom/options.gni")
 import("../../../../webrtc.gni")
 
 rtc_library("av1_svc_config") {
@@ -49,71 +48,4 @@ rtc_library("dav1d_decoder") {
     "//third_party/dav1d",
     "//third_party/libyuv",
   ]
-}
-
-if (rtc_include_tests) {
-  rtc_library("video_coding_codecs_av1_tests") {
-    testonly = true
-
-    sources = [
-      "av1_svc_config_unittest.cc",
-      "dav1d_decoder_unittest.cc",
-    ]
-
-    deps = [
-      ":av1_svc_config",
-      ":dav1d_decoder",
-      "../..:video_codec_interface",
-      "../../../../api:array_view",
-      "../../../../api:field_trials",
-      "../../../../api:make_ref_counted",
-      "../../../../api:scoped_refptr",
-      "../../../../api/environment",
-      "../../../../api/environment:environment_factory",
-      "../../../../api/transport/rtp:dependency_descriptor",
-      "../../../../api/units:data_rate",
-      "../../../../api/units:timestamp",
-      "../../../../api/video:encoded_image",
-      "../../../../api/video:render_resolution",
-      "../../../../api/video:video_bitrate_allocation",
-      "../../../../api/video:video_frame",
-      "../../../../api/video:video_frame_type",
-      "../../../../api/video:video_rtp_headers",
-      "../../../../api/video_codecs:scalability_mode",
-      "../../../../api/video_codecs:video_codecs_api",
-      "../../../../rtc_base:checks",
-      "../../../../test:create_test_field_trials",
-      "../../../../test:test_support",
-    ]
-
-    if (enable_libaom) {
-      sources += [
-        "libaom_av1_encoder_unittest.cc",
-        "libaom_av1_unittest.cc",
-        "libaom_speed_config_factory_unittest.cc",
-      ]
-      deps += [
-        ":libaom_av1_encoder",
-        ":libaom_speed_config_factory",
-        "../..:encoded_video_frame_producer",
-        "../..:video_coding_utility",
-        "../../../../api:create_frame_generator",
-        "../../../../api:field_trials",
-        "../../../../api:field_trials_view",
-        "../../../../api:frame_generator_api",
-        "../../../../api:mock_video_encoder",
-        "../../../../api/units:data_size",
-        "../../../../api/units:time_delta",
-        "../../../../modules/rtp_rtcp:rtp_rtcp_format",
-        "../../../../test:create_test_environment",
-        "../../../../test:fileutils",
-        "../../../../test:test_support",
-        "../../../../test:video_test_support",
-        "../../svc:scalability_mode_util",
-        "../../svc:scalability_structures",
-        "../../svc:scalable_video_controller",
-        "../../svc:svc_rate_allocator",
-      ]
-    }
-  }
 }

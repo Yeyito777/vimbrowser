@@ -27,21 +27,6 @@ extern const base::FilePath::StringViewType kDowngradeLastVersionFile;
 // The name of the Snapshot directory.
 extern const base::FilePath::StringViewType kSnapshotsDir;
 
-// Returns the versions that have a complete snapshot available.
-base::flat_set<base::Version> GetAvailableSnapshots(
-    const base::FilePath& snapshot_dir);
-
-// Returns the absolute path of directories under |snapshot_dir| that are
-// incomplete snapshots or badly named.
-std::vector<base::FilePath> GetInvalidSnapshots(
-    const base::FilePath& snapshot_dir);
-
-// Return the highest available snapshot version that is not greater than
-// |version|.
-std::optional<base::Version> GetSnapshotToRestore(
-    const base::Version& version,
-    const base::FilePath& user_data_dir);
-
 // Removes snapshot data created after |delete_begin| for |profile_path|.
 // |remove_mask| (of bits from ChromeBrowsingDataRemoverDelegate::DataType)
 // indicates the types of data to be cleared from the profile's snapshots.

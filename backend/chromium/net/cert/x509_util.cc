@@ -89,14 +89,6 @@ bool AddSignatureAlgorithm(CBB* cbb,
   return false;
 }
 
-const EVP_MD* ToEVP(DigestAlgorithm alg) {
-  switch (alg) {
-    case DIGEST_SHA256:
-      return EVP_sha256();
-  }
-  return nullptr;
-}
-
 }  // namespace
 
 // Adds an X.509 Name with the specified distinguished name to |cbb|.
@@ -197,28 +189,6 @@ bssl::ParsedCertificateList ParseAllValidCerts(
   return parsed_certs;
 }
 
-bool CBBAddTime(CBB* cbb, base::Time time) {
-  bssl::der::GeneralizedTime generalized_time;
-  if (!EncodeTimeAsGeneralizedTime(time, &generalized_time)) {
-    return false;
-  }
-
-  // Per RFC 5280, 4.1.2.5, times which fit in UTCTime must be encoded as
-  // UTCTime rather than GeneralizedTime.
-  CBB child;
-  uint8_t* out;
-  if (generalized_time.InUTCTimeRange()) {
-    return CBB_add_asn1(cbb, &child, CBS_ASN1_UTCTIME) &&
-           CBB_add_space(&child, &out, bssl::der::kUTCTimeLength) &&
-           bssl::der::EncodeUTCTime(generalized_time, out) && CBB_flush(cbb);
-  }
-
-  return CBB_add_asn1(cbb, &child, CBS_ASN1_GENERALIZEDTIME) &&
-         CBB_add_space(&child, &out, bssl::der::kGeneralizedTimeLength) &&
-         bssl::der::EncodeGeneralizedTime(generalized_time, out) &&
-         CBB_flush(cbb);
-}
-
 bool GetTLSServerEndPointChannelBinding(const X509Certificate& certificate,
                                         std::string* token) {
   static const char kChannelBindingPrefix[] = "tls-server-end-point:";
@@ -290,116 +260,6 @@ Extension::Extension(base::span<const uint8_t> in_oid,
     : oid(in_oid), critical(in_critical), contents(in_contents) {}
 Extension::~Extension() = default;
 Extension::Extension(const Extension&) = default;
-
-bool CreateCert(EVP_PKEY* subject_key,
-                DigestAlgorithm digest_alg,
-                std::string_view subject,
-                uint32_t serial_number,
-                base::Time not_valid_before,
-                base::Time not_valid_after,
-                const std::vector<Extension>& extension_specs,
-                std::string_view issuer,
-                EVP_PKEY* issuer_key,
-                std::string* der_encoded) {
-  crypto::OpenSSLErrStackTracer err_tracer(FROM_HERE);
-
-  // See RFC 5280, section 4.1. First, construct the TBSCertificate.
-  bssl::ScopedCBB cbb;
-  CBB tbs_cert, version, validity;
-  uint8_t* tbs_cert_bytes;
-  size_t tbs_cert_len;
-  if (!CBB_init(cbb.get(), 64) ||
-      !CBB_add_asn1(cbb.get(), &tbs_cert, CBS_ASN1_SEQUENCE) ||
-      !CBB_add_asn1(&tbs_cert, &version,
-                    CBS_ASN1_CONTEXT_SPECIFIC | CBS_ASN1_CONSTRUCTED | 0) ||
-      !CBB_add_asn1_uint64(&version, 2) ||
-      !CBB_add_asn1_uint64(&tbs_cert, serial_number) ||
-      !AddSignatureAlgorithm(&tbs_cert, issuer_key, digest_alg) ||  // signature
-      !AddName(&tbs_cert, issuer) ||
-      !CBB_add_asn1(&tbs_cert, &validity, CBS_ASN1_SEQUENCE) ||
-      !CBBAddTime(&validity, not_valid_before) ||
-      !CBBAddTime(&validity, not_valid_after) ||
-      !AddName(&tbs_cert, subject) ||  // subject
-      !EVP_marshal_public_key(&tbs_cert,
-                              subject_key)) {  // subjectPublicKeyInfo
-    return false;
-  }
-
-  if (!extension_specs.empty()) {
-    CBB outer_extensions, extensions;
-    if (!CBB_add_asn1(&tbs_cert, &outer_extensions,
-                      3 | CBS_ASN1_CONTEXT_SPECIFIC | CBS_ASN1_CONSTRUCTED) ||
-        !CBB_add_asn1(&outer_extensions, &extensions, CBS_ASN1_SEQUENCE)) {
-      return false;
-    }
-
-    for (const auto& extension_spec : extension_specs) {
-      CBB extension, oid, value;
-      if (!CBB_add_asn1(&extensions, &extension, CBS_ASN1_SEQUENCE) ||
-          !CBB_add_asn1(&extension, &oid, CBS_ASN1_OBJECT) ||
-          !CBB_add_bytes(&oid, extension_spec.oid.data(),
-                         extension_spec.oid.size()) ||
-          (extension_spec.critical && !CBB_add_asn1_bool(&extension, 1)) ||
-          !CBB_add_asn1(&extension, &value, CBS_ASN1_OCTETSTRING) ||
-          !CBB_add_bytes(&value, extension_spec.contents.data(),
-                         extension_spec.contents.size()) ||
-          !CBB_flush(&extensions)) {
-        return false;
-      }
-    }
-
-    if (!CBB_flush(&tbs_cert)) {
-      return false;
-    }
-  }
-
-  if (!CBB_finish(cbb.get(), &tbs_cert_bytes, &tbs_cert_len))
-    return false;
-  bssl::UniquePtr<uint8_t> delete_tbs_cert_bytes(tbs_cert_bytes);
-
-  // Sign the TBSCertificate and write the entire certificate.
-  CBB cert, signature;
-  bssl::ScopedEVP_MD_CTX ctx;
-  uint8_t* sig_out;
-  size_t sig_len;
-  uint8_t* cert_bytes;
-  size_t cert_len;
-  if (!CBB_init(cbb.get(), tbs_cert_len) ||
-      !CBB_add_asn1(cbb.get(), &cert, CBS_ASN1_SEQUENCE) ||
-      !CBB_add_bytes(&cert, tbs_cert_bytes, tbs_cert_len) ||
-      !AddSignatureAlgorithm(&cert, issuer_key, digest_alg) ||
-      !CBB_add_asn1(&cert, &signature, CBS_ASN1_BITSTRING) ||
-      !CBB_add_u8(&signature, 0 /* no unused bits */) ||
-      !EVP_DigestSignInit(ctx.get(), nullptr, ToEVP(digest_alg), nullptr,
-                          issuer_key) ||
-      // Compute the maximum signature length.
-      !EVP_DigestSign(ctx.get(), nullptr, &sig_len, tbs_cert_bytes,
-                      tbs_cert_len) ||
-      !CBB_reserve(&signature, &sig_out, sig_len) ||
-      // Actually sign the TBSCertificate.
-      !EVP_DigestSign(ctx.get(), sig_out, &sig_len, tbs_cert_bytes,
-                      tbs_cert_len) ||
-      !CBB_did_write(&signature, sig_len) ||
-      !CBB_finish(cbb.get(), &cert_bytes, &cert_len)) {
-    return false;
-  }
-  bssl::UniquePtr<uint8_t> delete_cert_bytes(cert_bytes);
-  der_encoded->assign(reinterpret_cast<char*>(cert_bytes), cert_len);
-  return true;
-}
-
-bool CreateSelfSignedCert(EVP_PKEY* key,
-                          DigestAlgorithm digest_alg,
-                          std::string_view subject,
-                          uint32_t serial_number,
-                          base::Time not_valid_before,
-                          base::Time not_valid_after,
-                          const std::vector<Extension>& extension_specs,
-                          std::string* der_encoded) {
-  return CreateCert(/*subject_key=*/key, digest_alg, subject, serial_number,
-                    not_valid_before, not_valid_after, extension_specs,
-                    /*issuer=*/subject, /*issuer_key=*/key, der_encoded);
-}
 
 CRYPTO_BUFFER_POOL* GetBufferPool() {
   static CRYPTO_BUFFER_POOL* const kSharedPool = CRYPTO_BUFFER_POOL_new();

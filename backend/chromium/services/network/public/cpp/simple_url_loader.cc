@@ -238,10 +238,6 @@ class SimpleURLLoaderImpl : public SimpleURLLoader,
       DownloadToFileCompleteCallback download_to_file_complete_callback,
       const base::FilePath& file_path,
       int64_t max_body_size) override;
-  void DownloadToTempFileInternal(
-      mojom::URLLoaderFactory* url_loader_factory,
-      DownloadToFileCompleteCallback download_to_file_complete_callback,
-      int64_t max_body_size) override;
   void DownloadAsStream(
       mojom::URLLoaderFactory* url_loader_factory,
       SimpleURLLoaderStreamConsumer* stream_consumer) override;
@@ -1335,17 +1331,6 @@ void SimpleURLLoaderImpl::DownloadToFileInternal(
       this, !on_download_progress_callback_.is_null(),
       std::move(download_to_file_complete_callback), file_path,
       false /* create_temp_file */, max_body_size, GetTaskPriority());
-  Start(url_loader_factory);
-}
-
-void SimpleURLLoaderImpl::DownloadToTempFileInternal(
-    mojom::URLLoaderFactory* url_loader_factory,
-    DownloadToFileCompleteCallback download_to_file_complete_callback,
-    int64_t max_body_size) {
-  body_handler_ = std::make_unique<SaveToFileBodyHandler>(
-      this, !on_download_progress_callback_.is_null(),
-      std::move(download_to_file_complete_callback), base::FilePath(),
-      true /* create_temp_file */, max_body_size, GetTaskPriority());
   Start(url_loader_factory);
 }
 

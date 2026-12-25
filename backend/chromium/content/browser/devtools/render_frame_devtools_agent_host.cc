@@ -666,27 +666,6 @@ void RenderFrameDevToolsAgentHost::OnNavigationRequestWillBeSent(
     ForceDetachRestrictedSessions(restricted_sessions);
 }
 
-void RenderFrameDevToolsAgentHost::DisconnectWebContents() {
-  WebContentsObserver::Observe(nullptr);
-  navigation_requests_.clear();
-  SetFrameTreeNode(nullptr);
-  // UpdateFrameHost may destruct |this|.
-  scoped_refptr<RenderFrameDevToolsAgentHost> protect(this);
-  UpdateFrameHost(nullptr);
-  for (DevToolsSession* session : sessions())
-    session->ResumeSendingMessagesToAgent();
-}
-
-void RenderFrameDevToolsAgentHost::ConnectWebContents(WebContents* wc) {
-  RenderFrameHostImpl* host =
-      static_cast<RenderFrameHostImpl*>(wc->GetPrimaryMainFrame());
-  DCHECK(host);
-  WebContentsObserver::Observe(wc);
-  SetFrameTreeNode(host->frame_tree_node());
-  UpdateFrameHost(host);
-  // UpdateFrameHost may destruct |this|.
-}
-
 std::string RenderFrameDevToolsAgentHost::GetParentId() {
   if (IsChildFrame()) {
     FrameTreeNode* frame_tree_node =

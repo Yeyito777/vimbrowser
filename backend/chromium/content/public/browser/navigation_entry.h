@@ -168,7 +168,6 @@ class NavigationEntry : public base::SupportsUserData {
   virtual bool GetHasPostData() const = 0;
 
   // The Post identifier associated with the page.
-  virtual void SetPostID(int64_t post_id) = 0;
   virtual int64_t GetPostID() const = 0;
 
   // Holds the raw post data of a post request.
@@ -238,9 +237,6 @@ class NavigationEntry : public base::SupportsUserData {
 
   // True if this entry is restored and hasn't been loaded.
   virtual bool IsRestored() const = 0;
-
-  // Returns the extra headers (separated by \r\n) to send during the request.
-  virtual std::string GetExtraHeaders() const = 0;
 
   // Adds more extra headers (separated by \r\n) to send during the request.
   virtual void AddExtraHeaders(const std::string& extra_headers) = 0;

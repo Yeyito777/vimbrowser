@@ -413,20 +413,6 @@ void ImmersiveModeControllerCocoa::ForceToolbarVisibilityUpdate() {
   UpdateToolbarVisibility(std::exchange(last_used_style_, std::nullopt));
 }
 
-void ImmersiveModeControllerCocoa::OnPrimaryDisplayChanged() {
-  // During screen switching, the primary display (which contains the (0,0)
-  // origin) may change. However, NSScreen.screens.firstObject used for
-  // coordinate conversion may still refer to the old primary display. This can
-  // lead to incorrect cached bounds for the overlay widget.
-  // To address this, we force an update of the overlay's geometry to ensure it
-  // aligns with the new primary display.
-  // See https://crbug.com/365733574#comment28 for more details.
-  if (NativeWidgetNSWindowBridge* overlay_bridge =
-          NativeWidgetNSWindowBridge::GetFromNSWindow(overlay_window_)) {
-    overlay_bridge->UpdateWindowGeometry();
-  }
-}
-
 void ImmersiveModeControllerCocoa::ObserveChildWindows(NSWindow* window) {
   // Watch the Widget for addition and removal of child Widgets.
   NativeWidgetMacNSWindow* widget_window =

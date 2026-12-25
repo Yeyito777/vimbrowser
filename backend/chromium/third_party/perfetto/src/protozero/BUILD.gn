@@ -12,12 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import("../../gn/fuzzer.gni")
-import("../../gn/perfetto.gni")
-import("../../gn/perfetto_cc_proto_descriptor.gni")
 import("../../gn/perfetto_component.gni")
 import("../../gn/proto_library.gni")
-import("../../gn/test.gni")
 
 perfetto_component("protozero") {
   public_configs = [ "../../gn:default_config" ]
@@ -44,84 +40,5 @@ perfetto_component("protozero") {
   ]
 }
 
-source_set("proto_ring_buffer") {
-  public_deps = [ "../../include/perfetto/ext/protozero" ]
-  deps = [
-    ":protozero",
-    "../../gn:default_deps",
-    "../base",
-  ]
-  sources = [ "proto_ring_buffer.cc" ]
-}
-
-source_set("multifile_error_collector") {
-  sources = [
-    "multifile_error_collector.cc",
-    "multifile_error_collector.h",
-  ]
-  deps = [
-    "../../gn:default_deps",
-    "../../gn:protobuf_full",
-    "../base",
-  ]
-}
-
 # Generates both xxx.pbzero.h and xxx.pb.h (official proto).
 
-perfetto_proto_library("testing_messages_@TYPE@") {
-  deps = [
-    ":testing_messages_other_package_@TYPE@",
-    ":testing_messages_subpackage_@TYPE@",
-  ]
-  sources = [
-    "test/example_proto/extensions.proto",
-    "test/example_proto/library.proto",
-    "test/example_proto/library_internals/galaxies.proto",
-    "test/example_proto/test_messages.proto",
-    "test/example_proto/upper_import.proto",
-  ]
-  generate_descriptor = "test_messages.descriptor"
-  generator_visibility =
-      [ "../trace_processor:gen_cc_test_messages_descriptor" ]
-  descriptor_root_source = "test/example_proto/test_messages.proto"
-  proto_path = perfetto_root_path
-}
-
-perfetto_proto_library("testing_messages_other_package_@TYPE@") {
-  sources = [ "test/example_proto/other_package/test_messages.proto" ]
-  proto_path = perfetto_root_path
-}
-
-perfetto_proto_library("testing_messages_subpackage_@TYPE@") {
-  sources = [ "test/example_proto/subpackage/test_messages.proto" ]
-  proto_path = perfetto_root_path
-}
-
-perfetto_fuzzer_test("protozero_decoder_fuzzer") {
-  sources = [ "proto_decoder_fuzzer.cc" ]
-  deps = [
-    ":protozero",
-    "../../gn:default_deps",
-    "../base",
-  ]
-}
-
-if (enable_perfetto_benchmarks) {
-  source_set("benchmarks") {
-    testonly = true
-    deps = [
-      ":proto_ring_buffer",
-      ":protozero",
-      ":testing_messages_lite",
-      ":testing_messages_zero",
-      "../../gn:benchmark",
-      "../../gn:default_deps",
-      "../base",
-      "../base:test_support",
-    ]
-    sources = [
-      "test/proto_ring_buffer_benchmark.cc",
-      "test/protozero_benchmark.cc",
-    ]
-  }
-}

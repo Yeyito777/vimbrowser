@@ -71,21 +71,6 @@ TestableBrowserInterfaceBrokerProxy::FindTestBinder(
   return nullptr;
 }
 
-bool TestableBrowserInterfaceBrokerProxy::SetBinderForTesting(
-    const std::string& name,
-    base::RepeatingCallback<void(mojo::ScopedMessagePipeHandle)> binder) const {
-  String wtf_name(name);
-
-  if (!binder) {
-    binder_map_for_testing_.erase(wtf_name);
-    return true;
-  }
-
-  auto result =
-      binder_map_for_testing_.insert(std::move(wtf_name), std::move(binder));
-  return result.is_new_entry;
-}
-
 BrowserInterfaceBrokerProxy& GetEmptyBrowserInterfaceBroker() {
   DEFINE_THREAD_SAFE_STATIC_LOCAL(EmptyBrowserInterfaceBrokerProxy,
                                   empty_broker, ());

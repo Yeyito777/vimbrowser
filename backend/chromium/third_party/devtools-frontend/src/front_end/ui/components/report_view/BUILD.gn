@@ -41,18 +41,6 @@ devtools_entrypoint("bundle") {
   visibility = default_components_visibility
 }
 
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "ReportView.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../../testing",
-    "../../lit:bundle",
-  ]
-}
-
 component_doc("docs") {
   sources = [ "ReportView.docs.ts" ]
 

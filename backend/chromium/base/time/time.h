@@ -368,8 +368,6 @@ class TimeBase {
       kMicrosecondsPerHour * kHoursPerDay;
   static constexpr int64_t kMicrosecondsPerWeek = kMicrosecondsPerDay * 7;
   static constexpr int64_t kNanosecondsPerMicrosecond = 1000;
-  static constexpr int64_t kNanosecondsPerMillisecond =
-      kNanosecondsPerMicrosecond * kMicrosecondsPerMillisecond;
   static constexpr int64_t kNanosecondsPerSecond =
       kNanosecondsPerMicrosecond * kMicrosecondsPerSecond;
 
@@ -671,7 +669,6 @@ class BASE_EXPORT Time : public time_internal::TimeBase<Time> {
 
   // The following two functions round down the time to the nearest day in
   // either UTC or local time. It will represent midnight on that day.
-  Time UTCMidnight() const { return Midnight(false); }
   Time LocalMidnight() const { return Midnight(true); }
 
   // For legacy deserialization only. Converts an integer value representing

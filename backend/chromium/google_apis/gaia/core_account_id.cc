@@ -12,11 +12,6 @@
 
 
 namespace {
-// Returns whether the string looks like an email (the test is
-// crude an only checks whether it includes an '@').
-bool IsEmailString(const std::string& string) {
-  return string.contains('@');
-}
 }  // anonymous namespace
 
 CoreAccountId::CoreAccountId() = default;
@@ -31,27 +26,6 @@ CoreAccountId& CoreAccountId::operator=(const CoreAccountId&) = default;
 
 CoreAccountId& CoreAccountId::operator=(CoreAccountId&&) noexcept = default;
 
-// static
-CoreAccountId CoreAccountId::FromGaiaId(const GaiaId& gaia_id) {
-  if (gaia_id.empty()) {
-    return CoreAccountId();
-  }
-
-  DCHECK(!IsEmailString(gaia_id.ToString()))
-      << "Expected a Gaia ID and got an email [actual = " << gaia_id << "]";
-  return CoreAccountId::FromString(gaia_id.ToString());
-}
-
-// static
-CoreAccountId CoreAccountId::FromRobotEmail(const std::string& robot_email) {
-  if (robot_email.empty()) {
-    return CoreAccountId();
-  }
-  DCHECK(gaia::IsGoogleRobotAccountEmail(robot_email))
-      << "Not a valid robot email [robot_email = " << robot_email << "]";
-  return CoreAccountId::FromString(robot_email);
-}
-
 
 // static
 CoreAccountId CoreAccountId::FromString(const std::string& value) {
@@ -62,10 +36,6 @@ CoreAccountId CoreAccountId::FromString(const std::string& value) {
 
 bool CoreAccountId::empty() const {
   return id_.empty();
-}
-
-bool CoreAccountId::IsEmail() const {
-  return IsEmailString(id_);
 }
 
 const std::string& CoreAccountId::ToString() const {

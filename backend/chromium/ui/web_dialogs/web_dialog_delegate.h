@@ -94,10 +94,6 @@ class WEB_DIALOGS_EXPORT WebDialogDelegate {
   // Returns true if the dialog can ever be minimized.
   bool can_minimize() const { return can_minimize_; }
 
-  // A callback to notify the delegate that |source|'s loading state has
-  // changed.
-  virtual void OnLoadingStateChanged(content::WebContents* source) {}
-
   // A callback to notify the delegate that a web dialog has been shown.
   // |webui| is the WebUI with which the dialog is associated.
   virtual void OnDialogShown(content::WebUI* webui) {}

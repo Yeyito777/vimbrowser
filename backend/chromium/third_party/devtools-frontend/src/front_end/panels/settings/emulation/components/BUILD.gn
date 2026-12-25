@@ -48,16 +48,3 @@ devtools_entrypoint("bundle") {
 
   visibility += devtools_panels_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "UserAgentClientHintsForm.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../../../core/platform:bundle",
-    "../../../../testing",
-    "../../../../ui/components/buttons:bundle",
-  ]
-}

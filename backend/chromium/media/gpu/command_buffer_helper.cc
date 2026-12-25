@@ -43,37 +43,12 @@ class CommandBufferHelperImpl
   CommandBufferHelperImpl(const CommandBufferHelperImpl&) = delete;
   CommandBufferHelperImpl& operator=(const CommandBufferHelperImpl&) = delete;
 
-  void WaitForSyncToken(gpu::SyncToken sync_token,
-                        base::OnceClosure done_cb) override {
-    DVLOG(2) << __func__;
-    DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-    if (!stub_) {
-      return;
-    }
-
-    // TODO(sandersd): Do we need to keep a ref to |this| while there are
-    // pending waits? If we destruct while they are pending, they will never
-    // run.
-    stub_->channel()->scheduler()->ScheduleTask(
-        gpu::Scheduler::Task(wait_sequence_id_, std::move(done_cb),
-                             std::vector<gpu::SyncToken>({sync_token})));
-  }
-
   // Const variant of GetSharedImageStub() for internal callers.
   gpu::SharedImageStub* shared_image_stub() const {
     if (!stub_) {
       return nullptr;
     }
     return stub_->channel()->shared_image_stub();
-  }
-
-  gpu::SharedImageStub* GetSharedImageStub() override {
-    return shared_image_stub();
-  }
-
-  gpu::MemoryTypeTracker* GetMemoryTypeTracker() override {
-    return &memory_type_tracker_;
   }
 
   gpu::SharedImageManager* GetSharedImageManager() override {

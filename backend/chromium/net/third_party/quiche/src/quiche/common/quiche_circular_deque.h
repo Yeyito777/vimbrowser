@@ -432,15 +432,6 @@ class QUICHE_NO_EXPORT QuicheCircularDeque {
     MaybeShrinkCapacity();
   }
 
-  size_type pop_front_n(size_type count) {
-    size_type num_elements_to_pop = std::min(count, size());
-    size_type new_begin = index_increment_by(begin_, num_elements_to_pop);
-    DestroyRange(begin_, new_begin);
-    begin_ = new_begin;
-    MaybeShrinkCapacity();
-    return num_elements_to_pop;
-  }
-
   void pop_back() {
     QUICHE_DCHECK(!empty());
     end_ = index_prev(end_);

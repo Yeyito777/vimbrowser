@@ -58,13 +58,4 @@ scoped_refptr<DecoderBuffer> BitstreamBuffer::ToDecoderBuffer(off_t offset,
   return buffer;
 }
 
-void BitstreamBuffer::SetDecryptionSettings(
-    const std::string& key_id,
-    const std::string& iv,
-    const std::vector<SubsampleEntry>& subsamples) {
-  key_id_ = key_id;
-  iv_ = iv;
-  subsamples_ = subsamples;
-}
-
 }  // namespace media

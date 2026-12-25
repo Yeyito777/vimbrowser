@@ -275,21 +275,10 @@ std::string URLMatcherConditionFactory::CanonicalizeURLForComponentSearches(
          kEndOfURL;
 }
 
-URLMatcherCondition URLMatcherConditionFactory::CreateHostPrefixCondition(
-    const std::string& prefix) {
-  return CreateCondition(URLMatcherCondition::HOST_PREFIX,
-                         kBeginningOfURL + CanonicalizeHostPrefix(prefix));
-}
-
 URLMatcherCondition URLMatcherConditionFactory::CreateHostSuffixCondition(
     const std::string& suffix) {
   return CreateCondition(URLMatcherCondition::HOST_SUFFIX,
                          CanonicalizeHostSuffix(suffix) + kEndOfDomain);
-}
-
-URLMatcherCondition URLMatcherConditionFactory::CreateHostContainsCondition(
-    const std::string& str) {
-  return CreateCondition(URLMatcherCondition::HOST_CONTAINS, str);
 }
 
 URLMatcherCondition URLMatcherConditionFactory::CreateHostEqualsCondition(
@@ -297,28 +286,6 @@ URLMatcherCondition URLMatcherConditionFactory::CreateHostEqualsCondition(
   return CreateCondition(
       URLMatcherCondition::HOST_EQUALS,
       kBeginningOfURL + CanonicalizeHostname(str) + kEndOfDomain);
-}
-
-URLMatcherCondition URLMatcherConditionFactory::CreatePathPrefixCondition(
-    const std::string& prefix) {
-  return CreateCondition(URLMatcherCondition::PATH_PREFIX,
-                         kEndOfDomain + prefix);
-}
-
-URLMatcherCondition URLMatcherConditionFactory::CreatePathSuffixCondition(
-    const std::string& suffix) {
-  return CreateCondition(URLMatcherCondition::PATH_SUFFIX, suffix + kEndOfPath);
-}
-
-URLMatcherCondition URLMatcherConditionFactory::CreatePathContainsCondition(
-    const std::string& str) {
-  return CreateCondition(URLMatcherCondition::PATH_CONTAINS, str);
-}
-
-URLMatcherCondition URLMatcherConditionFactory::CreatePathEqualsCondition(
-    const std::string& str) {
-  return CreateCondition(URLMatcherCondition::PATH_EQUALS,
-                         kEndOfDomain + str + kEndOfPath);
 }
 
 URLMatcherCondition URLMatcherConditionFactory::CreateQueryPrefixCondition(
@@ -333,16 +300,6 @@ URLMatcherCondition URLMatcherConditionFactory::CreateQueryPrefixCondition(
   return CreateCondition(URLMatcherCondition::QUERY_PREFIX, pattern);
 }
 
-URLMatcherCondition URLMatcherConditionFactory::CreateQuerySuffixCondition(
-    const std::string& suffix) {
-  if (!suffix.empty() && suffix[0] == '?') {
-    return CreateQueryEqualsCondition(suffix);
-  } else {
-    return CreateCondition(URLMatcherCondition::QUERY_SUFFIX,
-                           CanonicalizeQuery(suffix, false, true) + kEndOfURL);
-  }
-}
-
 URLMatcherCondition URLMatcherConditionFactory::CreateQueryContainsCondition(
     const std::string& str) {
   if (!str.empty() && str[0] == '?') {
@@ -350,19 +307,6 @@ URLMatcherCondition URLMatcherConditionFactory::CreateQueryContainsCondition(
   } else {
     return CreateCondition(URLMatcherCondition::QUERY_CONTAINS, str);
   }
-}
-
-URLMatcherCondition URLMatcherConditionFactory::CreateQueryEqualsCondition(
-    const std::string& str) {
-  std::string pattern;
-  if (!str.empty() && str[0] == '?') {
-    pattern =
-        kEndOfPath + CanonicalizeQuery(str.substr(1), true, true) + kEndOfURL;
-  } else {
-    pattern = kEndOfPath + CanonicalizeQuery(str, true, true) + kEndOfURL;
-  }
-
-  return CreateCondition(URLMatcherCondition::QUERY_EQUALS, pattern);
 }
 
 URLMatcherCondition
@@ -428,39 +372,6 @@ std::string
 URLMatcherConditionFactory::CanonicalizeURLForOriginAndPathRegexSearches(
     const GURL& url) const {
   return CanonicalizeURLForRegexSearchesHelper(url, true);
-}
-
-URLMatcherCondition URLMatcherConditionFactory::CreateURLPrefixCondition(
-    const std::string& prefix) {
-  return CreateCondition(URLMatcherCondition::URL_PREFIX,
-                         kBeginningOfURL + prefix);
-}
-
-URLMatcherCondition URLMatcherConditionFactory::CreateURLSuffixCondition(
-    const std::string& suffix) {
-  return CreateCondition(URLMatcherCondition::URL_SUFFIX, suffix + kEndOfURL);
-}
-
-URLMatcherCondition URLMatcherConditionFactory::CreateURLContainsCondition(
-    const std::string& str) {
-  return CreateCondition(URLMatcherCondition::URL_CONTAINS, str);
-}
-
-URLMatcherCondition URLMatcherConditionFactory::CreateURLEqualsCondition(
-    const std::string& str) {
-  return CreateCondition(URLMatcherCondition::URL_EQUALS,
-                         kBeginningOfURL + str + kEndOfURL);
-}
-
-URLMatcherCondition URLMatcherConditionFactory::CreateURLMatchesCondition(
-    const std::string& regex) {
-  return CreateCondition(URLMatcherCondition::URL_MATCHES, regex);
-}
-
-URLMatcherCondition
-URLMatcherConditionFactory::CreateOriginAndPathMatchesCondition(
-    const std::string& regex) {
-  return CreateCondition(URLMatcherCondition::ORIGIN_AND_PATH_MATCHES, regex);
 }
 
 void URLMatcherConditionFactory::ForgetUnusedPatterns(
@@ -774,18 +685,6 @@ bool URLMatcherCidrBlockFilter::IsMatch(const GURL& url) const {
                                                const CidrBlock& block) {
     return net::IPAddressMatchesPrefix(ip_address, block.first, block.second);
   });
-}
-
-// static
-base::expected<URLMatcherCidrBlockFilter::CidrBlock, std::string>
-URLMatcherCidrBlockFilter::CreateCidrBlock(const std::string& entry) {
-  net::IPAddress ip_address;
-  size_t prefix_length_in_bits = 0;
-  if (!net::ParseCIDRBlock(entry, &ip_address, &prefix_length_in_bits)) {
-    return base::unexpected("Failed parsing CIDR");
-  }
-
-  return CidrBlock(ip_address, prefix_length_in_bits);
 }
 
 //

@@ -406,10 +406,4 @@ void JwkWriter::ToJson(std::vector<uint8_t>* utf8_bytes) const {
   utf8_bytes->assign(json.begin(), json.end());
 }
 
-Status GetWebCryptoUsagesFromJwkKeyOpsForTest(
-    const base::ListValue& key_ops,
-    blink::WebCryptoKeyUsageMask* usages) {
-  return GetWebCryptoUsagesFromJwkKeyOps(key_ops, usages);
-}
-
 }  // namespace webcrypto

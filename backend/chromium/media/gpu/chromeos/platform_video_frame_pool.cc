@@ -291,12 +291,6 @@ void PlatformVideoFramePool::ReleaseAllFrames() {
   weak_this_ = weak_this_factory_.GetWeakPtr();
 }
 
-std::optional<GpuBufferLayout> PlatformVideoFramePool::GetGpuBufferLayout() {
-  DCHECK(parent_task_runner_->RunsTasksInCurrentSequence());
-  base::AutoLock auto_lock(lock_);
-  return frame_layout_;
-}
-
 // static
 void PlatformVideoFramePool::OnFrameReleasedThunk(
     std::optional<base::WeakPtr<PlatformVideoFramePool>> pool,
@@ -366,13 +360,6 @@ bool PlatformVideoFramePool::IsSameFormat_Locked(
          frame_layout_->size() == coded_size &&
          GetRectSizeFromOrigin(visible_rect_) ==
              GetRectSizeFromOrigin(visible_rect);
-}
-
-size_t PlatformVideoFramePool::GetPoolSizeForTesting() {
-  DVLOGF(4);
-  base::AutoLock auto_lock(lock_);
-
-  return free_frames_.size();
 }
 
 }  // namespace media

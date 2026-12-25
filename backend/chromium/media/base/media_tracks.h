@@ -52,13 +52,6 @@ class MEDIA_EXPORT MediaTracks {
 
   const MediaTracksCollection& tracks() const { return tracks_; }
 
-  const ConfigMap<AudioDecoderConfig>& GetAudioConfigs() const {
-    return audio_configs_;
-  }
-  const ConfigMap<VideoDecoderConfig>& GetVideoConfigs() const {
-    return video_configs_;
-  }
-
   const AudioDecoderConfig& getAudioConfig(
       StreamParser::TrackId stream_id) const;
   const VideoDecoderConfig& getVideoConfig(

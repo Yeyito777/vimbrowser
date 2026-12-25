@@ -99,13 +99,6 @@ uint64 CityHash64WithSeeds(const char* buf,
                            uint64 seed0,
                            uint64 seed1);
 
-// Hash function for a byte array.
-uint128 CityHash128(const char* s, size_t len);
-
-// Hash function for a byte array.  For convenience, a 128-bit seed is also
-// hashed into the result.
-uint128 CityHash128WithSeed(const char* s, size_t len, uint128 seed);
-
 // Hash function for a byte array.  Most useful in 32-bit binaries.
 uint32 CityHash32(const char* buf, size_t len);
 

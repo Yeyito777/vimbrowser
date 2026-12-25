@@ -119,10 +119,6 @@ class CONTENT_EXPORT FileSystemAccessLockManager
   // Gets the `ancestor_lock_type_` for testing.
   [[nodiscard]] LockType GetAncestorLockTypeForTesting();
 
-  // Gets a weak pointer to `this` to test if its been destroyed.
-  [[nodiscard]] base::WeakPtr<FileSystemAccessLockManager>
-  GetWeakPtrForTesting();
-
  private:
   friend class base::DeleteHelper<FileSystemAccessLockManager>;
   friend class base::RefCountedDeleteOnSequence<FileSystemAccessLockManager>;

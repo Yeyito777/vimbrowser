@@ -477,23 +477,6 @@ void CookieMonster::SetCanonicalCookieAsync(
       domain);
 }
 
-void CookieMonster::SetUnsafeCanonicalCookieForTestAsync(
-    std::unique_ptr<CanonicalCookie> cookie,
-    SetCookiesCallback callback) {
-  CanonicalCookie::CanonicalizationResult result = cookie->IsCanonical();
-  CHECK(result) << result;
-
-  std::string domain = cookie->Domain();
-  DoCookieCallbackForHostOrDomain(
-      base::BindOnce(
-          // base::Unretained is safe as DoCookieCallbackForHostOrDomain stores
-          // the callback on |*this|, so the callback will not outlive
-          // the object.
-          &CookieMonster::SetUnsafeCanonicalCookieForTest,
-          base::Unretained(this), std::move(cookie), std::move(callback)),
-      domain);
-}
-
 void CookieMonster::GetCookieListWithOptionsAsync(
     const GURL& url,
     const CookieOptions& options,
@@ -528,17 +511,6 @@ void CookieMonster::DeleteCanonicalCookieAsync(const CanonicalCookie& cookie,
       // the object.
       &CookieMonster::DeleteCanonicalCookie, base::Unretained(this), cookie,
       std::move(callback)));
-}
-
-void CookieMonster::DeleteAllCreatedInTimeRangeAsync(
-    const TimeRange& creation_range,
-    DeleteCallback callback) {
-  DoCookieCallback(base::BindOnce(
-      // base::Unretained is safe as DoCookieCallback stores
-      // the callback on |*this|, so the callback will not outlive
-      // the object.
-      &CookieMonster::DeleteAllCreatedInTimeRange, base::Unretained(this),
-      creation_range, std::move(callback)));
 }
 
 void CookieMonster::DeleteAllMatchingInfoAsync(CookieDeletionInfo delete_info,
@@ -751,53 +723,6 @@ void CookieMonster::GetCookieListWithOptions(
 
   MaybeRunCookieCallback(std::move(callback), std::move(included_cookies),
                          std::move(excluded_cookies));
-}
-
-void CookieMonster::DeleteAllCreatedInTimeRange(const TimeRange& creation_range,
-                                                DeleteCallback callback) {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-  uint32_t num_deleted = 0;
-  for (auto it = cookies_.begin(); it != cookies_.end();) {
-    auto curit = it;
-    CanonicalCookie* cc = curit->second.get();
-    ++it;
-
-    if (creation_range.Contains(cc->CreationDate())) {
-      InternalDeleteCookie(curit, true, /*sync_to_store*/
-                           DELETE_COOKIE_EXPLICIT);
-      ++num_deleted;
-    }
-  }
-
-  for (PartitionedCookieMap::iterator partition_it =
-           partitioned_cookies_.begin();
-       partition_it != partitioned_cookies_.end();) {
-    auto cur_partition_it = partition_it;
-    CookieMap::iterator cookie_it = cur_partition_it->second->begin();
-    CookieMap::iterator cookie_end = cur_partition_it->second->end();
-    // InternalDeletePartitionedCookie may delete this cookie partition if it
-    // only has one cookie, so we need to increment the iterator beforehand.
-    ++partition_it;
-
-    while (cookie_it != cookie_end) {
-      auto cur_cookie_it = cookie_it;
-      CanonicalCookie* cc = cur_cookie_it->second.get();
-      ++cookie_it;
-
-      if (creation_range.Contains(cc->CreationDate())) {
-        InternalDeletePartitionedCookie(cur_partition_it, cur_cookie_it,
-                                        true /*sync_to_store*/,
-                                        DELETE_COOKIE_EXPLICIT);
-        ++num_deleted;
-      }
-    }
-  }
-
-  FlushStore(
-      base::BindOnce(&MaybeRunDeleteCallback, weak_ptr_factory_.GetWeakPtr(),
-                     callback ? base::BindOnce(std::move(callback), num_deleted)
-                              : base::OnceClosure()));
 }
 
 bool CookieMonster::MatchCookieDeletionInfo(
@@ -1713,27 +1638,6 @@ void CookieMonster::SetCanonicalCookie(
   }
 
   // TODO(chlily): Log metrics.
-  MaybeRunCookieCallback(std::move(callback), access_result);
-}
-
-void CookieMonster::SetUnsafeCanonicalCookieForTest(
-    std::unique_ptr<CanonicalCookie> cc,
-    SetCookiesCallback callback) {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-  CookieAccessResult access_result;
-  const std::string key(GetKey(cc->Domain()));
-
-  base::Time creation_date = cc->CreationDate();
-  if (creation_date.is_null()) {
-    creation_date = Time::Now();
-    cc->SetCreationDate(creation_date);
-  }
-
-  std::optional<CookiePartitionKey> cookie_partition_key = cc->PartitionKey();
-  CHECK_EQ(cc->IsPartitioned(), cookie_partition_key.has_value());
-
-  InternalInsertCookie(key, std::move(cc), true, access_result);
   MaybeRunCookieCallback(std::move(callback), access_result);
 }
 

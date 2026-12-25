@@ -62,10 +62,6 @@ namespace error {
   };
 }
 
-// Invalid shared memory Id, returned by RegisterSharedMemory in case of
-// failure.
-const int32_t kInvalidSharedMemoryId = -1;
-
 // Namespace used to separate various command buffer types.
 //
 // These values are logged to UMA. Entries should not be renumbered and

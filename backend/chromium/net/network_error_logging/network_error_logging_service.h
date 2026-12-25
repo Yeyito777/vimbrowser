@@ -283,17 +283,6 @@ class NET_EXPORT NetworkErrorLoggingService {
   // Used to display information about NEL policies on the NetLog Reporting tab.
   virtual base::Value StatusAsValue() const;
 
-  // Gets the (NAK, origin) keys of all currently stored policies, including
-  // expired ones.
-  virtual std::set<NelPolicyKey> GetPolicyKeysForTesting();
-
-  virtual PersistentNelStore* GetPersistentNelStoreForTesting();
-  virtual ReportingService* GetReportingServiceForTesting();
-
-  // Loads a specified list of Nel policies and marks the service as
-  // initialized.
-  virtual void LoadPoliciesForTesting(std::vector<NelPolicy> policies);
-
  protected:
   NetworkErrorLoggingService();
 

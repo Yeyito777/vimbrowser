@@ -2,7 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/protobuf/proto_library.gni")
 
 static_library("core") {
@@ -37,7 +36,6 @@ static_library("core") {
 
 static_library("safety_tips") {
   sources = [
-    "safety_tip_test_utils.h",
     "safety_tips_config.cc",
     "safety_tips_config.h",
     "url_variants.cc",
@@ -57,15 +55,4 @@ static_library("safety_tips") {
 
 proto_library("proto") {
   sources = [ "safety_tips.proto" ]
-}
-
-fuzzer_test("lookalike_url_util_fuzzer") {
-  sources = [ "lookalike_url_util_fuzzer.cc" ]
-  deps = [
-    ":core",
-    ":proto",
-    "//base:i18n",
-    "//third_party/abseil-cpp:absl",
-    "//third_party/icu",
-  ]
 }

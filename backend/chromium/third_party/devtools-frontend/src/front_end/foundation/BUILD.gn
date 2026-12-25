@@ -32,14 +32,3 @@ devtools_entrypoint("bundle") {
     "./*",
   ]
 }
-
-devtools_foundation_module("unittests") {
-  testonly = true
-
-  sources = [ "Universe.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../core/common:bundle",
-  ]
-}

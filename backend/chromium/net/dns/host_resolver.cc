@@ -224,12 +224,6 @@ HostResolverManager* HostResolver::GetManagerForTesting() {
   NOTREACHED();
 }
 
-const URLRequestContext* HostResolver::GetContextForTesting() const {
-  // Should be overridden in any HostResolver implementation where this method
-  // may be called.
-  NOTREACHED();
-}
-
 // static
 std::unique_ptr<HostResolver> HostResolver::CreateResolver(
     HostResolverManager* manager,

@@ -275,9 +275,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   // child object appears.
   static const char16_t kEmbeddedCharacter;
 
-  // Prefix for the name of an action from the aria-actions attribute.
-  static const std::string kAriaActionsPrefix;
-
   // Get a node given its unique id or null in the case that the id is unknown.
   static AXPlatformNode* GetFromUniqueId(int32_t unique_id);
 
@@ -320,8 +317,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   // memory management requirements may provide their own implementation; e.g.,
   // Windows.
   virtual void Dispose();
-
-  using PlatformAttributeList = std::vector<std::wstring>;
 
   // Compute the hypertext for this node to be exposed via IA2 and ATK This
   // method is responsible for properly embedding children using the special

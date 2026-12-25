@@ -79,11 +79,6 @@ void CopyToClipboard(
     metrics::BookmarkEditSource source,
     bool is_off_the_record);
 
-// Returns a vector containing of the most recently modified user folders. This
-// never returns an empty vector.
-std::vector<const BookmarkNode*> GetMostRecentlyModifiedUserFolders(
-    BookmarkModel* model);
-
 // If this should be used on mobile we need to reevaluate if this implementation
 // makes sense. See tests in bookmark_utils_unittest.cc which currently fail
 // outside of desktop. Enable and update those if this is to be used on mobile.
@@ -112,16 +107,6 @@ void GetMostRecentlyAddedEntries(BookmarkModel* model,
 // Returns true if `n1` was added more recently than `n2`.
 bool MoreRecentlyAdded(const BookmarkNode* n1, const BookmarkNode* n2);
 
-// Parses the provided query and returns a vector of query words.
-std::vector<std::u16string> ParseBookmarkQuery(
-    const bookmarks::QueryFields& query);
-
-// Returns true iff `title` or `url` contains each string in `words`. This is
-// used when searching for bookmarks.
-bool DoesBookmarkContainWords(const std::u16string& title,
-                              const GURL& url,
-                              const std::vector<std::u16string>& words);
-
 // Register user preferences for Bookmarks Bar.
 void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
 
@@ -133,10 +118,6 @@ const BookmarkNode* GetBookmarkNodeByID(const BookmarkModel* model, int64_t id);
 
 // Returns true if `node` is a descendant of `root`.
 bool IsDescendantOf(const BookmarkNode* node, const BookmarkNode* root);
-
-// This pruning keeps visible, non-managed folder nodes.
-bool PruneFoldersForDisplay(const BookmarkModel* model,
-                            const BookmarkNode* node);
 
 }  // namespace bookmarks
 

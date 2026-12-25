@@ -31,10 +31,6 @@ config("protobuf_config_internal") {
   }
 }
 
-proto_library("struct_proto") {
-  sources = [ "src/google/protobuf/struct.proto" ]
-}
-
 if (is_component_build) {
   config("protobuf_use_dlls") {
     defines = [ "PROTOBUF_USE_DLLS" ]
@@ -111,13 +107,6 @@ static_library("protobuf_full") {
       # Some tests inside ChromeOS need reflection to parse golden files.
       # Not included in production code.
       "//chrome/browser/ash/child_accounts/time_limit_consistency_test:usage_time_limit_unittests",
-
-      # The protobuf-based SQLite and GPU fuzzers need protobuf_full and are not
-      # included in Chrome.
-      "//gpu:gl_lpm_fuzzer_proto",
-      "//gpu:gl_lpm_fuzzer_proto_gen",
-      "//gpu:gl_lpm_shader_to_string_unittest",
-      "//third_party/sqlite:sqlite3_lpm_corpus_gen",
 
       # The protobuf-based Mojo LPM fuzzer needs protobuf_full and is not included
       # in Chrome.
@@ -309,56 +298,6 @@ group("py_proto_runtime") {
 if (enable_js_protobuf) {
   js_library("js_proto") {
     sources = [
-      "//third_party/google-closure-library/closure/goog/array/array.js",
-      "//third_party/google-closure-library/closure/goog/asserts/asserts.js",
-      "//third_party/google-closure-library/closure/goog/asserts/dom.js",
-      "//third_party/google-closure-library/closure/goog/async/throwexception.js",
-      "//third_party/google-closure-library/closure/goog/base.js",
-      "//third_party/google-closure-library/closure/goog/crypt/base64.js",
-      "//third_party/google-closure-library/closure/goog/crypt/crypt.js",
-      "//third_party/google-closure-library/closure/goog/debug/error.js",
-      "//third_party/google-closure-library/closure/goog/dom/asserts.js",
-      "//third_party/google-closure-library/closure/goog/dom/browserfeature.js",
-      "//third_party/google-closure-library/closure/goog/dom/dom.js",
-      "//third_party/google-closure-library/closure/goog/dom/element.js",
-      "//third_party/google-closure-library/closure/goog/dom/htmlelement.js",
-      "//third_party/google-closure-library/closure/goog/dom/nodetype.js",
-      "//third_party/google-closure-library/closure/goog/dom/safe.js",
-      "//third_party/google-closure-library/closure/goog/dom/tagname.js",
-      "//third_party/google-closure-library/closure/goog/dom/tags.js",
-      "//third_party/google-closure-library/closure/goog/flags/flags.js",
-      "//third_party/google-closure-library/closure/goog/fs/blob.js",
-      "//third_party/google-closure-library/closure/goog/fs/url.js",
-      "//third_party/google-closure-library/closure/goog/functions/functions.js",
-      "//third_party/google-closure-library/closure/goog/goog.js",
-      "//third_party/google-closure-library/closure/goog/html/safehtml.js",
-      "//third_party/google-closure-library/closure/goog/html/safescript.js",
-      "//third_party/google-closure-library/closure/goog/html/safestyle.js",
-      "//third_party/google-closure-library/closure/goog/html/safestylesheet.js",
-      "//third_party/google-closure-library/closure/goog/html/safeurl.js",
-      "//third_party/google-closure-library/closure/goog/html/trustedresourceurl.js",
-      "//third_party/google-closure-library/closure/goog/html/trustedtypes.js",
-      "//third_party/google-closure-library/closure/goog/html/uncheckedconversions.js",
-      "//third_party/google-closure-library/closure/goog/i18n/bidi.js",
-      "//third_party/google-closure-library/closure/goog/labs/useragent/browser.js",
-      "//third_party/google-closure-library/closure/goog/labs/useragent/engine.js",
-      "//third_party/google-closure-library/closure/goog/labs/useragent/highentropy/highentropydata.js",
-      "//third_party/google-closure-library/closure/goog/labs/useragent/highentropy/highentropyvalue.js",
-      "//third_party/google-closure-library/closure/goog/labs/useragent/platform.js",
-      "//third_party/google-closure-library/closure/goog/labs/useragent/useragent.js",
-      "//third_party/google-closure-library/closure/goog/labs/useragent/util.js",
-      "//third_party/google-closure-library/closure/goog/math/coordinate.js",
-      "//third_party/google-closure-library/closure/goog/math/math.js",
-      "//third_party/google-closure-library/closure/goog/math/size.js",
-      "//third_party/google-closure-library/closure/goog/memoize/memoize.js",
-      "//third_party/google-closure-library/closure/goog/object/object.js",
-      "//third_party/google-closure-library/closure/goog/reflect/reflect.js",
-      "//third_party/google-closure-library/closure/goog/string/const.js",
-      "//third_party/google-closure-library/closure/goog/string/internal.js",
-      "//third_party/google-closure-library/closure/goog/string/string.js",
-      "//third_party/google-closure-library/closure/goog/string/typedstring.js",
-      "//third_party/google-closure-library/closure/goog/useragent/product.js",
-      "//third_party/google-closure-library/closure/goog/useragent/useragent.js",
       "//third_party/protobuf-javascript/src/asserts.js",
       "//third_party/protobuf-javascript/src/binary/any_field_type.js",
       "//third_party/protobuf-javascript/src/binary/arith.js",
@@ -387,9 +326,4 @@ if (enable_js_protobuf) {
       "//third_party/protobuf-javascript/src/unsafe_bytestring.js",
     ]
   }
-}
-
-proto_library("google_protobuf_timestamp_lite_proto") {
-  sources = [ "src/google/protobuf/timestamp.proto" ]
-  cc_generator_options = "lite=true:"
 }

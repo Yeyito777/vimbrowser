@@ -104,11 +104,6 @@ struct BookmarkNodeData {
     int64_t id_;
   };
 
-#if !BUILDFLAG(IS_APPLE)
-  // The MIME type for the clipboard format for BookmarkNodeData. This type is
-  // not used on the Mac.
-  static const char kClipboardFormatString[];
-#endif
 
   BookmarkNodeData();
   BookmarkNodeData(const BookmarkNodeData& other);
@@ -121,9 +116,6 @@ struct BookmarkNodeData {
 
   ~BookmarkNodeData();
 
-#if defined(TOOLKIT_VIEWS)
-  static const ui::ClipboardFormatType& GetBookmarkFormatType();
-#endif
 
   // Reads bookmarks from the given vector.
   // Returns true if the operation succeeds, which also implies that this
@@ -131,11 +123,6 @@ struct BookmarkNodeData {
   bool ReadFromVector(
       const std::vector<raw_ptr<const BookmarkNode, VectorExperimental>>&
           nodes);
-
-  // Creates a single-bookmark DragData from url/title pair.
-  // Returns true if the operation succeeds, which also implies that this
-  // contains valid data (is non-empty).
-  bool ReadFromTuple(const GURL& url, const std::u16string& title);
 
 #if defined(TOOLKIT_VIEWS)
   // Writes elements to data. If there is only one element and it is a URL

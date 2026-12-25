@@ -17,15 +17,7 @@ namespace media {
 H264Picture::H264Picture() = default;
 H264Picture::~H264Picture() = default;
 
-V4L2H264Picture* H264Picture::AsV4L2H264Picture() {
-  return nullptr;
-}
-
 VaapiH264Picture* H264Picture::AsVaapiH264Picture() {
-  return nullptr;
-}
-
-D3D11H264Picture* H264Picture::AsD3D11H264Picture() {
   return nullptr;
 }
 

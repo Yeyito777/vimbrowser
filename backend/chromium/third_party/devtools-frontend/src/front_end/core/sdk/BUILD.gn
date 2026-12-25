@@ -4,7 +4,6 @@
 
 import("../../../scripts/build/ninja/devtools_entrypoint.gni")
 import("../../../scripts/build/ninja/devtools_module.gni")
-import("../../../scripts/build/typescript/typescript.gni")
 
 devtools_module("sdk") {
   sources = [
@@ -134,96 +133,5 @@ devtools_entrypoint("meta") {
   visibility = [
     "../../../mcp/*",
     "../../entrypoints/*",
-  ]
-}
-
-ts_library("unittests") {
-  testonly = true
-
-  sources = [
-    "AccessibilityModel.test.ts",
-    "AnimationModel.test.ts",
-    "AutofillModel.test.ts",
-    "CPUThrottlingManager.test.ts",
-    "CSSContainerQuery.test.ts",
-    "CSSMatchedStyles.test.ts",
-    "CSSModel.test.ts",
-    "CSSProperty.test.ts",
-    "CSSPropertyParser.test.ts",
-    "CSSPropertyParserMatchers.test.ts",
-    "CSSStyleDeclaration.test.ts",
-    "CSSStyleSheetHeader.test.ts",
-    "ChildTargetManager.test.ts",
-    "ConsoleModel.test.ts",
-    "Cookie.test.ts",
-    "CookieModel.test.ts",
-    "CookieParser.test.ts",
-    "DOMModel.test.ts",
-    "EmulationModel.test.ts",
-    "EnhancedTracesParser.test.ts",
-    "FrameManager.test.ts",
-    "NetworkManager.test.ts",
-    "NetworkRequest.test.ts",
-    "OverlayColorGenerator.test.ts",
-    "OverlayModel.test.ts",
-    "OverlayPersistentHighlighter.test.ts",
-    "PreloadingModel.test.ts",
-    "RehydratingConnection.test.ts",
-    "RemoteObject.test.ts",
-    "ResourceTreeModel.test.ts",
-    "ScopeTreeCache.test.ts",
-    "ScreenCaptureModel.test.ts",
-    "Script.test.ts",
-    "ServerSentEventsProtocol.test.ts",
-    "ServerTiming.test.ts",
-    "ServiceWorkerCacheModel.test.ts",
-    "ServiceWorkerManager.test.ts",
-    "SourceMap.test.ts",
-    "SourceMapCache.test.ts",
-    "SourceMapFunctionRanges.test.ts",
-    "SourceMapManager.test.ts",
-    "SourceMapScopeChainEntry.test.ts",
-    "SourceMapScopesInfo.test.ts",
-    "StorageBucketsModel.test.ts",
-    "StorageKeyManager.test.ts",
-    "TraceObject.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../generated:protocol",
-    "../../models/bindings:bundle",
-    "../../models/formatter:bundle",
-    "../../models/persistence:bundle",
-    "../../models/text_utils:bundle",
-    "../../models/trace:bundle",
-    "../../models/workspace:bundle",
-    "../../testing",
-    "../common:bundle",
-    "../protocol_client:bundle",
-    "../root:bundle",
-  ]
-}
-
-devtools_foundation_module("foundation_unittests") {
-  testonly = true
-
-  sources = [
-    "DebuggerModel.test.ts",
-    "PageResourceLoader.test.ts",
-    "RuntimeModel.test.ts",
-    "Target.test.ts",
-    "TargetManager.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../generated",
-    "../../models/bindings:bundle",
-    "../../models/workspace:bundle",
-    "../../testing",
-    "../host:bundle",
-    "../platform:bundle",
-    "../root:bundle",
   ]
 }

@@ -49,10 +49,6 @@ class LevelDBState : public base::RefCountedThreadSafe<LevelDBState> {
   bool destruction_requested() const {
     return destruction_requested_.load(std::memory_order_relaxed);
   }
-  // Only valid if destruction_requested() returns true.
-  base::WaitableEvent* destruction_event() const {
-    return signal_on_destruction_;
-  }
 
   const leveldb::Comparator* comparator() const { return comparator_; }
   leveldb::DB* db() const { return db_.get(); }

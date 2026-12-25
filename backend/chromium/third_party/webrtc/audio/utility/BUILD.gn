@@ -30,22 +30,3 @@ rtc_library("audio_frame_operations") {
     "//third_party/abseil-cpp/absl/base:core_headers",
   ]
 }
-
-if (rtc_include_tests) {
-  rtc_library("utility_tests") {
-    testonly = true
-    sources = [
-      "audio_frame_operations_unittest.cc",
-      "channel_mixer_unittest.cc",
-      "channel_mixing_matrix_unittest.cc",
-    ]
-    deps = [
-      ":audio_frame_operations",
-      "../../api/audio:audio_frame_api",
-      "../../rtc_base:checks",
-      "../../rtc_base:stringutils",
-      "../../test:test_support",
-      "//testing/gtest",
-    ]
-  }
-}

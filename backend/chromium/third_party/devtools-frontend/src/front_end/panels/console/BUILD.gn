@@ -105,33 +105,3 @@ devtools_entrypoint("meta") {
 
   visibility = [ "../../entrypoints/*" ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "ConsoleContextSelector.test.ts",
-    "ConsoleFormat.test.ts",
-    "ConsolePrompt.test.ts",
-    "ConsoleSidebar.test.ts",
-    "ConsoleView.test.ts",
-    "ConsoleViewMessage.test.ts",
-    "ConsoleViewport.test.ts",
-    "ErrorStackParser.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../core/platform:bundle",
-    "../../core/sdk:bundle",
-    "../../generated:protocol",
-    "../../models/bindings:bundle",
-    "../../models/issues_manager:bundle",
-    "../../models/logs:bundle",
-    "../../models/text_utils:bundle",
-    "../../models/workspace:bundle",
-    "../../testing",
-    "../../ui/legacy:bundle",
-    "../../ui/legacy/components/utils:bundle",
-  ]
-}

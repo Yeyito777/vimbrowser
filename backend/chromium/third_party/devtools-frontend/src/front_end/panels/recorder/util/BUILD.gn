@@ -22,11 +22,3 @@ devtools_entrypoint("bundle") {
     "../*",
   ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "SharedObject.test.ts" ]
-
-  deps = [ ":bundle" ]
-}

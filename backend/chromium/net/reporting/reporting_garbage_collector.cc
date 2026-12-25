@@ -37,10 +37,6 @@ class ReportingGarbageCollectorImpl : public ReportingGarbageCollector,
     context_->RemoveCacheObserver(this);
   }
 
-  void SetTimerForTesting(std::unique_ptr<base::OneShotTimer> timer) override {
-    timer_ = std::move(timer);
-  }
-
   // ReportingObserver implementation:
   void OnReportsUpdated() override { EnsureTimerIsRunning(); }
   void OnEndpointsUpdatedForOrigin(

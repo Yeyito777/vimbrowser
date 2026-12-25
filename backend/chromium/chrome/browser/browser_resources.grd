@@ -16,9 +16,6 @@
 
       <!-- Desk API extension, enabled on managed ChromeOS devices -->
 
-      <if expr="_google_chrome">
-        <include name="IDR_PREF_HASH_SEED_BIN" file="resources\settings\internal\pref_hash_seed.bin" type="BINDATA" />
-      </if>
         <!-- FedCM -->
         <part file="ui/views/webid/resources/webid_resources.grdp" />
     </includes>

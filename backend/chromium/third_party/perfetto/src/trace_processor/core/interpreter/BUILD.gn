@@ -12,8 +12,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import("../../../../gn/test.gni")
-
 source_set("interpreter") {
   sources = [
     "bytecode_builder.cc",
@@ -39,22 +37,4 @@ source_set("interpreter") {
     "../common",
     "../util",
   ]
-}
-
-if (enable_perfetto_benchmarks) {
-  source_set("benchmarks") {
-    testonly = true
-    sources = [ "bytecode_interpreter_benchmark.cc" ]
-    deps = [
-      ":bytecode_interpreter_test_utils",
-      ":interpreter",
-      "../../../../gn:benchmark",
-      "../../../../gn:default_deps",
-      "../../../base",
-      "../../containers",
-      "../common",
-      "../dataframe",
-      "../util",
-    ]
-  }
 }

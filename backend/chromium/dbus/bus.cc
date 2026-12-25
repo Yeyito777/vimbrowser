@@ -40,15 +40,6 @@ const char kDisconnectedMatchRule[] =
     "type='signal', path='/org/freedesktop/DBus/Local',"
     "interface='org.freedesktop.DBus.Local', member='Disconnected'";
 
-// The NameOwnerChanged member in org.freedesktop.DBus
-const char kNameOwnerChangedSignal[] = "NameOwnerChanged";
-
-// The match rule used to filter for changes to a given service name owner.
-const char kServiceNameOwnerChangeMatchRule[] =
-    "type='signal',interface='org.freedesktop.DBus',"
-    "member='NameOwnerChanged',path='/org/freedesktop/DBus',"
-    "sender='org.freedesktop.DBus',arg0='%s'";
-
 // The class is used for watching the file descriptor used for D-Bus
 // communication.
 class Watch {
@@ -278,101 +269,6 @@ ExportedObject* Bus::GetExportedObject(const ObjectPath& object_path) {
   exported_object_table_[object_path] = exported_object;
 
   return exported_object.get();
-}
-
-void Bus::UnregisterExportedObject(const ObjectPath& object_path) {
-  AssertOnOriginThread();
-
-  // Remove the registered object from the table first, to allow a new
-  // GetExportedObject() call to return a new object, rather than this one.
-  ExportedObjectTable::iterator iter = exported_object_table_.find(object_path);
-  if (iter == exported_object_table_.end())
-    return;
-
-  scoped_refptr<ExportedObject> exported_object = iter->second;
-  exported_object_table_.erase(iter);
-
-  // Post the task to perform the final unregistration to the D-Bus thread.
-  // Since the registration also happens on the D-Bus thread in
-  // TryRegisterObjectPath(), and the task runner we post to is a
-  // SequencedTaskRunner, there is a guarantee that this will happen before any
-  // future registration call.
-  GetDBusTaskRunner()->PostTask(
-      FROM_HERE, base::BindOnce(&Bus::UnregisterExportedObjectInternal, this,
-                                exported_object));
-}
-
-void Bus::UnregisterExportedObjectInternal(
-    scoped_refptr<ExportedObject> exported_object) {
-  AssertOnDBusThread();
-
-  exported_object->Unregister();
-}
-
-ObjectManager* Bus::GetObjectManager(const std::string& service_name,
-                                     const ObjectPath& object_path) {
-  AssertOnOriginThread();
-
-  // Check if we already have the requested object manager.
-  const ObjectManagerTable::key_type key(service_name + object_path.value());
-  ObjectManagerTable::iterator iter = object_manager_table_.find(key);
-  if (iter != object_manager_table_.end()) {
-    return iter->second.get();
-  }
-
-  scoped_refptr<ObjectManager> object_manager =
-      ObjectManager::Create(this, service_name, object_path);
-  object_manager_table_[key] = object_manager;
-
-  return object_manager.get();
-}
-
-bool Bus::RemoveObjectManager(const std::string& service_name,
-                              const ObjectPath& object_path,
-                              base::OnceClosure callback) {
-  AssertOnOriginThread();
-  DCHECK(!callback.is_null());
-
-  const ObjectManagerTable::key_type key(service_name + object_path.value());
-  ObjectManagerTable::iterator iter = object_manager_table_.find(key);
-  if (iter == object_manager_table_.end())
-    return false;
-
-  // ObjectManager is present. Remove it now and CleanUp on the DBus thread.
-  scoped_refptr<ObjectManager> object_manager = iter->second;
-  object_manager_table_.erase(iter);
-
-  GetDBusTaskRunner()->PostTask(
-      FROM_HERE, base::BindOnce(&Bus::RemoveObjectManagerInternal, this,
-                                object_manager, std::move(callback)));
-
-  return true;
-}
-
-void Bus::RemoveObjectManagerInternal(
-    scoped_refptr<dbus::ObjectManager> object_manager,
-    base::OnceClosure callback) {
-  AssertOnDBusThread();
-  DCHECK(object_manager.get());
-
-  object_manager->CleanUp();
-
-  // The ObjectManager has to be deleted on the origin thread since it was
-  // created there.
-  GetOriginTaskRunner()->PostTask(
-      FROM_HERE, base::BindOnce(&Bus::RemoveObjectManagerInternalHelper, this,
-                                object_manager, std::move(callback)));
-}
-
-void Bus::RemoveObjectManagerInternalHelper(
-    scoped_refptr<dbus::ObjectManager> object_manager,
-    base::OnceClosure callback) {
-  AssertOnOriginThread();
-  DCHECK(object_manager);
-
-  // Release the object manager and run the callback.
-  object_manager = nullptr;
-  std::move(callback).Run();
 }
 
 bool Bus::Connect() {
@@ -789,15 +685,6 @@ bool Bus::TryRegisterObjectPath(const ObjectPath& object_path,
       dbus_connection_try_register_object_path);
 }
 
-bool Bus::TryRegisterFallback(const ObjectPath& object_path,
-                              const DBusObjectPathVTable* vtable,
-                              void* user_data,
-                              Error* error) {
-  DCHECK(error);
-  return TryRegisterObjectPathInternal(object_path, vtable, user_data, error,
-                                       dbus_connection_try_register_fallback);
-}
-
 bool Bus::TryRegisterObjectPathInternal(
     const ObjectPath& object_path,
     const DBusObjectPathVTable* vtable,
@@ -959,106 +846,6 @@ void Bus::GetServiceOwnerInternal(const std::string& service_name,
       FROM_HERE, base::BindOnce(std::move(callback), service_owner));
 }
 
-void Bus::ListenForServiceOwnerChange(
-    const std::string& service_name,
-    const ServiceOwnerChangeCallback& callback) {
-  AssertOnOriginThread();
-  DCHECK(!service_name.empty());
-  DCHECK(!callback.is_null());
-
-  GetDBusTaskRunner()->PostTask(
-      FROM_HERE, base::BindOnce(&Bus::ListenForServiceOwnerChangeInternal, this,
-                                service_name, callback));
-}
-
-void Bus::ListenForServiceOwnerChangeInternal(
-    const std::string& service_name,
-    const ServiceOwnerChangeCallback& callback) {
-  AssertOnDBusThread();
-  DCHECK(!service_name.empty());
-  DCHECK(!callback.is_null());
-
-  if (!Connect() || !SetUpAsyncOperations())
-    return;
-
-  if (service_owner_changed_listener_map_.empty())
-    AddFilterFunction(Bus::OnServiceOwnerChangedFilter, this);
-
-  ServiceOwnerChangedListenerMap::iterator it =
-      service_owner_changed_listener_map_.find(service_name);
-  if (it == service_owner_changed_listener_map_.end()) {
-    // Add a match rule for the new service name.
-    const std::string name_owner_changed_match_rule =
-        base::StringPrintf(kServiceNameOwnerChangeMatchRule,
-                           service_name.c_str());
-    dbus::Error error;
-    AddMatch(name_owner_changed_match_rule, &error);
-    if (error.IsValid()) {
-      LOG(ERROR) << "Failed to add match rule for " << service_name
-                 << ". Got " << error.name() << ": " << error.message();
-      return;
-    }
-
-    service_owner_changed_listener_map_[service_name].push_back(callback);
-    return;
-  }
-
-  // Check if the callback has already been added.
-  std::vector<ServiceOwnerChangeCallback>& callbacks = it->second;
-  for (size_t i = 0; i < callbacks.size(); ++i) {
-    if (callbacks[i] == callback)
-      return;
-  }
-  callbacks.push_back(callback);
-}
-
-void Bus::UnlistenForServiceOwnerChange(
-    const std::string& service_name,
-    const ServiceOwnerChangeCallback& callback) {
-  AssertOnOriginThread();
-  DCHECK(!service_name.empty());
-  DCHECK(!callback.is_null());
-
-  GetDBusTaskRunner()->PostTask(
-      FROM_HERE, base::BindOnce(&Bus::UnlistenForServiceOwnerChangeInternal,
-                                this, service_name, callback));
-}
-
-void Bus::UnlistenForServiceOwnerChangeInternal(
-    const std::string& service_name,
-    const ServiceOwnerChangeCallback& callback) {
-  AssertOnDBusThread();
-  DCHECK(!service_name.empty());
-  DCHECK(!callback.is_null());
-
-  ServiceOwnerChangedListenerMap::iterator it =
-      service_owner_changed_listener_map_.find(service_name);
-  if (it == service_owner_changed_listener_map_.end())
-    return;
-
-  std::vector<ServiceOwnerChangeCallback>& callbacks = it->second;
-  for (size_t i = 0; i < callbacks.size(); ++i) {
-    if (callbacks[i] == callback) {
-      callbacks.erase(callbacks.begin() + i);
-      break;  // There can be only one.
-    }
-  }
-  if (!callbacks.empty())
-    return;
-
-  // Last callback for |service_name| has been removed, remove match rule.
-  const std::string name_owner_changed_match_rule =
-      base::StringPrintf(kServiceNameOwnerChangeMatchRule,
-                         service_name.c_str());
-  Error error;
-  RemoveMatch(name_owner_changed_match_rule, &error);
-  // And remove |service_owner_changed_lister_map_| entry.
-  service_owner_changed_listener_map_.erase(it);
-
-  if (service_owner_changed_listener_map_.empty())
-    RemoveFilterFunction(Bus::OnServiceOwnerChangedFilter, this);
-}
-
 std::string Bus::GetConnectionName() {
   if (!connection_)
     return "";
@@ -1151,44 +938,6 @@ void Bus::OnDispatchStatusChanged(DBusConnection* connection,
       FROM_HERE, base::BindOnce(&Bus::ProcessAllIncomingDataIfAny, this));
 }
 
-void Bus::OnServiceOwnerChanged(DBusMessage* message) {
-  DCHECK(message);
-  AssertOnDBusThread();
-
-  // |message| will be unrefed on exit of the function. Increment the
-  // reference so we can use it in Signal::FromRawMessage() below.
-  dbus_message_ref(message);
-  std::unique_ptr<Signal> signal(Signal::FromRawMessage(message));
-
-  // Confirm the validity of the NameOwnerChanged signal.
-  if (signal->GetMember() != kNameOwnerChangedSignal ||
-      signal->GetInterface() != DBUS_INTERFACE_DBUS ||
-      signal->GetSender() != DBUS_SERVICE_DBUS) {
-    return;
-  }
-
-  MessageReader reader(signal.get());
-  std::string service_name;
-  std::string old_owner;
-  std::string new_owner;
-  if (!reader.PopString(&service_name) ||
-      !reader.PopString(&old_owner) ||
-      !reader.PopString(&new_owner)) {
-    return;
-  }
-
-  ServiceOwnerChangedListenerMap::const_iterator it =
-      service_owner_changed_listener_map_.find(service_name);
-  if (it == service_owner_changed_listener_map_.end())
-    return;
-
-  const std::vector<ServiceOwnerChangeCallback>& callbacks = it->second;
-  for (size_t i = 0; i < callbacks.size(); ++i) {
-    GetOriginTaskRunner()->PostTask(FROM_HERE,
-                                    base::BindOnce(callbacks[i], new_owner));
-  }
-}
-
 // static
 dbus_bool_t Bus::OnAddWatchThunk(DBusWatch* raw_watch, void* data) {
   Bus* self = static_cast<Bus*>(data);
@@ -1244,22 +993,6 @@ DBusHandlerResult Bus::OnConnectionDisconnectedFilter(
     // Abort when the connection is lost.
     LOG(FATAL) << "D-Bus connection was disconnected. Aborting.";
   }
-  return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
-}
-
-// static
-DBusHandlerResult Bus::OnServiceOwnerChangedFilter(
-    DBusConnection* connection,
-    DBusMessage* message,
-    void* data) {
-  if (dbus_message_is_signal(message,
-                             DBUS_INTERFACE_DBUS,
-                             kNameOwnerChangedSignal)) {
-    Bus* self = static_cast<Bus*>(data);
-    self->OnServiceOwnerChanged(message);
-  }
-  // Always return unhandled to let others, e.g. ObjectProxies, handle the same
-  // signal.
   return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
 }
 

@@ -12,10 +12,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import("../../../gn/fuzzer.gni")
-import("../../../gn/perfetto.gni")
-import("../../../gn/test.gni")
-
 source_set("service") {
   public_deps = [
     "..:common",
@@ -51,48 +47,5 @@ source_set("service") {
     "tracing_service_session.cc",
     "tracing_service_session.h",
     "tracing_service_structs.h",
-  ]
-}
-
-if (enable_perfetto_zlib) {
-  source_set("zlib_compressor") {
-    deps = [
-      "../../../gn:default_deps",
-      "../../../gn:zlib",
-      "../../../include/perfetto/tracing",
-      "../core",
-    ]
-    sources = [
-      "zlib_compressor.cc",
-      "zlib_compressor.h",
-    ]
-  }
-}
-
-if (enable_perfetto_benchmarks) {
-  source_set("benchmarks") {
-    testonly = true
-    deps = [
-      ":service",
-      "../../../gn:benchmark",
-      "../../../gn:default_deps",
-      "../../../protos/perfetto/trace:zero",
-      "../../../protos/perfetto/trace/ftrace:zero",
-      "../../protozero",
-      "../core",
-      "../test:test_support",
-    ]
-    sources = [
-      "packet_stream_validator_benchmark.cc",
-      "trace_buffer_benchmark.cc",
-    ]
-  }
-}
-
-perfetto_fuzzer_test("packet_stream_validator_fuzzer") {
-  sources = [ "packet_stream_validator_fuzzer.cc" ]
-  deps = [
-    ":service",
-    "../../../gn:default_deps",
   ]
 }

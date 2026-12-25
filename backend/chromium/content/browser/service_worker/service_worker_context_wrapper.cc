@@ -678,14 +678,6 @@ ServiceWorkerContextWrapper::GetRunningServiceWorkerInfos() {
   return running_service_workers_;
 }
 
-bool ServiceWorkerContextWrapper::IsLiveRunningServiceWorker(
-    int64_t service_worker_version_id) {
-  auto* version = GetLiveServiceWorker(service_worker_version_id);
-  return (version) ? version->running_status() ==
-                         blink::EmbeddedWorkerStatus::kRunning
-                   : false;
-}
-
 void ServiceWorkerContextWrapper::AddMessageToConsole(
     int64_t service_worker_version_id,
     blink::mojom::ConsoleMessageLevel level,

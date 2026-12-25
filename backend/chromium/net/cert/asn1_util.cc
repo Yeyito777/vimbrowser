@@ -359,26 +359,4 @@ bool ExtractSignatureAlgorithmsFromDERCert(
   return true;
 }
 
-bool ExtractExtensionFromDERCert(std::string_view cert,
-                                 std::string_view extension_oid,
-                                 bool* out_extension_present,
-                                 bool* out_extension_critical,
-                                 std::string_view* out_contents) {
-  *out_extension_present = false;
-  *out_extension_critical = false;
-  *out_contents = std::string_view();
-
-  bssl::ParsedExtension extension;
-  if (!ExtractExtensionWithOID(cert, bssl::der::Input(extension_oid),
-                               out_extension_present, &extension)) {
-    return false;
-  }
-  if (!*out_extension_present)
-    return true;
-
-  *out_extension_critical = extension.critical;
-  *out_contents = base::as_string_view(extension.value);
-  return true;
-}
-
 }  // namespace net::asn1

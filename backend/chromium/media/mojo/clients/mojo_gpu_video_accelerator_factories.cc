@@ -362,11 +362,6 @@ MojoGpuVideoAcceleratorFactories::GetSupportedVideoDecoderConfigs() {
   return codec_factory_->GetSupportedVideoDecoderConfigs();
 }
 
-viz::RasterContextProvider*
-MojoGpuVideoAcceleratorFactories::GetMediaContextProvider() {
-  return CheckContextLost() ? nullptr : context_provider_.get();
-}
-
 const gpu::Capabilities*
 MojoGpuVideoAcceleratorFactories::ContextCapabilities() {
   DCHECK(task_runner_->RunsTasksInCurrentSequence());

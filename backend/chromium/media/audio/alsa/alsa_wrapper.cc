@@ -55,20 +55,12 @@ int AlsaWrapper::PcmPrepare(snd_pcm_t* handle) {
   return snd_pcm_prepare(handle);
 }
 
-int AlsaWrapper::PcmDrain(snd_pcm_t* handle) {
-  return snd_pcm_drain(handle);
-}
-
 int AlsaWrapper::PcmDrop(snd_pcm_t* handle) {
   return snd_pcm_drop(handle);
 }
 
 int AlsaWrapper::PcmDelay(snd_pcm_t* handle, snd_pcm_sframes_t* delay) {
   return snd_pcm_delay(handle, delay);
-}
-
-int AlsaWrapper::PcmResume(snd_pcm_t* handle) {
-  return snd_pcm_resume(handle);
 }
 
 snd_pcm_sframes_t AlsaWrapper::PcmWritei(snd_pcm_t* handle,
@@ -117,10 +109,6 @@ int AlsaWrapper::PcmHwParamsAny(snd_pcm_t* handle,
   return snd_pcm_hw_params_any(handle, hw_params);
 }
 
-int AlsaWrapper::PcmHwParamsCanResume(snd_pcm_hw_params_t* hw_params) {
-  return snd_pcm_hw_params_can_resume(hw_params);
-}
-
 int AlsaWrapper::PcmHwParamsSetRateResample(snd_pcm_t* handle,
                                             snd_pcm_hw_params_t* hw_params,
                                             unsigned int value) {
@@ -132,26 +120,6 @@ int AlsaWrapper::PcmHwParamsSetRateNear(snd_pcm_t* handle,
                                         unsigned int* rate,
                                         int* direction) {
   return snd_pcm_hw_params_set_rate_near(handle, hw_params, rate, direction);
-}
-
-int AlsaWrapper::PcmHwParamsTestFormat(snd_pcm_t* handle,
-                                       snd_pcm_hw_params_t* hw_params,
-                                       snd_pcm_format_t format) {
-  return snd_pcm_hw_params_test_format(handle, hw_params, format);
-}
-
-int AlsaWrapper::PcmFormatSize(snd_pcm_format_t format, size_t samples) {
-  return snd_pcm_format_size(format, samples);
-}
-
-int AlsaWrapper::PcmHwParamsGetChannelsMin(const snd_pcm_hw_params_t* hw_params,
-                                           unsigned int* min_channels) {
-  return snd_pcm_hw_params_get_channels_min(hw_params, min_channels);
-}
-
-int AlsaWrapper::PcmHwParamsGetChannelsMax(const snd_pcm_hw_params_t* hw_params,
-                                           unsigned int* max_channels) {
-  return snd_pcm_hw_params_get_channels_min(hw_params, max_channels);
 }
 
 int AlsaWrapper::PcmHwParamsSetFormat(snd_pcm_t* handle,
@@ -317,115 +285,6 @@ int AlsaWrapper::MixerSelemGetCaptureVolumeRange(snd_mixer_elem_t* elem,
                                                  long* min,
                                                  long* max) {
   return snd_mixer_selem_get_capture_volume_range(elem, min, max);
-}
-
-void* AlsaWrapper::MixerElemGetCallbackPrivate(const snd_mixer_elem_t* obj) {
-  return snd_mixer_elem_get_callback_private(obj);
-}
-
-void AlsaWrapper::MixerElemSetCallback(snd_mixer_elem_t* obj,
-                                       snd_mixer_elem_callback_t val) {
-  snd_mixer_elem_set_callback(obj, val);
-}
-
-void AlsaWrapper::MixerElemSetCallbackPrivate(snd_mixer_elem_t* obj,
-                                              void* val) {
-  snd_mixer_elem_set_callback_private(obj, val);
-}
-
-snd_mixer_elem_t* AlsaWrapper::MixerFindSelem(snd_mixer_t* mixer,
-                                              const snd_mixer_selem_id_t* id) {
-  return snd_mixer_find_selem(mixer, id);
-}
-
-int AlsaWrapper::MixerHandleEvents(snd_mixer_t* mixer) {
-  return snd_mixer_handle_events(mixer);
-}
-
-int AlsaWrapper::MixerPollDescriptors(snd_mixer_t* mixer,
-                                      struct pollfd* pfds,
-                                      unsigned int space) {
-  return snd_mixer_poll_descriptors(mixer, pfds, space);
-}
-
-int AlsaWrapper::MixerPollDescriptorsCount(snd_mixer_t* mixer) {
-  return snd_mixer_poll_descriptors_count(mixer);
-}
-
-int AlsaWrapper::MixerSelemGetPlaybackSwitch(
-    snd_mixer_elem_t* elem,
-    snd_mixer_selem_channel_id_t channel,
-    int* value) {
-  return snd_mixer_selem_get_playback_switch(elem, channel, value);
-}
-
-int AlsaWrapper::MixerSelemGetPlaybackVolume(
-    snd_mixer_elem_t* elem,
-    snd_mixer_selem_channel_id_t channel,
-    long* value) {
-  return snd_mixer_selem_get_playback_volume(elem, channel, value);
-}
-
-int AlsaWrapper::MixerSelemGetPlaybackVolumeRange(snd_mixer_elem_t* elem,
-                                                  long* min,
-                                                  long* max) {
-  return snd_mixer_selem_get_playback_volume_range(elem, min, max);
-}
-
-int AlsaWrapper::MixerSelemAskPlaybackVolDb(snd_mixer_elem_t* elem,
-                                            long value,
-                                            long* db_value) {
-  return snd_mixer_selem_ask_playback_vol_dB(elem, value, db_value);
-}
-
-int AlsaWrapper::MixerSelemAskPlaybackDbVol(snd_mixer_elem_t* elem,
-                                            long db_value,
-                                            long* value) {
-  return snd_mixer_selem_ask_playback_dB_vol(elem, db_value, 0, value);
-}
-
-int AlsaWrapper::MixerSelemHasPlaybackSwitch(snd_mixer_elem_t* elem) {
-  return snd_mixer_selem_has_playback_switch(elem);
-}
-
-int AlsaWrapper::MixerSelemHasPlaybackVolume(snd_mixer_elem_t* elem) {
-  return snd_mixer_selem_has_playback_volume(elem);
-}
-
-void AlsaWrapper::MixerSelemIdSetIndex(snd_mixer_selem_id_t* obj,
-                                       unsigned int val) {
-  snd_mixer_selem_id_set_index(obj, val);
-}
-
-void AlsaWrapper::MixerSelemIdSetName(snd_mixer_selem_id_t* obj,
-                                      const char* val) {
-  snd_mixer_selem_id_set_name(obj, val);
-}
-
-int AlsaWrapper::MixerSelemSetPlaybackSwitch(
-    snd_mixer_elem_t* elem,
-    snd_mixer_selem_channel_id_t channel,
-    int value) {
-  return snd_mixer_selem_set_playback_switch(elem, channel, value);
-}
-
-int AlsaWrapper::MixerSelemSetPlaybackSwitchAll(
-    snd_mixer_elem_t* elem,
-    int value) {
-  return snd_mixer_selem_set_playback_switch_all(elem, value);
-}
-
-int AlsaWrapper::MixerSelemSetPlaybackVolumeAll(snd_mixer_elem_t* elem,
-                                                long value) {
-  return snd_mixer_selem_set_playback_volume_all(elem, value);
-}
-
-int AlsaWrapper::MixerSelemIdMalloc(snd_mixer_selem_id_t** ptr) {
-  return snd_mixer_selem_id_malloc(ptr);
-}
-
-void AlsaWrapper::MixerSelemIdFree(snd_mixer_selem_id_t* obj) {
-  snd_mixer_selem_id_free(obj);
 }
 
 }  // namespace media

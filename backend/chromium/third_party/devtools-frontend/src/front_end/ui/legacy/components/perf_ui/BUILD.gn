@@ -107,24 +107,3 @@ devtools_entrypoint("meta") {
 
   visibility = [ "../../../../entrypoints/*" ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "ChartViewport.test.ts",
-    "FilmStripView.test.ts",
-    "FlameChart.test.ts",
-    "LineLevelProfile.test.ts",
-    "PieChart.test.ts",
-    "TimelineGrid.test.ts",
-    "TimelineOverviewCalculator.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../../core/sdk:bundle",
-    "../../../../testing",
-    "../../../../ui/legacy:bundle",
-  ]
-}

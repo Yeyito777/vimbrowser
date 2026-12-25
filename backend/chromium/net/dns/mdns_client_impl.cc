@@ -521,18 +521,6 @@ bool MDnsListenerImpl::Start() {
   return true;
 }
 
-void MDnsListenerImpl::SetActiveRefresh(bool active_refresh) {
-  active_refresh_ = active_refresh;
-
-  if (started_) {
-    if (!active_refresh_) {
-      next_refresh_.Cancel();
-    } else if (last_update_ != base::Time()) {
-      ScheduleNextRefresh();
-    }
-  }
-}
-
 const std::string& MDnsListenerImpl::GetName() const {
   return name_;
 }

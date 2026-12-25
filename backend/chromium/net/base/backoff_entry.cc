@@ -73,14 +73,6 @@ base::TimeDelta BackoffEntry::GetTimeUntilRelease() const {
   return exponential_backoff_release_time_ - now;
 }
 
-base::TimeTicks BackoffEntry::GetReleaseTime() const {
-  return exponential_backoff_release_time_;
-}
-
-void BackoffEntry::SetCustomReleaseTime(const base::TimeTicks& release_time) {
-  exponential_backoff_release_time_ = release_time;
-}
-
 void BackoffEntry::Reset() {
   failure_count_ = 0;
   // For legacy reasons, we reset exponential_backoff_release_time_ to the

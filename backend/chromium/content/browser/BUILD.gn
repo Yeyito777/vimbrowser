@@ -334,8 +334,6 @@ source_set("browser") {
     "accessibility/render_accessibility_host.h",
     "accessibility/scoped_mode_collection.cc",
     "accessibility/scoped_mode_collection.h",
-    "accessibility/web_contents_accessibility.h",
-    "after_startup_task_utils.h",
     "agent_cluster_key.cc",
     "agent_cluster_key.h",
     "audio/audio_service.cc",
@@ -425,7 +423,6 @@ source_set("browser") {
     "buckets/bucket_manager_host.h",
     "buckets/bucket_utils.cc",
     "buckets/bucket_utils.h",
-    "byte_stream.h",
     "cache_storage/blob_storage_context_wrapper.cc",
     "cache_storage/blob_storage_context_wrapper.h",
     "cache_storage/cache_storage.cc",
@@ -502,7 +499,6 @@ source_set("browser") {
     "device_posture/device_posture_provider_impl.h",
     "devtools/browser_devtools_agent_host.cc",
     "devtools/browser_devtools_agent_host.h",
-    "devtools/cross_thread_protocol_callback.h",
     "devtools/dedicated_worker_devtools_agent_host.cc",
     "devtools/dedicated_worker_devtools_agent_host.h",
     "devtools/devtools_agent_host_impl.cc",
@@ -672,7 +668,6 @@ source_set("browser") {
     "file_system_access/file_path_watcher/file_path_watcher.h",
     "file_system_access/file_path_watcher/file_path_watcher_histogram.cc",
     "file_system_access/file_path_watcher/file_path_watcher_histogram.h",
-    "file_system_access/file_path_watcher/file_path_watcher_stub.cc",
     "file_system_access/file_system_access_access_handle_host_impl.cc",
     "file_system_access/file_system_access_access_handle_host_impl.h",
     "file_system_access/file_system_access_bucket_path_watcher.cc",
@@ -1153,7 +1148,6 @@ source_set("browser") {
     "renderer_host/media/aec_dump_manager_impl.h",
     "renderer_host/media/audio_input_device_manager.cc",
     "renderer_host/media/audio_input_device_manager.h",
-    "renderer_host/media/audio_input_stream_handle.h",
     "renderer_host/media/audio_output_authorization_handler.cc",
     "renderer_host/media/audio_output_authorization_handler.h",
     "renderer_host/media/audio_output_stream_observer_impl.cc",
@@ -1595,7 +1589,6 @@ source_set("browser") {
     "webrtc/webrtc_internals_ui_observer.h",
     "websockets/websocket_connector_impl.cc",
     "websockets/websocket_connector_impl.h",
-    "websockets/websocket_handshake_request_info_impl.h",
     "webtransport/web_transport_connector_impl.cc",
     "webtransport/web_transport_connector_impl.h",
     "webtransport/web_transport_throttle_context.cc",
@@ -1679,8 +1672,6 @@ source_set("browser") {
   }
 
   if (is_linux) {
-    sources -=
-        [ "file_system_access/file_path_watcher/file_path_watcher_stub.cc" ]
 
     sources += [
       "child_process_launcher_helper_linux.cc",
@@ -1755,8 +1746,6 @@ source_set("browser") {
   }
 
   if (is_mac) {
-    sources -=
-        [ "file_system_access/file_path_watcher/file_path_watcher_stub.cc" ]
 
     sources += [
       "../app_shim_remote_cocoa/ns_view_bridge_factory_impl.mm",
@@ -2079,9 +2068,6 @@ source_set("browser") {
     sources += [
       "$target_gen_dir/devtools/protocol/native_profiling.cc",
       "$target_gen_dir/devtools/protocol/native_profiling.h",
-      "devtools/protocol/native_profiling_handler.cc",
-      "devtools/protocol/native_profiling_handler.h",
-      "profiling_utils.cc",
     ]
   }
 
@@ -2135,8 +2121,3 @@ if (is_mac) {
   }
 }
 
-fuzzer_test("clear_site_data_handler_fuzzer") {
-  sources = [ "browsing_data/clear_site_data_handler_fuzzer.cc" ]
-  deps = [ "//content/test:test_support" ]
-  seed_corpus = "//content/test/data/fuzzer_corpus/clear_site_data/"
-}

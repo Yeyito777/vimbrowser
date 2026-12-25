@@ -89,9 +89,6 @@ class CONTENT_EXPORT SignedExchangeHandler {
       network::mojom::URLResponseHeadPtr resource_response,
       std::unique_ptr<net::SourceStream> payload_stream)>;
 
-  static void SetNetworkContextForTesting(
-      network::mojom::NetworkContext* network_context);
-
   // Once constructed |this| starts reading the |body| and parses the response
   // as a signed HTTP exchange. The response body of the exchange can be read
   // from |payload_stream| passed to |headers_callback|. |cert_fetcher_factory|

@@ -549,8 +549,3 @@ NetInternalsUI::NetInternalsUI(content::WebUI* web_ui)
   CreateAndAddNetInternalsHTMLSource(Profile::FromWebUI(web_ui));
 }
 
-// static
-void NetInternalsUI::SetNetworkContextForTesting(
-    network::mojom::NetworkContext* network_context_for_testing) {
-  g_network_context_for_testing = network_context_for_testing;
-}

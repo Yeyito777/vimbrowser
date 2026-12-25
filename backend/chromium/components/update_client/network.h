@@ -56,11 +56,6 @@ class NetworkFetcher {
   // not be attempted again.
   static constexpr char kHeaderXRetryAfter[] = "X-Retry-After";
 
-  // The HTTP cookie headers. These aren't used by the Omaha update protocol but
-  // are necessary for other uses of `NetworkFetcher`.
-  static constexpr char kHeaderCookie[] = "Cookie";
-  static constexpr char kHeaderSetCookie[] = "Set-Cookie";
-
   virtual ~NetworkFetcher() = default;
 
   virtual void PostRequest(

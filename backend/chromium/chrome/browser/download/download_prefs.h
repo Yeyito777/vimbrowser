@@ -65,7 +65,6 @@ class DownloadPrefs {
   bool IsFromTrustedSource(const download::DownloadItem& item);
 
   base::FilePath DownloadPath() const;
-  void SetDownloadPath(const base::FilePath& path);
   base::FilePath SaveFilePath() const;
   void SetSaveFilePath(const base::FilePath& path);
   policy::DownloadRestriction download_restriction() const {

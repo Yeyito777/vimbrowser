@@ -343,11 +343,6 @@ DbStatus LocalStorageLevelDB::CleanUpStaleData() {
   return leveldb_->RewriteDB();
 }
 
-DbStatus LocalStorageLevelDB::PutVersionForTesting(int64_t version) {
-  return leveldb_->Put(kLocalStorageLevelDBVersionKey,
-                       base::as_byte_span(base::NumberToString(version)));
-}
-
 void LocalStorageLevelDB::MakeAllCommitsFailForTesting() {
   leveldb_->MakeAllCommitsFailForTesting();
 }
@@ -355,10 +350,6 @@ void LocalStorageLevelDB::MakeAllCommitsFailForTesting() {
 void LocalStorageLevelDB::SetDestructionCallbackForTesting(
     base::OnceClosure callback) {
   leveldb_->SetDestructionCallbackForTesting(std::move(callback));
-}
-
-DomStorageDatabaseLevelDB& LocalStorageLevelDB::GetLevelDBForTesting() {
-  return *leveldb_;
 }
 
 void LocalStorageLevelDB::PutMapUsageMetadata(

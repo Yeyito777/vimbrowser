@@ -152,14 +152,6 @@ PdfViewerStreamManager* PdfViewerStreamManager::FromRenderFrameHost(
       content::WebContents::FromRenderFrameHost(render_frame_host));
 }
 
-// static
-void PdfViewerStreamManager::SetFactoryForTesting(Factory* factory) {
-  if (factory) {
-    CHECK(!g_factory);
-  }
-  g_factory = factory;
-}
-
 void PdfViewerStreamManager::AttachStream(
     content::NavigationHandle& navigation,
     std::unique_ptr<PdfStream> stream) {

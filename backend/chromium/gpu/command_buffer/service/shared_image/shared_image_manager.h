@@ -23,7 +23,6 @@ namespace viz {
 }  // namespace viz
 
 namespace gpu {
-class DXGISharedHandleManager;
 class SharedImageRepresentationFactoryRef;
 
 class GPU_GLES2_EXPORT SharedImageManager

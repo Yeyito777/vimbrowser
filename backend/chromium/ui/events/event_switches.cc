@@ -33,19 +33,4 @@ const char kTouchDevices[] = "touch-devices";
 const char kPenDevices[] = "pen-devices";
 #endif
 
-#if BUILDFLAG(IS_OZONE)
-// Tells Chrome to do edge touch filtering. Useful for convertible tablet.
-const char kEdgeTouchFiltering[] = "edge-touch-filtering";
-
-// Disable CancelAllTouches() function for the implementation on cancel single
-// touches.
-const char kDisableCancelAllTouches[] = "disable-cancel-all-touches";
-
-// Enables logic to detect microphone mute switch device state, which disables
-// internal audio input when toggled.
-constexpr char kEnableMicrophoneMuteSwitchDeviceSwitch[] =
-    "enable-microphone-mute-switch-device";
-
-#endif
-
 }  // namespace switches

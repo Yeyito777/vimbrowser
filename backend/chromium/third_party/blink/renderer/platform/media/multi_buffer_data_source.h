@@ -79,8 +79,6 @@ class PLATFORM_EXPORT MultiBufferDataSource
   // Provides a callback to be run when the underlying url is redirected.
   void OnRedirect(RedirectCB callback);
 
-  bool PassedTimingAllowOriginCheck() override;
-
   bool WouldTaintOrigin() override;
 
   // Returns the CorsMode of the underlying UrlData.

@@ -14,7 +14,6 @@
 
 namespace media {
 
-class V4L2VP9Picture;
 class VaapiVP9Picture;
 
 class MEDIA_GPU_EXPORT VP9Picture : public CodecPicture {
@@ -25,7 +24,6 @@ class MEDIA_GPU_EXPORT VP9Picture : public CodecPicture {
   VP9Picture& operator=(const VP9Picture&) = delete;
 
   // TODO(tmathmeyer) remove these and just use static casts everywhere.
-  virtual V4L2VP9Picture* AsV4L2VP9Picture();
   virtual VaapiVP9Picture* AsVaapiVP9Picture();
 
   // Create a copy of this picture (used to implement show_existing_frame).

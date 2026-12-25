@@ -82,7 +82,6 @@ void Write(StringBuilder&,
            const LayoutObject&,
            wtf_size_t indent = 0,
            LayoutAsTextBehavior = kLayoutAsTextBehaviorNormal);
-String QuoteAndEscapeNonPrintables(const String&);
 StringBuilder& operator<<(StringBuilder&, const Color&);
 StringBuilder& operator<<(StringBuilder& ts, const PhysicalRect& r);
 StringBuilder& operator<<(StringBuilder&, const gfx::Point&);

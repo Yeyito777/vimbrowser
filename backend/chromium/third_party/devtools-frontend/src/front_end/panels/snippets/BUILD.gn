@@ -45,20 +45,3 @@ devtools_entrypoint("bundle") {
 
   visibility += devtools_panels_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "ScriptSnippetFileSystem.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../core/common:bundle",
-    "../../core/platform:bundle",
-    "../../core/sdk:bundle",
-    "../../models/persistence:bundle",
-    "../../models/workspace:bundle",
-    "../../testing",
-    "../../ui/legacy:bundle",
-  ]
-}

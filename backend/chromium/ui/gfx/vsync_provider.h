@@ -31,9 +31,6 @@ class COMPONENT_EXPORT(GFX) VSyncProvider {
   // Otherwise false is returned.
   virtual bool GetVSyncParametersIfAvailable(base::TimeTicks* timebase,
                                              base::TimeDelta* interval) = 0;
-
-  // Returns true, if GetVSyncParametersIfAvailable is supported.
-  virtual bool SupportGetVSyncParametersIfAvailable() const = 0;
 };
 
 // Provides a constant timebase and interval.
@@ -48,7 +45,6 @@ class COMPONENT_EXPORT(GFX) FixedVSyncProvider : public VSyncProvider {
   void GetVSyncParameters(UpdateVSyncCallback callback) override;
   bool GetVSyncParametersIfAvailable(base::TimeTicks* timebase,
                                      base::TimeDelta* interval) override;
-  bool SupportGetVSyncParametersIfAvailable() const override;
 
  private:
   base::TimeTicks timebase_;

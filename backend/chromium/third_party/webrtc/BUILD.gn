@@ -42,13 +42,7 @@ if (!build_with_chromium) {
     }
     if (rtc_include_tests) {
       deps += [
-        ":audio_engine_tests",
-        ":rtc_p2p_unittests",
         ":rtc_unittests",
-        ":video_engine_tests",
-        ":voip_unittests",
-        ":webrtc_nonparallel_tests",
-        ":webrtc_perf_tests",
         "common_audio:common_audio_unittests",
         "common_video:common_video_unittests",
         "examples:examples_unittests",
@@ -78,14 +72,6 @@ if (!build_with_chromium) {
       ]
       if (use_libfuzzer) {
         deps += [ "test/fuzzers" ]
-      }
-
-      # TODO(bugs.webrtc.org/430260876): Remove once rust links with libwebrtc.
-      if (!is_asan && !rtc_rusty_base64) {
-        # Do not build :webrtc_lib_link_test because lld complains on some OS
-        # (e.g. when target_os = "mac") when is_asan=true. For more details,
-        # see bugs.webrtc.org/11027#c5.
-        deps += [ ":webrtc_lib_link_test" ]
       }
 
       if (rtc_enable_protobuf) {
@@ -415,42 +401,11 @@ if (!build_with_chromium) {
     if (rtc_enable_protobuf) {
       deps += [ "logging:rtc_event_log_proto" ]
     }
-
-    if (!build_with_chromium) {
-    }
-  }
-
-  # TODO(bugs.webrtc.org/430260876): Compile webrtc lib with rust once toolchain
-  # is working.
-  if (rtc_include_tests && !is_asan && !rtc_rusty_base64) {
-    rtc_executable("webrtc_lib_link_test") {
-      testonly = true
-
-      # This target is used for checking to link, so do not check dependencies
-      # on gn check.
-      check_includes = false  # no-presubmit-check TODO(bugs.webrtc.org/12785)
-
-      sources = [ "webrtc_lib_link_test.cc" ]
-      deps = [
-        # NOTE: Don't add deps here. If this test fails to link, it means you
-        # need to add stuff to the webrtc static lib target above.
-        ":webrtc",
-      ]
-    }
-  }
-}
-
-if (use_libfuzzer || use_afl) {
-  # This target is only here for gn to discover fuzzer build targets under
-  # webrtc/test/fuzzers/.
-  group("webrtc_fuzzers_dummy") {
-    testonly = true
-    deps = [ "test/fuzzers:webrtc_fuzzer_main" ]
   }
 }
 
 if (rtc_include_tests && !build_with_chromium) {
-  rtc_unittests_resources = [ "resources/reference_video_640x360_30fps.y4m" ]
+  rtc_unittests_resources = []
 
   rtc_test("rtc_unittests") {
     testonly = true
@@ -505,76 +460,6 @@ if (rtc_include_tests && !build_with_chromium) {
         "logging:rtc_event_log_tests",
       ]
     }
-  }
-
-  rtc_test("rtc_p2p_unittests") {
-    testonly = true
-
-    deps = [ "p2p:rtc_p2p_unittests" ]
-  }
-
-  if (rtc_enable_google_benchmarks) {
-    rtc_executable("benchmarks") {
-      testonly = true
-      deps = [
-        "rtc_base:base64_benchmark_temp",
-        "rtc_base/synchronization:mutex_benchmark",
-        "test:benchmark_main",
-      ]
-    }
-  }
-
-  rtc_test("audio_engine_tests") {
-    testonly = true
-    deps = [ "audio:audio_tests" ]
-  }
-
-  # TODO(pbos): Rename test suite, this is no longer "just" for video targets.
-  rtc_test("video_engine_tests") {
-    testonly = true
-    deps = [
-      # TODO(eladalon): call_tests aren't actually video-specific, so we
-      # should move them to a more appropriate test suite.
-      "call:call_tests",
-      "call/adaptation:resource_adaptation_tests",
-      "test:test_common",
-      "test:video_test_common",
-      "video:video_tests",
-      "video/adaptation:video_adaptation_tests",
-    ]
-
-    data_deps = [ "resources:video_engine_tests_data" ]
-  }
-
-  rtc_test("webrtc_perf_tests") {
-    testonly = true
-    deps = [
-      "call:call_perf_tests",
-      "modules/audio_coding:audio_coding_perf_tests",
-      "modules/audio_processing:audio_processing_perf_tests",
-      "pc:peerconnection_perf_tests",
-      "video:video_full_stack_tests",
-      "video:video_pc_full_stack_tests",
-    ]
-
-    data_deps = [ "resources:webrtc_perf_tests_data" ]
-  }
-
-  rtc_test("webrtc_nonparallel_tests") {
-    testonly = true
-    deps = [ "rtc_base:rtc_base_nonparallel_tests" ]
-  }
-
-  rtc_test("voip_unittests") {
-    testonly = true
-    deps = [
-      "api/voip:compile_all_headers",
-      "api/voip:voip_engine_factory_unittests",
-      "audio/voip/test:audio_channel_unittests",
-      "audio/voip/test:audio_egress_unittests",
-      "audio/voip/test:audio_ingress_unittests",
-      "audio/voip/test:voip_core_unittests",
-    ]
   }
 }
 

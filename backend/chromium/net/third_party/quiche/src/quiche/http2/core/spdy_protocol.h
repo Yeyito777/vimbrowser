@@ -41,12 +41,6 @@ using SpdySettingsId = uint16_t;
 // flow control).
 inline constexpr SpdyStreamId kSessionFlowControlStreamId = 0;
 
-// 0 is not a valid stream ID for any other purpose than flow control.
-inline constexpr SpdyStreamId kInvalidStreamId = 0;
-
-// Max stream id.
-inline constexpr SpdyStreamId kMaxStreamId = 0x7fffffff;
-
 // The maximum possible frame payload size allowed by the spec.
 inline constexpr uint32_t kSpdyMaxFrameSizeLimit = (1 << 24) - 1;
 
@@ -72,9 +66,6 @@ inline constexpr uint32_t kHttp2DefaultFrameSizeLimit =
 // Maximum window size for a Spdy stream or session.
 inline constexpr int32_t kSpdyMaximumWindowSize =
     0x7FFFFFFF;  // Max signed 32bit int
-
-// Maximum padding size in octets for one DATA or HEADERS or PUSH_PROMISE frame.
-inline constexpr int32_t kPaddingSizePerFrame = 256;
 
 // The HTTP/2 connection preface, which must be the first bytes sent by the
 // client upon starting an HTTP/2 connection, and which must be followed by a
@@ -499,22 +490,6 @@ class QUICHE_EXPORT SpdyDataIR : public SpdyFrameWithFinIR {
 
   int padding_payload_len() const { return padding_payload_len_; }
 
-  void set_padding_len(int padding_len) {
-    QUICHE_DCHECK_GT(padding_len, 0);
-    QUICHE_DCHECK_LE(padding_len, kPaddingSizePerFrame);
-    padded_ = true;
-    // The pad field takes one octet on the wire.
-    padding_payload_len_ = padding_len - 1;
-  }
-
-  // Use this method if we don't have a contiguous buffer and only
-  // need a length.
-  void SetDataShallow(size_t len) {
-    data_store_ = std::nullopt;
-    data_ = nullptr;
-    data_len_ = len;
-  }
-
   void Visit(SpdyFrameVisitor* visitor) const override;
 
   SpdyFrameType frame_type() const override;
@@ -671,13 +646,6 @@ class QUICHE_EXPORT SpdyHeadersIR : public SpdyFrameWithHeaderBlockIR {
   void set_exclusive(bool exclusive) { exclusive_ = exclusive; }
   bool padded() const { return padded_; }
   int padding_payload_len() const { return padding_payload_len_; }
-  void set_padding_len(int padding_len) {
-    QUICHE_DCHECK_GT(padding_len, 0);
-    QUICHE_DCHECK_LE(padding_len, kPaddingSizePerFrame);
-    padded_ = true;
-    // The pad field takes one octet on the wire.
-    padding_payload_len_ = padding_len - 1;
-  }
 
  private:
   bool has_priority_ = false;
@@ -737,13 +705,6 @@ class QUICHE_EXPORT SpdyPushPromiseIR : public SpdyFrameWithHeaderBlockIR {
 
   bool padded() const { return padded_; }
   int padding_payload_len() const { return padding_payload_len_; }
-  void set_padding_len(int padding_len) {
-    QUICHE_DCHECK_GT(padding_len, 0);
-    QUICHE_DCHECK_LE(padding_len, kPaddingSizePerFrame);
-    padded_ = true;
-    // The pad field takes one octet on the wire.
-    padding_payload_len_ = padding_len - 1;
-  }
 
  private:
   SpdyStreamId promised_stream_id_;

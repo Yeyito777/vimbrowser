@@ -159,18 +159,6 @@ std::string HpackEncoder::EncodeRepresentations(RepresentationIterator* iter) {
   return output_stream_.TakeString();
 }
 
-void HpackEncoder::SetHeaderTableSizeBound(size_t max_size) {
-  table_size_upper_bound_ = max_size;
-  enable_dynamic_table_ = (table_size_upper_bound_ != 0);
-
-  const size_t new_dynamic_table_size =
-      std::min(table_size_upper_bound_, header_table_.settings_size_bound());
-  if (header_table_.max_size() != new_dynamic_table_size) {
-    header_table_.SetMaxSize(new_dynamic_table_size);
-    should_emit_table_size_ = true;
-  }
-}
-
 void HpackEncoder::EmitIndex(size_t index) {
   QUICHE_DVLOG(2) << "Emitting index " << index;
   output_stream_.AppendPrefix(kIndexedOpcode);

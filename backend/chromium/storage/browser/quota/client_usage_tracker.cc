@@ -234,27 +234,6 @@ void ClientUsageTracker::OnGranted(const url::Origin& origin_url,
   }
 }
 
-void ClientUsageTracker::OnRevoked(const url::Origin& origin_url,
-                                   int change_flags) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // TODO(crbug.com/40184305): Remove this conversion once the storage policy
-  // APIs are converted to use StorageKey instead of Origin.
-  const blink::StorageKey storage_key =
-      blink::StorageKey::CreateFirstParty(origin_url);
-  if (change_flags & SpecialStoragePolicy::STORAGE_UNLIMITED) {
-    if (non_cached_unlimited_storage_keys_.erase(storage_key))
-      non_cached_limited_storage_keys_.insert(storage_key);
-  }
-}
-
-void ClientUsageTracker::OnCleared() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  non_cached_limited_storage_keys_.insert(
-      std::make_move_iterator(non_cached_unlimited_storage_keys_.begin()),
-      std::make_move_iterator(non_cached_unlimited_storage_keys_.end()));
-  non_cached_unlimited_storage_keys_.clear();
-}
-
 bool ClientUsageTracker::IsStorageUnlimited(
     const blink::StorageKey& storage_key) const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);

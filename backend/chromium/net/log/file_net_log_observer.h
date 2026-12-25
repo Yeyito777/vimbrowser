@@ -62,12 +62,6 @@ class NET_EXPORT FileNetLogObserver : public NetLog::ThreadSafeObserver {
       NetLogCaptureMode capture_mode,
       std::unique_ptr<base::DictValue> constants);
 
-  // Shortcut for calling CreateBounded() with kNoLimit.
-  static std::unique_ptr<FileNetLogObserver> CreateUnbounded(
-      const base::FilePath& log_path,
-      NetLogCaptureMode capture_mode,
-      std::unique_ptr<base::DictValue> constants);
-
   // Creates a bounded log that writes to a pre-existing file (truncating
   // it to start with, and closing it upon completion).  |inprogress_dir_path|
   // will be used as a scratch directory, for temporary files (with predictable

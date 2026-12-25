@@ -48,7 +48,6 @@ class TextLogUploadList : public UploadList {
   std::vector<std::unique_ptr<UploadList::UploadInfo>> LoadUploadList()
       override;
   void ClearUploadList(const base::Time& begin, const base::Time& end) override;
-  void RequestSingleUpload(const std::string& local_id) override;
 
   // Tries to parse one upload log line based on CSV format, then converts it
   // to a UploadInfo entry. If the conversion succeeds, it returns a valid

@@ -19,11 +19,6 @@
 
 namespace cbor {
 
-// static
-Value Value::InvalidUTF8StringValueForTesting(std::string_view in_string) {
-  return Value(base::as_byte_span(in_string), Type::INVALID_UTF8);
-}
-
 Value::Value() noexcept : type_(Type::NONE) {}
 
 Value::Value(Value&& that) noexcept {

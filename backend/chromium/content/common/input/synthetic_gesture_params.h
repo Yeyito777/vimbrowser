@@ -43,8 +43,6 @@ struct CONTENT_EXPORT SyntheticGestureParams {
 
   // Returns true if the specific gesture source type is supported on this
   // platform.
-  static bool IsGestureSourceTypeSupported(
-      content::mojom::GestureSourceType gesture_source_type);
   bool from_devtools_debugger = false;
   float vsync_offset_ms = 0.0f;
   content::mojom::InputEventPattern input_event_pattern =

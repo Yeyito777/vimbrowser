@@ -86,23 +86,3 @@ devtools_entrypoint("bundle") {
 
   visibility += devtools_panels_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "MismatchedPreloadingGrid.test.ts",
-    "PreloadingDetailsReportView.test.ts",
-    "PreloadingDisabledInfobar.test.ts",
-    "PreloadingGrid.test.ts",
-    "RuleSetDetailsView.test.ts",
-    "RuleSetGrid.test.ts",
-    "UsedPreloadingView.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../../testing",
-    "../../../../ui/components/render_coordinator:bundle",
-  ]
-}

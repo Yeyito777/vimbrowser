@@ -35,17 +35,6 @@ inline unsigned char ClampTo8(int a) {
   return 255;
 }
 
-// Takes the value produced by accumulating element-wise product of image with
-// a kernel and brings it back into range.
-// All of the filter scaling factors are in fixed point with kShiftBits bits of
-// fractional part.
-inline unsigned char BringBackTo8(int a, bool take_absolute) {
-  a >>= ConvolutionFilter1D::kShiftBits;
-  if (take_absolute)
-    a = std::abs(a);
-  return ClampTo8(a);
-}
-
 // Stores a list of rows in a circular buffer. The usage is you write into it
 // by calling AdvanceRow. It will keep track of which row in the buffer it
 // should use next, and the total number of rows added.
@@ -331,20 +320,6 @@ void ConvolutionFilter1D::AddFilter(int filter_offset,
   filters_.push_back(instance);
 
   max_filter_ = std::max(max_filter_, filter_length);
-}
-
-const ConvolutionFilter1D::Fixed* ConvolutionFilter1D::GetSingleFilter(
-    int* specified_filter_length,
-    int* filter_offset,
-    int* filter_length) const {
-  const FilterInstance& filter = filters_[0];
-  *filter_offset = filter.offset;
-  *filter_length = filter.trimmed_length;
-  *specified_filter_length = filter.length;
-  if (filter.trimmed_length == 0)
-    return NULL;
-
-  return &filter_values_[filter.data_location];
 }
 
 typedef void (*ConvolveVertically_pointer)(

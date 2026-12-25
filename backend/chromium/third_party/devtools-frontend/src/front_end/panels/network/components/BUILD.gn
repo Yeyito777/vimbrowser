@@ -74,20 +74,3 @@ devtools_entrypoint("bundle") {
 
   visibility += devtools_panels_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-  sources = [
-    "DirectSocketConnectionView.test.ts",
-    "HeaderSectionRow.test.ts",
-    "RequestHeaderSection.test.ts",
-    "RequestTrustTokensView.test.ts",
-    "ResponseHeaderSection.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../core/platform:bundle",
-    "../../../testing",
-  ]
-}

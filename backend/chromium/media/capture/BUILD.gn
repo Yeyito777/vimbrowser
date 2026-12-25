@@ -209,29 +209,3 @@ component("capture_lib") {
   # enable the diagnostic by removing this line.
   configs += [ "//build/config/compiler:no_exit_time_destructors" ]
 }
-
-# TODO(crbug.com/40932597): Move platform-specific files/targets into subdirectories.
-copy("camera_hal_dispatcher_mojo_policy") {
-  sources = [ "video/chromeos/camera_hal_dispatcher_mojo_policy.jsonc" ]
-  outputs = [ "$root_out_dir/mojo_service_manager/{{source_file_part}}" ]
-}
-
-copy("jpeg_accelerator_mojo_policy") {
-  sources = [ "video/chromeos/jpeg_accelerator_mojo_policy.jsonc" ]
-  outputs = [ "$root_out_dir/mojo_service_manager/{{source_file_part}}" ]
-}
-
-copy("system_event_monitor_mojo_policy") {
-  sources = [ "video/chromeos/system_event_monitor.jsonc" ]
-  outputs = [ "$root_out_dir/mojo_service_manager/{{source_file_part}}" ]
-}
-
-copy("video_capture_device_info_monitor_mojo_policy") {
-  sources = [ "video/chromeos/video_capture_device_info_monitor.jsonc" ]
-  outputs = [ "$root_out_dir/mojo_service_manager/{{source_file_part}}" ]
-}
-
-copy("document_scanner_mojo_policy") {
-  sources = [ "video/chromeos/document_scanner_mojo_policy.jsonc" ]
-  outputs = [ "$root_out_dir/mojo_service_manager/{{source_file_part}}" ]
-}

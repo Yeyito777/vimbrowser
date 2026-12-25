@@ -41,9 +41,6 @@ struct QUICHE_EXPORT Http2Setting {
 
 QUICHE_EXPORT bool operator==(const Http2Setting& a, const Http2Setting& b);
 
-// The maximum possible stream ID.
-inline constexpr Http2StreamId kMaxStreamId = 0x7FFFFFFF;
-
 // The stream ID that represents the connection (e.g., for connection-level flow
 // control updates).
 inline constexpr Http2StreamId kConnectionStreamId = 0;

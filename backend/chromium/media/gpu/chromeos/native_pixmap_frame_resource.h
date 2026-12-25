@@ -75,9 +75,6 @@ class NativePixmapFrameResource : public FrameResource {
       gfx::BufferUsage buffer_usage,
       scoped_refptr<const gfx::NativePixmapDmaBuf> pixmap);
 
-  // FrameResource implementation.
-  const NativePixmapFrameResource* AsNativePixmapFrameResource() const override;
-
   // HasDirectCpuAccess() returns false. There is no direct data access to
   // the buffers without use of a GenericVideoFrameMapper.
   bool HasDirectCpuAccess() const override;
@@ -118,20 +115,6 @@ class NativePixmapFrameResource : public FrameResource {
       const gfx::Rect& visible_rect,
       const gfx::Size& natural_size) override;
   std::string AsHumanReadableString() const override;
-  // Always returns empty handle.
-  gfx::GpuMemoryBufferHandle GetGpuMemoryBufferHandleForTesting()
-      const override;
-
-  // CreateDmabufVideoFrame() is used to create a VideoFrame from the underlying
-  // NativePixmap. The DMABuf FDs are duplicated and a VideoFrame with storage
-  // type STORAGE_DMABUFS is created.
-  scoped_refptr<VideoFrame> CreateDmabufVideoFrame() const;
-
-  // CreateMappableSharedImageVideoFrame() is used to create a VideoFrame
-  // from the underlying NativePixmap. The DMABuf FDs are duplicated and a
-  // VideoFrame with storage type STORAGE_MAPPABLE_SHARED_IMAGE is created.
-  scoped_refptr<VideoFrame> CreateMappableSharedImageVideoFrame(
-      gpu::SharedImageInterface* sii) const;
 
  private:
   ~NativePixmapFrameResource() override;

@@ -248,11 +248,6 @@ NativePixmapFrameResource::~NativePixmapFrameResource() {
   }
 }
 
-const NativePixmapFrameResource*
-NativePixmapFrameResource::AsNativePixmapFrameResource() const {
-  return this;
-}
-
 bool NativePixmapFrameResource::HasDirectCpuAccess() const {
   return false;
 }
@@ -443,79 +438,6 @@ std::string NativePixmapFrameResource::AsHumanReadableString() const {
     << ", timestamp:" << timestamp_.InMicroseconds()
     << ", planes:" << pixmap_->GetNumberOfPlanes();
   return s.str();
-}
-
-gfx::GpuMemoryBufferHandle
-NativePixmapFrameResource::GetGpuMemoryBufferHandleForTesting() const {
-  // This accessor is used for frames with STORAGE_MAPPABLE_SHARED_IMAGE. This
-  // class is coded to advertise STORAGE_DMABUFS, so this always returns empty
-  // handle.
-  return gfx::GpuMemoryBufferHandle();
-}
-
-scoped_refptr<VideoFrame> NativePixmapFrameResource::CreateDmabufVideoFrame()
-    const {
-  std::vector<base::ScopedFD> duped_fds;
-  const size_t num_fds = NumDmabufFds();
-  duped_fds.reserve(num_fds);
-  for (size_t i = 0; i < num_fds; ++i) {
-    base::ScopedFD duped_fd(HANDLE_EINTR(dup(GetDmabufFd(i))));
-    if (!duped_fd.is_valid()) {
-      LOG(ERROR) << "Unable to dup() an FD";
-      return nullptr;
-    }
-    duped_fds.push_back(std::move(duped_fd));
-  }
-
-  scoped_refptr<VideoFrame> video_frame =
-      VideoFrame::WrapExternalDmabufs(layout(), visible_rect(), natural_size(),
-                                      std::move(duped_fds), timestamp());
-  if (!video_frame) {
-    DLOGF(ERROR) << "Unable to create a VideoFrame";
-    return nullptr;
-  }
-
-  // Copies VideoFrameMetadata from |this| to the output VideoFrame.
-  video_frame->metadata().MergeMetadataFrom(metadata());
-  video_frame->set_color_space(ColorSpace());
-  video_frame->set_hdr_metadata(hdr_metadata());
-
-  // Adds a reference to |this| from the output VideoFrame to make sure the
-  // underlying frame does not get recycled back into the frame pool before it
-  // is used.
-  video_frame->AddDestructionObserver(base::DoNothingWithBoundArgs(
-      base::WrapRefCounted<const NativePixmapFrameResource>(this)));
-
-  return video_frame;
-}
-
-scoped_refptr<VideoFrame>
-NativePixmapFrameResource::CreateMappableSharedImageVideoFrame(
-    gpu::SharedImageInterface* sii) const {
-  LOG_ASSERT(buffer_usage_.has_value())
-      << "Unsupported conversion from wrapped DMA buffers to "
-         "MappableSharedImage VideoFrame.";
-  // Creates a MappableSI-backed frame using duplicated file descriptors.
-  auto video_frame = CreateVideoFrameFromGpuMemoryBufferHandle(
-      CreateGpuMemoryBufferHandle(), format(), coded_size(), visible_rect(),
-      natural_size(), timestamp(), *buffer_usage_, sii);
-  if (!video_frame) {
-    DLOGF(ERROR) << "Unable to create a VideoFrame";
-    return nullptr;
-  }
-
-  // Copies VideoFrameMetadata from |this| to the output VideoFrame.
-  video_frame->metadata().MergeMetadataFrom(metadata());
-  video_frame->set_color_space(ColorSpace());
-  video_frame->set_hdr_metadata(hdr_metadata());
-
-  // Adds a reference to |this| from the output VideoFrame to make sure the
-  // underlying frame does not get recycled back into the frame pool before it
-  // is used.
-  video_frame->AddDestructionObserver(base::DoNothingWithBoundArgs(
-      base::WrapRefCounted<const NativePixmapFrameResource>(this)));
-
-  return video_frame;
 }
 
 }  // namespace media

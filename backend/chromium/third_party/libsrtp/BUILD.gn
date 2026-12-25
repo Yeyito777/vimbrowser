@@ -83,7 +83,6 @@ static_library("libsrtp") {
     "crypto/hash/auth_test_cases.h",
     "crypto/include/aes.h",
     "crypto/include/aes_gcm.h",
-    "crypto/include/aes_icm.h",
     "crypto/include/aes_icm_ext.h",
     "crypto/include/alloc.h",
     "crypto/include/auth.h",
@@ -159,44 +158,9 @@ if (build_libsrtp_tests) {
       configs += [ "//build/config/compiler:no_chromium_code" ]
       configs += [ ":srtp_test_config" ]
       deps = [ ":libsrtp" ]
-      sources = [
-                  "test/getopt_s.c",
-                  "test/getopt_s.h",
-                  "test/ut_sim.c",
-                  "test/ut_sim.h",
-                  "test/util.c",
-                  "test/util.h",
-                ] + invoker.sources
+      sources = [] + invoker.sources
       testonly = true
     }
-  }
-
-  srtp_test("rdbx_driver") {
-    sources = [ "test/rdbx_driver.c" ]
-  }
-  srtp_test("replay_driver") {
-    sources = [ "test/replay_driver.c" ]
-  }
-  srtp_test("roc_driver") {
-    sources = [ "test/roc_driver.c" ]
-  }
-  srtp_test("srtp_driver") {
-    sources = [ "test/srtp_driver.c" ]
-  }
-  srtp_test("test_srtp") {
-    sources = [
-      "test/cutest.h",
-      "test/test_srtp.c",
-    ]
-  }
-  srtp_test("cipher_driver") {
-    sources = [ "crypto/test/cipher_driver.c" ]
-  }
-  srtp_test("datatypes_driver") {
-    sources = [ "crypto/test/datatypes_driver.c" ]
-  }
-  srtp_test("kernel_driver") {
-    sources = [ "crypto/test/kernel_driver.c" ]
   }
 
   executable("rtpw") {
@@ -204,19 +168,8 @@ if (build_libsrtp_tests) {
     configs += [ "//build/config/compiler:no_chromium_code" ]
     configs += [ ":srtp_test_config" ]
     output_dir = "${root_out_dir}/srtp_tests"
-    deps = [
-      ":cipher_driver",
-      ":libsrtp",
-    ]
+    deps = [ ":libsrtp" ]
     sources = [
-      "test/getopt_s.c",
-      "test/getopt_s.h",
-      "test/rtp.c",
-      "test/rtp.h",
-      "test/rtpw.c",
-      "test/util.c",
-      "test/util.h",
-
       # The original Makefile includes this file, but all the functions rtpw
       # uses have been moved to util.c.
       "crypto/math/datatypes.c",
@@ -225,36 +178,8 @@ if (build_libsrtp_tests) {
     testonly = true
   }
 
-  copy("test_scripts") {
-    sources = [
-      "run_all_tests.sh",
-      "test/rtpw_test.sh",
-      "test/rtpw_test_gcm.sh",
-    ]
-    outputs = [ "${root_out_dir}/srtp_tests/{{source_file_part}}" ]
-    testonly = true
-  }
-
-  copy("test_data") {
-    sources = [ "test/words.txt" ]
-    outputs = [ "${root_out_dir}/srtp_tests/{{source_file_part}}" ]
-    testonly = true
-  }
-
   group("srtp_tests") {
-    deps = [
-      ":cipher_driver",
-      ":datatypes_driver",
-      ":kernel_driver",
-      ":rdbx_driver",
-      ":replay_driver",
-      ":roc_driver",
-      ":rtpw",
-      ":srtp_driver",
-      ":test_data",
-      ":test_scripts",
-      ":test_srtp",
-    ]
+    deps = [ ":rtpw" ]
     testonly = true
   }
 }

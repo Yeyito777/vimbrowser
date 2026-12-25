@@ -118,11 +118,6 @@ class COMPONENTS_DOWNLOAD_EXPORT BaseFile {
       int64_t* const bytes_wasted);
 
   // Write a new chunk of data to the file. Returns a DownloadInterruptReason
-  // indicating the result of the operation. Works only if |is_sparse_file| is
-  // false.
-  DownloadInterruptReason AppendDataToFile(base::span<const uint8_t> data);
-
-  // Write a new chunk of data to the file. Returns a DownloadInterruptReason
   // indicating the result of the operation.
   DownloadInterruptReason WriteDataToFile(int64_t offset,
                                           base::span<const uint8_t> data);

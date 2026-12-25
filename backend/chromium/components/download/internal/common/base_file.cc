@@ -137,12 +137,6 @@ DownloadInterruptReason BaseFile::Initialize(
   return Open(hash_so_far, bytes_wasted);
 }
 
-DownloadInterruptReason BaseFile::AppendDataToFile(
-    base::span<const uint8_t> data) {
-  DCHECK(!is_sparse_file_);
-  return WriteDataToFile(bytes_so_far_, data);
-}
-
 DownloadInterruptReason BaseFile::WriteDataToFile(
     int64_t offset,
     base::span<const uint8_t> data) {

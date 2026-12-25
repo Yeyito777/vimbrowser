@@ -38,7 +38,6 @@ class PLATFORM_EXPORT FEDiffuseLighting final : public FELighting {
                     scoped_refptr<LightSource>);
   ~FEDiffuseLighting() override;
 
-  float DiffuseConstant() const;
   bool SetDiffuseConstant(float);
 
   StringBuilder& ExternalRepresentation(StringBuilder&,

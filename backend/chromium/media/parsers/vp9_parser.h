@@ -35,7 +35,6 @@ inline constexpr size_t kVp9NumRefFrames = 1 << kVp9NumRefFramesLog2;
 inline constexpr uint8_t kVp9MaxProb = 255;
 inline constexpr size_t kVp9NumRefsPerFrame = 3;
 inline constexpr size_t kVp9NumFrameContextsLog2 = 2;
-inline constexpr size_t kVp9NumFrameContexts = 1 << kVp9NumFrameContextsLog2;
 
 using Vp9Prob = uint8_t;
 
@@ -64,12 +63,6 @@ enum Vp9RefType {
   VP9_FRAME_GOLDEN = 2,
   VP9_FRAME_ALTREF = 3,
   VP9_FRAME_MAX = 4,
-};
-
-enum Vp9ReferenceMode {
-  SINGLE_REFERENCE = 0,
-  COMPOUND_REFERENCE = 1,
-  REFERENCE_MODE_SELECT = 2,
 };
 
 struct MEDIA_EXPORT Vp9SegmentationParams {

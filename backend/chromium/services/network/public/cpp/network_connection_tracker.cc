@@ -123,11 +123,6 @@ void NetworkConnectionTracker::AddNetworkConnectionObserver(
   network_change_observer_list_->AddObserver(observer);
 }
 
-void NetworkConnectionTracker::AddLeakyNetworkConnectionObserver(
-    NetworkConnectionObserver* observer) {
-  leaky_network_change_observer_list_->AddObserver(observer);
-}
-
 void NetworkConnectionTracker::RemoveNetworkConnectionObserver(
     NetworkConnectionObserver* observer) {
   network_change_observer_list_->RemoveObserver(observer);

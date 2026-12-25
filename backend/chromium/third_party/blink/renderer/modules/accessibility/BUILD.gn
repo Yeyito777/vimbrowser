@@ -74,10 +74,7 @@ blink_modules_sources("accessibility") {
 
   # Needs AX_FAIL_FAST_BUILD() in ui/accessibility/ax_common.h.
   if (is_debug || dcheck_always_on) {
-    sources += [
-      "ax_debug_utils.cc",
-      "ax_debug_utils.h",
-    ]
+    sources += [ "ax_debug_utils.h" ]
   }
 
   sources += [

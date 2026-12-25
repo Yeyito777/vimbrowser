@@ -133,11 +133,6 @@ CreateCacheBackend(net::CacheType type,
                    base::OnceClosure post_cleanup_callback,
                    BackendResultCallback callback);
 
-// This will flush any internal threads used by backends created w/o an
-// externally injected thread specified, so tests can be sure that all I/O
-// has finished before inspecting the world.
-NET_EXPORT void FlushCacheThreadForTesting();
-
 // The root interface for a disk cache instance.
 class NET_EXPORT Backend {
  public:

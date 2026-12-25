@@ -93,7 +93,6 @@ class KEYED_SERVICE_EXPORT KeyedServiceTemplatedFactory
   void ContextShutdown(void* context) override;
   void ContextDestroyed(void* context) override;
 
-  bool IsServiceCreated(void* context) const override;
   void CreateServiceNow(void* context) override;
 
  private:

@@ -44,16 +44,6 @@ Mp4MuxerDelegateFragment::Mp4MuxerDelegateFragment(Mp4MuxerContext& context,
       audio_track_id;
 }
 
-bool Mp4MuxerDelegateFragment::HasSamples() const {
-  // Ensure fragment is not empty.
-  for (auto& track : moof_.track_fragments) {
-    if (track.run.sample_count > 0) {
-      return true;
-    }
-  }
-  return false;
-}
-
 void Mp4MuxerDelegateFragment::AddVideoData(
     scoped_refptr<DecoderBuffer> encoded_data,
     base::TimeTicks timestamp) {

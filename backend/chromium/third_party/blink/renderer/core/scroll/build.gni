@@ -55,13 +55,7 @@ if (use_aura) {
   ]
 }
 
-blink_core_tests_scroll = [
-  "scroll_animator_test.cc",
-  "scroll_test.cc",
-  "scrollable_area_test.cc",
-  "scrollbar_test_suite.h",
-  "scrollbar_theme_overlay_test.cc",
-]
+blink_core_tests_scroll = []
 
 if (use_aura) {
   blink_core_tests_scroll += [ "scrollbar_theme_fluent_unittest.cc" ]

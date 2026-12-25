@@ -195,7 +195,6 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
   void StopAllServiceWorkers(base::OnceClosure callback) override;
   const base::flat_map<int64_t, ServiceWorkerRunningInfo>&
   GetRunningServiceWorkerInfos() override;
-  bool IsLiveRunningServiceWorker(int64_t service_worker_version_id) override;
   void AddMessageToConsole(int64_t service_worker_version_id,
                            blink::mojom::ConsoleMessageLevel level,
                            const std::string& message) override;

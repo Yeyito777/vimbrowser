@@ -154,7 +154,6 @@ class MEDIA_EXPORT SourceBufferState {
   // Sets the memory limit on each stream of a specific type.
   // |memory_limit| is the maximum number of bytes each stream of type |type|
   // is allowed to hold in its buffer.
-  void SetMemoryLimits(DemuxerStream::Type type, size_t memory_limit);
   bool IsSeekWaitingForData() const;
 
   using RangesList = std::vector<Ranges<base::TimeDelta>>;

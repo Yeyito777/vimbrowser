@@ -234,11 +234,6 @@ void SystemMediaControlsLinux::ClearMetadata() {
   ClearPosition();
 }
 
-bool SystemMediaControlsLinux::GetVisibilityForTesting() const {
-  NOTIMPLEMENTED();
-  return false;
-}
-
 std::string SystemMediaControlsLinux::GetServiceName() const {
   return service_name_;
 }

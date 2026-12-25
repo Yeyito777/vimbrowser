@@ -47,14 +47,6 @@ struct QUICHE_EXPORT DataFrame {
   absl::string_view data;
 };
 
-// 7.2.2.  HEADERS
-//
-//   The HEADERS frame (type=0x1) is used to carry a header block,
-//   compressed using QPACK.
-struct QUICHE_EXPORT HeadersFrame {
-  absl::string_view headers;
-};
-
 // 7.2.4.  SETTINGS
 //
 //   The SETTINGS frame (type=0x4) conveys configuration parameters that

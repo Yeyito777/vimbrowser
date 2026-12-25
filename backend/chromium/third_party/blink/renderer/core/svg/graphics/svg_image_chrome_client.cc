@@ -123,11 +123,6 @@ void SVGImageChromeClient::ScheduleAnimation(const LocalFrameView*,
   animation_timer_->Value().StartOneShot(fire_time, FROM_HERE);
 }
 
-void SVGImageChromeClient::SetTimerForTesting(
-    DisallowNewWrapper<HeapTaskRunnerTimer<SVGImageChromeClient>>* timer) {
-  animation_timer_ = timer;
-}
-
 void SVGImageChromeClient::AnimationTimerFired(TimerBase*) {
   if (!image_)
     return;

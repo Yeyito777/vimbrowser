@@ -38,10 +38,6 @@ class CC_EXPORT CategorizedWorkerPool : public base::TaskRunner,
   class CC_EXPORT Delegate {
    public:
     virtual ~Delegate() = default;
-
-    // Called on the delegate with a worker pool thread ID as soon as the
-    // thread is created.
-    virtual void NotifyThreadWillRun(base::PlatformThreadId tid) = 0;
   };
 
   CategorizedWorkerPool();

@@ -213,10 +213,6 @@ class RASTER_EXPORT RasterImplementation : public RasterInterface,
   // ClientFontManager::Client implementation.
   base::span<uint8_t> MapFontBuffer(uint32_t size) override;
 
-  void set_max_inlined_entry_size_for_testing(uint32_t max_size) {
-    max_inlined_entry_size_ = max_size;
-  }
-
  private:
   class TransferCacheSerializeHelperImpl;
   class PaintOpSerializer;

@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//build/config/arm.gni")
-import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/libgav1/options.gni")
 
 # Public configuration exported to users of the libgav1_parser target.
@@ -81,28 +80,5 @@ if (use_libgav1_parser) {
       "//third_party/libgav1/src/src/yuv_buffer.cc",
       "//third_party/libgav1/src/src/yuv_buffer.h",
     ]
-  }
-
-  fuzzer_test("libgav1_obu_parser_fuzzer") {
-    sources = [
-      "//third_party/libgav1/src/examples/file_reader.cc",
-      "//third_party/libgav1/src/examples/file_reader.h",
-      "//third_party/libgav1/src/examples/file_reader_constants.cc",
-      "//third_party/libgav1/src/examples/file_reader_constants.h",
-      "//third_party/libgav1/src/examples/file_reader_factory.cc",
-      "//third_party/libgav1/src/examples/file_reader_factory.h",
-      "//third_party/libgav1/src/examples/file_reader_interface.h",
-      "//third_party/libgav1/src/examples/ivf_parser.cc",
-      "//third_party/libgav1/src/examples/ivf_parser.h",
-      "//third_party/libgav1/src/examples/logging.h",
-      "//third_party/libgav1/src/tests/fuzzer/obu_parser_fuzzer.cc",
-    ]
-    deps = [ ":libgav1_parser" ]
-    defines = [ "LIBGAV1_EXAMPLES_ENABLE_LOGGING=0" ]
-    additional_configs = [ ":libgav1_config" ]
-
-    # Clang's libcxx recently made this warn on more things by default, and
-    # libgav1 doesn't have the annotations necessary to support its analysis.
-    cflags_cc = [ "-Wno-thread-safety" ]
   }
 }

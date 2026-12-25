@@ -37,17 +37,3 @@ devtools_entrypoint("bundle") {
 
   visibility += default_components_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "helpers.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../../testing",
-    "../../legacy/theme_support:bundle",
-    "../../lit:bundle",
-    "../render_coordinator:bundle",
-  ]
-}

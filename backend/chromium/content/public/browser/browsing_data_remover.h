@@ -243,14 +243,6 @@ class BrowsingDataRemover {
   // Observers.
   virtual void AddObserver(Observer* observer) = 0;
   virtual void RemoveObserver(Observer* observer) = 0;
-
-  // Parameters of the last call are exposed to be used by tests. Removal and
-  // origin type masks equal to -1 mean that no removal has ever been executed.
-  // TODO(msramek): If other consumers than tests are interested in this,
-  // consider returning them in OnBrowsingDataRemoverDone() callback. If not,
-  // consider simplifying this interface by removing these methods and changing
-  // the tests to record the parameters using GMock instead.
-  virtual uint64_t GetPendingTaskCountForTesting() = 0;
 };
 
 }  // namespace content

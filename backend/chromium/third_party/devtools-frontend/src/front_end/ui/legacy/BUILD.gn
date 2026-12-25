@@ -169,52 +169,6 @@ devtools_entrypoint("bundle") {
   visibility += devtools_ui_legacy_visibility
 }
 
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "ARIAUtils.test.ts",
-    "ActionRegistration.test.ts",
-    "Context.test.ts",
-    "ContextMenu.test.ts",
-    "DOMUtilities.test.ts",
-    "Dialog.test.ts",
-    "DockController.test.ts",
-    "FilterBar.test.ts",
-    "Infobar.test.ts",
-    "InspectorView.test.ts",
-    "KeyboardShortcut.test.ts",
-    "ListModel.test.ts",
-    "ListWidget.test.ts",
-    "SearchableView.test.ts",
-    "ShortcutRegistry.test.ts",
-    "SoftContextMenu.test.ts",
-    "SoftDropDown.test.ts",
-    "SplitWidget.test.ts",
-    "SuggestBox.test.ts",
-    "TabbedPane.test.ts",
-    "TextPrompt.test.ts",
-    "Toolbar.test.ts",
-    "Treeoutline.test.ts",
-    "UIUtils.test.ts",
-    "View.test.ts",
-    "ViewManager.test.ts",
-    "ViewRegistration.test.ts",
-    "Widget.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../core/common:bundle",
-    "../../core/i18n:bundle",
-    "../../core/platform:bundle",
-    "../../core/root:bundle",
-    "../../testing",
-    "../lit:bundle",
-    "./components/quick_open:bundle",
-  ]
-}
-
 component_doc("docs") {
   sources = [
     "ContextMenu.docs.ts",

@@ -138,8 +138,6 @@ source_set("libwebp_dsp_headers") {
     "src/src/dsp/dsp.h",
     "src/src/dsp/lossless.h",
     "src/src/dsp/lossless_common.h",
-    "src/src/dsp/mips_macro.h",
-    "src/src/dsp/msa_macro.h",
     "src/src/dsp/neon.h",
     "src/src/dsp/quant.h",
     "src/src/dsp/yuv.h",
@@ -587,90 +585,6 @@ group("libwebp") {
 
 ###############################################################################
 # Executables
-
-if (current_toolchain == host_toolchain) {
-  source_set("example_util") {
-    sources = [
-      "src/examples/example_util.c",
-      "src/examples/example_util.h",
-    ]
-    configs -= [ "//build/config/compiler:chromium_code" ]
-    configs += [ "//build/config/compiler:no_chromium_code" ]
-    if (set_opt_level) {
-      configs -= [ "//build/config/compiler:default_optimization" ]
-      configs += [ "//build/config/compiler:optimize_max" ]
-    }
-
-    deps = [
-      ":imageio_util",
-      ":libwebp_webp",
-    ]
-    configs += [
-      ":libwebp_public_config",
-      ":libwebp_config",
-    ]
-  }
-
-  source_set("imageio_util") {
-    sources = [
-      "src/examples/unicode.h",
-      "src/imageio/imageio_util.c",
-      "src/imageio/imageio_util.h",
-    ]
-    configs -= [ "//build/config/compiler:chromium_code" ]
-    configs += [ "//build/config/compiler:no_chromium_code" ]
-    if (set_opt_level) {
-      configs -= [ "//build/config/compiler:default_optimization" ]
-      configs += [ "//build/config/compiler:optimize_max" ]
-    }
-
-    deps = [ ":libwebp_webp" ]
-    configs += [
-      ":libwebp_public_config",
-      ":libwebp_config",
-    ]
-  }
-
-  source_set("imagedec") {
-    sources = [
-      "src/examples/unicode.h",
-      "src/imageio/image_dec.c",
-      "src/imageio/image_dec.h",
-      "src/imageio/jpegdec.c",
-      "src/imageio/jpegdec.h",
-      "src/imageio/metadata.c",
-      "src/imageio/metadata.h",
-      "src/imageio/pngdec.c",
-      "src/imageio/pngdec.h",
-      "src/imageio/pnmdec.c",
-      "src/imageio/pnmdec.h",
-      "src/imageio/tiffdec.c",
-      "src/imageio/tiffdec.h",
-      "src/imageio/webpdec.c",
-      "src/imageio/webpdec.h",
-      "src/imageio/wicdec.c",
-      "src/imageio/wicdec.h",
-    ]
-    defines = [ "WEBP_HAVE_PNG" ]
-    configs += [ ":libwebp_config" ]
-    configs -= [ "//build/config/compiler:chromium_code" ]
-    configs += [ "//build/config/compiler:no_chromium_code" ]
-    if (set_opt_level) {
-      configs -= [ "//build/config/compiler:default_optimization" ]
-      configs += [ "//build/config/compiler:optimize_max" ]
-    }
-
-    visibility = []
-    visibility = [ ":cwebp" ]
-    deps = [
-      ":imageio_util",
-      ":libwebp_webp",
-      "//third_party/libpng",
-      "//third_party/zlib",
-    ]
-    configs += [ ":libwebp_public_config" ]
-  }
-}
 
 ################################################################################
 # Fuzzers

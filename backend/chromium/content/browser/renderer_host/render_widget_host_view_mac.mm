@@ -507,10 +507,6 @@ void RenderWidgetHostViewMac::Hide() {
   WasOccluded();
 }
 
-void RenderWidgetHostViewMac::WasUnOccluded() {
-  OnShowWithPageVisibility(PageVisibilityState::kVisible);
-}
-
 void RenderWidgetHostViewMac::NotifyHostAndDelegateOnWasShown(
     blink::mojom::RecordContentToVisibleTimeRequestPtr tab_switch_start_state) {
   DCHECK(host_->IsHidden());
@@ -1079,11 +1075,6 @@ void RenderWidgetHostViewMac::CopyFromSurface(
       std::move(callback));
 }
 
-void RenderWidgetHostViewMac::EnsureSurfaceSynchronizedForWebTest() {
-  ++latest_capture_sequence_number_;
-  browser_compositor_->ForceNewSurfaceId();
-}
-
 void RenderWidgetHostViewMac::OnDidUpdateVisualPropertiesComplete(
     const cc::RenderFrameMetadata& metadata) {
   browser_compositor_->UpdateSurfaceFromChild(
@@ -1111,10 +1102,6 @@ void RenderWidgetHostViewMac::TakeFallbackContentFrom(
     ns_view_->SetCALayerParams(*ca_layer_params);
   browser_compositor_->TakeFallbackContentFrom(
       view_mac->browser_compositor_.get());
-}
-
-bool RenderWidgetHostViewMac::IsHTMLFormPopup() const {
-  return !!popup_parent_host_view_;
 }
 
 uint64_t RenderWidgetHostViewMac::GetNSViewId() const {
@@ -1407,10 +1394,6 @@ void RenderWidgetHostViewMac::UnlockPointer() {
 
   if (host())
     host()->LostPointerLock();
-}
-
-bool RenderWidgetHostViewMac::GetIsPointerLockedUnadjustedMovementForTesting() {
-  return pointer_locked_ && pointer_lock_unadjusted_movement_;
 }
 
 bool RenderWidgetHostViewMac::CanBePointerLocked() {

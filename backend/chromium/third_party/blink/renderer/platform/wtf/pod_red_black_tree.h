@@ -138,16 +138,6 @@ class PodRedBlackTree {
 
   bool IsInitialized() const { return arena_.get(); }
 
-  void InitIfNeeded() {
-    if (!arena_)
-      arena_ = PodFreeListArena<Node>::Create();
-  }
-
-  void InitIfNeeded(PodFreeListArena<Node>* arena) {
-    if (!arena_)
-      arena_ = arena;
-  }
-
   void Add(const T& data) {
     DCHECK(IsInitialized());
     Node* node = arena_->template AllocateObject<T>(data);

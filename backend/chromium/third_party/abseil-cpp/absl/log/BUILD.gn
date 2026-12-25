@@ -14,17 +14,6 @@ absl_source_set("absl_log") {
   deps = [ "//third_party/abseil-cpp/absl/log/internal:log_impl" ]
 }
 
-absl_source_set("check") {
-  public = [ "check.h" ]
-  deps = [
-    "//third_party/abseil-cpp/absl/log/internal:check_impl",
-    "//third_party/abseil-cpp/absl/log/internal:check_op",
-    "//third_party/abseil-cpp/absl/log/internal:conditions",
-    "//third_party/abseil-cpp/absl/log/internal:log_message",
-    "//third_party/abseil-cpp/absl/log/internal:strip",
-  ]
-}
-
 absl_source_set("die_if_null") {
   public = [ "die_if_null.h" ]
   deps = [
@@ -34,24 +23,6 @@ absl_source_set("die_if_null") {
     "//third_party/abseil-cpp/absl/base:nullability",
     "//third_party/abseil-cpp/absl/base:nullability_traits_internal",
     "//third_party/abseil-cpp/absl/strings",
-  ]
-}
-
-absl_source_set("flags") {
-  sources = [ "flags.cc" ]
-  public = [ "flags.h" ]
-  deps = [
-    ":globals",
-    "//third_party/abseil-cpp/absl/base:config",
-    "//third_party/abseil-cpp/absl/base:core_headers",
-    "//third_party/abseil-cpp/absl/base:log_severity",
-    "//third_party/abseil-cpp/absl/flags:flag",
-    "//third_party/abseil-cpp/absl/flags:marshalling",
-    "//third_party/abseil-cpp/absl/log/internal:config",
-    "//third_party/abseil-cpp/absl/log/internal:flags",
-    "//third_party/abseil-cpp/absl/log/internal:vlog_config",
-    "//third_party/abseil-cpp/absl/strings",
-    "//third_party/abseil-cpp/absl/strings:string_view",
   ]
 }
 
@@ -120,19 +91,6 @@ absl_source_set("log_sink_registry") {
     "//third_party/abseil-cpp/absl/base:config",
     "//third_party/abseil-cpp/absl/base:nullability",
     "//third_party/abseil-cpp/absl/log/internal:log_sink_set",
-  ]
-}
-
-absl_source_set("log_streamer") {
-  public = [ "log_streamer.h" ]
-  deps = [
-    ":absl_log",
-    "//third_party/abseil-cpp/absl/base:config",
-    "//third_party/abseil-cpp/absl/base:log_severity",
-    "//third_party/abseil-cpp/absl/strings:internal",
-    "//third_party/abseil-cpp/absl/strings:string_view",
-    "//third_party/abseil-cpp/absl/types:optional",
-    "//third_party/abseil-cpp/absl/utility",
   ]
 }
 

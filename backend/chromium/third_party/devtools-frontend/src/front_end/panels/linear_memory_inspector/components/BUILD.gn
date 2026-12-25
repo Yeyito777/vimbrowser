@@ -67,21 +67,3 @@ devtools_entrypoint("bundle") {
 
   visibility += devtools_panels_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "LinearMemoryHighlightChipList.test.ts",
-    "LinearMemoryInspector.test.ts",
-    "LinearMemoryNavigator.test.ts",
-    "LinearMemoryViewer.test.ts",
-    "ValueInterpreterDisplay.test.ts",
-    "ValueInterpreterSettings.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../testing",
-  ]
-}

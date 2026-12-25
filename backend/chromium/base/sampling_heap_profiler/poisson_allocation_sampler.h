@@ -161,14 +161,6 @@ class BASE_EXPORT PoissonAllocationSampler {
   // sample.
   void SetSamplingInterval(size_t sampling_interval_bytes);
 
-  // Returns the current mean sampling interval, in bytes.
-  size_t SamplingInterval() const;
-
-  // Returns statistics about the allocation sampler, and resets the running
-  // counts so that each call to this returns only stats about the period
-  // between calls.
-  PoissonAllocationSamplerStats GetAndResetStats();
-
   ALWAYS_INLINE void OnAllocation(
       const base::allocator::dispatcher::AllocationNotificationData&
           allocation_data);

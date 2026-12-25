@@ -32,8 +32,6 @@ inline constexpr char kSystemFontFamily[] = "system-font-family";
 inline constexpr char kUiToolkitFlag[] = "ui-toolkit";
 // Specify the GTK version to be loaded.
 inline constexpr char kGtkVersionFlag[] = "gtk-version";
-// Specify the QT version to be loaded.
-inline constexpr char kQtVersionFlag[] = "qt-version";
 // Disables GTK IME integration.
 inline constexpr char kDisableGtkIme[] = "disable-gtk-ime";
 #endif

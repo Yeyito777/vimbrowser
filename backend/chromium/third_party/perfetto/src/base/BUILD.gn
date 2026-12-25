@@ -59,10 +59,6 @@ perfetto_component("base") {
       "thread_task_runner.cc",
     ]
   }
-
-  if (enable_perfetto_stderr_crash_dump) {
-    deps += [ ":debug_crash_stack_trace" ]
-  }
 }
 
 perfetto_component("clock_snapshots") {
@@ -110,20 +106,6 @@ if (enable_perfetto_version_gen) {
   }
 }
 
-if (enable_perfetto_stderr_crash_dump) {
-  source_set("debug_crash_stack_trace") {
-    sources = [ "debug_crash_stack_trace.cc" ]
-    deps = [
-      "../../gn:default_deps",
-      "../../include/perfetto/ext/base",
-    ]
-    if (is_linux) {
-      deps += [ "../../gn:libbacktrace" ]
-    }
-    cflags = [ "-Wno-deprecated" ]
-  }
-}
-
 if (enable_perfetto_ipc) {
   # This cannot be in :base as it does not build on WASM.
   perfetto_component("unix_socket") {
@@ -144,44 +126,5 @@ if (enable_perfetto_ipc) {
 if (enable_perfetto_benchmarks) {
   declare_args() {
     perfetto_benchmark_3p_libs_prefix = ""
-  }
-
-  source_set("flat_hash_map_benchmark") {
-    testonly = true
-    deps = [
-      ":base",
-      "../../gn:benchmark",
-      "../../gn:default_deps",
-    ]
-    defines = []
-    if (perfetto_build_standalone && !is_perfetto_build_generator) {
-      defines += [ "PERFETTO_HASH_MAP_COMPARE_ABSL" ]
-      deps += [ "../../buildtools:abseil_cpp" ]
-    }
-    if (perfetto_benchmark_3p_libs_prefix != "") {
-      defines += [ "PERFETTO_HASH_MAP_COMPARE_THIRD_PARTY_LIBS" ]
-      cflags = [ "-isystem${perfetto_benchmark_3p_libs_prefix}/include" ]
-      libs = [
-        "${perfetto_benchmark_3p_libs_prefix}/lib/libfolly.a",
-        "${perfetto_benchmark_3p_libs_prefix}/lib/libabsl_raw_hash_set.a",
-        "${perfetto_benchmark_3p_libs_prefix}/lib/libabsl_hash.a",
-      ]
-    }
-    sources = [ "flat_hash_map_benchmark.cc" ]
-  }
-
-  source_set("benchmarks") {
-    testonly = true
-    deps = [
-      ":base",
-      ":flat_hash_map_benchmark",
-      "../../gn:benchmark",
-      "../../gn:default_deps",
-    ]
-    sources = [
-      "flat_set_benchmark.cc",
-      "rt_mutex_benchmark.cc",
-      "task_runner_benchmark.cc",
-    ]
   }
 }

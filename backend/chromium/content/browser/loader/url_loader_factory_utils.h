@@ -29,15 +29,6 @@ using Interceptor = base::RepeatingCallback<
 // This method must be called on the UI thread.
 CONTENT_EXPORT const Interceptor& GetTestingInterceptor();
 
-// Allows intercepting the URLLoaderFactory creation.
-// For every `SetInterceptorForTesting(non-null interceptor)`,
-// `SetInterceptorForTesting({})` must be called to ensure restoring the default
-// behavior.
-// This method must be called either on the UI thread or before threads start.
-// This callback is run on the UI thread.
-// TODO(crbug.com/40947547): Document when the interception occurs.
-CONTENT_EXPORT void SetInterceptorForTesting(const Interceptor& interceptor);
-
 // Only accessed on the IO thread.
 // Basically the same as `!!GetTestingInterceptor()`, and introduced to avoid
 // possible race conditions between UI/IO threads.

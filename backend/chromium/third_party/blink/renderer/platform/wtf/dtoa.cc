@@ -146,28 +146,6 @@ base::span<const LChar> DoubleToStringConverter::ToStringWithFixedPrecision(
       FormatStringTruncatingTrailingZerosIfNeeded(buffer_, builder));
 }
 
-base::span<const LChar> DoubleToStringConverter::ToStringWithFixedWidth(
-    double d,
-    unsigned decimal_places) {
-  // Mimic String::format("%.[precision]f", ...), but use dtoas rounding
-  // facilities.
-  // "f": Signed value having the form [ - ]dddd.dddd, where dddd is one or more
-  // decimal digits.  The number of digits before the decimal point depends on
-  // the magnitude of the number, and the number of digits after the decimal
-  // point depends on the requested precision.
-  // "precision": The precision value specifies the number of digits after the
-  // decimal point.  If a decimal point appears, at least one digit appears
-  // before it.  The value is rounded to the appropriate number of digits.
-  double_conversion::StringBuilder builder(buffer_.data(), kBufferSize);
-  const double_conversion::DoubleToStringConverter& converter =
-      double_conversion::DoubleToStringConverter::EcmaScriptConverter();
-  converter.ToFixed(d, decimal_places, &builder);
-  base::span<char> result =
-      base::span(buffer_).first(static_cast<size_t>(builder.position()));
-  builder.Finalize();
-  return base::as_byte_span(result);
-}
-
 double ParseDouble(base::span<const LChar> string, size_t& parsed_length) {
   int int_parsed_length = 0;
   double d = GetDoubleConverter().StringToDouble(

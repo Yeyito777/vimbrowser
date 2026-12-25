@@ -167,9 +167,6 @@ BASE_EXPORT bool HexStringToUInt64(std::string_view input, uint64_t* output);
 BASE_EXPORT bool HexStringToBytes(std::string_view input,
                                   std::vector<uint8_t>* output);
 
-// Same as HexStringToBytes, but for an std::string.
-BASE_EXPORT bool HexStringToString(std::string_view input, std::string* output);
-
 // Decodes the hex string `input` into a presized `output`. The output buffer
 // must be sized exactly to `input.size() / 2` or decoding will fail and no
 // bytes will be written to `output`. Decoding an empty input is also

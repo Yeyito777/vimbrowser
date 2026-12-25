@@ -36,10 +36,6 @@ namespace double_conversion {
 // contain a dot or a sign. It must not start with '0', and must not be empty.
 double Strtod(Vector<const char> buffer, int exponent);
 
-// The buffer must only contain digits in the range [0-9]. It must not
-// contain a dot or a sign. It must not start with '0', and must not be empty.
-float Strtof(Vector<const char> buffer, int exponent);
-
 // Same as Strtod, but assumes that 'trimmed' is already trimmed, as if run
 // through TrimAndCut. That is, 'trimmed' must have no leading or trailing
 // zeros, must not be a lone zero, and must not have 'too many' digits.

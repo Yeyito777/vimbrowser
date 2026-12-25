@@ -68,23 +68,6 @@ class BASE_EXPORT PlatformThreadMetrics {
   // rounding it may report slightly higher values under heavy load.
   std::optional<TimeDelta> GetCumulativeCPUUsage();
 
-  // Returns the percentage of time spent executing the thread in the interval
-  // since the last time the method was called, using the current
-  // `cumulative_cpu`. Equivalent to ProcessMetrics::
-  // GetPlatformIndependentCPUUsage(), but this doesn't measure multiple
-  // concurrent threads, so it should always return a value in the range 0% to
-  // 100%. However due to rounding it may report slightly more than 100% under
-  // heavy load.
-  //
-  // Since this API measures usage over an interval, it will return zero on the
-  // first call, and an actual value only on the second and subsequent calls.
-  double GetCPUUsageProportion(TimeDelta cumulative_cpu);
-
-  // Same as the above, but automatically calls GetCumulativeCPUUsage() to
-  // determine the current cumulative CPU. Returns nullopt if
-  // GetCumulativeCPUUsage() fails.
-  std::optional<double> GetCPUUsageProportion();
-
  private:
 #if BUILDFLAG(IS_APPLE)
   explicit PlatformThreadMetrics(PlatformThreadHandle handle)

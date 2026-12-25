@@ -8,7 +8,6 @@ import("//build/config/ui.gni")
 import("//content/common/features.gni")
 import("//media/media_options.gni")
 import("//sandbox/features.gni")
-import("//testing/libfuzzer/fuzzer_test.gni")
 import("//third_party/webrtc/webrtc.gni")
 import("//tools/ipc_fuzzer/ipc_fuzzer.gni")
 import("//ui/gl/features.gni")
@@ -273,7 +272,6 @@ target(link_target_type, "renderer") {
 # See comment at the top of //content/BUILD.gn for how this works.
 group("for_content_tests") {
   visibility = [
-    ":audio_decoder_fuzzer",
     ":audio_decoder_fuzzer__apk__compile_java",
     ":audio_decoder_fuzzer__apk__compile_resources",
     ":audio_decoder_fuzzer__apk__create",
@@ -283,7 +281,6 @@ group("for_content_tests") {
     ":audio_decoder_fuzzer__apk__java__validate",
     ":audio_decoder_fuzzer__library",
     ":audio_decoder_fuzzer__library__jni_registration__native_sources",
-    ":content_security_policy_util_fuzzer",
     ":content_security_policy_util_fuzzer__apk__compile_java",
     ":content_security_policy_util_fuzzer__apk__compile_resources",
     ":content_security_policy_util_fuzzer__apk__create",
@@ -300,39 +297,4 @@ group("for_content_tests") {
   if (!is_component_build) {
     public_deps = [ ":renderer" ]
   }
-}
-
-fuzzer_test("audio_decoder_fuzzer") {
-  # See comment at the top of //content/BUILD.gn for why this is disabled in
-  # component builds.
-  if (is_component_build) {
-    check_includes = false
-  }
-
-  sources = [ "media/audio_decoder_fuzzer.cpp" ]
-  deps = [
-    ":for_content_tests",
-    "//content/test:test_support",
-  ]
-  seed_corpus = "//media/test/data"
-}
-
-fuzzer_test("content_security_policy_util_fuzzer") {
-  # See comment at the top of //content/BUILD.gn for why this is disabled in
-  # component builds.
-  if (is_component_build) {
-    check_includes = false
-  }
-
-  sources = [ "content_security_policy_util_fuzzer.cc" ]
-  deps = [
-    ":for_content_tests",
-    "//base",
-    "//content/test:test_support",
-    "//services/network:network_service",
-    "//services/network/public/cpp",
-    "//services/network/public/mojom",
-  ]
-  dict = "//testing/libfuzzer/fuzzers/dicts/content_security_policy.dict"
-  seed_corpus = "//testing/libfuzzer/fuzzers/content_security_policy_corpus"
 }

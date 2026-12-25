@@ -87,11 +87,6 @@ class ReportingCacheImpl : public ReportingCache {
           reports,
       bool delivery_success) override;
   void RemoveAllReports() override;
-  size_t GetFullReportCountForTesting() const override;
-  size_t GetReportCountWithStatusForTesting(
-      ReportingReport::Status status) const override;
-  bool IsReportPendingForTesting(const ReportingReport* report) const override;
-  bool IsReportDoomedForTesting(const ReportingReport* report) const override;
   void OnParsedHeader(
       const NetworkAnonymizationKey& network_anonymization_key,
       const url::Origin& origin,
@@ -118,34 +113,6 @@ class ReportingCacheImpl : public ReportingCache {
   base::Value GetClientsAsValue() const override;
   size_t GetEndpointCount() const override;
   void Flush() override;
-  ReportingEndpoint GetV1EndpointForTesting(
-      const base::UnguessableToken& reporting_source,
-      const std::string& endpoint_name) const override;
-  ReportingEndpoint GetEndpointForTesting(
-      const ReportingEndpointGroupKey& group_key,
-      const GURL& url) const override;
-  bool EndpointGroupExistsForTesting(const ReportingEndpointGroupKey& group_key,
-                                     OriginSubdomains include_subdomains,
-                                     base::Time expires) const override;
-  bool ClientExistsForTesting(
-      const NetworkAnonymizationKey& network_anonymization_key,
-      const url::Origin& origin) const override;
-  size_t GetEndpointGroupCountForTesting() const override;
-  size_t GetClientCountForTesting() const override;
-  size_t GetReportingSourceCountForTesting() const override;
-  void SetEndpointForTesting(const ReportingEndpointGroupKey& group_key,
-                             const GURL& url,
-                             OriginSubdomains include_subdomains,
-                             base::Time expires,
-                             int priority,
-                             int weight) override;
-  void SetV1EndpointForTesting(const ReportingEndpointGroupKey& group_key,
-                               const base::UnguessableToken& reporting_source,
-                               const IsolationInfo& isolation_info,
-                               const GURL& url) override;
-  void SetEnterpriseEndpointForTesting(
-      const ReportingEndpointGroupKey& group_key,
-      const GURL& url) override;
   IsolationInfo GetIsolationInfoForEndpoint(
       const ReportingEndpoint& endpoint) const override;
 

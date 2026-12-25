@@ -37,9 +37,6 @@ class MEDIA_EXPORT DTS {
   int GetFrameDuration() const;
 
  private:
-  // Logs the parameters of a DTS stream to DVLOG level 3.
-  void LogDtsParameters();
-
   // The maximum sampling frequency stored in the compressed audio stream.
   uint32_t dts_sampling_frequency_ = 0;
 

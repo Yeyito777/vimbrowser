@@ -118,20 +118,6 @@ component("platform") {
     }
 
     if (use_atk) {
-      sources += [
-        "atk_util_auralinux.cc",
-        "atk_util_auralinux.h",
-        "atk_util_auralinux_gtk.cc",
-        "ax_platform_atk_hyperlink.cc",
-        "ax_platform_atk_hyperlink.h",
-        "ax_platform_node_auralinux.cc",
-        "ax_platform_node_auralinux.h",
-        "browser_accessibility_auralinux.cc",
-        "browser_accessibility_auralinux.h",
-        "browser_accessibility_manager_auralinux.cc",
-        "browser_accessibility_manager_auralinux.h",
-      ]
-
       configs += [ "//build/config/linux/atspi2" ]
 
       public_configs = [ "//build/config/linux/atk" ]

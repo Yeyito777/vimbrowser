@@ -87,8 +87,6 @@ class PowerMonitorBroadcastSource : public base::PowerMonitorSource {
       std::unique_ptr<Client> client,
       scoped_refptr<base::SequencedTaskRunner> task_runner);
 
-  Client* client_for_testing() const { return client_.get(); }
-
   base::PowerStateObserver::BatteryPowerStatus GetBatteryPowerStatus()
       const override;
 

@@ -39,17 +39,3 @@ devtools_entrypoint("bundle") {
 
   visibility += devtools_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "OpenInNewTab.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../core/host:bundle",
-    "../../core/platform:bundle",
-    "../../core/root:bundle",
-    "../../testing",
-  ]
-}

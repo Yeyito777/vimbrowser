@@ -65,8 +65,6 @@ class QUICHE_EXPORT QuicBandwidth {
 
   int64_t ToBitsPerSecond() const { return bits_per_second_; }
 
-  int64_t ToKBitsPerSecond() const { return bits_per_second_ / 1000; }
-
   // Returns the product of `this` and the given `time_period` when the
   // parameters are nonnegative and the computation would not overflow.
   // Otherwise, returns `std::nullopt`.

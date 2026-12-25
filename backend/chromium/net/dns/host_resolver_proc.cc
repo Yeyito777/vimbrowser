@@ -32,28 +32,6 @@ HostResolverProc::HostResolverProc(scoped_refptr<HostResolverProc> previous,
 
 HostResolverProc::~HostResolverProc() = default;
 
-int HostResolverProc::ResolveUsingPrevious(
-    const std::string& host,
-    AddressFamily address_family,
-    HostResolverFlags host_resolver_flags,
-    AddressList* addrlist,
-    int* os_error) {
-  if (previous_proc_.get()) {
-    return previous_proc_->Resolve(
-        host, address_family, host_resolver_flags, addrlist, os_error);
-  }
-
-  // If `allow_fallback_to_system_` is false there is no final fallback. It must
-  // be ensured that the Procs can handle any allowed requests. If this check
-  // fails while using MockHostResolver or RuleBasedHostResolverProc, it means
-  // none of the configured rules matched a host resolution request.
-  CHECK(allow_fallback_to_system_);
-
-  // Final fallback is the system resolver.
-  return SystemHostResolverCall(host, address_family, host_resolver_flags,
-                                addrlist, os_error);
-}
-
 void HostResolverProc::SetPreviousProc(scoped_refptr<HostResolverProc> proc) {
   auto current_previous = std::move(previous_proc_);
   // Now that we've guaranteed |this| is the last proc in a chain, we can
@@ -61,10 +39,6 @@ void HostResolverProc::SetPreviousProc(scoped_refptr<HostResolverProc> proc) {
   previous_proc_ = (GetLastProc(proc.get()) == this)
                        ? std::move(current_previous)
                        : std::move(proc);
-}
-
-void HostResolverProc::SetLastProc(scoped_refptr<HostResolverProc> proc) {
-  GetLastProc(this)->SetPreviousProc(std::move(proc));
 }
 
 // static

@@ -1100,12 +1100,6 @@ LayerTreeImpl::TakeSuccessfulPresentationCallbacks() {
   return callbacks;
 }
 
-LayerImpl* LayerTreeImpl::OuterViewportScrollLayerForTesting() const {
-  if (auto* scroll_node = OuterViewportScrollNode())
-    return LayerByElementId(scroll_node->element_id);
-  return nullptr;
-}
-
 ScrollNode* LayerTreeImpl::CurrentlyScrollingNode() {
   DCHECK(IsActiveTree());
   return property_trees_.scroll_tree_mutable().CurrentlyScrollingNode();

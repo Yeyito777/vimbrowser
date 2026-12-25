@@ -182,23 +182,6 @@ class VIZ_COMMON_EXPORT CopyOutputResult {
                               int u_out_stride,
                               base::span<uint8_t> v_out,
                               int v_out_stride) const;
-  // Copies the image planes of an NV12 result to the caller-provided memory.
-  // Returns true if successful, or false if: 1) this result is empty, or 2) the
-  // result format is not NV12 and does not provide a conversion implementation.
-  //
-  // |y_out| and |uv_out| point to the start of the memory regions to
-  // receive each plane. These memory regions must have the following sizes:
-  //
-  //   Y plane:   y_out_stride * size().height() bytes, with
-  //              y_out_stride >= size().width()
-  //   UV plane:  uv_out_stride * CEIL(size().height() / 2) bytes, with
-  //              uv_out_stride >= 2 * CEIL(size().width() / 2)
-  //
-  // The color space is always Rec.709 (see gfx::ColorSpace::CreateREC709()).
-  virtual bool ReadNV12Planes(base::span<uint8_t> y_out,
-                              int y_out_stride,
-                              base::span<uint8_t> uv_out,
-                              int uv_out_stride) const;
 
   // Copies the result into |dest|. The result is in N32Premul form. Returns
   // true if successful, or false if: 1) the result is empty, or 2) the result

@@ -31,11 +31,6 @@ component("storage_monitor") {
       "Foundation.framework",
       "UniformTypeIdentifiers.framework",
     ]
-  } else if (is_linux) {
-    if (use_udev) {
-    } else {
-      sources += [ "storage_monitor_dummy.cc" ]
-    }
   }
 
   if (use_udev) {

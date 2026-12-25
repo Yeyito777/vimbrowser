@@ -116,10 +116,6 @@ class IDNSpoofChecker {
   // input string.
   std::u16string MaybeRemoveDiacritics(const std::u16string& hostname);
 
-  // Used for unit tests.
-  static void SetTrieParamsForTesting(const HuffmanTrieParams& trie_params);
-  static void RestoreTrieParamsForTesting();
-
  private:
   // Store information about various language scripts whose letters can be used
   // to make whole-script-confusable spoofs (e.g. ѕсоре[.]com where all letters

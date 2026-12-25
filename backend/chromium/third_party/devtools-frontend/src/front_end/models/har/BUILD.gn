@@ -4,7 +4,6 @@
 
 import("../../../scripts/build/ninja/devtools_entrypoint.gni")
 import("../../../scripts/build/ninja/devtools_module.gni")
-import("../../../scripts/build/typescript/typescript.gni")
 
 devtools_module("har") {
   sources = [
@@ -34,25 +33,5 @@ devtools_entrypoint("bundle") {
     "../../panels/common/*",
     "../../panels/network/*",
     "../extensions/*",
-  ]
-}
-
-ts_library("unittests") {
-  testonly = true
-
-  sources = [
-    "Importer.test.ts",
-    "Log.test.ts",
-    "Writer.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../core/common:bundle",
-    "../../core/platform:bundle",
-    "../../core/sdk:bundle",
-    "../../generated:protocol",
-    "../../testing",
-    "../text_utils:bundle",
   ]
 }

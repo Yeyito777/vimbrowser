@@ -102,8 +102,6 @@ class MEDIA_EXPORT SincResampler {
   // kMaxKernelSize most of the time, but varies based on `request_frames_`;
   size_t KernelSize() const;
 
-  base::span<const float> get_kernel_for_testing() { return kernel_storage_; }
-
  private:
   FRIEND_TEST_ALL_PREFIXES(SincResamplerTest, Convolve);
   FRIEND_TEST_ALL_PREFIXES(SincResamplerPerfTest, Convolve_unoptimized_aligned);

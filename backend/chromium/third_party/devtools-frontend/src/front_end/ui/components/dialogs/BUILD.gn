@@ -43,21 +43,3 @@ devtools_entrypoint("bundle") {
 
   visibility = [ "*" ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "ButtonDialog.test.ts",
-    "Dialog.test.ts",
-    "ShortcutDialog.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../core/platform:bundle",
-    "../../../testing",
-    "../../legacy:bundle",
-    "../render_coordinator:bundle",
-  ]
-}

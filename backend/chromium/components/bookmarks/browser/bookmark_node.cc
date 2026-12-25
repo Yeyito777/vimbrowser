@@ -81,15 +81,6 @@ bool BookmarkNode::SetMetaInfo(const std::string& key,
   return true;
 }
 
-bool BookmarkNode::DeleteMetaInfo(const std::string& key) {
-  if (!meta_info_map_)
-    return false;
-  bool erased = meta_info_map_->erase(key) != 0;
-  if (meta_info_map_->empty())
-    meta_info_map_.reset();
-  return erased;
-}
-
 void BookmarkNode::SetMetaInfoMap(const MetaInfoMap& meta_info_map) {
   if (meta_info_map.empty())
     meta_info_map_.reset();
@@ -107,14 +98,6 @@ const std::u16string& BookmarkNode::GetTitledUrlNodeTitle() const {
 
 const GURL& BookmarkNode::GetTitledUrlNodeUrl() const {
   return url_;
-}
-
-std::vector<std::u16string_view> BookmarkNode::GetTitledUrlNodeAncestorTitles()
-    const {
-  std::vector<std::u16string_view> paths;
-  for (const BookmarkNode* n = this; n->parent(); n = n->parent())
-    paths.push_back(n->parent()->GetTitle());
-  return paths;
 }
 
 BookmarkNode::BookmarkNode(int64_t id,

@@ -77,10 +77,6 @@ struct NET_EXPORT_PRIVATE FakeIndexData {
 };
 static_assert(std::has_unique_object_representations_v<FakeIndexData>);
 
-// Exposed for testing.
-NET_EXPORT_PRIVATE bool UpgradeIndexV5V6(BackendFileOperations* file_operations,
-                                         const base::FilePath& cache_directory);
-
 }  // namespace disk_cache
 
 #endif  // NET_DISK_CACHE_SIMPLE_SIMPLE_VERSION_UPGRADE_H_

@@ -110,24 +110,6 @@ std::string SysInfo::CPUModelName() {
 }
 
 // static
-std::string SysInfo::HardwareModelName() {
-  // Note that there is lots of code out there that uses "hw.model", but that is
-  // deprecated in favor of "hw.product" as used here. See the sysctl.h file for
-  // more info.
-  return StringSysctl({CTL_HW, HW_PRODUCT}).value_or(std::string{});
-}
-
-// static
-SysInfo::HardwareInfo SysInfo::GetHardwareInfoSync() {
-  HardwareInfo info;
-  info.manufacturer = "Apple Inc.";
-  info.model = HardwareModelName();
-  DCHECK(IsStringUTF8(info.manufacturer));
-  DCHECK(IsStringUTF8(info.model));
-  return info;
-}
-
-// static
 void SysInfo::SetCpuSecurityMitigationsEnabled() {
   // Setting `g_is_cpu_security_mitigation_enabled_read` after it has been read
   // is disallowed because it could indicate that some code got a number of

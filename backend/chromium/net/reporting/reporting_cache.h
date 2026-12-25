@@ -156,23 +156,6 @@ class NET_EXPORT ReportingCache {
   // until no longer pending.
   virtual void RemoveAllReports() = 0;
 
-  // Gets the count of reports in the cache, *including* doomed reports.
-  //
-  // Needed to ensure that doomed reports are eventually deleted, since no
-  // method provides a view of *every* report in the cache, just non-doomed
-  // ones.
-  virtual size_t GetFullReportCountForTesting() const = 0;
-
-  // Gets the count of reports in the cache with a specific `status`.
-  virtual size_t GetReportCountWithStatusForTesting(
-      ReportingReport::Status status) const = 0;
-
-  virtual bool IsReportPendingForTesting(
-      const ReportingReport* report) const = 0;
-
-  virtual bool IsReportDoomedForTesting(
-      const ReportingReport* report) const = 0;
-
   // Adds a new client to the cache for |origin|, or updates the existing one
   // to match the new header. All values are assumed to be valid as they have
   // passed through the ReportingHeaderParser.
@@ -270,70 +253,6 @@ class NET_EXPORT ReportingCache {
   // Returns all V1 endpoints keyed by origin.
   virtual base::flat_map<url::Origin, std::vector<ReportingEndpoint>>
   GetV1ReportingEndpointsByOrigin() const = 0;
-
-  // Returns the endpoint named |endpoint_name| for the reporting source, if it
-  // was configured with the Reporting-Endpoints header, otherwise returns an
-  // invalid ReportingEndpoint.
-  // |reporting_source| must not be empty.
-  virtual ReportingEndpoint GetV1EndpointForTesting(
-      const base::UnguessableToken& reporting_source,
-      const std::string& endpoint_name) const = 0;
-
-  // Finds an endpoint for the given |group_key| and |url|, otherwise returns an
-  // invalid ReportingEndpoint.
-  virtual ReportingEndpoint GetEndpointForTesting(
-      const ReportingEndpointGroupKey& group_key,
-      const GURL& url) const = 0;
-
-  // Returns whether an endpoint group with exactly the given properties exists
-  // in the cache. If |expires| is base::Time(), it will not be checked.
-  virtual bool EndpointGroupExistsForTesting(
-      const ReportingEndpointGroupKey& group_key,
-      OriginSubdomains include_subdomains,
-      base::Time expires) const = 0;
-
-  // Returns whether a client for the given (NAK, Origin) exists.
-  virtual bool ClientExistsForTesting(
-      const NetworkAnonymizationKey& network_anonymization_key,
-      const url::Origin& origin) const = 0;
-
-  // Returns number of endpoint groups.
-  virtual size_t GetEndpointGroupCountForTesting() const = 0;
-
-  // Returns number of endpoint groups.
-  virtual size_t GetClientCountForTesting() const = 0;
-
-  // Returns number of reporting source tokens associated with endpoints.
-  virtual size_t GetReportingSourceCountForTesting() const = 0;
-
-  // Sets an endpoint with the given properties in a group with the given
-  // properties, bypassing header parsing. Note that the endpoint is not
-  // guaranteed to exist in the cache after calling this function, if endpoint
-  // eviction is triggered. Unlike the AddOrUpdate*() methods used in header
-  // parsing, this method inserts or updates a single endpoint while leaving the
-  // existing configuration for that origin intact.
-  virtual void SetEndpointForTesting(const ReportingEndpointGroupKey& group_key,
-                                     const GURL& url,
-                                     OriginSubdomains include_subdomains,
-                                     base::Time expires,
-                                     int priority,
-                                     int weight) = 0;
-
-  // Sets a V1 named endpoint with the given key for `reporting_source`,
-  // bypassing header parsing. This method inserts a single endpoint while
-  // leaving the existing configuration for that source intact. If any
-  // endpoints already exist for this source, then `isolation_info` must
-  // match the value that was previously associated with it.
-  virtual void SetV1EndpointForTesting(
-      const ReportingEndpointGroupKey& group_key,
-      const base::UnguessableToken& reporting_source,
-      const IsolationInfo& isolation_info,
-      const GURL& url) = 0;
-
-  // Sets an enterprise endpoint.
-  virtual void SetEnterpriseEndpointForTesting(
-      const ReportingEndpointGroupKey& group_key,
-      const GURL& url) = 0;
 
   // Gets the isolation info associated with `reporting_source`, used when
   // determining which credentials to send for a given report. If

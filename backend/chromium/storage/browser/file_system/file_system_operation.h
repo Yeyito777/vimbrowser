@@ -377,11 +377,6 @@ class FileSystemOperation {
 
  protected:
   FileSystemOperation() = default;
-
-  // Allows subclasses to call the FileSystemOperationImpl constructor.
-  static base::PassKey<FileSystemOperation> CreatePassKey() {
-    return base::PassKey<FileSystemOperation>();
-  }
 };
 
 }  // namespace storage

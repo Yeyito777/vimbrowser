@@ -166,16 +166,6 @@ class MEDIA_EXPORT VideoFrame : public base::RefCountedThreadSafe<VideoFrame> {
                                                const gfx::Size& natural_size,
                                                base::TimeDelta timestamp);
 
-  // Used by Chromecast only.
-  // Create a new frame that doesn't contain any valid video content. This frame
-  // is meant to be sent to compositor to inform that the compositor should
-  // punch a transparent hole so the video underlay will be visible.
-  // |overlay_plane_id| is stored in metadata() as |tracking_token|.
-  static scoped_refptr<VideoFrame> CreateVideoHoleFrame(
-      const base::UnguessableToken& overlay_plane_id,
-      const gfx::Size& natural_size,
-      base::TimeDelta timestamp);
-
   // Creates a frame that doesn't contain any valid video content.
   // |tracking_token| is stored in the frame metadata and can be used to look up
   // the underlying resource or VideoFrame source. The resulting frame's
@@ -383,12 +373,6 @@ class MEDIA_EXPORT VideoFrame : public base::RefCountedThreadSafe<VideoFrame> {
   static gfx::Size PlaneSizeInSamples(VideoPixelFormat format,
                                       size_t plane,
                                       const gfx::Size& coded_size);
-
-  // Returns horizontal bits per pixel for given |plane| and |format|.
-  static int PlaneHorizontalBitsPerPixel(VideoPixelFormat format, size_t plane);
-
-  // Returns bits per pixel for given |plane| and |format|.
-  static int PlaneBitsPerPixel(VideoPixelFormat format, size_t plane);
 
   // Returns the number of bytes per row for the given plane, format, and width.
   // The width may be aligned to format requirements.

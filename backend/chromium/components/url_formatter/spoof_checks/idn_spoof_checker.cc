@@ -828,17 +828,4 @@ bool IDNSpoofChecker::IsLabelWholeScriptConfusableForScript(
              label_characters_belonging_to_script);
 }
 
-// static
-void IDNSpoofChecker::SetTrieParamsForTesting(
-    const HuffmanTrieParams& trie_params) {
-  GetTrieParams() = trie_params;
-}
-
-// static
-void IDNSpoofChecker::RestoreTrieParamsForTesting() {
-  GetTrieParams() =
-      HuffmanTrieParams{kTopDomainsHuffmanTree, kTopDomainsTrie,
-                        kTopDomainsTrieBits, kTopDomainsRootPosition};
-}
-
 }  // namespace url_formatter

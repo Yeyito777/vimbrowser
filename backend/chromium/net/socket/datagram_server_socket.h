@@ -71,10 +71,6 @@ class NET_EXPORT DatagramServerSocket : public DatagramSocket {
   // Should be called before Listen().
   virtual void AllowAddressReuse() = 0;
 
-  // Allow sending and receiving packets to and from broadcast addresses.
-  // Should be called before Listen().
-  virtual void AllowBroadcast() = 0;
-
   // Allow the socket to share the local address to which the socket will be
   // bound with other processes and attempt to allow all such sockets to receive
   // the same multicast messages.

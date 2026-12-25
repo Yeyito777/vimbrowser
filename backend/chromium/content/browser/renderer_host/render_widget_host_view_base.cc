@@ -346,11 +346,6 @@ RenderWidgetHostViewBase::GetDisplayHitTestQuery() const {
   return GetHostFrameSinkManager()->GetDisplayHitTestQuery();
 }
 
-bool RenderWidgetHostViewBase::
-    GetIsPointerLockedUnadjustedMovementForTesting() {
-  return false;
-}
-
 bool RenderWidgetHostViewBase::CanBePointerLocked() {
   return HasFocus();
 }
@@ -745,11 +740,6 @@ void RenderWidgetHostViewBase::DidNavigate() {
     host()->SynchronizeVisualProperties();
 }
 
-WebContentsAccessibility*
-RenderWidgetHostViewBase::GetWebContentsAccessibility() {
-  return nullptr;
-}
-
 ui::Compositor* RenderWidgetHostViewBase::GetCompositor() {
   return nullptr;
 }
@@ -758,10 +748,6 @@ ui::mojom::VirtualKeyboardMode
 RenderWidgetHostViewBase::GetVirtualKeyboardMode() {
   // Only platforms supporting these APIs will implement this.
   return ui::mojom::VirtualKeyboardMode::kUnset;
-}
-
-bool RenderWidgetHostViewBase::IsHTMLFormPopup() const {
-  return false;
 }
 
 void RenderWidgetHostViewBase::OnShowWithPageVisibility(

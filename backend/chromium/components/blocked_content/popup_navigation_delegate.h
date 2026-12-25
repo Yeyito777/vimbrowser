@@ -42,9 +42,6 @@ class PopupNavigationDelegate {
         navigated_or_inserted_contents = nullptr;
     WindowOpenDisposition disposition = WindowOpenDisposition::UNKNOWN;
   };
-  virtual NavigateResult NavigateWithGesture(
-      const blink::mojom::WindowFeatures& window_features,
-      std::optional<WindowOpenDisposition> updated_disposition) = 0;
 
   // Called when the navigation represented by this class was blocked.
   virtual void OnPopupBlocked(content::WebContents* web_contents,

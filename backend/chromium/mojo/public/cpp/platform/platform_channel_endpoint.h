@@ -79,9 +79,6 @@ class COMPONENT_EXPORT(MOJO_CPP_PLATFORM) PlatformChannelEndpoint {
   // PrepareToPass() was called.
   void ProcessLaunchAttempted();
 
-  [[nodiscard]] static PlatformChannelEndpoint RecoverFromString(
-      std::string_view value);
-
  private:
   PlatformHandle handle_;
 };

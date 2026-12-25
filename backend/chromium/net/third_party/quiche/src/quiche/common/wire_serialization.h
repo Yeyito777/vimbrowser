@@ -221,9 +221,6 @@ class QUICHE_EXPORT WireStringWithLengthPrefix {
   absl::string_view value_;
 };
 
-// Represents varint62-prefixed strings.
-using WireStringWithVarInt62Length = WireStringWithLengthPrefix<WireVarInt62>;
-
 // Allows std::optional to be used with this API. For instance, if the spec
 // defines
 //   [Context ID (i)]
@@ -381,25 +378,6 @@ absl::StatusOr<QuicheBuffer> SerializeIntoBuffer(
   }
 
   QuicheBuffer buffer(allocator, buffer_size);
-  QuicheDataWriter writer(buffer.size(), buffer.data());
-  QUICHE_RETURN_IF_ERROR(SerializeIntoWriter(writer, data...));
-  if (writer.remaining() != 0) {
-    return absl::InternalError(absl::StrCat(
-        "Excess ", writer.remaining(), " bytes allocated while serializing"));
-  }
-  return buffer;
-}
-
-// SerializeIntoBuffer() that returns std::string instead of QuicheBuffer.
-template <typename... Ts>
-absl::StatusOr<std::string> SerializeIntoString(Ts... data) {
-  size_t buffer_size = ComputeLengthOnWire(data...);
-  if (buffer_size == 0) {
-    return std::string();
-  }
-
-  std::string buffer;
-  buffer.resize(buffer_size);
   QuicheDataWriter writer(buffer.size(), buffer.data());
   QUICHE_RETURN_IF_ERROR(SerializeIntoWriter(writer, data...));
   if (writer.remaining() != 0) {

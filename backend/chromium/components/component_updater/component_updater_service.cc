@@ -227,22 +227,6 @@ bool CrxUpdateService::RegisterComponent(
   return true;
 }
 
-bool CrxUpdateService::UnregisterComponent(const std::string& id) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  auto it = components_.find(id);
-  if (it == components_.end()) {
-    return false;
-  }
-
-  // Delay the uninstall of the component if the component is being updated.
-  if (update_client_->IsUpdating(id)) {
-    components_pending_unregistration_.push_back(id);
-    return true;
-  }
-
-  return DoUnregisterComponent(id);
-}
-
 bool CrxUpdateService::DoUnregisterComponent(const std::string& id) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
@@ -259,15 +243,6 @@ bool CrxUpdateService::DoUnregisterComponent(const std::string& id) {
   return result;
 }
 
-std::vector<std::string> CrxUpdateService::GetComponentIDs() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  std::vector<std::string> ids;
-  for (const auto& [app_id, registration] : components_) {
-    ids.push_back(app_id);
-  }
-  return ids;
-}
-
 std::vector<ComponentInfo> CrxUpdateService::GetComponents() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   std::vector<ComponentInfo> result;
@@ -278,11 +253,6 @@ std::vector<ComponentInfo> CrxUpdateService::GetComponents() const {
         config_->GetPersistedData()->GetCohort(registration.app_id));
   }
   return result;
-}
-
-OnDemandUpdater& CrxUpdateService::GetOnDemandUpdater() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return *this;
 }
 
 update_client::CrxComponent CrxUpdateService::ToCrxComponent(
@@ -344,23 +314,6 @@ void CrxUpdateService::MaybeThrottle(const std::string& id,
 
   // Unblock the request if the request can't be throttled.
   std::move(callback).Run();
-}
-
-void CrxUpdateService::OnDemandUpdate(const std::string& id,
-                                      Priority priority,
-                                      Callback callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (!GetComponent(id)) {
-    if (!callback.is_null()) {
-      base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-          FROM_HERE, base::BindOnce(std::move(callback),
-                                    update_client::Error::INVALID_ARGUMENT));
-    }
-    return;
-  }
-
-  OnDemandUpdateInternal(id, priority, std::move(callback));
 }
 
 bool CrxUpdateService::OnDemandUpdateWithCooldown(const std::string& id) {
@@ -429,27 +382,6 @@ bool CrxUpdateService::CheckForUpdates(
                              std::move(on_finished)),
                          base::TimeTicks::Now())));
   return true;
-}
-
-bool CrxUpdateService::GetComponentDetails(const std::string& id,
-                                           CrxUpdateItem* item) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  // First, if this component is currently being updated, return its state from
-  // the update client.
-  if (update_client_->GetCrxUpdateState(id, item)) {
-    return true;
-  }
-
-  // Otherwise, return the last seen state of the component, if such a
-  // state exists.
-  const auto component_states_it = component_states_.find(id);
-  if (component_states_it != component_states_.end()) {
-    *item = component_states_it->second;
-    return true;
-  }
-
-  return false;
 }
 
 void CrxUpdateService::GetCrxComponents(

@@ -115,8 +115,6 @@ class ClientUsageTracker : public SpecialStoragePolicy::Observer {
   // TODO(crbug.com/40184305): Migrate to use StorageKey when the StoragePolicy
   // is migrated to use StorageKey instead of Origin.
   void OnGranted(const url::Origin& origin_url, int change_flags) override;
-  void OnRevoked(const url::Origin& origin_url, int change_flags) override;
-  void OnCleared() override;
 
   bool IsStorageUnlimited(const blink::StorageKey& storage_key) const;
 

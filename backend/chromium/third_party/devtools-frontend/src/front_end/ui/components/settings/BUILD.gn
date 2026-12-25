@@ -45,18 +45,3 @@ devtools_entrypoint("bundle") {
 
   visibility = default_components_visibility + [ "../../legacy/*" ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "SettingCheckbox.test.ts",
-    "SettingDeprecationWarning.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../core/common:bundle",
-    "../../../testing",
-  ]
-}

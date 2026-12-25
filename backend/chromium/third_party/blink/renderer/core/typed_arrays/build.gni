@@ -20,8 +20,3 @@ blink_core_sources_typed_arrays = [
   "dom_typed_array.cc",
   "dom_typed_array.h",
 ]
-
-blink_core_tests_typed_arrays = [
-  "array_buffer/array_buffer_contents_test.cc",
-  "dom_array_buffer_test.cc",
-]

@@ -46,19 +46,3 @@ devtools_entrypoint("bundle") {
 
   visibility = default_components_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "FeedbackButton.test.ts",
-    "PanelFeedback.test.ts",
-    "PreviewToggle.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../testing",
-    "../render_coordinator:bundle",
-  ]
-}

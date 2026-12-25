@@ -109,7 +109,6 @@ class CONTENT_EXPORT DownloadManagerImpl
   void PostInitialization(DownloadInitializationDependency dependency) override;
   bool IsManagerInitialized() override;
   BrowserContext* GetBrowserContext() override;
-  void CheckForHistoryFilesRemoval() override;
   void OnHistoryQueryComplete(
       base::OnceClosure load_history_downloads_cb) override;
   download::DownloadItem* GetDownload(uint32_t id) override;

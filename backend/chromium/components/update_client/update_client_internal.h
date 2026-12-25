@@ -56,8 +56,6 @@ class UpdateClientImpl : public UpdateClient {
               CrxStateChangeCallback crx_state_change_callback,
               bool is_foreground,
               Callback callback) override;
-  bool GetCrxUpdateState(const std::string& id,
-                         CrxUpdateItem* update_item) const override;
   bool IsUpdating(const std::string& id) const override;
   void Stop() override;
   void SendPing(const CrxComponent& crx_component,

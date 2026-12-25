@@ -19,7 +19,6 @@ class Device : public mojom::Device {
   virtual void StartInProcess(
       const media::VideoCaptureParams& requested_settings,
       const base::WeakPtr<media::VideoFrameReceiver>& frame_handler) {}
-  virtual void StopInProcess() {}
 };
 
 }  // namespace video_capture

@@ -30,7 +30,6 @@ inline constexpr int64_t kProtocolMaxInt = 1LL << 53;
 // Event type codes as described in //docs/updater/protocol_4.md.
 inline constexpr int kEventInstall = 2;
 inline constexpr int kEventUpdate = 3;
-inline constexpr int kEventUninstall = 4;
 inline constexpr int kEventDownload = 14;
 inline constexpr int kEventXz = 60;
 inline constexpr int kEventCrx3 = 63;

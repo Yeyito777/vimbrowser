@@ -645,10 +645,6 @@ bool ProfileImpl::IsNewProfile() const {
          PrefService::INITIALIZATION_STATUS_CREATED_NEW_PREF_STORE;
 }
 
-bool ProfileImpl::IsSignedIn() {
-  return false;
-}
-
 GURL ProfileImpl::GetHomePage() {
   // --homepage overrides any preferences.
   const base::CommandLine& command_line =

@@ -78,8 +78,6 @@ void DownloadItemImplDelegate::ResumeInterruptedDownload(
     std::unique_ptr<DownloadUrlParameters> params,
     const std::string& serialized_embedder_download_data) {}
 
-void DownloadItemImplDelegate::UpdatePersistence(DownloadItemImpl* download) {}
-
 void DownloadItemImplDelegate::OpenDownload(DownloadItemImpl* download) {}
 
 void DownloadItemImplDelegate::ShowDownloadInShell(DownloadItemImpl* download) {

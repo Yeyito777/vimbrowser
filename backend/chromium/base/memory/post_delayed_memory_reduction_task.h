@@ -85,7 +85,6 @@ class BASE_EXPORT OneShotDelayedBackgroundTimer final {
   };
 
   class TimerImpl;
-  class TaskImpl;
 
   std::unique_ptr<OneShotDelayedBackgroundTimerImpl> impl_;
 };

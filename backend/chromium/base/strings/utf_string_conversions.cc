@@ -354,16 +354,4 @@ std::string UTF16ToASCII(std::u16string_view utf16) {
   return std::string(utf16.begin(), utf16.end());
 }
 
-#if defined(WCHAR_T_IS_16_BIT)
-std::wstring ASCIIToWide(std::string_view ascii) {
-  DCHECK(IsStringASCII(ascii)) << ascii;
-  return std::wstring(ascii.begin(), ascii.end());
-}
-
-std::string WideToASCII(std::wstring_view wide) {
-  DCHECK(IsStringASCII(wide)) << wide;
-  return std::string(wide.begin(), wide.end());
-}
-#endif  // defined(WCHAR_T_IS_16_BIT)
-
 }  // namespace base

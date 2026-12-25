@@ -91,10 +91,7 @@ if (current_toolchain == host_toolchain) {
     sources = nasmlib_sources + nasm_sources
     sources += [
       "config/config-linux.h",
-      "config/config-mac.h",
       "config/config.h",
-      "config/msvc.h",
-      "config/unconfig.h",
     ]
 
     configs -= configs_to_delete

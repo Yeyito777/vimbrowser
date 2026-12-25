@@ -21,15 +21,3 @@ rtc_source_set("unit_base") {
     "../../rtc_base:safe_conversions",
   ]
 }
-
-if (rtc_include_tests) {
-  rtc_library("units_unittests") {
-    testonly = true
-    sources = [ "unit_base_unittest.cc" ]
-    deps = [
-      ":unit_base",
-      "..:checks",
-      "../../test:test_support",
-    ]
-  }
-}

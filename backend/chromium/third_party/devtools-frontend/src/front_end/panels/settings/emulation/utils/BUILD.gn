@@ -32,17 +32,3 @@ devtools_entrypoint("bundle") {
 
   visibility += devtools_panels_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "StructuredHeaders.test.ts",
-    "UserAgentMetadata.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../../testing",
-  ]
-}

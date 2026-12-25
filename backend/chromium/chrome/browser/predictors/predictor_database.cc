@@ -133,8 +133,4 @@ PredictorDatabase::resource_prefetch_tables() {
   return db_->resource_prefetch_tables_;
 }
 
-sql::Database* PredictorDatabase::GetDatabase() {
-  return db_->db_.get();
-}
-
 }  // namespace predictors

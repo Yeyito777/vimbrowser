@@ -77,7 +77,6 @@ class BASE_EXPORT CPU final {
   int family() const { return family_; }
   int type() const { return type_; }
   int extended_model() const { return ext_model_; }
-  int extended_family() const { return ext_family_; }
 #if defined(ARCH_CPU_X86_FAMILY)
   bool has_mmx() const { return has_mmx_; }
   bool has_sse() const { return has_sse_; }

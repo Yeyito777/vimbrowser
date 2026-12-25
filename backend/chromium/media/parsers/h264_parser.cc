@@ -51,27 +51,6 @@ bool H264SliceHeader::IsSISlice() const {
 
 H264NALU::H264NALU() = default;
 
-// static
-void H264SPS::GetLevelConfigFromProfileLevel(VideoCodecProfile profile,
-                                             uint8_t level,
-                                             int* level_idc,
-                                             bool* constraint_set3_flag) {
-  // Spec A.3.1.
-  // Note: we always use h264_output_level = 9 to indicate Level 1b in
-  //       VideoEncodeAccelerator::Config, in order to tell apart from Level 1.1
-  //       which level IDC is also 11.
-  // For Baseline and Main profile, if requested level is Level 1b, set
-  // level_idc to 11 and constraint_set3_flag to true. Otherwise, set level_idc
-  // to 9 for Level 1b, and ten times level number for others.
-  if ((profile == H264PROFILE_BASELINE || profile == H264PROFILE_MAIN) &&
-      level == kLevelIDC1B) {
-    *level_idc = 11;
-    *constraint_set3_flag = true;
-  } else {
-    *level_idc = level;
-  }
-}
-
 H264SPS::H264SPS() = default;
 H264SPS::H264SPS(const H264SPS&) = default;
 H264SPS& H264SPS::operator=(const H264SPS&) = default;

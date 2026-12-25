@@ -288,7 +288,6 @@ if (is_win || is_linux || is_chromeos || is_mac || is_fuchsia || is_ios ||
       "Numeric.h",
       "PlacementAllocated.h",
       "Platform.h",
-      "Preprocessor.h",
       "Range.h",
       "Ref.h",
       "RefBase.h",
@@ -319,14 +318,12 @@ if (is_win || is_linux || is_chromeos || is_mac || is_fuchsia || is_ios ||
       "WeakRef.h",
       "WeakRefSupport.cpp",
       "WeakRefSupport.h",
-      "egl_platform.h",
       "ityp_array.h",
       "ityp_bitset.h",
       "ityp_span.h",
       "ityp_stack_vec.h",
       "ityp_vector.h",
       "vulkan_platform.h",
-      "xlib_with_undefs.h",
     ]
     sources += get_target_outputs(":dawn_gpu_info_gen")
 

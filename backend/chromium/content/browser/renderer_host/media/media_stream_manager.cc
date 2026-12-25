@@ -3223,16 +3223,6 @@ void MediaStreamManager::SetCapturingLinkSecured(
   }
 }
 
-void MediaStreamManager::SetStateForTesting(
-    size_t request_index,
-    blink::mojom::MediaStreamType stream_type,
-    MediaRequestState new_state) {
-  DCHECK_LT(request_index, requests_.size());
-  auto requests_iterator = requests_.begin();
-  std::advance(requests_iterator, request_index);
-  requests_iterator->second->SetState(stream_type, new_state);
-}
-
 
 MediaStreamDevices MediaStreamManager::ConvertToMediaStreamDevices(
     MediaStreamType stream_type,

@@ -53,40 +53,4 @@ uint32_t MakeQuicTag(uint8_t a, uint8_t b, uint8_t c, uint8_t d) {
          static_cast<uint32_t>(c) << 16 | static_cast<uint32_t>(d) << 24;
 }
 
-bool ContainsQuicTag(const QuicTagVector& tag_vector, QuicTag tag) {
-  return std::find(tag_vector.begin(), tag_vector.end(), tag) !=
-         tag_vector.end();
-}
-
-QuicTag ParseQuicTag(absl::string_view tag_string) {
-  quiche::QuicheTextUtils::RemoveLeadingAndTrailingWhitespace(&tag_string);
-  std::string tag_bytes;
-  if (tag_string.length() == 8 &&
-      absl::HexStringToBytes(tag_string, &tag_bytes)) {
-    tag_string = tag_bytes;
-  }
-  QuicTag tag = 0;
-  // Iterate over every character from right to left.
-  for (auto it = tag_string.rbegin(); it != tag_string.rend(); ++it) {
-    // The cast here is required on platforms where char is signed.
-    unsigned char token_char = static_cast<unsigned char>(*it);
-    tag <<= 8;
-    tag |= token_char;
-  }
-  return tag;
-}
-
-QuicTagVector ParseQuicTagVector(absl::string_view tags_string) {
-  QuicTagVector tag_vector;
-  quiche::QuicheTextUtils::RemoveLeadingAndTrailingWhitespace(&tags_string);
-  if (!tags_string.empty()) {
-    std::vector<absl::string_view> tag_strings =
-        absl::StrSplit(tags_string, ',');
-    for (absl::string_view tag_string : tag_strings) {
-      tag_vector.push_back(ParseQuicTag(tag_string));
-    }
-  }
-  return tag_vector;
-}
-
 }  // namespace quic

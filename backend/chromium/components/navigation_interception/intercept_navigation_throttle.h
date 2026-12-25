@@ -65,8 +65,6 @@ class InterceptNavigationThrottle : public content::NavigationThrottle {
 
   content::NavigationThrottle::ThrottleCheckResult Defer();
 
-  base::WeakPtr<InterceptNavigationThrottle> GetWeakPtrForTesting();
-
   // This callback should be called at the start of navigation and every
   // redirect, until |should_ignore_| is true.
   // Note: the callback can delete |this|.

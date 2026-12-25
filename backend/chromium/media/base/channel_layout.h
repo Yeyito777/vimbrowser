@@ -189,7 +189,6 @@ MEDIA_EXPORT ChannelLayout GuessChannelLayout(int channels);
 // Returns CHANNEL_LAYOUT_DISCRETE if the bitmask does not match any known
 // channel layout.
 using ChannelMask = uint32_t;
-MEDIA_EXPORT ChannelLayout ChannelMaskToLayout(ChannelMask channel_mask);
 
 // Returns a string representation of the channel layout.
 MEDIA_EXPORT const char* ChannelLayoutToString(ChannelLayout layout);

@@ -62,18 +62,6 @@ inline quic::QuicSocketAddress ToQuicSocketAddress(IPEndPoint address) {
   return quic::QuicSocketAddress(result);
 }
 
-inline quiche::QuicheIpAddress ToQuicheIpAddress(net::IPAddress address) {
-  if (address.IsIPv4()) {
-    return quiche::QuicheIpAddress(ToInAddr(address));
-  }
-  if (address.IsIPv6()) {
-    return quiche::QuicheIpAddress(ToIn6Addr(address));
-  }
-
-  DCHECK(address.empty());
-  return quiche::QuicheIpAddress();
-}
-
 }  // namespace net
 
 #endif  // NET_QUIC_ADDRESS_UTILS_H_

@@ -46,9 +46,6 @@ class COMPONENTS_PREFS_EXPORT ValueMapPrefStore : public WriteablePrefStore {
  protected:
   ~ValueMapPrefStore() override;
 
-  // Notify observers about the initialization completed event.
-  void NotifyInitializationCompleted();
-
  private:
   PrefValueMap prefs_;
 

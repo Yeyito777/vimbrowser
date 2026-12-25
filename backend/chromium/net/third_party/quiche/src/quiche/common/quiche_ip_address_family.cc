@@ -29,19 +29,4 @@ int ToPlatformAddressFamily(IpAddressFamily family) {
   }
 }
 
-IpAddressFamily FromPlatformAddressFamily(int family) {
-  switch (family) {
-    case AF_INET:
-      return IpAddressFamily::IP_V4;
-    case AF_INET6:
-      return IpAddressFamily::IP_V6;
-    case AF_UNSPEC:
-      return IpAddressFamily::IP_UNSPEC;
-    default:
-      QUICHE_BUG(quic_FromPlatformAddressFamily_unrecognized_family)
-          << "Invalid platform address family int " << family;
-      return IpAddressFamily::IP_UNSPEC;
-  }
-}
-
 }  // namespace quiche

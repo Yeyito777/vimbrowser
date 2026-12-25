@@ -121,8 +121,6 @@ class GIN_EXPORT ObjectTemplateBuilder {
     return *this;
   }
 
-  ObjectTemplateBuilder& AddIndexedPropertyInterceptor();
-
   v8::Local<v8::ObjectTemplate> Build();
 
  private:

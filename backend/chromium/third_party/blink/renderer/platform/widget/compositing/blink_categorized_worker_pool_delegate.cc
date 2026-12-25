@@ -25,19 +25,4 @@ BlinkCategorizedWorkerPoolDelegate& BlinkCategorizedWorkerPoolDelegate::Get() {
   return *delegate;
 }
 
-void BlinkCategorizedWorkerPoolDelegate::NotifyThreadWillRun(
-    base::PlatformThreadId tid) {
-#if BUILDFLAG(IS_LINUX)
-  scoped_refptr<base::TaskRunner> task_runner =
-      Thread::MainThread()->GetTaskRunner(MainThreadTaskRunnerRestricted());
-  task_runner->PostTask(FROM_HERE, base::BindOnce(
-                                       [](base::PlatformThreadId tid) {
-                                         Platform::Current()->SetThreadType(
-                                             tid,
-                                             base::ThreadType::kBackground);
-                                       },
-                                       tid));
-#endif  // BUILDFLAG(IS_LINUX)
-}
-
 }  // namespace blink

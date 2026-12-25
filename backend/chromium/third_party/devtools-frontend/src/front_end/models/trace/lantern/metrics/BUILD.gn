@@ -4,7 +4,6 @@
 
 import("../../../../../scripts/build/ninja/devtools_entrypoint.gni")
 import("../../../../../scripts/build/ninja/devtools_module.gni")
-import("../../../../../scripts/build/typescript/typescript.gni")
 import("../../../visibility.gni")
 
 devtools_module("metrics") {
@@ -36,23 +35,4 @@ devtools_entrypoint("bundle") {
   ]
 
   visibility += devtools_models_visibility
-}
-
-ts_library("unittests") {
-  testonly = true
-
-  sources = [
-    "FirstContentfulPaint.test.ts",
-    "Interactive.test.ts",
-    "LargestContentfulPaint.test.ts",
-    "SpeedIndex.test.ts",
-    "TBTUtils.test.ts",
-  ]
-
-  deps = [
-    "../:bundle",
-    "../testing:bundle",
-  ]
-
-  public_deps = [ "../../../../panels/timeline/fixtures/traces" ]
 }

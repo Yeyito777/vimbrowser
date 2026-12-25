@@ -287,26 +287,6 @@ TrialTokenResult TrialTokenValidator::ValidateToken(
   return TrialTokenResult(status, std::move(trial_token));
 }
 
-bool TrialTokenValidator::RevalidateTokenAndTrial(
-    std::string_view trial_name,
-    const base::Time token_expiry_time,
-    const TrialToken::UsageRestriction usage_restriction,
-    std::string_view token_signature,
-    const base::Time current_time) const {
-  OriginTrialPolicy* policy = PolicyGetter().Run();
-
-  if (!policy || !policy->IsOriginTrialsSupported())
-    return false;
-
-  if (!origin_trials::IsTrialValid(trial_name))
-    return false;
-
-  OriginTrialTokenStatus status =
-      ValidateTokenEnabled(*policy, trial_name, token_expiry_time,
-                           usage_restriction, token_signature, current_time);
-  return status == OriginTrialTokenStatus::kSuccess;
-}
-
 bool TrialTokenValidator::RequestEnablesFeature(const net::URLRequest* request,
                                                 std::string_view feature_name,
                                                 base::Time current_time) const {

@@ -242,7 +242,6 @@ class BLINK_COMMON_EXPORT WebGestureEvent : public WebInputEvent {
 
   float DeltaXInRootFrame() const;
   float DeltaYInRootFrame() const;
-  ui::ScrollGranularity DeltaUnits() const;
   gfx::PointF PositionInRootFrame() const;
   bool Synthetic() const;
 

@@ -42,10 +42,6 @@ FEDiffuseLighting::FEDiffuseLighting(Filter* filter,
 
 FEDiffuseLighting::~FEDiffuseLighting() = default;
 
-float FEDiffuseLighting::DiffuseConstant() const {
-  return diffuse_constant_;
-}
-
 bool FEDiffuseLighting::SetDiffuseConstant(float diffuse_constant) {
   diffuse_constant = std::max(diffuse_constant, 0.0f);
   if (diffuse_constant_ == diffuse_constant)

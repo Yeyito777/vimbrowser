@@ -235,19 +235,6 @@ class PriorityQueue {
     return Pointer();
   }
 
-  // Returns a pointer to the last value of maximum priority or a null-pointer
-  // if empty.
-  Pointer LastMax() const {
-    DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-    for (size_t i = lists_.size(); i > 0; --i) {
-      size_t index = i - 1;
-      List* list = const_cast<List*>(&lists_[index]);
-      if (!list->empty())
-        return Pointer(index, --list->end());
-    }
-    return Pointer();
-  }
-
   // Given an ordering of the values in this queue by decreasing priority and
   // then FIFO, returns a pointer to the value following the value of the given
   // pointer (which must be non-NULL). I.e., gets the next element in decreasing

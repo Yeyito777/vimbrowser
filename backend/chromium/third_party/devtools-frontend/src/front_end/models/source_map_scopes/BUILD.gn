@@ -4,7 +4,6 @@
 
 import("../../../scripts/build/ninja/devtools_entrypoint.gni")
 import("../../../scripts/build/ninja/devtools_module.gni")
-import("../../../scripts/build/typescript/typescript.gni")
 import("../visibility.gni")
 
 devtools_module("source_map_scopes") {
@@ -44,22 +43,4 @@ devtools_entrypoint("bundle") {
   ]
 
   visibility += devtools_models_visibility
-}
-
-ts_library("unittests") {
-  testonly = true
-  sources = [
-    "FunctionCodeResolver.test.ts",
-    "NamesResolver.test.ts",
-    "ScopeChainModel.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../core/platform:bundle",
-    "../../core/sdk:bundle",
-    "../../testing",
-    "../formatter:bundle",
-    "../text_utils:bundle",
-  ]
 }

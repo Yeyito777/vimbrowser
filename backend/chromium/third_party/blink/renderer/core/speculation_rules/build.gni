@@ -18,11 +18,3 @@ blink_core_sources_speculation_rules = [
   "speculation_rules_metrics.cc",
   "speculation_rules_metrics.h",
 ]
-
-blink_core_tests_speculation_rules = [
-  "speculation_rule_set_test.cc",
-  "speculation_rules_header_test.cc",
-  "document_speculation_rules_test.cc",
-  "stub_speculation_host.cc",
-  "stub_speculation_host.h",
-]

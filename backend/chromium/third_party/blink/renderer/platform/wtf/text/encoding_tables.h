@@ -52,7 +52,6 @@ const WTF_EXPORT Jis0208EncodeIndex& EnsureJis0208EncodeIndexForDecode();
 constexpr size_t kJis0212EncodeIndexSize = 6067;
 using Jis0212EncodeIndex =
     std::array<std::pair<uint16_t, UChar>, kJis0212EncodeIndexSize>;
-const WTF_EXPORT Jis0212EncodeIndex& EnsureJis0212EncodeIndexForEncode();
 const WTF_EXPORT Jis0212EncodeIndex& EnsureJis0212EncodeIndexForDecode();
 
 constexpr size_t kEucKrEncodeIndexSize = 17048;

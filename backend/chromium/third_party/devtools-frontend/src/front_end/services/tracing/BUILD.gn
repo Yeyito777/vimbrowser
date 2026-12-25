@@ -27,18 +27,3 @@ devtools_entrypoint("bundle") {
 
   visibility = [ "*" ]
 }
-
-ts_library("unittests") {
-  testonly = true
-
-  sources = [
-    "FreshRecording.test.ts",
-    "TracingManager.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../models/trace:bundle",
-    "../../testing",
-  ]
-}

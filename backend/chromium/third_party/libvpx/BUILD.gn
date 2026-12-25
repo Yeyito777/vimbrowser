@@ -260,16 +260,6 @@ if (current_cpu == "x86" || (current_cpu == "x64" && !is_msan)) {
   }
 }
 
-if (current_cpu == "loong64") {
-  source_set("libvpx_loongarch_lsx") {
-    configs -= [ "//build/config/compiler:chromium_code" ]
-    configs += [ "//build/config/compiler:no_chromium_code" ]
-    configs += [ ":libvpx_config" ]
-    cflags = [ "-mlsx" ]
-    sources = libvpx_srcs_loongarch_lsx
-  }
-}
-
 if (current_cpu == "arm" || current_cpu == "arm64" || current_cpu == "arm64e") {
   source_set("libvpx_intrinsics_neon") {
     check_includes = false
@@ -363,51 +353,6 @@ if (current_cpu == "arm64" || current_cpu == "arm64e") {
       sources = libvpx_srcs_arm64_highbd_sve2
       deps = [ ":libvpx_arm64_highbd_headers" ]
     }
-  }
-}
-
-if (current_cpu == "arm") {
-  if (cpu_arch_full == "arm-neon-highbd") {
-    # TODO(thakis): ChromeOS no longer ships a 32-bit arm build, remove this.
-    arm_assembly_sources = libvpx_srcs_arm_neon_highbd_assembly
-  } else {
-    arm_assembly_sources = libvpx_srcs_arm_neon_assembly
-  }
-}
-
-# Converts ARM assembly files to GAS style.
-if (current_cpu == "arm" && arm_assembly_sources != []) {
-  action_foreach("convert_arm_assembly") {
-    script = "//third_party/libvpx/run_perl.py"
-    sources = arm_assembly_sources
-    gen_file =
-        get_label_info("//third_party/libvpx/source/libvpx", "root_gen_dir") +
-        "/{{source_root_relative_dir}}/{{source_file_part}}.S"
-    outputs = [ gen_file ]
-    ads2gas_script = "//third_party/libvpx/source/libvpx/build/make/ads2gas.pl"
-    args = [
-      "-s",
-      rebase_path(ads2gas_script, root_build_dir),
-      "-i",
-      "{{source}}",
-      "-o",
-      rebase_path(gen_file, root_build_dir),
-    ]
-  }
-
-  static_library("libvpx_assembly_arm") {
-    sources = get_target_outputs(":convert_arm_assembly")
-    configs -= [ "//build/config/compiler:compiler_arm_fpu" ]
-    configs += [ ":libvpx_config" ]
-    if (cpu_arch_full == "arm-neon" || cpu_arch_full == "arm-neon-highbd") {
-      asmflags = [ "-mfpu=neon" ]
-
-      # allow asm files to include generated sources which match the source
-      # tree layout, e.g., vpx_dsp/arm/...
-      include_dirs = [ get_label_info("//third_party/libvpx/source/libvpx",
-                                      "target_gen_dir") ]
-    }
-    deps = [ ":convert_arm_assembly" ]
   }
 }
 
@@ -520,13 +465,6 @@ static_library("libvpx") {
       ":libvpx_intrinsics_sve",
       ":libvpx_intrinsics_sve2",
     ]
-  }
-
-  if (current_cpu == "arm" && arm_assembly_sources != []) {
-    deps += [ ":libvpx_assembly_arm" ]
-  }
-  if (current_cpu == "loong64") {
-    deps += [ ":libvpx_loongarch_lsx" ]
   }
 
   public_configs = [ ":libvpx_public_config" ]

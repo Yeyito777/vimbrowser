@@ -193,44 +193,20 @@ If you update this file, be sure also to update google_chrome_strings.grd. -->
 
         Rationale: https://goo.gle/chrome-for-testing#bookmark=id.n1rat320av91
       -->
-      <if expr="_is_chrome_for_testing_branded">
-        <then>
-          <message name="IDS_PRODUCT_NAME" desc="The Chrome for Testing application name" translateable="false">
-            Google Chrome for Testing
-          </message>
-          <message name="IDS_SHORT_PRODUCT_NAME" desc="The Chrome for Testing application short name." translateable="false">
-            Chrome for Testing
-          </message>
-        </then>
-        <else>
-          <message name="IDS_PRODUCT_NAME" desc="The Chrome application name" translateable="false">
+      <message name="IDS_PRODUCT_NAME" desc="The Chrome application name" translateable="false">
             Chromium
           </message>
           <message name="IDS_SHORT_PRODUCT_NAME" desc="The Chrome application short name." translateable="false">
             Chromium
-          </message>
-        </else>
-      </if>
+      </message>
       <!-- Accessible window title format - includes the channel, and the same
            on all browser platforms rather than different on ChromeOS. -->
-      <if expr="_is_chrome_for_testing_branded">
-        <then>
-          <message name="IDS_ABOUT_VERSION_COMPANY_NAME" desc="Company name on the about pages">
-            Google LLC
-          </message>
-          <message name="IDS_ABOUT_VERSION_COPYRIGHT" desc="Copyright information on the about pages">
-            Copyright <ph name="YEAR">{0,date,y}<ex>2016</ex></ph> Google LLC. All rights reserved.
-          </message>
-        </then>
-        <else>
-          <message name="IDS_ABOUT_VERSION_COMPANY_NAME" desc="Company name on the about pages">
+      <message name="IDS_ABOUT_VERSION_COMPANY_NAME" desc="Company name on the about pages">
             The Chromium Authors
           </message>
           <message name="IDS_ABOUT_VERSION_COPYRIGHT" desc="Copyright information on the about pages">
             Copyright <ph name="YEAR">{0,date,y}<ex>2016</ex></ph> The Chromium Authors. All rights reserved.
-          </message>
-        </else>
-      </if>
+      </message>
       <!-- General app failure messages -->
       <message name="IDS_PROFILE_TOO_NEW_ERROR" desc="Error displayed on startup when the profile is from a newer version of the product and can not be read">
 Your profile can not be used because it is from a newer version of Chromium.
@@ -267,11 +243,9 @@ Chromium is unable to recover your settings.
       <!-- MediaStream capture status tray icon -->
 
       <!-- ProcessSingleton -->
-      <if expr="is_posix">
-        <message name="IDS_PROFILE_IN_USE_POSIX" desc="Message shown when the browser cannot start because the profile is in use on a different host.">
-          The profile appears to be in use by another Chromium process (<ph name="PROCESS_ID">$1<ex>12345</ex></ph>) on another computer (<ph name="HOST_NAME">$2<ex>example.com</ex></ph>). Chromium has locked the profile so that it doesn't get corrupted. If you are sure no other processes are using this profile, you can unlock the profile and relaunch Chromium.
-        </message>
-      </if>
+      <message name="IDS_PROFILE_IN_USE_POSIX" desc="Message shown when the browser cannot start because the profile is in use on a different host.">
+        The profile appears to be in use by another Chromium process (<ph name="PROCESS_ID">$1<ex>12345</ex></ph>) on another computer (<ph name="HOST_NAME">$2<ex>example.com</ex></ph>). Chromium has locked the profile so that it doesn't get corrupted. If you are sure no other processes are using this profile, you can unlock the profile and relaunch Chromium.
+      </message>
 
       <!-- Desktop Capture -->
       <message name="IDS_DESKTOP_MEDIA_PICKER_SOURCE_TYPE_TAB" desc="Text for the button on the window picker dialog, clicking which takes one to tab sharing">

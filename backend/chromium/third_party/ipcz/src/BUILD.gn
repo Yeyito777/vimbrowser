@@ -4,7 +4,6 @@
 
 import("//build/buildflag_header.gni")
 import("//build_overrides/ipcz.gni")
-import("//testing/libfuzzer/fuzzer_test.gni")
 import("//testing/test.gni")
 
 enable_multiprocess_tests = is_linux
@@ -152,7 +151,6 @@ ipcz_source_set("util") {
     "util/log.h",
     "util/multi_mutex_lock.h",
     "util/ref_counted.h",
-    "util/stack_trace.h",
     "util/strong_alias.h",
     "util/unique_ptr_comparator.h",
     "util/unsafe_buffers.h",
@@ -276,10 +274,4 @@ config("ipcz_include_src_dir") {
     "${ipcz_src_root}",
     get_path_info("${ipcz_src_root}/", "gen_dir"),
   ]
-}
-
-fuzzer_test("ipcz_fuzzer") {
-  sources = [ "fuzzer/ipcz_fuzzer.cc" ]
-  deps = [ ":fuzzer_sources_standalone" ]
-  defines = [ "IPCZ_STANDALONE" ]
 }

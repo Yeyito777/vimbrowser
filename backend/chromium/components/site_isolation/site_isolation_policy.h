@@ -74,21 +74,6 @@ class SiteIsolationPolicy {
   static void ApplyPersistedIsolatedOrigins(
       content::BrowserContext* browser_context);
 
-  // Helper to register all passed-in `logged_in_sites` as isolated sites in
-  // the provided `browser_context`. Should be called on startup before any
-  // navigations in `browser_context`.
-  static void IsolateStoredOAuthSites(
-      content::BrowserContext* browser_context,
-      const std::vector<url::Origin>& logged_in_sites);
-
-  // Called when runtime heuristics have determined a user logging in via
-  // OAuth on `signed_in_url`, so that site isolation can be applied to the
-  // corresponding site (i.e., scheme + eTLD+1).  Used only when site isolation
-  // for OAuth sites is enabled (see IsIsolationForOAuthSitesEnabled() above),
-  // which is typically on Android.
-  static void IsolateNewOAuthURL(content::BrowserContext* browser_context,
-                                 const GURL& signed_in_url);
-
   // Determines whether Site Isolation should be disabled because the device
   // does not have the minimum required amount of memory. `site_isolation_mode`
   // determines the type of memory threshold to apply; for example, strict site

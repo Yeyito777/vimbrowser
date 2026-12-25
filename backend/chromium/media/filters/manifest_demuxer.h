@@ -97,9 +97,6 @@ class MEDIA_EXPORT ManifestDemuxerEngineHost {
   // Handle errors.
   virtual void OnError(PipelineStatus error) = 0;
 
-  virtual void SetGroupStartTimestamp(std::string_view role,
-                                      base::TimeDelta time) = 0;
-
   virtual void SetEndOfStream() = 0;
   virtual void UnsetEndOfStream() = 0;
 };
@@ -238,8 +235,6 @@ class MEDIA_EXPORT ManifestDemuxer : public Demuxer, ManifestDemuxerEngineHost {
                         base::TimeDelta* offset) override;
   void OnError(PipelineStatus status) override;
   void RequestSeek(base::TimeDelta time) override;
-  void SetGroupStartTimestamp(std::string_view role,
-                              base::TimeDelta time) override;
   void SetEndOfStream() override;
   void UnsetEndOfStream() override;
 

@@ -40,25 +40,12 @@ class SESSIONS_EXPORT ContentSerializedNavigationDriver
 
   // SerializedNavigationDriver implementation.
   int GetDefaultReferrerPolicy() const override;
-  std::string GetSanitizedPageStateForPickle(
-      const SerializedNavigationEntry* navigation) const override;
   void Sanitize(SerializedNavigationEntry* navigation) const override;
   std::string StripReferrerFromPageState(
       const std::string& page_state) const override;
 
-  // Registers a handler that is used to read and write the extended
-  // info stored in SerializedNavigationEntry. As part of serialization |key|
-  // is written to disk, as such once a handler is registered it should always
-  // be registered to the same key.
-  void RegisterExtendedInfoHandler(
-      const std::string& key,
-      std::unique_ptr<ExtendedInfoHandler> handler);
-
   using ExtendedInfoHandlerMap =
       std::map<std::string, std::unique_ptr<ExtendedInfoHandler>>;
-
-  // Returns all the registered handlers to deal with the extended info.
-  const ExtendedInfoHandlerMap& GetAllExtendedInfoHandlers() const;
 
  protected:
   ContentSerializedNavigationDriver();

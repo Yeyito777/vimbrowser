@@ -85,19 +85,3 @@ devtools_entrypoint("bundle") {
 
   visibility += devtools_panels_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "BadgeNotification.test.ts",
-    "DOMLinkifier.test.ts",
-    "ExtensionServer.test.ts",
-    "GdpSignUpDialog.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../testing",
-  ]
-}

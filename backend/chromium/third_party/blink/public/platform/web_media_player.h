@@ -210,7 +210,6 @@ class WebMediaPlayer {
   // the iframe is hidden.
   virtual void SetShouldPauseWhenFrameIsHidden(
       bool should_pause_when_frame_is_hidden) = 0;
-  virtual bool GetShouldPauseWhenFrameIsHidden() { return false; }
 
   // The associated media element is going to enter Picture-in-Picture. This
   // method should make sure the player is set up for this and has a SurfaceId

@@ -32,10 +32,6 @@ struct Mailbox;
 
 class GPU_GLES2_EXPORT SharedImageBackingFactory {
  public:
-  // Mask for all valid usage flags.
-  static constexpr SharedImageUsageSet kUsageAll =
-      SharedImageUsageSet((LAST_SHARED_IMAGE_USAGE << 1) - 1);
-
   // `valid_usages` is an allowlist of usages that the backing created by
   // factory can support. Requests to create a new shared image that contain
   // any usages not in `valid_usages` will be rejected by the factory. However,

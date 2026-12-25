@@ -5,7 +5,6 @@
 import("../../../scripts/build/ninja/devtools_entrypoint.gni")
 import("../../../scripts/build/ninja/devtools_module.gni")
 import("../../../scripts/build/ninja/generate_css.gni")
-import("../../../scripts/build/typescript/typescript.gni")
 import("../visibility.gni")
 
 generate_css("css_files") {
@@ -73,24 +72,5 @@ devtools_entrypoint("meta") {
     "../../testing/*",
     "../devtools_app/*",
     "../trace_app/*",
-  ]
-}
-
-ts_library("unittests") {
-  testonly = true
-
-  sources = [
-    "InspectorMain.test.ts",
-    "OutermostTargetSelector.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../core/common:bundle",
-    "../../core/protocol_client:bundle",
-    "../../core/sdk:bundle",
-    "../../generated:protocol",
-    "../../testing",
-    "../../ui/legacy:bundle",
   ]
 }

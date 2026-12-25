@@ -175,9 +175,6 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl : public GLES2Decoder {
 
   gl::GLApi* api() const { return api_; }
 
-  // Gets the GLES2 Util which holds info.
-  GLES2Util* GetGLES2Util() override;
-
   // Gets the associated GLContext and GLSurface.
   gl::GLContext* GetGLContext() override;
 

@@ -76,9 +76,6 @@ class CONTENT_EXPORT PreconnectManager {
 
   virtual base::WeakPtr<PreconnectManager> GetWeakPtr() = 0;
 
-  virtual void SetNetworkContextForTesting(
-      network::mojom::NetworkContext* network_context) = 0;
-
   static std::unique_ptr<PreconnectManager> Create(
       base::WeakPtr<PreconnectManager::Delegate> delegate,
       BrowserContext* browser_context);

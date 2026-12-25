@@ -356,11 +356,6 @@ gfx::HDRMetadata VP9Decoder::GetHDRMetadata() const {
   return gfx::HDRMetadata();
 }
 
-size_t VP9Decoder::GetRequiredNumOfPictures() const {
-  constexpr size_t kPicsInPipeline = limits::kMaxVideoFrames + 1;
-  return kPicsInPipeline + GetNumReferenceFrames();
-}
-
 size_t VP9Decoder::GetNumReferenceFrames() const {
   // Maximum number of reference frames
   return kVp9NumRefFrames;

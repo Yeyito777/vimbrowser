@@ -615,7 +615,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   bool CanFireAccessibilityEvents() const override;
   bool AccessibilityIsRootFrame() const override;
   bool ShouldSuppressAXLoadComplete() override;
-  WebContentsAccessibility* AccessibilityGetWebContentsAccessibility() override;
   bool AccessibilityIsWebContentSource() override;
 
   // ui::AXNodeIdDelegate:

@@ -13,6 +13,5 @@ const char WiFiService::kErrorNotFound[] = "Error.NotFound";
 const char WiFiService::kErrorNotImplemented[] = "Error.NotImplemented";
 const char WiFiService::kErrorScanForNetworksWithName[] =
     "Error.ScanForNetworksWithName";
-const char WiFiService::kErrorWiFiService[] = "Error.WiFiService";
 
 }  // namespace wifi

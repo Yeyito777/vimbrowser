@@ -17,10 +17,6 @@
 
 namespace base {
 
-// Returns the value returned by `sysctl` as a std::string, or nullopt on error.
-BASE_EXPORT std::optional<std::string> StringSysctl(
-    const std::initializer_list<int>& mib);
-
 // Returns the value returned by `sysctlbyname` as a std::string, or nullopt
 // on error.
 BASE_EXPORT std::optional<std::string> StringSysctlByName(const char* name);

@@ -69,10 +69,6 @@ class BASE_EXPORT PowerMonitor : public perfetto::TrackEventSessionObserver {
   // Returns true if the system is currently suspended.
   bool AddPowerSuspendObserverAndReturnSuspendedState(
       PowerSuspendObserver* observer);
-  // Returns the battery power status (battery power, external power, unknown).
-  PowerStateObserver::BatteryPowerStatus
-  AddPowerStateObserverAndReturnBatteryPowerStatus(
-      PowerStateObserver* observer);
   // Returns the power thermal state.
   PowerThermalObserver::DeviceThermalState
   AddPowerStateObserverAndReturnPowerThermalState(

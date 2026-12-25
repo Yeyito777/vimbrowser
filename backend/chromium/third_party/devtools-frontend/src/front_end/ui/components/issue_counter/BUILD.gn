@@ -46,20 +46,3 @@ devtools_entrypoint("bundle") {
 
   visibility = default_components_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "IssueCounter.test.ts",
-    "IssueLinkIcon.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../core/common:bundle",
-    "../../../models/issues_manager:bundle",
-    "../../../testing",
-    "../../legacy:bundle",
-  ]
-}

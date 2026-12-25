@@ -21,9 +21,7 @@
 
 namespace media {
 
-class V4L2H264Picture;
 class VaapiH264Picture;
-class D3D11H264Picture;
 
 // A picture (a frame or a field) in the H.264 spec sense.
 // See spec at http://www.itu.int/rec/T-REC-H.264
@@ -42,9 +40,7 @@ class MEDIA_GPU_EXPORT H264Picture : public CodecPicture {
   H264Picture(const H264Picture&) = delete;
   H264Picture& operator=(const H264Picture&) = delete;
 
-  virtual V4L2H264Picture* AsV4L2H264Picture();
   virtual VaapiH264Picture* AsVaapiH264Picture();
-  virtual D3D11H264Picture* AsD3D11H264Picture();
 
   // Values calculated per H.264 specification or taken from slice header.
   // See spec for more details on each (some names have been converted from

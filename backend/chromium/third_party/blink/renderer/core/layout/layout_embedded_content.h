@@ -76,8 +76,6 @@ class CORE_EXPORT LayoutEmbeddedContent : public LayoutReplaced {
     return true;
   }
 
-  bool IsThrottledFrameView() const;
-
   // A transform mapping from the coordinate space of the embedded content
   // rendered by this object to the object's border-box.
   AffineTransform EmbeddedContentTransform() const;

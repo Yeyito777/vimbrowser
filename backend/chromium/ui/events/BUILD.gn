@@ -11,7 +11,6 @@ import("//ui/base/ui_features.gni")
 static_library("dom_keycode_converter") {
   public = [
     "keycodes/dom/dom_code.h",
-    "keycodes/dom/dom_codes_array.h",
     "keycodes/dom/dom_key.h",
     "keycodes/dom/keycode_converter.h",
   ]
@@ -147,7 +146,6 @@ component("events") {
     "event.h",
     "event_dispatcher.h",
     "event_handler.h",
-    "event_modifiers.h",
     "event_observer.h",
     "event_processor.h",
     "event_rewriter.h",
@@ -161,7 +159,6 @@ component("events") {
     "events_export.h",
     "gestures/gesture_recognizer.h",
     "gestures/gesture_types.h",
-    "null_event_targeter.h",
     "scoped_target_handler.h",
   ]
 
@@ -174,7 +171,6 @@ component("events") {
     "event_target.cc",
     "event_targeter.cc",
     "event_utils.cc",
-    "events_stub.cc",
     "gestures/gesture_recognizer.cc",
     "gestures/gesture_types.cc",
     "scoped_target_handler.cc",
@@ -257,9 +253,6 @@ component("events") {
     ]
   }
 
-  if (is_apple || use_ozone) {
-    sources -= [ "events_stub.cc" ]
-  }
 
   if (is_mac) {
     frameworks = [ "AppKit.framework" ]
@@ -372,86 +365,3 @@ component("velocity_tracker") {
   ]
 }
 
-static_library("test_support") {
-  sources = [
-    "test/event_generator.cc",
-    "test/event_generator.h",
-    "test/events_test_utils.cc",
-    "test/events_test_utils.h",
-    "test/keyboard_layout.cc",
-    "test/keyboard_layout.h",
-    "test/motion_event_test_utils.cc",
-    "test/motion_event_test_utils.h",
-    "test/scoped_event_waiter.cc",
-    "test/scoped_event_waiter.h",
-    "test/test_event.cc",
-    "test/test_event.h",
-    "test/test_event_handler.cc",
-    "test/test_event_handler.h",
-    "test/test_event_processor.cc",
-    "test/test_event_processor.h",
-    "test/test_event_rewriter.cc",
-    "test/test_event_rewriter.h",
-    "test/test_event_rewriter_continuation.h",
-    "test/test_event_source.cc",
-    "test/test_event_source.h",
-    "test/test_event_target.cc",
-    "test/test_event_target.h",
-    "test/test_event_targeter.cc",
-    "test/test_event_targeter.h",
-  ]
-
-  if (is_mac) {
-    sources += [
-      "test/cocoa_test_event_utils.h",
-      "test/cocoa_test_event_utils.mm",
-      "test/keyboard_layout_mac.cc",
-    ]
-  }
-
-  public_deps = [
-    ":dom_keycode_converter",
-    ":events",
-    ":events_base",
-    ":gesture_detection",
-    "//ui/events/devices",
-  ]
-  deps = [
-    "//base",
-    "//skia",
-    "//ui/events/platform",
-    "//ui/gfx",
-    "//ui/gfx/geometry",
-  ]
-
-  if (is_mac) {
-    frameworks = [ "Carbon.framework" ]
-  }
-
-  if (ozone_platform_x11) {
-    sources += [
-      "test/events_test_utils_x11.cc",
-      "test/events_test_utils_x11.h",
-      "test/x11_event_waiter.cc",
-      "test/x11_event_waiter.h",
-    ]
-    deps += [
-      "//ui/events/devices/x11",
-      "//ui/events/keycodes:x11",
-      "//ui/events/platform/x11",
-      "//ui/events/x",
-      "//ui/gfx/x",
-    ]
-  }
-
-  if (use_ozone) {
-    deps += [
-      "//ui/base:features",
-      "//ui/events/ozone/layout",
-    ]
-  }
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}

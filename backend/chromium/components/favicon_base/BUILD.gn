@@ -2,8 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//testing/libfuzzer/fuzzer_test.gni")
-
 static_library("favicon_base") {
   sources = [
     "fallback_icon_style.cc",
@@ -26,14 +24,4 @@ static_library("favicon_base") {
     "//url",
   ]
   public_deps = [ "//skia" ]
-}
-
-fuzzer_test("favicon_url_parser_fuzzer") {
-  sources = [ "favicon_url_parser_fuzzer.cc" ]
-
-  deps = [
-    ":favicon_base",
-    "//base",
-    "//base:i18n",
-  ]
 }

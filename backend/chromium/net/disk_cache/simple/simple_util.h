@@ -20,14 +20,6 @@ class FilePath;
 
 namespace disk_cache::simple_util {
 
-NET_EXPORT_PRIVATE std::string ConvertEntryHashKeyToHexString(
-    uint64_t hash_key);
-
-// |key| is the regular cache key, such as an URL.
-// Returns the Hex ascii representation of the uint64_t hash_key.
-NET_EXPORT_PRIVATE std::string GetEntryHashKeyAsHexString(
-    const std::string& key);
-
 // |key| is the regular HTTP Cache key, which is a URL.
 // Returns the hash of the key as uint64_t.
 NET_EXPORT_PRIVATE uint64_t GetEntryHashKey(const std::string& key);
@@ -36,13 +28,6 @@ NET_EXPORT_PRIVATE uint64_t GetEntryHashKey(const std::string& key);
 // |hash_key| string must be of the form: FFFFFFFFFFFFFFFF .
 NET_EXPORT_PRIVATE bool GetEntryHashKeyFromHexString(std::string_view hash_key,
                                                      uint64_t* hash_key_out);
-
-// Given a |key| for a (potential) entry in the simple backend and the |index|
-// of a stream on that entry, returns the filename in which that stream would be
-// stored.
-NET_EXPORT_PRIVATE std::string GetFilenameFromKeyAndFileIndex(
-    const std::string& key,
-    int file_index);
 
 // Same as |GetFilenameFromKeyAndIndex| above, but using a numeric key.
 NET_EXPORT_PRIVATE std::string GetFilenameFromEntryFileKeyAndFileIndex(

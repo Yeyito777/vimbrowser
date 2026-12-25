@@ -535,10 +535,6 @@ void AesDecryptor::DeinitializeDecoder(StreamType stream_type) {
   // nothing to be done here.
 }
 
-bool AesDecryptor::CanAlwaysDecrypt() {
-  return true;
-}
-
 bool AesDecryptor::CreateSession(const std::string& session_id,
                                  CdmSessionType session_type) {
   auto it = open_sessions_.find(session_id);
@@ -547,23 +543,6 @@ bool AesDecryptor::CreateSession(const std::string& session_id,
 
   auto result = open_sessions_.emplace(session_id, session_type);
   return result.second;
-}
-
-std::string AesDecryptor::GetSessionStateAsJWK(const std::string& session_id) {
-  // Create the list of all available keys for this session.
-  KeyIdAndKeyPairs keys;
-  {
-    base::AutoLock auto_lock(key_map_lock_);
-    for (const auto& [key_id, session_id_map] : key_map_) {
-      if (session_id_map->Contains(session_id)) {
-        // |key| is the value used to create the decryption key.
-        std::string key(
-            base::as_string_view(session_id_map->LatestDecryptionKey()));
-        keys.emplace_back(key_id, key);
-      }
-    }
-  }
-  return GenerateJWKSet(keys, CdmSessionType::kPersistentLicense);
 }
 
 bool AesDecryptor::AddDecryptionKey(const std::string& session_id,

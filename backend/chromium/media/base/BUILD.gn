@@ -8,7 +8,6 @@ import("//build/config/linux/pkg_config.gni")
 import("//build/config/ozone.gni")
 import("//build/config/ui.gni")
 import("//media/media_options.gni")
-import("//testing/libfuzzer/fuzzer_test.gni")
 
 source_set("base") {
   # Do not expand the visibility here without double-checking with OWNERS, this
@@ -98,7 +97,6 @@ source_set("base") {
     "buffering_state.h",
     "byte_queue.cc",
     "byte_queue.h",
-    "callback_holder.h",
     "callback_registry.h",
     "callback_timeout_helpers.h",
     "capture_version.cc",
@@ -171,7 +169,6 @@ source_set("base") {
     "fake_audio_worker.cc",
     "fake_audio_worker.h",
     "feedback_signal_accumulator.h",
-    "flinging_controller.h",
     "format_utils.cc",
     "format_utils.h",
     "frame_buffer_pool.cc",
@@ -201,7 +198,6 @@ source_set("base") {
     "media_client.h",
     "media_content_type.cc",
     "media_content_type.h",
-    "media_controller.h",
     "media_export.h",
     "media_log.cc",
     "media_log.h",
@@ -222,7 +218,6 @@ source_set("base") {
     "media_serializers.h",
     "media_serializers_base.h",
     "media_status.h",
-    "media_status_observer.h",
     "media_switches.cc",
     "media_switches.h",
     "media_track.cc",
@@ -255,7 +250,6 @@ source_set("base") {
     "ranges.cc",
     "ranges.h",
     "reentrancy_checker.h",
-    "remoting_constants.h",
     "renderer.cc",
     "renderer.h",
     "renderer_client.cc",
@@ -424,33 +418,9 @@ source_set("base") {
   }
 
   sources += [ "demuxer_memory_limit_default.cc" ]
-
-  if (enable_media_drm_storage) {
-    sources += [
-      "media_drm_key_type.h",
-      "media_drm_storage.cc",
-      "media_drm_storage.h",
-    ]
-  }
 }
 
 source_set("video_facing") {
   sources = [ "video_facing.h" ]
   deps = [ "//base" ]
-}
-
-fuzzer_test("media_bit_reader_fuzzer") {
-  sources = [ "bit_reader_fuzzertest.cc" ]
-  deps = [
-    "//base",
-    "//media:test_support",
-  ]
-}
-
-fuzzer_test("media_container_names_fuzzer") {
-  sources = [ "container_names_fuzzertest.cc" ]
-  deps = [
-    "//base",
-    "//media:test_support",
-  ]
 }

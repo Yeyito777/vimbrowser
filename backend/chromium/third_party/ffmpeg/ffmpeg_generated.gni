@@ -371,31 +371,6 @@ if (current_cpu == "x64" || (is_win && current_cpu == "x86") ||
   ]
 }
 
-if (use_linux_config && current_cpu == "riscv64" &&
-    ffmpeg_branding == "Chrome") {
-  ffmpeg_c_sources += [
-    "libavcodec/riscv/aacpsdsp_init.c",
-    "libavcodec/riscv/autorename_libavcodec_riscv_videodsp_init.c",
-    "libavcodec/riscv/h264_chroma_init_riscv.c",
-    "libavcodec/riscv/h264dsp_init.c",
-    "libavcodec/riscv/h264qpel_init.c",
-    "libavcodec/riscv/sbrdsp_init.c",
-  ]
-  ffmpeg_gas_sources += [
-    "libavcodec/riscv/aacpsdsp_rvv.S",
-    "libavcodec/riscv/autorename_libavcodec_riscv_videodsp.S",
-    "libavcodec/riscv/h264_mc_chroma.S",
-    "libavcodec/riscv/h264addpx_rvv.S",
-    "libavcodec/riscv/h264dsp_rvv.S",
-    "libavcodec/riscv/h264idct_dequant_rvv.S",
-    "libavcodec/riscv/h264idct_rvv.S",
-    "libavcodec/riscv/h264qpel_rvv.S",
-    "libavcodec/riscv/sbrdsp_rvv.S",
-    "libavcodec/riscv/startcode_rvb.S",
-    "libavcodec/riscv/startcode_rvv.S",
-  ]
-}
-
 if ((current_cpu == "arm64" || current_cpu == "arm64e") &&
     ffmpeg_branding == "Chrome") {
   ffmpeg_c_sources += [
@@ -420,25 +395,6 @@ if ((current_cpu == "arm64" || current_cpu == "arm64e") &&
   ]
 }
 
-if (use_linux_config && current_cpu == "riscv64") {
-  ffmpeg_c_sources += [
-    "libavcodec/riscv/autorename_libavcodec_riscv_vorbisdsp_init.c",
-    "libavcodec/riscv/flacdsp_init.c",
-    "libavutil/riscv/autorename_libavutil_riscv_cpu.c",
-    "libavutil/riscv/autorename_libavutil_riscv_float_dsp_init.c",
-    "libavutil/riscv/cpu_common.c",
-    "libavutil/riscv/fixed_dsp_init.c",
-    "libavutil/riscv/lls_init.c",
-  ]
-  ffmpeg_gas_sources += [
-    "libavcodec/riscv/flacdsp_rvv.S",
-    "libavcodec/riscv/vorbisdsp_rvv.S",
-    "libavutil/riscv/fixed_dsp_rvv.S",
-    "libavutil/riscv/float_dsp_rvv.S",
-    "libavutil/riscv/lls_rvv.S",
-  ]
-}
-
 if (current_cpu == "arm64" || current_cpu == "arm64e") {
   ffmpeg_c_sources += [
     "libavcodec/aarch64/mpegaudiodsp_init.c",
@@ -458,52 +414,6 @@ if (current_cpu == "arm64" || current_cpu == "arm64e") {
   ]
 }
 
-if ((use_linux_config && current_cpu == "arm" && arm_use_neon) ||
-    (use_linux_config && current_cpu == "arm")) {
-  ffmpeg_c_sources += [
-    "libavcodec/arm/flacdsp_init_arm.c",
-    "libavcodec/arm/mpegaudiodsp_init_arm.c",
-    "libavcodec/arm/vorbisdsp_init_arm.c",
-    "libavutil/arm/autorename_libavutil_arm_cpu.c",
-    "libavutil/arm/float_dsp_init_arm.c",
-    "libavutil/arm/float_dsp_init_vfp.c",
-  ]
-  ffmpeg_gas_sources += [
-    "libavcodec/arm/flacdsp_arm.S",
-    "libavcodec/arm/mpegaudiodsp_fixed_armv6.S",
-    "libavutil/arm/float_dsp_vfp.S",
-  ]
-}
-
-if ((use_linux_config && current_cpu == "arm" && arm_use_neon &&
-     ffmpeg_branding == "Chrome") ||
-    (use_linux_config && current_cpu == "arm" && ffmpeg_branding == "Chrome")) {
-  ffmpeg_c_sources += [
-    "libavcodec/arm/h264chroma_init_arm.c",
-    "libavcodec/arm/h264dsp_init_arm.c",
-    "libavcodec/arm/h264pred_init_arm.c",
-    "libavcodec/arm/h264qpel_init_arm.c",
-    "libavcodec/arm/videodsp_init_arm.c",
-    "libavcodec/arm/videodsp_init_armv5te.c",
-  ]
-  ffmpeg_gas_sources += [
-    "libavcodec/arm/startcode_armv6.S",
-    "libavcodec/arm/videodsp_armv5te.S",
-  ]
-}
-
-if (use_linux_config && current_cpu == "arm" && arm_use_neon &&
-    ffmpeg_branding == "Chrome") {
-  ffmpeg_gas_sources += [
-    "libavcodec/arm/h264cmc_neon.S",
-    "libavcodec/arm/h264dsp_neon.S",
-    "libavcodec/arm/h264idct_neon.S",
-    "libavcodec/arm/h264pred_neon.S",
-    "libavcodec/arm/h264qpel_neon.S",
-    "libavcodec/arm/hpeldsp_neon.S",
-  ]
-}
-
 if (current_cpu == "x64" || (is_win && current_cpu == "x86") ||
     (use_linux_config && current_cpu == "x86")) {
   ffmpeg_c_sources += [
@@ -515,25 +425,4 @@ if (current_cpu == "x64" || (is_win && current_cpu == "x86") ||
 
 if (use_linux_config && current_cpu == "arm" && arm_use_neon) {
   ffmpeg_c_sources += [ "libavutil/arm/float_dsp_init_neon.c" ]
-  ffmpeg_gas_sources += [
-    "libavcodec/arm/vorbisdsp_neon.S",
-    "libavutil/arm/float_dsp_neon.S",
-  ]
-}
-
-if ((use_linux_config && current_cpu == "arm" && arm_use_neon &&
-     ffmpeg_branding == "Chrome") ||
-    (use_linux_config && current_cpu == "arm" && ffmpeg_branding == "Chrome")) {
-  ffmpeg_c_sources += [
-    "libavcodec/arm/aacpsdsp_init_arm.c",
-    "libavcodec/arm/sbrdsp_init_arm.c",
-  ]
-}
-
-if (use_linux_config && current_cpu == "arm" && arm_use_neon &&
-    ffmpeg_branding == "Chrome") {
-  ffmpeg_gas_sources += [
-    "libavcodec/arm/aacpsdsp_neon.S",
-    "libavcodec/arm/sbrdsp_neon.S",
-  ]
 }

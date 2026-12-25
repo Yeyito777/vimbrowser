@@ -350,22 +350,6 @@ class NET_EXPORT CookieInclusionStatus {
   // Get exclusion reason(s) and warning in string format.
   std::string GetDebugString() const;
 
-  // Checks whether the exclusion reasons are exactly the set of exclusion
-  // reasons in the set. (Ignores warnings.)
-  bool HasExactlyExclusionReasonsForTesting(
-      ExclusionReasonBitset reasons) const;
-
-  // Checks whether the warning reasons are exactly the set of warning
-  // reasons in the set. (Ignores exclusions.)
-  bool HasExactlyWarningReasonsForTesting(WarningReasonBitset reasons) const;
-
-  // Makes a status that contains the given reasons. If the given reasons are
-  // self-inconsistent, CHECKs.
-  static CookieInclusionStatus MakeFromReasonsForTesting(
-      ExclusionReasonBitset exclusions,
-      WarningReasonBitset warnings = WarningReasonBitset(),
-      ExemptionReason exemption = ExemptionReason::kNone);
-
   static std::optional<CookieInclusionStatus> MakeFromComponents(
       ExclusionReasonBitset exclusions,
       WarningReasonBitset warnings,

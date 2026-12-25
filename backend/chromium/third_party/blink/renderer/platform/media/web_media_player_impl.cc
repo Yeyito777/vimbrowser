@@ -320,7 +320,6 @@ WebMediaPlayer::NetworkState PipelineErrorToNetworkState(
   return WebMediaPlayer::kNetworkStateFormatError;
 }
 
-
 }  // namespace
 
 STATIC_ASSERT_ENUM(WebMediaPlayer::kCorsModeUnspecified,
@@ -923,10 +922,6 @@ void WebMediaPlayerImpl::SetPreservesPitch(bool preserves_pitch) {
 void WebMediaPlayerImpl::SetShouldPauseWhenFrameIsHidden(
     bool should_pause_when_frame_is_hidden) {
   should_pause_when_frame_is_hidden_ = should_pause_when_frame_is_hidden;
-}
-
-bool WebMediaPlayerImpl::GetShouldPauseWhenFrameIsHidden() {
-  return should_pause_when_frame_is_hidden_;
 }
 
 void WebMediaPlayerImpl::OnRequestPictureInPicture() {

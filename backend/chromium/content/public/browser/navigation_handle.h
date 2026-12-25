@@ -290,11 +290,6 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   // can potentially be exposed if needed in the future.
   virtual GlobalRenderFrameHostId GetPreviousRenderFrameHostId() = 0;
 
-  // Returns the id of the RenderProcessHost this navigation is expected to
-  // commit in. The actual RenderProcessHost may change at commit time. It is
-  // only valid to call this before commit.
-  virtual ChildProcessId GetExpectedRenderProcessHostId() = 0;
-
   // Whether the navigation happened without changing document. Examples of
   // same document navigations are:
   // * reference fragment navigations
@@ -362,9 +357,6 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   // navigations in the primary main frame itself or its subframes.
   virtual const GURL& GetPreviousPrimaryMainFrameURL() = 0;
 
-  // Returns the remote address of the socket which fetched this resource.
-  virtual net::IPEndPoint GetSocketAddress() = 0;
-
   // Returns the headers used for this request.
   virtual const net::HttpRequestHeaders& GetRequestHeaders() = 0;
 
@@ -384,22 +376,12 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   virtual void SetLCPPNavigationHint(
       const blink::mojom::LCPCriticalPathPredictorNavigationTimeHint& hint) = 0;
 
-  // Peek into LCP Critical Path Predictor hint data attached to the navigation.
-  virtual const blink::mojom::LCPCriticalPathPredictorNavigationTimeHintPtr&
-  GetLCPPNavigationHint() = 0;
-
   // Returns the response headers for the request, or nullptr if there aren't
   // any response headers or they have not been received yet. The response
   // headers may change during the navigation (e.g. after encountering a server
   // redirect). The headers returned should not be modified, as modifications
   // will not be reflected in the network stack.
   virtual const net::HttpResponseHeaders* GetResponseHeaders() = 0;
-
-  // Returns the connection info for the request, the default value is
-  // HttpConnectionInfo::kUNKNOWN if there hasn't been a response (or redirect)
-  // yet. The connection info may change during the navigation (e.g. after
-  // encountering a server redirect).
-  virtual net::HttpConnectionInfo GetConnectionInfo() = 0;
 
   // Returns the SSLInfo for a request that succeeded or failed due to a
   // certificate error. In the case of other request failures or of a non-secure

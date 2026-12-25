@@ -35,15 +35,3 @@ devtools_entrypoint("bundle") {
 
   visibility = default_components_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "DiffView.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../../testing",
-    "../../../third_party/diff:bundle",
-  ]
-}

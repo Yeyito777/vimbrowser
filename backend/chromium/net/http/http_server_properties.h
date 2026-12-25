@@ -323,10 +323,6 @@ class NET_EXPORT HttpServerProperties
       const AlternativeService& expired_alternative_service,
       const NetworkAnonymizationKey& network_anonymization_key) override;
 
-  // This will invalidate the start-up properties if called before
-  // initialization.
-  void FlushWritePropertiesForTesting(base::OnceClosure callback);
-
  private:
   // TODO (wangyix): modify HttpServerProperties unit tests so this
   // friendness is no longer required.

@@ -20,7 +20,6 @@ absl_source_set("int128") {
   sources = [
     "int128.cc",
     "int128_have_intrinsic.inc",
-    "int128_no_intrinsic.inc",
   ]
   public = [ "int128.h" ]
   deps = [

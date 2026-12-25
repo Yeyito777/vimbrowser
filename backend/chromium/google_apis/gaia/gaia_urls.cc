@@ -255,11 +255,6 @@ const GURL& GaiaUrls::signin_chrome_passkey_unlock_url() const {
   return signin_chrome_passkey_unlock_url_;
 }
 
-const std::string_view GaiaUrls::signin_chrome_passkey_unlock_kdi_parameter()
-    const {
-  return kPasskeyUnlockUrlKdiParameter;
-}
-
 const GURL& GaiaUrls::signin_chrome_sync_keys_recoverability_degraded_url()
     const {
   return signin_chrome_sync_keys_recoverability_degraded_url_;
@@ -295,14 +290,6 @@ const GURL& GaiaUrls::account_capabilities_batch_get_url() const {
 
 const GURL& GaiaUrls::account_capabilities_get_all_visible_url() const {
   return account_capabilities_get_all_visible_url_;
-}
-
-const std::string& GaiaUrls::oauth2_chrome_client_id() const {
-  return google_apis::GetOAuth2ClientID(google_apis::CLIENT_MAIN);
-}
-
-const std::string& GaiaUrls::oauth2_chrome_client_secret() const {
-  return google_apis::GetOAuth2ClientSecret(google_apis::CLIENT_MAIN);
 }
 
 const GURL& GaiaUrls::oauth2_token_url() const {
@@ -357,33 +344,6 @@ GURL GaiaUrls::ListAccountsURLWithSource(const std::string& source) {
     return list_accounts_url_.Resolve(base::StringPrintf(
         "?gpsia=1&source=%s&%s", source.c_str(), query.c_str()));
   }
-}
-
-GURL GaiaUrls::LogOutURLWithSource(const std::string& source) {
-  std::string params =
-      source.empty()
-          ? base::StringPrintf("?continue=%s", blank_page_url_.spec().c_str())
-          : base::StringPrintf("?source=%s&continue=%s", source.c_str(),
-                               blank_page_url_.spec().c_str());
-  return service_logout_url_.Resolve(params);
-}
-
-GURL GaiaUrls::GetCheckConnectionInfoURLWithSource(const std::string& source) {
-  return source.empty() ? get_check_connection_info_url_
-                        : get_check_connection_info_url_.Resolve(
-                              base::StringPrintf("?source=%s", source.c_str()));
-}
-
-GURL GaiaUrls::LogOutURLWithContinueURL(const GURL& continue_url) {
-  std::string params = base::StringPrintf(
-      "?continue=%s", (continue_url.is_valid() ? continue_url.spec().c_str()
-                                               : kDefaultGaiaUrl));
-  return service_logout_url_.Resolve(params);
-}
-
-bool GaiaUrls::IsUsingDefaultGaiaOrigin() const {
-  return gaia_origin().IsSameOriginWith(
-      url::Origin::Create(GURL(kDefaultGaiaUrl)));
 }
 
 void GaiaUrls::InitializeDefault() {

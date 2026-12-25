@@ -29,11 +29,3 @@ devtools_entrypoint("bundle") {
   visibility = [ "../../../legacy_test_runner/*" ]
   visibility += default_components_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "CodeHighlighter.test.ts" ]
-
-  deps = [ ":bundle" ]
-}

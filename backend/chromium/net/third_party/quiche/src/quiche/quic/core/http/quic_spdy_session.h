@@ -145,13 +145,6 @@ enum class WebTransportHttp3Version : uint8_t {
 };
 using WebTransportHttp3VersionSet = BitMask<WebTransportHttp3Version, uint8_t>;
 
-// Note that by default, WebTransport is not enabled. Thus, those are the
-// versions primarily used in the tools and unit tests.
-inline constexpr WebTransportHttp3VersionSet
-    kDefaultSupportedWebTransportVersions =
-        WebTransportHttp3VersionSet({WebTransportHttp3Version::kDraft02,
-                                     WebTransportHttp3Version::kDraft07});
-
 QUICHE_EXPORT std::string HttpDatagramSupportToString(
     HttpDatagramSupport http_datagram_support);
 QUICHE_EXPORT std::ostream& operator<<(
@@ -283,9 +276,6 @@ class QUICHE_EXPORT QuicSpdySession
   // When using IETF QUIC, return whether an HTTP/3 GOAWAY frame has been
   // received or sent.
   bool goaway_received() const;
-  std::optional<uint64_t> last_received_http3_goaway_id() {
-    return last_received_http3_goaway_id_;
-  }
 
   // Log header compression ratio histogram.
   // |using_qpack| is true for QPACK, false for HPACK.

@@ -157,14 +157,6 @@ mojo::ScopedMessagePipeHandle MessagePortDescriptor::TakeHandleToEntangle(
   return std::move(handle_);
 }
 
-mojo::ScopedMessagePipeHandle
-MessagePortDescriptor::TakeHandleToEntangleWithEmbedder() {
-  EnsureNotSerialized();
-  DCHECK(handle_.is_valid());
-  NotifyAttachedToEmbedder();
-  return std::move(handle_);
-}
-
 void MessagePortDescriptor::GiveDisentangledHandle(
     mojo::ScopedMessagePipeHandle handle) {
   EnsureNotSerialized();
@@ -207,15 +199,6 @@ void MessagePortDescriptor::NotifyAttached(
   if (g_instrumentation_delegate) {
     g_instrumentation_delegate->NotifyMessagePortAttached(
         id_, sequence_number_++, execution_context);
-  }
-}
-
-void MessagePortDescriptor::NotifyAttachedToEmbedder() {
-  EnsureNotSerialized();
-  DCHECK(!id_.is_empty());
-  if (g_instrumentation_delegate) {
-    g_instrumentation_delegate->NotifyMessagePortAttachedToEmbedder(
-        id_, sequence_number_++);
   }
 }
 

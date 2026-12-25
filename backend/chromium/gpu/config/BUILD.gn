@@ -92,8 +92,6 @@ component("config") {
     "gpu_preferences.h",
     "gpu_switches.cc",
     "gpu_switches.h",
-    "gpu_test_config.h",
-    "gpu_test_expectations_parser.h",
     "gpu_util.cc",
     "gpu_util.h",
     "skia_limits.cc",

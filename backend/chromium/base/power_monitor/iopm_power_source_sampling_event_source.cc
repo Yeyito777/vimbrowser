@@ -55,10 +55,6 @@ bool IOPMPowerSourceSamplingEventSource::Start(SamplingEventCallback callback) {
   return true;
 }
 
-TimeDelta IOPMPowerSourceSamplingEventSource::GetSampleInterval() {
-  return Minutes(1);
-}
-
 // static
 void IOPMPowerSourceSamplingEventSource::OnNotification(
     void* context,

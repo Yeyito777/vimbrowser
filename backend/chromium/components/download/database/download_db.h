@@ -30,9 +30,6 @@ class DownloadDB {
   // Initializes this db asynchronously, callback will be run on completion.
   virtual void Initialize(DownloadDBCallback callback);
 
-  // Adds or updates |entry| in the storage.
-  virtual void AddOrReplace(const DownloadDBEntry& entry);
-
   // Adds or updates multiple entries in the storage.
   virtual void AddOrReplaceEntries(const std::vector<DownloadDBEntry>& entry,
                                    DownloadDBCallback callback);

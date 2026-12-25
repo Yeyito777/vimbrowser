@@ -99,20 +99,6 @@ std::string QuicheSocketAddress::ToString() const {
   }
 }
 
-int QuicheSocketAddress::FromSocket(int fd) {
-  sockaddr_storage addr;
-  socklen_t addr_len = sizeof(addr);
-  int result = getsockname(fd, reinterpret_cast<sockaddr*>(&addr), &addr_len);
-
-  bool success = result == 0 && addr_len > 0 &&
-                 static_cast<size_t>(addr_len) <= sizeof(addr);
-  if (success) {
-    *this = QuicheSocketAddress(addr);
-    return 0;
-  }
-  return -1;
-}
-
 QuicheSocketAddress QuicheSocketAddress::Normalized() const {
   return QuicheSocketAddress(host_.Normalized(), port_);
 }

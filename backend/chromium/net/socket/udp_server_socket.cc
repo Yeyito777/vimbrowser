@@ -103,10 +103,6 @@ void UDPServerSocket::AllowAddressReuse() {
   allow_address_reuse_ = true;
 }
 
-void UDPServerSocket::AllowBroadcast() {
-  allow_broadcast_ = true;
-}
-
 void UDPServerSocket::AllowAddressSharingForMulticast() {
   allow_address_sharing_for_multicast_ = true;
 }

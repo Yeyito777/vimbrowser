@@ -38,7 +38,6 @@ namespace base {
 }
 
 namespace gpu {
-class DCOMPTexture;
 class FenceSyncReleaseDelegate;
 class GpuChannelManager;
 class GpuChannelMessageFilter;

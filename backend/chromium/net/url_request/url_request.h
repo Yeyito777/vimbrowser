@@ -627,10 +627,6 @@ class NET_EXPORT URLRequest : public base::SupportsUserData {
   // and the response has not yet been called).
   bool is_pending() const { return is_pending_; }
 
-  // Returns true if the request is in the process of redirecting to a new
-  // URL but has not yet initiated the new request.
-  bool is_redirecting() const { return is_redirecting_; }
-
   // This method is called to start the request. The delegate will receive
   // an OnResponseStarted callback when the request is started. The request
   // must have a delegate set before this method is called.

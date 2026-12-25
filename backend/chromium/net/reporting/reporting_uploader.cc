@@ -359,10 +359,6 @@ class ReportingUploaderImpl : public ReportingUploader, URLRequest::Delegate {
     NOTREACHED();
   }
 
-  int GetPendingUploadCountForTesting() const override {
-    return uploads_.size();
-  }
-
  private:
   raw_ptr<const URLRequestContext> context_;
   std::map<const URLRequest*, std::unique_ptr<PendingUpload>> uploads_;

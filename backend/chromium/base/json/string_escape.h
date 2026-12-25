@@ -37,11 +37,6 @@ BASE_EXPORT bool EscapeJSONString(std::u16string_view str,
                                   bool put_in_quotes,
                                   std::string* dest);
 
-// Helper functions that wrap the above two functions but return the value
-// instead of appending. |put_in_quotes| is always true.
-BASE_EXPORT std::string GetQuotedJSONString(std::string_view str);
-BASE_EXPORT std::string GetQuotedJSONString(std::u16string_view str);
-
 // Given an arbitrary byte string |str|, this will escape all non-ASCII bytes
 // as \uXXXX escape sequences. This function is *NOT* meant to be used with
 // Unicode strings and does not validate |str| as one.

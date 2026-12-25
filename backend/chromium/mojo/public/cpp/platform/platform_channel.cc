@@ -91,43 +91,8 @@ PlatformChannel& PlatformChannel::operator=(PlatformChannel&& other) = default;
 
 PlatformChannel::~PlatformChannel() = default;
 
-void PlatformChannel::PrepareToPassRemoteEndpoint(HandlePassingInfo* info,
-                                                  std::string* value) {
-  remote_endpoint_.PrepareToPass(*info, *value);
-}
-
-std::string PlatformChannel::PrepareToPassRemoteEndpoint(
-    base::LaunchOptions& options) {
-  return remote_endpoint_.PrepareToPass(options);
-}
-
-void PlatformChannel::PrepareToPassRemoteEndpoint(
-    HandlePassingInfo* info,
-    base::CommandLine* command_line) {
-  remote_endpoint_.PrepareToPass(*info, *command_line);
-}
-
-void PlatformChannel::PrepareToPassRemoteEndpoint(
-    base::LaunchOptions* options,
-    base::CommandLine* command_line) {
-  remote_endpoint_.PrepareToPass(*options, *command_line);
-}
-
 void PlatformChannel::RemoteProcessLaunchAttempted() {
   remote_endpoint_.ProcessLaunchAttempted();
-}
-
-// static
-PlatformChannelEndpoint PlatformChannel::RecoverPassedEndpointFromString(
-    std::string_view value) {
-  return PlatformChannelEndpoint::RecoverFromString(value);
-}
-
-// static
-PlatformChannelEndpoint PlatformChannel::RecoverPassedEndpointFromCommandLine(
-    const base::CommandLine& command_line) {
-  return RecoverPassedEndpointFromString(
-      command_line.GetSwitchValueASCII(kHandleSwitch));
 }
 
 // static

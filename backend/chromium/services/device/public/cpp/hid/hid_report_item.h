@@ -44,14 +44,6 @@ class HidReportItem {
   // codes)
   bool IsArray() const { return !report_info_.array_or_variable; }
 
-  // If |is_range| is false, Usages returns the list of usages associated with
-  // this item.
-  const std::vector<uint32_t>& GetUsages() const { return local_.usages; }
-
-  // If |is_range| is true, UsageMinimum and UsageMaximum return the minimum and
-  // maximum for the range of usages associated with this item.
-  uint16_t GetUsageMaximum() const { return local_.usage_maximum; }
-
   // If |has_strings| is true, StringMinimum and StringMaximum return the
   // minimum and maximum string indices associated with this item.
   uint16_t GetStringMaximum() const { return local_.string_maximum; }

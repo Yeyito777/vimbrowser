@@ -39,23 +39,6 @@ namespace viz {
 
 class VIZ_COMMON_EXPORT ContextProvider {
  public:
-  class VIZ_COMMON_EXPORT ScopedContextLock {
-    STACK_ALLOCATED();
-
-   public:
-    explicit ScopedContextLock(ContextProvider* context_provider);
-    ~ScopedContextLock();
-
-    gpu::gles2::GLES2Interface* ContextGL() {
-      return context_provider_->ContextGL();
-    }
-
-   private:
-    ContextProvider* const context_provider_;
-    base::AutoLock context_lock_;
-    std::unique_ptr<ContextCacheController::ScopedBusy> busy_;
-  };
-
   // RefCounted interface.
   virtual void AddRef() const = 0;
   virtual void Release() const = 0;

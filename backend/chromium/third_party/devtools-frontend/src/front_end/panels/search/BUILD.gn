@@ -55,22 +55,3 @@ devtools_entrypoint("bundle") {
 
   visibility += devtools_panels_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "SearchResultsPane.test.ts",
-    "SearchView.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../core/common:bundle",
-    "../../core/platform:bundle",
-    "../../models/text_utils:bundle",
-    "../../models/workspace:bundle",
-    "../../testing",
-    "../../ui/legacy:bundle",
-  ]
-}

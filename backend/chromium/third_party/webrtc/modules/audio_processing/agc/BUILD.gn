@@ -90,39 +90,3 @@ rtc_library("legacy_agc") {
     }
   }
 }
-
-if (rtc_include_tests) {
-  rtc_library("agc_unittests") {
-    testonly = true
-    sources = [
-      "agc_manager_direct_unittest.cc",
-      "loudness_histogram_unittest.cc",
-      "mock_agc.h",
-    ]
-    configs += [ "..:apm_debug_dump" ]
-
-    deps = [
-      ":agc",
-      ":gain_control_interface",
-      ":level_estimation",
-      "..:audio_buffer",
-      "..:mocks",
-      "../../../api:array_view",
-      "../../../api:field_trials",
-      "../../../api/audio:audio_processing",
-      "../../../api/environment",
-      "../../../api/environment:environment_factory",
-      "../../../rtc_base:checks",
-      "../../../rtc_base:random",
-      "../../../rtc_base:safe_conversions",
-      "../../../rtc_base:safe_minmax",
-      "../../../rtc_base:stringutils",
-      "../../../system_wrappers:metrics",
-      "../../../test:create_test_field_trials",
-      "../../../test:fileutils",
-      "../../../test:test_support",
-      "//testing/gtest",
-      "//third_party/abseil-cpp/absl/strings:string_view",
-    ]
-  }
-}

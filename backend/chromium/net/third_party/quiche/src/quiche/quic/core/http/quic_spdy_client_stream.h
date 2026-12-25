@@ -57,21 +57,9 @@ class QUICHE_EXPORT QuicSpdyClientStream : public QuicSpdyStream {
     return response_headers_;
   }
 
-  const std::list<quiche::HttpHeaderBlock>& preliminary_headers() const {
-    return preliminary_headers_;
-  }
-
   size_t header_bytes_read() const { return header_bytes_read_; }
 
   int response_code() const { return response_code_; }
-
-  QuicTime::Delta time_to_response_headers_received() const {
-    return time_to_response_headers_received_;
-  }
-
-  QuicTime::Delta time_to_response_complete() const {
-    return time_to_response_complete_;
-  }
 
   // While the server's SetPriority shouldn't be called externally, the creator
   // of client-side streams should be able to set the priority.

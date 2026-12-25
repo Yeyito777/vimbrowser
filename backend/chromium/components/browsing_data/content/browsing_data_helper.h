@@ -40,13 +40,6 @@ namespace browsing_data {
 // origin mask. This class now merely forwards the functionality to several
 // helper classes in the browsing_data codebase.
 
-// Returns true iff the provided scheme is (really) web safe, and suitable
-// for treatment as "browsing data". This relies on the definition of web safe
-// in ChildProcessSecurityPolicy, but excluding schemes like
-// `chrome-extension`.
-bool IsWebScheme(const std::string& scheme);
-bool HasWebScheme(const GURL& origin);
-
 // Creates a filter for website settings in a HostContentSettingsMap.
 HostContentSettingsMap::PatternSourcePredicate CreateWebsiteSettingsFilter(
     content::BrowsingDataFilterBuilder* filter_builder);

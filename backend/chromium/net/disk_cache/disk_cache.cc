@@ -423,14 +423,6 @@ BackendResult CreateCacheBackend(
                                 std::move(callback));
 }
 
-void FlushCacheThreadForTesting() {
-  // For simple backend.
-  base::ThreadPoolInstance::Get()->FlushForTesting();
-
-  // Block backend.
-  BackendImpl::FlushForTesting();
-}
-
 int64_t Backend::CalculateSizeOfEntriesBetween(
     base::Time initial_time,
     base::Time end_time,

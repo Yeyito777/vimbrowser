@@ -118,8 +118,6 @@ class TransactionalLevelDBDatabase
   void OnIteratorEvicted(TransactionalLevelDBIterator* iterator);
   void OnIteratorDestroyed(TransactionalLevelDBIterator* iterator);
 
-  void CloseDatabase();
-
   // This iterator will stay up-to-date with changes from this |txn| (as
   // in, automatically reload when values are modified), but not any other
   // transactions or the database.

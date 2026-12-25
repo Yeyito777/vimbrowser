@@ -20,9 +20,7 @@ inline constexpr char kAndroidScheme[] = "android";
 inline constexpr char kBlobScheme[] = "blob";
 inline constexpr char kChromeosSteamScheme[] = "chromeos-steam";
 inline constexpr char kContentScheme[] = "content";
-inline constexpr char16_t kContentScheme16[] = u"content";
 inline constexpr char kDataScheme[] = "data";
-inline constexpr char16_t kDataScheme16[] = u"data";
 inline constexpr char kDrivefsScheme[] = "drivefs";
 inline constexpr char kFileScheme[] = "file";
 inline constexpr char16_t kFileScheme16[] = u"file";
@@ -32,13 +30,11 @@ inline constexpr char kFtpScheme[] = "ftp";
 inline constexpr char kHttpScheme[] = "http";
 inline constexpr char kHttpsScheme[] = "https";
 inline constexpr char kJavaScriptScheme[] = "javascript";
-inline constexpr char16_t kJavaScriptScheme16[] = u"javascript";
 inline constexpr char kMailToScheme[] = "mailto";
 inline constexpr char kMaterializedViewScheme[] = "materialized-view";
 inline constexpr char kSteamScheme[] = "steam";
 inline constexpr char kViewSourceScheme[] = "view-source";
 inline constexpr char kWsScheme[] = "ws";
-inline constexpr char16_t kWsScheme16[] = u"ws";
 inline constexpr char kWssScheme[] = "wss";
 
 // Used to separate a standard scheme and the hostname: "://".

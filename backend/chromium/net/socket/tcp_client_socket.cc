@@ -101,12 +101,6 @@ bool TCPClientSocket::SetNoDelay(bool no_delay) {
   return socket_->SetNoDelay(no_delay);
 }
 
-void TCPClientSocket::SetBeforeConnectCallback(
-    const BeforeConnectCallback& before_connect_callback) {
-  DCHECK_EQ(CONNECT_STATE_NONE, next_connect_state_);
-  before_connect_callback_ = before_connect_callback;
-}
-
 int TCPClientSocket::Connect(CompletionOnceCallback callback) {
   DCHECK(!callback.is_null());
 

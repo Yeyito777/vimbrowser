@@ -162,11 +162,6 @@ class BASE_EXPORT MemoryReclaimerSupport {
   bool has_pending_task_ = false;
 };
 
-// The function here is called right before crashing with
-// `DoubleFreeOrCorruptionDetected()`. We provide an address for the slot start
-// to the function, and it may use that for debugging purpose.
-BASE_EXPORT void SetDoubleFreeOrCorruptionDetectedFn(void (*fn)(uintptr_t));
-
 }  // namespace base::allocator
 
 #endif  // BASE_ALLOCATOR_PARTITION_ALLOC_SUPPORT_H_

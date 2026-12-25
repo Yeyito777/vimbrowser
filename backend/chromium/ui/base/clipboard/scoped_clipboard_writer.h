@@ -67,10 +67,6 @@ class COMPONENT_EXPORT(UI_BASE_CLIPBOARD) ScopedClipboardWriter {
   // Adds a bookmark to the clipboard.
   void WriteBookmark(std::u16string_view bookmark_title, std::string url);
 
-  // Adds an html hyperlink (<a href>) to the clipboard. |anchor_text| and
-  // |url| will be escaped as needed.
-  void WriteHyperlink(std::u16string_view anchor_text, std::string_view url);
-
   // Used by WebKit to determine whether WebKit wrote the clipboard last
   void WriteWebSmartPaste();
 

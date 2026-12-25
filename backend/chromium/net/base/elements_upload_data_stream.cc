@@ -50,11 +50,6 @@ bool ElementsUploadDataStream::IsInMemory() const {
   return true;
 }
 
-const std::vector<std::unique_ptr<UploadElementReader>>*
-ElementsUploadDataStream::GetElementReaders() const {
-  return &element_readers_;
-}
-
 void ElementsUploadDataStream::ResetInternal() {
   weak_ptr_factory_.InvalidateWeakPtrs();
   read_error_ = OK;

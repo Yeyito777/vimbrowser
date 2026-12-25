@@ -22,7 +22,6 @@ source_set("perf_text") {
     "perf_text_trace_tokenizer.h",
   ]
   deps = [
-    ":perf_text_event",
     ":perf_text_sample_line_parser",
     "../../../../gn:default_deps",
     "../../../../protos/perfetto/trace:minimal_zero",
@@ -32,15 +31,6 @@ source_set("perf_text") {
     "../../types",
     "../../util:trace_blob_view_reader",
     "../common",
-  ]
-}
-
-source_set("perf_text_event") {
-  sources = [ "perf_text_event.h" ]
-  deps = [
-    "../../../../gn:default_deps",
-    "../../containers",
-    "../../tables",
   ]
 }
 

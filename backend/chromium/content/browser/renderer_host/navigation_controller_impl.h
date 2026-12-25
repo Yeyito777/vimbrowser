@@ -109,7 +109,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
   int GetLastCommittedEntryIndex() override;
   int GetEntryCount() override;
   NavigationEntryImpl* GetEntryAtIndex(int index) override;
-  NavigationEntryImpl* GetEntryAtOffset(int offset) override;
   void DiscardNonCommittedEntries() override;
   NavigationEntryImpl* GetPendingEntry() override;
   int GetPendingEntryIndex() override;

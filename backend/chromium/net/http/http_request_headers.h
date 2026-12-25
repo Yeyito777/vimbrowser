@@ -73,14 +73,12 @@ class NET_EXPORT HttpRequestHeaders {
   static constexpr char kGetMethod[] = "GET";
   static constexpr char kHeadMethod[] = "HEAD";
   static constexpr char kOptionsMethod[] = "OPTIONS";
-  static constexpr char kPatchMethod[] = "PATCH";
   static constexpr char kPostMethod[] = "POST";
   static constexpr char kPutMethod[] = "PUT";
   static constexpr char kTraceMethod[] = "TRACE";
   static constexpr char kTrackMethod[] = "TRACK";
 
   static constexpr char kAccept[] = "Accept";
-  static constexpr char kAcceptCharset[] = "Accept-Charset";
   static constexpr char kAcceptEncoding[] = "Accept-Encoding";
   static constexpr char kAcceptLanguage[] = "Accept-Language";
   static constexpr char kAuthorization[] = "Authorization";

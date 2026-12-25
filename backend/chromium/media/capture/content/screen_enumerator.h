@@ -21,15 +21,6 @@ namespace media {
 class ScreenEnumerator {
  public:
   virtual ~ScreenEnumerator() = default;
-
-  // This function triggers enumeration of all available screens and calls
-  // the |screens_callback| with all screen as MediaStreamDevices.
-  virtual void EnumerateScreens(
-      blink::mojom::MediaStreamType stream_type,
-      base::OnceCallback<
-          void(const blink::mojom::StreamDevicesSet& stream_devices_set,
-               blink::mojom::MediaStreamRequestResult result)> screens_callback)
-      const = 0;
 };
 
 }  // namespace media

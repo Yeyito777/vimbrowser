@@ -200,40 +200,6 @@ std::unique_ptr<VideoDecoder> VideoDecoderPipeline::Create(
 }
 
 // static
-std::unique_ptr<VideoDecoder> VideoDecoderPipeline::CreateForARC(
-    const gpu::GpuDriverBugWorkarounds& workarounds,
-    scoped_refptr<base::SequencedTaskRunner> client_task_runner,
-    std::unique_ptr<DmabufVideoFramePool> frame_pool,
-    std::vector<Fourcc> renderable_fourccs,
-    std::unique_ptr<MediaLog> media_log) {
-  DCHECK(client_task_runner);
-  DCHECK(frame_pool);
-  DCHECK(!renderable_fourccs.empty());
-
-  CreateDecoderFunctionCB create_decoder_function_cb;
-#if BUILDFLAG(USE_VAAPI)
-  create_decoder_function_cb = base::BindOnce(&VaapiVideoDecoder::Create);
-#else
-  return nullptr;
-#endif
-
-  std::unique_ptr<DecoderReservation> decoder_reservation =
-      DecoderReservation::Take(std::numeric_limits<int>::max());
-  if (!decoder_reservation) {
-    return nullptr;
-  }
-
-  auto* pipeline = new VideoDecoderPipeline(
-      std::move(decoder_reservation), workarounds,
-      std::move(client_task_runner), std::move(frame_pool),
-      RegisteredFrameConverter::Create(base::MakeRefCounted<FrameRegistry>()),
-      std::move(renderable_fourccs), std::move(media_log),
-      std::move(create_decoder_function_cb));
-  return std::make_unique<AsyncDestroyVideoDecoder<VideoDecoderPipeline>>(
-      base::WrapUnique(pipeline));
-}
-
-// static
 std::unique_ptr<VideoDecoder> VideoDecoderPipeline::CreateForTesting(
     scoped_refptr<base::SequencedTaskRunner> client_task_runner,
     std::unique_ptr<FrameResourceConverter> frame_converter,
@@ -805,12 +771,6 @@ DmabufVideoFramePool* VideoDecoderPipeline::GetVideoFramePool() const {
   if (image_processor_)
     return auxiliary_frame_pool_.get();
   return main_frame_pool_.get();
-}
-
-void VideoDecoderPipeline::NotifyEstimatedMaxDecodeRequests(int num) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(decoder_sequence_checker_);
-  DCHECK(num);
-  decoder_max_decode_requests_ = num;
 }
 
 CroStatus::Or<PixelLayoutCandidate>

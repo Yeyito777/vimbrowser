@@ -236,24 +236,6 @@ void PoissonAllocationSampler::SetSamplingInterval(
   g_sampling_interval.store(sampling_interval_bytes, std::memory_order_relaxed);
 }
 
-size_t PoissonAllocationSampler::SamplingInterval() const {
-  return g_sampling_interval.load(std::memory_order_relaxed);
-}
-
-PoissonAllocationSamplerStats PoissonAllocationSampler::GetAndResetStats() {
-  ScopedMuteThreadSamples no_reentrancy_scope;
-  AutoLock lock(mutex_);
-  return PoissonAllocationSamplerStats(
-      address_cache_hits_.exchange(0, std::memory_order_relaxed),
-      address_cache_misses_.exchange(0, std::memory_order_relaxed),
-      std::exchange(address_cache_max_size_, 0),
-      std::exchange(address_cache_max_load_factor_, 0.0),
-      sampled_addresses_set().GetBucketStats(),
-      bloom_filter_hits_.exchange(0, std::memory_order_relaxed),
-      bloom_filter_misses_.exchange(0, std::memory_order_relaxed),
-      std::exchange(bloom_filter_max_saturation_, 0));
-}
-
 // static
 size_t PoissonAllocationSampler::GetNextSampleInterval(size_t interval) {
   if (g_deterministic) [[unlikely]] {

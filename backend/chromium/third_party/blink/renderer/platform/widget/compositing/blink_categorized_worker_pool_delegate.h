@@ -17,9 +17,6 @@ class PLATFORM_EXPORT BlinkCategorizedWorkerPoolDelegate
   ~BlinkCategorizedWorkerPoolDelegate() override;
 
   static BlinkCategorizedWorkerPoolDelegate& Get();
-
-  // cc::CategorizedWorkerPool::Delegate:
-  void NotifyThreadWillRun(base::PlatformThreadId tid) override;
 };
 
 }  // namespace blink

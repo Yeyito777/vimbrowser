@@ -33,10 +33,6 @@ class MEDIA_EXPORT PowerObserverHelper : public base::PowerSuspendObserver {
   virtual bool IsSuspending() const;
 
  protected:
-  base::SequencedTaskRunner* TaskRunnerForTesting() const {
-    return task_runner_.get();
-  }
-
  private:
   FRIEND_TEST_ALL_PREFIXES(PowerObserverHelperTest,
                            SuspendAndResumeNotificationsTwice);

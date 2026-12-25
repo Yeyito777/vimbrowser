@@ -124,14 +124,10 @@ component("base") {
     "l10n/l10n_util_collator.h",
     "layout.cc",
     "layout.h",
-    "models/button_menu_item_model.h",
     "models/dialog_model.cc",
     "models/dialog_model.h",
     "models/image_model.cc",
     "models/image_model.h",
-    "models/image_model_utils.h",
-    "models/list_model.h",
-    "models/list_model_observer.h",
     "models/list_selection_model.cc",
     "models/list_selection_model.h",
     "models/menu_model.cc",
@@ -150,7 +146,6 @@ component("base") {
     "page_transition_types.h",
     "pointer/touch_ui_controller.cc",
     "pointer/touch_ui_controller.h",
-    "resource/allowlist.h",
     "resource/resource_bundle.cc",
     "resource/resource_bundle.h",
     "resource/scoped_startup_resource_bundle.cc",
@@ -250,7 +245,6 @@ component("base") {
       "accelerators/media_keys_listener.h",
       "accelerators/media_keys_util.cc",
       "accelerators/media_keys_util.h",
-      "base_window.h",
       "emoji/emoji_panel_helper.h",
       "owned_window_anchor.h",
       "pointer/pointer_device.cc",
@@ -486,32 +480,12 @@ if (use_blink) {
   }
 }
 
-if (is_mac) {
-  mac_framework_bundle("ui_unittests_framework") {
-    testonly = true
-    framework_version = "U"
-    framework_contents = [ "Resources" ]
-    deps = [ "//ui/resources:ui_test_pak_bundle_data" ]
-    info_plist = "test/framework-Info.plist"
-    extra_substitutions = [ "CHROMIUM_BUNDLE_ID=$chrome_mac_bundle_id" ]
-    output_name = "ui_unittests Framework"
-  }
-}
-
 if (is_linux) {
   # This source set defines linux wm role names and must not have any external
   # dependencies and be kept as minimal as possible.
   source_set("wm_role_names") {
     sources = [ "wm_role_names_linux.h" ]
   }
-}
-
-fuzzer_test("file_info_fuzzer") {
-  sources = [ "clipboard/file_info_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//ui/base/clipboard:file_info",
-  ]
 }
 
 # Same as locales, but includes "en" on Apple platforms.

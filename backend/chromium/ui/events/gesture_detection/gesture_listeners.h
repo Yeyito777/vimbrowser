@@ -47,42 +47,6 @@ class GESTURE_DETECTION_EXPORT DoubleTapListener {
   virtual bool OnDoubleTapEvent(const MotionEvent& e) = 0;
 };
 
-// A convenience class to extend when you only want to listen for a subset
-// of all the gestures. This implements all methods in the
-// |GestureListener| and |DoubleTapListener| but does
-// nothing and returns false for all applicable methods.
-class GESTURE_DETECTION_EXPORT SimpleGestureListener
-    : public GestureListener,
-      public DoubleTapListener {
- public:
-  // GestureListener implementation.
-  bool OnDown(const MotionEvent& e, int tap_down_count) override;
-  void OnShowPress(const MotionEvent& e) override;
-  bool OnSingleTapUp(const MotionEvent& e, int tap_count) override;
-  void OnShortPress(const MotionEvent& e) override;
-  void OnLongPress(const MotionEvent& e) override;
-  bool OnScroll(const MotionEvent& e1,
-                const MotionEvent& e2,
-                const MotionEvent& secondary_pointer_down,
-                float distance_x,
-                float distance_y) override;
-  bool OnFling(const MotionEvent& e1,
-               const MotionEvent& e2,
-               float velocity_x,
-               float velocity_y) override;
-  bool OnSwipe(const MotionEvent& e1,
-               const MotionEvent& e2,
-               float velocity_x,
-               float velocity_y) override;
-  bool OnTwoFingerTap(const MotionEvent& e1, const MotionEvent& e2) override;
-  void OnTapCancel(const MotionEvent& e) override {}
-
-  // DoubleTapListener implementation.
-  bool OnSingleTapConfirmed(const MotionEvent& e) override;
-  bool OnDoubleTap(const MotionEvent& e) override;
-  bool OnDoubleTapEvent(const MotionEvent& e) override;
-};
-
 }  // namespace ui
 
 #endif  // UI_EVENTS_GESTURE_DETECTION_GESTURE_LISTENERS_H_

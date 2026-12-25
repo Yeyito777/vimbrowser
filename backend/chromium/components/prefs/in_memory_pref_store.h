@@ -51,7 +51,6 @@ class COMPONENTS_PREFS_EXPORT InMemoryPrefStore : public PersistentPrefStore {
   void ReadPrefsAsync(ReadErrorDelegate* error_delegate) override;
   void SchedulePendingLossyWrites() override {}
   void OnStoreDeletionFromDisk() override {}
-  bool IsInMemoryPrefStore() const override;
   void RemoveValuesByPrefixSilently(std::string_view prefix) override;
   bool HasReadErrorDelegate() const override;
 

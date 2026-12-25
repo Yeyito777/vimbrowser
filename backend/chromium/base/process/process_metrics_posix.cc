@@ -81,34 +81,4 @@ void IncreaseFdLimitTo(unsigned int max_descriptors) {
   }
 }
 
-#if BUILDFLAG(IS_LINUX)
-namespace {
-
-size_t GetMallocUsageMallinfo() {
-#if defined(__GLIBC__) && defined(__GLIBC_PREREQ)
-#if __GLIBC_PREREQ(2, 33)
-#define MALLINFO2_FOUND_IN_LIBC
-  struct mallinfo2 minfo = mallinfo2();
-#endif
-#endif  // defined(__GLIBC__) && defined(__GLIBC_PREREQ)
-#if !defined(MALLINFO2_FOUND_IN_LIBC)
-  struct mallinfo minfo = mallinfo();
-#endif
-#undef MALLINFO2_FOUND_IN_LIBC
-  return checked_cast<size_t>(minfo.hblkhd + minfo.arena);
-}
-
-}  // namespace
-#endif  // BUILDFLAG(IS_LINUX)
-
-size_t ProcessMetrics::GetMallocUsage() {
-#if BUILDFLAG(IS_APPLE)
-  malloc_statistics_t stats = {0};
-  malloc_zone_statistics(nullptr, &stats);
-  return stats.size_in_use;
-#elif BUILDFLAG(IS_LINUX)
-  return GetMallocUsageMallinfo();
-#endif
-}
-
 }  // namespace base

@@ -24,15 +24,6 @@ class SESSIONS_EXPORT ExtendedInfoHandler {
  public:
   ExtendedInfoHandler() = default;
   virtual ~ExtendedInfoHandler() = default;
-
-  // Returns the data to write to disk for the specified NavigationEntry.
-  virtual std::string GetExtendedInfo(
-      content::NavigationEntry* entry) const = 0;
-
-  // Restores |info| which was obtained from a previous call to
-  // GetExtendedInfo() to a NavigationEntry.
-  virtual void RestoreExtendedInfo(const std::string& info,
-                                   content::NavigationEntry* entry) = 0;
 };
 
 }  // namespace sessions

@@ -77,10 +77,6 @@ class CaptivePortalTabHelper
   // page.  This is set to false when a captive portal is no longer detected.
   bool IsLoginTab() const;
 
-  // Called to indicate a tab is at, or is navigating to, the captive portal
-  // login page.
-  void SetIsLoginTab();
-
   bool is_captive_portal_window() const {
     return window_type_ == CaptivePortalWindowType::kPopup;
   }
@@ -101,10 +97,6 @@ class CaptivePortalTabHelper
                          const CaptivePortalTabReloader::OpenLoginTabCallback&
                              open_login_tab_callback);
   void Observe(const CaptivePortalService::Results& results);
-
-  // Called by Observe in response to the corresponding event.
-  void OnCaptivePortalResults(CaptivePortalResult previous_result,
-                              CaptivePortalResult result);
 
   // The current main frame navigation happening for the WebContents, or
   // nullptr if there is none. If there are two main frame navigations

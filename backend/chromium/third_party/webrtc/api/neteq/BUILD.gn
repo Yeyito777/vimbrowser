@@ -40,10 +40,7 @@ rtc_source_set("neteq_controller_api") {
 
 rtc_library("delay_manager_api") {
   visibility = [ "*" ]
-  sources = [
-    "delay_manager_factory.h",
-    "delay_manager_interface.h",
-  ]
+  sources = [ "delay_manager_interface.h" ]
   deps = [
     ":neteq_controller_api",
     ":tick_timer",

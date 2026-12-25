@@ -109,9 +109,6 @@ const char kCustomDevtoolsFrontend[] = "custom-devtools-frontend";
 // Passes command line parameters to the DevTools front-end.
 const char kDevToolsFlags[] = "devtools-flags";
 
-// Triggers a plethora of diagnostic modes.
-const char kDiagnostics[] = "diagnostics";
-
 
 
 
@@ -237,15 +234,9 @@ const char kFocus[] = "focus";
 
 
 
-// Use IPv6 only for privet HTTP.
-const char kPrivetIPv6Only[] = "privet-ipv6-only";
-
 // Outputs the product version information and quit. Used as an internal api to
 // detect the installed version of Chrome on Linux.
 const char kProductVersion[] = "product-version";
-
-// Selects directory of profile to associate with the first browser launched.
-const char kProfileDirectory[] = "profile-directory";
 
 
 

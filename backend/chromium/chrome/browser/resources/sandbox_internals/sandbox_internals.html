@@ -30,23 +30,8 @@
       .info {
         background-color: rgb(169, 217, 239);
       }
-<if expr="is_win">
-      .expander {
-        display: inline;
-        padding-right: 1em;
-      }
-      .mitigations {
-        display: inline;
-        font-family: monospace;
-      }
-</if>
     </style>
-<if expr="not is_win">
     <script type="module" src="sandbox_internals.js"></script>
-</if>
-<if expr="is_win">
-    <script type="module" src="sandbox_internals_win.js"></script>
-</if>
   </head>
   <body>
     <h1>Sandbox Status</h1>
@@ -54,8 +39,5 @@
     <table id="sandbox-status">
     </table>
     <p id="evaluation"></p>
-<if expr="is_win">
-    <pre id="raw-info"></pre>
-</if>
   </body>
 </html>

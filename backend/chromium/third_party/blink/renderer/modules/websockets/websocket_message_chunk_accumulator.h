@@ -54,8 +54,6 @@ class MODULES_EXPORT WebSocketMessageChunkAccumulator final
   // The regions will be available until Clear() is called.
   Vector<base::span<const uint8_t>> GetView() const;
 
-  wtf_size_t GetPoolSizeForTesting() const { return pool_.size(); }
-
   void SetTaskRunnerForTesting(
       scoped_refptr<base::SingleThreadTaskRunner> task_runner,
       const base::TickClock* tick_clock);

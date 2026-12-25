@@ -62,15 +62,6 @@ CHROME_DBUS_EXPORT std::string GetAsString(ShowInString show,
                                            FormatString format);
 
 namespace testing {
-// Sets |sent| to the number of sent calls, |received| to the number of
-// received calls, and |blocking| to the number of sent blocking calls for
-// service+interface+method. Used in unittests.
-CHROME_DBUS_EXPORT bool GetCalls(const std::string& service,
-                                 const std::string& interface,
-                                 const std::string& method,
-                                 int* sent,
-                                 int* received,
-                                 int* blocking);
 }  // namespace testing
 
 }  // namespace statistics

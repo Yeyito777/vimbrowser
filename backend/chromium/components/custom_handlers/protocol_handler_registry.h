@@ -99,13 +99,6 @@ class ProtocolHandlerRegistry : public KeyedService {
   void AddObserver(Observer* observer);
   void RemoveObserver(Observer* observer);
 
-  // Called when the user accepts the registration of a given protocol handler.
-  void OnAcceptRegisterProtocolHandler(const ProtocolHandler& handler);
-
-  // Called when the user indicates that they don't want to be asked about the
-  // given protocol handler again.
-  void OnIgnoreRegisterProtocolHandler(const ProtocolHandler& handler);
-
   // Clears the default for the provided protocol.
   void ClearDefault(const std::string& scheme);
 

@@ -359,48 +359,8 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
                             const gfx::Vector2dF& translate) override;
 
   // PdfAccessibilityActionHandler:
-  void EnableAccessibility() override;
   void HandleAccessibilityAction(
       const AccessibilityActionData& action_data) override;
-  void LoadOrReloadAccessibility() override;
-
-  const gfx::Rect& GetPluginRectForTesting() const { return plugin_rect_; }
-
-  float GetDeviceScaleForTesting() const { return device_scale_; }
-
-  DocumentLoadState document_load_state_for_testing() const {
-    return document_load_state_;
-  }
-
-  void set_cursor_type_for_testing(ui::mojom::CursorType cursor_type) {
-    cursor_ = cursor_type;
-  }
-  const ui::Cursor& cursor_for_testing() const { return cursor_; }
-
-  int GetContentRestrictionsForTesting() const {
-    return GetContentRestrictions();
-  }
-
-  std::unique_ptr<AccessibilityDocInfo> GetAccessibilityDocInfoForTesting()
-      const {
-    return GetAccessibilityDocInfo();
-  }
-
-  int32_t next_accessibility_page_index_for_testing() const {
-    return next_accessibility_page_index_;
-  }
-
-  void set_next_accessibility_page_index_for_testing(int32_t index) {
-    next_accessibility_page_index_ = index;
-  }
-
-  void SetMaxSaveBufferSizeForTesting(uint32_t max_save_buffer_size) {
-    max_save_buffer_size_ = max_save_buffer_size;
-  }
-
-  bool IsSaveDataBufferEmptyForTesting() const {
-    return save_data_buffer_.empty();
-  }
 
   // Returns the size of the original PDF file. It does not handle files larger
   // than INT_MAX. If the file is larger than that, it returns 0.

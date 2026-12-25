@@ -103,10 +103,7 @@ class CHROME_DBUS_EXPORT Message {
   bool SetPath(const ObjectPath& path);
   bool SetInterface(const std::string& interface);
   bool SetMember(const std::string& member);
-  bool SetErrorName(const std::string& error_name);
-  bool SetSender(const std::string& sender);
   void SetSerial(uint32_t serial);
-  void SetReplySerial(uint32_t reply_serial);
   // SetSignature() does not exist as we cannot do it.
 
   // Gets the destination, the path, the interface, the member, etc.
@@ -328,15 +325,6 @@ class CHROME_DBUS_EXPORT MessageWriter {
   // function.
   void AppendArrayOfBytes(base::span<const uint8_t> values);
 
-  // Appends array of int32_ts.
-  void AppendArrayOfInt32s(base::span<const int32_t> values);
-
-  // Appends array of uint32_ts.
-  void AppendArrayOfUint32s(base::span<const uint32_t> values);
-
-  // Appends the array of doubles. Used for audio mixer matrix doubles.
-  void AppendArrayOfDoubles(base::span<const double> values);
-
   // Appends the array of strings. Arrays of strings are often used for
   // exchanging lists of names hence it's worth having a specialized
   // function.
@@ -346,14 +334,6 @@ class CHROME_DBUS_EXPORT MessageWriter {
   // used when exchanging object paths, hence it's worth having a
   // specialized function.
   void AppendArrayOfObjectPaths(const std::vector<ObjectPath>& object_paths);
-
-  // Appends the protocol buffer as an array of bytes. The buffer is serialized
-  // into an array of bytes before communication, since protocol buffers are not
-  // a native dbus type. On the receiving size the array of bytes needs to be
-  // read and deserialized into a protocol buffer of the correct type. There are
-  // methods in MessageReader to assist in this.  Return true on success and
-  // false when serialization fails.
-  bool AppendProtoAsArrayOfBytes(const google::protobuf::MessageLite& protobuf);
 
   // Appends the byte wrapped in a variant data container. Variants are
   // widely used in D-Bus services so it's worth having a specialized
@@ -441,15 +421,6 @@ class CHROME_DBUS_EXPORT MessageReader {
   // caller must not access the span after the message reader is destroyed.
   bool PopArrayOfBytes(base::span<const uint8_t>* bytes);
 
-  // Gets the array of int32_ts at the current iterator position.
-  bool PopArrayOfInt32s(base::span<const int32_t>* signed_ints);
-
-  // Gets the array of uint32_ts at the current iterator position.
-  bool PopArrayOfUint32s(base::span<const uint32_t>* unsigned_ints);
-
-  // Gets the array of doubles at the current iterator position.
-  bool PopArrayOfDoubles(base::span<const double>* doubles);
-
   // Gets the array of strings at the current iterator position. |strings| is
   // cleared before being modified. Returns true and advances the iterator on
   // success.
@@ -467,14 +438,6 @@ class CHROME_DBUS_EXPORT MessageReader {
   // services like NetworkManager, hence it's worth having a specialized
   // function.
   bool PopArrayOfObjectPaths(std::vector<ObjectPath>* object_paths);
-
-  // Gets the array of bytes at the current iterator position. It then parses
-  // this binary blob into the protocol buffer supplied.
-  // Returns true and advances the iterator on success. On failure returns false
-  // and emits an error message on the source of the failure. The two most
-  // common errors come from the iterator not currently being at a byte array or
-  // the wrong type of protocol buffer is passed in and the parse fails.
-  bool PopArrayOfBytesAsProto(google::protobuf::MessageLite* protobuf);
 
   // Gets the byte from the variant data container at the current iterator
   // position.

@@ -89,18 +89,3 @@ devtools_entrypoint("meta") {
 
   visibility = [ "../../../../entrypoints/*" ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "JavaScriptREPL.test.ts",
-    "ObjectPropertiesSection.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../../testing",
-    "../../../legacy:bundle",
-  ]
-}

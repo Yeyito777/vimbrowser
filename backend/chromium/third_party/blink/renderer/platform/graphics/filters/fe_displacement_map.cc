@@ -52,20 +52,12 @@ gfx::RectF FEDisplacementMap::MapInputs(const gfx::RectF& rect) const {
   return InputEffect(0)->MapRect(rect);
 }
 
-ChannelSelectorType FEDisplacementMap::XChannelSelector() const {
-  return x_channel_selector_;
-}
-
 bool FEDisplacementMap::SetXChannelSelector(
     const ChannelSelectorType x_channel_selector) {
   if (x_channel_selector_ == x_channel_selector)
     return false;
   x_channel_selector_ = x_channel_selector;
   return true;
-}
-
-ChannelSelectorType FEDisplacementMap::YChannelSelector() const {
-  return y_channel_selector_;
 }
 
 bool FEDisplacementMap::SetYChannelSelector(

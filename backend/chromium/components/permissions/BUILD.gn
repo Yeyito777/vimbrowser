@@ -82,7 +82,6 @@ source_set("permissions") {
     "permission_request_manager.h",
     "permission_request_queue.cc",
     "permission_request_queue.h",
-    "permission_usage_session.h",
     "permission_util.cc",
     "permissions_client.cc",
     "permissions_client.h",

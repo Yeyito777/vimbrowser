@@ -970,11 +970,6 @@ Parsed ParseStandardUrl(std::u16string_view url) {
   return DoParseStandardUrl(url);
 }
 
-void ParseStandardURL(const char* url, int url_len, Parsed* parsed) {
-  CHECK_GE(url_len, 0);
-  *parsed = DoParseStandardUrl(std::basic_string_view(url, url_len));
-}
-
 Parsed ParseNonSpecialUrlInternal(std::string_view url, bool trim_path_end) {
   return DoParseNonSpecialUrl(url, trim_path_end);
 }
@@ -989,14 +984,6 @@ Parsed ParsePathUrl(std::string_view url, bool trim_path_end) {
 
 Parsed ParsePathUrl(std::u16string_view url, bool trim_path_end) {
   return DoParsePathUrl(url, trim_path_end);
-}
-
-void ParsePathURL(const char* url,
-                  int url_len,
-                  bool trim_path_end,
-                  Parsed* parsed) {
-  CHECK_GE(url_len, 0);
-  *parsed = ParsePathUrl(std::string_view(url, url_len), trim_path_end);
 }
 
 Parsed ParseFileSystemUrl(std::string_view url) {

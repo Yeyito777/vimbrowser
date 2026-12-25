@@ -129,35 +129,4 @@ void PlatformChannelEndpoint::ProcessLaunchAttempted() {
   reset();
 }
 
-// static
-PlatformChannelEndpoint PlatformChannelEndpoint::RecoverFromString(
-    std::string_view value) {
-#if BUILDFLAG(MOJO_USE_APPLE_CHANNEL)
-  auto* client = base::MachPortRendezvousClient::GetInstance();
-  if (!client) {
-    DLOG(ERROR) << "Mach rendezvous failed.";
-    return PlatformChannelEndpoint();
-  }
-  uint32_t rendezvous_key = 0;
-  if (value.empty() || !base::StringToUint(value, &rendezvous_key)) {
-    DLOG(ERROR) << "Invalid PlatformChannel rendezvous key.";
-    return PlatformChannelEndpoint();
-  }
-  auto receive = client->TakeReceiveRight(rendezvous_key);
-  if (!receive.is_valid()) {
-    DLOG(ERROR) << "Invalid PlatformChannel receive right.";
-    return PlatformChannelEndpoint();
-  }
-  return PlatformChannelEndpoint(PlatformHandle(std::move(receive)));
-#else
-  int fd = -1;
-  if (value.empty() || !base::StringToInt(value, &fd) ||
-      fd < base::GlobalDescriptors::kBaseDescriptor) {
-    DLOG(ERROR) << "Invalid PlatformChannel endpoint string.";
-    return PlatformChannelEndpoint();
-  }
-  return PlatformChannelEndpoint(PlatformHandle(base::ScopedFD(fd)));
-#endif
-}
-
 }  // namespace mojo

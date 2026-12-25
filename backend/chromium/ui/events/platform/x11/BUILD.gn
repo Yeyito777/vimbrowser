@@ -43,11 +43,6 @@ component("x11") {
       "x11_event_watcher_glib.h",
     ]
     configs += [ "//build/config/linux:glib" ]
-  } else {
-    sources += [
-      "x11_event_watcher_fdwatch.cc",
-      "x11_event_watcher_fdwatch.h",
-    ]
   }
 
   if (use_ozone) {

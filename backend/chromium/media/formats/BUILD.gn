@@ -74,7 +74,6 @@ source_set("formats") {
     "webm/webm_tracks_parser.h",
     "webm/webm_video_client.cc",
     "webm/webm_video_client.h",
-    "webm/webm_webvtt_parser.h",
   ]
 
   deps = [
@@ -130,33 +129,20 @@ source_set("formats") {
 
   if (enable_platform_dts_audio) {
     sources += [
-      "dts/dts_stream_parser.cc",
-      "dts/dts_stream_parser.h",
-      "dts/dts_util.cc",
-      "dts/dts_util.h",
-      "mp4/dts.cc",
       "mp4/dts.h",
-      "mp4/dtsx.cc",
       "mp4/dtsx.h",
     ]
   }
 
   if (enable_platform_ac3_eac3_audio) {
     sources += [
-      "mp4/ac3.cc",
       "mp4/ac3.h",
-      "mp4/ac3_constants.cc",
-      "mp4/ac3_constants.h",
-      "mp4/eac3.cc",
       "mp4/eac3.h",
     ]
   }
 
   if (enable_platform_ac4_audio) {
-    sources += [
-      "mp4/ac4.cc",
-      "mp4/ac4.h",
-    ]
+    sources += [ "mp4/ac4.h" ]
   }
 
   if (proprietary_codecs && enable_mse_mpeg2ts_stream_parser) {
@@ -248,64 +234,4 @@ source_set("formats") {
     # Needed because `hls/media_playlist.h` includes GURL in its public API.
     "//url",
   ]
-}
-
-# TODO(crbug.com/40057824): This should be gated behind `enable_hls_demuxer`, once that's enabled by default.
-fuzzer_test("hls_items_fuzzer") {
-  sources = [ "hls/items_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//media",
-  ]
-}
-
-# TODO(crbug.com/40057824): This should be gated behind `enable_hls_demuxer`, once that's enabled by default.
-fuzzer_test("hls_attribute_list_fuzzer") {
-  sources = [ "hls/attribute_list_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//media",
-  ]
-}
-
-# TODO(crbug.com/40057824): This should be gated behind `enable_hls_demuxer`, once that's enabled by default.
-fuzzer_test("hls_media_playlist_fuzzer") {
-  sources = [ "hls/media_playlist_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//base:i18n",
-    "//media",
-  ]
-}
-
-# TODO(crbug.com/40057824): This should be gated behind `enable_hls_demuxer`, once that's enabled by default.
-fuzzer_test("hls_multivariant_playlist_fuzzer") {
-  sources = [ "hls/multivariant_playlist_fuzzer.cc" ]
-  deps = [
-    "//base",
-    "//base:i18n",
-    "//media",
-  ]
-}
-
-if (proprietary_codecs) {
-  fuzzer_test("h264_annex_b_converter_fuzzer") {
-    sources = [ "mp4/h264_annex_b_to_avc_bitstream_converter_fuzztest.cc" ]
-    seed_corpus = "mp4/h264_annex_b_fuzz_corpus"
-    deps = [
-      "//base",
-      "//media",
-      "//ui/gfx/geometry",
-    ]
-  }
-}
-
-if (enable_platform_dts_audio) {
-  fuzzer_test("dts_util_fuzzer") {
-    sources = [ "dts/dts_util_fuzzer.cc" ]
-    deps = [
-      "//base",
-      "//media",
-    ]
-  }
 }

@@ -42,22 +42,6 @@ class MEDIA_GPU_EXPORT CommandBufferHelper
   CommandBufferHelper(const CommandBufferHelper&) = delete;
   CommandBufferHelper& operator=(const CommandBufferHelper&) = delete;
 
-  // Waits for a SyncToken, then runs |done_cb|.
-  //
-  // |done_cb| may be destructed without running if the stub is destroyed.
-  //
-  // TODO(sandersd): Currently it is possible to lose the stub while
-  // PictureBufferManager is waiting for all picture buffers, which results in a
-  // decoding softlock. Notification of wait failure (or just context/stub lost)
-  // is probably necessary.
-  virtual void WaitForSyncToken(gpu::SyncToken sync_token,
-                                base::OnceClosure done_cb) = 0;
-
-  // Retrieve the interface through which to create shared images.
-  virtual gpu::SharedImageStub* GetSharedImageStub() = 0;
-
-  virtual gpu::MemoryTypeTracker* GetMemoryTypeTracker() = 0;
-
   virtual gpu::SharedImageManager* GetSharedImageManager() = 0;
 
  protected:

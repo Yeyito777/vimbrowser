@@ -399,8 +399,6 @@ class RasterDecoderImpl final : public RasterDecoder,
 
   // RasterDecoder implementation.
   ContextResult Initialize(bool lose_context_when_out_of_memory) override;
-  int DecoderIdForTest() override;
-  gles2::GLES2Util* GetGLES2Util() override { return &util_; }
 
   // DecoderContext implementation.
   base::WeakPtr<DecoderContext> AsWeakPtr() override;
@@ -1200,10 +1198,6 @@ gles2::ContextGroup* RasterDecoderImpl::GetContextGroup() {
 
 gles2::ErrorState* RasterDecoderImpl::GetErrorState() {
   return error_state_.get();
-}
-
-int RasterDecoderImpl::DecoderIdForTest() {
-  return raster_decoder_id_;
 }
 
 void RasterDecoderImpl::OnContextLostError() {

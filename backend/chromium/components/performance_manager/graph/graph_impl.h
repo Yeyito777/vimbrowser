@@ -76,7 +76,6 @@ class GraphImpl : public Graph {
   std::unique_ptr<GraphOwned> TakeFromGraph(GraphOwned* graph_owned) override;
   void RegisterObject(GraphRegistered* object) override;
   void UnregisterObject(GraphRegistered* object) override;
-  NodeSetView<const ProcessNode*> GetAllProcessNodes() const override;
 
   bool IsEmpty() const override;
   uintptr_t GetImplType() const override;

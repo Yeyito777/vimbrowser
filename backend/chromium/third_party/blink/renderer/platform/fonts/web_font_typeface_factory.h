@@ -40,19 +40,6 @@ class PLATFORM_EXPORT WebFontTypefaceFactory {
                              const FontInstantiator& instantiator);
 
  private:
-  // These values are written to logs.  New enum values can be added, but
-  // existing enums must never be renumbered or deleted and reused.
-  enum class InstantiationResult {
-    kErrorInstantiatingVariableFont = 0,
-    kSuccessConventionalWebFont = 1,
-    kSuccessVariableWebFont = 2,
-    kSuccessCbdtCblcColorFont = 3,
-    kSuccessCff2Font = 4,
-    kSuccessSbixFont = 5,
-    kSuccessColrCpalFont = 6,
-    kSuccessColrV1Font = 7,
-    kMaxValue = kSuccessColrV1Font
-  };
 };
 
 }  // namespace blink

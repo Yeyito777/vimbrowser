@@ -145,7 +145,6 @@ class CONTENT_EXPORT NavigationEntryImpl : public NavigationEntry {
   const GURL& GetUserTypedURL() const override;
   void SetHasPostData(bool has_post_data) override;
   bool GetHasPostData() const override;
-  void SetPostID(int64_t post_id) override;
   int64_t GetPostID() const override;
   void SetPostData(
       const scoped_refptr<network::ResourceRequestBody>& data) override;
@@ -168,7 +167,6 @@ class CONTENT_EXPORT NavigationEntryImpl : public NavigationEntry {
   const std::optional<ReplacedNavigationEntryData>& GetReplacedEntryData()
       const override;
   bool IsRestored() const override;
-  std::string GetExtraHeaders() const override;
   void AddExtraHeaders(const std::string& extra_headers) override;
   int64_t GetMainFrameDocumentSequenceNumber() const override;
 

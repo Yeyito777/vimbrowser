@@ -6,7 +6,6 @@ static_library("content") {
   sources = [
     "browsing_data_helper.cc",
     "browsing_data_helper.h",
-    "local_storage_helper.h",
   ]
 
   deps = [

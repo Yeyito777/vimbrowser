@@ -129,11 +129,6 @@ class DiscardableMemoryImpl : public base::DiscardableMemory {
     return shared_memory_->memory().data();
   }
 
-  void DiscardForTesting() override {
-    DCHECK(is_locked_);
-    shared_memory_->Purge(base::Time::Now());
-  }
-
   base::trace_event::MemoryAllocatorDump* CreateMemoryAllocatorDump(
       const char* name,
       base::trace_event::ProcessMemoryDump* pmd) const override {

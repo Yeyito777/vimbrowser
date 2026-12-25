@@ -22,10 +22,6 @@ std::vector<void*> CurrentStackTraceImpl() {
                         [](const void* p) { return const_cast<void*>(p); });
 }
 
-std::string SymbolizeStackTraceImpl(base::span<const void* const> stacktrace) {
-  return base::debug::StackTrace(stacktrace).ToString();
-}
-
 std::string QuicheStackTraceImpl() {
   return base::debug::StackTrace().ToString();
 }

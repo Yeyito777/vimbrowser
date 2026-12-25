@@ -295,28 +295,8 @@ bool Message::SetMember(const std::string& member) {
   return dbus_message_set_member(raw_message_, member.c_str());
 }
 
-bool Message::SetErrorName(const std::string& error_name) {
-  if (!dbus_validate_error_name(error_name.c_str(), nullptr)) {
-    LOG(ERROR) << "Invalid error name: " << error_name;
-    return false;
-  }
-  return dbus_message_set_error_name(raw_message_, error_name.c_str());
-}
-
-bool Message::SetSender(const std::string& sender) {
-  if (!dbus_validate_bus_name(sender.c_str(), nullptr)) {
-    LOG(ERROR) << "Invalid bus name: " << sender;
-    return false;
-  }
-  return dbus_message_set_sender(raw_message_, sender.c_str());
-}
-
 void Message::SetSerial(uint32_t serial) {
   dbus_message_set_serial(raw_message_, serial);
-}
-
-void Message::SetReplySerial(uint32_t reply_serial) {
-  dbus_message_set_reply_serial(raw_message_, reply_serial);
 }
 
 std::string Message::GetDestination() {
@@ -604,48 +584,6 @@ void MessageWriter::AppendArrayOfBytes(base::span<const uint8_t> values) {
   CloseContainer(&array_writer);
 }
 
-void MessageWriter::AppendArrayOfInt32s(base::span<const int32_t> values) {
-  DCHECK(!container_is_open_);
-  MessageWriter array_writer(message_);
-  OpenArray("i", &array_writer);
-  // dbus_message_iter_append_fixed_array takes a pointer to a pointer to the
-  // data.
-  const int32_t* ptr = values.data();
-  const bool success = dbus_message_iter_append_fixed_array(
-      &(array_writer.raw_message_iter_), DBUS_TYPE_INT32, &ptr,
-      base::checked_cast<int>(values.size()));
-  CHECK(success) << "Unable to allocate memory";
-  CloseContainer(&array_writer);
-}
-
-void MessageWriter::AppendArrayOfUint32s(base::span<const uint32_t> values) {
-  DCHECK(!container_is_open_);
-  MessageWriter array_writer(message_);
-  OpenArray("u", &array_writer);
-  // dbus_message_iter_append_fixed_array takes a pointer to a pointer to the
-  // data.
-  const uint32_t* ptr = values.data();
-  const bool success = dbus_message_iter_append_fixed_array(
-      &(array_writer.raw_message_iter_), DBUS_TYPE_UINT32, &ptr,
-      base::checked_cast<int>(values.size()));
-  CHECK(success) << "Unable to allocate memory";
-  CloseContainer(&array_writer);
-}
-
-void MessageWriter::AppendArrayOfDoubles(base::span<const double> values) {
-  DCHECK(!container_is_open_);
-  MessageWriter array_writer(message_);
-  OpenArray("d", &array_writer);
-  // dbus_message_iter_append_fixed_array takes a pointer to a pointer to the
-  // data.
-  const double* ptr = values.data();
-  const bool success = dbus_message_iter_append_fixed_array(
-      &(array_writer.raw_message_iter_), DBUS_TYPE_DOUBLE, &ptr,
-      base::checked_cast<int>(values.size()));
-  CHECK(success) << "Unable to allocate memory";
-  CloseContainer(&array_writer);
-}
-
 void MessageWriter::AppendArrayOfStrings(
     const std::vector<std::string>& strings) {
   DCHECK(!container_is_open_);
@@ -666,17 +604,6 @@ void MessageWriter::AppendArrayOfObjectPaths(
     array_writer.AppendObjectPath(object_paths[i]);
   }
   CloseContainer(&array_writer);
-}
-
-bool MessageWriter::AppendProtoAsArrayOfBytes(
-    const google::protobuf::MessageLite& protobuf) {
-  std::string serialized_proto;
-  if (!protobuf.SerializeToString(&serialized_proto)) {
-    LOG(ERROR) << "Unable to serialize supplied protocol buffer";
-    return false;
-  }
-  AppendArrayOfBytes(base::as_byte_span(serialized_proto));
-  return true;
 }
 
 void MessageWriter::AppendVariantOfByte(uint8_t value) {
@@ -866,75 +793,6 @@ bool MessageReader::PopArrayOfBytes(base::span<const uint8_t>* bytes) {
   return true;
 }
 
-bool MessageReader::PopArrayOfInt32s(base::span<const int32_t>* signed_ints) {
-  MessageReader array_reader(message_);
-  if (!PopArray(&array_reader))
-    return false;
-  // An empty array is allowed.
-  if (!array_reader.HasMoreData()) {
-    *signed_ints = base::span<const int32_t>();
-    return true;
-  }
-  if (!array_reader.CheckDataType(DBUS_TYPE_INT32))
-    return false;
-  const int32_t* values = nullptr;
-  int int_length = 0;
-  dbus_message_iter_get_fixed_array(&array_reader.raw_message_iter_, &values,
-                                    &int_length);
-  // SAFETY: The returned span is pointing to memory owned by the message.
-  // The caller must not use the span after the message is destroyed. The size
-  // is guaranteed to be correct by the dbus API.
-  *signed_ints = UNSAFE_BUFFERS(
-      base::span(values, base::checked_cast<size_t>(int_length)));
-  return true;
-}
-
-bool MessageReader::PopArrayOfUint32s(
-    base::span<const uint32_t>* unsigned_ints) {
-  MessageReader array_reader(message_);
-  if (!PopArray(&array_reader))
-    return false;
-  // An empty array is allowed.
-  if (!array_reader.HasMoreData()) {
-    *unsigned_ints = base::span<const uint32_t>();
-    return true;
-  }
-  if (!array_reader.CheckDataType(DBUS_TYPE_UINT32))
-    return false;
-  const uint32_t* values = nullptr;
-  int int_length = 0;
-  dbus_message_iter_get_fixed_array(&array_reader.raw_message_iter_, &values,
-                                    &int_length);
-  // SAFETY: The returned span is pointing to memory owned by the message.
-  // The caller must not use the span after the message is destroyed. The size
-  // is guaranteed to be correct by the dbus API.
-  *unsigned_ints = UNSAFE_BUFFERS(
-      base::span(values, base::checked_cast<size_t>(int_length)));
-  return true;
-}
-
-bool MessageReader::PopArrayOfDoubles(base::span<const double>* doubles) {
-  MessageReader array_reader(message_);
-  if (!PopArray(&array_reader))
-    return false;
-  if (!array_reader.HasMoreData()) {
-    *doubles = base::span<const double>();
-    return true;
-  }
-  if (!array_reader.CheckDataType(DBUS_TYPE_DOUBLE))
-    return false;
-  const double* values = nullptr;
-  int int_length = 0;
-  dbus_message_iter_get_fixed_array(&array_reader.raw_message_iter_, &values,
-                                    &int_length);
-  // SAFETY: The returned span is pointing to memory owned by the message.
-  // The caller must not use the span after the message is destroyed. The size
-  // is guaranteed to be correct by the dbus API.
-  *doubles = UNSAFE_BUFFERS(
-      base::span(values, base::checked_cast<size_t>(int_length)));
-  return true;
-}
-
 bool MessageReader::PopArrayOfStrings(std::vector<std::string>* strings) {
   strings->clear();
   MessageReader array_reader(message_);
@@ -960,21 +818,6 @@ bool MessageReader::PopArrayOfObjectPaths(
     if (!array_reader.PopObjectPath(&object_path))
       return false;
     object_paths->push_back(object_path);
-  }
-  return true;
-}
-
-bool MessageReader::PopArrayOfBytesAsProto(
-    google::protobuf::MessageLite* protobuf) {
-  DCHECK(protobuf);
-  base::span<const uint8_t> bytes;
-  if (!PopArrayOfBytes(&bytes)) {
-    LOG(ERROR) << "Error reading array of bytes";
-    return false;
-  }
-  if (!protobuf->ParseFromArray(bytes.data(), bytes.size())) {
-    LOG(ERROR) << "Failed to parse protocol buffer from array";
-    return false;
   }
   return true;
 }

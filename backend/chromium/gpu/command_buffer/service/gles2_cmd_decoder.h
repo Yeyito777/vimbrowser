@@ -142,9 +142,6 @@ class GPU_GLES2_EXPORT GLES2Decoder : public CommonDecoder,
   // The decoder should not be used until a new surface is set.
   virtual void ReleaseSurface() = 0;
 
-  // Gets the GLES2 Util which holds info.
-  virtual GLES2Util* GetGLES2Util() = 0;
-
   // Restore States.
 
   virtual Logger* GetLogger() = 0;

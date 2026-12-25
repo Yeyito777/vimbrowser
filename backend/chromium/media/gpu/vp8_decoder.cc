@@ -205,11 +205,6 @@ gfx::HDRMetadata VP8Decoder::GetHDRMetadata() const {
   return gfx::HDRMetadata();
 }
 
-size_t VP8Decoder::GetRequiredNumOfPictures() const {
-  constexpr size_t kPicsInPipeline = limits::kMaxVideoFrames + 1;
-  return kNumVp8ReferenceBuffers + kPicsInPipeline;
-}
-
 size_t VP8Decoder::GetNumReferenceFrames() const {
   // Maximum number of reference frames.
   return kNumVp8ReferenceBuffers;

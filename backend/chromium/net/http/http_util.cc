@@ -862,14 +862,6 @@ enum {
   HISTOGRAM_MAX_HTTP_STATUS_CODE = 599,
 };
 
-// static
-int HttpUtil::MapStatusCodeForHistogram(int code) {
-  if (HISTOGRAM_MIN_HTTP_STATUS_CODE <= code &&
-      code <= HISTOGRAM_MAX_HTTP_STATUS_CODE)
-    return code;
-  return 0;
-}
-
 // BNF from section 4.2 of RFC 2616:
 //
 //   message-header = field-name ":" [ field-value ]

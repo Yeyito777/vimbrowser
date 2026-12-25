@@ -463,24 +463,6 @@ void SourceBufferState::Shutdown() {
   }
 }
 
-void SourceBufferState::SetMemoryLimits(DemuxerStream::Type type,
-                                        size_t memory_limit) {
-  switch (type) {
-    case DemuxerStream::AUDIO:
-      for (const auto& it : audio_streams_) {
-        it.second->SetStreamMemoryLimit(memory_limit);
-      }
-      break;
-    case DemuxerStream::VIDEO:
-      for (const auto& it : video_streams_) {
-        it.second->SetStreamMemoryLimit(memory_limit);
-      }
-      break;
-    case DemuxerStream::UNKNOWN:
-      NOTREACHED();
-  }
-}
-
 bool SourceBufferState::IsSeekWaitingForData() const {
   for (const auto& it : audio_streams_) {
     if (it.second->IsSeekWaitingForData())

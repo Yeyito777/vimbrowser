@@ -31,19 +31,6 @@ constexpr size_t kEntryHashKeyAsHexStringSize = 2 * sizeof(uint64_t);
 
 namespace disk_cache::simple_util {
 
-std::string ConvertEntryHashKeyToHexString(uint64_t hash_key) {
-  std::string hash_key_str = base::StringPrintf("%016" PRIx64, hash_key);
-  DCHECK_EQ(kEntryHashKeyAsHexStringSize, hash_key_str.size());
-  return hash_key_str;
-}
-
-std::string GetEntryHashKeyAsHexString(const std::string& key) {
-  std::string hash_key_str =
-      ConvertEntryHashKeyToHexString(GetEntryHashKey(key));
-  DCHECK_EQ(kEntryHashKeyAsHexStringSize, hash_key_str.size());
-  return hash_key_str;
-}
-
 bool GetEntryHashKeyFromHexString(std::string_view hash_key,
                                   uint64_t* hash_key_out) {
   if (hash_key.size() != kEntryHashKeyAsHexStringSize) {
@@ -74,12 +61,6 @@ std::string GetSparseFilenameFromEntryFileKey(
   else
     return base::StringPrintf("todelete_%016" PRIx64 "_s_%" PRIu64,
                               key.entry_hash, key.doom_generation);
-}
-
-std::string GetFilenameFromKeyAndFileIndex(const std::string& key,
-                                           int file_index) {
-  return GetEntryHashKeyAsHexString(key) +
-         base::StringPrintf("_%1d", file_index);
 }
 
 size_t GetHeaderSize(size_t key_length) {

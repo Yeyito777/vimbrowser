@@ -131,24 +131,6 @@ bool EscapeJSONString(std::u16string_view str,
   return EscapeJSONStringImpl(str, put_in_quotes, dest);
 }
 
-std::string GetQuotedJSONString(std::string_view str) {
-  std::string dest;
-  // The output will always be at least str.size() + 2 bytes for the quote
-  // characters.
-  dest.reserve(str.size() + 2);
-  EscapeJSONStringImpl(str, true, &dest);
-  return dest;
-}
-
-std::string GetQuotedJSONString(std::u16string_view str) {
-  std::string dest;
-  // The output will always be at least str.size() + 2 bytes for the quote
-  // characters.
-  dest.reserve(str.size() + 2);
-  EscapeJSONStringImpl(str, true, &dest);
-  return dest;
-}
-
 std::string EscapeBytesAsInvalidJSONString(std::string_view str,
                                            bool put_in_quotes) {
   std::string dest;

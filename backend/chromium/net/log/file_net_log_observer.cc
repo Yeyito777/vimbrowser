@@ -352,14 +352,6 @@ std::unique_ptr<FileNetLogObserver> FileNetLogObserver::CreateBounded(
                         capture_mode, std::move(constants));
 }
 
-std::unique_ptr<FileNetLogObserver> FileNetLogObserver::CreateUnbounded(
-    const base::FilePath& log_path,
-    NetLogCaptureMode capture_mode,
-    std::unique_ptr<base::DictValue> constants) {
-  return CreateInternal(log_path, base::FilePath(), std::nullopt, kNoLimit,
-                        kDefaultNumFiles, capture_mode, std::move(constants));
-}
-
 std::unique_ptr<FileNetLogObserver>
 FileNetLogObserver::CreateBoundedPreExisting(
     const base::FilePath& inprogress_dir_path,

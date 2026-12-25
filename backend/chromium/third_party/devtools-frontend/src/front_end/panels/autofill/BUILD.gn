@@ -59,16 +59,3 @@ devtools_entrypoint("meta") {
 
   visibility = [ "../../entrypoints/*" ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "AutofillView.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../generated:protocol",
-    "../../models/autofill_manager:bundle",
-    "../../testing",
-  ]
-}

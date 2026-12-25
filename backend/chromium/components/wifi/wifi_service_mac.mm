@@ -49,10 +49,6 @@ class WiFiServiceMac : public WiFiService {
                      base::DictValue* properties,
                      std::string* error) override;
 
-  void GetManagedProperties(const std::string& network_guid,
-                            base::DictValue* managed_properties,
-                            std::string* error) override;
-
   void GetState(const std::string& network_guid,
                 base::DictValue* properties,
                 std::string* error) override;
@@ -66,28 +62,11 @@ class WiFiServiceMac : public WiFiService {
                      std::string* network_guid,
                      std::string* error) override;
 
-  void GetVisibleNetworks(const std::string& network_type,
-                          bool include_details,
-                          base::ListValue* network_list) override;
-
-  void RequestNetworkScan() override;
-
   void StartConnect(const std::string& network_guid,
                     std::string* error) override;
 
   void StartDisconnect(const std::string& network_guid,
                        std::string* error) override;
-
-  void GetKeyFromSystem(const std::string& network_guid,
-                        std::string* key_data,
-                        std::string* error) override;
-
-  void SetEventObservers(
-      scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-      NetworkGuidListCallback networks_changed_observer,
-      NetworkGuidListCallback network_list_changed_observer) override;
-
-  void RequestConnectedNetworkUpdate() override;
 
   void GetConnectedNetworkSSID(std::string* ssid, std::string* error) override;
 
@@ -200,12 +179,6 @@ void WiFiServiceMac::GetProperties(const std::string& network_guid,
   DVLOG(1) << *properties;
 }
 
-void WiFiServiceMac::GetManagedProperties(const std::string& network_guid,
-                                          base::DictValue* managed_properties,
-                                          std::string* error) {
-  *error = kErrorNotImplemented;
-}
-
 void WiFiServiceMac::GetState(const std::string& network_guid,
                               base::DictValue* properties,
                               std::string* error) {
@@ -243,30 +216,6 @@ void WiFiServiceMac::CreateNetwork(bool shared,
   }
   network_properties_.Set(guid, std::move(properties));
   *network_guid = guid;
-}
-
-void WiFiServiceMac::GetVisibleNetworks(const std::string& network_type,
-                                        bool include_details,
-                                        base::ListValue* network_list) {
-  if (!network_type.empty() &&
-      network_type != onc::network_type::kAllTypes &&
-      network_type != onc::network_type::kWiFi) {
-    return;
-  }
-
-  if (networks_.empty())
-    UpdateNetworks();
-
-  for (NetworkList::const_iterator it = networks_.begin();
-       it != networks_.end();
-       ++it) {
-    network_list->Append(it->ToValue(/*network_list=*/!include_details));
-  }
-}
-
-void WiFiServiceMac::RequestNetworkScan() {
-  DVLOG(1) << "*** RequestNetworkScan";
-  UpdateNetworks();
 }
 
 void WiFiServiceMac::StartConnect(const std::string& network_guid,
@@ -348,77 +297,6 @@ void WiFiServiceMac::StartDisconnect(const std::string& network_guid,
   } else {
     *error = kErrorNotConnected;
   }
-}
-
-void WiFiServiceMac::GetKeyFromSystem(const std::string& network_guid,
-                                      std::string* key_data,
-                                      std::string* error) {
-  static const char kAirPortServiceName[] = "AirPort";
-
-  auto password_data =
-      crypto::apple::KeychainV2::GetInstance().FindGenericPassword(
-          kAirPortServiceName, network_guid);
-  if (!password_data.has_value()) {
-    *error = kErrorNotFound;
-    return;
-  }
-
-  *key_data = std::string(base::as_string_view(*password_data));
-}
-
-void WiFiServiceMac::SetEventObservers(
-    scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-    NetworkGuidListCallback networks_changed_observer,
-    NetworkGuidListCallback network_list_changed_observer) {
-  event_task_runner_.swap(task_runner);
-  networks_changed_observer_ = std::move(networks_changed_observer);
-  network_list_changed_observer_ = std::move(network_list_changed_observer);
-
-  // Remove previous OS notifications observer.
-  if (wlan_observer_) {
-    [NSNotificationCenter.defaultCenter removeObserver:wlan_observer_];
-    wlan_observer_ = nil;
-  }
-
-  // Subscribe to OS notifications.
-  if (!networks_changed_observer_.is_null()) {
-    void (^ns_observer)(NSNotification* notification) = ^(
-        NSNotification* notification) {
-      DVLOG(1) << "Received CoreWLAN notification that the SSID changed";
-      task_runner_->PostTask(
-          FROM_HERE, base::BindOnce(&WiFiServiceMac::OnWlanObserverNotification,
-                                    base::Unretained(this)));
-    };
-
-    // A notification with the symbol kCWSSIDDidChangeNotification started being
-    // broadcast on SSID change starting with 10.6 and continuing on through
-    // 10.15. However, that symbol was marked as deprecated after macOS 10.10,
-    // and actually was removed starting with the macOS 10.9 SDK.
-    //
-    // Starting with 10.8, a set of parallel notifications with explicitly-
-    // specified string names started being broadcast. The parallel notification
-    // for that symbol is @"com.apple.coreWLAN.notification.ssid.legacy".
-    //
-    // Given the choice between a symbol that is marked as "deprecated" in the
-    // docs and actually removed from the SDK, and an undocumented string that
-    // is secretly broadcast, the string is the safer choice.
-    //
-    // This is not a supported way to do this. The correct way to do this is the
-    // -[CWWiFiClient startMonitoringEventWithType:error:] API:
-    // https://developer.apple.com/documentation/corewlan/cwwificlient/1512439-startmonitoringeventwithtype?language=objc
-    //
-    // TODO(crbug.com/40675519): Switch to using the
-    // -[CWWiFiClient startMonitoringEventWithType:error:] API.
-    wlan_observer_ = [NSNotificationCenter.defaultCenter
-        addObserverForName:@"com.apple.coreWLAN.notification.ssid.legacy"
-                    object:nil
-                     queue:nil
-                usingBlock:ns_observer];
-  }
-}
-
-void WiFiServiceMac::RequestConnectedNetworkUpdate() {
-  OnWlanObserverNotification();
 }
 
 void WiFiServiceMac::GetConnectedNetworkSSID(std::string* ssid,

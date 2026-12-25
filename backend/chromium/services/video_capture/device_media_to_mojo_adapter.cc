@@ -130,12 +130,6 @@ void DeviceMediaToMojoAdapter::StartInternal(
   device_started_ = true;
 }
 
-void DeviceMediaToMojoAdapter::StopInProcess() {
-  DCHECK(thread_checker_.CalledOnValidThread());
-
-  OnClientConnectionErrorOrClose();
-}
-
 void DeviceMediaToMojoAdapter::MaybeSuspend() {
   if (!device_started_)
     return;

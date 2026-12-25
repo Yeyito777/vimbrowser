@@ -52,14 +52,4 @@ void URLRequestContextGetter::OnDestruct() const {
   // This is also true if the IO thread is gone.
 }
 
-void URLRequestContextGetter::NotifyContextShuttingDown() {
-  DCHECK(GetNetworkTaskRunner()->BelongsToCurrentThread());
-
-  // Once shutdown starts, this must always return NULL.
-  DCHECK(!GetURLRequestContext());
-
-  for (auto& observer : observer_list_)
-    observer.OnContextShuttingDown();
-}
-
 }  // namespace net

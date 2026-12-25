@@ -4,7 +4,6 @@
 
 import("../../../scripts/build/ninja/devtools_entrypoint.gni")
 import("../../../scripts/build/ninja/devtools_module.gni")
-import("../../../scripts/build/typescript/typescript.gni")
 
 devtools_module("dom_extension") {
   sources = [ "DOMExtension.ts" ]
@@ -21,16 +20,5 @@ devtools_entrypoint("bundle") {
     ":*",
     "../../entrypoints/*",
     "../../ui/legacy/*",
-  ]
-}
-
-ts_library("unittests") {
-  testonly = true
-
-  sources = [ "DOMExtension.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../testing",
   ]
 }

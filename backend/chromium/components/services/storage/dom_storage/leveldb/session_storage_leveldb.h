@@ -113,10 +113,8 @@ class SessionStorageLevelDB : public DomStorageDatabase {
   DbStatus CleanUpStaleData() override;
 
   // Test-only functions.
-  DbStatus PutVersionForTesting(int64_t version) override;
   void MakeAllCommitsFailForTesting() override;
   void SetDestructionCallbackForTesting(base::OnceClosure callback) override;
-  DomStorageDatabaseLevelDB& GetLevelDBForTesting();
 
  private:
   // Parses the value from the next map ID key in the LevelDB.  Converts the

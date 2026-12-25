@@ -203,9 +203,6 @@ class MEDIA_EXPORT AudioBus {
   // appropriate sample type.
   // Prefer using "byte-less" functions directly.
   template <class SourceSampleTypeTraits>
-  void FromInterleavedBytes(base::span<const uint8_t> source,
-                            bool zero_remaining_frames = false);
-  template <class SourceSampleTypeTraits>
   void FromInterleavedBytesPartial(base::span<const uint8_t> source,
                                    size_t write_offset);
   template <class TargetSampleTypeTraits>
@@ -561,13 +558,6 @@ void AudioBus::CopyConvertFromAudioBusToInterleavedTarget(
   }
 }
 
-template <class SourceSampleTypeTraits>
-void AudioBus::FromInterleavedBytes(base::span<const uint8_t> source,
-                                    bool zero_remaining_frames) {
-  FromInterleaved<SourceSampleTypeTraits>(
-      cast_const_span<typename SourceSampleTypeTraits::ValueType>(source),
-      zero_remaining_frames);
-}
 template <class SourceSampleTypeTraits>
 void AudioBus::FromInterleavedBytesPartial(base::span<const uint8_t> source,
                                            size_t write_offset) {

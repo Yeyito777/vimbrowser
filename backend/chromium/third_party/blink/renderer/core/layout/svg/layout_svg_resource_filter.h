@@ -48,7 +48,6 @@ class LayoutSVGResourceFilter final : public LayoutSVGResourceContainer {
   gfx::RectF ResourceBoundingBox(const gfx::RectF& reference_box) const;
 
   SVGUnitTypes::SVGUnitType FilterUnits() const;
-  SVGUnitTypes::SVGUnitType PrimitiveUnits() const;
 
   static const LayoutSVGResourceType kResourceType = kFilterResourceType;
   LayoutSVGResourceType ResourceType() const override {

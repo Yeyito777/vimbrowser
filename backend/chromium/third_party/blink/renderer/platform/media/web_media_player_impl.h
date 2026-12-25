@@ -208,7 +208,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
 
   void SetShouldPauseWhenFrameIsHidden(
       bool should_pause_when_frame_is_hidden) override;
-  bool GetShouldPauseWhenFrameIsHidden() override;
 
   bool HasAvailableVideoFrame() const override;
   bool HasReadableVideoFrame() const override;

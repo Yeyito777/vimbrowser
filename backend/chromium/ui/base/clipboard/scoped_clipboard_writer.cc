@@ -118,19 +118,6 @@ void ScopedClipboardWriter::WriteBookmark(std::u16string_view bookmark_title,
   objects_[index] = Clipboard::ObjectMapParams(std::move(data));
 }
 
-void ScopedClipboardWriter::WriteHyperlink(std::u16string_view anchor_text,
-                                           std::string_view url) {
-  if (anchor_text.empty() || url.empty())
-    return;
-
-  // Construct the hyperlink.
-  const std::string tag =
-      base::StrCat({"<a href=\"", base::EscapeForHTML(url), "\">"});
-  WriteHTML(base::StrCat({base::UTF8ToUTF16(tag),
-                          base::EscapeForHTML(anchor_text), u"</a>"}),
-            std::string());
-}
-
 void ScopedClipboardWriter::WriteWebSmartPaste() {
   Clipboard::Data data = Clipboard::WebkitData();
   const size_t index = data.index();

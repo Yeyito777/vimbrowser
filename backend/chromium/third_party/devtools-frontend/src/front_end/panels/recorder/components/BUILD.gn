@@ -80,24 +80,3 @@ devtools_entrypoint("bundle") {
     "../../../ui/components/docs/*",
   ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "CreateRecordingView.test.ts",
-    "RecordingListView.test.ts",
-    "RecordingView.test.ts",
-    "ReplaySection.test.ts",
-    "StepEditor.test.ts",
-    "StepView.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../testing",
-    "../../../ui/components/text_editor:bundle",
-    "../models:bundle",
-    "../testing",
-  ]
-}

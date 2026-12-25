@@ -164,20 +164,6 @@ constexpr auto DoNothing() {
   return internal::DoNothingCallbackTag();
 }
 
-// Similar to the above, but with a type hint. Useful for disambiguating
-// among multiple function overloads that take callbacks with different
-// signatures:
-//
-// void F(base::OnceCallback<void()> callback);     // 1
-// void F(base::OnceCallback<void(int)> callback);  // 2
-//
-// F(base::NullCallbackAs<void()>());               // calls 1
-// F(base::DoNothingAs<void(int)>());               // calls 2
-template <typename Signature>
-constexpr auto NullCallbackAs() {
-  return internal::NullCallbackTag::WithSignature<Signature>();
-}
-
 template <typename Signature>
 constexpr auto DoNothingAs() {
   return internal::DoNothingCallbackTag::WithSignature<Signature>();

@@ -79,10 +79,6 @@ class ConfiguratorImpl {
   // True if signing of update checks is enabled.
   bool EnabledCupSigning() const;
 
-  // Returns the app GUID with which Chrome is registered with Google Update, or
-  // an empty string if this brand does not integrate with Google Update.
-  std::string GetAppGuid() const;
-
   // Returns the class factory to create protocol parser and protocol
   // serializer object instances.
   std::unique_ptr<update_client::ProtocolHandlerFactory>

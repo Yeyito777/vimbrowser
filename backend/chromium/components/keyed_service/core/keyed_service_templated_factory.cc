@@ -262,13 +262,6 @@ void KeyedServiceTemplatedFactory<ServiceType>::ContextDestroyed(
 }
 
 template <typename ServiceType>
-bool KeyedServiceTemplatedFactory<ServiceType>::IsServiceCreated(
-    void* context) const {
-  auto iterator = mapping_.find(context);
-  return iterator != mapping_.end() && iterator->second.service;
-}
-
-template <typename ServiceType>
 void KeyedServiceTemplatedFactory<ServiceType>::CreateServiceNow(
     void* context) {
   GetServiceForContext(context, true);

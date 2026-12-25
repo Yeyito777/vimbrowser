@@ -248,7 +248,6 @@ class FixedSampleTypeTraits {
 // Aliases for commonly used sample formats.
 using Float32SampleTypeTraits = FloatSampleTypeTraits<float>;
 using Float32SampleTypeTraitsNoClip = FloatSampleTypeTraitsNoClip<float>;
-using Float64SampleTypeTraits = FloatSampleTypeTraits<double>;
 using UnsignedInt8SampleTypeTraits = FixedSampleTypeTraits<uint8_t>;
 using SignedInt16SampleTypeTraits = FixedSampleTypeTraits<int16_t>;
 using SignedInt32SampleTypeTraits = FixedSampleTypeTraits<int32_t>;

@@ -40,10 +40,6 @@ class DoubleToStringConverter {
   static const int kMaxFixedDigitsBeforePoint = 60;
   static const int kMaxFixedDigitsAfterPoint = 100;
 
-  // When calling ToExponential with a requested_digits
-  // parameter > kMaxExponentialDigits then the function returns false.
-  static const int kMaxExponentialDigits = 120;
-
   // When calling ToPrecision with a requested_digits
   // parameter < kMinPrecisionDigits or requested_digits > kMaxPrecisionDigits
   // then the function returns false.
@@ -57,20 +53,6 @@ class DoubleToStringConverter {
   // Note that DoubleToAscii null-terminates its input. So the given buffer
   // should be at least kBase10MaximalLength + 1 characters long.
   static const int kBase10MaximalLength = 17;
-
-  // The maximal number of digits that are needed to emit a single in base 10.
-  // A higher precision can be achieved by using more digits, but the shortest
-  // accurate representation of any single will never use more digits than
-  // kBase10MaximalLengthSingle.
-  static const int kBase10MaximalLengthSingle = 9;
-
-  // The length of the longest string that 'ToShortest' can produce when the
-  // converter is instantiated with EcmaScript defaults (see
-  // 'EcmaScriptConverter')
-  // This value does not include the trailing '\0' character.
-  // This amount of characters is needed for negative values that hit the
-  // 'decimal_in_shortest_low' limit. For example: "-0.0000033333333333333333"
-  static const int kMaxCharsEcmaScriptShortest = 25;
 
   enum Flags {
     NO_FLAGS = 0,
@@ -216,11 +198,6 @@ class DoubleToStringConverter {
     return ToShortestIeeeNumber(value, result_builder, SHORTEST);
   }
 
-  // Same as ToShortest, but for single-precision floats.
-  bool ToShortestSingle(float value, StringBuilder* result_builder) const {
-    return ToShortestIeeeNumber(value, result_builder, SHORTEST_SINGLE);
-  }
-
 
   // Computes a decimal representation with a fixed number of digits after the
   // decimal point. The last emitted digit is rounded.
@@ -260,40 +237,6 @@ class DoubleToStringConverter {
   bool ToFixed(double value,
                int requested_digits,
                StringBuilder* result_builder) const;
-
-  // Computes a representation in exponential format with requested_digits
-  // after the decimal point. The last emitted digit is rounded.
-  // If requested_digits equals -1, then the shortest exponential representation
-  // is computed.
-  //
-  // Examples with EMIT_POSITIVE_EXPONENT_SIGN deactivated, and
-  //               exponent_character set to 'e'.
-  //   ToExponential(3.12, 1) -> "3.1e0"
-  //   ToExponential(5.0, 3) -> "5.000e0"
-  //   ToExponential(0.001, 2) -> "1.00e-3"
-  //   ToExponential(3.1415, -1) -> "3.1415e0"
-  //   ToExponential(3.1415, 4) -> "3.1415e0"
-  //   ToExponential(3.1415, 3) -> "3.142e0"
-  //   ToExponential(123456789000000, 3) -> "1.235e14"
-  //   ToExponential(1000000000000000019884624838656.0, -1) -> "1e30"
-  //   ToExponential(1000000000000000019884624838656.0, 32) ->
-  //                     "1.00000000000000001988462483865600e30"
-  //   ToExponential(1234, 0) -> "1e3"
-  //
-  // Returns true if the conversion succeeds. The conversion always succeeds
-  // except for the following cases:
-  //   - the input value is special and no infinity_symbol or nan_symbol has
-  //     been provided to the constructor,
-  //   - 'requested_digits' > kMaxExponentialDigits.
-  //
-  // The last condition implies that the result never contains more than
-  // kMaxExponentialDigits + 8 characters (the sign, the digit before the
-  // decimal point, the decimal point, the exponent character, the
-  // exponent's sign, and at most 3 exponent digits).
-  // In addition, the buffer must be able to hold the trailing '\0' character.
-  bool ToExponential(double value,
-                     int requested_digits,
-                     StringBuilder* result_builder) const;
 
 
   // Computes 'precision' leading digits of the given 'value' and returns them

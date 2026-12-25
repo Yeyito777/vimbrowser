@@ -1097,16 +1097,6 @@ bool IsCookieAccessResultInclude(CookieAccessResult cookie_access_result) {
   return cookie_access_result.status.IsInclude();
 }
 
-CookieList StripAccessResults(
-    const CookieAccessResultList& cookie_access_results_list) {
-  CookieList cookies;
-  for (const CookieWithAccessResult& cookie_with_access_result :
-       cookie_access_results_list) {
-    cookies.push_back(cookie_with_access_result.cookie);
-  }
-  return cookies;
-}
-
 NET_EXPORT void DCheckIncludedAndExcludedCookieLists(
     const CookieAccessResultList& included_cookies,
     const CookieAccessResultList& excluded_cookies) {

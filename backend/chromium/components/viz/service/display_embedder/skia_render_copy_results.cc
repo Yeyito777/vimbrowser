@@ -318,46 +318,6 @@ CopyOutputResultSkiaNV12::CopyOutputResultSkiaNV12(
 
 CopyOutputResultSkiaNV12::~CopyOutputResultSkiaNV12() = default;
 
-bool CopyOutputResultSkiaNV12::ReadNV12Planes(base::span<uint8_t> y_out,
-                                              int y_out_stride,
-                                              base::span<uint8_t> uv_out,
-                                              int uv_out_stride) const {
-  const auto plane_pointer = [y_out, uv_out](int plane_number) {
-    return plane_number == 0 ? y_out.data() : uv_out.data();
-  };
-
-  const auto plane_stride = [y_out_stride, uv_out_stride](int plane_number) {
-    return plane_number == 0 ? y_out_stride : uv_out_stride;
-  };
-
-  for (size_t i = 0; i < kNV12MaxPlanes; ++i) {
-    // The ptr to the helper is not set, which means that readback for this
-    // plane has failed. Return failure, partial results are not useful.
-    if (!plane_readback_results_[i]) {
-      return false;
-    }
-
-    const AsyncReadResultHelper& result = *plane_readback_results_[i].get();
-
-    // Hold the lock so the AsyncReadResultHelper will not be reset during
-    // pixel data reading.
-    base::AutoLock auto_lock(result.lock());
-    DCHECK_EQ(1, result->count());
-
-    // The |result| has been reset.
-    if (!result) {
-      return false;
-    }
-
-    // TODO(crbug.com/384959115): Verify span size before calling into libyuv.
-    auto* data = static_cast<const uint8_t*>(result->data(0));
-    libyuv::CopyPlane(data, result->rowBytes(0), plane_pointer(i),
-                      plane_stride(i), width(i), height(i));
-  }
-
-  return true;
-}
-
 // static
 void CopyOutputResultSkiaNV12::OnNV12PlaneReadbackDone(
     void* c,

@@ -148,10 +148,6 @@ HostResolverManager* ContextHostResolver::GetManagerForTesting() {
   return manager_;
 }
 
-const URLRequestContext* ContextHostResolver::GetContextForTesting() const {
-  return resolve_context_ ? resolve_context_->url_request_context() : nullptr;
-}
-
 void ContextHostResolver::SetTickClockForTesting(
     const base::TickClock* tick_clock) {
   manager_->SetTickClockForTesting(tick_clock);
