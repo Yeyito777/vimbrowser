@@ -122,7 +122,8 @@ bool Animation::TimerControl::IsPlayingInReverse() const {
 Animation::PlaybackConfig Animation::PlaybackConfig::CreateDefault(
     const Animation& animation) {
   return PlaybackConfig(
-      /*scheduled_cycles=*/{CycleBoundaries::FullCycle(animation)},
+      /*scheduled_cycles=*/
+      {CycleBoundaries{base::TimeDelta(), animation.GetAnimationDuration()}},
       /*initial_offset=*/base::TimeDelta(),
       /*initial_completed_cycles=*/0,
       /*style=*/Animation::Style::kLoop,

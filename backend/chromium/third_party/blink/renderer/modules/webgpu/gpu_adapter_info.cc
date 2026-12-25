@@ -34,11 +34,6 @@ GPUAdapterInfo::GPUAdapterInfo(const String& vendor,
       vk_driver_version_(vk_driver_version),
       power_preference_(power_preference) {}
 
-void GPUAdapterInfo::AppendSubgroupMatrixConfig(
-    GPUSubgroupMatrixConfig* config) {
-  subgroup_matrix_configs_.push_back(config);
-}
-
 const String& GPUAdapterInfo::vendor() const {
   return vendor_;
 }
@@ -81,12 +76,6 @@ const String& GPUAdapterInfo::type() const {
 
 const String& GPUAdapterInfo::powerPreference() const {
   return power_preference_;
-}
-
-void GPUAdapterInfo::Trace(Visitor* visitor) const {
-  visitor->Trace(memory_heaps_);
-  visitor->Trace(subgroup_matrix_configs_);
-  ScriptWrappable::Trace(visitor);
 }
 
 }  // namespace blink

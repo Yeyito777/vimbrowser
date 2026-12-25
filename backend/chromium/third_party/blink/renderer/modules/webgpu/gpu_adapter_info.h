@@ -8,13 +8,9 @@
 #include <optional>
 
 #include "third_party/blink/renderer/platform/bindings/script_wrappable.h"
-#include "third_party/blink/renderer/platform/heap/collection_support/heap_vector.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 
 namespace blink {
-
-class GPUMemoryHeapInfo;
-class GPUSubgroupMatrixConfig;
 
 class GPUAdapterInfo : public ScriptWrappable {
   DEFINE_WRAPPERTYPEINFO();
@@ -37,8 +33,6 @@ class GPUAdapterInfo : public ScriptWrappable {
   GPUAdapterInfo(const GPUAdapterInfo&) = delete;
   GPUAdapterInfo& operator=(const GPUAdapterInfo&) = delete;
 
-  void AppendSubgroupMatrixConfig(GPUSubgroupMatrixConfig*);
-
   // gpu_adapter_info.idl {{{
   const String& vendor() const;
   const String& architecture() const;
@@ -53,8 +47,6 @@ class GPUAdapterInfo : public ScriptWrappable {
   const String& powerPreference() const;
   // }}} End of WebIDL binding implementation.
 
-  void Trace(Visitor*) const override;
-
  private:
   String vendor_;
   String architecture_;
@@ -66,8 +58,6 @@ class GPUAdapterInfo : public ScriptWrappable {
   String driver_;
   String backend_;
   String type_;
-  HeapVector<Member<GPUMemoryHeapInfo>> memory_heaps_;
-  HeapVector<Member<GPUSubgroupMatrixConfig>> subgroup_matrix_configs_;
   std::optional<uint32_t> d3d_shader_model_;
   std::optional<uint32_t> vk_driver_version_;
   String power_preference_;
