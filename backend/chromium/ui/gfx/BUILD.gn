@@ -63,7 +63,6 @@ component("gfx") {
     "delegated_ink_point.h",
     "extension_set.cc",
     "extension_set.h",
-    "favicon_size.cc",
     "favicon_size.h",
     "font.cc",
     "font.h",
@@ -81,8 +80,6 @@ component("gfx") {
     "gpu_extra_info.h",
     "image/image.cc",
     "image/image.h",
-    "image/image_family.cc",
-    "image/image_family.h",
     "image/image_internal.h",
     "image/image_platform.h",
     "image/image_png_rep.cc",
@@ -92,7 +89,6 @@ component("gfx") {
     "image/image_skia_rep.h",
     "image/image_skia_source.cc",
     "image/image_skia_source.h",
-    "image/image_util.cc",
     "image/image_util.h",
     "interpolated_transform.cc",
     "interpolated_transform.h",
@@ -127,9 +123,13 @@ component("gfx") {
     "vector_icon_utils.cc",
     "vector_icon_utils.h",
     "video_types.h",
-    "vsync_provider.cc",
     "vsync_provider.h",
   ]
+
+  # Only the macOS framework links this.
+  if (is_mac) {
+    sources += [ "image/image_util.cc" ]
+  }
 
   configs += [
     ":gfx_impl_define",
@@ -233,8 +233,6 @@ component("gfx") {
     sources += [
       "bidi_line_iterator.cc",
       "bidi_line_iterator.h",
-      "blit.cc",
-      "blit.h",
       "canvas.cc",
       "canvas.h",
       "canvas_skia.cc",

@@ -17,10 +17,6 @@ component("native_window_tracker") {
   defines = [ "IS_UI_NATIVE_WINDOW_TRACKER_IMPL" ]
 
   if (use_aura) {
-    sources += [
-      "native_window_tracker_aura.cc",
-      "native_window_tracker_aura.h",
-    ]
     deps += [ "//ui/aura" ]
   }
 

@@ -7,9 +7,6 @@ import("//testing/test.gni")
 
 component("snapshot") {
   sources = [
-    "screenshot_grabber.cc",
-    "screenshot_grabber.h",
-    "snapshot.cc",
     "snapshot.h",
   ]
 

@@ -35,7 +35,6 @@ component("ax_base") {
     "accessibility_switches.h",
     "ax_action_data.cc",
     "ax_action_data.h",
-    "ax_action_handler.cc",
     "ax_action_handler.h",
     "ax_action_handler_base.cc",
     "ax_action_handler_base.h",

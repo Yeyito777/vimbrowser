@@ -4,12 +4,6 @@
 
 source_set("menu") {
   visibility = [ "//components/dbus/*" ]
-  sources = [
-    "menu.cc",
-    "menu.h",
-    "menu_property_list.cc",
-    "menu_property_list.h",
-  ]
   defines = [ "IS_COMPONENTS_DBUS_IMPL" ]
   deps = [
     "//base",

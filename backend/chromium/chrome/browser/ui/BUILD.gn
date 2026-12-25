@@ -753,8 +753,6 @@ static_library("ui") {
       "views/desktop_capture/share_this_tab_dialog_views.h",
       "views/desktop_capture/share_this_tab_source_view.cc",
       "views/desktop_capture/share_this_tab_source_view.h",
-      "views/device_chooser_content_view.cc",
-      "views/device_chooser_content_view.h",
       "views/dotted_icon.cc",
       "views/dotted_icon.h",
       "views/hover_button_controller.cc",

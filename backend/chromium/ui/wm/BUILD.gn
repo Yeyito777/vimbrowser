@@ -68,8 +68,6 @@ component("wm") {
     "core/default_activation_client.h",
     "core/default_screen_position_client.cc",
     "core/default_screen_position_client.h",
-    "core/easy_resize_window_targeter.cc",
-    "core/easy_resize_window_targeter.h",
     "core/focus_controller.cc",
     "core/focus_controller.h",
     "core/focus_rules.h",

@@ -9,7 +9,6 @@ import("//build/config/ui.gni")
 # TODO(crbug.com/378487333): Look into renaming from accelerator to hotkey.
 source_set("global_accelerator_listener") {
   sources = [
-    "global_accelerator_listener.cc",
     "global_accelerator_listener.h",
   ]
 
@@ -31,10 +30,6 @@ source_set("global_accelerator_listener") {
 
   if (use_ozone) {
     deps += [ "//ui/ozone" ]
-    sources += [
-      "global_accelerator_listener_ozone.cc",
-      "global_accelerator_listener_ozone.h",
-    ]
     deps += [
       "//build:branding_buildflags",
       "//build/config/linux/dbus:buildflags",
@@ -43,10 +38,6 @@ source_set("global_accelerator_listener") {
 
   if (is_linux) {
     if (use_dbus) {
-      sources += [
-        "global_accelerator_listener_linux.cc",
-        "global_accelerator_listener_linux.h",
-      ]
       deps += [ "//components/dbus" ]
     }
   }

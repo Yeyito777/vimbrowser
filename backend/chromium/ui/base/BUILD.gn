@@ -108,16 +108,13 @@ component("base") {
   sources = [
     "accelerators/accelerator.cc",
     "accelerators/accelerator.h",
-    "accelerators/command.cc",
     "accelerators/command.h",
-    "accelerators/command_constants.h",
     "class_properties.cc",
     "class_properties.h",
     "class_property.cc",
     "class_property.h",
     "default_style.h",
     "device_form_factor.h",
-    "device_form_factor_desktop.cc",
     "dragdrop/drop_target_event.cc",
     "dragdrop/drop_target_event.h",
     "dragdrop/os_exchange_data.cc",
@@ -125,13 +122,9 @@ component("base") {
     "dragdrop/os_exchange_data_provider_factory.cc",
     "dragdrop/os_exchange_data_provider_factory.h",
     "ime/utf_offset.h",
-    "l10n/formatter.cc",
-    "l10n/formatter.h",
     "l10n/l10n_util.cc",
     "l10n/l10n_util.h",
     "l10n/l10n_util_collator.h",
-    "l10n/time_format.cc",
-    "l10n/time_format.h",
     "layout.cc",
     "layout.h",
     "models/button_menu_item_model.h",
@@ -151,7 +144,6 @@ component("base") {
     "models/table_model.cc",
     "models/table_model.h",
     "models/table_model_observer.h",
-    "models/tree_model.cc",
     "models/tree_model.h",
     "models/tree_node_iterator.h",
     "models/tree_node_model.h",
@@ -186,6 +178,11 @@ component("base") {
     "window_open_disposition_utils.cc",
     "window_open_disposition_utils.h",
   ]
+
+  # Only the macOS framework links this.
+  if (is_mac) {
+    sources += [ "device_form_factor_desktop.cc" ]
+  }
 
   libs = []
 
@@ -268,8 +265,6 @@ component("base") {
       "accelerators/media_keys_listener.h",
       "accelerators/media_keys_util.cc",
       "accelerators/media_keys_util.h",
-      "accelerators/menu_label_accelerator_util.cc",
-      "accelerators/menu_label_accelerator_util.h",
       "base_window.h",
       "emoji/emoji_panel_helper.h",
       "owned_window_anchor.h",
@@ -281,15 +276,8 @@ component("base") {
       "themed_vector_icon.h",
     ]
 
-    sources += [
-      "menu_source_utils.cc",
-      "menu_source_utils.h",
-    ]
-
     if (is_linux || is_chromeos) {
       sources += [
-        "accelerators/menu_label_accelerator_util_linux.cc",
-        "accelerators/menu_label_accelerator_util_linux.h",
         "linux/linux_desktop.cc",
         "linux/linux_desktop.h",
       ]
@@ -465,7 +453,6 @@ component("data_exchange") {
   defines = [ "IS_UI_BASE_DATA_EXCHANGE_IMPL" ]
 
   sources = [
-    "dragdrop/download_file_info.cc",
     "dragdrop/download_file_info.h",
     "dragdrop/download_file_interface.h",
     "dragdrop/os_exchange_data_provider.h",
