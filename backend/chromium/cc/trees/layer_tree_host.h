@@ -566,11 +566,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   // Requests the allocation of a new LocalSurfaceId on the compositor thread.
   void RequestNewLocalSurfaceId();
 
-  // Request to set `primary_main_frame_item_sequence_number` on the next
-  // frame's metadata.
-  void SetPrimaryMainFrameItemSequenceNumber(
-      int64_t primary_main_frame_item_sequence_number);
-
   void SetDisplayColorSpaces(
       const gfx::DisplayColorSpaces& display_color_spaces);
   const gfx::DisplayColorSpaces& display_color_spaces() const {

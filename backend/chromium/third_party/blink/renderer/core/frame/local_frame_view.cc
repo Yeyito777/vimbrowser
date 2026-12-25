@@ -559,7 +559,7 @@ void LocalFrameView::SetLayoutOverflowSize(const gfx::Size& size) {
   Page* page = GetFrame().GetPage();
   if (!page)
     return;
-  page->GetChromeClient().ContentsSizeChanged(frame_.Get(), size);
+  page->GetChromeClient().ContentsSizeChanged();
 }
 
 void LocalFrameView::AdjustViewSize() {

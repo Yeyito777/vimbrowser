@@ -157,7 +157,6 @@
 #include "third_party/blink/renderer/core/editing/editing_utilities.h"
 #include "third_party/blink/renderer/core/editing/editor.h"
 #include "third_party/blink/renderer/core/editing/ephemeral_range.h"
-#include "third_party/blink/renderer/core/editing/finder/find_in_page_coordinates.h"
 #include "third_party/blink/renderer/core/editing/finder/text_finder.h"
 #include "third_party/blink/renderer/core/editing/frame_selection.h"
 #include "third_party/blink/renderer/core/editing/ime/edit_context.h"
@@ -1884,11 +1883,6 @@ LocalFrame* WebLocalFrameImpl::CreateChildFrame(
   // If the lambda to complete initialization is not called, this will fail.
   DCHECK(webframe_child->GetFrame());
   return webframe_child->GetFrame();
-}
-
-void WebLocalFrameImpl::DidChangeContentsSize(const gfx::Size& size) {
-  if (GetTextFinder() && GetTextFinder()->TotalMatchCount() > 0)
-    GetTextFinder()->IncreaseMarkerVersion();
 }
 
 bool WebLocalFrameImpl::HasDevToolsOverlays() const {

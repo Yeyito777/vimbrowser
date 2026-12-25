@@ -654,14 +654,7 @@ class CORE_EXPORT WebFrameWidgetImpl
   WebPlugin* GetFocusedPluginContainer();
 
   // Set the source URL (if the compositor is rendering the primary main frame).
-  // Also propagates the history sequence number (equivalent to a
-  // `PropagateHistorySequenceNumberToCompositor()` call).
   void UpdateNavigationStateForCompositor(const KURL& url);
-
-  // Propagates the HistoryItem's ItemSequenceNumber to the compositor. This is
-  // used as part of a RenderFrameMetadata which is sent to the browser when the
-  // compositor submits a frame.
-  void PropagateHistorySequenceNumberToCompositor();
 
   // Returns true if this widget corresponds to a frame which is being replaced.
   // The compositor for the widget has been detached and passed to the new

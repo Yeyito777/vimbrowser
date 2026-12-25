@@ -136,13 +136,6 @@ class CORE_EXPORT PerformanceTimingForReporting final
   // The hardware timestamp of the first scroll.
   std::optional<base::TimeDelta> FirstScrollTimestamp() const;
 
-  // TimeTicks for unload start and end.
-  std::optional<base::TimeTicks> UnloadStart() const;
-  std::optional<base::TimeTicks> UnloadEnd() const;
-
-  // The timestamp of when the commit navigation finished in the frame loader.
-  std::optional<base::TimeTicks> CommitNavigationEnd() const;
-
   // The timestamp of the user timing mark 'mark_fully_loaded', if
   // available.
   std::optional<base::TimeDelta> UserTimingMarkFullyLoaded() const;

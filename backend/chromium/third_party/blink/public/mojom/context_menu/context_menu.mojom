@@ -64,7 +64,6 @@ struct CustomContextMenuItem {
   mojo_base.mojom.String16 feature_name;
   bool is_experimental_feature;
   bool rtl;
-  bool has_directional_override;
   bool enabled;
   bool checked;
   // The flag can be used to show accelerators in Mac menus. Any usage of this

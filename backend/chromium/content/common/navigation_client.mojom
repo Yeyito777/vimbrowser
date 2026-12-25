@@ -175,29 +175,11 @@ struct DidCommitProvisionalLoadParams {
   // sub-documents and the main document.
   mojo_base.mojom.UnguessableToken? embedding_token;
 
-  // Start and end timestamps for running the unload event on the old document
-  // before this navigation replaced it. This is only valid for same-process
-  // navigations, where the unload handler on the old document runs
-  // synchronously before the new document is allowed to commit.
-  mojo_base.mojom.TimeTicks? unload_start;
-  mojo_base.mojom.TimeTicks? unload_end;
-
-  // Timestamp of when this frame started and ended the commit for the
-  // navigation.
-  //
-  // TODO(alexmos): `commit_navigation_end` is a bit misleading, since it is
-  // actually taken in the middle of processing a commit in the renderer, just
-  // before calling DocumentLoader::CommitNavigation(), which does various other
-  // work before actually sending the DidCommit IPC to unblock the browser
-  // process. To get the latter timestamp, use `commit_reply_sent` below.
-  // For now, `commit_navigation_end` is left alone as it's exposed to metrics,
-  // but it should eventually be replaced with `commit_reply_sent`.
+  // Timestamp of when this frame started the commit for the navigation.
   mojo_base.mojom.TimeTicks commit_navigation_start;
-  mojo_base.mojom.TimeTicks? commit_navigation_end;
 
   // The timestamp at which the renderer responded to the browser's
   // CommitNavigation IPC.
-  // TODO(alexmos): replace `commit_navigation_end` with this timestamp.
   mojo_base.mojom.TimeTicks commit_reply_sent;
 };
 

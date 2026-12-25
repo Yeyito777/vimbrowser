@@ -41,9 +41,7 @@ CommitState::CommitState(const CommitState& prev)
       overscroll_behavior(prev.overscroll_behavior),
       background_color(prev.background_color),
       viewport_property_ids(prev.viewport_property_ids),
-      local_surface_id_from_parent(prev.local_surface_id_from_parent),
-      primary_main_frame_item_sequence_number(
-          prev.primary_main_frame_item_sequence_number) {}
+      local_surface_id_from_parent(prev.local_surface_id_from_parent) {}
 
 base::flat_set<viz::SurfaceRange> CommitState::SurfaceRanges() const {
   base::flat_set<viz::SurfaceRange> ranges;

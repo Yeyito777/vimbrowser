@@ -51,7 +51,6 @@ class SiteInstance;
 struct LoadCommittedDetails;
 
 #if BUILDFLAG(IS_ANDROID)
-class NavigationEntryScreenshotCache;
 #endif  // BUILDFLAG(IS_ANDROID)
 
 // NavigationControllerImpl is 1:1 with FrameTree. See comments on the base

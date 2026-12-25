@@ -113,7 +113,6 @@
 #include "third_party/blink/renderer/core/html/plugin_document.h"
 #include "third_party/blink/renderer/core/input/context_menu_allowed_scope.h"
 #include "third_party/blink/renderer/core/input/event_handler.h"
-#include "third_party/blink/renderer/core/input/touch_action_util.h"
 #include "third_party/blink/renderer/core/layout/hit_test_location.h"
 #include "third_party/blink/renderer/core/layout/hit_test_request.h"
 #include "third_party/blink/renderer/core/layout/layout_box.h"
@@ -1504,8 +1503,6 @@ void WebFrameWidgetImpl::UpdateVisualProperties(
   // VisualProperties waterfall, instead of coming to each WebFrameWidgetImpl
   // independently.
   // https://developer.mozilla.org/en-US/docs/Web/CSS/@media/display-mode
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-#endif
   SetDisplayMode(visual_properties.display_mode);
   SetWindowShowState(visual_properties.window_show_state);
   SetResizable(visual_properties.resizable);
@@ -3525,7 +3522,7 @@ void WebFrameWidgetImpl::ProcessTouchAction(WebTouchAction touch_action) {
 }
 
 void WebFrameWidgetImpl::DidHandleGestureEvent(const WebGestureEvent& event) {
-#if BUILDFLAG(IS_ANDROID) || defined(USE_AURA) || BUILDFLAG(IS_IOS)
+#if defined(USE_AURA)
   if (event.GetType() == WebInputEvent::Type::kGestureTap) {
     widget_base_->ShowVirtualKeyboard();
   } else if (event.GetType() == WebInputEvent::Type::kGestureLongPress) {
@@ -4490,15 +4487,6 @@ WebPlugin* WebFrameWidgetImpl::GetFocusedPluginContainer() {
 
 void WebFrameWidgetImpl::UpdateNavigationStateForCompositor(const KURL& url) {
   LayerTreeHost()->SetSourceURL(GURL(url));
-  PropagateHistorySequenceNumberToCompositor();
-}
-
-void WebFrameWidgetImpl::PropagateHistorySequenceNumberToCompositor() {
-  DocumentLoader* loader =
-      local_root_->GetFrame()->Loader().GetDocumentLoader();
-  CHECK(loader->GetHistoryItem());
-  LayerTreeHost()->SetPrimaryMainFrameItemSequenceNumber(
-      loader->GetHistoryItem()->ItemSequenceNumber());
 }
 
 bool WebFrameWidgetImpl::CanComposeInline() {
