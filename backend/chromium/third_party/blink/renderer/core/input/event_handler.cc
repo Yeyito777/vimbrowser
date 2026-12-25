@@ -1129,12 +1129,6 @@ WebInputEventResult EventHandler::HandleMouseMoveOrLeaveEvent(
       scrollbar->MouseMoved(mev.Event());
     }
 
-    // Set Effective pan action before Pointer cursor is updated.
-    const WebPointerEvent web_pointer_event(WebInputEvent::Type::kPointerMove,
-                                            mev.Event().FlattenTransform());
-    pointer_event_manager_->SendEffectivePanActionAtPointer(web_pointer_event,
-                                                            mev.InnerNode());
-
     LocalFrameView* view = frame_->View();
     if (!is_remote_frame && view) {
       std::optional<ui::Cursor> optional_cursor =
@@ -1447,10 +1441,6 @@ void EventHandler::OnScrollbarDestroyed(const Scrollbar& scrollbar) {
 
 Element* EventHandler::GetElementUnderMouse() {
   return mouse_event_manager_->GetElementUnderMouse();
-}
-
-Element* EventHandler::CurrentTouchDownElement() {
-  return pointer_event_manager_->CurrentTouchDownElement();
 }
 
 void EventHandler::SetDelayedNavigationTaskHandle(TaskHandle task_handle) {

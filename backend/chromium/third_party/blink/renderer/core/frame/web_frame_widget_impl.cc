@@ -84,7 +84,6 @@
 #include "third_party/blink/renderer/core/editing/frame_selection.h"
 #include "third_party/blink/renderer/core/editing/ime/edit_context.h"
 #include "third_party/blink/renderer/core/editing/ime/input_method_controller.h"
-#include "third_party/blink/renderer/core/editing/ime/stylus_writing_gesture.h"
 #include "third_party/blink/renderer/core/editing/position_with_affinity.h"
 #include "third_party/blink/renderer/core/editing/selection_template.h"
 #include "third_party/blink/renderer/core/editing/visible_selection.h"
@@ -235,53 +234,12 @@ viz::FrameSinkId GetRemoteFrameSinkId(const HitTestResult& result) {
   return remote_frame->GetFrameSinkId();
 }
 
-bool IsElementNotNullAndEditable(Element* element) {
-  if (!element)
-    return false;
-
-  if (IsEditable(*element))
-    return true;
-
-  auto* text_control = ToTextControlOrNull(element);
-  if (text_control && !text_control->IsDisabledOrReadOnly())
-    return true;
-
-  if (EqualIgnoringAsciiCase(element->FastGetAttribute(html_names::kRoleAttr),
-                             "textbox")) {
-    return true;
-  }
-
-  return false;
-}
-
 bool& InputDisabledPerBrowsingContextGroup(
     const base::UnguessableToken& token) {
   using BrowsingContextGroupMap = std::map<base::UnguessableToken, bool>;
   DEFINE_STATIC_LOCAL(BrowsingContextGroupMap, values, ());
   return values[token];
 }
-
-// Get the root editable HTMLElement container that supports stylus handwriting.
-Element* GetStylusHandwritingControlFromNode(const Node* node) {
-  if (!node) {
-    return nullptr;
-  }
-  Element* editable_control = EnclosingTextControl(node);
-  if (!editable_control) {
-    editable_control = RootEditableElement(*node);
-  }
-  if (!editable_control) {
-    return nullptr;
-  }
-  const TouchAction effective_touch_action =
-      touch_action_util::ComputeEffectiveTouchAction(*editable_control);
-  if ((effective_touch_action & TouchAction::kInternalNotWritable) !=
-      TouchAction::kInternalNotWritable) {
-    return editable_control;
-  }
-  return nullptr;
-}
-
 
 }  // namespace
 
@@ -597,56 +555,6 @@ void WebFrameWidgetImpl::DragSourceSystemDragEnded() {
   doing_drag_and_drop_ = false;
 }
 
-gfx::Rect WebFrameWidgetImpl::GetAbsoluteCaretBounds() {
-  LocalFrame* local_frame = GetPage()->GetFocusController().FocusedFrame();
-  if (local_frame) {
-    auto& selection = local_frame->Selection();
-    if (selection.GetSelectionInDOMTree().IsCaret())
-      return selection.AbsoluteCaretBounds();
-  }
-  return gfx::Rect();
-}
-
-void WebFrameWidgetImpl::OnStartStylusWriting(
-    OnStartStylusWritingCallback callback) {
-  mojom::blink::StylusWritingFocusResultPtr focus_result;
-  // Focus the stylus writable element for current touch sequence as we have
-  // detected writing has started.
-  LocalFrame* frame = LocalRootImpl()->GetFrame();
-  if (!frame) {
-    std::move(callback).Run(std::move(focus_result));
-    return;
-  }
-
-  Element* stylus_writable_container = nullptr;
-  if (!stylus_writable_container) {
-    stylus_writable_container = GetStylusHandwritingControlFromNode(
-        frame->GetEventHandler().CurrentTouchDownElement());
-    // TODO(crbug.com/355578906): Set `proximate_pivot_position` relative to
-    // the touch down point that assigned `CurrentTouchDownElement()`.
-  }
-  if (!stylus_writable_container) {
-    std::move(callback).Run(std::move(focus_result));
-    return;
-  }
-
-  // TODO(crbug.com/355578906): If the element wasn't focused already, ensure
-  // the caret position is set to `proximate_pivot_position`.
-  stylus_writable_container->Focus(FocusParams(FocusTrigger::kUserGesture));
-  Element* focused_element = FocusedElement();
-  // Since the element can change after it gets focused, we just verify if
-  // the focused element is editable to continue writing.
-  if (IsElementNotNullAndEditable(focused_element)) {
-    focus_result = mojom::blink::StylusWritingFocusResult::New();
-    focus_result->focused_edit_bounds = focused_element->BoundsInWidget();
-    focus_result->caret_bounds =
-        frame->View()->FrameToViewport(GetAbsoluteCaretBounds());
-  }
-
-  std::move(callback).Run(std::move(focus_result));
-}
-
-
 void WebFrameWidgetImpl::NotifyClearedDisplayedGraphics() {
   if (!LocalRootImpl() || !LocalRootImpl()->GetFrame() ||
       !LocalRootImpl()->GetFrame()->GetDocument()) {
@@ -664,20 +572,6 @@ void WebFrameWidgetImpl::NotifyClearedDisplayedGraphics() {
           ViewTransitionUtils::GetIncomingCrossDocumentTransition(document)) {
     transition->SkipTransition();
   }
-}
-
-void WebFrameWidgetImpl::HandleStylusWritingGestureAction(
-    mojom::blink::StylusWritingGestureDataPtr gesture_data,
-    HandleStylusWritingGestureActionCallback callback) {
-  LocalFrame* focused_frame = FocusedLocalFrameInWidget();
-  if (!focused_frame) {
-    std::move(callback).Run(mojom::blink::HandwritingGestureResult::kFailed);
-    return;
-  }
-  mojom::blink::HandwritingGestureResult result =
-      StylusWritingGesture::ApplyGesture(focused_frame,
-                                         std::move(gesture_data));
-  std::move(callback).Run(result);
 }
 
 void WebFrameWidgetImpl::SetBackgroundOpaque(bool opaque) {
@@ -3640,16 +3534,6 @@ void WebFrameWidgetImpl::ShowVirtualKeyboardOnElementFocus() {
 
 void WebFrameWidgetImpl::ProcessTouchAction(WebTouchAction touch_action) {
   widget_base_->ProcessTouchAction(touch_action);
-}
-
-void WebFrameWidgetImpl::SetPanAction(mojom::blink::PanAction pan_action) {
-  if (!widget_base_->widget_input_handler_manager())
-    return;
-  mojom::blink::WidgetInputHandlerHost* host =
-      widget_base_->widget_input_handler_manager()->GetWidgetInputHandlerHost();
-  if (!host)
-    return;
-  host->SetPanAction(pan_action);
 }
 
 void WebFrameWidgetImpl::DidHandleGestureEvent(const WebGestureEvent& event) {
