@@ -46,42 +46,6 @@ namespace content {
 
 namespace {
 
-// This class is used to chain multiple mojo::MessageFilter. Messages will be
-// processed by the filters in the same order as the filters are added with the
-// Add() method. WillDispatch() might not be called for all filters or might see
-// a modified message if a filter earlier in the chain discards or modifies it.
-// Similarly a given filter instance might not receive a DidDispatchOrReject()
-// call even if WillDispatch() was called if a filter further down the chain
-// discarded it. Long story short, the order in which filters are added is
-// important!
-class MessageFilterChain final : public mojo::MessageFilter {
- public:
-  MessageFilterChain() = default;
-  ~MessageFilterChain() final = default;
-
-  bool WillDispatch(mojo::Message* message) override {
-    for (auto& filter : filters_) {
-      if (!filter->WillDispatch(message))
-        return false;
-    }
-    return true;
-  }
-  void DidDispatchOrReject(mojo::Message* message, bool accepted) override {
-    for (auto& filter : filters_) {
-      filter->DidDispatchOrReject(message, accepted);
-    }
-  }
-
-  // Adds a filter to the end of the chain. See class description for ordering
-  // implications.
-  void Add(std::unique_ptr<mojo::MessageFilter> filter) {
-    filters_.push_back(std::move(filter));
-  }
-
- private:
-  std::vector<std::unique_ptr<mojo::MessageFilter>> filters_;
-};
-
 // Rejects messages that arrive once the frame has no RenderViewHost anymore.
 class RenderViewHostMessageFilter : public mojo::MessageFilter {
  public:
@@ -106,10 +70,7 @@ class RenderViewHostMessageFilter : public mojo::MessageFilter {
 std::unique_ptr<mojo::MessageFilter>
 RenderFrameHostImpl::CreateMessageFilterForAssociatedReceiver(
     const char* interface_name) {
-  return std::make_unique<BackForwardCacheMessageFilter>(this, interface_name,
-                                                         policy);
-  filter_chain->Add(std::make_unique<RenderViewHostMessageFilter>(this));
-  // RenderViewHostMessageFilter might drop messages so add
+  return std::make_unique<RenderViewHostMessageFilter>(this);
 }
 
 void RenderFrameHostImpl::SetUpMojoConnection() {
