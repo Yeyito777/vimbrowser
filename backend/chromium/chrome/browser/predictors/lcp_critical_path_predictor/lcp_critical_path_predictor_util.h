@@ -133,7 +133,7 @@ bool IsURLValidForLcpp(const GURL& url);
 // Returns the first level path of the url. The url should be true for
 // the above IsURLValidForLcpp(url).
 // This function can return empty string if the URL doesn't have
-// the first level path or it length exceeds kLCPPMultipleKeyMaxPathLength.
+// the first level path or its length exceeds kMaxFirstLevelPathLength.
 std::string GetFirstLevelPath(const GURL& url);
 
 class LcppDataMap {
