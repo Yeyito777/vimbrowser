@@ -53,14 +53,6 @@ namespace {
 // we limit string length at 120.
 const wtf_size_t kCounterLengthLimit = 120;
 
-const CounterStyle& GetDisc() {
-  const CounterStyle* disc =
-      CounterStyleMap::GetUACounterStyleMap()->FindCounterStyleAcrossScopes(
-          keywords::kDisc);
-  DCHECK(disc);
-  return *disc;
-}
-
 bool HasSymbols(CounterStyleSystem system) {
   switch (system) {
     case CounterStyleSystem::kCyclic:

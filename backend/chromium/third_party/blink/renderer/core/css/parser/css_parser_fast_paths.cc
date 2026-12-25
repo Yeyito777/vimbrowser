@@ -1655,7 +1655,6 @@ bool CSSParserFastPaths::IsValidKeywordPropertyAndValue(
              value_id == CSSValueID::kTrimBoth;
     case CSSPropertyID::kInteractivity:
       return value_id == CSSValueID::kAuto || value_id == CSSValueID::kInert;
-      return value_id == CSSValueID::kNone || value_id == CSSValueID::kAuto;
     default:
       NOTREACHED();
   }

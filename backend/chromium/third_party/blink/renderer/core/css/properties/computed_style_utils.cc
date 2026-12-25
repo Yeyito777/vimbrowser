@@ -2254,8 +2254,6 @@ std::optional<gfx::SizeF> ComputedStyleUtils::UsedBoxSize(
     if (!IsSVGObjectWithWidthAndHeight(layout_object)) {
       return std::nullopt;
     }
-    auto* viewport_container =
-        DynamicTo<LayoutSVGViewportContainer>(layout_object);
     gfx::SizeF size = layout_object.ObjectBoundingBox().size();
     // The object bounding box does not have zoom applied. Multiply with zoom
     // here since we'll divide by it when we produce the CSS value.

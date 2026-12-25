@@ -72,8 +72,6 @@ KURL AbstractWorker::ResolveURL(ExecutionContext* execution_context,
     return KURL();
   }
 
-  ContentSecurityPolicy* csp = execution_context->GetContentSecurityPolicy();
-
   return script_url;
 }
 

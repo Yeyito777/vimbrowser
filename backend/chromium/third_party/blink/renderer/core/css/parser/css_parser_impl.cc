@@ -2460,28 +2460,6 @@ StyleRuleKeyframe* CSSParserImpl::ConsumeKeyframeStyleRule(
 
 namespace {
 
-// https://drafts.csswg.org/css-extensions-1/#typedef-extension-name
-bool IsValidExtensionName(const CSSParserToken& token) {
-  if (token.GetType() != kIdentToken) {
-    return false;
-  }
-  StringView value = token.Value();
-  return value.length() >= 2 && value[0] == '-' && value[1] == '-';
-}
-
-std::optional<bool> GetBooleanValue(const CSSParserToken& token) {
-  if (token.GetType() != kIdentToken) {
-    return std::nullopt;
-  }
-  if (token.Value() == "true") {
-    return true;
-  }
-  if (token.Value() == "false") {
-    return false;
-  }
-  return std::nullopt;
-}
-
 }  // namespace
 
 StyleRule* CSSParserImpl::ConsumeStyleRule(CSSParserTokenStream& stream,

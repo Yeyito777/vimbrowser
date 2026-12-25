@@ -2205,15 +2205,6 @@ OutOfFlowLayoutPart::TryCalculateOffset(
   static_position.offset +=
       node_info.containing_block.Offset() - container_rect.offset;
 
-  LayoutUnit previously_consumed_block_size;
-  const BlockBreakToken* container_break_token =
-      container_builder_->PreviousBreakToken();
-
-  // Make the block-offset relative to the first fragment, in the stitched
-  // coordinate space. That's also the coordinate space in which insets are
-  // specified.
-  static_position.offset.block_offset += previously_consumed_block_size;
-
   // Convert to the candidate's writing-direction.
   static_position = static_position
                         .ConvertToPhysical({node_info.default_writing_direction,
@@ -2351,9 +2342,6 @@ OutOfFlowLayoutPart::TryCalculateOffset(
   offset_info.offset.inline_offset += inset.inline_start;
   offset_info.offset.block_offset += inset.block_start;
 
-  // Make it relative to the current containing block fragment.
-  offset_info.offset.block_offset -= previously_consumed_block_size;
-
   // Calculate the absolutized insets to be stored on |LayoutResult|.
   // |node_dimensions.inset| doesn't include margins, but |insets| do. We add
   // margins into |used_insets| for the calculation, and then remove them at
@@ -2424,10 +2412,6 @@ const LayoutResult* OutOfFlowLayoutPart::Layout(
 
   layout_result->GetMutableForOutOfFlow().SetDisplayLocksAffectedByAnchors(
       offset_info.display_locks_affected_by_anchors);
-
-  const auto& fragment =
-      To<PhysicalBoxFragment>(layout_result->GetPhysicalFragment());
-  const BlockBreakToken* break_token = fragment.GetBreakToken();
 
   const BlockNode& node = oof_node_to_layout.node_info.node;
 

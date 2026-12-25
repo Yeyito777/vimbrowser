@@ -38,10 +38,6 @@
 #include "ui/gfx/color_space.h"
 #include "ui/gfx/icc_profile.h"
 
-#if defined(ARCH_CPU_BIG_ENDIAN)
-#error Blink assumes a little-endian target.
-#endif
-
 namespace blink {
 
 namespace {

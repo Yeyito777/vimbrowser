@@ -5542,7 +5542,6 @@ void RenderFrameImpl::RegisterMojoInterfaces() {
       ->AddInterface<blink::mojom::RenderAccessibility>(base::BindRepeating(
           &RenderAccessibilityManager::BindReceiver,
           base::Unretained(render_accessibility_manager_.get())));
-
 }
 
 void RenderFrameImpl::BindMhtmlFileWriter(
@@ -5554,17 +5553,7 @@ void RenderFrameImpl::BindMhtmlFileWriter(
 
 scoped_refptr<network::SharedURLLoaderFactory>
 RenderFrameImpl::GetURLLoaderFactory() {
-  if (!RenderThreadImpl::current()) {
-    // If the override does not exist, try looking in the ancestor chain since
-    // we might have created child frames and asked them to create a URL loader
-    // factory.
-    for (auto* ancestor = GetWebFrame()->Parent(); ancestor;
-         ancestor = ancestor->Parent()) {
-      RenderFrameImpl* ancestor_frame = RenderFrameImpl::FromWebFrame(ancestor);
-    }
-    // At this point we can't create anything.
-    NOTREACHED();
-  }
+  CHECK(RenderThreadImpl::current());
   return GetLoaderFactoryBundle();
 }
 
