@@ -168,7 +168,7 @@ void SurfaceLayer::SetLayerTreeHost(LayerTreeHost* host) {
   // invisible and so needs to be reset.
   auto callback = update_submission_state_callback_.Read(*this);
   if (callback) {
-    callback.Run(false, nullptr);
+    callback.Run(false);
     callback_layer_tree_host_changed_.Write(*this) = true;
   }
 
