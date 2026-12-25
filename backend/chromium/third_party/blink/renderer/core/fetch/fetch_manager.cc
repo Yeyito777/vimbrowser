@@ -13,7 +13,6 @@
 #include <utility>
 
 #include "base/check.h"
-#include "base/feature_list.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/strcat.h"
@@ -422,8 +421,6 @@ class FetchManager::Loader final
 
   void Dispose() override;
 
-  void LogIfKeepalive(std::string_view request_state) const;
-
   // ThreadableLoaderClient implementation.
   bool WillFollowRedirect(uint64_t,
                           const KURL&,
@@ -575,7 +572,6 @@ class FetchManager::Loader final
   Member<IntegrityVerifier> integrity_verifier_;
   Vector<KURL> url_list_;
   Member<ScriptCachedMetadataHandler> cached_metadata_handler_;
-  base::TimeTicks request_started_time_;
 };
 
 FetchManager::Loader::Loader(ExecutionContext* execution_context,
@@ -593,8 +589,7 @@ FetchManager::Loader::Loader(ExecutionContext* execution_context,
       failed_(false),
       finished_(false),
       response_http_status_code_(0),
-      integrity_verifier_(nullptr),
-      request_started_time_(base::TimeTicks::Now()) {
+      integrity_verifier_(nullptr) {
   DCHECK(World());
   url_list_.push_back(fetch_request_data->Url());
 }
@@ -669,8 +664,6 @@ void FetchManager::Loader::DidReceiveResponse(
 
   auto response_type = response.GetType();
   DCHECK_NE(response_type, FetchResponseType::kError);
-
-  LogIfKeepalive("Succeeded");
 
   ScriptState::Scope scope(GetScriptState());
 
@@ -809,10 +802,6 @@ void FetchManager::Loader::DidFail(uint64_t identifier,
   std::optional<String> issue_summary;
   if (const auto& cors_error_status = error.CorsErrorStatus()) {
     issue_id = cors_error_status->issue_id;
-    if (base::FeatureList::IsEnabled(features::kDevToolsImprovedNetworkError)) {
-      issue_summary = cors::GetErrorStringForIssueSummary(
-          *cors_error_status, fetch_initiator_type_names::kFetch);
-    }
   }
   Failed(String(), nullptr,
          IdentifiersFactory::SubresourceRequestId(identifier), issue_id,
@@ -1199,8 +1188,7 @@ bool FetchLoaderBase::AddConsoleMessage(
     std::optional<base::UnguessableToken> issue_id) {
   if (execution_context_->IsContextDestroyed())
     return false;
-  if (!message.empty() &&
-      !base::FeatureList::IsEnabled(features::kDevToolsImprovedNetworkError)) {
+  if (!message.empty()) {
     // CORS issues are reported via network service instrumentation, with the
     // exception of early errors reported in FileIssueAndPerformNetworkError.
     // We suppress these console messages when the DevToolsImprovedNetworkError
@@ -1236,7 +1224,6 @@ void FetchManager::Loader::Failed(
     } else {
       response_resolver_->RejectBecauseFailed(
           std::move(devtools_request_id), issue_id, std::move(issue_summary));
-      LogIfKeepalive("Failed");
     }
     response_resolver_.Clear();
   }
@@ -1250,21 +1237,6 @@ void FetchManager::Loader::NotifyFinished() {
 
 bool FetchManager::Loader::IsDeferred() const {
   return false;
-}
-
-void FetchManager::Loader::LogIfKeepalive(
-    std::string_view request_state) const {
-  return;
-  CHECK(request_state == "Succeeded" || request_state == "Failed");
-  if (!GetFetchRequestData()->Keepalive()) {
-    return;
-  }
-
-  base::TimeDelta duration = base::TimeTicks::Now() - request_started_time_;
-  base::UmaHistogramMediumTimes("FetchKeepAlive.RequestDuration", duration);
-  base::UmaHistogramMediumTimes(
-      base::StrCat({"FetchKeepAlive.RequestDuration.", request_state}),
-      duration);
 }
 
 // A subtype of FetchLoader to handle the deferred fetching algorithm [1].

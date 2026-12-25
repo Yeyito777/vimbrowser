@@ -193,15 +193,10 @@ class CORE_EXPORT ImageResourceContent final
   void SetImageResourceInfo(ImageResourceInfo*);
 
   void UpdateResourceInfoFromObservers();
-  gfx::Size MaxSize() const { return cached_info_.max_size_; }
-  InterpolationQuality MaxInterpolationQuality() const {
-    return cached_info_.max_interpolation_quality_;
-  }
 
   // Returns priority information to be used for setting the Resource's
   // priority. This is NOT the current Resource's priority.
-  std::pair<std::optional<ResourcePriority>, std::optional<ResourcePriority>>
-  PriorityFromObservers() const;
+  std::optional<ResourcePriority> PriorityFromObservers() const;
   // Returns the current Resource's priority used by MediaTiming.
   std::optional<WebURLRequest::Priority> RequestPriority() const override;
   scoped_refptr<const SharedBuffer> ResourceBuffer() const;
@@ -212,7 +207,6 @@ class CORE_EXPORT ImageResourceContent final
   wtf_size_t NumberOfObservers() const {
     return observers_.size() + finished_observers_.size();
   }
-  bool CanBeSpeculativelyDecoded() const;
   ImageDecoder::CompressionFormat GetCompressionFormat() const;
 
   // Returns the number of bytes of image data which should be used for entropy
@@ -254,10 +248,6 @@ class CORE_EXPORT ImageResourceContent final
   void HandleObserverFinished(ImageResourceObserver*);
   void UpdateToLoadedContentStatus(ResourceStatus);
   void UpdateImageAnimationPolicy();
-  void ApplyPriorityAndSpeculativeDecodeParams(
-      const ResourcePriority& new_priority,
-      const gfx::Size& new_size,
-      InterpolationQuality new_quality);
 
   class ProhibitAddRemoveObserverInScope : public base::AutoReset<bool> {
    public:
@@ -276,14 +266,9 @@ class CORE_EXPORT ImageResourceContent final
   HeapHashCountedSet<WeakMember<ImageResourceObserver>> observers_;
   HeapHashCountedSet<WeakMember<ImageResourceObserver>> finished_observers_;
 
-  // This is updated during ResourceFetcher::UpdateResourceInfoFromObservers
-  // when layout is clean and cached for use when layout may not be clean.
-  struct {
-    std::optional<ResourcePriority> priority_;
-    std::optional<ResourcePriority> priority_excluding_image_loader_;
-    gfx::Size max_size_;
-    InterpolationQuality max_interpolation_quality_;
-  } cached_info_;
+  // This is updated during ResourceFetcher::UpdateImagePriorities when layout is
+  // clean.
+  std::optional<ResourcePriority> priority_from_observers_;
 
   // Keep one-byte members together to avoid wasting space on padding.
 

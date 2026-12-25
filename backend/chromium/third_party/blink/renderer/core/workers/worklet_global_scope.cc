@@ -147,7 +147,7 @@ WorkletGlobalScope::WorkletGlobalScope(
 
   if (creation_params->code_cache_host_interface.is_valid()) {
     code_cache_host_ =
-        CodeCacheHost::Create(mojo::Remote<mojom::blink::CodeCacheHost>(
+        std::make_unique<CodeCacheHost>(mojo::Remote<mojom::blink::CodeCacheHost>(
             std::move(creation_params->code_cache_host_interface)));
   }
 

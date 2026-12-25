@@ -18,9 +18,6 @@
 
 namespace blink {
 
-BASE_FEATURE(kPreloadingNoSamePageFragmentAnchorTracking,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 const char AnchorElementInteractionTracker::kSupplementName[] =
     "AnchorElementInteractionTracker";
 
@@ -65,8 +62,6 @@ void AnchorElementInteractionTracker::OnPointerEvent(Document& document,
   const KURL url = To<HTMLAnchorElementBase>(node)->Href();
   if (!url.ProtocolIsInHttpFamily() ||
       (url.HasFragmentIdentifier() &&
-       base::FeatureList::IsEnabled(
-           kPreloadingNoSamePageFragmentAnchorTracking) &&
        EqualIgnoringFragmentIdentifier(url, node->GetDocument().Url()))) {
     return;
   }
@@ -97,13 +92,10 @@ void AnchorElementInteractionTracker::OnPointerEvent(Document& document,
 }
 
 void AnchorElementInteractionTracker::StartHover(const KURL& url) {
+  constexpr auto kEagerDelay = base::Milliseconds(10);
   constexpr auto kModerateDelay = base::Milliseconds(200);
   const auto now = base::TimeTicks::Now();
-  Hover deadlines{base::TimeTicks::Max(), now + kModerateDelay};
-  if (base::FeatureList::IsEnabled(features::kPreloadingEagerHoverHeuristics)) {
-    deadlines.eager =
-        now + features::kPreloadingEagerHoverHeuristicsDwellTime.Get();
-  }
+  Hover deadlines{now + kEagerDelay, now + kModerateDelay};
   if (!pending_.insert(url, deadlines).is_new_entry) {
     return;
   }

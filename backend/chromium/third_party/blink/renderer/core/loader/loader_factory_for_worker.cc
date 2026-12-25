@@ -12,8 +12,6 @@
 #include "services/network/public/mojom/url_loader_factory.mojom-blink.h"
 #include "third_party/blink/public/common/blob/blob_utils.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink.h"
-#include "third_party/blink/public/mojom/loader/keep_alive_handle.mojom-blink.h"
-#include "third_party/blink/public/mojom/loader/keep_alive_handle_factory.mojom-blink.h"
 #include "third_party/blink/public/platform/web_worker_fetch_context.h"
 #include "third_party/blink/renderer/core/fileapi/public_url_manager.h"
 #include "third_party/blink/renderer/core/workers/worker_or_worklet_global_scope.h"
@@ -73,14 +71,10 @@ std::unique_ptr<URLLoader> LoaderFactoryForWorker::CreateURLLoader(
         url_loader_factory.InitWithNewPipeAndPassReceiver());
   }
 
-  // KeepAlive is not yet supported in web workers.
-  mojo::PendingRemote<mojom::blink::KeepAliveHandle> keep_alive_handle =
-      mojo::NullRemote();
-
   if (url_loader_factory) {
     return web_context_->WrapURLLoaderFactory(std::move(url_loader_factory))
         ->CreateURLLoader(network_request, freezable_task_runner,
-                          unfreezable_task_runner, std::move(keep_alive_handle),
+                          unfreezable_task_runner,
                           back_forward_cache_loader_helper,
                           std::move(throttles));
   }
@@ -103,7 +97,7 @@ std::unique_ptr<URLLoader> LoaderFactoryForWorker::CreateURLLoader(
       if (web_context_->GetScriptLoaderFactory()) {
         return web_context_->GetScriptLoaderFactory()->CreateURLLoader(
             network_request, freezable_task_runner, unfreezable_task_runner,
-            std::move(keep_alive_handle), back_forward_cache_loader_helper,
+            back_forward_cache_loader_helper,
             std::move(throttles));
       }
     }
@@ -143,7 +137,7 @@ std::unique_ptr<URLLoader> LoaderFactoryForWorker::CreateURLLoader(
                 std::move(race_network_request_url_loader_factory.value()))
             ->CreateURLLoader(
                 network_request, freezable_task_runner, unfreezable_task_runner,
-                std::move(keep_alive_handle), back_forward_cache_loader_helper,
+                back_forward_cache_loader_helper,
                 std::move(throttles));
       }
     }
@@ -153,7 +147,7 @@ std::unique_ptr<URLLoader> LoaderFactoryForWorker::CreateURLLoader(
 
   return web_context_->GetURLLoaderFactory()->CreateURLLoader(
       network_request, freezable_task_runner, unfreezable_task_runner,
-      std::move(keep_alive_handle), back_forward_cache_loader_helper,
+      back_forward_cache_loader_helper,
       std::move(throttles));
 }
 

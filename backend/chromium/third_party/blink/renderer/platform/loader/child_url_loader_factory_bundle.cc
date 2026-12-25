@@ -241,13 +241,10 @@ void ChildURLLoaderFactoryBundle::CreateLoaderAndStart(
   // Use |keep_alive_loader_factory_| to send the keepalive requests to the
   // KeepAliveURLLoaderService in the browser process and trigger the special
   // keepalive request handling.
-  // |keep_alive_loader_factory_| only presents when
-  // features::kKeepAliveInBrowserMigration is true.
   if (request.keepalive) {
     FetchUtils::LogFetchKeepAliveRequestSentToServiceMetric(request);
   }
-  if (request.keepalive && keep_alive_loader_factory_ &&
-      base::FeatureList::IsEnabled(features::kKeepAliveInBrowserMigration)) {
+  if (request.keepalive && keep_alive_loader_factory_) {
     keep_alive_loader_factory_->CreateLoaderAndStart(
         std::move(loader), request_id, options, request, std::move(client),
         traffic_annotation);

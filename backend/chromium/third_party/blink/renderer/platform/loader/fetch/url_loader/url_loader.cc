@@ -84,7 +84,6 @@ class URLLoader::Context : public ResourceRequestClient {
           scoped_refptr<base::SingleThreadTaskRunner> freezable_task_runner,
           scoped_refptr<base::SingleThreadTaskRunner> unfreezable_task_runner,
           scoped_refptr<network::SharedURLLoaderFactory> factory,
-          mojo::PendingRemote<mojom::blink::KeepAliveHandle> keep_alive_handle,
           BackForwardCacheLoaderHelper* back_forward_cache_loader_helper,
           Vector<std::unique_ptr<URLLoaderThrottle>> throttles);
 
@@ -144,15 +143,9 @@ class URLLoader::Context : public ResourceRequestClient {
 
   raw_ptr<URLLoaderClient> client_;
   // TODO(https://crbug.com/1137682): Remove |freezable_task_runner_|, migrating
-  // the current usage to use |unfreezable_task_runner_| instead. Also, rename
-  // |unfreezable_task_runner_| to |maybe_unfreezable_task_runner_| here and
-  // elsewhere, because it's only unfreezable if the kLoadingTasksUnfreezable
-  // flag is on, so the name might be misleading (or if we've removed the
-  // |freezable_task_runner_|, just rename this to |task_runner_| and note that
-  // the task runner might or might not be unfreezable, depending on flags).
+  // the current usage to use |unfreezable_task_runner_| instead.
   scoped_refptr<base::SingleThreadTaskRunner> freezable_task_runner_;
   scoped_refptr<base::SingleThreadTaskRunner> unfreezable_task_runner_;
-  mojo::PendingRemote<mojom::blink::KeepAliveHandle> keep_alive_handle_;
   LoaderFreezeMode freeze_mode_ = LoaderFreezeMode::kNone;
   const Vector<String> cors_exempt_header_list_;
   raw_ptr<base::WaitableEvent> terminate_sync_load_event_;
@@ -177,7 +170,6 @@ URLLoader::Context::Context(
     scoped_refptr<base::SingleThreadTaskRunner> freezable_task_runner,
     scoped_refptr<base::SingleThreadTaskRunner> unfreezable_task_runner,
     scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
-    mojo::PendingRemote<mojom::blink::KeepAliveHandle> keep_alive_handle,
     BackForwardCacheLoaderHelper* back_forward_cache_loader_helper,
     Vector<std::unique_ptr<URLLoaderThrottle>> throttles)
     : loader_(loader),
@@ -185,7 +177,6 @@ URLLoader::Context::Context(
       client_(nullptr),
       freezable_task_runner_(std::move(freezable_task_runner)),
       unfreezable_task_runner_(std::move(unfreezable_task_runner)),
-      keep_alive_handle_(std::move(keep_alive_handle)),
       cors_exempt_header_list_(cors_exempt_header_list),
       terminate_sync_load_event_(terminate_sync_load_event),
       request_id_(-1),
@@ -399,7 +390,6 @@ URLLoader::URLLoader(
     scoped_refptr<base::SingleThreadTaskRunner> freezable_task_runner,
     scoped_refptr<base::SingleThreadTaskRunner> unfreezable_task_runner,
     scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
-    mojo::PendingRemote<mojom::blink::KeepAliveHandle> keep_alive_handle,
     BackForwardCacheLoaderHelper* back_forward_cache_loader_helper,
     Vector<std::unique_ptr<URLLoaderThrottle>> throttles)
     : context_(base::MakeRefCounted<Context>(this,
@@ -408,7 +398,6 @@ URLLoader::URLLoader(
                                              std::move(freezable_task_runner),
                                              std::move(unfreezable_task_runner),
                                              std::move(url_loader_factory),
-                                             std::move(keep_alive_handle),
                                              back_forward_cache_loader_helper,
                                              std::move(throttles))) {}
 

@@ -70,11 +70,6 @@ class CORE_EXPORT ImageResource final
                                const DOMWrapperWorld* world);
   static ImageResource* CreateForTest(const KURL&);
 
-  // This restricts speculative decoding to images that are relatively expensive
-  // to decode.
-  static constexpr int kSpeculativeDecodeMinImageSize = 10000;
-  static bool IsAboveSpeculativeDecodeSizeThreshold(const gfx::Size&);
-
   ImageResource(const ResourceRequest&,
                 const ResourceLoaderOptions&,
                 ImageResourceContent*);
@@ -105,18 +100,11 @@ class CORE_EXPORT ImageResource final
   bool ShouldIgnoreHTTPStatusCodeErrors() const override { return true; }
 
   void UpdateResourceInfoFromObservers() override;
-  std::pair<std::optional<ResourcePriority>, std::optional<ResourcePriority>>
-  PriorityFromObservers() const override;
-  bool IsAboveSpeculativeDecodeSizeThreshold() const override;
+  std::optional<ResourcePriority> PriorityFromObservers() const override;
 
   // MultipartImageResourceParser::Client
   void OnePartInMultipartReceived(const ResourceResponse&) final;
   void MultipartDataReceived(base::span<const uint8_t> bytes) final;
-
-  bool RequestedSpeculativeDecode() const {
-    return requested_speculative_decode_;
-  }
-  void OnRequestSpeculativeDecode() { requested_speculative_decode_ = true; }
 
   // If the ImageResource came from a user agent CSS stylesheet then we should
   // flag it so that it can persist beyond navigation.
@@ -167,8 +155,6 @@ class CORE_EXPORT ImageResource final
   bool is_referenced_from_ua_stylesheet_ = false;
 
   bool is_pending_flushing_ = false;
-
-  bool requested_speculative_decode_ = false;
 
   V8ExternalMemoryAccounter external_memory_accounter_;
 };

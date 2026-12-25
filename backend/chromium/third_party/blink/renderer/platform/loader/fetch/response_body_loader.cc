@@ -549,17 +549,6 @@ void ResponseBodyLoader::Suspend(LoaderFreezeMode mode) {
   }
 }
 
-void ResponseBodyLoader::EvictFromBackForwardCacheIfDrainedAsBytesConsumer() {
-  if (drained_as_bytes_consumer_) {
-    if (!base::FeatureList::IsEnabled(
-            features::kAllowDatapipeDrainedAsBytesConsumerInBFCache)) {
-      EvictFromBackForwardCache(
-          mojom::blink::RendererEvictionReason::
-              kNetworkRequestDatapipeDrainedAsBytesConsumer);
-    }
-  }
-}
-
 void ResponseBodyLoader::Resume() {
   if (aborted_)
     return;

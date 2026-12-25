@@ -104,13 +104,6 @@ void ModuleScriptLoader::Fetch(
 void SetFetchDestinationFromModuleType(
     ResourceRequest& resource_request,
     const ModuleScriptFetchRequest& module_request) {
-  if (!base::FeatureList::IsEnabled(
-          features::kFetchDestinationJsonCssModules)) {
-    resource_request.SetRequestContext(module_request.ContextType());
-    resource_request.SetRequestDestination(module_request.Destination());
-    return;
-  }
-
   switch (module_request.GetExpectedModuleType()) {
     case ModuleType::kCSS:
       resource_request.SetRequestContext(

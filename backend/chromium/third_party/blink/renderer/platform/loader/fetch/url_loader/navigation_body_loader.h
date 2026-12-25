@@ -28,15 +28,12 @@
 #include "third_party/blink/public/platform/web_navigation_body_loader.h"
 #include "third_party/blink/renderer/platform/platform_export.h"
 #include "third_party/blink/renderer/platform/weborigin/kurl.h"
-#include "third_party/blink/renderer/platform/wtf/casting.h"
 
 namespace network {
 struct URLLoaderCompletionStatus;
 }  // namespace network
 
 namespace blink {
-
-class BodyTextDecoder;
 
 // Navigation request is started in the browser process, and all redirects
 // and final response are received there. Then we pass URLLoader and
@@ -58,29 +55,6 @@ class PLATFORM_EXPORT NavigationBodyLoader
       std::unique_ptr<ResourceLoadInfoNotifierWrapper>
           resource_load_info_notifier_wrapper);
   ~NavigationBodyLoader() override;
-
-  // Starts reading and decoding the body on a background thread. Client
-  // callbacks will not be called until StartLoadingBody() is called. If
-  // |should_keep_encoded_data| is true, the original data will be copied from
-  // the background thread and passed to DecodedBodyDataReceived().
-  //
-  // If the preload scanner is being used in the parser, the flow of data to the
-  // scanner will go like this:
-  //   1. NavigationBodyLoader calls DecodedBodyDataReceived(), which will
-  //      end up getting forwarded to HTMLDocumentParser::Append().
-  //   2. HTMLDocumentParser::Append() will cause the background preload
-  //      scanner to be created and scan the initial data passed to Append().
-  //   3. NavigationBodyLoader calls TakeProcessBackgroundDataCallback()
-  //      which tells HTMLDocumentParser to stop sending data to the
-  //      preload scanner in Append().
-  //   4. NavigationBodyLoader will pass data directly to the callback
-  //      taken from TakeProcessBackgroundDataCallback(), which avoids
-  //      hitting the main thread at all. HTMLDocumentParser will still
-  //      receive data through Append() calls.
-  void StartLoadingBodyInBackground(std::unique_ptr<BodyTextDecoder> decoder,
-                                    bool should_keep_encoded_data);
-
-  void FlushOffThreadBodyReaderForTesting();
 
  private:
   // The loading flow is outlined below. NavigationBodyLoader can be safely
@@ -111,7 +85,6 @@ class PLATFORM_EXPORT NavigationBodyLoader
   // WebNavigationBodyLoader implementation.
   void SetDefersLoading(WebLoaderFreezeMode mode) override;
   void StartLoadingBody(WebNavigationBodyLoader::Client* client) override;
-  BodyLoaderType GetType() const override { return BodyLoaderType::kNetwork; }
 
   // network::mojom::URLLoaderClient implementation.
   void OnReceiveEarlyHints(network::mojom::EarlyHintsPtr early_hints) override;
@@ -136,9 +109,6 @@ class PLATFORM_EXPORT NavigationBodyLoader
   void ReadFromDataPipe();
   void NotifyCompletionIfAppropriate();
   void BindURLLoaderAndStartLoadingResponseBodyIfPossible();
-
-  // Takes and processes data loaded by |off_thread_body_reader_|.
-  void ProcessOffThreadData();
 
   NavigationBodyLoader& operator=(const NavigationBodyLoader&) = delete;
   NavigationBodyLoader(const NavigationBodyLoader&) = delete;
@@ -185,26 +155,7 @@ class PLATFORM_EXPORT NavigationBodyLoader
   // The original navigation url to start with.
   const KURL original_url_;
 
-  class MainThreadBodyReader;
-  class OffThreadBodyReader;
-  struct OffThreadBodyReaderDeleter {
-    void operator()(const OffThreadBodyReader* ptr);
-  };
-  using OffThreadBodyReaderPtr =
-      std::unique_ptr<OffThreadBodyReader, OffThreadBodyReaderDeleter>;
-  OffThreadBodyReaderPtr off_thread_body_reader_;
-  bool should_send_directly_to_preload_scanner_ = false;
-  size_t max_data_to_process_per_task_ = 0;
-
   base::WeakPtrFactory<NavigationBodyLoader> weak_factory_{this};
-};
-
-template <>
-struct DowncastTraits<NavigationBodyLoader> {
-  static bool AllowFrom(const WebNavigationBodyLoader& body_loader) {
-    return body_loader.GetType() ==
-           NavigationBodyLoader::BodyLoaderType::kNetwork;
-  }
 };
 
 }  // namespace blink

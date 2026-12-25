@@ -8,8 +8,6 @@
 #include <memory>
 #include <utility>
 #include "base/task/single_thread_task_runner.h"
-#include "third_party/blink/public/mojom/loader/keep_alive_handle.mojom-blink.h"
-#include "third_party/blink/public/mojom/loader/keep_alive_handle_factory.mojom-blink.h"
 #include "third_party/blink/public/platform/url_loader_throttle_provider.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/platform/heap/member.h"
@@ -47,8 +45,6 @@ class CORE_EXPORT LoaderFactoryForFrame final
   CodeCacheHost* GetCodeCacheHost() override;
 
  private:
-  mojo::PendingRemote<mojom::blink::KeepAliveHandle> MaybeIssueKeepAliveHandle(
-      const network::ResourceRequest& network_request);
   scoped_refptr<BackgroundCodeCacheHost> GetBackgroundCodeCacheHost();
 
   URLLoaderThrottleProvider* GetURLLoaderThrottleProvider();
@@ -59,8 +55,6 @@ class CORE_EXPORT LoaderFactoryForFrame final
   const Member<LocalDOMWindow> window_;
   const Member<PrefetchedSignedExchangeManager>
       prefetched_signed_exchange_manager_;
-  HeapMojoRemote<mojom::blink::KeepAliveHandleFactory>
-      keep_alive_handle_factory_;
   scoped_refptr<BackgroundCodeCacheHost> background_code_cache_host_;
 };
 

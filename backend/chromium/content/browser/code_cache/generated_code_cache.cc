@@ -60,15 +60,10 @@ void CheckValidResource(const GURL& resource_url,
       resource_url_is_chrome_or_chrome_untrusted ||
       blink::CommonSchemeRegistry::IsExtensionScheme(resource_url.GetScheme()));
 
-  if (!blink::features::IsPersistentCacheForCodeCacheEnabled()) {
-    // The chrome and chrome-untrusted schemes are only used with the WebUI code
-    // cache type when PersistentCache is not used. Otherwise, PersistentCache
-    // segments WebUI from non-WebUI in multiple ways to prevent privilege
-    // escalation, using both `GetCacheId` and
-    // `CheckSecurityForAccessingCodeCacheData`.
-    DCHECK_EQ(resource_url_is_chrome_or_chrome_untrusted,
-              cache_type == GeneratedCodeCache::kWebUIJavaScript);
-  }
+  // The chrome and chrome-untrusted schemes are only used with the WebUI code
+  // cache type.
+  DCHECK_EQ(resource_url_is_chrome_or_chrome_untrusted,
+            cache_type == GeneratedCodeCache::kWebUIJavaScript);
 }
 
 void CheckValidContext(const GURL& origin_lock,
@@ -87,15 +82,10 @@ void CheckValidContext(const GURL& origin_lock,
                origin_lock.GetScheme())) &&
           !url::Origin::Create(origin_lock).opaque()));
 
-  if (!blink::features::IsPersistentCacheForCodeCacheEnabled()) {
-    // The chrome and chrome-untrusted schemes are only used with the WebUI code
-    // cache type when PersistentCache is not used. Otherwise, PersistentCache
-    // segments WebUI from non-WebUI in multiple ways to prevent privilege
-    // escalation, using both `GetCacheId` and
-    // `CheckSecurityForAccessingCodeCacheData`.
-    DCHECK_EQ(origin_lock_is_chrome_or_chrome_untrusted,
-              cache_type == GeneratedCodeCache::kWebUIJavaScript);
-  }
+  // The chrome and chrome-untrusted schemes are only used with the WebUI code
+  // cache type.
+  DCHECK_EQ(origin_lock_is_chrome_or_chrome_untrusted,
+            cache_type == GeneratedCodeCache::kWebUIJavaScript);
 }
 
 // Generates the cache key for the given |resource_url|, |origin_lock| and

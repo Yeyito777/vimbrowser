@@ -255,11 +255,7 @@ MojoURLLoaderClient::MojoURLLoaderClient(
     base::RepeatingCallback<void(size_t)>
         did_buffer_load_while_in_bfcache_callback)
     : back_forward_cache_timeout_(
-          base::Seconds(GetLoadingTasksUnfreezableParamAsInt(
-              "grace_period_to_finish_loading_in_seconds",
-              static_cast<int>(
-                  kGracePeriodToFinishLoadingWhileInBackForwardCache
-                      .InSeconds())))),
+          kGracePeriodToFinishLoadingWhileInBackForwardCache),
       resource_request_sender_(resource_request_sender),
       task_runner_(std::move(task_runner)),
       bypass_redirect_checks_(bypass_redirect_checks),

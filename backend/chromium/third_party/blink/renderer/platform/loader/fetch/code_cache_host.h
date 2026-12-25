@@ -5,8 +5,6 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_PLATFORM_LOADER_FETCH_CODE_CACHE_HOST_H_
 #define THIRD_PARTY_BLINK_RENDERER_PLATFORM_LOADER_FETCH_CODE_CACHE_HOST_H_
 
-#include <memory>
-
 #include "base/memory/weak_ptr.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "third_party/blink/public/mojom/loader/code_cache.mojom-blink.h"
@@ -23,22 +21,22 @@ namespace blink {
 // (and not poisoned) until the destructor is called.
 class BLINK_PLATFORM_EXPORT CodeCacheHost {
  public:
-  static std::unique_ptr<CodeCacheHost> Create(
-      mojo::Remote<mojom::blink::CodeCacheHost> remote);
+  explicit CodeCacheHost(mojo::Remote<mojom::blink::CodeCacheHost> remote);
   CodeCacheHost(const CodeCacheHost&) = delete;
   CodeCacheHost& operator=(const CodeCacheHost&) = delete;
-  virtual ~CodeCacheHost() = default;
+  ~CodeCacheHost();
 
   // Get a weak pointer to this CodeCacheHost. Only valid when the remote
   // has been bound.
-  virtual base::WeakPtr<CodeCacheHost> GetWeakPtr() = 0;
+  base::WeakPtr<CodeCacheHost> GetWeakPtr();
 
-  virtual mojom::blink::CodeCacheHost* get() = 0;
-  virtual mojom::blink::CodeCacheHost& operator*() = 0;
-  virtual mojom::blink::CodeCacheHost* operator->() = 0;
+  mojom::blink::CodeCacheHost* get() { return remote_.get(); }
+  mojom::blink::CodeCacheHost& operator*() { return *remote_.get(); }
+  mojom::blink::CodeCacheHost* operator->() { return remote_.get(); }
 
- protected:
-  CodeCacheHost() = default;
+ private:
+  mojo::Remote<mojom::blink::CodeCacheHost> remote_;
+  base::WeakPtrFactory<CodeCacheHost> weak_factory_{this};
 };
 
 }  // namespace blink

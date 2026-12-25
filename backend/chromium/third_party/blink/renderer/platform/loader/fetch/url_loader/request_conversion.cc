@@ -304,10 +304,6 @@ void PopulateResourceRequest(const ResourceRequestHead& src,
   }
   // Set Purpose header to cors_exempt_headers rather than headers to be
   // exempted from CORS checks.
-  if (!src.GetPurposeHeader().empty()) {
-    dest->cors_exempt_headers.SetHeader(kPurposeHeaderName,
-                                        src.GetPurposeHeader().Utf8());
-  }
 
   // TODO(yhirano): Remove this WrappedResourceRequest.
   dest->load_flags = WrappedResourceRequest(ResourceRequest(src))

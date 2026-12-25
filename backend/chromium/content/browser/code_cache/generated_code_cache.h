@@ -35,8 +35,8 @@ namespace content {
 // renderer is not locked to an origin (ex:SitePerProcess is disabled) and it
 // is safe to use only |resource_url| as the key in such cases.
 //
-// This stores response_time and generated code using either a simple disk_cache
-// backend or PersistentCache depending on experiment status.
+// This stores response_time and generated code using a simple disk_cache
+// backend.
 //
 // There exists one cache per storage partition and is owned by the storage
 // partition. This cache is created, accessed and destroyed on the I/O

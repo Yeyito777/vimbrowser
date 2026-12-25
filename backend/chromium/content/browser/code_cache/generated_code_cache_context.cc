@@ -39,12 +39,6 @@
 #include "net/http/http_cache.h"
 #include "third_party/blink/public/common/features.h"
 
-#include "components/persistent_cache/client.h"
-#include "components/persistent_cache/entry_metadata.h"
-#include "components/persistent_cache/pending_backend.h"
-#include "components/persistent_cache/persistent_cache_collection.h"
-#include "components/persistent_cache/transaction_error.h"
-
 namespace content {
 
 // static
@@ -73,19 +67,8 @@ GeneratedCodeCacheContext::GeneratedCodeCacheContext() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   DETACH_FROM_SEQUENCE(sequence_checker_);
 
-  if (blink::features::IsPersistentCacheForCodeCacheEnabled()) {
-    // MayBlock() because disk operations are happening on-thread under the
-    // experiment for now.
-    // Dedicated because there doesn't seem to be a reason to not be
-    // dedicated and it should provide some isolation which is especially
-    // important if there is blocking involved.
-    task_runner_ = base::ThreadPool::CreateSingleThreadTaskRunner(
-        {base::TaskPriority::USER_BLOCKING, base::MayBlock()},
-        base::SingleThreadTaskRunnerThreadMode::DEDICATED);
-  } else {
-    task_runner_ = base::ThreadPool::CreateSingleThreadTaskRunner(
-        {base::TaskPriority::USER_BLOCKING});
-  }
+  task_runner_ = base::ThreadPool::CreateSingleThreadTaskRunner(
+      {base::TaskPriority::USER_BLOCKING});
 }
 
 void GeneratedCodeCacheContext::Initialize(const base::FilePath& path,
@@ -103,62 +86,17 @@ void GeneratedCodeCacheContext::InitializeOnThread(const base::FilePath& path,
   int max_bytes_js = max_bytes;
 
   base::FilePath generated_js_code_cache_path = path.AppendASCII("js");
-  base::FilePath webui_js_code_cache_path = path.AppendASCII("webui_js");
   base::FilePath generated_wasm_code_cache_path = path.AppendASCII("wasm");
-  // Use a short name for the root directory due to max path length limits.
-  base::FilePath persistent_cache_collection_path = path.AppendASCII("pc");
 
-  const bool use_persistent_cache =
-      blink::features::IsPersistentCacheForCodeCacheEnabled();
-  if (!use_persistent_cache) {
-    generated_js_code_cache_ = {
-        new GeneratedCodeCache(generated_js_code_cache_path, max_bytes_js,
-                               GeneratedCodeCache::CodeCacheType::kJavaScript),
-        base::OnTaskRunnerDeleter(task_runner_)};
+  generated_js_code_cache_ = {
+      new GeneratedCodeCache(generated_js_code_cache_path, max_bytes_js,
+                             GeneratedCodeCache::CodeCacheType::kJavaScript),
+      base::OnTaskRunnerDeleter(task_runner_)};
 
-    generated_wasm_code_cache_ = {
-        new GeneratedCodeCache(generated_wasm_code_cache_path, max_bytes,
-                               GeneratedCodeCache::CodeCacheType::kWebAssembly),
-        base::OnTaskRunnerDeleter(task_runner_)};
-
-    // Delete the PersistentCache files that won't be used to avoid wasting
-    // space.
-    base::ThreadPool::CreateSequencedTaskRunner({base::MayBlock()})
-        ->PostTask(
-            FROM_HERE,
-            base::BindOnce(base::IgnoreResult(base::DeletePathRecursively),
-                           persistent_cache_collection_path));
-  } else {
-    // Target the same amount of disk space used for persistent_cache as is used
-    // for disk_cache or use `max_bytes` if provided.
-    int64_t disk_cache_max_size =
-        max_bytes > 0
-            ? max_bytes
-            : disk_cache::PreferredCacheSize(
-                  base::SysInfo::AmountOfFreeDiskSpace(path).value_or(-1),
-                  net::GENERATED_BYTE_CODE_CACHE);
-
-    persistent_cache_collection_ = {
-        new persistent_cache::PersistentCacheCollection(
-            persistent_cache_collection_path, disk_cache_max_size,
-            persistent_cache::Client::kCodeCache),
-        base::OnTaskRunnerDeleter(task_runner_)};
-
-    // Delete the GeneratedCodeCache files that won't be used to avoid wasting
-    // space.
-    base::ThreadPool::CreateSequencedTaskRunner({base::MayBlock()})
-        ->PostTask(FROM_HERE,
-                   base::BindOnce(
-                       [](const base::FilePath& js_path,
-                          const base::FilePath& webui_js_path,
-                          const base::FilePath& wasm_path) {
-                         base::DeletePathRecursively(js_path);
-                         base::DeletePathRecursively(webui_js_path);
-                         base::DeletePathRecursively(wasm_path);
-                       },
-                       generated_js_code_cache_path, webui_js_code_cache_path,
-                       generated_wasm_code_cache_path));
-  }
+  generated_wasm_code_cache_ = {
+      new GeneratedCodeCache(generated_wasm_code_cache_path, max_bytes,
+                             GeneratedCodeCache::CodeCacheType::kWebAssembly),
+      base::OnTaskRunnerDeleter(task_runner_)};
 }
 
 void GeneratedCodeCacheContext::Shutdown() {
@@ -168,90 +106,10 @@ void GeneratedCodeCacheContext::Shutdown() {
       base::BindOnce(&GeneratedCodeCacheContext::ShutdownOnThread, this));
 }
 
-void GeneratedCodeCacheContext::ClearAndDeletePersistentCacheCollection() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (persistent_cache_collection_) {
-    persistent_cache_collection_->DeleteAllFiles();
-  }
-}
-
-std::optional<persistent_cache::PendingBackend>
-GeneratedCodeCacheContext::ShareReadOnlyConnection(
-    const std::string& context_key) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (persistent_cache_collection_) {
-    return persistent_cache_collection_->ShareReadOnlyConnection(context_key);
-  }
-
-  return std::nullopt;
-}
-
-void GeneratedCodeCacheContext::InsertIntoPersistentCacheCollection(
-    const std::string& context_key,
-    base::span<const uint8_t> resource_key,
-    base::span<const uint8_t> content,
-    persistent_cache::EntryMetadata metadata) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (!persistent_cache_collection_) {
-    return;
-  }
-
-  RETURN_IF_ERROR(persistent_cache_collection_->Insert(
-                      context_key, resource_key, content, metadata),
-                  [](persistent_cache::TransactionError error) {
-                    // TODO(crbug.com/374930286): Handle or at least address
-                    // permanent errors.
-                    return;
-                  });
-}
-
-std::optional<GeneratedCodeCacheContext::MetadataAndContent>
-GeneratedCodeCacheContext::FindInPersistentCacheCollection(
-    const std::string& context_key,
-    base::span<const uint8_t> resource_key) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (!persistent_cache_collection_) {
-    return std::nullopt;
-  }
-
-  mojo_base::BigBuffer content_buffer;
-
-  // A BufferProvider for PersistentCache that puts a new mojo_base::BugBuffer
-  // in `content_buffer` to hold an entry's content and returns a view into it.
-  auto buffer_provider = [&content_buffer](size_t content_size) {
-    content_buffer = mojo_base::BigBuffer(content_size);
-    return base::span(content_buffer);
-  };
-
-  ASSIGN_OR_RETURN(std::optional<persistent_cache::EntryMetadata> metadata,
-                   persistent_cache_collection_->Find(
-                       context_key, resource_key, std::move(buffer_provider)),
-                   // An adapter that is invoked on error. Its return value
-                   // percolates up out of this function.
-                   [](persistent_cache::TransactionError error)
-                       -> std::optional<MetadataAndContent> {
-                     // TODO(crbug.com/374930286): Handle or at least address
-                     // permanent errors.
-                     return std::nullopt;
-                   });
-
-  if (!metadata.has_value()) {
-    return std::nullopt;  // Cache miss.
-  }
-
-  // Cache hit.
-  return MetadataAndContent{*std::move(metadata), std::move(content_buffer)};
-}
-
 void GeneratedCodeCacheContext::ShutdownOnThread() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  persistent_cache_collection_.reset();
   generated_js_code_cache_.reset();
   generated_wasm_code_cache_.reset();
-  generated_webui_js_code_cache_.reset();
 }
 
 GeneratedCodeCache* GeneratedCodeCacheContext::generated_js_code_cache() const {
@@ -263,12 +121,6 @@ GeneratedCodeCache* GeneratedCodeCacheContext::generated_wasm_code_cache()
     const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return generated_wasm_code_cache_.get();
-}
-
-GeneratedCodeCache* GeneratedCodeCacheContext::generated_webui_js_code_cache()
-    const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return generated_webui_js_code_cache_.get();
 }
 
 GeneratedCodeCacheContext::~GeneratedCodeCacheContext() = default;
