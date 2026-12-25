@@ -429,6 +429,10 @@ void BrowserWindow::OnClientBrowserCreated(BrowserClient *client) {
   }
   if (auto i = IndexOfClient(client); i && client->browser()) {
     Tab& tab = tabs_[*i];
+    if (std::exchange(tab.url_from_page, false)) {
+      CefBrowserHost::VimbrowserNextLoadIsFromPage(
+          client->browser()->GetIdentifier());
+    }
     tab.is_loading = client->browser()->IsLoading();
     tab.can_go_back = client->browser()->CanGoBack();
     tab.can_go_forward = client->browser()->CanGoForward();
@@ -507,7 +511,6 @@ void BrowserWindow::OnClientLoadStart(BrowserClient *client,
 
 void BrowserWindow::OnClientLoadEnd(BrowserClient *client) {
   NotifyPageReady(client->tab_id_);
-  StopPageNativeHintsForClient(client);
 }
 
 void BrowserWindow::OnClientAddressChange(BrowserClient *client,
@@ -652,12 +655,12 @@ bool BrowserWindow::OnClientBeforePopup(BrowserClient *client,
   const bool from_hint = native_hints_active_ && tabs_.active_id() == source->id;
   native_hints_active_ = false;
   if (from_hint) {
-    AddTabAfterSelection(target_url, activate);
+    AddTabAfterSelection(target_url, activate, /*from_page=*/true);
   } else {
     const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
         source->activity_deadline - std::chrono::steady_clock::now());
     const auto context = source->context;
-    AddTab(target_url, activate, context);
+    AddTab(target_url, activate, context, /*from_page=*/true);
     if (remaining.count() > 0 && !tabs_.empty()) {
       SetTabActivity(tabs_.back().id, static_cast<int>(remaining.count()));
     }
@@ -951,7 +954,7 @@ void BrowserWindow::OnNativeHintOpenTab(BrowserClient *client,
   native_hints_active_ = false;
   website_mode_ = vim::Mode::kWebsiteNormal;
   ResetWebsitePendingKeys();
-  AddTabAfterSelection(url, true);
+  AddTabAfterSelection(url, true, /*from_page=*/true);
   UpdateModeIndicator();
 }
 
@@ -1009,7 +1012,7 @@ void BrowserWindow::OnDevToolsNativeHintOpenTab(const std::string &url) {
 
   native_hints_active_ = false;
   ResetWebsitePendingKeys();
-  AddTabAfterSelection(url, true);
+  AddTabAfterSelection(url, true, /*from_page=*/true);
   UpdateModeIndicator();
 }
 
@@ -2077,7 +2080,13 @@ bool BrowserWindow::OnAccelerator(CefRefPtr<CefWindow> window, int command_id) {
   return false;
 }
 
-bool BrowserWindow::KeepReturnedKey(const CefKeyEvent& event) const {
+bool BrowserWindow::KeepReturnedKey(const CefKeyEvent& event) {
+  if (sending_hint_key_) {
+    // Back already: the page takes no keys yet, so there are no hints.
+    native_hints_active_ = false;
+    UpdateModeIndicator();
+    return true;
+  }
   // HandleBrowserKeyEvent() has judged this key before the page got it, and the
   // page's answer comes back after keys typed since. If Views passed it on to
   // the window and its accelerators, it would act a second time and in the mode
@@ -4715,7 +4724,9 @@ bool BrowserWindow::StartNativeHints(const CefKeyEvent &event) {
     browser_event.windows_key_code = 0x20;
     browser_event.unmodified_character = 0x20;
   }
+  sending_hint_key_ = true;
   tab->client->SendBrowserCommandKeyEvent(browser_event);
+  sending_hint_key_ = false;
   return true;
 }
 
@@ -4773,8 +4784,10 @@ bool BrowserWindow::StartDevToolsNativeHints(const CefKeyEvent &event) {
     browser_event.windows_key_code = 0x20;
     browser_event.unmodified_character = 0x20;
   }
+  sending_hint_key_ = true;
   CefBrowserHost::VimbrowserSendBrowserCommandKeyEvent(
       devtools_browser_view_->GetBrowser()->GetIdentifier(), browser_event);
+  sending_hint_key_ = false;
   return true;
 }
 

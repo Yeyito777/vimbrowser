@@ -22,6 +22,8 @@ struct Tab : SavedTab {
   // Trusted automation can create user-gesture popups too. Keep them in the
   // background until this tab is explicitly activated again by the user/IPC.
   bool automation_popup_background = false;
+  // A page chose the address that is still to be loaded.
+  bool url_from_page = false;
   // Transient IPC activity only: never persisted or granted to restored tabs.
   std::chrono::steady_clock::time_point activity_deadline{};
   bool activity_applied = false;

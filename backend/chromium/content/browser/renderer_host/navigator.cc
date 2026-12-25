@@ -46,6 +46,7 @@
 #include "content/public/common/content_constants.h"
 #include "content/public/common/url_utils.h"
 #include "net/base/net_errors.h"
+#include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "net/base/schemeful_site.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
 #include "third_party/blink/public/common/navigation/navigation_policy.h"
@@ -54,6 +55,35 @@
 #include "url/url_util.h"
 
 namespace content {
+
+namespace {
+
+// Whether keys typed before the new page has a frame may wait for it. The user
+// still sees the old page then, so they must not be able to act on a page that
+// another one chose and timed: a page could otherwise turn typing meant for it
+// into a confirmation elsewhere. A page of the same origin could have taken
+// them itself, and an address the user gave the browser is no page's choice,
+// as long as it doesn't lead to another site.
+bool KeysMayWaitForNewPage(NavigationRequest& request,
+                           const url::Origin& old_origin,
+                           const mojom::DidCommitProvisionalLoadParams& params) {
+  if (old_origin.IsSameOriginWith(params.origin)) {
+    return true;
+  }
+  const auto transition =
+      ui::PageTransitionFromInt(request.common_params().transition);
+  // A history entry keeps the transition it was made with, but pages can go
+  // through the history too.
+  return request.browser_initiated() &&
+         (transition & ui::PAGE_TRANSITION_FROM_ADDRESS_BAR) &&
+         !(transition & ui::PAGE_TRANSITION_FORWARD_BACK) &&
+         (params.url == request.GetOriginalRequestURL() ||
+          net::registry_controlled_domains::SameDomainOrHost(
+              request.GetOriginalRequestURL(), params.origin,
+              net::registry_controlled_domains::INCLUDE_PRIVATE_REGISTRIES));
+}
+
+}  // namespace
 
 Navigator::Navigator(
     BrowserContext* browser_context,
@@ -293,6 +323,11 @@ void Navigator::DidNavigate(
           .ShouldClearProxiesOnCommit(),
       navigation_request->commit_params().frame_policy, allow_paint_holding,
       view_transition_commit_info);
+
+  if (!was_within_same_document && render_frame_host->IsInPrimaryMainFrame()) {
+    render_frame_host->GetRenderWidgetHost()->KeepKeysUntilFirstFrame(
+        KeysMayWaitForNewPage(*navigation_request, old_frame_origin, params));
+  }
 
   // The main frame, same site, and cross-site navigation checks for user
   // activation mirror the checks in DocumentLoader::CommitNavigation() (note:
