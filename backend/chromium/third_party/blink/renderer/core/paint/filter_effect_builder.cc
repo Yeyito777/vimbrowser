@@ -359,6 +359,10 @@ FilterEffect* FilterEffectBuilder::BuildFilterEffect(
         effect->SetClipsToBounds(false);
         effect->SetOperatingInterpolationSpace(kInterpolationSpaceSRGB);
         effect->InputEffects().push_back(previous_effect);
+        effect->UpdateChainLength();
+        if (effect->ChainLength() > FilterEffect::kMaxChainLength) {
+          continue;
+        }
       }
       if (previous_effect->OriginTainted())
         effect->SetOriginTainted();
@@ -373,13 +377,29 @@ CompositorFilterOperations FilterEffectBuilder::BuildFilterOperations(
   InterpolationSpace current_interpolation_space = kInterpolationSpaceSRGB;
 
   CompositorFilterOperations filters;
+  // The compositor makes one chain of all operations.
+  wtf_size_t chain_length = 0;
   for (FilterOperation* op : operations.Operations()) {
+    if (op->GetType() != FilterOperation::OperationType::kReference) {
+      if (chain_length == FilterEffect::kMaxChainLength) {
+        continue;
+      }
+      ++chain_length;
+    }
     switch (op->GetType()) {
       case FilterOperation::OperationType::kReference: {
         auto& reference_operation = To<ReferenceFilterOperation>(*op);
         Filter* reference_filter =
             BuildReferenceFilter(reference_operation, nullptr);
         if (reference_filter && reference_filter->LastEffect()) {
+          const wtf_size_t reference_length =
+              reference_filter->LastEffect()->ChainLength();
+          if (chain_length + reference_length > FilterEffect::kMaxChainLength) {
+            reference_operation.SetFilter(nullptr);
+            continue;
+          }
+          chain_length += reference_length;
+
           // Set the interpolation space for the source of the (sub)filter to
           // match that of the previous primitive (or input).
           auto* source = reference_filter->GetSourceGraphic();

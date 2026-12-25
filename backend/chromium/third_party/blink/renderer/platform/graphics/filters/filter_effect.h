@@ -60,6 +60,16 @@ class PLATFORM_EXPORT FilterEffect : public GarbageCollected<FilterEffect> {
   void DisposeImageFilters();
   void DisposeImageFiltersRecursive();
 
+  // Filters are evaluated recursively, on worker threads and in the GPU process
+  // too. This many effects in a row use less than a quarter of an 8 MB stack.
+  static constexpr wtf_size_t kMaxChainLength = 500;
+
+  // The number of effects in the longest chain that ends in this one. A source
+  // counts as zero. Whoever builds the chain updates it once the inputs are set
+  // and leaves out effects that make it longer than kMaxChainLength.
+  wtf_size_t ChainLength() const { return chain_length_; }
+  void UpdateChainLength();
+
   FilterEffectVector& InputEffects() { return input_effects_; }
   FilterEffect* InputEffect(unsigned) const;
   unsigned NumberOfEffectInputs() const { return input_effects_.size(); }
@@ -147,6 +157,7 @@ class PLATFORM_EXPORT FilterEffect : public GarbageCollected<FilterEffect> {
 
  private:
   FilterEffectVector input_effects_;
+  wtf_size_t chain_length_ = 0;
 
   Member<Filter> filter_;
 

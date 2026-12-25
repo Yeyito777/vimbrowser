@@ -179,6 +179,11 @@ void SVGFilterBuilder::BuildGraph(Filter* filter,
     if (!effect)
       continue;
 
+    effect->UpdateChainLength();
+    if (effect->ChainLength() > FilterEffect::kMaxChainLength) {
+      continue;
+    }
+
     if (node_map_)
       node_map_->AddPrimitive(effect_element, effect);
 
