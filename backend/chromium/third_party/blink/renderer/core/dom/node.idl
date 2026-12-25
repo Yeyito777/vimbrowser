@@ -36,7 +36,7 @@
     const unsigned short DOCUMENT_FRAGMENT_NODE = 11;
     const unsigned short NOTATION_NODE = 12; // historical
     [ImplementedAs=getNodeType] readonly attribute unsigned short nodeType;
-    [RuntimeCallStatsCounter=NodeName] readonly attribute DOMString nodeName;
+    readonly attribute DOMString nodeName;
 
     readonly attribute USVString baseURI;
 
@@ -75,7 +75,7 @@
     boolean isDefaultNamespace(DOMString? namespaceURI);
 
     [CEReactions, PerWorldBindings, RaisesException] Node insertBefore(Node node, Node? child);
-    [CEReactions, PerWorldBindings, RaisesException, RuntimeCallStatsCounter=NodeAppendChild] Node appendChild(Node node);
+    [CEReactions, PerWorldBindings, RaisesException] Node appendChild(Node node);
     [CEReactions, PerWorldBindings, RaisesException] Node replaceChild(Node node, Node child);
-    [CEReactions, RaisesException, RuntimeCallStatsCounter=NodeRemoveChild] Node removeChild(Node child);
+    [CEReactions, RaisesException] Node removeChild(Node child);
 };

@@ -407,37 +407,29 @@ V8CodeCache::GetCompileOptionsInternal(
     cache_options = mojom::blink::V8CacheOptions::kCodeWithoutHeatCheck;
   }
 
-  bool local_compile_hints_enabled =
-      base::FeatureList::IsEnabled(features::kLocalCompileHints);
-
   switch (cache_options) {
     case mojom::blink::V8CacheOptions::kDefault:
     case mojom::blink::V8CacheOptions::kCode: {
       if (!HasHotTimestamp(cache_handler)) {
-        if (local_compile_hints_enabled) {
-          // If the resource is not yet hot for caching, set the timestamp and
-          // produce compile hints. Setting the time stamp first is important,
-          // because compile hints are only produced later (when the page turns
-          // interactive). If the user navigates away before that happens, we
-          // don't want to end up with no cache at all, since the resource would
-          // then appear to be cold during the next run.
+        // If the resource is not yet hot for caching, set the timestamp and
+        // produce compile hints. Setting the time stamp first is important,
+        // because compile hints are only produced later (when the page turns
+        // interactive). If the user navigates away before that happens, we
+        // don't want to end up with no cache at all, since the resource would
+        // then appear to be cold during the next run.
 
-          // TODO(1495723): This branch doesn't check HasCompileHints. It's not
-          // clear what we should do if the resource is not hot but we have
-          // compile hints. 1) Consume compile hints and produce new ones
-          // (currently not possible in the API) and combine both compile hints.
-          // 2) Ignore existing compile hints (we're anyway not creating the
-          // code cache yet) and produce new ones.
-          return std::make_tuple(
-              v8::ScriptCompiler::kProduceCompileHints,
-              ProduceCacheOptions::kSetTimeStamp,
-              v8::ScriptCompiler::kNoCacheBecauseCacheTooCold);
-        }
-        return std::make_tuple(no_code_cache_compile_options,
-                               ProduceCacheOptions::kSetTimeStamp,
-                               v8::ScriptCompiler::kNoCacheBecauseCacheTooCold);
+        // TODO(1495723): This branch doesn't check HasCompileHints. It's not
+        // clear what we should do if the resource is not hot but we have
+        // compile hints. 1) Consume compile hints and produce new ones
+        // (currently not possible in the API) and combine both compile hints.
+        // 2) Ignore existing compile hints (we're anyway not creating the
+        // code cache yet) and produce new ones.
+        return std::make_tuple(
+            v8::ScriptCompiler::kProduceCompileHints,
+            ProduceCacheOptions::kSetTimeStamp,
+            v8::ScriptCompiler::kNoCacheBecauseCacheTooCold);
       }
-      if (local_compile_hints_enabled && HasCompileHints(cache_handler)) {
+      if (HasCompileHints(cache_handler)) {
         // In this branch, the timestamp in the compile hints is hot.
         return std::make_tuple(
             v8::ScriptCompiler::kConsumeCompileHints,
@@ -484,8 +476,6 @@ static void ProduceCacheInternal(
     const char* trace_name,
     V8CodeCache::ProduceCacheOptions produce_cache_options) {
   TRACE_EVENT0("v8", trace_name);
-  RuntimeCallStatsScopedTracer rcs_scoped_tracer(isolate);
-  RUNTIME_CALL_TIMER_SCOPE(isolate, RuntimeCallStats::CounterId::kV8);
 
   switch (produce_cache_options) {
     case V8CodeCache::ProduceCacheOptions::kSetTimeStamp:

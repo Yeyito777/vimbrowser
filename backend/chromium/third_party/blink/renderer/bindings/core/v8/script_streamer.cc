@@ -991,97 +991,6 @@ void ResourceScriptStreamer::CheckState() const {
   }
 }
 
-class InlineSourceStream final
-    : public v8::ScriptCompiler::ExternalSourceStream {
- public:
-  explicit InlineSourceStream(const String& text) : text_(text) {}
-  ~InlineSourceStream() override = default;
-
-  size_t GetMoreData(const uint8_t** src) override {
-    if (!text_) {
-      // The V8 scanner requires a valid pointer when using TWO_BYTE sources,
-      // even if the length is 0.
-      *src = new uint8_t[0];
-      return 0;
-    }
-
-    auto text_bytes = text_.RawByteSpan();
-    size_t size = text_bytes.size();
-    auto data_copy = base::HeapArray<uint8_t>::CopiedFrom(text_bytes);
-    text_ = String();
-
-    *src = std::move(data_copy).leak().data();
-    return size;
-  }
-
- private:
-  String text_;
-};
-
-BackgroundInlineScriptStreamer::BackgroundInlineScriptStreamer(
-    v8::Isolate* isolate,
-    const String& text,
-    v8::ScriptCompiler::CompileOptions compile_options,
-    base::TimeDelta wait_timeout)
-    : wait_timeout_(wait_timeout) {
-  auto stream = std::make_unique<InlineSourceStream>(text);
-  source_ = std::make_unique<v8::ScriptCompiler::StreamedSource>(
-      std::move(stream), text.Is8Bit()
-                             ? v8::ScriptCompiler::StreamedSource::ONE_BYTE
-                             : v8::ScriptCompiler::StreamedSource::TWO_BYTE);
-
-  // We don't generate code caches for inline scripts, so we never pass the
-  // kFollowCompileHintsMagicComment /
-  // kFollowCompileHintsPerFunctionMagicComment compile options.
-  CHECK_EQ(
-      compile_options & v8::ScriptCompiler::kFollowCompileHintsMagicComment, 0);
-  CHECK_EQ(compile_options &
-               v8::ScriptCompiler::kFollowCompileHintsPerFunctionMagicComment,
-           0);
-  task_ = base::WrapUnique(v8::ScriptCompiler::StartStreaming(
-      isolate, source_.get(), v8::ScriptType::kClassic, compile_options));
-}
-
-void BackgroundInlineScriptStreamer::Run() {
-  TRACE_EVENT0("blink", "BackgroundInlineScriptStreamer::Run");
-  if (cancelled_.IsSet())
-    return;
-
-  started_.Set();
-  task_->Run();
-  task_.reset();
-
-  // We signal an event here instead of posting a task to the main thread
-  // because it's possible the task wouldn't be run by the time the script
-  // streamer is needed. This allows us to compile the inline script right up to
-  // when it is needed. If the script hasn't finished compiling, the main thread
-  // will block while it finishes on the worker thread. The worker thread should
-  // have already gotten a head start, so this should block the main thread for
-  // less time than the compile would have taken.
-  event_.Signal();
-}
-
-v8::ScriptCompiler::StreamedSource* BackgroundInlineScriptStreamer::Source(
-    v8::ScriptType expected_type) {
-  TRACE_EVENT0("blink", "BackgroundInlineScriptStreamer::Source");
-  SCOPED_UMA_HISTOGRAM_TIMER_MICROS("WebCore.Scripts.InlineStreamerWaitTime");
-  DCHECK(IsMainThread());
-  DCHECK_EQ(expected_type, v8::ScriptType::kClassic);
-  // Make sure the script has finished compiling in the background. See comment
-  // above in Run().
-  timed_out_ = !event_.TimedWait(wait_timeout_);
-  if (timed_out_) {
-    return nullptr;
-  }
-  return source_.get();
-}
-
-// static
-InlineScriptStreamer* InlineScriptStreamer::From(
-    scoped_refptr<BackgroundInlineScriptStreamer> streamer) {
-  return MakeGarbageCollected<InlineScriptStreamer>(std::move(streamer));
-}
-
 namespace {
 
 enum class BackgroundStreamingState {
@@ -1334,7 +1243,7 @@ class BackgroundJSStreamManager : public BackgroundStreamManager {
       ScriptDecoder::Result result);
 
   std::unique_ptr<v8::ScriptCompiler::ConsumeCodeCacheTask>
-  MaybeCreateConsumeCodeCacheTask(bool& has_code_cache);
+  MaybeCreateConsumeCodeCacheTask();
 
   static void RunConsumingCodeCacheTask(
       const String script_url_string,
@@ -1468,8 +1377,7 @@ void BackgroundJSStreamManager::SetState(BackgroundStreamingState state) {
             // encoding.
             S::kCheckingEncoding,
             // There is a code cache metadata, so start to consume the
-            // code cache. This state is used only when
-            // BackgroundCodeCacheDecoderStart is enabled.
+            // code cache.
             S::kWaitingForConsumeCodeCacheResultAndDecodedScript}},
           {S::kCheckingEncoding,
            {// Finished loading all body data which is smaller than
@@ -1514,9 +1422,8 @@ bool BackgroundJSStreamManager::TryStartStreaming() {
     }
   }
 
-  bool has_code_cache = false;
   if (auto consume_code_cache_task =
-          MaybeCreateConsumeCodeCacheTask(has_code_cache)) {
+          MaybeCreateConsumeCodeCacheTask()) {
     const uint64_t trace_id =
         static_cast<uint64_t>(reinterpret_cast<uintptr_t>(this));
     TRACE_EVENT("v8," TRACE_DISABLED_BY_DEFAULT("v8.compile"),
@@ -1527,7 +1434,6 @@ bool BackgroundJSStreamManager::TryStartStreaming() {
                       std::move(context), details_->script_resource_identifier,
                       details_->script_url_string);
                 });
-    CHECK(features::kBackgroundCodeCacheDecoderStart.Get());
     V8CodeCache::RecordCacheGetStatistics(
         V8CodeCache::GetMetadataType::kCodeCache);
     SetState(BackgroundStreamingState::
@@ -1550,16 +1456,6 @@ bool BackgroundJSStreamManager::TryStartStreaming() {
             std::move(*cached_metadata_), weak_factory_.GetWeakPtr(),
             trace_id));
     return true;
-  }
-
-  // TODO(40244488): Remove this when BackgroundCodeCacheDecoderStart feature
-  // is removed.
-  if (has_code_cache) {
-    CHECK(!features::kBackgroundCodeCacheDecoderStart.Get());
-    SuppressStreaming(NotStreamingReason::kHasCodeCacheBackground);
-    V8CodeCache::RecordCacheGetStatistics(
-        V8CodeCache::GetMetadataType::kCodeCache);
-    return false;
   }
 
   compile_hints_ = BuildCompileHintsForStreaming(
@@ -1792,9 +1688,7 @@ void BackgroundJSStreamManager::OnFinishStreaming(
 }
 
 std::unique_ptr<v8::ScriptCompiler::ConsumeCodeCacheTask>
-BackgroundJSStreamManager::MaybeCreateConsumeCodeCacheTask(
-    bool& has_code_cache) {
-  CHECK(!has_code_cache);
+BackgroundJSStreamManager::MaybeCreateConsumeCodeCacheTask() {
   if (details_->script_type == v8::ScriptType::kModule) {
     // Currently ModuleScript doesn't support off-thread cache consumption.
     return nullptr;
@@ -1827,11 +1721,8 @@ BackgroundJSStreamManager::MaybeCreateConsumeCodeCacheTask(
   }
   std::unique_ptr<v8::ScriptCompiler::ConsumeCodeCacheTask> task;
   if (V8CodeCache::HasCodeCache(*metadata, details_->encoding.GetName())) {
-    has_code_cache = true;
-    if (features::kBackgroundCodeCacheDecoderStart.Get()) {
-      task.reset(v8::ScriptCompiler::StartConsumingCodeCacheOnBackground(
+    task.reset(v8::ScriptCompiler::StartConsumingCodeCacheOnBackground(
           details_->isolate, V8CodeCache::CreateCachedData(metadata)));
-    }
   }
   // Keep the buffer alive while V8 reads from it.
   std::variant<Vector<uint8_t>, mojo_base::BigBuffer> drained_data =
@@ -1881,7 +1772,6 @@ void BackgroundJSStreamManager::OnFinishCodeCacheConsumer(
   }
   CHECK_EQ(state_, BackgroundStreamingState::
                        kWaitingForConsumeCodeCacheResultAndDecodedScript);
-  CHECK(features::kBackgroundCodeCacheDecoderStart.Get());
   SetState(BackgroundStreamingState::kWaitingForDecodedScript);
 }
 
@@ -1895,7 +1785,6 @@ void BackgroundJSStreamManager::OnFinishScriptDecode(
   }
   CHECK_EQ(state_, BackgroundStreamingState::
                        kWaitingForConsumeCodeCacheResultAndDecodedScript);
-  CHECK(features::kBackgroundCodeCacheDecoderStart.Get());
   SetState(BackgroundStreamingState::kWaitingForConsumeCodeCacheResult);
 }
 
@@ -1905,7 +1794,6 @@ void BackgroundJSStreamManager::OnFinishCodeCacheConsumerScriptDecode() {
       "v8,devtools.timeline," TRACE_DISABLED_BY_DEFAULT("v8.compile"),
       "BackgroundJSStreamManager::OnFinishCodeCacheConsumerScriptDecode", "url",
       details_->script_url_string.Utf8());
-  CHECK(features::kBackgroundCodeCacheDecoderStart.Get());
   CHECK(consume_code_cache_task_);
   CHECK(decoder_result_);
   SetState(BackgroundStreamingState::kFinished);
@@ -1976,9 +1864,8 @@ void BackgroundResourceScriptStreamer::OnResult(
     std::unique_ptr<Result> result,
     NotStreamingReason suppressed_reason) {
   CHECK_EQ(!!result, suppressed_reason == NotStreamingReason::kInvalid ||
-                         (features::kBackgroundCodeCacheDecoderStart.Get() &&
-                          suppressed_reason ==
-                              NotStreamingReason::kHasCodeCacheBackground));
+                         suppressed_reason ==
+                             NotStreamingReason::kHasCodeCacheBackground);
   result_ = std::move(result);
   suppressed_reason_ = suppressed_reason;
 }
