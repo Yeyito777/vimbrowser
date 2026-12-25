@@ -311,15 +311,6 @@ bool SharedContextState::IsGraphiteDawnVulkan() const {
 #endif
 }
 
-bool SharedContextState::IsGraphiteDawnVulkanSwiftShader() const {
-#if BUILDFLAG(SKIA_USE_DAWN)
-  return IsGraphiteDawn() &&
-         dawn_context_provider()->is_vulkan_swiftshader_adapter();
-#else
-  return false;
-#endif
-}
-
 bool SharedContextState::InitializeSkia(
     const GpuPreferences& gpu_preferences,
     const GpuDriverBugWorkarounds& workarounds,

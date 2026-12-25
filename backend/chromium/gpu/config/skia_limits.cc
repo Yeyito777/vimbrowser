@@ -61,12 +61,4 @@ void DetermineGrCacheLimitsFromAvailableMemory(
   }
 }
 
-void DefaultGrCacheLimitsForTests(size_t* max_resource_cache_bytes,
-                                  size_t* max_glyph_cache_texture_bytes) {
-  constexpr size_t kDefaultGlyphCacheTextureBytes = 2048 * 1024 * 4;
-  constexpr size_t kDefaultGaneshResourceCacheBytes = 96 * 1024 * 1024;
-  *max_resource_cache_bytes = kDefaultGaneshResourceCacheBytes;
-  *max_glyph_cache_texture_bytes = kDefaultGlyphCacheTextureBytes;
-}
-
 }  // namespace gpu

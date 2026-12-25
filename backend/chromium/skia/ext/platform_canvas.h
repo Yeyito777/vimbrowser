@@ -17,75 +17,7 @@
 #include "third_party/skia/include/core/SkBitmap.h"
 #include "third_party/skia/include/core/SkCanvas.h"
 
-// A PlatformCanvas is a software-rasterized SkCanvas which is *also*
-// addressable by the platform-specific drawing API (GDI, Core Graphics,
-// Cairo...).
-
 namespace skia {
-
-//
-//  Note about error handling.
-//
-//  Creating a canvas can fail at times, most often because we fail to allocate
-//  the backing-store (pixels). This can be from out-of-memory, or something
-//  more opaque, like GDI or cairo reported a failure.
-//
-//  To allow the caller to handle the failure, every Create... factory takes an
-//  enum as its last parameter. The default value is kCrashOnFailure. If the
-//  caller passes kReturnNullOnFailure, then the caller is responsible to check
-//  the return result.
-//
-enum OnFailureType {
-  CRASH_ON_FAILURE,
-  RETURN_NULL_ON_FAILURE
-};
-
-#if defined(WIN32)
-  // The shared_section parameter is passed to gfx::PlatformDevice::create.
-  // See it for details.
-SK_API std::unique_ptr<SkCanvas> CreatePlatformCanvasWithSharedSection(
-    int width,
-    int height,
-    bool is_opaque,
-    HANDLE shared_section,
-    OnFailureType failure_type);
-
-#endif
-// Construct a canvas from the given memory region. The memory is not cleared
-// first. `data` must be, at least, `height` * StrideForWidth(`width`) bytes if
-// `bytes_per_row` is 0. If `bytes_per_row` is non-zero, then `data` must be at
-// least `height` * `bytes_per_row`.
-SK_API std::unique_ptr<SkCanvas> CreatePlatformCanvasWithPixels(
-    int width,
-    int height,
-    bool is_opaque,
-    uint8_t* data,
-    size_t bytes_per_row,
-    OnFailureType failure_type);
-
-inline std::unique_ptr<SkCanvas> CreatePlatformCanvas(int width,
-                                                      int height,
-                                                      bool is_opaque) {
-#if defined(WIN32)
-  return CreatePlatformCanvasWithSharedSection(width, height, is_opaque, 0,
-                                               CRASH_ON_FAILURE);
-#else
-  return CreatePlatformCanvasWithPixels(width, height, is_opaque, nullptr, 0u,
-                                        CRASH_ON_FAILURE);
-#endif
-}
-
-inline std::unique_ptr<SkCanvas> TryCreateBitmapCanvas(int width,
-                                                       int height,
-                                                       bool is_opaque) {
-#if defined(WIN32)
-  return CreatePlatformCanvasWithSharedSection(width, height, is_opaque, 0,
-                                               RETURN_NULL_ON_FAILURE);
-#else
-  return CreatePlatformCanvasWithPixels(width, height, is_opaque, nullptr, 0u,
-                                        RETURN_NULL_ON_FAILURE);
-#endif
-}
 
 // Copies pixels from the SkCanvas into an SkBitmap, fetching pixels from
 // GPU memory if necessary.

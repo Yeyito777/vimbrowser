@@ -82,11 +82,7 @@ class CC_EXPORT PaintedScrollbarLayerImpl : public ScrollbarLayerImplBase {
   gfx::Rect back_button_rect() const { return back_button_rect_; }
   gfx::Rect forward_button_rect() const { return forward_button_rect_; }
   gfx::Rect track_rect() const { return track_rect_; }
-
-  float internal_contents_scale() const { return internal_contents_scale_; }
-  float painted_opacity() const { return painted_opacity_; }
   std::optional<SkColor4f> thumb_color() const { return thumb_color_; }
-  UIResourceId thumb_ui_resource_id() const { return thumb_ui_resource_id_; }
 
   bool JumpOnTrackClick() const override;
   bool SupportsDragSnapBack() const override;

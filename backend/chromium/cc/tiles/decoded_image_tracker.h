@@ -61,9 +61,6 @@ class CC_EXPORT DecodedImageTracker {
       const base::TickClock* tick_clock,
       scoped_refptr<base::SequencedTaskRunner> task_runner);
 
-  // Test only functions:
-  size_t NumLockedImagesForTesting() const { return locked_images_.size(); }
-
  private:
   friend class DecodedImageTrackerTest;
 

@@ -202,7 +202,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   virtual void CommitComplete();
   virtual void UpdateAnimationState(bool start_ready_animations);
   void PullLayerTreeHostPropertiesFrom(const CommitState&);
-  bool Mutate(base::TimeTicks monotonic_time);
   void ActivateAnimations();
   void Animate();
   void AnimatePendingTreeAfterCommit();
@@ -612,8 +611,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   // Virtual so tests can inject their own.
   virtual std::unique_ptr<RasterBufferProvider> CreateRasterBufferProvider();
 
-  bool prepare_tiles_needed() const { return tile_priorities_dirty_; }
-
   base::SingleThreadTaskRunner* GetTaskRunner() const {
     DCHECK(task_runner_provider_);
     return task_runner_provider_->HasImplThread()
@@ -674,8 +671,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   bool can_use_msaa() const { return raster_caps().can_use_msaa; }
 
   Viewport& viewport() const { return *viewport_.get(); }
-
-  FrameSorter* frame_sorter_for_testing() { return &frame_sorter_; }
 
   // Returns true if the client is currently compositing synchronously.
   bool IsInSynchronousComposite() const;

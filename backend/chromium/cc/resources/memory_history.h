@@ -22,8 +22,6 @@ class MemoryHistory {
   MemoryHistory(const MemoryHistory&) = delete;
   MemoryHistory& operator=(const MemoryHistory&) = delete;
 
-  size_t HistorySize() const { return ring_buffer_.BufferSize(); }
-
   struct Entry {
     Entry()
         : total_budget_in_bytes(0),

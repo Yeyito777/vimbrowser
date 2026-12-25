@@ -195,10 +195,6 @@ class CC_EXPORT ResourcePool : public base::trace_event::MemoryDumpProvider {
       return resource_->memory_usage();
     }
 
-    // Production code should not be built around these ids, but tests use them
-    // to check for identity.
-    size_t unique_id_for_testing() const { return resource_->unique_id(); }
-
    private:
     friend ResourcePool;
     explicit InUsePoolResource(PoolResource* resource) : resource_(resource) {

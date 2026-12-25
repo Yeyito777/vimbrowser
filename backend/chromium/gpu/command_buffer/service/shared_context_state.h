@@ -109,7 +109,6 @@ class GPU_GLES2_EXPORT SharedContextState
   bool IsGraphiteDawn() const;
   bool IsGraphiteDawnMetal() const;
   bool IsGraphiteDawnVulkan() const;
-  bool IsGraphiteDawnVulkanSwiftShader() const;
 
   bool InitializeGL(const GpuPreferences& gpu_preferences,
                     const GpuDriverBugWorkarounds& gpu_driver_bug_workarounds,

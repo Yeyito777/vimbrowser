@@ -1346,10 +1346,6 @@ void LayerTreeHost::StartPageScaleAnimation(const gfx::Point& target_offset,
   SetNeedsCommit();
 }
 
-bool LayerTreeHost::HasPendingPageScaleAnimation() const {
-  return !!pending_commit_state()->pending_page_scale_animation.get();
-}
-
 void LayerTreeHost::SetDisplayColorSpaces(
     const gfx::DisplayColorSpaces& display_color_spaces) {
   if (pending_commit_state()->display_color_spaces == display_color_spaces)

@@ -243,24 +243,6 @@ class RangeIdHandler : public RangeIdHandlerInterface {
  public:
   RangeIdHandler() = default;
 
-  void MakeIdRange(GLES2Implementation* /*gl_impl*/,
-                   GLsizei n,
-                   GLuint* first_id) override {
-    base::AutoLock auto_lock(lock_);
-    *first_id = id_allocator_.AllocateIDRange(n);
-  }
-
-  void FreeIdRange(GLES2Implementation* gl_impl,
-                   const GLuint first_id,
-                   GLsizei range,
-                   DeleteRangeFn delete_fn) override {
-    base::AutoLock auto_lock(lock_);
-    DCHECK(range > 0);
-    id_allocator_.FreeIDRange(first_id, range);
-    (gl_impl->*delete_fn)(first_id, range);
-    gl_impl->helper()->CommandBufferHelper::OrderingBarrier();
-  }
-
   void FreeContext(GLES2Implementation* gl_impl) override {}
 
  private:

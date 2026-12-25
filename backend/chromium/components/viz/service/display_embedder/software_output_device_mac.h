@@ -38,7 +38,6 @@ class VIZ_SERVICE_EXPORT SoftwareOutputDeviceMac : public SoftwareOutputDevice {
   void DiscardBackbuffer() override;
   void EnsureBackbuffer() override;
   gfx::VSyncProvider* GetVSyncProvider() override;
-  size_t BufferQueueSizeForTesting() const { return buffer_queue_.size(); }
 
  private:
   struct Buffer {

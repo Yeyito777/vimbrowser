@@ -47,8 +47,6 @@ class VIZ_SERVICE_EXPORT FrameSinkThrottler {
   // Returns the calculated begin frame interval.
   base::TimeDelta begin_frame_interval() const { return begin_frame_interval_; }
 
-  bool throttling_allowed() const { return throttling_allowed_; }
-
  private:
   friend class FrameSinkThrottlerTest;
   void UpdateBeginFrameInterval();

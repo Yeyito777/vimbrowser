@@ -97,8 +97,4 @@ void ScrollbarLayerBase::PushDirtyPropertiesTo(
   }
 }
 
-bool ScrollbarLayerBase::IsScrollbarLayerForTesting() const {
-  return true;
-}
-
 }  // namespace cc

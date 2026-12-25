@@ -1497,11 +1497,6 @@ bool LayerShouldBeSkippedForDrawPropertiesComputation(
   return effect_node->hidden_by_backface_visibility;
 }
 
-bool IsLayerBackFaceVisibleForTesting(const LayerImpl* layer,  // IN-TEST
-                                      const PropertyTrees* property_trees) {
-  return IsLayerBackFaceVisible(layer, property_trees);
-}
-
 void ConcatInverseSurfaceContentsScale(const EffectNode* effect_node,
                                        gfx::Transform* transform) {
   DCHECK(effect_node->HasRenderSurface());

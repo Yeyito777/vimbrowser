@@ -49,8 +49,6 @@ class VIZ_COMMON_EXPORT ParentLocalSurfaceIdAllocator {
 
   static const LocalSurfaceId& InvalidLocalSurfaceId();
 
-  bool is_allocation_suppressed() const { return is_allocation_suppressed_; }
-
  private:
   LocalSurfaceId current_local_surface_id_;
 
