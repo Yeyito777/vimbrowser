@@ -4121,12 +4121,6 @@ class V8_EXPORT_PRIVATE CodeStubAssembler
   void GotoIfNumberGreaterThanOrEqual(TNode<Number> left, TNode<Number> right,
                                       Label* if_false);
 
-#ifdef V8_ENABLE_SPARKPLUG_PLUS
-  void GenerateStrictEqualAndTryPatchCode(TNode<Object> lhs, TNode<Object> rhs,
-                                          TNode<Int32T> current_type_feedback,
-                                          TNode<UintPtrT> feedback_offset);
-#endif  // V8_ENABLE_SPARKPLUG_PLUS
-
   TNode<Boolean> Equal(TNode<Object> lhs, TNode<Object> rhs,
                        TNode<Context> context,
                        TVariable<Smi>* var_type_feedback = nullptr) {
