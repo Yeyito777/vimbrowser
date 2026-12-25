@@ -147,11 +147,6 @@ class GPU_GLES2_EXPORT GLES2Decoder : public CommonDecoder,
 
   // Restore States.
 
-  // Get the service texture ID corresponding to a client texture ID.
-  // If no such record is found then return false.
-  virtual bool GetServiceTextureId(uint32_t client_texture_id,
-                                   uint32_t* service_texture_id);
-
   virtual Logger* GetLogger() = 0;
 
  protected:

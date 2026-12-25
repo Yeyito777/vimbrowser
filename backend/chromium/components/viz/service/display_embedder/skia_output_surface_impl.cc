@@ -1459,20 +1459,6 @@ gpu::Mailbox SkiaOutputSurfaceImpl::CreateSharedImage(
   return mailbox;
 }
 
-gpu::Mailbox SkiaOutputSurfaceImpl::CreateSolidColorSharedImage(
-    const SkColor4f& color,
-    const gfx::ColorSpace& color_space) {
-  gpu::Mailbox mailbox = gpu::Mailbox::Generate();
-
-  auto task = base::BindOnce(
-      &SkiaOutputSurfaceImplOnGpu::CreateSolidColorSharedImage,
-      base::Unretained(impl_on_gpu_.get()), mailbox, color, color_space);
-  EnqueueGpuTask(std::move(task), {}, /*make_current=*/true,
-                 /*need_framebuffer=*/false);
-
-  return mailbox;
-}
-
 void SkiaOutputSurfaceImpl::DestroySharedImage(const gpu::Mailbox& mailbox) {
   auto task = base::BindOnce(&SkiaOutputSurfaceImplOnGpu::DestroySharedImage,
                              base::Unretained(impl_on_gpu_.get()), mailbox);
@@ -1501,17 +1487,6 @@ bool SkiaOutputSurfaceImpl::SupportsBGRA() const {
       ->defaultBackendFormat(SkColorType::kBGRA_8888_SkColorType,
                              GrRenderable::kYes)
       .isValid();
-}
-
-void SkiaOutputSurfaceImpl::ReadbackForTesting(
-    CopyOutputRequest::CopyOutputRequestCallback result_callback) {
-  auto callback = base::BindOnce(
-      &SkiaOutputSurfaceImplOnGpu::ReadbackForTesting,
-      base::Unretained(impl_on_gpu_.get()), std::move(result_callback));
-  EnqueueGpuTask(std::move(callback), std::move(resource_sync_tokens_),
-                 /*make_current=*/true,
-                 /*need_framebuffer=*/!dependency_->IsOffscreen());
-  FlushGpuTasks(SyncMode::kNoWait);
 }
 
 }  // namespace viz

@@ -56,7 +56,6 @@ class MockGLES2Decoder : public GLES2Decoder {
   MOCK_METHOD0(MakeCurrent, bool());
   MOCK_METHOD1(GetServiceIdForTesting, uint32_t(uint32_t client_id));
   MOCK_METHOD0(GetGLES2Util, GLES2Util*());
-  MOCK_METHOD0(GetGLSurface, gl::GLSurface*());
   MOCK_METHOD0(GetGLContext, gl::GLContext*());
   MOCK_METHOD0(GetContextGroup, ContextGroup*());
   MOCK_CONST_METHOD0(GetFeatureInfo, const FeatureInfo*());
@@ -82,8 +81,6 @@ class MockGLES2Decoder : public GLES2Decoder {
                             const volatile void* buffer,
                             int num_entries,
                             int* entries_processed));
-  MOCK_METHOD2(GetServiceTextureId,
-               bool(uint32_t client_texture_id, uint32_t* service_texture_id));
   MOCK_METHOD9(ClearLevel,
                bool(Texture* texture,
                     unsigned target,

@@ -156,9 +156,6 @@ class SharedImageRepresentationFactoryRef : public SharedImageRepresentation {
 
   const Mailbox& mailbox() const { return backing()->mailbox(); }
   bool CopyToGpuMemoryBuffer() { return backing()->CopyToGpuMemoryBuffer(); }
-  void CopyToGpuMemoryBufferAsync(base::OnceCallback<void(bool)> callback) {
-    backing()->CopyToGpuMemoryBufferAsync(std::move(callback));
-  }
   void GetGpuMemoryBufferHandleInfo(gfx::GpuMemoryBufferHandle& handle,
                                     gfx::BufferUsage& buffer_usage) {
     handle = backing()->GetGpuMemoryBufferHandle();

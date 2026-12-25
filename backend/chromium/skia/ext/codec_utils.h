@@ -19,8 +19,6 @@ namespace skia {
 SK_API sk_sp<SkData> EncodePngAsSkData(const SkPixmap& src);
 SK_API sk_sp<SkData> EncodePngAsSkData(GrDirectContext* context,
                                        const SkImage* src);
-SK_API sk_sp<SkData> FastEncodePngAsSkData(GrDirectContext* context,
-                                           const SkImage* src);
 
 // This is not thread safe and should only be called via startup
 SK_API void EnsurePNGDecoderRegistered();

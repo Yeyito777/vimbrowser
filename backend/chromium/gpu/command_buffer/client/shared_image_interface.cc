@@ -92,28 +92,8 @@ scoped_refptr<ClientSharedImage> SharedImageInterface::CreateSharedImage(
   NOTREACHED();
 }
 
-scoped_refptr<ClientSharedImage> SharedImageInterface::NotifyMailboxAdded(
-    const Mailbox& /*mailbox*/,
-    viz::SharedImageFormat /*format*/,
-    const gfx::Size& /*size*/,
-    const gfx::ColorSpace& /*color_space*/,
-    GrSurfaceOrigin /*surface_origin*/,
-    SkAlphaType /*alpha_type*/,
-    SharedImageUsageSet /*usage*/,
-    uint32_t /*texture_target*/,
-    std::string_view /*debug_label*/) {
-  return nullptr;
-}
-
 void SharedImageInterface::CopyToGpuMemoryBuffer(const SyncToken& sync_token,
                                                  const Mailbox& mailbox) {
-  NOTREACHED();
-}
-
-void SharedImageInterface::CopyToGpuMemoryBufferAsync(
-    const SyncToken& sync_token,
-    const Mailbox& mailbox,
-    base::OnceCallback<void(bool)> callback) {
   NOTREACHED();
 }
 

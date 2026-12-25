@@ -106,13 +106,6 @@ int RecordPaintCanvas::saveLayerAlphaf(const SkRect& bounds, float alpha) {
   return save_count_++;
 }
 
-int RecordPaintCanvas::saveLayerFilters(
-    base::span<const sk_sp<PaintFilter>> filters,
-    const PaintFlags& flags) {
-  push<SaveLayerFiltersOp>(filters, /*backdrop_filter*/ nullptr, flags);
-  return save_count_++;
-}
-
 void RecordPaintCanvas::restore() {
   push<RestoreOp>();
   --save_count_;
@@ -420,17 +413,6 @@ int InspectableRecordPaintCanvas::saveLayerAlphaf(const SkRect& bounds,
   device_clip_bounds_.reset();
   return CheckSaveCount(RecordPaintCanvas::saveLayerAlphaf(bounds, alpha),
                         canvas_.saveLayerAlphaf(&bounds, alpha));
-}
-
-int InspectableRecordPaintCanvas::saveLayerFilters(
-    base::span<const sk_sp<PaintFilter>> filters,
-    const PaintFlags& flags) {
-  SkPaint paint = flags.ToSkPaint();
-  device_clip_bounds_.reset();
-  return CheckSaveCount(RecordPaintCanvas::saveLayerFilters(filters, flags),
-                        // Don't bother copying the filter span, filters don't
-                        // impact the current clip or CTM.
-                        canvas_.saveLayer(/*bounds=*/nullptr, &paint));
 }
 
 void InspectableRecordPaintCanvas::restore() {

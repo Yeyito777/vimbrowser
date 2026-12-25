@@ -110,11 +110,6 @@ bool SharedImageBacking::CopyToGpuMemoryBuffer() {
   NOTREACHED();
 }
 
-void SharedImageBacking::CopyToGpuMemoryBufferAsync(
-    base::OnceCallback<void(bool)> callback) {
-  std::move(callback).Run(CopyToGpuMemoryBuffer());
-}
-
 void SharedImageBacking::Update() {}
 
 bool SharedImageBacking::UploadFromMemory(
@@ -127,12 +122,6 @@ bool SharedImageBacking::ReadbackToMemory(
     const std::vector<SkPixmap>& pixmaps) {
   LOG(FATAL) << "Shared image debug info: " << debug_label()
              << ", backing type = " << GetName();
-}
-
-void SharedImageBacking::ReadbackToMemoryAsync(
-    const std::vector<SkPixmap>& pixmaps,
-    base::OnceCallback<void(bool)> callback) {
-  std::move(callback).Run(ReadbackToMemory(pixmaps));
 }
 
 base::trace_event::MemoryAllocatorDump* SharedImageBacking::OnMemoryDump(

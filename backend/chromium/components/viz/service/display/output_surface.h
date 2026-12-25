@@ -191,13 +191,6 @@ class VIZ_SERVICE_EXPORT OutputSurface {
   virtual void SetNeedsSwapSizeNotifications(
       bool needs_swap_size_notifications);
 
-  // Read back the contents of this output surface. This reads back the root
-  // render pass and does not affect rendering in the ways that a copy request
-  // might (e.g. damage, overlays, etc). This uses |CopyOutputRequestCallback|
-  // to be able to be used with code that consumes copy output responses.
-  virtual void ReadbackForTesting(
-      CopyOutputRequest::CopyOutputRequestCallback result_callback);
-
  protected:
   struct OutputSurface::Capabilities capabilities_;
 

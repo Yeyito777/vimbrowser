@@ -180,7 +180,6 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl : public GLES2Decoder {
 
   // Gets the associated GLContext and GLSurface.
   gl::GLContext* GetGLContext() override;
-  gl::GLSurface* GetGLSurface() override;
 
   // Gets the associated ContextGroup
   ContextGroup* GetContextGroup() override;
@@ -217,9 +216,6 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl : public GLES2Decoder {
 
   bool HasPollingWork() const override;
   void PerformPollingWork() override;
-
-  bool GetServiceTextureId(uint32_t client_texture_id,
-                           uint32_t* service_texture_id) override;
 
   ErrorState* GetErrorState() override;
 

@@ -91,7 +91,7 @@ class CC_ANIMATION_EXPORT KeyframeEffect : public gfx::KeyframeEffect {
   void AttachElement(ElementId element_id);
   void DetachElement();
 
-  bool Tick(base::TimeTicks monotonic_time) override;
+  bool Tick(base::TimeTicks monotonic_time);
   void RemoveFromTicking();
 
   void UpdateState(bool start_ready_keyframe_models, AnimationEvents* events);
@@ -157,12 +157,6 @@ class CC_ANIMATION_EXPORT KeyframeEffect : public gfx::KeyframeEffect {
                         std::optional<base::TimeTicks> replaced_start_time);
 
   std::string KeyframeModelsToString() const;
-
-  // Iterates through all |keyframe_models_| and returns the minimum of their
-  // animation curve's tick intervals.
-  // Returns 0 if there is a continuous animation which should be ticked as
-  // fast as possible.
-  base::TimeDelta MinimumTickInterval() const;
 
   bool awaiting_deletion() { return awaiting_deletion_; }
 

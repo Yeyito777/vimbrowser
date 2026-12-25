@@ -108,60 +108,6 @@ double TransformedKeyframeProgress(
              : progress;
 }
 
-int GetTimingFunctionSteps(const gfx::TimingFunction* timing_function) {
-  DCHECK(timing_function &&
-         timing_function->GetType() == gfx::TimingFunction::Type::STEPS);
-  const gfx::StepsTimingFunction* steps_timing_function =
-      reinterpret_cast<const gfx::StepsTimingFunction*>(timing_function);
-  DCHECK(steps_timing_function);
-  return steps_timing_function->steps();
-}
-
-template <class KeyframeType>
-base::TimeDelta ComputeTickInterval(
-    const std::unique_ptr<gfx::TimingFunction>& timing_function,
-    double scaled_duration,
-    const std::vector<std::unique_ptr<KeyframeType>>& keyframes) {
-  // TODO(crbug.com/40726710): include animation progress in order to pinpoint
-  // which keyframe's timing function is in effect at any point in time.
-  DCHECK_LT(0u, keyframes.size());
-  gfx::TimingFunction::Type timing_function_type =
-      timing_function ? timing_function->GetType()
-                      : gfx::TimingFunction::Type::LINEAR;
-  // Even if the keyframe's have step timing functions, a non-linear
-  // animation-wide timing function results in unevenly timed steps.
-  switch (timing_function_type) {
-    case gfx::TimingFunction::Type::LINEAR: {
-      base::TimeDelta min_interval = base::TimeDelta::Max();
-      // If any keyframe uses non-step "easing", return 0, except for the last
-      // keyframe, whose "easing" is never used.
-      for (size_t ii = 0; ii < keyframes.size() - 1; ++ii) {
-        KeyframeType* keyframe = keyframes[ii].get();
-        if (!keyframe->timing_function() ||
-            keyframe->timing_function()->GetType() !=
-                gfx::TimingFunction::Type::STEPS) {
-          return base::TimeDelta();
-        }
-        KeyframeType* next_keyframe = keyframes[ii + 1].get();
-        int steps = GetTimingFunctionSteps(keyframe->timing_function());
-        DCHECK_LT(0, steps);
-        base::TimeDelta interval = (next_keyframe->Time() - keyframe->Time()) *
-                                   scaled_duration / steps;
-        if (interval < min_interval)
-          min_interval = interval;
-      }
-      return min_interval;
-    }
-    case gfx::TimingFunction::Type::STEPS: {
-      return (keyframes.back()->Time() - keyframes.front()->Time()) *
-             scaled_duration / GetTimingFunctionSteps(timing_function.get());
-    }
-    case gfx::TimingFunction::Type::CUBIC_BEZIER:
-      break;
-  }
-  return base::TimeDelta();
-}
-
 struct KeyframesAndProgress {
   size_t from;
   size_t to;

@@ -75,20 +75,6 @@ void AnimationHost::ClearMutators() {
   id_to_timeline_map_.Write(*this).clear();
 }
 
-base::TimeDelta AnimationHost::MinimumTickInterval() const {
-  base::TimeDelta min_interval = base::TimeDelta::Max();
-  for (const auto& animation : ticking_animations_.Read(*this)) {
-    DCHECK(animation->keyframe_effect());
-    base::TimeDelta interval =
-        animation->keyframe_effect()->MinimumTickInterval();
-    if (interval.is_zero())
-      return interval;
-    if (interval < min_interval)
-      min_interval = interval;
-  }
-  return min_interval;
-}
-
 void AnimationHost::EraseTimeline(scoped_refptr<AnimationTimeline> timeline) {
   timeline->ClearAnimations();
   timeline->SetAnimationHost(nullptr);

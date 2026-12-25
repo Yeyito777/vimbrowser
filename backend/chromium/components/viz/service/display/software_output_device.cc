@@ -10,7 +10,6 @@
 #include "base/functional/bind.h"
 #include "base/task/sequenced_task_runner.h"
 #include "skia/ext/legacy_display_globals.h"
-#include "third_party/skia/include/core/SkBitmap.h"
 #include "third_party/skia/include/core/SkCanvas.h"
 #include "third_party/skia/include/core/SkColorSpace.h"
 #include "ui/gfx/vsync_provider.h"
@@ -64,14 +63,6 @@ void SoftwareOutputDevice::OnSwapBuffers(SwapBuffersCallback swap_ack_callback,
 
 int SoftwareOutputDevice::MaxFramesPending() const {
   return 1;
-}
-
-SkBitmap SoftwareOutputDevice::ReadbackForTesting() {
-  SkBitmap bitmap;
-  bitmap.allocPixels(
-      surface_->imageInfo().makeColorSpace(SkColorSpace::MakeSRGB()));
-  CHECK(surface_->readPixels(bitmap, 0, 0));
-  return bitmap;
 }
 
 }  // namespace viz
