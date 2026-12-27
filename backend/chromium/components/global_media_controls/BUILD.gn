@@ -23,7 +23,6 @@ component("global_media_controls") {
   ]
 
   public_deps = [
-    "//components/media_message_center",
     "//services/media_session/public/cpp",
     "//services/media_session/public/mojom",
     "//ui/views",

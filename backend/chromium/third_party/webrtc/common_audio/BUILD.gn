@@ -42,7 +42,6 @@ rtc_library("common_audio") {
     "../api/units:timestamp",
     "../rtc_base:checks",
     "../rtc_base:cpu_info",
-    "../rtc_base:gtest_prod",
     "../rtc_base:logging",
     "../rtc_base:safe_conversions",
     "../rtc_base:sanitizer",
@@ -132,7 +131,6 @@ rtc_source_set("sinc_resampler") {
   sources = [ "resampler/sinc_resampler.h" ]
   deps = [
     "../rtc_base:cpu_info",
-    "../rtc_base:gtest_prod",
     "../rtc_base/memory:aligned_malloc",
     "../rtc_base/system:arch",
   ]

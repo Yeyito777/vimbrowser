@@ -4,20 +4,11 @@
 group("password_manager") {
   public_deps = [
     ":factory",
-    ":public",
+    "//base", "//url",
   ]
 }
 
 source_set("factory") {
-  public_deps = [ ":public" ]
+  public_deps = [ "//base", "//url" ]
 }
 
-source_set("public") {
-  deps = [
-    "//base",
-  ]
-
-  public_deps = [ "//url" ]
-
-  sources = [ "touch_to_fill_view.h" ]
-}

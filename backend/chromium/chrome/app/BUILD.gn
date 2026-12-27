@@ -24,16 +24,6 @@ source_set("command_ids") {
   deps = [ "//ui/base:constants" ]
 }
 
-# On Windows, links chrome_dll.rc. On other platforms, does nothing so you can
-# unconditionally depend on it.
-source_set("chrome_dll_resources") {
-  # This source is added unconditionally for include checking on non-Windows
-  # platforms.
-  sources = [ "chrome_dll_resource.h" ]
-
-  deps = [ ":command_ids" ]
-}
-
 grit_strings("generated_resources") {
   source = "generated_resources.grd"
   gritdeps = "generated_resources.grd.gritdeps"

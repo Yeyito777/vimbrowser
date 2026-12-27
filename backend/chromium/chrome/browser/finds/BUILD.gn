@@ -3,12 +3,10 @@
 # found in the LICENSE file.
 
 static_library("finds") {
-  sources = [
-  ]
+  sources = []
 
   deps = [
     "//base",
-    "//chrome/browser/finds/core",
     "//chrome/browser/profiles:profile",
   ]
 }

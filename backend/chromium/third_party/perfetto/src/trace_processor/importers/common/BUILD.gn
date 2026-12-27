@@ -109,7 +109,6 @@ source_set("common") {
     "../../util:trace_type",
     "../../util/elf",
     "../fuchsia:fuchsia_record",
-    "../systrace:systrace_line",
   ]
 }
 

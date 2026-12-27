@@ -155,7 +155,6 @@ rtc_library("rnn_vad_pitch") {
     "..:cpu_features",
     "../../../../api:array_view",
     "../../../../rtc_base:checks",
-    "../../../../rtc_base:gtest_prod",
     "../../../../rtc_base:safe_compare",
     "../../../../rtc_base:safe_conversions",
     "../../../../rtc_base/system:arch",

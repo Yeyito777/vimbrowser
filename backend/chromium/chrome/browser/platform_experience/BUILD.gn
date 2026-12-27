@@ -4,19 +4,12 @@
 
 import("//build/config/chrome_build.gni")
 
-source_set("features") {
-  public = [ "features.h" ]
-  sources = []
-  public_deps = [ "//base" ]
-  deps = [ "//chrome/common:constants" ]
-}
-
 source_set("prefs") {
   public = [ "prefs.h" ]
   sources = []
   public_deps = [
-    ":features",
     "//base",
+    "//chrome/common:constants",
     "//components/prefs",
   ]
 }

@@ -102,7 +102,6 @@ static_library("ui") {
     "//cc/paint",
     "//chrome:resources",
     "//chrome:strings",
-    "//chrome/app:chrome_dll_resources",
     "//chrome/app:command_ids",
     "//chrome/app/resources:platform_locale_settings",
     "//chrome/app/theme:chrome_unscaled_resources",
@@ -123,7 +122,6 @@ static_library("ui") {
     "//chrome/browser/favicon",
     "//chrome/browser/file_system_access",
     "//chrome/browser/finds",
-    "//chrome/browser/finds/core",
     "//chrome/browser/gpu",
     "//chrome/browser/history",
     "//chrome/browser/lookalikes",
@@ -405,8 +403,6 @@ static_library("ui") {
     "//chrome/browser/ui/tab_sharing",
     "//chrome/browser/ui/tab_sharing:impl",
 
-    # No reason for this dependencies be out of alphabetical order.
-    "//chrome/browser/image_editor:image_editor_component_util",
     "//chrome/browser/media/prefs",
     "//chrome/browser/smart_card",
     "//chrome/browser/themes",
@@ -427,7 +423,6 @@ static_library("ui") {
     "//components/policy/core/common:common_constants",
     "//components/safe_browsing/core/common:safe_browsing_policy_handler",
     "//components/supervised_user/core/common",
-    "//components/ui_metrics",
     "//components/url_formatter",
     "//components/vector_icons",
     "//components/web_modal",
@@ -775,7 +770,6 @@ static_library("ui") {
       "//components/global_media_controls",
       "//components/history/core/browser",
       "//components/input",
-      "//components/media_message_center",
       "//components/media_message_center/vector_icons",
       "//components/payments/core:currency_formatter",
       "//components/power_bookmarks/core",
@@ -1001,7 +995,6 @@ static_library("ui") {
 static_library("ui_public_dependencies") {
   visibility = [ "//chrome/browser:browser_public_dependencies" ]
   public_deps = [
-    "//components/cross_device/logging",
     "//components/dom_distiller/core",
     "//components/enterprise/buildflags",
     "//components/sync/base",

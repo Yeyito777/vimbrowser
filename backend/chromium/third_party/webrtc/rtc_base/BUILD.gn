@@ -8,14 +8,6 @@
 
 import("../webrtc.gni")
 
-rtc_source_set("protobuf_utils") {
-  sources = [ "protobuf_utils.h" ]
-  if (rtc_enable_protobuf) {
-    public_configs = [ "//third_party/protobuf:protobuf_config" ]
-    deps = [ "//third_party/protobuf:protobuf_lite" ]
-  }
-}
-
 rtc_library("bitstream_reader") {
   sources = [
     "bitstream_reader.cc",
@@ -1195,10 +1187,6 @@ rtc_library("ssl_adapter") {
   } else {
     configs += [ "..:external_ssl_library" ]
   }
-}
-
-rtc_source_set("gtest_prod") {
-  sources = [ "gtest_prod_util.h" ]
 }
 
 rtc_library("rtp_to_ntp_estimator") {

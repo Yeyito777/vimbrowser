@@ -35,7 +35,3 @@ component("platform_window") {
     deps += [ "//ui/base/dragdrop/mojom:mojom_headers" ]
   }
 }
-
-group("platform_impls") {
-  public_deps = [ "//ui/platform_window/stub" ]
-}

@@ -116,7 +116,6 @@ component("aura") {
     "//ui/gfx/geometry",
     "//ui/gl",
     "//ui/platform_window",
-    "//ui/platform_window/stub",
   ]
 
   public_deps = [
