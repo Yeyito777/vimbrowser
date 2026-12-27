@@ -168,6 +168,9 @@ def main():
     os.chdir(args.out)
     if dest:
         flags = re.sub(r'#.*', '', Path('args.gn').read_text())
+        cpus = re.findall(r'^\s*target_cpu\s*=\s*"(\w+)"\s*$', flags, re.M)
+        if len(cpus) != 1 or cpus[0] not in ('x64', 'arm64'):
+            parser.error('Filter generation needs an explicit Linux target_cpu of x64 or arm64')
         enabled = re.findall(r'\bvimbrowser_drop_link_dead_sources\s*=\s*(\w+)', flags)
         # The check programs link sources that the engine itself never uses.
         if (replace or set(args.targets.split(',')) != {'vimbrowser', 'vimbrowser_checks'} or
@@ -314,8 +317,11 @@ def main():
         prefix, marker, _ = text.partition('vimbrowser_link_dead_sources = [\n')
         if not marker:
             sys.exit(f'Missing list in {FILTER}')
-        cpu = re.search(r'^target_cpu\s*=\s*"(\w+)"', flags, re.M)[1]
-        dest.write_text(write_filter(prefix, read_filter(text) | {cpu: set(entries)}))
+        lists = read_filter(text)
+        if set(lists) != {'x64', 'arm64'}:
+            sys.exit(f'Missing CPU lists in {FILTER}')
+        lists[cpus[0]] = set(entries)
+        dest.write_text(write_filter(prefix, lists))
         print(f'GN filter: {len(entries)} unique sources')
 
 

@@ -1,6 +1,7 @@
 """Check Linux source filtering with the checkout's actual Ninja, Clang and LLVM."""
 
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -8,6 +9,12 @@ import tempfile
 REPO = Path(__file__).resolve().parents[1]
 SRC = REPO / "backend/chromium"
 ANALYZE = REPO / "scripts/debloat-whole-link-reachability.py"
+
+
+def sources(text, cpu):
+    common = text.split('vimbrowser_link_dead_sources = [\n', 1)[1].split(']', 1)[0]
+    extra = text.split(f'if (target_cpu == "{cpu}") {{', 1)[1].split(']', 1)[0]
+    return sorted(re.findall(r'^\s*"(//[^"]+)",$', common + extra, re.M))
 
 
 def run(root):
@@ -67,23 +74,32 @@ build vimbrowser_checks: phony some_check
     # Ignore stale contents and prefer the real graph, even after an aborted build.
     (out / "libcef.so.rsp").write_text("unused.o")
     flags = out / "args.gn"
-    flags.write_text("vimbrowser_drop_link_dead_sources=false\n")
+    unfiltered = 'vimbrowser_drop_link_dead_sources=false\n'
+    target = 'target_cpu = "x64"\n'
     dest = root / "filter.gni"
     command = [sys.executable, ANALYZE, out, "vimbrowser,vimbrowser_checks",
                "--dump-dead", root / "dead.tsv", "--write-filter", dest]
-    subprocess.run(command, check=True)
-    entries = [line.strip() for line in dest.read_text().splitlines()
-               if line.startswith('  "//')]
-    assert entries == ['"//out/*/gen/names.c",', '"//unused.c",'], entries
+    original = (SRC / "build/config/vimbrowser_link_dead_sources.gni").read_text()
+    for cpu, other in (("arm64", "x64"), ("x64", "arm64")):
+        flags.write_text(unfiltered + f'target_cpu = "{cpu}"\n')
+        subprocess.run(command, check=True)
+        updated = dest.read_text()
+        assert sources(updated, cpu) == ["//out/*/gen/names.c", "//unused.c"]
+        assert sources(updated, other) == sources(original, other)
+        dest.unlink()
     dead = {line.split("\t")[0] for line in (root / "dead.tsv").read_text().splitlines()}
     assert dead == {"app.o", "names.o", "unused.o"}, dead
 
     # A filtered build or a missing object must never silently shrink the graph.
-    dest.unlink()
-    flags.write_text("# vimbrowser_drop_link_dead_sources=false\n")
+    for invalid in ("", '# target_cpu = "x64"\n', 'target_cpu = "x86"\n', target * 2):
+        flags.write_text(unfiltered + invalid)
+        failed = subprocess.run(command, capture_output=True)
+        assert failed.returncode and b"target_cpu" in failed.stderr
+        assert not dest.exists()
+    flags.write_text(target + "# " + unfiltered)
     assert subprocess.run(command, capture_output=True).returncode
     assert not dest.exists()
-    flags.write_text("vimbrowser_drop_link_dead_sources=false\n")
+    flags.write_text(target + unfiltered)
     # checked.c is unused only for a scan that leaves out the check programs.
     assert subprocess.run([*command[:3], "vimbrowser", *command[4:]],
                           capture_output=True).returncode
