@@ -394,7 +394,7 @@ template("grit") {
 #       to grit(), according to |output_prefix|, |locales|, and whether the
 #       |translate_genders| gn arg is set.
 #
-#   locales (optional - defaults to all_chrome_locales)
+#   locales (optional - defaults to locales_with_pseudolocales)
 #       List of locales for translations. The |only_pak_locales| gn arg, if set,
 #       replaces it.
 #
@@ -441,7 +441,7 @@ template("grit_strings") {
   if (defined(invoker.locales)) {
     _locales = invoker.locales
   } else {
-    _locales = all_chrome_locales
+    _locales = locales_with_pseudolocales
   }
 
   if (only_pak_locales != []) {

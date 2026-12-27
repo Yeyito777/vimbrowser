@@ -13,6 +13,9 @@ grit_strings("strings") {
 
 # The base strings for the permission element.
 grit_strings("permission_element_strings") {
+  # The page language can differ from the desktop UI language. Keep the
+  # full set of translations read by generate_permission_element_grd.py.
+  locales = all_chrome_locales
   source = "permission_element_strings.grd"
   outputs = [ "grit/permission_element_strings.h" ]
 }

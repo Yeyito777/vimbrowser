@@ -34,10 +34,9 @@ if (include_en_xl) {
 }
 
 minify_json("i18n_locales") {
+  # DevTools fetches the remote locales itself.
   sources = []
-  foreach(
-      locale,
-      remote_devtools_locales + bundled_devtools_locales - generated_locales) {
+  foreach(locale, bundled_devtools_locales - generated_locales) {
     sources += [ "$devtools_locale_directory/$locale.json" ]
   }
 
