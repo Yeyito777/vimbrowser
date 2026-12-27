@@ -70,8 +70,6 @@ class SESSIONS_EXPORT SerializedNavigationEntry {
   void set_unique_id(int unique_id) { unique_id_ = unique_id; }
   const std::u16string& title() const { return title_; }
   void set_title(const std::u16string& title) { title_ = title; }
-  const GURL& favicon_url() const { return favicon_url_; }
-  void set_favicon_url(const GURL& favicon_url) { favicon_url_ = favicon_url; }
   int http_status_code() const { return http_status_code_; }
   void set_http_status_code(int http_status_code) {
     http_status_code_ = http_status_code;
@@ -149,7 +147,6 @@ class SESSIONS_EXPORT SerializedNavigationEntry {
   GURL original_request_url_;
   bool is_overriding_user_agent_ = false;
   base::Time timestamp_;
-  GURL favicon_url_;
   int http_status_code_ = 0;
   bool is_restored_ = false;          // Not persisted.
   std::vector<GURL> redirect_chain_;  // Not persisted.

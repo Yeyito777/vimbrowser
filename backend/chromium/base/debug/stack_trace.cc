@@ -313,15 +313,6 @@ OverrideStackTraceOutputForTesting::~OverrideStackTraceOutputForTesting() {
 
 #if BUILDFLAG(CAN_UNWIND_WITH_FRAME_POINTERS)
 
-struct AddressRange {
-  uintptr_t start;
-  uintptr_t end;
-};
-
-bool IsWithinRange(uintptr_t address, const AddressRange& range) {
-  return address >= range.start && address <= range.end;
-}
-
 NOINLINE size_t TraceStackFramePointers(span<const void*> out_trace,
                                         size_t skip_initial,
                                         bool enable_scanning) {

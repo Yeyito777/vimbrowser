@@ -175,7 +175,6 @@ class CORE_EXPORT StyleSheetContents final
   void NotifyLoadedSheet(const CSSStyleSheetResource*);
 
   StyleSheetContents* ParentStyleSheet() const;
-  StyleRuleImport* OwnerRule() const { return owner_rule_.Get(); }
   void ClearOwnerRule() { owner_rule_ = nullptr; }
 
   // The URL that started the redirect chain that led to this

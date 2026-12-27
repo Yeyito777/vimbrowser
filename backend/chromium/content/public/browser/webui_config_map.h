@@ -50,10 +50,6 @@ class CONTENT_EXPORT WebUIConfigMap {
   // enabled. (WebUIs can be disabled based on the profile or feature flags.)
   WebUIConfig* GetConfig(BrowserContext* browser_context, const GURL& url);
 
-  // Removes and returns the WebUIConfig with |url|. Returns nullptr if
-  // there is no WebUIConfig with |url|.
-  std::unique_ptr<WebUIConfig> RemoveConfig(const GURL& url);
-
   // Gets a list of the origin (host + scheme) and enabled/disabled status of
   // all currently registered WebUIConfigs. If |browser_context| is null,
   // returns false for the enabled status for all UIs.

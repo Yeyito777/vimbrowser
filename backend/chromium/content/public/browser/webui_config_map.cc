@@ -106,20 +106,6 @@ WebUIConfig* WebUIConfigMap::GetConfig(BrowserContext* browser_context,
   return config.get();
 }
 
-std::unique_ptr<WebUIConfig> WebUIConfigMap::RemoveConfig(const GURL& url) {
-  CHECK(url.GetScheme() == kChromeUIScheme ||
-        url.GetScheme() == kChromeUIUntrustedScheme);
-
-  auto it = configs_map_.find(url::Origin::Create(url));
-  if (it == configs_map_.end()) {
-    return nullptr;
-  }
-
-  auto webui_config = std::move(it->second);
-  configs_map_.erase(it);
-  return webui_config;
-}
-
 std::vector<WebUIConfigInfo> WebUIConfigMap::GetWebUIConfigList(
     BrowserContext* browser_context) {
   std::vector<WebUIConfigInfo> origins;

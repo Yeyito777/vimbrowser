@@ -523,16 +523,6 @@ class MediaStreamManager::DeviceRequest {
 
   MediaStreamType video_type() const { return video_type_; }
 
-  void SetAudioRawId(std::string id) { audio_raw_id_ = std::move(id); }
-  const std::optional<std::string>& audio_raw_id() const {
-    return audio_raw_id_;
-  }
-
-  void SetVideoRawId(std::string id) { video_raw_id_ = std::move(id); }
-  const std::optional<std::string>& video_raw_id() const {
-    return video_raw_id_;
-  }
-
   // Creates a MediaStreamRequest object that is used by this request when UI
   // is asked for permission and device selection.
   void CreateUIRequest(
@@ -823,9 +813,7 @@ class MediaStreamManager::DeviceRequest {
   MediaStreamRequestType request_type_;
   StreamControls stream_controls_;
   MediaStreamType audio_type_ = MediaStreamType::NO_SERVICE;
-  std::optional<std::string> audio_raw_id_;
   MediaStreamType video_type_ = MediaStreamType::NO_SERVICE;
-  std::optional<std::string> video_raw_id_;
   GlobalRenderFrameHostId target_render_frame_host_id_;
   std::string label_;
   std::unique_ptr<CapturedSurfaceController> captured_surface_controller_;
@@ -2836,11 +2824,6 @@ void MediaStreamManager::HandleAccessRequestResponse(
         }
       }
       device.set_session_id(GetDeviceManager(device.type)->Open(device));
-      if (device.type == request->audio_type()) {
-        request->SetAudioRawId(device.id);
-      } else if (device.type == request->video_type()) {
-        request->SetVideoRawId(device.id);
-      }
       TranslateDeviceIdToSourceId(request, &device);
       SetRequestDevice(
           *request->stream_devices_set.stream_devices[stream_index], device);

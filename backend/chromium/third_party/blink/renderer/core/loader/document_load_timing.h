@@ -101,9 +101,6 @@ class CORE_EXPORT DocumentLoadTiming final {
   void AddRedirect(const KURL& redirecting_url, const KURL& redirected_url);
   void SetRedirectStart(base::TimeTicks);
   void SetRedirectEnd(base::TimeTicks);
-  void SetRedirectCount(uint16_t value) {
-    document_load_timing_values_->redirect_count = value;
-  }
 
   void SetUnloadEventStart(base::TimeTicks);
   void SetUnloadEventEnd(base::TimeTicks);
