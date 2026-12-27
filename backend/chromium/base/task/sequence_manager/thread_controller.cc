@@ -80,8 +80,7 @@ void ThreadController::RunLevelTracker::OnRunLoopStarted(State initial_state,
                                                          LazyNow& lazy_now) {
   DCHECK_CALLED_ON_VALID_THREAD(outer_->associated_thread_->thread_checker);
 
-  const bool is_nested = !run_levels_.empty();
-  run_levels_.emplace(initial_state, is_nested, *this, lazy_now);
+  run_levels_.emplace(initial_state, *this, lazy_now);
 }
 
 void ThreadController::RunLevelTracker::OnRunLoopEnded() {
@@ -113,7 +112,7 @@ void ThreadController::RunLevelTracker::OnWorkStarted(LazyNow& lazy_now) {
 
   // Already running a work item? => #work-in-work-implies-nested
   if (run_levels_.top().state() == kRunningWorkItem) {
-    run_levels_.emplace(kRunningWorkItem, /*nested=*/true, *this, lazy_now);
+    run_levels_.emplace(kRunningWorkItem, *this, lazy_now);
   } else {
     // Going from kIdle or kInBetweenWorkItems to kRunningWorkItem.
     run_levels_.top().UpdateState(kRunningWorkItem, lazy_now);
@@ -162,10 +161,9 @@ void ThreadController::RunLevelTracker::RecordScheduleWork() {
 }
 
 ThreadController::RunLevelTracker::RunLevel::RunLevel(State initial_state,
-                                                      bool is_nested,
                                                       const RunLevelTracker& outer,
                                                       LazyNow& lazy_now)
-    : is_nested_(is_nested), outer_(outer) {
+    : outer_(outer) {
   UpdateState(initial_state, lazy_now);
 }
 

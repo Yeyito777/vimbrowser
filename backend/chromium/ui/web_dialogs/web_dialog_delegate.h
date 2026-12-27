@@ -37,11 +37,6 @@ namespace ui {
 // Implement this class to receive notifications.
 class WEB_DIALOGS_EXPORT WebDialogDelegate {
  public:
-  enum class FrameKind {
-    kDialog,     // Does not include a title bar or frame caption buttons.
-    kNonClient,  // Includes a non client frame view with title & buttons.
-  };
-
   WebDialogDelegate();
   virtual ~WebDialogDelegate();
 
@@ -176,18 +171,13 @@ class WEB_DIALOGS_EXPORT WebDialogDelegate {
   base::flat_map<Accelerator, AcceleratorHandler> accelerators_;
   std::optional<std::u16string> accessible_title_;
   bool allow_default_context_menu_ = true;
-  bool allow_web_contents_creation_ = true;
   std::string args_;
   bool can_close_ = false;
-  bool can_maximize_ = false;
   bool can_minimize_ = false;
   bool can_resize_ = true;
-  bool center_title_text_ = false;
   GURL content_url_;
-  bool close_on_escape_ = true;
   // TODO(ellyjones): Make this default to false.
   bool delete_on_close_ = true;
-  FrameKind frame_kind_ = FrameKind::kNonClient;
   std::optional<gfx::Size> minimum_size_;
   mojom::ModalType modal_type_ = mojom::ModalType::kNone;
   std::string name_;

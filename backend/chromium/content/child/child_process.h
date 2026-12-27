@@ -50,8 +50,7 @@ class CONTENT_EXPORT ChildProcess {
   explicit ChildProcess(
       base::ThreadType io_thread_type = base::ThreadType::kDefault,
       std::unique_ptr<base::ThreadPoolInstance::InitParams>
-          thread_pool_init_params = nullptr,
-      bool is_renderer = false);
+          thread_pool_init_params = nullptr);
 
   // This constructor can be used to create a ChildProcess within the browser
   // process which shares the IO thread. `io_thread_runner` passes an existing
@@ -113,8 +112,6 @@ class CONTENT_EXPORT ChildProcess {
 
   // Whether this ChildProcess initialized ThreadPoolInstance.
   bool initialized_thread_pool_ = false;
-
-  bool is_renderer_ = false;
 };
 
 }  // namespace content

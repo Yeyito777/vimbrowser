@@ -221,7 +221,6 @@ class BASE_EXPORT ThreadController {
     class RunLevel {
      public:
       RunLevel(State initial_state,
-               bool is_nested,
                const RunLevelTracker& outer,
                LazyNow& lazy_now);
       ~RunLevel();
@@ -243,9 +242,7 @@ class BASE_EXPORT ThreadController {
       }
 
      private:
-
       State state_ = kIdle;
-      bool is_nested_;
 
       const raw_ref<const RunLevelTracker> outer_;
       // Must be set shortly before ~RunLevel.

@@ -54,11 +54,9 @@ class ChildIOThread : public base::Thread {
 
 ChildProcess::ChildProcess(base::ThreadType io_thread_type,
                            std::unique_ptr<base::ThreadPoolInstance::InitParams>
-                               thread_pool_init_params,
-                           bool is_renderer)
+                               thread_pool_init_params)
     : resetter_(&child_process, this, nullptr),
-      io_thread_(std::make_unique<ChildIOThread>()),
-      is_renderer_(is_renderer) {
+      io_thread_(std::make_unique<ChildIOThread>()) {
   // Start ThreadPoolInstance if not already done. A ThreadPoolInstance
   // should already exist, and may already be running when ChildProcess is
   // instantiated in the browser process or in a test process.

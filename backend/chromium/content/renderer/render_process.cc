@@ -6,9 +6,7 @@
 
 #include <utility>
 
-#include "base/feature_list.h"
 #include "base/threading/platform_thread.h"
-#include "third_party/blink/public/common/features.h"
 
 namespace content {
 
@@ -16,7 +14,6 @@ RenderProcess::RenderProcess(
     std::unique_ptr<base::ThreadPoolInstance::InitParams>
         thread_pool_init_params)
     : ChildProcess(base::ThreadType::kPresentation,
-                   std::move(thread_pool_init_params),
-                   /*is_renderer=*/true) {}
+                   std::move(thread_pool_init_params)) {}
 
 }  // namespace content
