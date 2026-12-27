@@ -5,9 +5,7 @@
 #ifndef THIRD_PARTY_BLINK_PUBLIC_WEB_WEB_PERFORMANCE_METRICS_FOR_REPORTING_H_
 #define THIRD_PARTY_BLINK_PUBLIC_WEB_WEB_PERFORMANCE_METRICS_FOR_REPORTING_H_
 
-#include <array>
 #include <optional>
-#include <vector>
 
 #include "base/time/time.h"
 #include "base/unguessable_token.h"
@@ -15,7 +13,6 @@
 #include "third_party/blink/public/platform/web_common.h"
 #include "third_party/blink/public/platform/web_private_ptr.h"
 #include "third_party/blink/public/platform/web_url_request.h"
-#include "third_party/blink/public/web/web_navigation_type.h"
 
 namespace blink {
 
@@ -49,18 +46,6 @@ class BLINK_EXPORT WebPerformanceMetricsForReporting {
   static constexpr int
       kRequestAnimationFramesToRecordAfterBackForwardCacheRestore = 3;
 
-  struct BackForwardCacheRestoreTiming {
-    double navigation_start = 0;
-    double first_paint = 0;
-    std::array<double,
-               kRequestAnimationFramesToRecordAfterBackForwardCacheRestore>
-        request_animation_frames = {};
-    std::optional<base::TimeDelta> first_input_delay;
-  };
-
-  using BackForwardCacheRestoreTimings =
-      std::vector<BackForwardCacheRestoreTiming>;
-
   ~WebPerformanceMetricsForReporting() { Reset(); }
 
   WebPerformanceMetricsForReporting() = default;
@@ -79,52 +64,19 @@ class BLINK_EXPORT WebPerformanceMetricsForReporting {
   void Reset();
   void Assign(const WebPerformanceMetricsForReporting&);
 
-  // This only returns one of {Other|Reload|BackForward}.
-  // Form submits and link clicks all fall under other.
-  WebNavigationType GetNavigationType() const;
-
   // These functions return time in seconds (not milliseconds) since the epoch.
   //
   // TODO (crbug.com/355962211): Update the methods which return double for
   // timing information to return `base::TimeTicks`.
   double NavigationStart() const;
-  base::TimeTicks NavigationStartAsMonotonicTime() const;
-  BackForwardCacheRestoreTimings BackForwardCacheRestore() const;
-  double DomainLookupStart() const;
-  double DomainLookupEnd() const;
-  double ConnectStart() const;
-  double ConnectEnd() const;
   double ResponseStart() const;
-  double DomContentLoadedEventStart() const;
   double DomContentLoadedEventEnd() const;
-  double LoadEventStart() const;
   double LoadEventEnd() const;
   double FirstPaint() const;
-  double FirstImagePaint() const;
   double FirstContentfulPaint() const;
-  base::TimeTicks FirstContentfulPaintRenderedButNotPresentedAsMonotonicTime()
-      const;
-  double FirstMeaningfulPaint() const;
   LargestContentfulPaintDetailsForReporting LargestContentfulDetailsForMetrics()
       const;
-  double FirstEligibleToPaint() const;
   double FirstInputOrScrollNotifiedTimestamp() const;
-  std::optional<base::TimeDelta> FirstInputDelay() const;
-  std::optional<base::TimeDelta> FirstInputTimestamp() const;
-  std::optional<base::TimeTicks> FirstInputTimestampAsMonotonicTime() const;
-  std::optional<base::TimeDelta> FirstScrollDelay() const;
-  std::optional<base::TimeDelta> FirstScrollTimestamp() const;
-  double ParseStart() const;
-  double ParseStop() const;
-  double ParseBlockedOnScriptLoadDuration() const;
-  double ParseBlockedOnScriptLoadFromDocumentWriteDuration() const;
-  double ParseBlockedOnScriptExecutionDuration() const;
-  double ParseBlockedOnScriptExecutionFromDocumentWriteDuration() const;
-  std::optional<base::TimeDelta> UserTimingMarkFullyLoaded() const;
-  std::optional<base::TimeDelta> UserTimingMarkFullyVisible() const;
-  std::optional<base::TimeDelta> UserTimingMarkInteractive() const;
-  std::optional<std::tuple<std::string, base::TimeDelta>> CustomUserTimingMark()
-      const;
 
 #if INSIDE_BLINK
   explicit WebPerformanceMetricsForReporting(WindowPerformance*);
