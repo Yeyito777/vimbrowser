@@ -243,9 +243,6 @@ if (current_toolchain == host_toolchain) {
       ":protoc_lib",
       ":protoc_python",
     ]
-    if (enable_js_protobuf) {
-      deps += [ "//third_party/protobuf-javascript:protoc-gen-js" ]
-    }
   }
 }
 
