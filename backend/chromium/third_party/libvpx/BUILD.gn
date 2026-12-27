@@ -469,34 +469,3 @@ static_library("libvpx") {
 
   public_configs = [ ":libvpx_public_config" ]
 }
-
-static_library("libvpxrc") {
-  if (!is_debug && is_win) {
-    configs -= [ "//build/config/compiler:default_optimization" ]
-    configs += [ "//build/config/compiler:optimize_max" ]
-  }
-
-  sources = [
-    "//third_party/libvpx/source/libvpx/vp8/vp8_ratectrl_rtc.cc",
-    "//third_party/libvpx/source/libvpx/vp8/vp8_ratectrl_rtc.h",
-    "//third_party/libvpx/source/libvpx/vp9/ratectrl_rtc.cc",
-    "//third_party/libvpx/source/libvpx/vp9/ratectrl_rtc.h",
-    "//third_party/libvpx/source/libvpx/vpx/internal/vpx_ratectrl_rtc.h",
-  ]
-
-  configs -= [ "//build/config/compiler:chromium_code" ]
-  configs += [ "//build/config/compiler:no_chromium_code" ]
-  configs += [ ":libvpx_config" ]
-  public_deps = [ ":libvpx" ]
-
-  public_configs = [ ":libvpx_public_config" ]
-
-  if (is_apple) {
-    # TODO(https://crbug.com/434866376): macOS/iOS builds require more
-    # modulemaps from Apple SDKs for this, e.g. Darwin.modulemap,
-    # Darwin_Mach.modulemap.
-    # Currently disable clang module for target to enable clang module by
-    # default in other places first.
-    use_libcxx_modules = false
-  }
-}
