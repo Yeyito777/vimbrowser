@@ -14,17 +14,6 @@ absl_source_set("traits") {
   visibility = [ "//third_party/abseil-cpp/absl/random/*" ]
 }
 
-absl_source_set("distribution_caller") {
-  public = [ "distribution_caller.h" ]
-  deps = [
-    "//third_party/abseil-cpp/absl/base:config",
-    "//third_party/abseil-cpp/absl/base:fast_type_id",
-    "//third_party/abseil-cpp/absl/meta:type_traits",
-    "//third_party/abseil-cpp/absl/utility",
-  ]
-  visibility = [ "//third_party/abseil-cpp/absl/random/*" ]
-}
-
 absl_source_set("fast_uniform_bits") {
   public = [ "fast_uniform_bits.h" ]
   deps = [
@@ -212,15 +201,3 @@ absl_source_set("randen_hwaes_impl") {
   ]
   visibility = [ "//third_party/abseil-cpp/absl/random/*" ]
 }
-
-absl_source_set("uniform_helper") {
-  public = [ "uniform_helper.h" ]
-  deps = [
-    ":traits",
-    "//third_party/abseil-cpp/absl/base:config",
-    "//third_party/abseil-cpp/absl/meta:type_traits",
-    "//third_party/abseil-cpp/absl/numeric:int128",
-  ]
-  visibility = [ "//third_party/abseil-cpp/absl/random/*" ]
-}
-

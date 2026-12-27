@@ -1197,10 +1197,6 @@ rtc_library("ssl_adapter") {
   }
 }
 
-rtc_source_set("gtest_prod") {
-  sources = [ "gtest_prod_util.h" ]
-}
-
 rtc_library("rtp_to_ntp_estimator") {
   visibility = [ "*" ]
   sources = [

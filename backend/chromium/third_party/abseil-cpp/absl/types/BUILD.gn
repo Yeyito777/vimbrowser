@@ -43,11 +43,3 @@ absl_source_set("compare") {
     "//third_party/abseil-cpp/absl/meta:type_traits",
   ]
 }
-
-absl_source_set("optional_ref") {
-  public = [ "optional_ref.h" ]
-  deps = [
-    "//third_party/abseil-cpp/absl/base:config",
-    "//third_party/abseil-cpp/absl/base:core_headers",
-  ]
-}

@@ -312,7 +312,6 @@ rtc_library("rtp_rtcp") {
     "../../rtc_base:copy_on_write_buffer",
     "../../rtc_base:event_tracer",
     "../../rtc_base:frequency_tracker",
-    "../../rtc_base:gtest_prod",
     "../../rtc_base:logging",
     "../../rtc_base:macromagic",
     "../../rtc_base:mod_ops",

@@ -230,11 +230,6 @@ absl_source_set("strerror") {
   visibility = [ "//third_party/abseil-cpp/absl/*" ]
 }
 
-absl_source_set("fast_type_id") {
-  public = [ "fast_type_id.h" ]
-  deps = [ ":config" ]
-}
-
 absl_source_set("prefetch") {
   public = [ "prefetch.h" ]
   deps = [

@@ -897,28 +897,6 @@ rtc_source_set("field_trials_view") {
   ]
 }
 
-rtc_library("field_trials") {
-  visibility = [ "*" ]
-
-  # Internally webrtc shouldn't create or modify field trials, and should use
-  # FieldTrials through the FieldTrialsView interface that is usually propagated
-  # with Environment.
-  poisonous = [ "environment_construction" ]
-  sources = [
-    "field_trials.cc",
-    "field_trials.h",
-  ]
-  deps = [
-    ":field_trials_registry",
-    ":field_trials_view",
-    "../rtc_base:checks",
-    "../rtc_base/containers:flat_map",
-    "//third_party/abseil-cpp/absl/base:nullability",
-    "//third_party/abseil-cpp/absl/memory",
-    "//third_party/abseil-cpp/absl/strings:string_view",
-  ]
-}
-
 rtc_library("frame_transformer_factory") {
   visibility = [ "*" ]
   sources = [

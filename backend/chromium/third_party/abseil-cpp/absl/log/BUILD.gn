@@ -54,10 +54,7 @@ absl_source_set("initialize") {
 
 absl_source_set("log") {
   public = [ "log.h" ]
-  deps = [
-    ":vlog_is_on",
-    "//third_party/abseil-cpp/absl/log/internal:log_impl",
-  ]
+  deps = [ "//third_party/abseil-cpp/absl/log/internal:log_impl" ]
 }
 
 absl_source_set("log_entry") {
@@ -102,9 +99,4 @@ absl_source_set("absl_vlog_is_on") {
     "//third_party/abseil-cpp/absl/log/internal:vlog_config",
     "//third_party/abseil-cpp/absl/strings",
   ]
-}
-
-absl_source_set("vlog_is_on") {
-  public = [ "vlog_is_on.h" ]
-  deps = [ ":absl_vlog_is_on" ]
 }

@@ -31,7 +31,6 @@ source_set("sorter") {
     "../../base",
     "../importers/common:parser_types",
     "../importers/proto:packet_sequence_state_generation_hdr",
-    "../importers/systrace:systrace_line",
     "../storage",
     "../types",
     "../util:bump_allocator",

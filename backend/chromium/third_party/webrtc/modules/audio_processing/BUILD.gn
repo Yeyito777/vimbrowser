@@ -63,7 +63,6 @@ rtc_library("audio_buffer") {
     "../../common_audio",
     "../../common_audio:common_audio_c",
     "../../rtc_base:checks",
-    "../../rtc_base:gtest_prod",
     "capture_mixer",
   ]
 }
@@ -193,7 +192,6 @@ rtc_library("audio_processing") {
     "../../rtc_base:checks",
     "../../rtc_base:denormal_disabler",
     "../../rtc_base:event_tracer",
-    "../../rtc_base:gtest_prod",
     "../../rtc_base:logging",
     "../../rtc_base:macromagic",
     "../../rtc_base:safe_minmax",

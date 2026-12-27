@@ -145,7 +145,6 @@ source_set("storage_minimal") {
     "importers/fuchsia:fuchsia_record",
     "importers/memory_tracker:graph_processor",
     "importers/proto:minimal",
-    "importers/systrace:systrace_line",
     "sorter",
     "storage",
     "tables",
