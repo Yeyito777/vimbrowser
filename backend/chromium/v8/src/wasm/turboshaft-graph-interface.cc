@@ -8093,9 +8093,6 @@ class TurboshaftGraphBuildingInterface
 
   std::optional<bool> deopts_enabled_;
   OptionalV<FrameState> parent_frame_state_;
-  // Target block after returning normally from a resume. Saved temporarily here
-  // so that we can bind it later after generating the handler branches.
-  TSBlock* resume_return_block_ = nullptr;
 
   // Manages code coverage instrumentation.
   std::unique_ptr<WasmCoverageInstrumentation<FullDecoder>>
