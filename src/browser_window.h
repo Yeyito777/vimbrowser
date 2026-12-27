@@ -202,6 +202,8 @@ class BrowserWindow final : public CefWindowDelegate,
     kSidebarSearchBackward,
   };
 
+  enum class KeySource { kWindow, kBrowser };
+
   enum class FocusArea {
     kTabSidebar,
     kWebView,
@@ -620,6 +622,7 @@ class BrowserWindow final : public CefWindowDelegate,
   bool DevToolsBrowsersOpen() const;
   void MaybeFinishWindowClose();
   bool FocusAreaAvailable(FocusArea area) const;
+  bool DispatchKeyEvent(const CefKeyEvent& event, KeySource source);
   bool HandleGlobalFocusKey(const CefKeyEvent& event);
   void MaybeArmModifiedSpaceKeyUpSuppression(const CefKeyEvent& event);
   bool HandleModifiedSpaceKeyUpSuppression(const CefKeyEvent& event);

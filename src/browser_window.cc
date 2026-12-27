@@ -1857,6 +1857,14 @@ void BrowserWindow::ClearModifiedSpaceKeyUpSuppression(uint64_t generation) {
 
 bool BrowserWindow::OnKeyEvent(CefRefPtr<CefWindow> window,
                                const CefKeyEvent& event) {
+  return DispatchKeyEvent(event, KeySource::kWindow);
+}
+
+bool BrowserWindow::HandleBrowserKeyEvent(const CefKeyEvent& event) {
+  return DispatchKeyEvent(event, KeySource::kBrowser);
+}
+
+bool BrowserWindow::DispatchKeyEvent(const CefKeyEvent& event, KeySource source) {
   MaybeArmModifiedSpaceKeyUpSuppression(event);
   if (HandleModifiedSpaceKeyUpSuppression(event)) {
     return true;
@@ -1867,14 +1875,15 @@ bool BrowserWindow::OnKeyEvent(CefRefPtr<CefWindow> window,
   if (HandleMediaPermissionPromptKey(event)) {
     return true;
   }
-  if (forwarding_key_to_page_) {
+  if (forwarding_key_to_page_ ||
+      (source == KeySource::kBrowser && forwarding_key_to_devtools_)) {
     // SendKeyEvent can synchronously re-enter the top-level Views delegate for
     // non-printable keys. Continue that nested pass to Blink instead of
     // recursively forwarding the same event.
     return false;
   }
-  if (mode_ != Mode::kNormal && IsCharEvent(event) &&
-      PlainKeyChar(event) == ':') {
+  if (source == KeySource::kWindow && mode_ != Mode::kNormal &&
+      IsCharEvent(event) && PlainKeyChar(event) == ':') {
     return true;
   }
   if (mode_ != Mode::kNormal) {
@@ -1921,10 +1930,6 @@ bool BrowserWindow::OnKeyEvent(CefRefPtr<CefWindow> window,
 
   if (focus_area_ == FocusArea::kTabSidebar && !IsRawKeyDown(event)) {
     return IsCharEvent(event);
-  }
-
-  if (!IsRawKeyDown(event)) {
-    return false;
   }
 
   return HandleNormalModeKey(event);
@@ -2101,76 +2106,6 @@ bool BrowserWindow::KeepReturnedKey(const CefKeyEvent& event) {
   return true;
 }
 
-bool BrowserWindow::HandleBrowserKeyEvent(const CefKeyEvent& event) {
-  MaybeArmModifiedSpaceKeyUpSuppression(event);
-  if (HandleModifiedSpaceKeyUpSuppression(event)) {
-    return true;
-  }
-  if (HandleNativeContextMenuKey(event)) {
-    return true;
-  }
-  if (HandleMediaPermissionPromptKey(event)) {
-    return true;
-  }
-  if (forwarding_key_to_devtools_) {
-    return false;
-  }
-  if (forwarding_key_to_page_) {
-    return false;
-  }
-  if (mode_ != Mode::kNormal) {
-    return HandleCommandModeKey(event);
-  }
-  if (a26_shell_ && focus_area_ == FocusArea::kA26Url) {
-    return false;
-  }
-
-  if (native_hints_active_ && (focus_area_ == FocusArea::kWebView ||
-                               focus_area_ == FocusArea::kDevTools)) {
-    // Native hints live in Blink and own the full key stream until they stop.
-    // Do not let shell/page shortcuts (including YouTube h/j/k/l) race the hint
-    // label matcher.
-    return false;
-  }
-
-  if (HandleGlobalFocusKey(event)) {
-    return true;
-  }
-
-  if (focus_area_ == FocusArea::kWebView) {
-    return HandleWebsiteModeKey(event);
-  }
-
-  if (focus_area_ == FocusArea::kDevTools) {
-    return HandleDevToolsModeKey(event);
-  }
-
-  if (focus_area_ == FocusArea::kTabSidebar && IsEscapeKey(event) &&
-      (sidebar_visual_anchor_.type != SidebarItemType::kNone ||
-       !sidebar_pending_keys_.empty())) {
-    sidebar_visual_anchor_ = {};
-    sidebar_pending_keys_.clear();
-    RefreshSidebar();
-    return true;
-  }
-
-  if (focus_area_ == FocusArea::kTabSidebar &&
-      (IsEscapeKey(event) || IsSpaceKey(event))) {
-    ForwardKeyToActivePage(event);
-    return true;
-  }
-
-  if (focus_area_ == FocusArea::kTabSidebar && !IsRawKeyDown(event)) {
-    return IsCharEvent(event);
-  }
-
-  if (!IsRawKeyDown(event)) {
-    return false;
-  }
-
-  return HandleNormalModeKey(event);
-}
-
 bool BrowserWindow::HandleNormalModeKey(const CefKeyEvent &event) {
   if (!IsRawKeyDown(event)) {
     return false;
@@ -2178,17 +2113,6 @@ bool BrowserWindow::HandleNormalModeKey(const CefKeyEvent &event) {
 
   const bool ctrl = event.modifiers & EVENTFLAG_CONTROL_DOWN;
   const bool shift = event.modifiers & EVENTFLAG_SHIFT_DOWN;
-
-  if (ctrl && shift && event.windows_key_code == 'I') {
-    if (Tab *tab = ActiveTab(); tab && tab->client) {
-      tab->client->ShowDevTools();
-    }
-    return true;
-  }
-
-  if (mode_ != Mode::kNormal) {
-    return false;
-  }
 
   if (focus_area_ == FocusArea::kTabSidebar && HasOnlyControlModifier(event)) {
     if (IsCtrlKey(event, 'E'))
