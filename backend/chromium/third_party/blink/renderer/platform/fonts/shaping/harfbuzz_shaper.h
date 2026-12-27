@@ -157,7 +157,6 @@ class PLATFORM_EXPORT HarfBuzzShaper final {
                     const SimpleFontData* current_font,
                     UScriptCode current_run_script,
                     CanvasRotationInVertical,
-                    FallbackFontStage fallback_stage,
                     const BufferSlice&,
                     ShapeResult*) const;
 

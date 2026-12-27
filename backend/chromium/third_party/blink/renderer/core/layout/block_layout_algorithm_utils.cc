@@ -15,8 +15,7 @@ namespace blink {
 namespace {
 
 BlockContentAlignment ComputeContentAlignment(const ComputedStyle& style,
-                                              bool behave_like_table_cell,
-                                              UseCounter* use_counter) {
+                                              bool behave_like_table_cell) {
   const StyleContentAlignmentData& alignment = style.AlignContent();
   ContentPosition position = alignment.GetPosition();
   OverflowAlignment overflow = alignment.Overflow();
@@ -147,22 +146,18 @@ LayoutUnit CalculateOutOfFlowStaticInlineLevelOffset(
 }
 
 BlockContentAlignment ComputeContentAlignmentForBlock(
-    const ComputedStyle& style,
-    UseCounter* use_counter) {
+    const ComputedStyle& style) {
   // ruby-text uses BlockLayoutAlgorithm, but they are not a block container
   // officially.
   if (!style.IsDisplayBlockContainer()) {
     return BlockContentAlignment::kStart;
   }
-  return ComputeContentAlignment(style, /*behave_like_table_cell=*/false,
-                                 use_counter);
+  return ComputeContentAlignment(style, /*behave_like_table_cell=*/false);
 }
 
 BlockContentAlignment ComputeContentAlignmentForTableCell(
-    const ComputedStyle& style,
-    UseCounter* use_counter) {
-  return ComputeContentAlignment(style, /*behave_like_table_cell=*/true,
-                                 use_counter);
+    const ComputedStyle& style) {
+  return ComputeContentAlignment(style, /*behave_like_table_cell=*/true);
 }
 
 void AlignBlockContent(const ComputedStyle& style,
@@ -191,8 +186,7 @@ void AlignBlockContent(const ComputedStyle& style,
     return;
   }
 
-  BlockContentAlignment alignment =
-      ComputeContentAlignmentForBlock(style, &builder.Node().GetDocument());
+  BlockContentAlignment alignment = ComputeContentAlignmentForBlock(style);
   if (alignment == BlockContentAlignment::kSafeCenter ||
       alignment == BlockContentAlignment::kSafeEnd) {
     free_space = free_space.ClampNegativeToZero();

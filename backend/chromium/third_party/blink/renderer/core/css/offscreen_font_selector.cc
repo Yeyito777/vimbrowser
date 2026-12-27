@@ -20,10 +20,6 @@ OffscreenFontSelector::OffscreenFontSelector(WorkerGlobalScope* worker)
 
 OffscreenFontSelector::~OffscreenFontSelector() = default;
 
-UseCounter* OffscreenFontSelector::GetUseCounter() const {
-  return GetExecutionContext();
-}
-
 void OffscreenFontSelector::UpdateGenericFontFamilySettings(
     const GenericFontFamilySettings& settings) {
   generic_font_family_settings_ = settings;

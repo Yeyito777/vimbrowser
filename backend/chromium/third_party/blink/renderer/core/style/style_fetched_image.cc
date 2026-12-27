@@ -219,7 +219,6 @@ void StyleFetchedImage::ImageNotifyFinished(ImageResourceContent*) {
       // has been dispatched in the SVG document).
       svg_image->CheckLoaded();
     }
-    image_->RecordDecodedImageType(document_->GetExecutionContext());
   }
 
   if (LocalDOMWindow* window = document_->domWindow()) {

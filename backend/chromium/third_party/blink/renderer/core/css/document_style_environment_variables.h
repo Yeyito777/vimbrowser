@@ -31,19 +31,11 @@ class CORE_EXPORT DocumentStyleEnvironmentVariables
     StyleEnvironmentVariables::Trace(visitor);
   }
 
-  // Resolve the variable |name| and return the data. This will also cause
-  // future changes to this variable to invalidate the associated document's
-  // style. If |record_metrics| is true we will record UseCounter metrics when
-  // this function is called.
-  CSSVariableData* ResolveVariable(const AtomicString& name,
-                                   Vector<unsigned> indices,
-                                   bool record_metrics);
-
   void UpdatePreferredTextScaleFromDocument();
 
   // Resolve the variable |name| and return the data. This will also cause
   // future changes to this variable to invalidate the associated document's
-  // style. UseCounter metrics will be recorded when this function is used.
+  // style.
   CSSVariableData* ResolveVariable(const AtomicString& name,
                                    Vector<unsigned> indices) override;
 
@@ -53,7 +45,6 @@ class CORE_EXPORT DocumentStyleEnvironmentVariables
   void InvalidateVariable(const AtomicString& name) override;
 
  private:
-
   HashSet<AtomicString> seen_variables_;
   Member<Document> document_;
 };

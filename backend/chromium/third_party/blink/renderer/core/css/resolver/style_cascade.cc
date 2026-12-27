@@ -61,7 +61,6 @@
 #include "third_party/blink/renderer/core/css/style_rule_function_declarations.h"
 #include "third_party/blink/renderer/core/css/try_value_flips.h"
 #include "third_party/blink/renderer/core/css_value_keywords.h"
-#include "third_party/blink/renderer/core/dom/shadow_root.h"
 #include "third_party/blink/renderer/core/frame/deprecation/deprecation.h"
 #include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/html/forms/html_select_element.h"
@@ -2658,15 +2657,10 @@ CSSVariableData* StyleCascade::GetVariableData(
 CSSVariableData* StyleCascade::GetEnvironmentVariable(
     const AtomicString& name,
     Vector<unsigned> indices) const {
-  // If we are in a User Agent Shadow DOM then we should not record metrics.
-  ContainerNode& scope_root = state_.GetElement().GetTreeScope().RootNode();
-  auto* shadow_root = DynamicTo<ShadowRoot>(&scope_root);
-  bool is_ua_scope = shadow_root && shadow_root->IsUserAgent();
-
   return state_.GetDocument()
       .GetStyleEngine()
       .EnsureEnvironmentVariables()
-      .ResolveVariable(name, std::move(indices), !is_ua_scope);
+      .ResolveVariable(name, std::move(indices));
 }
 
 const CSSParserContext* StyleCascade::GetParserContext(

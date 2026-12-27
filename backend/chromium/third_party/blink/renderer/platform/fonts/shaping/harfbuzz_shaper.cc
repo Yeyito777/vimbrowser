@@ -498,7 +498,6 @@ void HarfBuzzShaper::CommitGlyphs(RangeContext* range_data,
                                   const SimpleFontData* current_font,
                                   UScriptCode current_run_script,
                                   CanvasRotationInVertical canvas_rotation,
-                                  FallbackFontStage fallback_stage,
                                   const BufferSlice& slice,
                                   ShapeResult* shape_result) const {
   hb_direction_t direction = range_data->HarfBuzzDirection(canvas_rotation);
@@ -537,9 +536,6 @@ void HarfBuzzShaper::CommitGlyphs(RangeContext* range_data,
     if (HB_DIRECTION_IS_FORWARD(direction)) {
       run_start_index = next_slice.start_character_index;
     }
-  }
-  if (IsLastFontToShape(fallback_stage)) {
-    range_data->font->ReportNotDefGlyph();
   }
 }
 
@@ -621,7 +617,7 @@ void HarfBuzzShaper::ExtractShapeResults(
           // the glyphs. We also commit when we've reached the last resort
           // font.
           CommitGlyphs(range_data, current_font, current_run_script,
-                       canvas_rotation, fallback_stage, slice, shape_result);
+                       canvas_rotation, slice, shape_result);
         }
         last_change_glyph_index = previous_cluster_start_glyph_index;
       }
@@ -658,13 +654,13 @@ void HarfBuzzShaper::ExtractShapeResults(
           ComputeSlice(range_data, current_queue_item, glyph_info, num_glyphs,
                        previous_cluster_start_glyph_index, num_glyphs);
       CommitGlyphs(range_data, current_font, current_run_script,
-                   canvas_rotation, fallback_stage, slice, shape_result);
+                   canvas_rotation, slice, shape_result);
     } else {
       BufferSlice slice = ComputeSlice(
           range_data, current_queue_item, glyph_info, num_glyphs,
           last_change_glyph_index, previous_cluster_start_glyph_index);
       CommitGlyphs(range_data, current_font, current_run_script,
-                   canvas_rotation, fallback_stage, slice, shape_result);
+                   canvas_rotation, slice, shape_result);
       slice =
           ComputeSlice(range_data, current_queue_item, glyph_info, num_glyphs,
                        previous_cluster_start_glyph_index, num_glyphs);
@@ -683,7 +679,7 @@ void HarfBuzzShaper::ExtractShapeResults(
                       fallback_stage);
     } else {
       CommitGlyphs(range_data, current_font, current_run_script,
-                   canvas_rotation, fallback_stage, slice, shape_result);
+                   canvas_rotation, slice, shape_result);
     }
   }
 }

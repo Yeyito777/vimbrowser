@@ -46,7 +46,6 @@ class FontFallbackMap;
 class FontFamily;
 class FontSelectorClient;
 class GenericFontFamilySettings;
-class UseCounter;
 
 class PLATFORM_EXPORT FontSelector : public FontCacheClient {
  public:
@@ -62,8 +61,6 @@ class PLATFORM_EXPORT FontSelector : public FontCacheClient {
   virtual void WillUseRange(const FontDescription&,
                             const AtomicString& family_name,
                             const FontDataForRangeSet&) = 0;
-
-  virtual void ReportNotDefGlyph() const = 0;
 
   virtual void RegisterForInvalidationCallbacks(FontSelectorClient*) = 0;
 
@@ -85,8 +82,7 @@ class PLATFORM_EXPORT FontSelector : public FontCacheClient {
   static AtomicString FamilyNameFromSettings(
       const GenericFontFamilySettings&,
       const FontDescription&,
-      const FontFamily& generic_family_name,
-      UseCounter*);
+      const FontFamily& generic_family_name);
 
   static bool IsWebkitBodyFamily(const FontDescription& font_description);
 

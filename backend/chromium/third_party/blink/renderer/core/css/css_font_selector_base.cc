@@ -6,9 +6,7 @@
 
 #include "build/build_config.h"
 #include "third_party/blink/renderer/core/css/css_segmented_font_face.h"
-#include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/platform/fonts/font_cache.h"
-#include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 #include "third_party/blink/renderer/platform/scheduler/public/post_cross_thread_task.h"
 #include "third_party/blink/renderer/platform/wtf/cross_thread_copier.h"
 #include "third_party/blink/renderer/platform/wtf/cross_thread_functional.h"
@@ -19,8 +17,7 @@ AtomicString CSSFontSelectorBase::FamilyNameFromSettings(
     const FontDescription& font_description,
     const FontFamily& generic_family_name) {
   return FontSelector::FamilyNameFromSettings(
-      generic_font_family_settings_, font_description, generic_family_name,
-      GetUseCounter());
+      generic_font_family_settings_, font_description, generic_family_name);
 }
 
 bool CSSFontSelectorBase::IsPlatformFamilyMatchAvailable(
@@ -32,9 +29,6 @@ bool CSSFontSelectorBase::IsPlatformFamilyMatchAvailable(
   }
   return FontCache::Get().IsPlatformFamilyMatchAvailable(font_description,
                                                          family);
-}
-
-void CSSFontSelectorBase::ReportNotDefGlyph() const {
 }
 
 void CSSFontSelectorBase::WillUseFontData(

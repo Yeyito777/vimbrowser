@@ -10,25 +10,16 @@
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/settings.h"
-#include "third_party/blink/renderer/core/frame/web_feature.h"
-#include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_hasher.h"
 
 namespace blink {
 
 CSSVariableData* DocumentStyleEnvironmentVariables::ResolveVariable(
     const AtomicString& name,
-    Vector<unsigned> indices,
-    bool record_metrics) {
+    Vector<unsigned> indices) {
   // Mark the variable as seen so we will invalidate the style if we change it.
   seen_variables_.insert(name);
   return StyleEnvironmentVariables::ResolveVariable(name, std::move(indices));
-}
-
-CSSVariableData* DocumentStyleEnvironmentVariables::ResolveVariable(
-    const AtomicString& name,
-    Vector<unsigned> indices) {
-  return ResolveVariable(name, std::move(indices), true /* record_metrics */);
 }
 
 void DocumentStyleEnvironmentVariables::InvalidateVariable(

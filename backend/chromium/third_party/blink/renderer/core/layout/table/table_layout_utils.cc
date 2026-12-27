@@ -1598,8 +1598,8 @@ void FinalizeTableCellLayout(LayoutUnit unconstrained_intrinsic_block_size,
 
   LayoutUnit free_space =
       builder->FragmentBlockSize() - unconstrained_intrinsic_block_size;
-  BlockContentAlignment alignment = ComputeContentAlignmentForTableCell(
-      builder->Style(), &builder->Node().GetDocument());
+  BlockContentAlignment alignment =
+      ComputeContentAlignmentForTableCell(builder->Style());
   if (alignment == BlockContentAlignment::kSafeCenter ||
       alignment == BlockContentAlignment::kSafeEnd) {
     free_space = free_space.ClampNegativeToZero();

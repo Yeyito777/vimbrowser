@@ -15,7 +15,6 @@ class BlockNode;
 class BoxFragmentBuilder;
 class ComputedStyle;
 class ExclusionSpace;
-class UseCounter;
 struct BfcOffset;
 
 // OOF-positioned nodes which were initially inline-level, however are in a
@@ -43,11 +42,9 @@ enum class BlockContentAlignment {
   kUnsafeEnd
 };
 BlockContentAlignment ComputeContentAlignmentForBlock(
-    const ComputedStyle& style,
-    UseCounter* use_counter = nullptr);
+    const ComputedStyle& style);
 BlockContentAlignment ComputeContentAlignmentForTableCell(
-    const ComputedStyle& style,
-    UseCounter* use_counter = nullptr);
+    const ComputedStyle& style);
 
 void AlignBlockContent(const ComputedStyle& style,
                        const BlockBreakToken* break_token,

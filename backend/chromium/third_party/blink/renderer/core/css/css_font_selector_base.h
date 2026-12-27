@@ -32,8 +32,6 @@ class CORE_EXPORT CSSFontSelectorBase : public FontSelector {
                     const AtomicString& family_name,
                     const FontDataForRangeSet&) override;
 
-  void ReportNotDefGlyph() const override;
-
   void Trace(Visitor*) const override;
 
  protected:
@@ -41,8 +39,6 @@ class CORE_EXPORT CSSFontSelectorBase : public FontSelector {
   // issue of `CSSFontSelector` is solved. It will be alive after `TreeScope`
   // is dead.
   virtual bool IsAlive() const { return true; }
-
-  virtual UseCounter* GetUseCounter() const = 0;
 
   AtomicString FamilyNameFromSettings(const FontDescription&,
                                       const FontFamily& generic_family_name);

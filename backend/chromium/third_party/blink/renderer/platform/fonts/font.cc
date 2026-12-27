@@ -212,16 +212,6 @@ bool Font::CanShapeWordByWord() const {
   return EnsureFontFallbackList()->CanShapeWordByWord(GetFontDescription());
 }
 
-void Font::ReportNotDefGlyph() const {
-  FontSelector* fontSelector = EnsureFontFallbackList()->GetFontSelector();
-  // We have a few non-DOM usages of Font code, for example in DragImage::Create
-  // and in EmbeddedObjectPainter::paintReplaced. In those cases, we can't
-  // retrieve a font selector as our connection to a Document object to report
-  // UseCounter metrics, and thus we cannot report notdef glyphs.
-  if (fontSelector)
-    fontSelector->ReportNotDefGlyph();
-}
-
 void Font::WillUseFontData(const String& text) const {
   const FontDescription& font_description = GetFontDescription();
   const FontFamily& family = font_description.Family();

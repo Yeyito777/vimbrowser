@@ -128,11 +128,6 @@ CSSFontSelector::CSSFontSelector(const TreeScope& tree_scope)
 
 CSSFontSelector::~CSSFontSelector() = default;
 
-UseCounter* CSSFontSelector::GetUseCounter() const {
-  auto* const context = GetExecutionContext();
-  return context && context->IsContextThread() ? context : nullptr;
-}
-
 void CSSFontSelector::RegisterForInvalidationCallbacks(
     FontSelectorClient* client) {
   CHECK(client);

@@ -48,9 +48,6 @@ class CORE_EXPORT OffscreenFontSelector : public CSSFontSelectorBase {
  protected:
   void DispatchInvalidationCallbacks();
 
-  // `CSSFontSelectorBase` overrides
-  UseCounter* GetUseCounter() const override;
-
  private:
   Member<WorkerGlobalScope> worker_;
 };

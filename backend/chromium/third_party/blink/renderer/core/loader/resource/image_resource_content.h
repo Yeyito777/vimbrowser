@@ -34,7 +34,6 @@ class KURL;
 class ResourceError;
 class ResourceFetcher;
 class ResourceResponse;
-class UseCounter;
 enum RespectImageOrientationEnum : uint8_t;
 struct ResourcePriority;
 
@@ -209,14 +208,6 @@ class CORE_EXPORT ImageResourceContent final
   uint64_t ContentSizeForEntropy() const override;
 
   void LoadDeferredImage(ResourceFetcher* fetcher);
-
-  // Records the decoded image type in a UseCounter if the image is a
-  // BitmapImage. |use_counter| may be a null pointer.
-  void RecordDecodedImageType(UseCounter* use_counter);
-
-  // Records the presence of a C2PManifest if the image is a BitmapImage.
-  // |use_counter| may be a null pointer.
-  void RecordDecodedImageC2PA(UseCounter* use_counter);
 
  private:
   using CanDeferInvalidation = ImageResourceObserver::CanDeferInvalidation;

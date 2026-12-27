@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/platform/fonts/font_selector.h"
 
 #include "build/build_config.h"
-#include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-blink.h"
 #include "third_party/blink/renderer/platform/fonts/alternate_font_family.h"
 #include "third_party/blink/renderer/platform/fonts/font_cache.h"
 #include "third_party/blink/renderer/platform/fonts/font_description.h"
@@ -13,15 +12,13 @@
 #include "third_party/blink/renderer/platform/fonts/font_fallback_map.h"
 #include "third_party/blink/renderer/platform/fonts/font_family.h"
 #include "third_party/blink/renderer/platform/fonts/generic_font_family_settings.h"
-#include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 
 namespace blink {
 
 AtomicString FontSelector::FamilyNameFromSettings(
     const GenericFontFamilySettings& settings,
     const FontDescription& font_description,
-    const FontFamily& generic_family,
-    UseCounter* use_counter) {
+    const FontFamily& generic_family) {
   // Quoted <font-family> values corresponding to a <generic-family> keyword
   // should not be converted to a family name via user settings.
   auto& generic_family_name = generic_family.FamilyName();

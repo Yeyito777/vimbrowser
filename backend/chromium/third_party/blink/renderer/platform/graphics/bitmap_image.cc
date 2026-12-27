@@ -165,12 +165,6 @@ gfx::Size BitmapImage::SizeWithConfig(SizeConfig config) const {
   return size;
 }
 
-void BitmapImage::RecordDecodedImageType(UseCounter* use_counter) {
-}
-
-void BitmapImage::RecordDecodedImageC2PA(UseCounter* use_counter) {
-}
-
 bool BitmapImage::GetHotSpot(gfx::Point& hot_spot) const {
   return decoder_ && decoder_->HotSpot(hot_spot);
 }

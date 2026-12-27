@@ -80,7 +80,6 @@ class CORE_EXPORT CSSFontSelector : public CSSFontSelectorBase {
 
   // `CSSFontSelectorBase` overrides
   bool IsAlive() const override;
-  UseCounter* GetUseCounter() const override;
 
  private:
   // TODO(Oilpan): Ideally this should just be a traced Member but that will

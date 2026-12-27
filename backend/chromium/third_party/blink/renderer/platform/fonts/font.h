@@ -166,8 +166,6 @@ class PLATFORM_EXPORT Font : public GarbageCollected<Font> {
     EnsureFontFallbackList()->SetCanShapeWordByWordForTesting(b);
   }
 
-  void ReportNotDefGlyph() const;
-
  private:
   GlyphData GetEmphasisMarkGlyphData(const AtomicString&) const;
 
