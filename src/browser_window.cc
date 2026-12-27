@@ -2027,7 +2027,8 @@ bool BrowserWindow::OnAccelerator(CefRefPtr<CefWindow> window, int command_id) {
     if ((command_id == kAcceleratorHintRightClick ||
          command_id == kAcceleratorHintHover ||
          command_id == kAcceleratorHintCopyText) &&
-        focus_area_ == FocusArea::kDevTools) {
+        (focus_area_ == FocusArea::kDevTools ||
+         focus_area_ == FocusArea::kWebView)) {
       const char hint_key = command_id == kAcceleratorHintRightClick
                                 ? 'L'
                                 : command_id == kAcceleratorHintHover ? 'H'
@@ -2040,25 +2041,9 @@ bool BrowserWindow::OnAccelerator(CefRefPtr<CefWindow> window, int command_id) {
       event.character = 0;
       event.unmodified_character = LowerAsciiChar(hint_key);
       event.modifiers = EVENTFLAG_CONTROL_DOWN;
-      return StartDevToolsNativeHints(event);
-    }
-    if ((command_id == kAcceleratorHintRightClick ||
-         command_id == kAcceleratorHintHover ||
-         command_id == kAcceleratorHintCopyText) &&
-        focus_area_ == FocusArea::kWebView) {
-      const char hint_key = command_id == kAcceleratorHintRightClick
-                                ? 'L'
-                                : command_id == kAcceleratorHintHover ? 'H'
-                                                                      : 'Y';
-      CefKeyEvent event;
-      event.type = KEYEVENT_RAWKEYDOWN;
-      event.windows_key_code = hint_key;
-      event.native_key_code =
-          NativeKeyCodeForSyntheticKey(hint_key, LowerAsciiChar(hint_key));
-      event.character = 0;
-      event.unmodified_character = LowerAsciiChar(hint_key);
-      event.modifiers = EVENTFLAG_CONTROL_DOWN;
-      return StartNativeHints(event);
+      return focus_area_ == FocusArea::kDevTools
+                 ? StartDevToolsNativeHints(event)
+                 : StartNativeHints(event);
     }
     if (command_id == kAcceleratorSidebarSpace &&
         focus_area_ == FocusArea::kTabSidebar) {
