@@ -84,8 +84,11 @@ RenderWidgetHostViewCocoa* RenderWidgetHostNSViewBridge::GetNSView() {
 
 void RenderWidgetHostNSViewBridge::InitAsPopup(
     const gfx::Rect& content_rect,
-    uint64_t popup_parent_ns_view_id) {
-  popup_window_ = std::make_unique<PopupWindowMac>(content_rect, cocoa_view_);
+    uint64_t popup_parent_ns_view_id,
+    bool is_passive) {
+  popup_window_ = std::make_unique<PopupWindowMac>(
+      content_rect, cocoa_view_,
+      is_passive ? GetNSViewFromId(popup_parent_ns_view_id) : nil);
 
   [cocoa_view_ setPopupParentNSViewId:popup_parent_ns_view_id];
 }

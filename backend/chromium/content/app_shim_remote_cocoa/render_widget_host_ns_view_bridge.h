@@ -54,7 +54,8 @@ class RenderWidgetHostNSViewBridge : public mojom::RenderWidgetHostNSView,
 
   // mojom::RenderWidgetHostNSView implementation.
   void InitAsPopup(const gfx::Rect& content_rect,
-                   uint64_t popup_parent_ns_view_id) override;
+                   uint64_t popup_parent_ns_view_id,
+                   bool is_passive) override;
   void SetParentWebContentsNSView(uint64_t parent_ns_view_id) override;
   void DisableDisplay() override;
   void MakeFirstResponder() override;

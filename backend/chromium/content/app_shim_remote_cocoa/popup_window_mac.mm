@@ -8,6 +8,7 @@
 #include "ui/gfx/mac/coordinate_conversion.h"
 
 @interface RenderWidgetPopupWindow : NSWindow
+@property(nonatomic, weak) NSView* pageView;
 @end
 
 @implementation RenderWidgetPopupWindow {
@@ -15,6 +16,8 @@
   // a click outside the bounds of the window.
   id __strong _clickEventTap;
 }
+
+@synthesize pageView = _pageView;
 
 - (instancetype)initWithContentRect:(NSRect)contentRect
                           styleMask:(NSUInteger)windowStyle
@@ -45,6 +48,18 @@
   [self close];
 }
 
+- (BOOL)isClickInPage:(NSEvent*)event {
+  NSView* page = self.pageView;
+  if (!page || event.type != NSEventTypeLeftMouseDown ||
+      event.window != page.window) {
+    return NO;
+  }
+  NSView* content = event.window.contentView;
+  NSPoint point = [content.superview convertPoint:event.locationInWindow
+                                         fromView:nil];
+  return [[content hitTest:point] isDescendantOf:page];
+}
+
 // Install the callback.
 - (void)startObservingClicks {
   RenderWidgetPopupWindow* __weak weakSelf = self;
@@ -54,7 +69,8 @@
                                      RenderWidgetPopupWindow* strongSelf =
                                          weakSelf;
 
-                                     if (event.window == strongSelf) {
+                                     if (event.window == strongSelf ||
+                                         [strongSelf isClickInPage:event]) {
                                        return event;
                                      }
                                      NSEventType eventType = event.type;
@@ -93,16 +109,19 @@
 namespace remote_cocoa {
 
 PopupWindowMac::PopupWindowMac(const gfx::Rect& content_rect,
-                               RenderWidgetHostViewCocoa* cocoa_view)
+                               RenderWidgetHostViewCocoa* cocoa_view,
+                               NSView* page_view)
     : cocoa_view_(cocoa_view) {
   cocoa_view_.closeOnDeactivate = YES;
   cocoa_view_.canBeKeyView = NO;
 
-  popup_window_ = [[RenderWidgetPopupWindow alloc]
+  RenderWidgetPopupWindow* window = [[RenderWidgetPopupWindow alloc]
       initWithContentRect:gfx::ScreenRectToNSRect(content_rect)
                 styleMask:NSWindowStyleMaskBorderless
                   backing:NSBackingStoreBuffered
                     defer:NO];
+  window.pageView = page_view;
+  popup_window_ = window;
   popup_window_.hasShadow = YES;
   popup_window_.level = NSPopUpMenuWindowLevel;
   popup_window_.releasedWhenClosed = NO;

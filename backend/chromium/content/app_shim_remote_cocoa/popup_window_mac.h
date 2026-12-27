@@ -8,6 +8,7 @@
 #include "content/public/common/widget_type.h"
 #include "ui/gfx/geometry/rect.h"
 
+@class NSView;
 @class NSWindow;
 @class RenderWidgetHostViewCocoa;
 
@@ -18,8 +19,11 @@ namespace remote_cocoa {
 // initiated popups. This can be tested using <input type="datetime-local">.
 class PopupWindowMac {
  public:
+  // The popup closes on a click outside of it, except for a left click in
+  // `page_view`, if there is one: that page closes the popup itself.
   PopupWindowMac(const gfx::Rect& content_rect,
-                 RenderWidgetHostViewCocoa* cocoa_view);
+                 RenderWidgetHostViewCocoa* cocoa_view,
+                 NSView* page_view);
 
   PopupWindowMac(const PopupWindowMac&) = delete;
   PopupWindowMac& operator=(const PopupWindowMac&) = delete;
