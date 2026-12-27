@@ -479,8 +479,8 @@ Two files depend on the code and need care after a change:
   Turboshaft's types made mksnapshot reject 773 entries. The build only warns,
   so record the profile again before such a change is merged.
 
-The stripped Linux x64 release retains frame pointers and uses them for
-native stack collection. For a profiler that needs unwind tables, pass
+Stripped Linux x64 and arm64 releases use frame pointers for native stack
+collection. For a profiler that needs unwind tables, pass
 `GN_DEFINES=exclude_unwind_tables=false`. Debug, sanitizer and profiling
 builds keep their normal defaults. The Linux backend suite checks native
 stack frames on both the main thread and a worker.

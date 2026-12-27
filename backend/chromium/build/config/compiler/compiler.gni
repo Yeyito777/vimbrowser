@@ -222,14 +222,15 @@ assert(!can_unwind_with_frame_pointers || enable_frame_pointers)
 
 declare_args() {
   # Official builds normally unwind offline. Android needs the tables for
-  # debuggerd. Vimbrowser's stripped Linux x64 build keeps frame pointers and
-  # uses TraceStackFramePointers for native stack dumps. Leave the tables in
+  # debuggerd. Stripped Linux x64 and arm64 builds keep frame pointers and
+  # use TraceStackFramePointers for native stack dumps. Leave the tables in
   # development builds and allow an explicit override for external profilers.
   exclude_unwind_tables =
       (is_official_build && !is_android) ||
-      (is_linux && current_cpu == "x64" && can_unwind_with_frame_pointers &&
-       !is_debug && !is_component_build && symbol_level == 0 &&
-       !enable_profiling && !using_sanitizer && !use_clang_coverage)
+      (is_linux && (current_cpu == "x64" || current_cpu == "arm64") &&
+       can_unwind_with_frame_pointers && !is_debug && !is_component_build &&
+       symbol_level == 0 && !enable_profiling && !using_sanitizer &&
+       !use_clang_coverage)
 }
 
 # Unwinding with CFI table is only possible on static library builds and
