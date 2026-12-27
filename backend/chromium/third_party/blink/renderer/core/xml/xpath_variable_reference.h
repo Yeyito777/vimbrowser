@@ -36,13 +36,11 @@ namespace xpath {
 // Variable references are not used with XPathEvaluator.
 class VariableReference final : public Expression {
  public:
-  explicit VariableReference(const String& name);
+  explicit VariableReference(const String&) {}
 
  private:
   Value Evaluate(EvaluationContext&) const override;
   Value::Type ResultType() const override { NOTREACHED(); }
-
-  String name_;
 };
 
 }  // namespace xpath

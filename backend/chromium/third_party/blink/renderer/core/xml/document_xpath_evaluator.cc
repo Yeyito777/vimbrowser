@@ -25,67 +25,32 @@
 
 #include "third_party/blink/renderer/core/xml/document_xpath_evaluator.h"
 
-#include "third_party/blink/renderer/bindings/core/v8/script_value.h"
-#include "third_party/blink/renderer/core/xml/xpath_expression.h"
-#include "third_party/blink/renderer/core/xml/xpath_result.h"
-#include "third_party/blink/renderer/platform/bindings/exception_state.h"
+#include "third_party/blink/renderer/core/xml/xpath_evaluator.h"
 
 namespace blink {
 
-// static
-const char DocumentXPathEvaluator::kSupplementName[] = "DocumentXPathEvaluator";
-
-DocumentXPathEvaluator::DocumentXPathEvaluator(Document& document)
-    : Supplement<Document>(document) {}
-
-DocumentXPathEvaluator& DocumentXPathEvaluator::From(Document& document) {
-  DocumentXPathEvaluator* cache =
-      Supplement<Document>::From<DocumentXPathEvaluator>(document);
-  if (!cache) {
-    cache = MakeGarbageCollected<DocumentXPathEvaluator>(document);
-    Supplement<Document>::ProvideTo(document, cache);
-  }
-  return *cache;
-}
-
 XPathExpression* DocumentXPathEvaluator::createExpression(
-    Document& document,
+    Document&,
     const String& expression,
     V8XPathNSResolver* resolver,
     ExceptionState& exception_state) {
-  DocumentXPathEvaluator& suplement = From(document);
-  if (!suplement.xpath_evaluator_)
-    suplement.xpath_evaluator_ = XPathEvaluator::Create();
-  return suplement.xpath_evaluator_->createExpression(
-      document.GetExecutionContext(), expression, resolver, exception_state);
+  return XPathEvaluator::createExpression(expression, resolver, exception_state);
 }
 
-Node* DocumentXPathEvaluator::createNSResolver(Document& document,
+Node* DocumentXPathEvaluator::createNSResolver(Document&,
                                                Node* node_resolver) {
-  DocumentXPathEvaluator& suplement = From(document);
-  if (!suplement.xpath_evaluator_)
-    suplement.xpath_evaluator_ = XPathEvaluator::Create();
-  return suplement.xpath_evaluator_->createNSResolver(node_resolver);
+  return XPathEvaluator::createNSResolver(node_resolver);
 }
 
-XPathResult* DocumentXPathEvaluator::evaluate(Document& document,
+XPathResult* DocumentXPathEvaluator::evaluate(Document&,
                                               const String& expression,
                                               Node* context_node,
                                               V8XPathNSResolver* resolver,
                                               uint16_t type,
-                                              const ScriptValue&,
+                                              const ScriptValue& result,
                                               ExceptionState& exception_state) {
-  DocumentXPathEvaluator& suplement = From(document);
-  if (!suplement.xpath_evaluator_)
-    suplement.xpath_evaluator_ = XPathEvaluator::Create();
-  return suplement.xpath_evaluator_->evaluate(
-      document.GetExecutionContext(), expression, context_node, resolver, type,
-      ScriptValue(), exception_state);
-}
-
-void DocumentXPathEvaluator::Trace(Visitor* visitor) const {
-  visitor->Trace(xpath_evaluator_);
-  Supplement<Document>::Trace(visitor);
+  return XPathEvaluator::evaluate(expression, context_node, resolver, type,
+                                  result, exception_state);
 }
 
 }  // namespace blink

@@ -150,6 +150,7 @@ shell_tests=(
   list_numbers
   nested_css
   tokenizer
+  xpath
   svg_image
   filter_chain
   mutation

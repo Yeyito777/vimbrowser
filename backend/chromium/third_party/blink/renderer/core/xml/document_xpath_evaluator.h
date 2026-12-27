@@ -26,25 +26,26 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_CORE_XML_DOCUMENT_XPATH_EVALUATOR_H_
 #define THIRD_PARTY_BLINK_RENDERER_CORE_XML_DOCUMENT_XPATH_EVALUATOR_H_
 
+#include <stdint.h>
+
 #include "third_party/blink/renderer/core/core_export.h"
-#include "third_party/blink/renderer/core/dom/document.h"
-#include "third_party/blink/renderer/core/xml/xpath_evaluator.h"
+#include "third_party/blink/renderer/platform/wtf/allocator/allocator.h"
+#include "third_party/blink/renderer/platform/wtf/forward.h"
 
 namespace blink {
 
+class Document;
 class ExceptionState;
+class Node;
+class ScriptValue;
 class V8XPathNSResolver;
 class XPathExpression;
 class XPathResult;
 
-class CORE_EXPORT DocumentXPathEvaluator final
-    : public GarbageCollected<DocumentXPathEvaluator>,
-      public Supplement<Document> {
+class CORE_EXPORT DocumentXPathEvaluator final {
+  STATIC_ONLY(DocumentXPathEvaluator);
+
  public:
-  static const char kSupplementName[];
-
-  static DocumentXPathEvaluator& From(Document&);
-
   static XPathExpression* createExpression(Document&,
                                            const String& expression,
                                            V8XPathNSResolver*,
@@ -57,12 +58,6 @@ class CORE_EXPORT DocumentXPathEvaluator final
                                uint16_t type,
                                const ScriptValue&,
                                ExceptionState&);
-
-  explicit DocumentXPathEvaluator(Document&);
-  void Trace(Visitor*) const override;
-
- private:
-  Member<XPathEvaluator> xpath_evaluator_;
 };
 
 }  // namespace blink

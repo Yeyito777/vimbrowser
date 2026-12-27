@@ -26,23 +26,15 @@
 
 #include "third_party/blink/renderer/core/xml/xpath_variable_reference.h"
 
-#include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/xml/xpath_value.h"
-#include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 
 namespace blink {
 namespace xpath {
 
-VariableReference::VariableReference(const String& name) : name_(name) {}
-
-Value VariableReference::Evaluate(EvaluationContext& context) const {
-  HashMap<String, String>& bindings = context.variable_bindings;
-  if (!bindings.Contains(name_)) {
-    // TODO(crbug.com/1071243): Is this the right thing to do if an unknown
-    // variable is referenced?
-    return "";
-  }
-  return bindings.at(name_);
+Value VariableReference::Evaluate(EvaluationContext&) const {
+  // DOM XPath has no variable bindings. Preserve the empty-string result
+  // for unknown variables (crbug.com/1071243).
+  return "";
 }
 
 }  // namespace xpath

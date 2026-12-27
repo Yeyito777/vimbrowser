@@ -26,7 +26,6 @@
 
 #include "third_party/blink/renderer/core/xml/xpath_evaluator.h"
 
-#include "third_party/blink/renderer/bindings/core/v8/script_value.h"
 #include "third_party/blink/renderer/core/dom/node.h"
 #include "third_party/blink/renderer/core/xml/xpath_expression.h"
 #include "third_party/blink/renderer/core/xml/xpath_result.h"
@@ -36,12 +35,11 @@
 namespace blink {
 
 XPathExpression* XPathEvaluator::createExpression(
-    ExecutionContext* execution_context,
     const String& expression,
     V8XPathNSResolver* resolver,
     ExceptionState& exception_state) {
   return XPathExpression::CreateExpression(expression, resolver,
-                                           execution_context, exception_state);
+                                           exception_state);
 }
 
 Node* XPathEvaluator::createNSResolver(Node* node_resolver) {
@@ -50,12 +48,11 @@ Node* XPathEvaluator::createNSResolver(Node* node_resolver) {
   return node_resolver;
 }
 
-XPathResult* XPathEvaluator::evaluate(ExecutionContext* execution_context,
-                                      const String& expression,
+XPathResult* XPathEvaluator::evaluate(const String& expression,
                                       Node* context_node,
                                       V8XPathNSResolver* resolver,
                                       uint16_t type,
-                                      const ScriptValue&,
+                                      const ScriptValue& result,
                                       ExceptionState& exception_state) {
   if (!xpath::IsValidContextNode(context_node)) {
     exception_state.ThrowDOMException(
@@ -65,13 +62,11 @@ XPathResult* XPathEvaluator::evaluate(ExecutionContext* execution_context,
     return nullptr;
   }
 
-  XPathExpression* expr = createExpression(execution_context, expression,
-                                           resolver, exception_state);
+  XPathExpression* expr = createExpression(expression, resolver, exception_state);
   if (exception_state.HadException())
     return nullptr;
 
-  return expr->evaluate(execution_context, context_node, type, ScriptValue(),
-                        exception_state);
+  return expr->evaluate(context_node, type, result, exception_state);
 }
 
 }  // namespace blink

@@ -28,6 +28,7 @@
 #include "third_party/blink/renderer/core/xml/xpath_functions.h"
 
 #include <algorithm>
+#include <limits>
 
 #include "third_party/blink/renderer/core/dom/attr.h"
 #include "third_party/blink/renderer/core/dom/element.h"
@@ -36,11 +37,10 @@
 #include "third_party/blink/renderer/core/xml/xpath_util.h"
 #include "third_party/blink/renderer/core/xml/xpath_value.h"
 #include "third_party/blink/renderer/core/xml_names.h"
+#include "third_party/blink/renderer/platform/wtf/hash_map.h"
 #include "third_party/blink/renderer/platform/wtf/math_extras.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
-
-#include <algorithm>
-#include <limits>
+#include "third_party/blink/renderer/platform/wtf/text/string_hash.h"
 
 namespace blink::xpath {
 

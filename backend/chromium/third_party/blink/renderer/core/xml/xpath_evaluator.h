@@ -34,7 +34,6 @@
 namespace blink {
 
 class ExceptionState;
-class ExecutionContext;
 class Node;
 class ScriptValue;
 class V8XPathNSResolver;
@@ -51,18 +50,16 @@ class XPathEvaluator final : public ScriptWrappable {
 
   XPathEvaluator() = default;
 
-  XPathExpression* createExpression(ExecutionContext* execution_context,
-                                    const String& expression,
-                                    V8XPathNSResolver*,
-                                    ExceptionState&);
-  Node* createNSResolver(Node* node_resolver);
-  XPathResult* evaluate(ExecutionContext* execustin_context,
-                        const String& expression,
-                        Node* context_node,
-                        V8XPathNSResolver*,
-                        uint16_t type,
-                        const ScriptValue&,
-                        ExceptionState&);
+  static XPathExpression* createExpression(const String& expression,
+                                           V8XPathNSResolver*,
+                                           ExceptionState&);
+  static Node* createNSResolver(Node* node_resolver);
+  static XPathResult* evaluate(const String& expression,
+                               Node* context_node,
+                               V8XPathNSResolver*,
+                               uint16_t type,
+                               const ScriptValue&,
+                               ExceptionState&);
 };
 
 }  // namespace blink

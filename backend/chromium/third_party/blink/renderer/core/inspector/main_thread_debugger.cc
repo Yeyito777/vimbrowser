@@ -488,8 +488,8 @@ void MainThreadDebugger::XpathSelectorCallback(
   ScriptState* script_state =
       ScriptState::ForRelevantRealm(isolate, info.This());
   v8::TryCatch try_catch(isolate);
-  XPathResult* result = XPathEvaluator::Create()->evaluate(
-      nullptr, selector, node, nullptr, XPathResult::kAnyType, ScriptValue(),
+  XPathResult* result = XPathEvaluator::evaluate(
+      selector, node, nullptr, XPathResult::kAnyType, ScriptValue(),
       PassThroughException(isolate));
   if (try_catch.HasCaught()) {
     ApplyContextToException(script_state, try_catch.Exception(),

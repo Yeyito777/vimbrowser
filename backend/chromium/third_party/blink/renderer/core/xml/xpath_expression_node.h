@@ -30,13 +30,9 @@
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/dom/node.h"
 #include "third_party/blink/renderer/core/xml/xpath_value.h"
-#include "third_party/blink/renderer/platform/wtf/hash_map.h"
-#include "third_party/blink/renderer/platform/wtf/text/string_hash.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
 
 namespace blink {
-
-class UseCounter;
 
 namespace xpath {
 
@@ -51,9 +47,6 @@ struct CORE_EXPORT EvaluationContext {
   Node* node;
   wtf_size_t size;
   wtf_size_t position;
-  HashMap<String, String> variable_bindings;
-  UseCounter* use_counter = nullptr;
-
   bool& had_type_conversion_error;
 };
 
