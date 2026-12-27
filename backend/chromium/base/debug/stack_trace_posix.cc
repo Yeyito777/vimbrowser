@@ -1036,7 +1036,16 @@ size_t CollectStackTrace(span<const void*> trace) {
 
 #if defined(NO_UNWIND_TABLES) && BUILDFLAG(CAN_UNWIND_WITH_FRAME_POINTERS)
   // If we do not have unwind tables, then try tracing using frame pointers.
-  return base::debug::TraceStackFramePointers(trace, 0);
+  const size_t count = base::debug::TraceStackFramePointers(trace, 0);
+#if BUILDFLAG(IS_LINUX) && defined(ARCH_CPU_ARM64)
+  // The arm64 frame walker reports call sites, four bytes before the
+  // return PCs. Match backtrace() here. The POSIX symbolizer makes its own
+  // adjustment, and direct users of the walker still need call sites.
+  for (const void*& pc : trace.first(count)) {
+    pc = reinterpret_cast<const void*>(reinterpret_cast<uintptr_t>(pc) + 4);
+  }
+#endif
+  return count;
 #elif defined(HAVE_BACKTRACE)
   // Though the backtrace API man page does not list any possible negative
   // return values, we take no chance.
