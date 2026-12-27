@@ -77,10 +77,8 @@ SourceString::SourceString(size_t line, size_t column, std::string_view str)
 
 ResolvedSourceString::ResolvedSourceString(size_t line,
                                            size_t column,
-                                           std::string_view str,
-                                           SubstitutionState substitution_state)
-    : SourceStringBase(line, column, str),
-      substitution_state_(substitution_state) {}
+                                           std::string_view str)
+    : SourceStringBase(line, column, str) {}
 
 ResolvedSourceString SourceString::SkipVariableSubstitution() const {
   return ResolvedSourceString::Create(base::PassKey<SourceString>(), Line(),

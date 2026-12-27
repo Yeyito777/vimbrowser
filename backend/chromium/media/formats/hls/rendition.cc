@@ -21,8 +21,6 @@ Rendition::Rendition(CtorArgs args)
     : uri_(std::move(args.uri)),
       name_(std::move(args.name)),
       language_(std::move(args.language)),
-      stable_rendition_id_(std::move(args.stable_rendition_id)),
-      channels_(std::move(args.channels)),
       autoselect_(std::move(args.autoselect)) {}
 
 Rendition::Rendition(Rendition&&) = default;

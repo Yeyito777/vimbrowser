@@ -719,47 +719,6 @@ ParseStatus::Or<XVersionTag> XVersionTag::Parse(TagItem tag) {
   return out;
 }
 
-struct XMediaTag::CtorArgs {
-  decltype(XMediaTag::type) type;
-  decltype(XMediaTag::uri) uri;
-  decltype(XMediaTag::instream_id) instream_id;
-  decltype(XMediaTag::group_id) group_id;
-  decltype(XMediaTag::language) language;
-  decltype(XMediaTag::associated_language) associated_language;
-  decltype(XMediaTag::name) name;
-  decltype(XMediaTag::stable_rendition_id) stable_rendition_id;
-  decltype(XMediaTag::is_default) is_default;
-  decltype(XMediaTag::autoselect) autoselect;
-  decltype(XMediaTag::forced) forced;
-  decltype(XMediaTag::characteristics) characteristics;
-  decltype(XMediaTag::channels) channels;
-};
-
-XMediaTag::XMediaTag(CtorArgs args)
-    : type(std::move(args.type)),
-      uri(std::move(args.uri)),
-      instream_id(std::move(args.instream_id)),
-      group_id(std::move(args.group_id)),
-      language(std::move(args.language)),
-      associated_language(std::move(args.associated_language)),
-      name(std::move(args.name)),
-      stable_rendition_id(std::move(args.stable_rendition_id)),
-      is_default(std::move(args.is_default)),
-      autoselect(std::move(args.autoselect)),
-      forced(std::move(args.forced)),
-      characteristics(std::move(args.characteristics)),
-      channels(std::move(args.channels)) {}
-
-XMediaTag::~XMediaTag() = default;
-
-XMediaTag::XMediaTag(const XMediaTag&) = default;
-
-XMediaTag::XMediaTag(XMediaTag&&) = default;
-
-XMediaTag& XMediaTag::operator=(const XMediaTag&) = default;
-
-XMediaTag& XMediaTag::operator=(XMediaTag&&) = default;
-
 // static
 ParseStatus::Or<XMediaTag> XMediaTag::Parse(
     TagItem tag,
@@ -842,8 +801,8 @@ ParseStatus::Or<XMediaTag> XMediaTag::Parse(
     language = std::move(result).value();
   }
 
-  // Parse the 'ASSOC-LANGUAGE' attribute
-  std::optional<ResolvedSourceString> assoc_language;
+  // Validate ASSOC-LANGUAGE, including variable substitutions, even though
+  // rendition selection only uses LANGUAGE.
   if (map.HasValue(XMediaTagAttribute::kAssocLanguage)) {
     auto result = types::ParseQuotedString(
         map.GetValue(XMediaTagAttribute::kAssocLanguage), variable_dict,
@@ -851,7 +810,6 @@ ParseStatus::Or<XMediaTag> XMediaTag::Parse(
     if (!result.has_value()) {
       return std::move(result).error().AddHere();
     }
-    assoc_language = std::move(result).value();
   }
 
   // Parse the 'NAME' attribute
@@ -868,7 +826,6 @@ ParseStatus::Or<XMediaTag> XMediaTag::Parse(
   }
 
   // Parse the 'STABLE-RENDITION-ID' attribute
-  std::optional<types::StableId> stable_rendition_id;
   if (map.HasValue(XMediaTagAttribute::kStableRenditionId)) {
     auto result = types::ParseQuotedString(
                       map.GetValue(XMediaTagAttribute::kStableRenditionId),
@@ -877,7 +834,6 @@ ParseStatus::Or<XMediaTag> XMediaTag::Parse(
     if (!result.has_value()) {
       return std::move(result).error().AddHere();
     }
-    stable_rendition_id = std::move(result).value();
   }
 
   // Parse the 'DEFAULT' attribute
@@ -937,7 +893,6 @@ ParseStatus::Or<XMediaTag> XMediaTag::Parse(
   }
 
   // Parse the 'CHARACTERISTICS' attribute
-  std::vector<std::string> characteristics;
   if (map.HasValue(XMediaTagAttribute::kCharacteristics)) {
     auto result = types::ParseQuotedString(
         map.GetValue(XMediaTagAttribute::kCharacteristics), variable_dict,
@@ -952,43 +907,34 @@ ParseStatus::Or<XMediaTag> XMediaTag::Parse(
       if (mct.Empty()) {
         return ParseStatusCode::kInvalidMediaAttribute;
       }
-
-      characteristics.emplace_back(mct.Str());
     }
   }
 
   // Parse the 'CHANNELS' attribute
-  std::optional<types::AudioChannels> channels;
   if (map.HasValue(XMediaTagAttribute::kChannels)) {
     // Currently only supported type with channel information is `kAudio`.
     if (type == MediaType::kAudio) {
       auto result =
           types::ParseQuotedString(map.GetValue(XMediaTagAttribute::kChannels),
                                    variable_dict, sub_buffer)
-              .MapValue(types::AudioChannels::Parse);
+              .MapValue(types::ParseAudioChannels);
       if (!result.has_value()) {
         return std::move(result).error().AddHere();
       }
-
-      channels = std::move(result).value();
     }
   }
 
-  return XMediaTag(XMediaTag::CtorArgs{
+  return XMediaTag{
       .type = type,
       .uri = uri,
       .instream_id = instream_id,
       .group_id = group_id.value(),
       .language = language,
-      .associated_language = assoc_language,
       .name = name.value(),
-      .stable_rendition_id = std::move(stable_rendition_id),
       .is_default = is_default,
       .autoselect = autoselect,
       .forced = forced,
-      .characteristics = std::move(characteristics),
-      .channels = std::move(channels),
-  });
+  };
 }
 
 XStreamInfTag::XStreamInfTag() = default;
@@ -1421,19 +1367,12 @@ ParseStatus::Or<XServerControlTag> XServerControlTag::Parse(TagItem tag) {
     }
   }
 
-  // Extract the 'CAN-SKIP-DATERANGES' attribute
-  bool can_skip_dateranges = false;
-  if (map.HasValue(XServerControlTagAttribute::kCanSkipDateRanges)) {
-    if (map.GetValue(XServerControlTagAttribute::kCanSkipDateRanges).Str() ==
-        "YES") {
-      // The existence of this attribute requires the 'CAN-SKIP-UNTIL'
-      // attribute.
-      if (!can_skip_until.has_value()) {
-        return ParseStatusCode::kConflictingServerControlAttributes;
-      }
-
-      can_skip_dateranges = true;
-    }
+  // CAN-SKIP-DATERANGES=YES requires CAN-SKIP-UNTIL.
+  if (!can_skip_until.has_value() &&
+      map.HasValue(XServerControlTagAttribute::kCanSkipDateRanges) &&
+      map.GetValue(XServerControlTagAttribute::kCanSkipDateRanges).Str() ==
+          "YES") {
+    return ParseStatusCode::kConflictingServerControlAttributes;
   }
 
   // Extract the 'HOLD-BACK' attribute
@@ -1472,21 +1411,10 @@ ParseStatus::Or<XServerControlTag> XServerControlTag::Parse(TagItem tag) {
     }
   }
 
-  // Extract the 'CAN-BLOCK-RELOAD' attribute
-  bool can_block_reload = false;
-  if (map.HasValue(XServerControlTagAttribute::kCanBlockReload)) {
-    if (map.GetValue(XServerControlTagAttribute::kCanBlockReload).Str() ==
-        "YES") {
-      can_block_reload = true;
-    }
-  }
-
   return XServerControlTag{
       .skip_boundary = can_skip_until,
-      .can_skip_dateranges = can_skip_dateranges,
       .hold_back = hold_back,
       .part_hold_back = part_hold_back,
-      .can_block_reload = can_block_reload,
   };
 }
 

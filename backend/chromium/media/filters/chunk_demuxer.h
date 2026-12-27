@@ -554,7 +554,6 @@ class MEDIA_EXPORT ChunkDemuxer : public Demuxer {
   double user_specified_duration_ = -1;
 
   base::Time timeline_offset_;
-  StreamLiveness liveness_ = StreamLiveness::kUnknown;
 
   std::map<std::string, std::unique_ptr<SourceBufferState>> source_state_map_;
 

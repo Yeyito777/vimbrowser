@@ -44,12 +44,6 @@ class MEDIA_EXPORT Rendition {
   // Returns the language of this rendition.
   const std::optional<std::string>& GetLanguage() const { return language_; }
 
-  // Returns the list of media characteristic tags associated with this
-  // rendition.
-  const std::vector<std::string>& GetCharacteristics() const {
-    return characteristics_;
-  }
-
   // Returns whether this rendition may be considered in the absence of a
   // user preference indicating otherwise.
   bool MayAutoSelect() const { return autoselect_; }
@@ -60,10 +54,6 @@ class MEDIA_EXPORT Rendition {
   std::optional<GURL> uri_;
   std::string name_;
   std::optional<std::string> language_;
-  std::optional<std::string> associated_language_;
-  std::optional<types::StableId> stable_rendition_id_;
-  std::vector<std::string> characteristics_;
-  std::optional<types::AudioChannels> channels_;
   bool autoselect_ = false;
 
   // TODO(crbug.com/314834756): Consider supporting BIT-DEPTH and SAMPLE-RATE
@@ -73,9 +63,6 @@ struct Rendition::CtorArgs {
   decltype(Rendition::uri_) uri;
   decltype(Rendition::name_) name;
   decltype(Rendition::language_) language;
-  decltype(Rendition::associated_language_) associated_language;
-  decltype(Rendition::stable_rendition_id_) stable_rendition_id;
-  decltype(Rendition::channels_) channels;
   decltype(Rendition::autoselect_) autoselect;
 };
 

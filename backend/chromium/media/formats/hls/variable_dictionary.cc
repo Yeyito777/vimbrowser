@@ -98,9 +98,7 @@ ParseStatus::Or<ResolvedSourceString> VariableDictionary::Resolve(
   // and we don't need to allocate anything.
   auto next_var = GetNextVariable(input);
   if (!next_var.tail) {
-    return ResolvedSourceString::Create(
-        {}, input.Line(), input.Column(), input.Str(),
-        ResolvedSourceString::SubstitutionState::kNoSubstitutions);
+    return input.SkipVariableSubstitution();
   }
 
   // If there was a variable reference, but it consisted of the entire input
@@ -113,8 +111,8 @@ ParseStatus::Or<ResolvedSourceString> VariableDictionary::Resolve(
     }
 
     return ResolvedSourceString::Create(
-        {}, input.Line(), input.Column(), *value,
-        ResolvedSourceString::SubstitutionState::kContainsSubstitutions);
+        base::PassKey<VariableDictionary>(), input.Line(), input.Column(),
+        *value);
   }
 
   auto& string_buf = buffer.strings_.emplace_back();
@@ -139,8 +137,8 @@ ParseStatus::Or<ResolvedSourceString> VariableDictionary::Resolve(
   }
 
   return ResolvedSourceString::Create(
-      {}, input.Line(), input.Column(), string_buf,
-      ResolvedSourceString::SubstitutionState::kContainsSubstitutions);
+      base::PassKey<VariableDictionary>(), input.Line(), input.Column(),
+      string_buf);
 }
 
 }  // namespace media::hls

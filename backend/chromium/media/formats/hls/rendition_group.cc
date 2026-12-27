@@ -108,20 +108,12 @@ ParseStatus::Or<std::monostate> RenditionGroup::AddRendition(
     language = std::string(tag.language->Str());
   }
 
-  std::optional<std::string> associated_language;
-  if (tag.associated_language.has_value()) {
-    associated_language = std::string(tag.associated_language->Str());
-  }
-
   auto& rendition = renditions_.emplace_back(
       base::PassKey<RenditionGroup>(),
       Rendition::CtorArgs{
           .uri = std::move(resolved_playlist_uri),
           .name = std::move(name),
           .language = std::move(language),
-          .associated_language = std::move(associated_language),
-          .stable_rendition_id = std::move(tag.stable_rendition_id),
-          .channels = std::move(tag.channels),
           .autoselect = std::move(tag.autoselect),
       });
 
@@ -154,9 +146,6 @@ std::unique_ptr<RenditionGroup::View> RenditionGroup::MakeImplicitView(
                                       .uri = std::move(default_rendition_uri),
                                       .name = "Default",
                                       .language = std::nullopt,
-                                      .associated_language = std::nullopt,
-                                      .stable_rendition_id = std::nullopt,
-                                      .channels = std::nullopt,
                                       .autoselect = true,
                                   }};
   auto track = CreateTrackForRendition(rendition, type, unique_id);

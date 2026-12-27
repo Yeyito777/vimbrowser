@@ -511,23 +511,7 @@ ParseStatus::Or<InstreamId> InstreamId::Parse(ResolvedSourceString str) {
   return InstreamId(type, static_cast<uint8_t>(number));
 }
 
-AudioChannels::AudioChannels(DecimalInteger max_channels,
-                             std::vector<std::string> audio_coding_identifiers)
-    : max_channels_(max_channels),
-      audio_coding_identifiers_(std::move(audio_coding_identifiers)) {}
-
-AudioChannels::AudioChannels(const AudioChannels&) = default;
-
-AudioChannels::AudioChannels(AudioChannels&&) = default;
-
-AudioChannels& AudioChannels::operator=(const AudioChannels&) = default;
-
-AudioChannels& AudioChannels::operator=(AudioChannels&&) = default;
-
-AudioChannels::~AudioChannels() = default;
-
-// static
-ParseStatus::Or<AudioChannels> AudioChannels::Parse(ResolvedSourceString str) {
+ParseStatus::Or<DecimalInteger> ParseAudioChannels(ResolvedSourceString str) {
   // First parameter is a decimal-integer indicating the number of channels
   const auto max_channels_str = str.ConsumeDelimiter('/');
   auto max_channels_result = ParseDecimalInteger(max_channels_str);
@@ -537,10 +521,9 @@ ParseStatus::Or<AudioChannels> AudioChannels::Parse(ResolvedSourceString str) {
   }
   const auto max_channels = std::move(max_channels_result).value();
 
-  // Second parameter (optional) is a comma-seperated list of audio coding
+  // Second parameter (optional) is a comma-separated list of audio coding
   // identifiers.
   auto audio_coding_identifiers_str = str.ConsumeDelimiter('/');
-  std::vector<std::string> audio_coding_identifiers;
   while (!audio_coding_identifiers_str.Empty()) {
     const auto identifier = audio_coding_identifiers_str.ConsumeDelimiter(',');
 
@@ -554,12 +537,10 @@ ParseStatus::Or<AudioChannels> AudioChannels::Parse(ResolvedSourceString str) {
                              is_valid_coding_identifier_char)) {
       return ParseStatusCode::kFailedToParseAudioChannels;
     }
-
-    audio_coding_identifiers.emplace_back(identifier.Str());
   }
 
   // Ignore any remaining parameters for forward-compatibility
-  return AudioChannels(max_channels, std::move(audio_coding_identifiers));
+  return max_channels;
 }
 
 DecimalInteger DecimalResolution::Szudzik() const {

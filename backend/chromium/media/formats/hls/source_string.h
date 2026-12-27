@@ -106,26 +106,14 @@ class MEDIA_EXPORT SourceString final
 class MEDIA_EXPORT ResolvedSourceString final
     : public subtle::SourceStringBase<ResolvedSourceString> {
  public:
-  enum class SubstitutionState {
-    kNoSubstitutions,
-    kContainsSubstitutions,
-  };
-
   // Only `VariableDictionary` or `SourceString` may create
   // `ResolvedSourceString`s.
-  static ResolvedSourceString Create(base::PassKey<VariableDictionary>,
-                                     size_t line,
-                                     size_t column,
-                                     std::string_view str,
-                                     SubstitutionState substitution_state) {
-    return ResolvedSourceString(line, column, str, substitution_state);
-  }
-  static ResolvedSourceString Create(base::PassKey<SourceString>,
-                                     size_t line,
-                                     size_t column,
-                                     std::string_view str) {
-    return ResolvedSourceString(line, column, str,
-                                SubstitutionState::kNoSubstitutions);
+  static ResolvedSourceString Create(
+      base::PassKey<VariableDictionary, SourceString>,
+      size_t line,
+      size_t column,
+      std::string_view str) {
+    return ResolvedSourceString(line, column, str);
   }
 
   ResolvedSourceString(const ResolvedSourceString& other);
@@ -135,13 +123,7 @@ class MEDIA_EXPORT ResolvedSourceString final
 
  private:
   friend SourceStringBase;
-  ResolvedSourceString(size_t line,
-                       size_t column,
-                       std::string_view str,
-                       SubstitutionState substitution_state =
-                           SubstitutionState::kNoSubstitutions);
-
-  SubstitutionState substitution_state_;
+  ResolvedSourceString(size_t line, size_t column, std::string_view str);
 };
 
 // Exposes a line-based iteration API over the source text of an HLS manifest.

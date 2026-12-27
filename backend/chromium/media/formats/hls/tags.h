@@ -86,14 +86,6 @@ struct MEDIA_EXPORT XMediaTag {
       const VariableDictionary& variable_dict,
       VariableDictionary::SubstitutionBuffer& sub_buffer);
 
-  struct CtorArgs;
-  explicit XMediaTag(CtorArgs);
-  ~XMediaTag();
-  XMediaTag(const XMediaTag&);
-  XMediaTag(XMediaTag&&);
-  XMediaTag& operator=(const XMediaTag&);
-  XMediaTag& operator=(XMediaTag&&);
-
   // The type of media this tag represents.
   MediaType type;
 
@@ -117,17 +109,8 @@ struct MEDIA_EXPORT XMediaTag {
   // This identifies the primary language used in the rendition.
   std::optional<ResolvedSourceString> language;
 
-  // This identifies a language that is associated with the rendition, in a
-  // different role than `language`.
-  std::optional<ResolvedSourceString> associated_language;
-
   // A human-readable description of this rendition.
   ResolvedSourceString name;
-
-  // A stable identifier for the URI of this rendition within a multivariant
-  // playlist. All renditions with the same URI SHOULD use the same
-  // stable-rendition-id.
-  std::optional<types::StableId> stable_rendition_id;
 
   // Indicates whether the client should play this rendition in the absence of
   // information from the user indicating a different choice.
@@ -140,15 +123,6 @@ struct MEDIA_EXPORT XMediaTag {
   // Indicates that this rendition contains content that is considered essential
   // to play. This will always be false if the type is not `kSubtitles`.
   bool forced = false;
-
-  // A sequence of media characteristic tags, indicating a characteristic of the
-  // rendition.
-  std::vector<std::string> characteristics;
-
-  // Contains channel information for this rendition. The only type with channel
-  // information currently defined is `kAudio`, others are ignored for
-  // forward-compatibility.
-  std::optional<types::AudioChannels> channels;
 };
 
 // Represents the contents of the #EXT-X-STREAM-INF tag
@@ -367,10 +341,6 @@ struct MEDIA_EXPORT XServerControlTag {
   // to produce a playlist delta update.
   std::optional<base::TimeDelta> skip_boundary;
 
-  // This indicates whether the server supports skipping EXT-X-DATERANGE tags
-  // older than the skip boundary when producing playlist delta updates.
-  bool can_skip_dateranges = false;
-
   // This indicates the distance from the end of the playlist
   // at which clients should begin playback. This MUST be at least three times
   // the playlist's target duration.
@@ -381,9 +351,6 @@ struct MEDIA_EXPORT XServerControlTag {
   // This value MUST be at least twice the playlist's partial segment target
   // duration, and SHOULD be at least three times that.
   std::optional<base::TimeDelta> part_hold_back;
-
-  // This indicates whether the server supports blocking playlist reloads.
-  bool can_block_reload = false;
 };
 
 // Represents the contents of the #EXT-X-TARGETDURATION tag.

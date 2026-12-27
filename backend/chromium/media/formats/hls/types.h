@@ -486,26 +486,9 @@ class MEDIA_EXPORT InstreamId {
   uint8_t number_;
 };
 
-// Represents the contents of the 'CHANNELS' attribute on the 'EXT-X-MEDIA' tag
-// for an audio stream.
-// https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis#section-4.4.6.1:~:text=If%20the%20TYPE%20attribute%20is%20AUDIO%2C%20then%20the%20first%20parameter%20is%20a
-class MEDIA_EXPORT AudioChannels {
- public:
-  AudioChannels(const AudioChannels&);
-  AudioChannels(AudioChannels&&);
-  AudioChannels& operator=(const AudioChannels&);
-  AudioChannels& operator=(AudioChannels&&);
-  ~AudioChannels();
-
-  static ParseStatus::Or<AudioChannels> Parse(ResolvedSourceString);
-
- private:
-  AudioChannels(DecimalInteger max_channels,
-                std::vector<std::string> audio_coding_identifiers);
-
-  DecimalInteger max_channels_;
-  std::vector<std::string> audio_coding_identifiers_;
-};
+// Validate the CHANNELS attribute of an audio rendition, returning its count.
+MEDIA_EXPORT ParseStatus::Or<DecimalInteger> ParseAudioChannels(
+    ResolvedSourceString str);
 
 }  // namespace media::hls::types
 

@@ -38,10 +38,7 @@ struct MediaPlaylist::CtorArgs {
   base::TimeDelta total_duration;
   std::optional<PlaylistType> playlist_type;
   bool end_list;
-  bool i_frames_only;
   bool has_media_sequence_tag;
-  bool can_skip_dateranges;
-  bool can_block_reload;
   std::optional<base::TimeDelta> skip_boundary;
   base::TimeDelta hold_back_distance;
   std::optional<base::TimeDelta> part_hold_back_distance;
@@ -457,15 +454,10 @@ ParseStatus::Or<scoped_refptr<MediaPlaylist>> MediaPlaylist::Parse(
     }
   }
 
-  bool can_skip_dateranges = false;
-  bool can_block_reload = false;
   std::optional<base::TimeDelta> skip_boundary;
   base::TimeDelta hold_back_distance = target_duration * 3;
   std::optional<base::TimeDelta> part_hold_back_distance;
   if (server_control_tag.has_value()) {
-    can_skip_dateranges = server_control_tag->can_skip_dateranges;
-    can_block_reload = server_control_tag->can_block_reload;
-
     if (server_control_tag->skip_boundary.has_value()) {
       skip_boundary = server_control_tag->skip_boundary.value();
 
@@ -553,10 +545,7 @@ ParseStatus::Or<scoped_refptr<MediaPlaylist>> MediaPlaylist::Parse(
                .total_duration = total_duration,
                .playlist_type = playlist_type,
                .end_list = end_list_tag.has_value(),
-               .i_frames_only = i_frames_only_tag.has_value(),
                .has_media_sequence_tag = media_sequence_tag.has_value(),
-               .can_skip_dateranges = can_skip_dateranges,
-               .can_block_reload = can_block_reload,
                .skip_boundary = skip_boundary,
                .hold_back_distance = hold_back_distance,
                .part_hold_back_distance = part_hold_back_distance});
@@ -570,10 +559,7 @@ MediaPlaylist::MediaPlaylist(base::PassKey<MediaPlaylist>, CtorArgs args)
       computed_duration_(args.total_duration),
       playlist_type_(args.playlist_type),
       end_list_(args.end_list),
-      i_frames_only_(args.i_frames_only),
       has_media_sequence_tag_(args.has_media_sequence_tag),
-      can_skip_dateranges_(args.can_skip_dateranges),
-      can_block_reload_(args.can_block_reload),
       skip_boundary_(args.skip_boundary),
       hold_back_distance_(args.hold_back_distance),
       part_hold_back_distance_(args.part_hold_back_distance) {}

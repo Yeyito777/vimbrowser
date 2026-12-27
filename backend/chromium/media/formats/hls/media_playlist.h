@@ -98,10 +98,7 @@ class MEDIA_EXPORT MediaPlaylist final : public Playlist {
   base::TimeDelta computed_duration_;
   std::optional<PlaylistType> playlist_type_;
   bool end_list_;
-  bool i_frames_only_;
   bool has_media_sequence_tag_;
-  bool can_skip_dateranges_;
-  bool can_block_reload_;
   std::optional<base::TimeDelta> skip_boundary_;
   base::TimeDelta hold_back_distance_;
   std::optional<base::TimeDelta> part_hold_back_distance_;
