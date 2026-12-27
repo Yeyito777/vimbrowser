@@ -125,30 +125,6 @@ void InteractiveDetector::StartOrPostponeCITimer(
   }
 }
 
-std::optional<base::TimeDelta> InteractiveDetector::GetFirstInputDelay() const {
-  return page_event_times_.first_input_delay;
-}
-
-Vector<std::optional<base::TimeDelta>>
-InteractiveDetector::GetFirstInputDelaysAfterBackForwardCacheRestore() const {
-  return page_event_times_.first_input_delays_after_back_forward_cache_restore;
-}
-
-std::optional<base::TimeTicks> InteractiveDetector::GetFirstInputTimestamp()
-    const {
-  return page_event_times_.first_input_timestamp;
-}
-
-std::optional<base::TimeTicks> InteractiveDetector::GetFirstScrollTimestamp()
-    const {
-  return page_event_times_.first_scroll_timestamp;
-}
-
-std::optional<base::TimeDelta> InteractiveDetector::GetFirstScrollDelay()
-    const {
-  return page_event_times_.frist_scroll_delay;
-}
-
 void InteractiveDetector::HandleForInputDelay(
     const Event& event,
     base::TimeTicks event_platform_timestamp,

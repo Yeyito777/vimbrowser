@@ -107,18 +107,6 @@ class CORE_EXPORT PaintTiming final : public GarbageCollected<PaintTiming>,
     return first_paint_presentation_for_ukm_;
   }
 
-  // Times when the first paint happens after the page is restored from the
-  // back-forward cache. If the element value is zero time tick, the first paint
-  // event did not happen for that navigation.
-  Vector<base::TimeTicks> FirstPaintsAfterBackForwardCacheRestore() const {
-    return first_paints_after_back_forward_cache_restore_presentation_;
-  }
-
-  Vector<RequestAnimationFrameTimesAfterBackForwardCacheRestore>
-  RequestAnimationFramesAfterBackForwardCacheRestore() const {
-    return request_animation_frames_after_back_forward_cache_restore_;
-  }
-
   // Returns the first time that 'contentful' content was painted in the current
   // document after a hard navigation. For instance, the first time that text or
   // image content was painted after the user landed on the page.
@@ -131,29 +119,10 @@ class CORE_EXPORT PaintTiming final : public GarbageCollected<PaintTiming>,
     return paint_details_.first_contentful_paint_;
   }
 
-  // FirstImagePaint returns the first time that image content was painted.
-  base::TimeTicks FirstImagePaint() const {
-    return paint_details_.first_image_paint_presentation_;
-  }
-
-  // FirstEligibleToPaint returns the first time that the frame is not
-  // throttled and is eligible to paint. A null value indicates throttling.
-  base::TimeTicks FirstEligibleToPaint() const {
-    return first_eligible_to_paint_;
-  }
-
   // FirstMeaningfulPaint returns the first time that page's primary content
   // was painted.
   base::TimeTicks FirstMeaningfulPaint() const {
     return first_meaningful_paint_presentation_;
-  }
-
-  // FirstMeaningfulPaintCandidate indicates the first time we considered a
-  // paint to qualify as the potentially first meaningful paint. Unlike
-  // firstMeaningfulPaint, this signal is available in real time, but it may be
-  // an optimistic (i.e., too early) estimate.
-  base::TimeTicks FirstMeaningfulPaintCandidate() const {
-    return first_meaningful_paint_candidate_;
   }
 
   FirstMeaningfulPaintDetector& GetFirstMeaningfulPaintDetector() {

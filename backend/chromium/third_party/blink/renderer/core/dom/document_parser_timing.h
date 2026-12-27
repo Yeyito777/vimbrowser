@@ -62,41 +62,6 @@ class DocumentParserTiming final
       base::TimeDelta duration,
       bool script_inserted_via_document_write);
 
-  // The getters below return monotonically-increasing time, or zero if the
-  // given parser event has not yet occurred.
-
-  base::TimeTicks ParserStart() const { return parser_start_; }
-  base::TimeTicks ParserStop() const { return parser_stop_; }
-
-  // Returns the sum of all blocking script load durations reported via
-  // recordParseBlockedOnScriptLoadDuration.
-  base::TimeDelta ParserBlockedOnScriptLoadDuration() const {
-    return parser_blocked_on_script_load_duration_;
-  }
-
-  // Returns the sum of all blocking script load durations due to
-  // document.write reported via recordParseBlockedOnScriptLoadDuration. Note
-  // that some uncommon cases are not currently covered by this method. See
-  // crbug/600711 for details.
-  base::TimeDelta ParserBlockedOnScriptLoadFromDocumentWriteDuration() const {
-    return parser_blocked_on_script_load_from_document_write_duration_;
-  }
-
-  // Returns the sum of all script execution durations reported via
-  // recordParseBlockedOnScriptExecutionDuration.
-  base::TimeDelta ParserBlockedOnScriptExecutionDuration() const {
-    return parser_blocked_on_script_execution_duration_;
-  }
-
-  // Returns the sum of all script execution durations due to
-  // document.write reported via recordParseBlockedOnScriptExecutionDuration.
-  // Note that some uncommon cases are not currently covered by this method. See
-  // crbug/600711 for details.
-  base::TimeDelta ParserBlockedOnScriptExecutionFromDocumentWriteDuration()
-      const {
-    return parser_blocked_on_script_execution_from_document_write_duration_;
-  }
-
   void Trace(Visitor*) const override;
 
  private:

@@ -125,25 +125,7 @@ class CORE_EXPORT DocumentLoadTiming final {
     return document_load_timing_values_.Get();
   }
 
-  base::TimeTicks InputStart() const { return input_start_; }
-  std::optional<base::TimeDelta> UserTimingMarkFullyLoaded() const {
-    return user_timing_mark_fully_loaded_;
-  }
-  std::optional<base::TimeDelta> UserTimingMarkFullyVisible() const {
-    return user_timing_mark_fully_visible_;
-  }
-  std::optional<base::TimeDelta> UserTimingMarkInteractive() const {
-    return user_timing_mark_interactive_;
-  }
-  std::optional<std::tuple<AtomicString, base::TimeDelta>>
-  CustomUserTimingMark() {
-    return custom_user_timing_mark_;
-  }
   base::TimeTicks NavigationStart() const { return navigation_start_; }
-  const Vector<base::TimeTicks>& BackForwardCacheRestoreNavigationStarts()
-      const {
-    return bfcache_restore_navigation_starts_;
-  }
   base::TimeTicks ReferenceMonotonicTime() const {
     return reference_monotonic_time_;
   }

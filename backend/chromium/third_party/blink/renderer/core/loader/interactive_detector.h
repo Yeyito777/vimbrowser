@@ -79,23 +79,6 @@ class CORE_EXPORT InteractiveDetector
   void OnInvalidatingInputEvent(base::TimeTicks invalidation_time);
   void OnPageHiddenChanged(bool is_hidden);
 
-  // The duration between the hardware timestamp and being queued on the main
-  // thread for the first click, tap, key press, cancelable touchstart, or
-  // pointer down followed by a pointer up.
-  std::optional<base::TimeDelta> GetFirstInputDelay() const;
-
-  Vector<std::optional<base::TimeDelta>>
-  GetFirstInputDelaysAfterBackForwardCacheRestore() const;
-
-  // The timestamp of the event whose delay is reported by GetFirstInputDelay().
-  std::optional<base::TimeTicks> GetFirstInputTimestamp() const;
-
-  // The duration between the user's first scroll and display update.
-  std::optional<base::TimeTicks> GetFirstScrollTimestamp() const;
-
-  // The hardware timestamp of the first scroll after a navigation.
-  std::optional<base::TimeDelta> GetFirstScrollDelay() const;
-
   // Process an input event, updating first_input_delay and
   // first_input_timestamp if needed. The event types we care about are
   // pointerdown, pointerup, mousedown, keydown, click, mouseup. And we
