@@ -32,6 +32,7 @@ struct SavedSidebarFolder {
   uint64_t sort_order = 0;
   std::string name;
   bool pinned = false;
+  bool expanded = false;
 };
 
 // Session identity and storage context travel together, including while a
@@ -43,6 +44,7 @@ struct SavedTab {
   uint64_t sidebar_sort_order = 0;
   bool pinned = false;
   std::string context;
+  bool starred = false;
 
   bool operator==(const SavedTab&) const = default;
 };
@@ -67,6 +69,10 @@ struct SessionOptions {
   bool show_fps_indicator = false;
   bool show_statusline = true;
   bool shader_enabled = true;
+  // Folders open in place, or replace the list with their contents.
+  bool sidebar_tree = true;
+  // Empty is the default, "right".
+  std::string sidebar_marks;
 };
 
 struct AppState : SessionData, SessionOptions {

@@ -367,8 +367,9 @@ void ReadSidebarFolder(std::string_view payload,
   }
 }
 
-void ReadPinnedSidebarFolder(std::string_view payload,
-                             std::vector<SavedSidebarFolder>* folders) {
+void ReadSidebarFolderFlag(std::string_view payload,
+                           bool SavedSidebarFolder::*flag,
+                           std::vector<SavedSidebarFolder>* folders) {
   uint64_t folder_id = 0;
   if (!folders || !ParseStateUint64(payload, &folder_id) || folder_id == 0) {
     return;
@@ -379,7 +380,7 @@ void ReadPinnedSidebarFolder(std::string_view payload,
                      return candidate.id == folder_id;
                    });
   if (folder != folders->end()) {
-    folder->pinned = true;
+    (*folder).*flag = true;
   }
 }
 
@@ -590,12 +591,19 @@ AppState ReadAppState(const std::string& state_path) {
     } else if (StartsWith(line, "tab_pinned=") && !state.tabs.empty()) {
       state.tabs.back().pinned =
           ParseBoolSetting(line.substr(11), state.tabs.back().pinned);
+    } else if (StartsWith(line, "tab_starred=") && !state.tabs.empty()) {
+      state.tabs.back().starred = ParseBoolSetting(line.substr(12), false);
     } else if (StartsWith(line, "folder=")) {
       ReadSidebarFolder(std::string_view(line).substr(7),
                         &state.sidebar_folders);
     } else if (StartsWith(line, "folder_pinned=")) {
-      ReadPinnedSidebarFolder(std::string_view(line).substr(14),
-                              &state.sidebar_folders);
+      ReadSidebarFolderFlag(std::string_view(line).substr(14),
+                            &SavedSidebarFolder::pinned,
+                            &state.sidebar_folders);
+    } else if (StartsWith(line, "folder_open=")) {
+      ReadSidebarFolderFlag(std::string_view(line).substr(12),
+                            &SavedSidebarFolder::expanded,
+                            &state.sidebar_folders);
     } else if (StartsWith(line, "open_history=")) {
       std::string entry = UnescapeStateValue(std::string_view(line).substr(13));
       if (!entry.empty()) {
@@ -644,6 +652,10 @@ AppState ReadAppState(const std::string& state_path) {
       const std::string value = ToLowerAscii(std::string(line.substr(15)));
       state.show_statusline = value == "1" || value == "true" ||
                               value == "on" || value == "yes";
+    } else if (StartsWith(line, "sidebar_folders=")) {
+      state.sidebar_tree = line.substr(16) != "navigate";
+    } else if (StartsWith(line, "sidebar_marks=")) {
+      state.sidebar_marks = line.substr(14);
     } else if (StartsWith(line, "shader=")) {
       state.shader_enabled = ParseBoolSetting(line.substr(7), state.shader_enabled);
     }
@@ -722,11 +734,17 @@ bool WriteSession(const std::string& state_path, const SessionOptions& state,
   file.Record("next_tab_id", state.next_tab_id);
   file.Record("sidebar_folder", state.sidebar_folder_id);
   file.Record("next_sidebar_folder_id", state.next_sidebar_folder_id);
+  // Older builds skip records they do not know.
+  if (!state.sidebar_tree) file.Record("sidebar_folders", "navigate");
+  if (!state.sidebar_marks.empty()) {
+    file.Record("sidebar_marks", state.sidebar_marks);
+  }
   for (const SavedSidebarFolder& folder : data.sidebar_folders) {
     if (!folder.id || folder.name.empty()) continue;
     file.Record("folder", folder.id, folder.parent_id, folder.sort_order,
                 folder.name);
     if (folder.pinned) file.Record("folder_pinned", folder.id);
+    if (folder.expanded) file.Record("folder_open", folder.id);
   }
   for (size_t i = 0; i < count; ++i) {
     const SavedTab& tab = tab_at(i);
@@ -734,6 +752,7 @@ bool WriteSession(const std::string& state_path, const SessionOptions& state,
     if (!tab.context.empty()) {
       file.Record("context_tab", tab.context, tab.id, tab.folder_id,
                   tab.sidebar_sort_order, tab.pinned ? "on" : "off", tab.url);
+      if (tab.starred) file.Record("tab_starred", "on");
       continue;
     }
     file.Record("tab", tab.url);
@@ -741,6 +760,7 @@ bool WriteSession(const std::string& state_path, const SessionOptions& state,
     if (tab.folder_id) file.Record("tab_folder", tab.folder_id);
     if (tab.sidebar_sort_order) file.Record("tab_order", tab.sidebar_sort_order);
     if (tab.pinned) file.Record("tab_pinned", "on");
+    if (tab.starred) file.Record("tab_starred", "on");
   }
   const auto write_history = [&](std::string_view key, const auto& history) {
     const size_t count = std::min(history.size(), kMaxOpenHistoryEntries);

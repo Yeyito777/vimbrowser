@@ -269,6 +269,49 @@ void TestTransientTabMapping(const std::filesystem::path& path) {
          "active index must follow the saved tab order");
 }
 
+void TestSidebarRecords(const std::filesystem::path& path) {
+  vimbrowser::AppState state;
+  state.sidebar_folders = {{1, 0, 5, "Open", true, true}, {2, 1, 6, "Closed"}};
+  state.tabs = {{.url = "https://one.example", .id = 1, .starred = true},
+                {.url = "https://two.example", .id = 2},
+                {.url = "https://three.example", .id = 3, .context = "work",
+                 .starred = true}};
+  state.next_tab_id = 4;
+  const auto lines = [&] {
+    std::ifstream file(path);
+    return std::string{std::istreambuf_iterator<char>(file), {}};
+  };
+  Expect(vimbrowser::WriteAppState(path.string(), state), "write sidebar state");
+  Expect(lines().find("sidebar_") == std::string::npos ||
+             (lines().find("sidebar_folders=") == std::string::npos &&
+              lines().find("sidebar_marks=") == std::string::npos),
+         "the default view must not add records");
+  auto loaded = vimbrowser::ReadAppState(path.string());
+  Expect(loaded.tabs == state.tabs, "stars must stay with their tabs");
+  Expect(loaded.sidebar_folders.size() == 2 &&
+             loaded.sidebar_folders[0].expanded &&
+             loaded.sidebar_folders[0].pinned &&
+             !loaded.sidebar_folders[1].expanded,
+         "open folders must round trip");
+  Expect(loaded.sidebar_tree && loaded.sidebar_marks.empty(), "default view");
+
+  state.sidebar_tree = false;
+  state.sidebar_marks = "before";
+  Expect(vimbrowser::WriteAppState(path.string(), state), "write sidebar view");
+  loaded = vimbrowser::ReadAppState(path.string());
+  Expect(!loaded.sidebar_tree && loaded.sidebar_marks == "before",
+         "sidebar view must round trip");
+
+  // A session written before folders could open in place.
+  std::ofstream(path, std::ios::trunc)
+      << "folder=1\t0\t5\tOld\nfolder_pinned=1\nfolder_open=7\n"
+      << "tab=https://one.example\ntab_id=1\ntab_folder=1\n";
+  loaded = vimbrowser::ReadAppState(path.string());
+  Expect(loaded.sidebar_tree && loaded.sidebar_folders.size() == 1 &&
+             !loaded.sidebar_folders[0].expanded && !loaded.tabs[0].starred,
+         "older sessions start with closed folders");
+}
+
 }  // namespace
 
 int main() {
@@ -290,6 +333,7 @@ int main() {
     TestMoreThan200MixedContexts(state_path);
     TestTransientTabMapping(state_path);
     TestLargeSessionRecords(state_path);
+    TestSidebarRecords(state_path);
     TestFailedWritePreservesPreviousSession(state_path);
   } catch (const std::exception& error) {
     std::cerr << "vimbrowser config state test failed: " << error.what()
