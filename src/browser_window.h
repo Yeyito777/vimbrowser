@@ -20,6 +20,7 @@
 #include "completion.h"
 #include "config.h"
 #include "sidebar_model.h"
+#include "sidebar_pointer.h"
 #include "include/base/cef_weak_ptr.h"
 #include "include/cef_request_context.h"
 #include "include/internal/vimbrowser_private_api.h"
@@ -251,22 +252,22 @@ class BrowserWindow final : public CefWindowDelegate,
 
   struct SidebarRowViews {
     CefRefPtr<CefTextfield> row;
-    SidebarRowKind kind = SidebarRowKind::kEntry;
     SidebarItemRef item;
-    std::string text;
-    cef_color_t text_color = 0;
-    cef_color_t background_color = 0;
-    bool accent = false;
-    bool audible = false;
+    sidebar::Painted painted;
+    bool entry = true;
     bool styled = false;
   };
 
   struct ClosedTab {
-    std::string url;
+    SavedTab tab;
     size_t index = 0;
-    uint64_t folder_id = 0;
-    uint64_t sidebar_sort_order = 0;
-    bool pinned = false;
+    bool active = false;
+  };
+
+  // What one key press closed, and what one undo brings back.
+  struct ClosedGroup {
+    std::vector<SidebarFolder> folders;
+    std::vector<ClosedTab> tabs;
   };
 
   struct MediaPermissionRequest {
@@ -342,6 +343,9 @@ class BrowserWindow final : public CefWindowDelegate,
     std::string title_text;
     std::string selection_text;
     std::vector<ContextMenuItem> items;
+    // The sidebar row the menu belongs to, instead of a place on a page.
+    sidebar::Item sidebar_item;
+    bool delete_confirmation = false;
   };
 
  private:
@@ -539,9 +543,26 @@ class BrowserWindow final : public CefWindowDelegate,
   bool MatchesSidebarSearch(const sidebar::Entry& entry,
                             const std::string& query) const;
   std::vector<SidebarDisplayRow> BuildSidebarDisplayRows() const;
-  static bool IsSidebarHeading(SidebarRowKind kind);
+  static cef_color_t SidebarColor(sidebar::Color color);
   void StyleSidebarRow(SidebarRowViews& views);
   void ColorSidebarRowText(SidebarRowViews& views);
+  void SetSidebarTree(bool tree);
+  void StepSidebarMarks(int delta);
+  uint64_t SidebarItemFolder(const SidebarItemRef& item) const;
+  // The folder that takes a new tab.
+  uint64_t SidebarDestinationFolder() const;
+  bool IsSidebarFolderOpen(uint64_t folder_id) const;
+  void RevealSidebarFolder(uint64_t folder_id);
+  void SetSidebarFolderExpanded(uint64_t folder_id, bool expanded);
+  void OpenSelectedSidebarItem();
+  void CloseSelectedSidebarFolder();
+  void MoveSidebarSelectionToAudible(int direction);
+  void ToggleSelectedTabStar();
+  void OpenSidebarMenu();
+  void SelectSidebarMenuRow(int index);
+  void RunSidebarMenuCommand(SidebarItemRef item, int command_id);
+  void OnSidebarPointer(bool right_press, double x, double y);
+  void UpdateSidebarPointer();
   void EnsureSidebarSelection();
   void RevealTabInSidebar(size_t index);
   void MoveSidebarSelection(int delta);
@@ -581,9 +602,13 @@ class BrowserWindow final : public CefWindowDelegate,
   bool RenameSidebarFolder(uint64_t folder_id, std::string name);
   bool MoveSidebarItems(const std::vector<SidebarItemRef>& items,
                         uint64_t destination_folder_id);
-  bool MoveSelectedSidebarItem(int delta);
+  bool MoveSelectedSidebarItem(int delta, bool to_end = false);
+  bool MoveSidebarItemsOut(const std::vector<SidebarItemRef>& items,
+                           bool to_top_level = false);
   bool DeleteSidebarFolder(uint64_t folder_id, bool unwrap);
   void DeleteSelectedSidebarItems();
+  void CloseSidebarItems(const std::vector<SidebarItemRef>& items);
+  void RedoCloseTab();
   void ClearSidebarDeleteConfirmation(uint64_t generation);
   void UnwrapSelectedSidebarFolder();
   const SidebarFolder* FindSidebarFolder(uint64_t folder_id) const;
@@ -597,6 +622,8 @@ class BrowserWindow final : public CefWindowDelegate,
       const std::vector<SidebarItemRef>& moving_items) const;
   uint64_t NextSidebarSortOrder(uint64_t parent_id) const;
   uint64_t SidebarSortOrderAfterItem(const SidebarItemRef& item);
+  uint64_t SidebarSortOrderAtTop(uint64_t folder_id);
+  void SetSidebarItemOrder(const sidebar::Entry& entry, uint64_t order);
   uint64_t NewTabFolderId() const;
   bool IsSidebarSearchMode() const;
   std::string ActiveSidebarSearchQuery() const;
@@ -756,7 +783,12 @@ class BrowserWindow final : public CefWindowDelegate,
   std::unordered_map<std::string, NamedContext> request_contexts_;
   std::string website_pending_keys_;
   std::string sidebar_pending_keys_;
-  std::vector<ClosedTab> closed_tabs_;
+  ClosedGroup& ClosingGroup();
+  std::vector<ClosedGroup> closed_groups_;
+  // Items that an undo brought back, newest last.
+  std::vector<std::vector<SidebarItemRef>> reopened_groups_;
+  // Closes join the newest group while several belong together.
+  bool closing_together_ = false;
   vim::LineEditState command_vim_;
   CommandAutocompleteState command_autocomplete_;
   std::vector<MediaPermissionRequest> queued_media_permissions_;
@@ -778,6 +810,9 @@ class BrowserWindow final : public CefWindowDelegate,
   // The key that opened the command line may still put its character there.
   bool command_opening_char_pending_ = false;
   bool sidebar_visible_ = true;
+  bool sidebar_tree_ = true;
+  sidebar::Marks sidebar_marks_ = sidebar::Marks::kRight;
+  SidebarPointer sidebar_pointer_;
   bool bulk_tab_update_ = false;
   bool show_mode_indicator_ = true;
   bool show_fps_indicator_ = false;

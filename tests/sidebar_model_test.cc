@@ -13,10 +13,16 @@ struct Tab {
   uint64_t id, folder_id, sidebar_sort_order;
   bool pinned, audible;
   std::string url = "about:blank";
+  bool starred = false;
 };
 struct Tabs : std::vector<Tab> {
   using std::vector<Tab>::vector;
   size_t active_index() const { return 1; }
+  std::optional<size_t> Find(uint64_t id) const {
+    for (size_t i = 0; i < size(); ++i)
+      if ((*this)[i].id == id) return i;
+    return std::nullopt;
+  }
 };
 using Folders = std::vector<SavedSidebarFolder>;
 
@@ -37,7 +43,7 @@ void CheckSummaries() {
       std::unordered_set<uint64_t> visited;
       while (id && id <= round && visited.insert(id).second) {
         ++expected[id - 1].count;
-        expected[id - 1].audible |= playing;
+        expected[id - 1].audible += playing;
         id = folders[id - 1].parent_id;
       }
     }
@@ -93,10 +99,119 @@ void CheckRows() {
   assert(ShiftJkRows(0) == 1 && ShiftJkRows(15) == 1 && ShiftJkRows(16) == 2);
   assert(ShiftJkRows(43) == 5 && ShiftJkRows(56) == 7);
 }
+const Row& Find(const std::vector<Row>& rows, Item item) {
+  for (const Row& row : rows)
+    if (row.item == item) return row;
+  assert(!"row not listed");
+  return rows.front();
+}
+
+std::vector<std::string> Drawn(const Tabs& tabs, const Folders& folders,
+                               const std::vector<Row>& rows, int width,
+                               Marks marks = Marks::kRight) {
+  std::vector<std::string> lines;
+  for (const Row& row : rows) {
+    lines.push_back(row.Paint(tabs, folders, width, marks).text);
+    assert(TextColumns(lines.back()) <= width);
+  }
+  return lines;
+}
+
+void CheckTree() {
+  Folders folders{{1, 0, 5, "Work"}, {2, 1, 10, "Nested"}, {3, 0, 90, "Empty"}};
+  Tabs tabs{{7, 0, 50, true, false, "https://a.test"},
+            {8, 0, 60, false, false, "https://b.test"},
+            {9, 2, 1, false, true, "https://c.test", true},
+            {10, 1, 20, false, true, "https://d.test"},
+            {11, 1, 5, true, false, "https://e.test"}};
+  using Lines = std::vector<std::string>;
+  const Item cursor{ItemType::kTab, 10};
+  auto rows = TreeRows(tabs, folders, cursor, 0);
+  assert((Drawn(tabs, folders, rows, 20) ==
+          Lines{" Pinned", "  a.test", " ──────────────────",
+                "  📁 Work/ 3     2◉", "  b.test", "  📁 Empty/ 0"}));
+
+  folders[0].expanded = folders[2].expanded = true;
+  rows = TreeRows(tabs, folders, cursor, 1);
+  assert((Drawn(tabs, folders, rows, 20) ==
+          Lines{" Pinned", "  a.test", " ──────────────────", "  📂 Work/",
+                "  │ e.test", "  │ ───────────────", "  │ 📁 Nested/ 1  ◉",
+                "▸ │ d.test        ◉", "  b.test", "  📂 Empty/"}));
+  assert(Find(rows, {ItemType::kFolder, 2}).parent == 1);
+  // The guide below the folder that takes a new tab is the bright one.
+  assert(Find(rows, cursor).accent_level == 0);
+  const auto paint = Find(rows, cursor).Paint(tabs, folders, 20, Marks::kRight);
+  assert(paint.selected_background && paint.color == Color::kText);
+  assert((paint.spans[0] == Painted::Span{0, 4, Color::kAccent}));
+
+  folders[1].expanded = true;
+  rows = TreeRows(tabs, folders, cursor, 2);
+  const Row& deep = Find(rows, {ItemType::kTab, 9});
+  assert(deep.depth == 2 && deep.accent_level == 1);
+  assert(deep.Paint(tabs, folders, 24, Marks::kRight).text ==
+         "  │ │ c.test        ★ ◉");
+  assert(deep.Paint(tabs, folders, 24, Marks::kAfter).text == "  │ │ c.test ◉ ★");
+  assert(deep.Paint(tabs, folders, 24, Marks::kBefore).text == "  │ │ ◉ ★ c.test");
+  // Two siblings of a folder share its guides, not the bright one.
+  assert(Find(rows, cursor).accent_level == -1);
+
+  // Hand-edited sessions may hold folders inside each other. They are not
+  // below the top level, and must not hang.
+  const Folders cycle{{1, 2, 1, "a", false, true}, {2, 1, 2, "b", false, true}};
+  assert(TreeRows(Tabs{}, cycle, {}, 0).empty());
+  Folders chain;
+  for (size_t i = 1; i <= 300; ++i) chain.push_back({i, i - 1, i, "f", false, true});
+  rows = TreeRows(Tabs{}, chain, {}, 300);
+  assert(rows.size() == 300 && rows.back().depth == 299);
+  Drawn({}, chain, rows, 27);
+}
+
+void CheckPaint() {
+  assert(TextColumns("aé─📁界") == 7);
+  assert(CutToColumns("abcdef", 6) == "abcdef");
+  assert(CutToColumns("abcdef", 5) == "abcd…");
+  assert(CutToColumns("a界界界", 5) == "a界…" && CutToColumns("ab", 0).empty());
+  assert(TextColumns("\xff\xe2\x94") == 3);
+
+  const Folders folders{{1, 0, 5, "A folder with a long name", false, false}};
+  const Tabs tabs{{7, 1, 50, false, true, "https://example.test/a/very/long/path",
+                   true}, {8, 0, 1, false, false, "https://x.test"}};
+  const auto rows = TreeRows(tabs, folders, {}, 0);
+  const auto active = rows[0].Paint(tabs, folders, 27, Marks::kRight);
+  assert(active.bold && active.color == Color::kText && !active.selected_background);
+  const auto folder = rows[1].Paint(tabs, folders, 27, Marks::kRight);
+  assert(folder.text == "  📁 A folder with a lo… ◉" && folder.columns == 26);
+  assert(!folder.bold && folder.color == Color::kMuted);
+  // Textfields count UTF-16 units: the folder takes two.
+  assert(folder.spans.size() == 1 && folder.spans[0].from == 25 &&
+         folder.spans[0].to == 26);
+
+  const auto range = rows[0].Paint(tabs, folders, 27, Marks::kRight,
+                                   {.in_range = true});
+  assert(range.text == "│ x.test" && range.selected_background);
+  const auto pending = rows[1].Paint(tabs, folders, 27, Marks::kRight,
+                                     {.pending_delete = true});
+  assert(pending.color == Color::kError);
+}
+
+void CheckOutermost() {
+  const Folders folders{{1, 0, 5, "a"}, {2, 1, 6, "b"}, {3, 0, 7, "c"}};
+  const Tabs tabs{{7, 2, 1, false, false}, {8, 3, 1, false, false},
+                  {9, 0, 1, false, false}};
+  const auto folder = [](uint64_t id) { return Item{ItemType::kFolder, id}; };
+  const auto tab = [](uint64_t id) { return Item{ItemType::kTab, id}; };
+  assert((Outermost(tabs, folders, {folder(1), folder(2), tab(7), tab(8), tab(9)}) ==
+          std::vector<Item>{folder(1), tab(8), tab(9)}));
+  assert((Outermost(tabs, folders, {tab(7), tab(8)}) ==
+          std::vector<Item>{tab(7), tab(8)}));
+}
 }  // namespace
 
 int main() {
   CheckSummaries();
   CheckRows();
+  CheckTree();
+  CheckPaint();
+  CheckOutermost();
   std::cout << "sidebar model passed\n";
 }

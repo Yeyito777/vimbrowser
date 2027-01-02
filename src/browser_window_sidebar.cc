@@ -52,6 +52,10 @@ bool BrowserWindow::MatchesSidebarSearch(const sidebar::Entry& entry,
 std::vector<BrowserWindow::SidebarDisplayRow>
 BrowserWindow::BuildSidebarDisplayRows() const {
   const auto query = ActiveSidebarSearchQuery();
+  if (query.empty() && sidebar_tree_) {
+    return sidebar::TreeRows(tabs_, persisted_.sidebar_folders,
+                             sidebar_selected_item_, SidebarDestinationFolder());
+  }
   std::optional<uint64_t> parent;
   if (query.empty()) parent = current_sidebar_folder_id_;
   auto entries = sidebar::OrderedItems(tabs_, persisted_.sidebar_folders, parent);
@@ -63,31 +67,44 @@ BrowserWindow::BuildSidebarDisplayRows() const {
 }
 
 void BrowserWindow::EnsureSidebarSelection() {
-  if (current_sidebar_folder_id_ != 0 &&
-      !SidebarFolderExists(current_sidebar_folder_id_)) {
+  if (!SidebarFolderExists(current_sidebar_folder_id_)) {
     current_sidebar_folder_id_ = 0;
   }
-
-  auto visible = [&](const SidebarItemRef& item) {
-    const bool searching = !ActiveSidebarSearchQuery().empty();
-    if (item.type == SidebarItemType::kParent) {
-      return !searching && current_sidebar_folder_id_ != 0;
+  const bool searching = !ActiveSidebarSearchQuery().empty();
+  const SidebarItemRef item = sidebar_selected_item_;
+  const bool exists = (item.type == SidebarItemType::kFolder && item.id &&
+                       SidebarFolderExists(item.id)) ||
+                      (item.type == SidebarItemType::kTab && tabs_.Find(item.id));
+  if (exists && searching) return;
+  if (sidebar_tree_) {
+    if (!exists) {
+      // The folder that listed the cursor, else the page on screen.
+      if (current_sidebar_folder_id_ && !searching) {
+        sidebar_selected_item_ = {SidebarItemType::kFolder,
+                                  current_sidebar_folder_id_};
+      } else if (!tabs_.empty() &&
+                 tabs_[tabs_.active_index()].folder_id == 0) {
+        sidebar_selected_item_ = {SidebarItemType::kTab, tabs_.active_id()};
+      } else {
+        sidebar_selected_item_ = {};
+        for (const SidebarDisplayRow& row : BuildSidebarDisplayRows()) {
+          if (row.kind != SidebarRowKind::kEntry) continue;
+          sidebar_selected_item_ = row.item;
+          break;
+        }
+      }
     }
-    if (item.type == SidebarItemType::kFolder) {
-      const SidebarFolder* folder = FindSidebarFolder(item.id);
-      return folder &&
-             (searching || folder->parent_id == current_sidebar_folder_id_);
-    }
-    if (item.type == SidebarItemType::kTab) {
-      const std::optional<size_t> index = tabs_.Find(item.id);
-      return index && (searching ||
-                       tabs_[*index].folder_id == current_sidebar_folder_id_);
-    }
-    return false;
-  };
-  if (visible(sidebar_selected_item_)) {
+    // The folder context follows the cursor: it is the folder that lists it.
+    current_sidebar_folder_id_ = SidebarItemFolder(sidebar_selected_item_);
+    if (!searching) RevealSidebarFolder(current_sidebar_folder_id_);
     return;
   }
+
+  if (item.type == SidebarItemType::kParent && !searching &&
+      current_sidebar_folder_id_ != 0) {
+    return;
+  }
+  if (exists && SidebarItemFolder(item) == current_sidebar_folder_id_) return;
 
   if (current_sidebar_folder_id_ != 0) {
     sidebar_selected_item_ = {SidebarItemType::kParent, 0};
@@ -106,6 +123,164 @@ void BrowserWindow::EnsureSidebarSelection() {
       break;
     }
   }
+}
+
+uint64_t BrowserWindow::SidebarItemFolder(const SidebarItemRef& item) const {
+  if (item.type == SidebarItemType::kFolder) {
+    const SidebarFolder* folder = FindSidebarFolder(item.id);
+    return folder ? folder->parent_id : 0;
+  }
+  if (item.type == SidebarItemType::kTab) {
+    const std::optional<size_t> index = tabs_.Find(item.id);
+    return index ? tabs_[*index].folder_id : 0;
+  }
+  return current_sidebar_folder_id_;
+}
+
+uint64_t BrowserWindow::SidebarDestinationFolder() const {
+  if (sidebar_tree_ && sidebar_selected_item_.type == SidebarItemType::kFolder) {
+    if (const SidebarFolder* folder =
+            FindSidebarFolder(sidebar_selected_item_.id);
+        folder && folder->expanded) {
+      return folder->id;
+    }
+  }
+  return current_sidebar_folder_id_;
+}
+
+bool BrowserWindow::IsSidebarFolderOpen(uint64_t folder_id) const {
+  for (size_t steps = persisted_.sidebar_folders.size(); folder_id; --steps) {
+    const SidebarFolder* folder = FindSidebarFolder(folder_id);
+    if (!folder || !folder->expanded || !steps) return false;
+    folder_id = folder->parent_id;
+  }
+  return true;
+}
+
+void BrowserWindow::RevealSidebarFolder(uint64_t folder_id) {
+  for (size_t steps = persisted_.sidebar_folders.size(); folder_id && steps;
+       --steps) {
+    SidebarFolder* folder = FindSidebarFolder(folder_id);
+    if (!folder) return;
+    folder->expanded = true;
+    folder_id = folder->parent_id;
+  }
+}
+
+void BrowserWindow::SetSidebarFolderExpanded(uint64_t folder_id, bool expanded) {
+  SidebarFolder* folder = FindSidebarFolder(folder_id);
+  if (!folder) return;
+  folder->expanded = expanded;
+  sidebar_selected_item_ = {SidebarItemType::kFolder, folder_id};
+  sidebar_visual_anchor_ = {};
+  sidebar_pending_keys_.clear();
+  ScheduleStateSave();
+  if (RefreshSidebar()) Layout();
+}
+
+// `l`: open the folder under the cursor, or step into it when it is open.
+void BrowserWindow::OpenSelectedSidebarItem() {
+  const SidebarItemRef item = sidebar_selected_item_;
+  if (item.type == SidebarItemType::kFolder && sidebar_tree_ &&
+      ActiveSidebarSearchQuery().empty()) {
+    const SidebarFolder* folder = FindSidebarFolder(item.id);
+    if (!folder) return;
+    if (!folder->expanded) {
+      SetSidebarFolderExpanded(item.id, true);
+      return;
+    }
+    const auto inside =
+        sidebar::OrderedItems(tabs_, persisted_.sidebar_folders, item.id);
+    if (!inside.empty()) {
+      sidebar_selected_item_ = inside.front().item;
+      RefreshSidebar();
+    }
+    return;
+  }
+  if (item.type == SidebarItemType::kFolder ||
+      item.type == SidebarItemType::kParent) {
+    ActivateSidebarItem(item);
+  }
+}
+
+// `h`: close the folder under the cursor, or the one that lists the cursor.
+void BrowserWindow::CloseSelectedSidebarFolder() {
+  if (!sidebar_tree_ || !ActiveSidebarSearchQuery().empty()) {
+    LeaveSidebarFolder();
+    return;
+  }
+  const SidebarItemRef item = sidebar_selected_item_;
+  const SidebarFolder* folder =
+      item.type == SidebarItemType::kFolder ? FindSidebarFolder(item.id) : nullptr;
+  const uint64_t closing = folder && folder->expanded ? folder->id
+                                                      : SidebarItemFolder(item);
+  if (closing) SetSidebarFolderExpanded(closing, false);
+}
+
+void BrowserWindow::SetSidebarTree(bool tree) {
+  if (sidebar_tree_ == tree) return;
+  sidebar_tree_ = tree;
+  sidebar_visual_anchor_ = {};
+  SaveState();
+  if (RefreshSidebar()) Layout();
+}
+
+// `<` and `>`: marks before the names, right after them, or at the right end.
+void BrowserWindow::StepSidebarMarks(int delta) {
+  const int next = std::clamp(static_cast<int>(sidebar_marks_) + delta, 0,
+                              static_cast<int>(sidebar::Marks::kRight));
+  if (next == static_cast<int>(sidebar_marks_)) return;
+  sidebar_marks_ = static_cast<sidebar::Marks>(next);
+  SaveState();
+  RefreshSidebar();
+}
+
+// `H` and `L`: the cursor goes to the next tab with sound, wherever it is.
+void BrowserWindow::MoveSidebarSelectionToAudible(int direction) {
+  EnsureSidebarSelection();
+  // Every tab in the order the open tree would list it.
+  std::vector<SidebarFolder> open = persisted_.sidebar_folders;
+  for (SidebarFolder& folder : open) folder.expanded = true;
+  const auto rows = sidebar::TreeRows(tabs_, open, sidebar_selected_item_, 0);
+  const size_t count = rows.size();
+  const auto selected = std::find_if(rows.begin(), rows.end(),
+                                     [](const auto& row) { return row.selected; });
+  const size_t from = selected == rows.end()
+                          ? (direction > 0 ? count - 1 : 0)
+                          : static_cast<size_t>(selected - rows.begin());
+  for (size_t step = 1; step <= count; ++step) {
+    const auto& row =
+        rows[(direction > 0 ? from + step : from + count - step) % count];
+    if (row.item.type != SidebarItemType::kTab || !row.audible) continue;
+    sidebar_search_highlights_visible_ = false;
+    sidebar_visual_anchor_ = {};
+    sidebar_selected_item_ = row.item;
+    current_sidebar_folder_id_ = SidebarItemFolder(row.item);
+    if (RefreshSidebar()) Layout();
+    return;
+  }
+}
+
+void BrowserWindow::ToggleSelectedTabStar() {
+  bool any = false, all = true;
+  const auto items = SelectedSidebarItems();
+  for (const auto& item : items) {
+    if (const auto index = item.type == SidebarItemType::kTab
+                               ? tabs_.Find(item.id) : std::nullopt) {
+      any = true;
+      all &= tabs_[*index].starred;
+    }
+  }
+  if (!any) return;
+  for (const auto& item : items) {
+    if (const auto index = item.type == SidebarItemType::kTab
+                               ? tabs_.Find(item.id) : std::nullopt) {
+      tabs_[*index].starred = !all;
+    }
+  }
+  sidebar_visual_anchor_ = {};
+  SaveState();
+  RefreshSidebar();
 }
 
 void BrowserWindow::RevealTabInSidebar(size_t index) {
@@ -299,6 +474,10 @@ void BrowserWindow::EnsureSidebarSelectionVisible(
       selected - rows.begin() - static_cast<std::ptrdiff_t>(fixed_rows));
   if (cursor_row < sidebar_scroll_offset_) {
     sidebar_scroll_offset_ = cursor_row;
+    if (cursor_row && rows[fixed_rows + cursor_row - 1].kind ==
+                          SidebarRowKind::kSectionLabel) {
+      --sidebar_scroll_offset_;
+    }
   } else if (cursor_row >= sidebar_scroll_offset_ + viewport_rows) {
     sidebar_scroll_offset_ = cursor_row - viewport_rows + 1;
   }
@@ -466,6 +645,14 @@ void BrowserWindow::ActivateSidebarItem(const SidebarItemRef& item) {
   sidebar_selected_item_ = item;
   if (item.type == SidebarItemType::kParent) {
     LeaveSidebarFolder();
+    return;
+  }
+  if (item.type == SidebarItemType::kFolder && sidebar_tree_) {
+    const SidebarFolder* folder = FindSidebarFolder(item.id);
+    if (!folder) return;
+    // A found folder opens where it lives.
+    const bool found = std::exchange(sidebar_search_highlights_visible_, false);
+    SetSidebarFolderExpanded(item.id, found || !folder->expanded);
     return;
   }
   if (item.type == SidebarItemType::kFolder) {
@@ -801,83 +988,63 @@ BrowserWindow::SelectedSidebarItems() const {
   for (size_t i = visual.first; i < visual.end; ++i) {
     if (rows[i].item.movable()) selected.push_back(rows[i].item);
   }
-  return selected;
+  return sidebar::Outermost(tabs_, persisted_.sidebar_folders, selected);
 }
 
+// The cursor stays in the removed block's place: the row below it in the same
+// section and folder, else the one above. Only an emptied section lets it cross.
 BrowserWindow::SidebarItemRef
 BrowserWindow::SidebarFocusTargetAfterRemovingItems(
     const std::vector<SidebarItemRef>& items) const {
-  if (items.empty()) {
-    return {};
-  }
-
-  struct RemovalEntry {
-    SidebarItemRef item;
-    // Parent rows do not belong to either pinned section.
-    std::optional<bool> pinned;
-  };
-  auto is_removed = [&](const SidebarItemRef& item) {
+  const auto rows = BuildSidebarDisplayRows();
+  const bool flat = !ActiveSidebarSearchQuery().empty();
+  const auto listed = [&](const SidebarItemRef& item) {
     return std::find(items.begin(), items.end(), item) != items.end();
   };
-  auto pinned_for = [&](const SidebarItemRef& item) -> std::optional<bool> {
-    if (item.type == SidebarItemType::kFolder) {
-      if (const SidebarFolder* folder = FindSidebarFolder(item.id)) {
-        return folder->pinned;
-      }
-    } else if (item.type == SidebarItemType::kTab) {
-      if (const std::optional<size_t> index = tabs_.Find(item.id)) {
-        return tabs_[*index].pinned;
-      }
+  // Rows inside a removed folder go with it.
+  const auto leaves = [&](const SidebarDisplayRow& row) {
+    if (listed(row.item)) return true;
+    uint64_t folder = row.item.movable() ? SidebarItemFolder(row.item) : 0;
+    for (size_t steps = 0;
+         folder && steps <= persisted_.sidebar_folders.size(); ++steps) {
+      if (listed({SidebarItemType::kFolder, folder})) return true;
+      folder = SidebarItemFolder({SidebarItemType::kFolder, folder});
     }
+    return false;
+  };
+  const auto section = [&](const SidebarDisplayRow& row) -> std::optional<bool> {
+    if (row.item.type == SidebarItemType::kFolder) {
+      return persisted_.sidebar_folders[row.index].pinned;
+    }
+    if (row.item.type == SidebarItemType::kTab) return tabs_[row.index].pinned;
     return std::nullopt;
   };
-
-  std::vector<RemovalEntry> before;
-  for (const SidebarDisplayRow& row : BuildSidebarDisplayRows()) {
-    if (row.kind == SidebarRowKind::kEntry) {
-      before.push_back({row.item, pinned_for(row.item)});
+  const auto removed = std::find_if(rows.begin(), rows.end(), [&](const auto& row) {
+    return row.kind == SidebarRowKind::kEntry && listed(row.item);
+  });
+  SidebarItemRef below, above;
+  if (removed == rows.end()) {
+    for (const auto& row : rows) {
+      if (row.kind == SidebarRowKind::kEntry && !leaves(row)) return row.item;
     }
-  }
-  const auto first_removed = std::find_if(
-      before.begin(), before.end(),
-      [&](const RemovalEntry& entry) { return is_removed(entry.item); });
-  if (first_removed == before.end()) {
-    return before.empty() ? SidebarItemRef{} : before.front().item;
-  }
-
-  const size_t removed_index =
-      static_cast<size_t>(first_removed - before.begin());
-  const std::optional<bool> removed_section = first_removed->pinned;
-  std::vector<RemovalEntry> after;
-  for (const RemovalEntry& entry : before) {
-    if (!is_removed(entry.item)) {
-      after.push_back(entry);
-    }
-  }
-  if (after.empty()) {
     return {};
   }
-
-  const size_t split = std::min(removed_index, after.size());
-  // Keep the cursor at the removed block's display position by preferring the
-  // next row. This matches Exocortex-style list removal: repeated `d` walks
-  // down through the sidebar instead of jumping back to the preceding tab.
-  // Stay within the pinned/unpinned section whenever that section still has a
-  // survivor; only cross the divider as a final fallback.
-  for (size_t i = split; i < after.size(); ++i) {
-    if (after[i].pinned == removed_section) {
-      return after[i].item;
-    }
+  const auto same = [&](const SidebarDisplayRow& row) {
+    return section(row) == section(*removed) &&
+           (flat || row.parent == removed->parent);
+  };
+  for (auto row = removed + 1; row != rows.end(); ++row) {
+    if (row->kind != SidebarRowKind::kEntry || leaves(*row)) continue;
+    if (same(*row)) return row->item;
+    if (below.type == SidebarItemType::kNone) below = row->item;
   }
-  for (size_t i = split; i > 0; --i) {
-    if (after[i - 1].pinned == removed_section) {
-      return after[i - 1].item;
-    }
+  for (auto row = removed; row != rows.begin();) {
+    --row;
+    if (row->kind != SidebarRowKind::kEntry || leaves(*row)) continue;
+    if (same(*row)) return row->item;
+    if (above.type == SidebarItemType::kNone) above = row->item;
   }
-  if (split < after.size()) {
-    return after[split].item;
-  }
-  return after.back().item;
+  return above.type != SidebarItemType::kNone ? above : below;
 }
 
 void BrowserWindow::BeginCreateFolderPrompt() {
@@ -918,14 +1085,17 @@ void BrowserWindow::AppendFolderDestinationMatches(
     return folded.empty() || StartsWithCaseInsensitive(value, folded) ||
            ContainsCaseInsensitive(value, "/" + folded);
   };
-  if (matches_prefix("/")) {
-    matches.push_back({"/", "root folder"});
+  // Where the items already are is no destination.
+  std::optional<uint64_t> common;
+  for (size_t i = 0; i < moving_items.size(); ++i) {
+    const uint64_t folder = SidebarItemFolder(moving_items[i]);
+    if (i && common != folder) {
+      common.reset();
+      break;
+    }
+    common = folder;
   }
-  if (current_sidebar_folder_id_ != 0 && matches_prefix("..")) {
-    matches.push_back({"..", "parent folder"});
-  }
-
-  std::vector<CompletionItem> folders;
+  std::vector<CompletionItem> folders, nearby;
   for (const SidebarFolder& folder : persisted_.sidebar_folders) {
     bool valid = true;
     for (const SidebarItemRef& item : moving_items) {
@@ -937,18 +1107,26 @@ void BrowserWindow::AppendFolderDestinationMatches(
       }
     }
     const std::string path = SidebarFolderPath(folder.id);
-    if (!valid || !matches_prefix(path)) {
+    if (!valid || folder.id == common || !matches_prefix(path)) {
       continue;
     }
     const std::string parent_path = SidebarFolderPath(folder.parent_id);
-    folders.push_back(
+    (folder.parent_id == current_sidebar_folder_id_ ? nearby : folders).push_back(
         {path, parent_path.empty() ? "top-level" : "in " + parent_path});
   }
-  std::sort(folders.begin(), folders.end(),
-            [](const CompletionItem& a, const CompletionItem& b) {
-              return ToLowerAscii(a.name) < ToLowerAscii(b.name);
-            });
-  matches.insert(matches.end(), folders.begin(), folders.end());
+  for (auto* list : {&nearby, &folders}) {
+    std::sort(list->begin(), list->end(),
+              [](const CompletionItem& a, const CompletionItem& b) {
+                return ToLowerAscii(a.name) < ToLowerAscii(b.name);
+              });
+    matches.insert(matches.end(), list->begin(), list->end());
+  }
+  if (current_sidebar_folder_id_ != 0 && matches_prefix("..")) {
+    matches.push_back({"..", "parent folder"});
+  }
+  if (common != uint64_t{0} && matches_prefix("/")) {
+    matches.push_back({"/", "root folder"});
+  }
 }
 
 bool BrowserWindow::CommitSidebarFolderCommand(const std::string& command,
@@ -990,6 +1168,11 @@ bool BrowserWindow::CommitSidebarFolderCommand(const std::string& command,
       prompt.purpose == SidebarPromptPurpose::kMoveItems
           ? prompt.items
           : SelectedSidebarItems();
+  if (value.empty() || value == "/" || value == "..") {
+    CancelCommand();
+    MoveSidebarItemsOut(items, /*to_top_level=*/value != "..");
+    return true;
+  }
   const std::optional<uint64_t> destination =
       ResolveSidebarFolderDestination(value, items);
   CancelCommand();
@@ -1095,7 +1278,8 @@ bool BrowserWindow::MoveSidebarItems(const std::vector<SidebarItemRef>& items,
 
   const bool selected_moves_out_of_view =
       ActiveSidebarSearchQuery().empty() &&
-      destination_folder_id != current_sidebar_folder_id_ &&
+      (sidebar_tree_ ? !IsSidebarFolderOpen(destination_folder_id)
+                     : destination_folder_id != current_sidebar_folder_id_) &&
       std::find(unique_items.begin(), unique_items.end(),
                 sidebar_selected_item_) != unique_items.end();
   const SidebarItemRef focus_after_move =
@@ -1128,90 +1312,80 @@ bool BrowserWindow::MoveSidebarItems(const std::vector<SidebarItemRef>& items,
   return true;
 }
 
-bool BrowserWindow::MoveSelectedSidebarItem(int delta) {
-  if (delta == 0 ||
-      (sidebar_selected_item_.type != SidebarItemType::kFolder &&
-       sidebar_selected_item_.type != SidebarItemType::kTab) ||
-      !ActiveSidebarSearchQuery().empty()) {
-    return false;
-  }
-  const std::vector<SidebarDisplayRow> rows = BuildSidebarDisplayRows();
-  std::vector<SidebarItemRef> items;
-  for (const SidebarDisplayRow& row : rows) {
-    if (row.kind == SidebarRowKind::kEntry &&
-        (row.item.type == SidebarItemType::kFolder ||
-         row.item.type == SidebarItemType::kTab)) {
-      items.push_back(row.item);
-    }
-  }
-  const std::vector<SidebarItemRef> selected_items = SelectedSidebarItems();
-  if (selected_items.empty()) {
-    return false;
-  }
-
-  std::vector<size_t> selected_indexes;
-  for (const SidebarItemRef& selected_item : selected_items) {
-    const auto selected = std::find(items.begin(), items.end(), selected_item);
-    if (selected == items.end()) {
-      return false;
-    }
-    selected_indexes.push_back(static_cast<size_t>(selected - items.begin()));
-  }
-  const size_t first =
-      *std::min_element(selected_indexes.begin(), selected_indexes.end());
-  const size_t last =
-      *std::max_element(selected_indexes.begin(), selected_indexes.end());
-  if (last - first + 1 != selected_items.size()) {
-    return false;
-  }
-
-  auto pinned_for = [&](const SidebarItemRef& item) {
-    if (item.type == SidebarItemType::kFolder) {
-      const SidebarFolder* folder = FindSidebarFolder(item.id);
-      return folder && folder->pinned;
-    }
-    if (item.type == SidebarItemType::kTab) {
-      const std::optional<size_t> tab = tabs_.Find(item.id);
-      return tab && tabs_[*tab].pinned;
-    }
-    return false;
+bool BrowserWindow::MoveSelectedSidebarItem(int delta, bool to_end) {
+  if (delta == 0 || !ActiveSidebarSearchQuery().empty()) return false;
+  const std::vector<SidebarItemRef> moving = SelectedSidebarItems();
+  if (moving.empty()) return false;
+  const uint64_t parent = SidebarItemFolder(moving.front());
+  auto siblings =
+      sidebar::OrderedItems(tabs_, persisted_.sidebar_folders, parent);
+  const auto is_moving = [&](const sidebar::Entry& entry) {
+    return std::find(moving.begin(), moving.end(), entry.item) != moving.end();
   };
-  const bool selected_pinned = pinned_for(items[first]);
-  if (std::any_of(selected_items.begin(), selected_items.end(),
-                  [&](const SidebarItemRef& item) {
-                    return pinned_for(item) != selected_pinned;
-                  })) {
+  const auto first = std::find_if(siblings.begin(), siblings.end(), is_moving);
+  const auto last = std::find_if_not(first, siblings.end(), is_moving);
+  // One block inside one folder and one section.
+  if (static_cast<size_t>(last - first) != moving.size() ||
+      std::any_of(first, last, [&](const auto& entry) {
+        return entry.pinned != first->pinned;
+      })) {
     return false;
   }
-
-  const size_t target =
-      delta < 0 ? (first == 0 ? items.size() : first - 1) : last + 1;
-  if (target >= items.size() || pinned_for(items[target]) != selected_pinned) {
-    return false;
-  }
-
+  const bool pinned = first->pinned;
   if (delta < 0) {
-    std::rotate(items.begin() + static_cast<std::ptrdiff_t>(target),
-                items.begin() + static_cast<std::ptrdiff_t>(first),
-                items.begin() + static_cast<std::ptrdiff_t>(last + 1));
+    if (first == siblings.begin() || (first - 1)->pinned != pinned) return false;
+    auto target = first - 1;
+    while (to_end && target != siblings.begin() &&
+           (target - 1)->pinned == pinned) {
+      --target;
+    }
+    std::rotate(target, first, last);
   } else {
-    std::rotate(items.begin() + static_cast<std::ptrdiff_t>(first),
-                items.begin() + static_cast<std::ptrdiff_t>(last + 1),
-                items.begin() + static_cast<std::ptrdiff_t>(target + 1));
+    if (last == siblings.end() || last->pinned != pinned) return false;
+    auto target = last + 1;
+    while (to_end && target != siblings.end() && target->pinned == pinned) {
+      ++target;
+    }
+    std::rotate(first, last, target);
   }
+  uint64_t order = 0;
+  for (const sidebar::Entry& entry : siblings) {
+    SetSidebarItemOrder(entry, order += 1024);
+  }
+  SaveState();
+  RefreshSidebar();
+  return true;
+}
 
-  auto order_for = [&](const SidebarItemRef& item) -> uint64_t* {
-    if (item.type == SidebarItemType::kFolder) {
-      SidebarFolder* folder = FindSidebarFolder(item.id);
-      return folder ? &folder->sort_order : nullptr;
-    }
-    const std::optional<size_t> tab = tabs_.Find(item.id);
-    return tab ? &tabs_[*tab].sidebar_sort_order : nullptr;
-  };
-  for (size_t i = 0; i < items.size(); ++i) {
-    if (uint64_t* item_order = order_for(items[i])) {
-      *item_order = (i + 1) * 1024;
-    }
+// Out of the folder that lists them, to just above it.
+bool BrowserWindow::MoveSidebarItemsOut(
+    const std::vector<SidebarItemRef>& items, bool to_top_level) {
+  if (items.empty()) return false;
+  const SidebarFolder* from = FindSidebarFolder(SidebarItemFolder(items.front()));
+  if (!from) return false;
+  for (size_t steps = persisted_.sidebar_folders.size(); to_top_level && steps;
+       --steps) {
+    const SidebarFolder* above = FindSidebarFolder(from->parent_id);
+    if (!above) break;
+    from = above;
+  }
+  const uint64_t folder_id = from->id, parent = from->parent_id;
+  if (!MoveSidebarItems(items, parent)) return false;
+
+  auto siblings =
+      sidebar::OrderedItems(tabs_, persisted_.sidebar_folders, parent);
+  const auto moved_end = std::stable_partition(
+      siblings.begin(), siblings.end(), [&](const sidebar::Entry& entry) {
+        return std::find(items.begin(), items.end(), entry.item) != items.end();
+      });
+  const auto folder = std::find_if(
+      moved_end, siblings.end(), [&](const sidebar::Entry& entry) {
+        return entry.item == SidebarItemRef{SidebarItemType::kFolder, folder_id};
+      });
+  std::rotate(siblings.begin(), moved_end, folder);
+  uint64_t order = 0;
+  for (const sidebar::Entry& entry : siblings) {
+    SetSidebarItemOrder(entry, order += 1024);
   }
   SaveState();
   RefreshSidebar();
@@ -1379,6 +1553,12 @@ bool BrowserWindow::DeleteSidebarFolder(uint64_t folder_id, bool unwrap) {
       }
     }
   } else {
+    const bool joined = closing_together_;
+    ClosedGroup& group = ClosingGroup();
+    closing_together_ = true;
+    for (const SidebarFolder& folder : persisted_.sidebar_folders) {
+      if (deleted_folders.contains(folder.id)) group.folders.push_back(folder);
+    }
     persisted_.sidebar_folders.erase(
         std::remove_if(persisted_.sidebar_folders.begin(), persisted_.sidebar_folders.end(),
                        [&](const SidebarFolder& folder) {
@@ -1390,6 +1570,7 @@ bool BrowserWindow::DeleteSidebarFolder(uint64_t folder_id, bool unwrap) {
           SidebarFolderExists(parent_id) ? parent_id : 0;
     }
     CloseTabsInDeletedSidebarFolders(deleted_folders);
+    closing_together_ = joined;
   }
 
   if (current_sidebar_folder_id_ == folder_id) {
@@ -1419,10 +1600,10 @@ void BrowserWindow::DeleteSelectedSidebarItems() {
                     return item.type == SidebarItemType::kFolder;
                   });
   if (includes_folder && sidebar_pending_keys_ != "d") {
+    // The rows turn red until the second key.
     sidebar_pending_keys_ = "d";
     const uint64_t generation = ++sidebar_delete_generation_;
-    SetStatusOutput("press d again to recursively delete selection",
-                    kSidebarDeleteConfirmationMs);
+    RefreshSidebar();
     CefRefPtr<BrowserWindow> self = this;
     CefPostDelayedTask(
         TID_UI,
@@ -1431,13 +1612,26 @@ void BrowserWindow::DeleteSelectedSidebarItems() {
         kSidebarDeleteConfirmationMs);
     return;
   }
+  reopened_groups_.clear();
+  CloseSidebarItems(selected_items);
+}
 
+void BrowserWindow::CloseSidebarItems(
+    const std::vector<SidebarItemRef>& selected_items) {
   const SidebarItemRef focus_after_delete =
       SidebarFocusTargetAfterRemovingItems(selected_items);
   const uint64_t original_folder_id = current_sidebar_folder_id_;
   const uint64_t original_active_tab_id = tabs_.active_id();
   sidebar_pending_keys_.clear();
   ++sidebar_delete_generation_;
+  // The page that takes over for a closed one must not open its folders.
+  std::unordered_set<uint64_t> expanded;
+  for (const SidebarFolder& folder : persisted_.sidebar_folders) {
+    if (folder.expanded) expanded.insert(folder.id);
+  }
+  auto reopened = std::exchange(reopened_groups_, {});
+  ClosingGroup();
+  closing_together_ = true;
 
   // Delete folder shells first; recursive folder deletion also closes all tabs
   // below those shells. Keep IDs, not vector indexes, because each deletion can
@@ -1463,7 +1657,15 @@ void BrowserWindow::DeleteSelectedSidebarItems() {
       CloseTabAtIndex(index, CloseFocus::kPreviousTab);
     }
   }
+  closing_together_ = false;
+  reopened_groups_ = std::move(reopened);
+  if (closed_groups_.back().folders.empty() && closed_groups_.back().tabs.empty()) {
+    closed_groups_.pop_back();
+  }
 
+  for (SidebarFolder& folder : persisted_.sidebar_folders) {
+    folder.expanded = expanded.contains(folder.id);
+  }
   if (SidebarFolderExists(original_folder_id)) {
     current_sidebar_folder_id_ = original_folder_id;
   }
@@ -1487,6 +1689,7 @@ void BrowserWindow::ClearSidebarDeleteConfirmation(uint64_t generation) {
   if (generation == sidebar_delete_generation_ &&
       sidebar_pending_keys_ == "d") {
     sidebar_pending_keys_.clear();
+    RefreshSidebar();
   }
 }
 
@@ -1495,6 +1698,45 @@ void BrowserWindow::UnwrapSelectedSidebarFolder() {
     DeleteSidebarFolder(sidebar_selected_item_.id, true);
   }
   sidebar_pending_keys_.clear();
+}
+
+void BrowserWindow::OnSidebarPointer(bool right_press, double x, double y) {
+  if (!window_ || !sidebar_visible_ || native_context_menu_ ||
+      active_media_permission_ || mode_ != Mode::kNormal) {
+    return;
+  }
+  const size_t row = static_cast<size_t>(
+      std::max(0.0, y * window_->GetBounds().height) / kSidebarRowHeight);
+  if (x * window_->GetBounds().width >= kSidebarContentWidth ||
+      row >= sidebar_rows_.size()) {
+    return;
+  }
+  const SidebarItemRef item = sidebar_rows_[row].item;
+  if (item.type == SidebarItemType::kNone) return;
+  if (right_press) {
+    sidebar_selected_item_ = item;
+    SetFocusArea(FocusArea::kTabSidebar);
+    OpenSidebarMenu();
+  } else if (focus_area_ == FocusArea::kTabSidebar &&
+             sidebar_selected_item_ != item) {
+    sidebar_selected_item_ = item;
+    sidebar_pending_keys_.clear();
+    RefreshSidebar();
+  }
+}
+
+// The cursor follows the pointer only in the focused sidebar, so a mouse that
+// crosses it on the way to the page changes nothing.
+void BrowserWindow::UpdateSidebarPointer() {
+  if (!window_ || a26_shell_) return;
+  const double width = std::max(1, window_->GetBounds().width);
+  const double height = std::max(1, window_->GetBounds().height);
+  const int rows = static_cast<int>(sidebar_rows_.size());
+  sidebar_pointer_.SetArea(
+      sidebar_visible_ ? kSidebarContentWidth / width : 0,
+      rows * kSidebarRowHeight / height, kSidebarRowHeight / height);
+  sidebar_pointer_.FollowMotion(sidebar_visible_ && mode_ == Mode::kNormal &&
+                                focus_area_ == FocusArea::kTabSidebar);
 }
 
 const BrowserWindow::SidebarFolder*
@@ -1701,10 +1943,35 @@ uint64_t BrowserWindow::SidebarSortOrderAfterItem(const SidebarItemRef& item) {
   return *siblings[index].order + 512;
 }
 
+// First below the pinned entries of a folder.
+uint64_t BrowserWindow::SidebarSortOrderAtTop(uint64_t folder_id) {
+  auto entries =
+      sidebar::OrderedItems(tabs_, persisted_.sidebar_folders, folder_id);
+  std::erase_if(entries, [](const sidebar::Entry& entry) { return entry.pinned; });
+  if (entries.empty() || entries.front().sort_order > 1) {
+    return entries.empty() ? 1024 : entries.front().sort_order / 2;
+  }
+  for (size_t i = 0; i < entries.size(); ++i) {
+    SetSidebarItemOrder(entries[i], (i + 2) * 1024);
+  }
+  return 1024;
+}
+
+void BrowserWindow::SetSidebarItemOrder(const sidebar::Entry& entry,
+                                        uint64_t order) {
+  if (entry.item.type == SidebarItemType::kFolder) {
+    persisted_.sidebar_folders[entry.index].sort_order = order;
+  } else {
+    tabs_[entry.index].sidebar_sort_order = order;
+  }
+}
+
 uint64_t BrowserWindow::NewTabFolderId() const {
-  if ((sidebar_visible_ || focus_area_ == FocusArea::kTabSidebar) &&
-      SidebarFolderExists(current_sidebar_folder_id_)) {
-    return current_sidebar_folder_id_;
+  if (sidebar_visible_ || focus_area_ == FocusArea::kTabSidebar) {
+    if (const uint64_t folder = SidebarDestinationFolder();
+        SidebarFolderExists(folder)) {
+      return folder;
+    }
   }
   if (tabs_.active_index() < tabs_.size() &&
       SidebarFolderExists(tabs_[tabs_.active_index()].folder_id)) {
@@ -1756,7 +2023,9 @@ std::string BrowserWindow::SidebarJson() const {
   out += ",\"focused\":";
   AppendJsonBool(out, focus_area_ == FocusArea::kTabSidebar);
   out += ",\"current_folder_id\":";
-  AppendJsonNumber(out, current_sidebar_folder_id_);
+  AppendJsonNumber(out, SidebarDestinationFolder());
+  out += ",\"folder_view\":";
+  AppendJsonString(out, sidebar_tree_ ? "tree" : "navigate");
   out += ",\"selected_type\":";
   append_item_type(out, sidebar_selected_item_.type);
   out += ",\"selected_id\":";
@@ -1795,12 +2064,22 @@ std::string BrowserWindow::SidebarJson() const {
     if (row.item.type == SidebarItemType::kFolder) {
       out += ",\"pinned\":";
       AppendJsonBool(out, persisted_.sidebar_folders[row.index].pinned);
+      out += ",\"expanded\":";
+      AppendJsonBool(out, row.expanded);
     } else if (row.item.type == SidebarItemType::kTab &&
                row.index < tabs_.size()) {
       out += ",\"tab_index\":";
       AppendJsonNumber(out, row.index);
       out += ",\"pinned\":";
       AppendJsonBool(out, tabs_[row.index].pinned);
+      out += ",\"starred\":";
+      AppendJsonBool(out, row.starred);
+    }
+    if (row.item.movable()) {
+      out += ",\"parent_id\":";
+      AppendJsonNumber(out, row.parent);
+      out += ",\"depth\":";
+      AppendJsonNumber(out, row.depth);
     }
     out.push_back('}');
   }
@@ -1810,7 +2089,7 @@ std::string BrowserWindow::SidebarJson() const {
 
 std::string BrowserWindow::FoldersJson() const {
   std::string out = "{\"current_folder_id\":";
-  AppendJsonNumber(out, current_sidebar_folder_id_);
+  AppendJsonNumber(out, SidebarDestinationFolder());
   out += ",\"folders\":[";
   for (size_t i = 0; i < persisted_.sidebar_folders.size(); ++i) {
     if (i > 0) {

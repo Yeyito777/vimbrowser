@@ -2559,6 +2559,8 @@ void BrowserWindow::AppendTabJson(std::string &out, const Tab &tab,
   AppendJsonNumber(out, tab.sidebar_sort_order);
   out += ",\"pinned\":";
   AppendJsonBool(out, tab.pinned);
+  out += ",\"starred\":";
+  AppendJsonBool(out, tab.starred);
   out += ",\"context\":";
   if (tab.context.empty()) {
     out += "null";
@@ -2616,7 +2618,7 @@ void BrowserWindow::AppendIpcHeader(std::string& out, bool include_tab_count) co
     AppendJsonNumber(out, tabs_.size());
   }
   out += ",\"current_folder_id\":";
-  AppendJsonNumber(out, current_sidebar_folder_id_);
+  AppendJsonNumber(out, SidebarDestinationFolder());
   out += ",\"sidebar_selected_type\":";
   switch (sidebar_selected_item_.type) {
   case SidebarItemType::kParent:
@@ -2948,6 +2950,22 @@ std::string BrowserWindow::HandleSyncIpcCommand(
     sidebar_search_highlights_visible_ = false;
     current_sidebar_folder_id_ = folder_id;
     sidebar_selected_item_ = {};
+    if (sidebar_tree_) {
+      RevealSidebarFolder(folder_id);
+      if (folder_id) {
+        sidebar_selected_item_ = {SidebarItemType::kFolder, folder_id};
+      } else {
+        // A row that leaves new tabs at the top level.
+        for (const SidebarDisplayRow& row : BuildSidebarDisplayRows()) {
+          if (row.kind != SidebarRowKind::kEntry || row.depth || row.expanded) {
+            continue;
+          }
+          if (sidebar_selected_item_.type == SidebarItemType::kNone || row.active) {
+            sidebar_selected_item_ = row.item;
+          }
+        }
+      }
+    }
     sidebar_visual_anchor_ = {};
     EnsureSidebarSelection();
     SaveState();
@@ -3045,7 +3063,10 @@ std::string BrowserWindow::HandleSyncIpcCommand(
       if (current_sidebar_folder_id_ == 0) {
         return "ERR sidebar is already at root\n";
       }
-      sidebar_selected_item_ = {SidebarItemType::kParent, 0};
+      sidebar_selected_item_ =
+          sidebar_tree_ ? SidebarItemRef{SidebarItemType::kFolder,
+                                         current_sidebar_folder_id_}
+                        : SidebarItemRef{SidebarItemType::kParent, 0};
     } else {
       return "ERR usage: sidebar-select <tab|folder|parent> [id]\n";
     }

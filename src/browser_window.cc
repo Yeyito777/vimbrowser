@@ -403,6 +403,10 @@ BrowserWindow::BrowserWindow(WindowSession session)
       folder.parent_id = 0;
     }
   }
+  sidebar_tree_ = state.sidebar_tree;
+  sidebar_marks_ = state.sidebar_marks == "before"  ? sidebar::Marks::kBefore
+                   : state.sidebar_marks == "after" ? sidebar::Marks::kAfter
+                                                    : sidebar::Marks::kRight;
   current_sidebar_folder_id_ = folder_ids.contains(state.sidebar_folder_id)
                                    ? state.sidebar_folder_id
                                    : 0;
@@ -1123,6 +1127,19 @@ void BrowserWindow::OnWindowCreated(CefRefPtr<CefWindow> window) {
   Layout();
   SetFocusArea(FocusArea::kWebView);
   StartA26TouchWatcher();
+#if defined(__linux__)
+  if (!a26_shell_) {
+    sidebar_pointer_.Start(
+        static_cast<unsigned long>(window_->GetWindowHandle()),
+        [owner = weak_factory_.GetWeakPtr()](bool right_press, double x, double y) {
+          CefPostTask(TID_UI, base::BindOnce(
+              [](base::WeakPtr<BrowserWindow> self, bool press, double px,
+                 double py) {
+                if (self) self->OnSidebarPointer(press, px, py);
+              }, owner, right_press, x, y));
+        });
+  }
+#endif
   ScheduleFpsIndicatorUpdate();
 }
 
@@ -1661,6 +1678,7 @@ void BrowserWindow::OnWindowDestroyed(CefRefPtr<CefWindow> window) {
   CancelNativeContextMenu();
   RequestA26Keyboard(A26KeyboardPurpose::kHide);
   StopA26TouchWatcher();
+  sidebar_pointer_.Stop();
   SaveState();
   CancelAllMediaPermissionRequests();
   if (ipc_server_) {
@@ -1764,6 +1782,7 @@ bool BrowserWindow::CanClose(CefRefPtr<CefWindow> window) {
   if ((window_close_allowed_ || AllTabBrowsersClosed()) &&
       !DevToolsBrowsersOpen()) {
     StopA26TouchWatcher();
+    sidebar_pointer_.Stop();
     window_close_allowed_ = true;
     return true;
   }
@@ -1773,6 +1792,7 @@ bool BrowserWindow::CanClose(CefRefPtr<CefWindow> window) {
     pending_page_.reset();
     SaveState();
     StopA26TouchWatcher();
+    sidebar_pointer_.Stop();
     if (file_chooser_upload_.phase == FileChooserUploadPhase::kArmed ||
         file_chooser_upload_.phase == FileChooserUploadPhase::kValidating) {
       CancelFileChooserUpload(file_chooser_upload_.tab_id);
@@ -1937,10 +1957,14 @@ bool BrowserWindow::DispatchKeyEvent(const CefKeyEvent& event, KeySource source)
 
 bool BrowserWindow::OnAccelerator(CefRefPtr<CefWindow> window, int command_id) {
   if (native_context_menu_) {
-    // Escape arrives here and not as a key event.
+    // Escape and Enter arrive here and not as key events.
     if (command_id == kAcceleratorCommandEscape ||
         command_id == kAcceleratorCommandShiftEscape) {
       CancelNativeContextMenu();
+    } else if (command_id == kAcceleratorCommandEnter &&
+               native_context_menu_->selected_index >= 0) {
+      ActivateNativeContextMenuRow(
+          static_cast<size_t>(native_context_menu_->selected_index));
     }
     return true;
   }
@@ -2110,6 +2134,19 @@ bool BrowserWindow::HandleNormalModeKey(const CefKeyEvent &event) {
       return ScrollSidebarByKey('F');
     if (IsCtrlKey(event, 'B'))
       return ScrollSidebarByKey('B');
+    if (IsCtrlKey(event, 'R')) {
+      RedoCloseTab();
+      return true;
+    }
+    if (IsCtrlKey(event, 'P')) {
+      BeginCommand(Mode::kCommandOpenNext);
+      return true;
+    }
+  }
+  if (focus_area_ == FocusArea::kTabSidebar && ctrl && shift &&
+      IsCtrlKey(event, 'E')) {
+    MoveSelectedSidebarItem(-1, /*to_end=*/true);
+    return true;
   }
 
   if (PlainKeyChar(event) == ':') {
@@ -2125,18 +2162,19 @@ bool BrowserWindow::HandleNormalModeKey(const CefKeyEvent &event) {
     }
     if (IsBackspaceKey(event)) {
       sidebar_pending_keys_.clear();
-      LeaveSidebarFolder();
+      CloseSelectedSidebarFolder();
       return true;
     }
     switch (PlainKeyChar(event)) {
     case 'i':
     case 'I':
+    case 'a':
       ResetWebsitePendingKeys();
       website_mode_ = vim::Mode::kInsert;
       // The sidebar owns the mode-entry key. If the toolkit still emits a
       // trailing CHAR after focus moves to the page, consume only that CHAR so
       // `i` does not type into the newly-focused webview.
-      suppress_next_website_char_ = 'i';
+      suppress_next_website_char_ = LowerAsciiChar(PlainKeyChar(event));
       SetFocusArea(FocusArea::kWebView);
       return true;
     case 'j':
@@ -2218,8 +2256,10 @@ bool BrowserWindow::HandleNormalModeKey(const CefKeyEvent &event) {
       }
       return true;
     }
-    if (sidebar_key != 'd' && sidebar_key != 'D') {
+    if (sidebar_key != 'd' && sidebar_key != 'D' &&
+        !sidebar_pending_keys_.empty()) {
       sidebar_pending_keys_.clear();
+      RefreshSidebar();
     }
     switch (PlainKeyChar(event)) {
     case 'd':
@@ -2246,14 +2286,29 @@ bool BrowserWindow::HandleNormalModeKey(const CefKeyEvent &event) {
     case ']':
       ActivateRelativeAudible(1);
       return true;
+    case 'H':
+      MoveSidebarSelectionToAudible(-1);
+      return true;
+    case 'L':
+      MoveSidebarSelectionToAudible(1);
+      return true;
     case 'h':
-      LeaveSidebarFolder();
+      CloseSelectedSidebarFolder();
       return true;
     case 'l':
-      if (sidebar_selected_item_.type == SidebarItemType::kFolder ||
-          sidebar_selected_item_.type == SidebarItemType::kParent) {
-        ActivateSidebarItem(sidebar_selected_item_);
-      }
+      OpenSelectedSidebarItem();
+      return true;
+    case 'm':
+      ToggleSelectedTabStar();
+      return true;
+    case ';':
+      OpenSidebarMenu();
+      return true;
+    case '<':
+      StepSidebarMarks(-1);
+      return true;
+    case '>':
+      StepSidebarMarks(1);
       return true;
     case 'e':
       MoveSelectedSidebarItem(-1);
@@ -3803,6 +3858,7 @@ void BrowserWindow::Layout() {
   laid_out_content_width_ = actual_content_width;
   laid_out_content_height_ = main_height;
   UpdateA26MouseBounds();
+  UpdateSidebarPointer();
   if (mode_indicator_panel_ && mode_indicator_panel_->GetLayout()) {
     mode_indicator_panel_->Layout();
   }
@@ -3814,25 +3870,36 @@ void BrowserWindow::Layout() {
   }
 }
 
-bool BrowserWindow::IsSidebarHeading(SidebarRowKind kind) {
-  return kind == SidebarRowKind::kFolderHeader ||
-         kind == SidebarRowKind::kSectionLabel;
+cef_color_t BrowserWindow::SidebarColor(sidebar::Color color) {
+  switch (color) {
+    case sidebar::Color::kText: return theme::kText;
+    case sidebar::Color::kMuted: return theme::kMuted;
+    case sidebar::Color::kGuide: return theme::kBorderUnfocused;
+    case sidebar::Color::kAccent: return theme::kAccent;
+    case sidebar::Color::kWarning: return theme::kWarning;
+    case sidebar::Color::kError: return theme::kError;
+  }
+  return theme::kText;
 }
 
 void BrowserWindow::StyleSidebarRow(SidebarRowViews& views) {
-  StyleTextfield(views.row, views.text_color, views.background_color,
-                 IsSidebarHeading(views.kind) ? "bold monospace, 12px"
-                                              : "monospace, 12px");
-  views.row->SetHoverBackgroundColor(theme::kSidebarSelBg);
+  StyleTextfield(views.row, SidebarColor(views.painted.color),
+                 views.painted.selected_background ? theme::kSidebarSelBg
+                                                   : theme::kSidebarBg,
+                 views.painted.bold ? "monospace, Bold 12px" : "monospace, 12px");
+  // Headings and rules are not something to press.
+  views.row->SetHoverBackgroundColor(views.entry ? theme::kSidebarSelBg
+                                                 : theme::kSidebarBg);
   ColorSidebarRowText(views);
 }
 
 void BrowserWindow::ColorSidebarRowText(SidebarRowViews& views) {
   // New text takes the color of the old text's first character.
-  views.row->SetTextColor(views.text_color);
-  if (views.accent) views.row->ApplyTextColor(theme::kAccent, CefRange(0, 1));
-  // The marker and space before an audible icon each take one UTF-16 unit.
-  if (views.audible) views.row->ApplyTextColor(theme::kAccent, CefRange(2, 3));
+  views.row->SetTextColor(SidebarColor(views.painted.color));
+  for (const auto& span : views.painted.spans) {
+    views.row->ApplyTextColor(SidebarColor(span.color),
+                              CefRange(span.from, span.to));
+  }
 }
 
 bool BrowserWindow::RefreshSidebar() {
@@ -3901,45 +3968,39 @@ bool BrowserWindow::RefreshSidebar() {
 
     auto& views = sidebar_rows_[i];
     views.item = display.item;
-    const bool muted = display.kind == SidebarRowKind::kSeparator ||
-                       (!display.selected &&
-                        (display.item.type == SidebarItemType::kFolder ||
-                         display.item.type == SidebarItemType::kParent));
-    const auto color = muted ? theme::kMuted : theme::kText;
-    const auto background = display.selected || visual.Contains(pos, display.item)
-                                ? theme::kSidebarSelBg
-                                : theme::kSidebarBg;
-    const bool accent = display.selected || display.active;
-    auto text = display.Text(tabs_, persisted_.sidebar_folders);
-    if (views.styled && views.text == text && views.kind == display.kind &&
-        views.text_color == color && views.background_color == background &&
-        views.accent == accent && views.audible == display.audible) {
-      continue;
-    }
+    const bool in_range = visual.Contains(pos, display.item);
+    auto painted = display.Paint(
+        tabs_, persisted_.sidebar_folders, kSidebarColumns, sidebar_marks_,
+        {.in_range = in_range,
+         .pending_delete = sidebar_pending_keys_ == "d" &&
+                           (in_range || (!visual.end && display.selected))});
+    const bool entry = display.kind == SidebarRowKind::kEntry;
+    if (views.styled && views.painted == painted && views.entry == entry) continue;
     // Moving past the last visible row rewrites every row, so set only what
     // differs. A new font shapes the text again.
-    const bool heading_changed =
-        IsSidebarHeading(views.kind) != IsSidebarHeading(display.kind);
-    const bool background_changed = views.background_color != background;
-    if (views.text != text) {
-      views.row->SetText(text);
+    const auto before = std::exchange(views.painted, std::move(painted));
+    if (before.text != views.painted.text) {
+      views.row->SetText(views.painted.text);
       views.row->SelectRange(CefRange(0, 0));
-      views.text = std::move(text);
     }
-    views.kind = display.kind;
-    views.text_color = color;
-    views.background_color = background;
-    views.accent = accent;
-    views.audible = display.audible;
-    if (!views.styled || heading_changed) {
-      StyleSidebarRow(views);
+    if (!views.styled || views.entry != entry ||
+        before.bold != views.painted.bold) {
+      views.entry = entry;
       views.styled = true;
+      StyleSidebarRow(views);
       continue;
     }
-    if (background_changed) views.row->SetBackgroundColor(background);
+    if (before.selected_background != views.painted.selected_background) {
+      views.row->SetBackgroundColor(views.painted.selected_background
+                                        ? theme::kSidebarSelBg
+                                        : theme::kSidebarBg);
+    }
     ColorSidebarRowText(views);
   }
-  if (resized) sidebar_content_panel_->InvalidateLayout();
+  if (resized) {
+    sidebar_content_panel_->InvalidateLayout();
+    UpdateSidebarPointer();
+  }
   return resized;
 }
 
@@ -4105,6 +4166,10 @@ void BrowserWindow::ToggleSidebar() {
     focus_area_ = FocusArea::kWebView;
   } else if (sidebar_visible_) {
     focus_area_ = FocusArea::kTabSidebar;
+    // It opens on the page on screen, not where the cursor was left.
+    if (ActiveSidebarSearchQuery().empty()) {
+      RevealTabInSidebar(tabs_.active_index());
+    }
   }
   SetFocusArea(focus_area_);
 }
@@ -5609,6 +5674,10 @@ void BrowserWindow::SaveState() {
       .show_fps_indicator = show_fps_indicator_,
       .show_statusline = show_statusline_,
       .shader_enabled = shader_enabled_,
+      .sidebar_tree = sidebar_tree_,
+      .sidebar_marks = sidebar_marks_ == sidebar::Marks::kBefore  ? "before"
+                       : sidebar_marks_ == sidebar::Marks::kAfter ? "after"
+                                                                  : "",
   };
   // The encoder only sees the saved record, never the live browser client.
   state_dirty_ = !WriteSession(state_path_, options, persisted_, tabs_.size(),

@@ -30,6 +30,13 @@ constexpr int kContextCommandCopyPageUrl = MENU_ID_USER_FIRST + 8;
 constexpr int kContextCommandCopyFrameUrl = MENU_ID_USER_FIRST + 9;
 constexpr int kContextCommandInspectElement = MENU_ID_USER_FIRST + 10;
 constexpr int kContextCommandViewFrameSource = MENU_ID_USER_FIRST + 11;
+constexpr int kSidebarCommandCopyUrl = MENU_ID_USER_FIRST + 20;
+constexpr int kSidebarCommandStar = MENU_ID_USER_FIRST + 21;
+constexpr int kSidebarCommandPin = MENU_ID_USER_FIRST + 22;
+constexpr int kSidebarCommandMoveOut = MENU_ID_USER_FIRST + 24;
+constexpr int kSidebarCommandRename = MENU_ID_USER_FIRST + 25;
+constexpr int kSidebarCommandUnwrap = MENU_ID_USER_FIRST + 26;
+constexpr int kSidebarCommandDelete = MENU_ID_USER_FIRST + 27;
 
 std::string FirstNonEmpty(std::string first, const std::string& second) {
   if (!first.empty()) {
@@ -165,6 +172,25 @@ std::string MenuRowText(const BrowserWindow::ContextMenuItem& item) {
     out += item.detail;
   }
   return out;
+}
+
+// The sidebar's own menu looks like its rows.
+void StyleSidebarMenuButton(CefRefPtr<CefLabelButton> button,
+                            const BrowserWindow::ContextMenuItem& item,
+                            bool selected) {
+  const cef_color_t text =
+      item.command_id == kSidebarCommandDelete ? theme::kError : theme::kText;
+  button->SetText((selected ? "▸ " : "  ") + item.label);
+  button->SetFontList("monospace, 12px");
+  button->SetHorizontalAlignment(CEF_HORIZONTAL_ALIGNMENT_LEFT);
+  button->SetFocusable(false);
+  button->SetInkDropEnabled(false);
+  button->SetBackgroundColor(selected ? theme::kSidebarSelBg : theme::kSidebarBg);
+  button->SetEnabledTextColors(text);
+  for (const auto state : {CEF_BUTTON_STATE_NORMAL, CEF_BUTTON_STATE_HOVERED,
+                           CEF_BUTTON_STATE_PRESSED}) {
+    button->SetTextColor(state, text);
+  }
 }
 
 void StyleContextMenuButton(CefRefPtr<CefLabelButton> button,
@@ -432,8 +458,9 @@ void BrowserWindow::RebuildNativeContextMenuRows() {
         CefLabelButton::CreateLabelButton(this, MenuRowText(item));
     row->SetID(kContextMenuRowBaseId + static_cast<int>(i));
     row->SetAccessibleName("vimbrowser context menu " + item.label);
-    StyleContextMenuButton(row, item,
-                           static_cast<int>(i) == native_context_menu_->selected_index);
+    (native_context_menu_->sidebar_item.movable() ? StyleSidebarMenuButton
+                                                  : StyleContextMenuButton)(
+        row, item, static_cast<int>(i) == native_context_menu_->selected_index);
     context_menu_panel_->AddChildView(row);
     context_menu_rows_.push_back(row);
   }
@@ -448,6 +475,7 @@ int BrowserWindow::NativeContextMenuWidth() const {
   for (const ContextMenuItem& item : native_context_menu_->items) {
     max_columns = std::max(max_columns, TextColumns(MenuRowText(item)));
   }
+  if (native_context_menu_->sidebar_item.movable()) return kSidebarMenuWidth;
   const int desired = max_columns * kCommandCharWidth +
                       2 * kContextMenuHPadding +
                       2 * kContextMenuBorderWidth;
@@ -528,13 +556,21 @@ void BrowserWindow::UpdateNativeContextMenuSelection() {
   for (size_t i = 0; i < context_menu_rows_.size() &&
                      i < native_context_menu_->items.size();
        ++i) {
-    StyleContextMenuButton(context_menu_rows_[i], native_context_menu_->items[i],
-                           static_cast<int>(i) == native_context_menu_->selected_index);
+    (native_context_menu_->sidebar_item.movable() ? StyleSidebarMenuButton
+                                                  : StyleContextMenuButton)(
+        context_menu_rows_[i], native_context_menu_->items[i],
+        static_cast<int>(i) == native_context_menu_->selected_index);
   }
 }
 
 void BrowserWindow::SelectNativeContextMenuRelative(int delta) {
   if (!native_context_menu_) {
+    return;
+  }
+  if (native_context_menu_->sidebar_item.movable()) {
+    SelectSidebarMenuRow(std::clamp(
+        native_context_menu_->selected_index + delta, 0,
+        static_cast<int>(native_context_menu_->items.size()) - 1));
     return;
   }
   native_context_menu_->selected_index = SelectableIndexRelative(
@@ -597,12 +633,36 @@ bool BrowserWindow::HandleNativeContextMenuKey(const CefKeyEvent& event) {
 }
 
 void BrowserWindow::ActivateNativeContextMenuRow(size_t row_index) {
-  if (!native_context_menu_ || row_index >= native_context_menu_->items.size()) {
+  if (!native_context_menu_ || native_context_menu_->closing ||
+      row_index >= native_context_menu_->items.size()) {
     return;
   }
 
   const ContextMenuItem& item = native_context_menu_->items[row_index];
   if (!IsSelectable(item)) {
+    return;
+  }
+
+  const SidebarItemRef sidebar_item = native_context_menu_->sidebar_item;
+  if (sidebar_item.movable()) {
+    const int command = item.command_id;
+    SelectSidebarMenuRow(static_cast<int>(row_index));
+    if (command == kSidebarCommandDelete &&
+        sidebar_item.type == SidebarItemType::kFolder &&
+        !std::exchange(native_context_menu_->delete_confirmation, true)) {
+      native_context_menu_->items[row_index].label = "You sure?";
+      UpdateNativeContextMenuSelection();
+      return;
+    }
+    // A pressed button must not go away during its own callback.
+    HideNativeContextMenuViews();
+    native_context_menu_->closing = true;
+    CefPostTask(TID_UI, base::BindOnce(
+        [](base::WeakPtr<BrowserWindow> self, SidebarItemRef target, int id) {
+          if (!self) return;
+          self->native_context_menu_.reset();
+          self->RunSidebarMenuCommand(target, id);
+        }, weak_factory_.GetWeakPtr(), sidebar_item, command));
     return;
   }
 
@@ -625,9 +685,104 @@ void BrowserWindow::HoverNativeContextMenuRow(size_t row_index) {
   if (native_context_menu_->selected_index == index) {
     return;
   }
+  if (native_context_menu_->sidebar_item.movable()) {
+    SelectSidebarMenuRow(index);
+    return;
+  }
 
   native_context_menu_->selected_index = index;
   UpdateNativeContextMenuSelection();
+}
+
+void BrowserWindow::SelectSidebarMenuRow(int index) {
+  NativeContextMenu& menu = *native_context_menu_;
+  if (menu.selected_index == index) return;
+  menu.selected_index = index;
+  if (std::exchange(menu.delete_confirmation, false)) {
+    for (ContextMenuItem& item : menu.items) {
+      if (item.command_id == kSidebarCommandDelete) item.label = "Delete";
+    }
+  }
+  UpdateNativeContextMenuSelection();
+}
+
+// `;` or a right press: what can be done with the row under the cursor.
+void BrowserWindow::OpenSidebarMenu() {
+  const SidebarItemRef item = sidebar_selected_item_;
+  if (!window_ || native_context_menu_ || !item.movable()) return;
+  sidebar_visual_anchor_ = {};
+  sidebar_pending_keys_.clear();
+  RefreshSidebar();
+
+  NativeContextMenu menu;
+  menu.sidebar_item = item;
+  for (size_t i = 0; i < sidebar_rows_.size(); ++i) {
+    if (sidebar_rows_[i].item == item) {
+      menu.y = static_cast<int>(i) * kSidebarRowHeight;
+    }
+  }
+  const bool nested = SidebarItemFolder(item) != 0;
+  const auto add = [&](int command, const char* label) {
+    AddItem(&menu.items, command, label);
+  };
+  if (item.type == SidebarItemType::kTab) {
+    const auto index = tabs_.Find(item.id);
+    if (!index) return;
+    const Tab& tab = tabs_[*index];
+    add(kSidebarCommandCopyUrl, "Copy URL");
+    add(kSidebarCommandStar, tab.starred ? "Unstar" : "Star");
+    add(kSidebarCommandPin, tab.pinned ? "Unpin" : "Pin");
+    if (nested) add(kSidebarCommandMoveOut, "Move out");
+    add(kSidebarCommandDelete, "Close");
+  } else {
+    const SidebarFolder* folder = FindSidebarFolder(item.id);
+    if (!folder) return;
+    add(kSidebarCommandRename, "Rename");
+    add(kSidebarCommandPin, folder->pinned ? "Unpin" : "Pin");
+    if (nested) add(kSidebarCommandMoveOut, "Move out");
+    add(kSidebarCommandUnwrap, "Unwrap");
+    add(kSidebarCommandDelete, "Delete");
+  }
+  menu.selected_index = 0;
+  native_context_menu_ = std::move(menu);
+
+  EnsureContextMenuViews();
+  RebuildNativeContextMenuRows();
+  Layout();
+  UpdateNativeContextMenuSelection();
+}
+
+void BrowserWindow::RunSidebarMenuCommand(SidebarItemRef item, int command_id) {
+  sidebar_selected_item_ = item;
+  EnsureSidebarSelection();
+  if (sidebar_selected_item_ != item) return;
+  switch (command_id) {
+    case kSidebarCommandCopyUrl:
+      if (const auto index = tabs_.Find(item.id)) {
+        WriteClipboardText(tabs_[*index].url);
+        SetStatusOutput("copied URL");
+      }
+      return;
+    case kSidebarCommandStar:
+      ToggleSelectedTabStar();
+      return;
+    case kSidebarCommandPin:
+      ToggleSelectedSidebarItemPinned();
+      return;
+    case kSidebarCommandMoveOut:
+      MoveSidebarItemsOut({item});
+      return;
+    case kSidebarCommandRename:
+      BeginRenameFolderPrompt();
+      return;
+    case kSidebarCommandUnwrap:
+      UnwrapSelectedSidebarFolder();
+      return;
+    case kSidebarCommandDelete:
+      reopened_groups_.clear();
+      CloseSidebarItems({item});
+      return;
+  }
 }
 
 void BrowserWindow::CompleteNativeContextMenu(int command_id) {

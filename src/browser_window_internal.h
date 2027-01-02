@@ -27,7 +27,9 @@ inline constexpr const char kBlurActiveElementScript[] = R"JS(
   }
 })();
 )JS";
-inline constexpr int kSidebarWidth = 175;
+// 27 columns and the border, as in Exocortex.
+inline constexpr int kSidebarColumns = 27;
+inline constexpr int kSidebarWidth = 197;
 inline constexpr int kSidebarBorderWidth = 1;
 inline constexpr int kSidebarContentWidth = kSidebarWidth - kSidebarBorderWidth;
 inline constexpr int kCommandHeight = 28;
@@ -127,6 +129,7 @@ inline constexpr int kMediaPermissionPromptHeight = 124;
 inline constexpr int kMediaPermissionPromptBorderWidth = 1;
 inline constexpr int kContextMenuMinWidth = 260;
 inline constexpr int kContextMenuMaxWidth = 520;
+inline constexpr int kSidebarMenuWidth = 112;
 inline constexpr int kContextMenuRowHeight = 24;
 inline constexpr int kContextMenuBorderWidth = 1;
 inline constexpr int kContextMenuHPadding = 10;
@@ -172,6 +175,7 @@ void StyleTextfield(CefRefPtr<CefTextfield> field, cef_color_t text,
 void StyleCommandField(CefRefPtr<CefTextfield> field);
 const std::vector<CompletionItem> &CommandList();
 const std::vector<CompletionItem> &OnOffArgList();
+const std::vector<CompletionItem> &FoldersArgList();
 const std::vector<CompletionItem> &OpenArgList();
 const std::vector<CompletionItem> &TestArgList();
 bool CommandTakesArguments(const std::string &command);

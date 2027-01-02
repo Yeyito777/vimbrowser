@@ -223,7 +223,9 @@ void BrowserWindow::UpdateCommandAutocomplete() {
              (StartsWithCaseInsensitive(typed_command, ":showstatusline") &&
               IsTokenBoundary(typed_command, 15)) ||
              (StartsWithCaseInsensitive(typed_command, ":shader") &&
-              IsTokenBoundary(typed_command, 7))) {
+              IsTokenBoundary(typed_command, 7)) ||
+             (StartsWithCaseInsensitive(typed_command, ":folders") &&
+              IsTokenBoundary(typed_command, 8))) {
     const size_t arg_start = after_command.find_last_of(" \t");
     const std::string arg_prefix = arg_start == std::string::npos
                                        ? after_command
@@ -233,7 +235,10 @@ void BrowserWindow::UpdateCommandAutocomplete() {
         (!after_command.empty() &&
          std::isspace(static_cast<unsigned char>(after_command.back())));
     if (completing_new_arg || !arg_prefix.empty()) {
-      for (const CompletionItem &item : OnOffArgList()) {
+      for (const CompletionItem &item :
+           StartsWithCaseInsensitive(typed_command, ":folders")
+               ? FoldersArgList()
+               : OnOffArgList()) {
         if (completing_new_arg ||
             StartsWithCaseInsensitive(item.name, arg_prefix)) {
           matches.push_back(item);

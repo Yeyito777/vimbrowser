@@ -143,6 +143,8 @@ set(VIMBROWSER_SRCS
   src/browser_window_commands.cc
   src/browser_window_context_menu.cc
   src/browser_window_sidebar.cc
+  src/sidebar_pointer.cc
+  src/sidebar_pointer.h
   src/browser_window.cc
   src/browser_window.h
   src/browser_window_internal.cc

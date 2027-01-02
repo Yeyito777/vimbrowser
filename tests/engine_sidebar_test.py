@@ -12,8 +12,8 @@ from engine_harness import launch, until
 from engine_lifecycle_test import pages
 
 
-def session(url, count):
-    lines = ["folder=1\t0\t50\tProgramming", "folder=2\t1\t10\tNested",
+def session(url, count, view="navigate"):
+    lines = [f"sidebar_folders={view}", "folder=1\t0\t50\tProgramming", "folder=2\t1\t10\tNested",
              "folder_pinned=1", "active=0", "shader=off"]
     for i in range(count):
         folder = (2 if i == count - 1 else 1 if i >= count - 4 else 0)
@@ -72,6 +72,127 @@ def navigate(b, repetitions):
         samples.append((time.perf_counter() - start) * 1000)
     print("100 sidebar keys (ms)", [round(s, 1) for s in samples],
           "median", round(statistics.median(samples), 1), flush=True)
+
+
+def tree(options, url):
+    """Folders in place, the cursor, the row menu, undo and what is saved."""
+    def at(b):
+        s = b.json("sidebar")
+        return s["selected_type"], s["selected_id"]
+
+    def keys(b, text):
+        for key in text:
+            b.json("key", f"shift+{key.lower()}" if key.isupper() else key)
+        return at(b)
+
+    def row(b, kind, item):
+        return next(r for r in b.json("sidebar")["rows"]
+                    if (r["item_type"], r["item_id"]) == (kind, item))
+
+    def order(b):
+        return [(r["item_type"], r["item_id"], r["depth"])
+                for r in b.json("sidebar")["rows"] if r["kind"] == "entry"]
+
+    count, state = 60, None
+    leaf, last = 100 + count - 1, 100 + count - 5
+    with launch(options.binary, state=session(url, count, "tree"),
+                switches=[f"--force-device-scale-factor={options.scale}"]) as b:
+        b.json("sidebar-focus", "sidebar")
+        view = b.json("sidebar")
+        assert view["folder_view"] == "tree" and at(b) == ("tab", 100)
+        # An eighth of the visible rows, to both ends, opening nothing.
+        step = max(1, view["viewport_rows"] // 2 // 4)
+        assert keys(b, "J") == ("tab", 100 + step)
+        assert keys(b, "JK") == ("tab", 100 + step)
+        assert keys(b, "J" * count) == ("tab", last)
+        assert keys(b, "K" * count) == ("folder", 1)
+        assert b.json("status")["active_tabid"] == 100
+
+        # Opening, stepping in, and closing from inside.
+        assert keys(b, "l") == ("folder", 1) and row(b, "folder", 1)["expanded"]
+        assert b.json("sidebar")["current_folder_id"] == 1
+        assert keys(b, "l") == ("folder", 2)
+        assert keys(b, "ll") == ("tab", leaf) and row(b, "tab", leaf)["depth"] == 2
+        assert keys(b, "h") == ("folder", 2)
+        assert keys(b, "h") == ("folder", 1)
+        assert not row(b, "folder", 1)["expanded"]
+        # A tab elsewhere opens its folders.
+        b.json("sidebar-select", "tab", leaf)
+        assert row(b, "folder", 1)["expanded"] and row(b, "folder", 2)["expanded"]
+
+        # New tabs: below the cursor's tab, or first in the open folder.
+        b.json("sidebar-select", "folder", 2)
+        known = {t["id"] for t in b.json("tabs")["tabs"]}
+        b.json("open-tab", url + "/entry-new")
+        new = until(lambda: {t["id"] for t in b.json("tabs")["tabs"]} - known,
+                    "new tab").pop()
+        assert row(b, "tab", new)["parent_id"] == 2
+        b.json("sidebar-select", "tab", new)
+        keys(b, "d")
+
+        # Star, order, and out of the folder to just above it.
+        b.json("sidebar-select", "tab", last + 1)
+        keys(b, "m")
+        assert row(b, "tab", last + 1)["starred"]
+        b.json("key", "ctrl+shift+e")
+        inside = [r for r in order(b) if r[2] == 1]
+        assert inside[0] == ("tab", last + 1, 1), inside
+        b.json("sidebar-select", "tab", last + 2)
+        keys(b, ";jjjj")
+        b.json("key", "k")
+        b.json("key", "enter")
+        until(lambda: row(b, "tab", last + 2)["depth"] == 0, "moved out")
+        rows = order(b)
+        assert rows[rows.index(("folder", 1, 0)) - 1] != ("tab", last + 2, 0)
+
+        # One undo brings a whole folder back, one redo closes it again.
+        total = len(b.json("tabs")["tabs"])
+        b.json("sidebar-select", "folder", 1)
+        before = order(b)
+        keys(b, "d")
+        assert order(b) == before
+        keys(b, "d")
+        assert len(b.json("tabs")["tabs"]) == total - 3
+        assert all(r[2] == 0 for r in order(b))
+        assert keys(b, "u") == ("folder", 1)
+        assert len(b.json("tabs")["tabs"]) == total
+        assert [r[2] for r in order(b)] == [r[2] for r in before]
+        b.json("key", "ctrl+r")
+        assert len(b.json("tabs")["tabs"]) == total - 3
+        keys(b, "u")
+        assert [f["id"] for f in b.json("folders")["folders"]] == [1, 2]
+
+        mouse = Mouse(b, options.scale)
+        try:
+            # The pointer moves the cursor in the focused sidebar only, and a
+            # right press opens the menu of the row below it.
+            keys(b, "g" "g")
+            mouse.at(60, 36)
+            mouse.at(60, 61)
+            until(lambda: at(b) != ("folder", 1), "cursor follows the pointer")
+            mouse.at(60, 37)
+            until(lambda: at(b) == ("folder", 1), "pointer on the folder")
+            b.json("sidebar-focus", "web")
+            mouse.at(60, 61)
+            time.sleep(0.3)
+            assert at(b) == ("folder", 1)
+            mouse.at(60, 37, 3)
+            until(lambda: mouse.rgb(300, 24) == "1d9bf0", "row menu")
+            assert b.json("sidebar")["focused"]
+            keys(b, "jj")
+            b.json("key", "escape")
+            until(lambda: mouse.rgb(300, 24) != "1d9bf0", "row menu closed")
+        finally:
+            mouse.x.close()
+        b.close_window()
+        state = (b.profile / "state").read_text()
+    assert "folder_open=1\n" in state and "tab_starred=on\n" in state
+    assert "sidebar_folders=" not in state
+    with launch(options.binary, state=state) as b:
+        # A reopened tab has a new id.
+        assert row(b, "folder", 1)["expanded"]
+        assert sum(t["starred"] for t in b.json("tabs")["tabs"]) == 1
+    print("PASS tree view, large step, row menu, undo and restored folders", flush=True)
 
 
 def verify_menu(b, mouse):
@@ -154,6 +275,11 @@ def run(options):
                 mouse.x.close()
 
 
+def run_tree(options):
+    with pages() as server:
+        tree(options, f"http://127.0.0.1:{server.server_port}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
@@ -162,4 +288,9 @@ if __name__ == "__main__":
     parser.add_argument("--scale", type=float, default=1)
     parser.add_argument("--keys-only", action="store_true")
     parser.add_argument("--menu-only", action="store_true")
-    run(parser.parse_args())
+    parser.add_argument("--tree-only", action="store_true")
+    options = parser.parse_args()
+    if not options.tree_only:
+        run(options)
+    if not (options.keys_only or options.menu_only):
+        run_tree(options)

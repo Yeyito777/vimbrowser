@@ -266,6 +266,13 @@ void BrowserWindow::CommitCommand() {
       return;
     }
 
+    if (command == ":folders") {
+      const std::string value = ToLowerAscii(args);
+      CancelCommand();
+      if (value == "tree" || value == "navigate") SetSidebarTree(value == "tree");
+      return;
+    }
+
     if (command == ":showmode") {
       std::vector<std::string> argv = SplitArgs(args);
       for (std::string &arg : argv) {

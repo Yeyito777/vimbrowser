@@ -9,6 +9,7 @@
 #include <iostream>
 #include <optional>
 #include <string>
+#include <unordered_set>
 #include <utility>
 
 #include "browser_client.h"
@@ -75,6 +76,27 @@ std::optional<size_t> BrowserWindow::NewTabInsertionAnchorIndex() const {
 
 void BrowserWindow::AddTabAfterSelection(std::string url, bool activate,
                                          bool from_page) {
+  // Below a folder under the cursor: inside it when it is open.
+  if (sidebar_tree_ && ActiveSidebarSearchQuery().empty() &&
+      (sidebar_visible_ || focus_area_ == FocusArea::kTabSidebar) &&
+      sidebar_selected_item_.type == SidebarItemType::kFolder) {
+    const SidebarFolder* folder = FindSidebarFolder(sidebar_selected_item_.id);
+    if (folder && !tabs_.empty()) {
+      const uint64_t destination = SidebarDestinationFolder();
+      uint64_t order = 0;
+      if (!folder->expanded && !folder->pinned) {
+        order = SidebarSortOrderAfterItem(sidebar_selected_item_);
+      } else {
+        order = SidebarSortOrderAtTop(destination);
+      }
+      InsertTab({.url = std::move(url), .folder_id = destination,
+                 .sidebar_sort_order = order,
+                 .context = tabs_[tabs_.active_index()].context},
+                tabs_.active_index() + 1, activate, /*defer_load=*/false,
+                from_page);
+      return;
+    }
+  }
   const std::optional<size_t> anchor = NewTabInsertionAnchorIndex();
   const size_t insert_index = anchor ? *anchor + 1 : tabs_.size();
   const uint64_t folder_id =
@@ -790,13 +812,9 @@ void BrowserWindow::CloseTabAtIndex(size_t closing, CloseFocus focus_after_close
       ++entry;
     }
   }
-  const std::string& closing_url = tabs_[closing].url;
-  if (!closing_url.empty() && tabs_[closing].context.empty()) {
-    closed_tabs_.push_back({closing_url, closing, tabs_[closing].folder_id,
-                            tabs_[closing].sidebar_sort_order,
-                            tabs_[closing].pinned});
+  if (!tabs_[closing].url.empty() && tabs_[closing].context.empty()) {
+    ClosingGroup().tabs.push_back({tabs_[closing], closing, closing_active});
   }
-
 
   Tab closing_tab = tabs_.Take(closing, focus_after_close == CloseFocus::kNextTab);
   CloseTabBackend(closing_tab);
@@ -925,8 +943,7 @@ void BrowserWindow::CloseTabsInDeletedSidebarFolders(
   for (auto it = removed.rbegin(); it != removed.rend(); ++it) {
     Tab& tab = it->tab;
     if (!tab.url.empty() && tab.context.empty()) {
-      closed_tabs_.push_back({std::move(tab.url), it->index, tab.folder_id,
-                              tab.sidebar_sort_order, tab.pinned});
+      ClosingGroup().tabs.push_back({tab, it->index, tab.id == old_active_id});
     }
     CloseTabBackend(tab);
   }
@@ -955,38 +972,91 @@ void BrowserWindow::QuitBrowser() {
   }
 }
 
+BrowserWindow::ClosedGroup& BrowserWindow::ClosingGroup() {
+  if (!closing_together_ || closed_groups_.empty()) {
+    closed_groups_.emplace_back();
+    reopened_groups_.clear();
+  }
+  return closed_groups_.back();
+}
+
 void BrowserWindow::UndoCloseTab() {
-  if (closed_tabs_.empty()) {
+  if (closed_groups_.empty()) {
     std::cerr << "vimbrowser: undo-close-tab ignored; stack empty" << std::endl;
     return;
   }
-  const ClosedTab closed_tab = closed_tabs_.back();
-  closed_tabs_.pop_back();
-  std::cerr << "vimbrowser: undo-close-tab index=" << (closed_tab.index + 1)
-            << " url=" << closed_tab.url
-            << " placeholder=" << last_tab_close_placeholder_
-            << " count=" << tabs_.size() << std::endl;
-  if (last_tab_close_placeholder_ && tabs_.size() == 1 &&
-      tabs_.active_index() == 0 && tabs_[0].client && tabs_[0].client->browser()) {
-    last_tab_close_placeholder_ = false;
-    tabs_[0].url = closed_tab.url;
-    tabs_[0].folder_id = SidebarFolderExists(closed_tab.folder_id)
-                             ? closed_tab.folder_id
-                             : 0;
-    tabs_[0].sidebar_sort_order = closed_tab.sidebar_sort_order != 0
-                                      ? closed_tab.sidebar_sort_order
-                                      : NextSidebarSortOrder(tabs_[0].folder_id);
-    tabs_[0].pinned = closed_tab.pinned;
-    RevealTabInSidebar(0);
-    tabs_[0].client->browser()->GetMainFrame()->LoadURL(closed_tab.url);
-    SaveState();
-    RefreshSidebar();
-    Layout();
-    return;
+  ClosedGroup group = std::move(closed_groups_.back());
+  closed_groups_.pop_back();
+  std::vector<SidebarItemRef> reopened;
+  std::unordered_set<uint64_t> folder_ids;
+  for (const SidebarFolder& folder : group.folders) folder_ids.insert(folder.id);
+  for (SidebarFolder& folder : group.folders) {
+    if (FindSidebarFolder(folder.id)) continue;
+    if (!folder_ids.contains(folder.parent_id)) {
+      if (!SidebarFolderExists(folder.parent_id)) folder.parent_id = 0;
+      reopened.push_back({SidebarItemType::kFolder, folder.id});
+    }
+    persisted_.sidebar_folders.push_back(std::move(folder));
   }
-  InsertTab({.url = closed_tab.url, .folder_id = closed_tab.folder_id,
-             .sidebar_sort_order = closed_tab.sidebar_sort_order,
-             .pinned = closed_tab.pinned}, closed_tab.index, true);
+
+  // The last one closed comes back first, so every index is right again.
+  std::reverse(group.tabs.begin(), group.tabs.end());
+  const bool single = group.tabs.size() == 1 && group.folders.empty();
+  uint64_t activate = 0;
+  bulk_tab_update_ = !single;
+  for (ClosedTab& closed : group.tabs) {
+    SavedTab& tab = closed.tab;
+    tab.id = 0;
+    const bool in_group = folder_ids.contains(tab.folder_id);
+    uint64_t id = 0;
+    if (last_tab_close_placeholder_ && tabs_.size() == 1 && tabs_[0].client &&
+        tabs_[0].client->browser()) {
+      // The empty page that stood in for the last closed tab.
+      last_tab_close_placeholder_ = false;
+      if (!SidebarFolderExists(tab.folder_id)) tab.folder_id = 0;
+      if (!tab.sidebar_sort_order) {
+        tab.sidebar_sort_order = NextSidebarSortOrder(tab.folder_id);
+      }
+      Tab& placeholder = tabs_[0];
+      id = tab.id = placeholder.id;
+      static_cast<SavedTab&>(placeholder) = tab;
+      placeholder.client->browser()->GetMainFrame()->LoadURL(tab.url);
+      activate = id;
+    } else {
+      const size_t index = std::min(closed.index, tabs_.size());
+      InsertTab(std::move(tab), index, single, /*defer_load=*/!single);
+      id = tabs_[index].id;
+      if (closed.active) activate = id;
+    }
+    if (!in_group) reopened.push_back({SidebarItemType::kTab, id});
+  }
+  bulk_tab_update_ = false;
+
+  sidebar_search_highlights_visible_ = false;
+  sidebar_visual_anchor_ = {};
+  if (const auto index = tabs_.Find(activate)) ActivateTab(*index);
+  if (!reopened.empty() && !single) {
+    sidebar_selected_item_ = reopened.front();
+    current_sidebar_folder_id_ = SidebarItemFolder(sidebar_selected_item_);
+  } else if (single) {
+    RevealTabInSidebar(tabs_.active_index());
+  }
+  reopened_groups_.push_back(std::move(reopened));
+  SaveState();
+  RefreshSidebar();
+  Layout();
+  UpdateStatusBar();
+}
+
+void BrowserWindow::RedoCloseTab() {
+  if (reopened_groups_.empty()) return;
+  std::vector<SidebarItemRef> items = std::move(reopened_groups_.back());
+  reopened_groups_.pop_back();
+  std::erase_if(items, [&](const SidebarItemRef& item) {
+    return item.type == SidebarItemType::kFolder ? !FindSidebarFolder(item.id)
+                                                 : !tabs_.Find(item.id);
+  });
+  if (!items.empty()) CloseSidebarItems(items);
 }
 
 CefRefPtr<CefBrowser> BrowserWindow::BrowserForTabId(uint64_t tab_id,

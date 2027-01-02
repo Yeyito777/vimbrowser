@@ -85,6 +85,7 @@ const std::vector<CompletionItem> &CommandList() {
       {":folder-create", "create a folder in the current sidebar folder"},
       {":folder-move", "move selected sidebar items to a folder"},
       {":folder-rename", "rename the selected sidebar folder"},
+      {":folders", "open sidebar folders in place or one at a time"},
       {":mspdf", "download the current MuseScore score as a PDF"},
       {":test", "open deterministic internal test fixtures"},
       {":shader", "toggle native page color shader"},
@@ -100,6 +101,14 @@ const std::vector<CompletionItem> &OnOffArgList() {
   static const std::vector<CompletionItem> args = {
       {"off", "turn off"},
       {"on", "turn on"},
+  };
+  return args;
+}
+
+const std::vector<CompletionItem> &FoldersArgList() {
+  static const std::vector<CompletionItem> args = {
+      {"tree", "open in place"},
+      {"navigate", "one folder at a time"},
   };
   return args;
 }
@@ -122,7 +131,8 @@ const std::vector<CompletionItem> &TestArgList() {
 bool CommandTakesArguments(const std::string &command) {
   return command == ":open" || command == ":tab-focus" ||
          command == ":folder-create" || command == ":folder-move" ||
-         command == ":folder-rename" || command == ":shader" ||
+         command == ":folder-rename" || command == ":folders" ||
+         command == ":shader" ||
          command == ":showmode" || command == ":showfps" ||
          command == ":showstatusline" || command == ":test";
 }
