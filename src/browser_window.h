@@ -258,6 +258,11 @@ class BrowserWindow final : public CefWindowDelegate,
     bool styled = false;
   };
 
+  struct SidebarLineViews {
+    CefRefPtr<CefPanel> frame, line;
+    std::optional<sidebar::LineRun> run;
+  };
+
   struct ClosedTab {
     SavedTab tab;
     size_t index = 0;
@@ -400,7 +405,6 @@ class BrowserWindow final : public CefWindowDelegate,
   void ScheduleStateSave();
   void FlushScheduledState();
   void ActivateRelative(int delta);
-  bool ActivateRelativeAudible(int delta);
   void ActivateFirstTab();
   void ActivateLastTab();
   void ScheduleActivePageBlur();
@@ -546,6 +550,7 @@ class BrowserWindow final : public CefWindowDelegate,
   static cef_color_t SidebarColor(sidebar::Color color);
   void StyleSidebarRow(SidebarRowViews& views);
   void ColorSidebarRowText(SidebarRowViews& views);
+  void PlaceSidebarLines();
   void SetSidebarTree(bool tree);
   void StepSidebarMarks(int delta);
   uint64_t SidebarItemFolder(const SidebarItemRef& item) const;
@@ -557,6 +562,7 @@ class BrowserWindow final : public CefWindowDelegate,
   void OpenSelectedSidebarItem();
   void CloseSelectedSidebarFolder();
   void MoveSidebarSelectionToAudible(int direction);
+  void MoveSidebarSelectionToFolder(int direction);
   void ToggleSelectedTabStar();
   void OpenSidebarMenu();
   void SelectSidebarMenuRow(int index);
@@ -882,6 +888,10 @@ class BrowserWindow final : public CefWindowDelegate,
   CefRefPtr<CefPanel> root_panel_;
   CefRefPtr<CefPanel> main_panel_;
   CefRefPtr<CefPanel> sidebar_panel_;
+  // Behind the rows, which are transparent.
+  CefRefPtr<CefPanel> sidebar_lines_panel_;
+  std::vector<SidebarLineViews> sidebar_line_views_;
+  std::vector<sidebar::LineRun> sidebar_lines_;
   CefRefPtr<CefPanel> sidebar_content_panel_;
   CefRefPtr<CefPanel> sidebar_border_panel_;
   CefRefPtr<CefPanel> sidebar_border_overlay_panel_;

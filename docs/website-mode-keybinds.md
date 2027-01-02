@@ -19,7 +19,7 @@ Approved website-mode keybinds to port from the user's qutebrowser config/defaul
 
 - [x] `H` — history back
 - [x] `L` — history forward
-- [x] `r` — reload from website or sidebar focus
+- [x] `r` — reload from website focus, or from a tab in the sidebar
 - [x] `R` — hard reload / bypass cache from website or sidebar focus
 
 ## Open / clipboard
@@ -57,8 +57,6 @@ Approved website-mode keybinds to port from the user's qutebrowser config/defaul
 - [x] `c` — clone current tab
 - [x] `t` — command line prefilled with `:tab-focus ` from either website or
   sidebar focus
-- [x] `[` / `]` while sidebar-focused — focus previous/next audible tab with
-  wraparound; audible tabs are marked `◉` in the accent color
 
 Only while the sidebar is focused (see README for the details):
 
@@ -66,6 +64,8 @@ Only while the sidebar is focused (see README for the details):
   cursor; `J` / `K` move it an eighth of the visible list
 - [x] `l` / `h` — open / close a folder
 - [x] `H` / `L` — cursor to the previous/next audible tab
+- [x] `[` / `]` — cursor to the previous/next listed folder
+- [x] `r` — rename the selected folder
 - [x] `;` — menu of the row; `m` — star a tab; `<` / `>` — where marks sit
 - [x] `f` / `F` / `x` — create a folder / move / unwrap; `Ctrl-Shift-E` — to the
   top; `v` — visual range

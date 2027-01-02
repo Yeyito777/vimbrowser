@@ -135,23 +135,30 @@ void CheckTree() {
   rows = TreeRows(tabs, folders, cursor, 1);
   assert((Drawn(tabs, folders, rows, 20) ==
           Lines{" Pinned", "  a.test", " ──────────────────", "  📂 Work/",
-                "  │ e.test", "  │ ───────────────", "  │ 📁 Nested/ 1  ◉",
-                "▸ │ d.test        ◉", "  b.test", "  📂 Empty/"}));
+                "    e.test", "    ───────────────", "    📁 Nested/ 1  ◉",
+                "▸   d.test        ◉", "  b.test", "  📂 Empty/"}));
   assert(Find(rows, {ItemType::kFolder, 2}).parent == 1);
   // The guide below the folder that takes a new tab is the bright one.
   assert(Find(rows, cursor).accent_level == 0);
   const auto paint = Find(rows, cursor).Paint(tabs, folders, 20, Marks::kRight);
   assert(paint.selected_background && paint.color == Color::kText);
-  assert((paint.spans[0] == Painted::Span{0, 4, Color::kAccent}));
+  assert((paint.spans[0] == Painted::Span{0, 2, Color::kAccent}));
+  assert((paint.lines == std::vector<Painted::Line>{{2, Color::kAccent}}));
 
   folders[1].expanded = true;
   rows = TreeRows(tabs, folders, cursor, 2);
   const Row& deep = Find(rows, {ItemType::kTab, 9});
   assert(deep.depth == 2 && deep.accent_level == 1);
   assert(deep.Paint(tabs, folders, 24, Marks::kRight).text ==
-         "  │ │ c.test        ★ ◉");
-  assert(deep.Paint(tabs, folders, 24, Marks::kAfter).text == "  │ │ c.test ◉ ★");
-  assert(deep.Paint(tabs, folders, 24, Marks::kBefore).text == "  │ │ ◉ ★ c.test");
+         "      c.test        ★ ◉");
+  assert(deep.Paint(tabs, folders, 24, Marks::kAfter).text == "      c.test ◉ ★");
+  assert(deep.Paint(tabs, folders, 24, Marks::kBefore).text == "      ◉ ★ c.test");
+  // The rows inside Nested interrupt the line of Work only in color.
+  std::vector<LineRun> runs;
+  for (size_t i = 0; i < rows.size(); ++i)
+    AddLines(runs, i, rows[i].Paint(tabs, folders, 24, Marks::kRight).lines);
+  assert((runs == std::vector<LineRun>{{2, Color::kGuide, 4, 5},
+                                       {4, Color::kAccent, 7, 1}}));
   // Two siblings of a folder share its guides, not the bright one.
   assert(Find(rows, cursor).accent_level == -1);
 
@@ -188,7 +195,8 @@ void CheckPaint() {
 
   const auto range = rows[0].Paint(tabs, folders, 27, Marks::kRight,
                                    {.in_range = true});
-  assert(range.text == "│ x.test" && range.selected_background);
+  assert(range.text == "  x.test" && range.selected_background &&
+         (range.lines == std::vector<Painted::Line>{{0, Color::kMuted}}));
   const auto pending = rows[1].Paint(tabs, folders, 27, Marks::kRight,
                                      {.pending_delete = true});
   assert(pending.color == Color::kError);

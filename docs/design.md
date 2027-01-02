@@ -94,8 +94,8 @@ The whale theme uses ANSI default red/yellow/blue/magenta for some tokens:
 - Selected row: background `sidebarSelBg` / `#0f193c`, `▸` in `accent` /
   `#1d9bf0`, text `#ffffff`. A visual range has `│` and the same background.
 - Active tab: bold `#ffffff`. Other tabs and folders: `muted`.
-- Folder guides (`│`) use `borderUnfocused`; the guide below the folder that takes
-  the next new tab uses `accent`.
+- Folder guides are unbroken 1 px lines behind the rows, in `borderUnfocused`.
+  The guide below the folder that takes the next new tab uses `accent`.
 - Marks at the right end: `◉` sound in `accent`, `★` star in `warning`.
 - Rows that the next `d` deletes are `error`.
 - Names that do not fit end in `…` and never run into the marks.

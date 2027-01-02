@@ -261,6 +261,26 @@ void BrowserWindow::MoveSidebarSelectionToAudible(int direction) {
   }
 }
 
+// `[` and `]`: the cursor goes to the previous or next listed folder.
+void BrowserWindow::MoveSidebarSelectionToFolder(int direction) {
+  EnsureSidebarSelection();
+  const auto rows = BuildSidebarDisplayRows();
+  const size_t count = rows.size();
+  const auto selected = std::find_if(rows.begin(), rows.end(),
+                                     [](const auto& row) { return row.selected; });
+  const size_t from = selected == rows.end()
+                          ? (direction > 0 ? count - 1 : 0)
+                          : static_cast<size_t>(selected - rows.begin());
+  for (size_t step = 1; step <= count; ++step) {
+    const auto& row =
+        rows[(direction > 0 ? from + step : from + count - step) % count];
+    if (row.item.type != SidebarItemType::kFolder) continue;
+    sidebar_selected_item_ = row.item;
+    RefreshSidebar();
+    return;
+  }
+}
+
 void BrowserWindow::ToggleSelectedTabStar() {
   bool any = false, all = true;
   const auto items = SelectedSidebarItems();

@@ -120,6 +120,25 @@ def tree(options, url):
         b.json("sidebar-select", "tab", leaf)
         assert row(b, "folder", 1)["expanded"] and row(b, "folder", 2)["expanded"]
 
+        # To the listed folders, around the ends.
+        assert keys(b, "]") == ("folder", 1) and keys(b, "]") == ("folder", 2)
+        assert keys(b, "]") == ("folder", 1)
+        # Reloads from a tab, and renames a folder.
+        b.js(100, "window.stale = true")
+        b.json("sidebar-select", "tab", 101)
+        keys(b, "r")
+
+        def reloaded():
+            try:
+                return b.js(100, "!window.stale")
+            except RuntimeError:  # between the two pages
+                return False
+        until(reloaded, "reload from a tab row")
+        b.json("sidebar-select", "folder", 2)
+        keys(b, "r")
+        assert b.json("status")["mode"] == "CMD-I"
+        b.json("sidebar-focus", "sidebar")
+
         # New tabs: below the cursor's tab, or first in the open folder.
         b.json("sidebar-select", "folder", 2)
         known = {t["id"] for t in b.json("tabs")["tabs"]}
@@ -172,6 +191,10 @@ def tree(options, url):
             until(lambda: at(b) != ("folder", 1), "cursor follows the pointer")
             mouse.at(60, 37)
             until(lambda: at(b) == ("folder", 1), "pointer on the folder")
+            if options.scale == 1:
+                # No gaps between the rows.
+                until(lambda: {mouse.rgb(17, y) for y in range(48, 96)} == {"1d9bf0"},
+                      "unbroken guide")
             b.json("sidebar-focus", "web")
             mouse.at(60, 61)
             time.sleep(0.3)

@@ -200,8 +200,16 @@ struct Painted {
     bool operator==(const Span&) const = default;
   };
 
+  // A line through the middle of a text column, over the row's full height.
+  struct Line {
+    int column;
+    Color color;
+    bool operator==(const Line&) const = default;
+  };
+
   std::string text;
   std::vector<Span> spans;
+  std::vector<Line> lines;
   Color color = Color::kText;
   bool bold = false;
   bool selected_background = false;
@@ -224,6 +232,11 @@ struct Painted {
     } else {
       spans.push_back({from, units, *tint});
     }
+  }
+
+  void AddLine(Color tint) {
+    lines.push_back({columns, tint});
+    Add("  ");
   }
 
   void PadTo(int width) {
@@ -288,8 +301,8 @@ struct Row {
     const int guides = std::min(depth, std::max(0, width - 14) / 2);
     const auto add_guides = [&] {
       for (int i = 0; i < guides; ++i) {
-        out.Add("│ ", i + depth - guides == accent_level ? Color::kAccent
-                                                         : Color::kGuide);
+        out.AddLine(i + depth - guides == accent_level ? Color::kAccent
+                                                       : Color::kGuide);
       }
     };
     if (kind == RowKind::kSeparator) {
@@ -307,10 +320,13 @@ struct Row {
                                      : Color::kMuted;
     out.bold = active && !state.pending_delete;
     out.selected_background = selected || state.in_range;
-    out.Add(selected ? "▸ " : state.in_range ? "│ " : "  ",
-            state.pending_delete ? Color::kError
-            : selected           ? Color::kAccent
-                                 : Color::kMuted);
+    if (state.in_range && !selected) {
+      out.AddLine(state.pending_delete ? Color::kError : Color::kMuted);
+    } else if (selected) {
+      out.Add("▸ ", state.pending_delete ? Color::kError : Color::kAccent);
+    } else {
+      out.Add("  ");
+    }
     add_guides();
     if (item.type == ItemType::kParent) {
       out.Add("..");
@@ -459,6 +475,29 @@ std::vector<Row> TreeRows(const Tabs& tabs,
     }
   }
   return rows;
+}
+
+// One line for each unbroken stretch of rows, so few views draw them all.
+struct LineRun {
+  int column;
+  Color color;
+  size_t first, count;
+  bool operator==(const LineRun&) const = default;
+};
+
+inline void AddLines(std::vector<LineRun>& runs, size_t row,
+                     const std::vector<Painted::Line>& lines) {
+  for (const auto& line : lines) {
+    const auto above = std::find_if(runs.begin(), runs.end(), [&](const auto& run) {
+      return run.column == line.column && run.color == line.color &&
+             run.first + run.count == row;
+    });
+    if (above != runs.end()) {
+      ++above->count;
+    } else {
+      runs.push_back({line.column, line.color, row, 1});
+    }
+  }
 }
 
 // Selecting a folder already selects what is inside it.

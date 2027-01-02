@@ -287,7 +287,8 @@ and profile only. Requires `xenv`, `vimbrowser-cli`, Python and Pillow.
 - in the focused sidebar, `Shift+j` / `Shift+k` move the selection by an eighth of
   the visible list, stop at the ends and open nothing. They extend a visual range
 - `H` / `L` in the focused sidebar move the selection to the previous/next tab that
-  is playing sound, also inside closed folders. `[` / `]` switch to it
+  is playing sound, also inside closed folders. `[` / `]` move it to the previous/next listed
+  folder, around the ends. `r` renames the folder under the selection
 - `;` or a right click on a row (X11) opens its menu: copy the URL, star, pin, move
   out of the folder and close for a tab; rename, pin, move out, unwrap and delete
   for a folder. Deleting a folder asks once more
@@ -341,9 +342,9 @@ and profile only. Requires `xenv`, `vimbrowser-cli`, Python and Pillow.
   `?` opens a backward in-page search prompt, and `n` / `N` repeat the last page
   search in the same/opposite direction; `:noh` clears the current page search
   highlights while keeping the last search term available for repeat
-- in website-normal/normal web modes or with the sidebar focused, `r` reloads the
-  active page, `R` reloads it while bypassing cache, `p` opens the clipboard in
-  the current tab, and `P` opens the clipboard in a new tab
+- in website-normal/normal web modes or with a tab selected in the focused
+  sidebar, `r` reloads the active page, `R` reloads it while bypassing cache, `p`
+  opens the clipboard in the current tab, and `P` opens the clipboard in a new tab
 - from either website or sidebar focus, `Ctrl+1` through `Ctrl+9` focus that tab;
   `yy`, `yt`, and `ym` copy the active page URL, title, and Markdown link, while
   `Ctrl+Shift+Y` copies the active page DOM

@@ -24,6 +24,8 @@ constexpr cef_color_t kVimVisual = Rgb(199, 146, 234);    // #c792ea
 constexpr cef_color_t kUserBg = Rgb(9, 13, 53);           // #090d35
 constexpr cef_color_t kSidebarBg = Rgb(3, 8, 20);         // #030814
 constexpr cef_color_t kSidebarSelBg = Rgb(15, 25, 60);    // #0f193c
+// kSidebarSelBg over kSidebarBg, for rows that let the guide lines through.
+constexpr cef_color_t kSidebarSelTint = CefColorSetARGB(51, 63, 93, 220);
 constexpr cef_color_t kSelectionBg = Rgb(79, 82, 88);     // #4f5258
 constexpr cef_color_t kSearchBg = Rgb(252, 224, 148);     // #fce094
 constexpr cef_color_t kSearchFg = Rgb(0, 5, 15);          // #00050f

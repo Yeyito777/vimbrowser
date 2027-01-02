@@ -643,26 +643,6 @@ void BrowserWindow::ActivateRelative(int delta) {
   ActivateTab(static_cast<size_t>(next));
 }
 
-bool BrowserWindow::ActivateRelativeAudible(int delta) {
-  if (tabs_.empty() || delta == 0) {
-    return false;
-  }
-
-  const size_t count = tabs_.size();
-  const int direction = delta > 0 ? 1 : -1;
-  for (size_t step = 1; step <= count; ++step) {
-    const size_t offset = step % count;
-    const size_t index = direction > 0
-                             ? (tabs_.active_index() + offset) % count
-                             : (tabs_.active_index() + count - offset) % count;
-    if (tabs_[index].audible) {
-      ActivateTab(index);
-      return true;
-    }
-  }
-  return false;
-}
-
 void BrowserWindow::ActivateFirstTab() {
   ActivateTab(0);
 }

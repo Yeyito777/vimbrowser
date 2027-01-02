@@ -1209,9 +1209,15 @@ void BrowserWindow::BuildChrome() {
   sidebar_panel_->SetToFillLayout();
   main_panel_->AddChildView(sidebar_panel_);
 
+  sidebar_lines_panel_ = CefPanel::CreatePanel(this);
+  sidebar_lines_panel_->SetID(kSidebarLinesPanelId);
+  sidebar_lines_panel_->SetBackgroundColor(theme::kTransparent);
+  sidebar_lines_panel_->SetToFillLayout();
+  sidebar_panel_->AddChildView(sidebar_lines_panel_);
+
   sidebar_content_panel_ = CefPanel::CreatePanel(nullptr);
   sidebar_content_panel_->SetID(kSidebarContentPanelId);
-  sidebar_content_panel_->SetBackgroundColor(theme::kSidebarBg);
+  sidebar_content_panel_->SetBackgroundColor(theme::kTransparent);
   CefBoxLayoutSettings sidebar_content_settings = {};
   sidebar_content_settings.size = sizeof(sidebar_content_settings);
   sidebar_content_settings.horizontal = false;
@@ -1762,6 +1768,8 @@ void BrowserWindow::OnWindowDestroyed(CefRefPtr<CefWindow> window) {
   sidebar_rows_.clear();
   sidebar_spacer_ = nullptr;
   sidebar_content_panel_ = nullptr;
+  sidebar_line_views_.clear();
+  sidebar_lines_panel_ = nullptr;
   sidebar_panel_ = nullptr;
   main_panel_ = nullptr;
   root_panel_ = nullptr;
@@ -2206,7 +2214,15 @@ bool BrowserWindow::HandleNormalModeKey(const CefKeyEvent &event) {
     const char shared_website_key = PlainKeyChar(event);
     if (shared_website_key == 'r' || shared_website_key == 'p' ||
         shared_website_key == 'P' || shared_website_key == 'R') {
-      sidebar_pending_keys_.clear();
+      if (!sidebar_pending_keys_.empty()) {
+        sidebar_pending_keys_.clear();
+        RefreshSidebar();
+      }
+      if (shared_website_key == 'r' &&
+          sidebar_selected_item_.type == SidebarItemType::kFolder) {
+        BeginRenameFolderPrompt();
+        return true;
+      }
       return HandleWebsiteCommandKey(event);
     }
 
@@ -2281,10 +2297,10 @@ bool BrowserWindow::HandleNormalModeKey(const CefKeyEvent &event) {
       }
       return true;
     case '[':
-      ActivateRelativeAudible(-1);
+      MoveSidebarSelectionToFolder(-1);
       return true;
     case ']':
-      ActivateRelativeAudible(1);
+      MoveSidebarSelectionToFolder(1);
       return true;
     case 'H':
       MoveSidebarSelectionToAudible(-1);
@@ -2564,6 +2580,12 @@ CefSize BrowserWindow::GetPreferredSize(CefRefPtr<CefView> view) {
   const int id = view->GetID();
   const bool sidebar_search = IsSidebarSearchMode();
   const int command_height = sidebar_search ? kStatusBarHeight : kCommandHeight;
+  if (InIdRange(id, kSidebarLineBaseId,
+                static_cast<int>(sidebar_line_views_.size()))) {
+    const auto& run =
+        sidebar_line_views_[static_cast<size_t>(id - kSidebarLineBaseId)].run;
+    return CefSize(1, run ? static_cast<int>(run->count) * kSidebarRowHeight : 1);
+  }
   if (id == kSidebarPanelId) {
     return CefSize(kSidebarContentWidth, 1);
   }
@@ -3884,12 +3906,12 @@ cef_color_t BrowserWindow::SidebarColor(sidebar::Color color) {
 
 void BrowserWindow::StyleSidebarRow(SidebarRowViews& views) {
   StyleTextfield(views.row, SidebarColor(views.painted.color),
-                 views.painted.selected_background ? theme::kSidebarSelBg
-                                                   : theme::kSidebarBg,
+                 views.painted.selected_background ? theme::kSidebarSelTint
+                                                   : theme::kTransparent,
                  views.painted.bold ? "monospace, Bold 12px" : "monospace, 12px");
   // Headings and rules are not something to press.
-  views.row->SetHoverBackgroundColor(views.entry ? theme::kSidebarSelBg
-                                                 : theme::kSidebarBg);
+  views.row->SetHoverBackgroundColor(views.entry ? theme::kSidebarSelTint
+                                                 : theme::kTransparent);
   ColorSidebarRowText(views);
 }
 
@@ -3900,6 +3922,64 @@ void BrowserWindow::ColorSidebarRowText(SidebarRowViews& views) {
     views.row->ApplyTextColor(SidebarColor(span.color),
                               CefRange(span.from, span.to));
   }
+}
+
+void BrowserWindow::PlaceSidebarLines() {
+  if (!sidebar_lines_panel_) return;
+  // Only a layout tells how wide text is.
+  static const double column_width = [this] {
+    CefBoxLayoutSettings settings = {};
+    settings.size = sizeof(settings);
+    settings.horizontal = true;
+    settings.cross_axis_alignment = CEF_AXIS_ALIGNMENT_START;
+    const auto probe = CefPanel::CreatePanel(nullptr);
+    probe->SetToBoxLayout(settings);
+    probe->SetSize(CefSize(2000, 100));
+    int width[2] = {};
+    for (int i = 0; i < 2; ++i) {
+      const auto label = CefLabelButton::CreateLabelButton(
+          this, std::string(static_cast<size_t>(20 + 100 * i), '0'));
+      label->SetFontList("monospace, 12px");
+      probe->AddChildView(label);
+      probe->Layout();
+      width[i] = label->GetBounds().width;
+    }
+    const double measured = (width[1] - width[0]) / 100.0;
+    return measured > 4 ? measured : 7.0;
+  }();
+  // Each line has a panel of its own over the whole list, whose insets place it.
+  while (sidebar_line_views_.size() < sidebar_lines_.size()) {
+    auto& view = sidebar_line_views_.emplace_back();
+    view.frame = CefPanel::CreatePanel(this);
+    view.frame->SetID(kSidebarLinesPanelId);
+    view.frame->SetBackgroundColor(theme::kTransparent);
+    view.line = CefPanel::CreatePanel(this);
+    view.line->SetID(kSidebarLineBaseId +
+                     static_cast<int>(sidebar_line_views_.size()) - 1);
+    view.frame->AddChildView(view.line);
+    sidebar_lines_panel_->AddChildView(view.frame);
+  }
+  for (size_t i = 0; i < sidebar_line_views_.size(); ++i) {
+    auto& view = sidebar_line_views_[i];
+    std::optional<sidebar::LineRun> run;
+    if (i < sidebar_lines_.size()) run = sidebar_lines_[i];
+    if (view.run == run) continue;
+    view.run = run;
+    view.line->SetVisible(run.has_value());
+    if (!run) continue;
+    CefBoxLayoutSettings settings = {};
+    settings.size = sizeof(settings);
+    settings.horizontal = true;
+    settings.cross_axis_alignment = CEF_AXIS_ALIGNMENT_START;
+    settings.inside_border_insets.left =
+        static_cast<int>((run->column + 0.5) * column_width);
+    settings.inside_border_insets.top =
+        static_cast<int>(run->first) * kSidebarRowHeight;
+    view.frame->SetToBoxLayout(settings);
+    view.line->SetBackgroundColor(SidebarColor(run->color));
+    view.line->InvalidateLayout();
+  }
+  sidebar_lines_panel_->Layout();
 }
 
 bool BrowserWindow::RefreshSidebar() {
@@ -3921,7 +4001,7 @@ bool BrowserWindow::RefreshSidebar() {
   if (!sidebar_spacer_) {
     sidebar_spacer_ = CefTextfield::CreateTextfield(this);
     sidebar_spacer_->SetID(kSidebarSpacerId);
-    StyleTextfield(sidebar_spacer_, theme::kText, theme::kSidebarBg,
+    StyleTextfield(sidebar_spacer_, theme::kText, theme::kTransparent,
                    "monospace, 12px");
     sidebar_content_panel_->AddChildView(sidebar_spacer_);
     if (auto layout = sidebar_content_panel_->GetLayout()) {
@@ -3992,10 +4072,17 @@ bool BrowserWindow::RefreshSidebar() {
     }
     if (before.selected_background != views.painted.selected_background) {
       views.row->SetBackgroundColor(views.painted.selected_background
-                                        ? theme::kSidebarSelBg
-                                        : theme::kSidebarBg);
+                                        ? theme::kSidebarSelTint
+                                        : theme::kTransparent);
     }
     ColorSidebarRowText(views);
+  }
+  std::vector<sidebar::LineRun> lines;
+  for (size_t i = 0; i < count; ++i)
+    sidebar::AddLines(lines, i, sidebar_rows_[i].painted.lines);
+  if (sidebar_lines_ != lines) {
+    sidebar_lines_ = std::move(lines);
+    PlaceSidebarLines();
   }
   if (resized) {
     sidebar_content_panel_->InvalidateLayout();
@@ -5085,14 +5172,19 @@ void BrowserWindow::RestyleView(CefRefPtr<CefView> view) {
   const int id = view->GetID();
   if (id == kSidebarPanelId) {
     view->SetBackgroundColor(theme::kSidebarBg);
-  } else if (id == kSidebarContentPanelId) {
-    view->SetBackgroundColor(theme::kSidebarBg);
+  } else if (id == kSidebarContentPanelId || id == kSidebarLinesPanelId) {
+    view->SetBackgroundColor(theme::kTransparent);
   } else if (id == kSidebarRowId) {
     for (auto& views : sidebar_rows_)
       if (views.styled && views.row->IsSame(view)) StyleSidebarRow(views);
+  } else if (InIdRange(id, kSidebarLineBaseId,
+                       static_cast<int>(sidebar_line_views_.size()))) {
+    const auto& run =
+        sidebar_line_views_[static_cast<size_t>(id - kSidebarLineBaseId)].run;
+    if (run) view->SetBackgroundColor(SidebarColor(run->color));
   } else if (id == kSidebarSpacerId) {
     if (sidebar_spacer_) {
-      StyleTextfield(sidebar_spacer_, theme::kText, theme::kSidebarBg,
+      StyleTextfield(sidebar_spacer_, theme::kText, theme::kTransparent,
                      "monospace, 12px");
     }
   } else if (id == kSidebarBorderPanelId ||
