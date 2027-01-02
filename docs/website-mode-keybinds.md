@@ -60,6 +60,17 @@ Approved website-mode keybinds to port from the user's qutebrowser config/defaul
 - [x] `[` / `]` while sidebar-focused — focus previous/next audible tab with
   wraparound; audible tabs are marked `◉` in the accent color
 
+Only while the sidebar is focused (see README for the details):
+
+- [x] `j` / `k`, `gg` / `G`, `Ctrl-D` / `Ctrl-U`, `Ctrl-F` / `Ctrl-B` — move the
+  cursor; `J` / `K` move it an eighth of the visible list
+- [x] `l` / `h` — open / close a folder
+- [x] `H` / `L` — cursor to the previous/next audible tab
+- [x] `;` — menu of the row; `m` — star a tab; `<` / `>` — where marks sit
+- [x] `f` / `F` / `x` — create a folder / move / unwrap; `Ctrl-Shift-E` — to the
+  top; `v` — visual range
+- [x] `u` / `Ctrl-R` — undo / redo closing tabs and deleting folders
+
 ## Zoom
 
 - [x] `=` — zoom in

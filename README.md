@@ -272,48 +272,57 @@ and profile only. Requires `xenv`, `vimbrowser-cli`, Python and Pillow.
 - when the tab sidebar is focused, `O` opens the command line to open a new tab
 - `t` opens the command line prefilled with `:tab-focus ` from either the web
   view or the focused tab sidebar
-- the sidebar has durable, nested Exocortex-style folders. The root starts
-  directly with its entries instead of a redundant `Tabs` title or permanent
-  separator; nested folders show a compact folder-name breadcrumb, `..`, and
-  `📁 name/ N` rows with recursive tab counts and descendant audio activity.
-  Folder structure, tab placement, sibling order, and the browsed folder survive
-  profile restarts
+- the sidebar is a tree of tabs and nested folders. `Enter`, a click or `l` opens
+  a folder in place (`l` on an open folder steps into it), `Enter`, `h` and
+  `Backspace` close it, and a second `h` goes to the folder around the cursor.
+  Guides connect nested rows, and the one below the folder that takes the next new
+  tab has the accent color. A closed folder shows its recursive tab count. Folder
+  structure, placement, order and which folders are open survive restarts
+- `:folders navigate` shows one folder at a time instead, with a heading and `..`
+  on top; `:folders tree` goes back. The choice is saved
 - when the tab sidebar is focused, `j` / `k` move its selection without changing
-  the visible page; `Enter` activates a selected tab or enters a selected folder,
-  `l` enters a folder, and `h` / `Backspace` returns to its parent. Outside insert
-  mode, `Shift+j` / `Shift+k` focus the sidebar and continue from that same visual
-  selection, following the visible sibling order inside the browsed folder rather
-  than the tabs' backing-vector enumeration
+  the visible page, and `Enter` activates a selected tab. Outside insert mode,
+  `Shift+j` / `Shift+k` in the page focus the sidebar and continue one row from
+  that same selection
 - in the focused sidebar, `Shift+j` / `Shift+k` move the selection by an eighth of
-  the visible list, stop at the ends and open nothing
-- sidebar rows use a height-bounded Exocortex-style viewport when tabs/folders
-  overflow the available space. The mouse wheel scrolls that viewport one row at
-  a time with the same sticky-cursor behavior as `Ctrl+E` / `Ctrl+Y`; `Ctrl+D` /
-  `Ctrl+U` and `Ctrl+F` / `Ctrl+B` provide half- and full-page scrolling
-- tabs and folders can be pinned through the IPC `tab-pin` / `folder-pin`
-  commands. Pinned items are durable, share the leading `Pinned` section, and
-  get the only section separator in the list; unpinning returns an item to the
-  top of the regular entries
-- sidebar `/` and `?` open Exocortex-style forward/backward live search over all
-  folder names and tab titles/URLs, including results inside nested folders.
-  `Escape` restores the exact pre-search folder and selection, `Enter` confirms
-  the filter, `n` / `N` repeat it in the same/opposite direction, a second
-  `Enter` opens the selected result, and sidebar `:noh` clears the filter while
-  revealing that result in its containing folder
-- sidebar `f` creates a folder in the current folder; `F` moves the selected tab,
-  folder, or visual range to `/`, `..`, or an autocompleted folder path;
-  `:folder-rename` renames the selected folder; `e` / `E` reorder the selected
-  sibling; and `x` unwraps a folder while retaining its children. Press `v`/`V`
-  to start or clear a
-  contiguous visual selection. `d`/`D` immediately deletes a focused tab or a
-  tab-only visual range; selections containing folders still require `dd`/`DD`
-  because recursive folder deletion closes/destroys all contained tab backends.
-  After deletion or a move out of the current folder, focus stays near the
-  removed visual position and prefers the same pinned/unpinned section
-- tabs currently emitting audio are shown in the sidebar as `◉` before their
-  URL; only that status icon is rendered with the theme accent color. When the
-  tab sidebar is focused, `[` / `]` move to the previous/next audible tab with
-  wraparound
+  the visible list, stop at the ends and open nothing. They extend a visual range
+- `H` / `L` in the focused sidebar move the selection to the previous/next tab that
+  is playing sound, also inside closed folders. `[` / `]` switch to it
+- `;` or a right click on a row (X11) opens its menu: copy the URL, star, pin, move
+  out of the folder and close for a tab; rename, pin, move out, unwrap and delete
+  for a folder. Deleting a folder asks once more
+- the pointer moves the selection while the sidebar is focused, and does nothing to
+  it otherwise
+- a new tab opens below the selected folder or tab, first in a selected open
+  folder
+- sidebar rows use a height-bounded viewport when tabs/folders overflow the
+  available space. The mouse wheel scrolls that viewport one row at a time with the
+  same sticky-cursor behavior as `Ctrl+E` / `Ctrl+Y`; `Ctrl+D` / `Ctrl+U` and
+  `Ctrl+F` / `Ctrl+B` provide half- and full-page scrolling
+- tabs and folders can be pinned from their menu or through the IPC `tab-pin` /
+  `folder-pin` commands. Pinned items are durable and lead their folder, with a
+  separator after them; unpinning returns an item to the top of the regular entries
+- sidebar `/` and `?` open forward/backward live search over all folder names and
+  tab titles/URLs, including results inside closed folders. `Escape` restores the
+  exact pre-search selection, `Enter` confirms the filter, `n` / `N` repeat it in
+  the same/opposite direction, a second `Enter` opens the selected result, and
+  sidebar `:noh` clears the filter and shows that result in its folder
+- sidebar `f` creates a folder around the cursor's place; `F` moves the selected
+  tab, folder, or visual range to an autocompleted folder path, nearby folders
+  first, to `..` or to the top level (`/` or nothing); `Ctrl+Shift+E` moves the
+  selection to the top of its section; `:folder-rename` renames the selected
+  folder; `e` / `E` reorder the selected sibling; and `x` unwraps a folder while
+  retaining its children. Press `v`/`V` to start or clear a contiguous visual
+  selection
+- `d`/`D` immediately closes a focused tab or a tab-only visual range; selections
+  containing folders still require `dd`/`DD`, because deleting a folder closes all
+  its tabs. The rows turn red between the two keys. Afterwards the cursor stays near
+  the removed place
+- `u` undoes the last close or delete as one step: the folders and every tab that
+  was in them come back where they were. `Ctrl+R` in the sidebar closes them again
+- `m` in the sidebar stars a tab. Tabs playing sound have a `◉`, and a closed folder
+  shows one with the number of them. Marks sit at the right end of a row; `<` and
+  `>` move them next to the name and in front of it
 - in website-normal and regular Vim normal web modes, `i` / `a` enter insert
   mode
 - in website-normal/normal web modes, `f` starts browser hints and `F`

@@ -90,12 +90,15 @@ The whale theme uses ANSI default red/yellow/blue/magenta for some tokens:
 ### Left tab sidebar
 
 - Body background: `sidebarBg` / `#030814`.
-- Active tab row background: `sidebarSelBg` / `#0f193c`.
-- Active tab marker (`▸` or future equivalent): `accent` / `#1d9bf0` or
-  `vimNormal` / `#48cae4` if it specifically represents normal-mode focus.
-- Active tab text: `#ffffff` unless deliberately muted.
-- Inactive tab text: `#ffffff` for the title/domain; optional inactive metadata
-  may use `muted` / `#646464`.
+- Width: 27 columns of the sidebar font and the border.
+- Selected row: background `sidebarSelBg` / `#0f193c`, `▸` in `accent` /
+  `#1d9bf0`, text `#ffffff`. A visual range has `│` and the same background.
+- Active tab: bold `#ffffff`. Other tabs and folders: `muted`.
+- Folder guides (`│`) use `borderUnfocused`; the guide below the folder that takes
+  the next new tab uses `accent`.
+- Marks at the right end: `◉` sound in `accent`, `★` star in `warning`.
+- Rows that the next `d` deletes are `error`.
+- Names that do not fit end in `…` and never run into the marks.
 - Row height should stay compact and terminal-like.
 
 ### Command line

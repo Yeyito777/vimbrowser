@@ -215,8 +215,10 @@ Notes:
 - `folder_id` is the tab's durable sidebar folder (`0` is the root).
 - `sidebar_sort_order` is its durable order among sidebar siblings, and `pinned`
   reports whether it belongs to that folder's leading pinned section.
+- `starred` reports the star a tab was given in the sidebar.
 - `current_folder_id`, `sidebar_selected_type`, and `sidebar_selected_id`
-  expose the folder view and keyboard selection independently of the active tab.
+  expose the folder that takes the next new tab and the keyboard selection
+  independently of the active tab.
 - `fps` is `null` when no native compositor sample is available.
 
 ### Sidebar folders
@@ -265,12 +267,16 @@ its browser backend.
 Returns canonical sidebar UI state, including visibility, focus, current folder,
 selected item, active search/filter state, and every currently displayed row.
 Folder and tab entry rows include stable item IDs and pinned state; tab rows
-also include their zero-based tab index.
+also include their zero-based tab index and `starred`. `folder_view` is `tree` or
+`navigate`. Entry rows carry their `parent_id` and `depth` (always `0` in the
+navigate view and in search results), and folder rows whether they are `expanded`.
 
 #### `sidebar-folder <folderid|0>`
 
-Browses a folder in the sidebar without activating or reloading a tab. Any active
-sidebar search filter is cleared so the requested folder is shown directly.
+Shows a folder in the sidebar without activating or reloading a tab. The tree view
+opens it and the folders around it and puts the cursor on it; `0` puts the cursor on
+an entry of the root. The navigate view lists its contents. Any active sidebar search
+filter is cleared so the requested folder is shown directly.
 
 #### `sidebar-visibility <on|off|toggle>`
 
@@ -285,8 +291,9 @@ sidebar and makes it visible. An active command/search prompt is canceled first.
 #### `sidebar-select <tab|folder|parent> [id]`
 
 Moves only the sidebar cursor, without activating a tab or entering a folder.
-Selecting a tab or folder automatically browses its containing folder, so nested
-items can be selected directly by stable ID. Forms are:
+Selecting a tab or folder opens the folders around it, so nested items can be
+selected directly by stable ID. `parent` selects the folder around the cursor, or
+`..` in the navigate view. Forms are:
 
 ```text
 sidebar-select tab <tabid>
@@ -297,7 +304,8 @@ sidebar-select parent
 #### `sidebar-activate`
 
 Performs the sidebar `Enter` action on the current selection: activates a tab,
-enters a folder, or follows `..` to the parent. Returns updated `sidebar` JSON.
+opens or closes a folder, or in the navigate view enters a folder or follows `..` to
+the parent. Returns updated `sidebar` JSON.
 
 #### `sidebar-search ...`
 
@@ -376,8 +384,8 @@ tab and sidebar folder, focus, selection and scroll. Only the explicit
 Context storage isolation is independent of folder placement. IDs, folder,
 context and normal sidebar ordering persist in the usual tab state.
 
-Legacy open commands remain unchanged: when the sidebar has focus they inherit
-its current folder; otherwise they inherit the active tab's folder (or root).
+Legacy open commands use `current_folder_id` while the sidebar is visible;
+otherwise they inherit the active tab's folder (or root).
 Separate command names prevent older browsers from interpreting an unsupported
 folder option as search text. Discover support through `commands`; do not
 silently fall back to opening elsewhere.
