@@ -192,6 +192,11 @@ std::vector<Row> Rows(const Tabs& tabs,
   return rows;
 }
 
+// Shift+J/K moves an eighth of the visible list, like half of half a page.
+inline int ShiftJkRows(size_t viewport_rows) {
+  return static_cast<int>(std::max<size_t>(1, viewport_rows / 2 / 4));
+}
+
 // Use the same inclusive interval for painting and for bulk operations. A
 // separator inside the interval doesn't itself become a selected item.
 struct VisualRange {

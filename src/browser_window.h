@@ -545,6 +545,7 @@ class BrowserWindow final : public CefWindowDelegate,
   void EnsureSidebarSelection();
   void RevealTabInSidebar(size_t index);
   void MoveSidebarSelection(int delta);
+  void MoveSidebarSelectionByKey(int direction);
   void MoveSidebarSelectionToEdge(bool last);
   bool ScrollSidebarByKey(char key);
   size_t SidebarFixedRowCount(

@@ -2057,13 +2057,11 @@ bool BrowserWindow::OnAccelerator(CefRefPtr<CefWindow> window, int command_id) {
       return true;
     }
     if (command_id == kAcceleratorTabNext) {
-      SetFocusArea(FocusArea::kTabSidebar);
-      MoveSidebarSelection(1);
+      MoveSidebarSelectionByKey(1);
       return true;
     }
     if (command_id == kAcceleratorTabPrevious) {
-      SetFocusArea(FocusArea::kTabSidebar);
-      MoveSidebarSelection(-1);
+      MoveSidebarSelectionByKey(-1);
       return true;
     }
   }
@@ -2186,7 +2184,7 @@ bool BrowserWindow::HandleNormalModeKey(const CefKeyEvent &event) {
     if (focus_area_ != FocusArea::kTabSidebar) {
       return false;
     }
-    MoveSidebarSelection(1);
+    MoveSidebarSelectionByKey(1);
     return true;
   }
 
@@ -2194,7 +2192,7 @@ bool BrowserWindow::HandleNormalModeKey(const CefKeyEvent &event) {
     if (focus_area_ != FocusArea::kTabSidebar) {
       return false;
     }
-    MoveSidebarSelection(-1);
+    MoveSidebarSelectionByKey(-1);
     return true;
   }
 
@@ -4967,12 +4965,10 @@ bool BrowserWindow::HandleWebsiteCommandKey(const CefKeyEvent &event) {
     OpenClipboard(true);
     return true;
   case 'J':
-    SetFocusArea(FocusArea::kTabSidebar);
-    MoveSidebarSelection(1);
+    MoveSidebarSelectionByKey(1);
     return true;
   case 'K':
-    SetFocusArea(FocusArea::kTabSidebar);
-    MoveSidebarSelection(-1);
+    MoveSidebarSelectionByKey(-1);
     return true;
   case 'd':
     CloseActiveTab(CloseFocus::kNextTab);

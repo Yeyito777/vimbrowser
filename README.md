@@ -284,6 +284,8 @@ and profile only. Requires `xenv`, `vimbrowser-cli`, Python and Pillow.
   mode, `Shift+j` / `Shift+k` focus the sidebar and continue from that same visual
   selection, following the visible sibling order inside the browsed folder rather
   than the tabs' backing-vector enumeration
+- in the focused sidebar, `Shift+j` / `Shift+k` move the selection by an eighth of
+  the visible list, stop at the ends and open nothing
 - sidebar rows use a height-bounded Exocortex-style viewport when tabs/folders
   overflow the available space. The mouse wheel scrolls that viewport one row at
   a time with the same sticky-cursor behavior as `Ctrl+E` / `Ctrl+Y`; `Ctrl+D` /

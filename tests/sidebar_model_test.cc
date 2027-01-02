@@ -90,6 +90,8 @@ void CheckRows() {
   assert(all[1].item == selected);
   assert(all[2].item == (Item{ItemType::kTab, 9}));
   assert(Rows(Tabs{}, Folders{}, {}, 0, {}).empty());
+  assert(ShiftJkRows(0) == 1 && ShiftJkRows(15) == 1 && ShiftJkRows(16) == 2);
+  assert(ShiftJkRows(43) == 5 && ShiftJkRows(56) == 7);
 }
 }  // namespace
 

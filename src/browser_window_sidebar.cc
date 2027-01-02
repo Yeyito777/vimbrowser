@@ -145,11 +145,23 @@ void BrowserWindow::MoveSidebarSelection(int delta) {
   auto selected = std::find(items.begin(), items.end(), sidebar_selected_item_);
   int index =
       selected == items.end() ? 0 : static_cast<int>(selected - items.begin());
-  index = std::clamp(index + (delta > 0 ? 1 : -1), 0,
+  index = std::clamp(index + delta, 0,
                      static_cast<int>(items.size()) - 1);
   sidebar_selected_item_ = items[static_cast<size_t>(index)];
   sidebar_pending_keys_.clear();
   RefreshSidebar();
+}
+
+// From the page Shift+J/K goes to the sidebar and its next row. In the sidebar
+// it is the large step: an eighth of the visible list, without opening anything.
+void BrowserWindow::MoveSidebarSelectionByKey(int direction) {
+  const bool in_sidebar = focus_area_ == FocusArea::kTabSidebar;
+  if (!in_sidebar) SetFocusArea(FocusArea::kTabSidebar);
+  const int rows =
+      in_sidebar ? sidebar::ShiftJkRows(SidebarViewportRowCapacity(
+                       SidebarFixedRowCount(BuildSidebarDisplayRows())))
+                 : 1;
+  MoveSidebarSelection(direction * rows);
 }
 
 void BrowserWindow::MoveSidebarSelectionToEdge(bool last) {
