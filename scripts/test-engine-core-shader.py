@@ -110,11 +110,17 @@ def run(release, root, url, pdf, require_cache):
         return Image.open(BytesIO(subprocess.check_output(
             [release/'vimbrowser-ipc', 'screenshot', str(tab)], env=env, timeout=35))).convert('RGB')
 
-    def pixel_match(tab, css_color):
+    def match(tab, css_color, points):
         rgb = tuple(map(int, re.findall(r'\d+', css_color)))
         image = screenshot(tab)
+        return all(image.getpixel(pt) == rgb for pt in points)
+
+    def pixel_match(tab, css_color):
         # Body below the fixed pane and the same spot in the OOPIF.
-        return all(image.getpixel(pt) == rgb for pt in [(120, 201), (450, 221)])
+        return match(tab, css_color, [(120, 201), (450, 221)])
+
+    def body_match(tab, css_color):
+        return match(tab, css_color, [(120, 201)])
 
     def evaluate(tab, fid, expr):
         # The IPC value converter does not preserve nested JS values.
@@ -141,19 +147,18 @@ def run(release, root, url, pdf, require_cache):
     def opened():
         return (root/'ipc.sock').exists() and tabs()
 
-    white = 'rgb(255, 255, 255)'
+    # What is painted. Pages read their own white all the time.
+    white, shaded = 'rgb(255, 255, 255)', 'rgb(0, 5, 15)'
     browser = start(url+'/root')
     try:
         first = wait(opened)[0]['id']
         main, child = frame(first), frame(first, True)
-        shaded = main('initial')
-        assert shaded and shaded != white
         for js in (main, child):
-            assert js('initial') == shaded and wait(lambda: js('beforePaint')) == shaded
+            assert js('initial') == white and wait(lambda: js('beforePaint')) == white
         wait(lambda: pixel_match(first, shaded))
         ipc('shader', 'off')
-        wait(lambda: main('sample()') == white and child('sample()') == white)
         wait(lambda: pixel_match(first, white))
+        assert main('sample()') == white and child('sample()') == white
     finally:
         stop(browser)
 
@@ -172,27 +177,26 @@ def run(release, root, url, pdf, require_cache):
         # Focus is per frame tree. Snapshot it after the child receives focus.
         original = [js('read()') for js in (main, child)]
         ipc('shader', 'on')
-        wait(lambda: main('sample()') == shaded)
-        wait(lambda: child('sample()') == shaded)
+        wait(lambda: pixel_match(first, shaded))
         ipc('open-focus-tab', url+'/root')
         second = tabs()[-1]['id']
         assert second != first
         foreground = frame(second)
-        assert wait(lambda: foreground('beforePaint')) == shaded
-        assert foreground('initial') == shaded
-        assert foreground('setup()') == [shaded, shaded, 0, 651, 321, True, 1, 4]
+        assert wait(lambda: foreground('beforePaint')) == white
+        assert foreground('initial') == white
+        assert foreground('setup()') == [white, white, 0, 651, 321, True, 1, 4]
         for target, color in [('off', white), ('on', shaded), ('off', white)]:
             ipc('shader', target)
-            for js in (foreground, main, child):
-                wait(lambda: js('sample()') == color)
+            wait(lambda: pixel_match(second, color))
             for js, expect in zip((main, child), original):
-                expect[1] = color
                 actual = js('read()')
                 assert actual == expect, (actual, expect)
-            assert foreground('read()') == [shaded, color, 0, 651, 321, True, 1, 4]
-            wait(lambda: pixel_match(second, color))
+            assert foreground('read()') == [white, white, 0, 651, 321, True, 1, 4]
+            wait(lambda: pixel_match(first, color))
         ipc('open-focus-tab', url+'/root')
-        assert frame(tabs()[-1]['id'])('initial') == white
+        third = tabs()[-1]['id']
+        assert frame(third)('initial') == white
+        wait(lambda: pixel_match(third, white))
         ipc('open-focus-tab', url+'/cache')
         cache_tab = tabs()[-1]['id']
         old = frame(cache_tab, path='/cache')
@@ -200,18 +204,17 @@ def run(release, root, url, pdf, require_cache):
         ipc('open', cache_tab, url.replace('127.0.0.1', 'localhost')+'/away')
         away = frame(cache_tab, path='/away')
         ipc('shader', 'on')
-        wait(lambda: away('sample()') == shaded)
+        wait(lambda: body_match(cache_tab, shaded))
+        assert away('sample()') == white
         ipc('back', cache_tab)
         restored = frame(cache_tab, path='/cache')
         persisted, on_show = wait(lambda: restored('shown'))
-        assert on_show == shaded and restored('sample()') == shaded
-        if persisted:
-            assert restored('initial') == white, 'expected original cached document'
-        else:
+        assert on_show == white and restored('sample()') == white
+        wait(lambda: body_match(cache_tab, shaded))
+        if not persisted:
             assert not require_cache, restored('performance.getEntriesByType("navigation")[0].notRestoredReasons')
-            assert restored('initial') == shaded, 'reloaded document must start shaded'
         ipc('shader', 'off')
-        wait(lambda: restored('sample()') == white)
+        wait(lambda: body_match(cache_tab, white))
         if pdf:
             ipc('open-focus-tab', pdf.as_uri())
             pdf_tab = tabs()[-1]['id']
@@ -235,7 +238,7 @@ def run(release, root, url, pdf, require_cache):
             wait(pdf_ready)
             for target, color in [('on', shaded), ('off', white)]:
                 ipc('shader', target)
-                wait(lambda: main('sample()') == color)
+                wait(lambda: body_match(cache_tab, color))
                 assert viewer() == view
                 wait(pdf_ready)
                 wait(pdf_painted)

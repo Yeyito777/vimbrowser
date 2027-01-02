@@ -60,7 +60,6 @@
 #include "third_party/blink/renderer/core/layout/layout_block.h"
 #include "third_party/blink/renderer/core/layout/layout_box.h"
 #include "third_party/blink/renderer/core/layout/layout_text_combine.h"
-#include "third_party/blink/renderer/core/layout/layout_theme.h"
 #include "third_party/blink/renderer/core/layout/map_coordinates_flags.h"
 #include "third_party/blink/renderer/core/paint/compositing/compositing_reason_finder.h"
 #include "third_party/blink/renderer/core/style/applied_text_decoration.h"
@@ -136,7 +135,7 @@ struct SameSizeAsComputedStyle : public SameSizeAsComputedStyleBase {
   SameSizeAsComputedStyle() { base::debug::Alias(&own_ptrs); }
 
  private:
-  Member<void*> own_ptrs[1];
+  Member<void*> own_ptrs[2];
 };
 
 // If this assert fails, it means that size of ComputedStyle has changed. Please
@@ -155,14 +154,11 @@ StyleCachedData& ComputedStyle::EnsureCachedData() const {
 void StyleCachedData::Trace(Visitor* visitor) const {
   visitor->Trace(pseudo_element_styles_);
   visitor->Trace(applied_text_decorations_);
-  visitor->Trace(sharing_source_);
 }
 
-void ComputedStyle::SetShared(const ComputedStyle* source,
-                              uint8_t input) const {
+void ComputedStyle::SetShared(uint8_t input) const {
   DCHECK(!HasAnyPseudoElementStyles());
   StyleCachedData& data = EnsureCachedData();
-  data.sharing_source_ = source;
   data.sharing_input_ = input;
   data.is_shared_ = true;
 }
@@ -173,8 +169,7 @@ bool ComputedStyle::IsSharedFor(const ComputedStyleBuilder& builder,
       cached_data_->sharing_input_ != input) {
     return false;
   }
-  const ComputedStyle* source = cached_data_->sharing_source_.Get();
-  return (source ? source : this)->SharesStorageWith(builder);
+  return Unshaded().SharesStorageWith(builder);
 }
 
 bool ComputedStyle::HasCachedPseudoElementStyles() const {
@@ -230,7 +225,7 @@ ALWAYS_INLINE ComputedStyle::ComputedStyle(const ComputedStyle& initial_style)
     : ComputedStyleBase(initial_style) {}
 
 ALWAYS_INLINE ComputedStyle::ComputedStyle(const ComputedStyleBuilder& builder)
-    : ComputedStyleBase(builder) {}
+    : ComputedStyleBase(builder), unshaded_(builder.unshaded_) {}
 
 ALWAYS_INLINE ComputedStyle::ComputedStyle(PassKey key) : ComputedStyle() {}
 
@@ -427,9 +422,35 @@ ComputedStyle::Difference ComputedStyle::ComputeDifference(
         ComputeDifferenceIgnoringInheritedFirstLineStyle(
             *cached_inherited_first_line_style, *new_style);
   }
-  return std::max(
-      inherited_first_line_style_diff,
-      ComputeDifferenceIgnoringInheritedFirstLineStyle(*old_style, *new_style));
+  return std::max({inherited_first_line_style_diff,
+                   ComputeDifferenceIgnoringInheritedFirstLineStyle(*old_style,
+                                                                    *new_style),
+                   ComputeUnshadedDifference(*old_style, *new_style)});
+}
+
+// Two page colors can have the same shaded color. The elements that inherit
+// from this one and style queries still need the new one.
+ComputedStyle::Difference ComputedStyle::ComputeUnshadedDifference(
+    const ComputedStyle& old_style,
+    const ComputedStyle& new_style) {
+  const ComputedStyle& old_unshaded = old_style.Unshaded();
+  const ComputedStyle& new_unshaded = new_style.Unshaded();
+  if ((&old_unshaded == &old_style && &new_unshaded == &new_style) ||
+      &old_unshaded == &new_unshaded) {
+    return Difference::kEqual;
+  }
+  if (!old_unshaded.NonIndependentInheritedEqual(new_unshaded)) {
+    return Difference::kInherited;
+  }
+  const bool non_inherited_equal =
+      old_unshaded.NonInheritedEqual(new_unshaded);
+  if (!non_inherited_equal && old_style.ChildHasExplicitInheritance()) {
+    return Difference::kInherited;
+  }
+  if (!old_unshaded.IndependentInheritedEqual(new_unshaded)) {
+    return Difference::kIndependentInherited;
+  }
+  return non_inherited_equal ? Difference::kEqual : Difference::kNonInherited;
 }
 
 ComputedStyle::Difference
@@ -2848,7 +2869,7 @@ bool ComputedStyle::HasBaseEffectiveAppearance() const {
 }
 
 ComputedStyleBuilder::ComputedStyleBuilder(const ComputedStyle& style)
-    : ComputedStyleBuilderBase(style) {}
+    : ComputedStyleBuilderBase(style), unshaded_(style.unshaded_) {}
 
 ComputedStyleBuilder::ComputedStyleBuilder(
     const ComputedStyle& initial_style,
@@ -2894,40 +2915,31 @@ void ComputedStyleBuilder::PropagateIndependentInheritedProperties(
   }
 }
 
-void ComputedStyleBuilder::SetVimbrowserTransparentBackground() {
-  // Shading transparent black changes its RGB even though its pixels remain
-  // invisible. Preserve the exact CSSOM value, but share the otherwise
-  // initial background and visited groups across ordinary elements.
-  DCHECK(IsMainThread());
-  const ComputedStyle* initial = ComputedStyle::GetInitialStyleSingleton();
-  DEFINE_STATIC_LOCAL(
-      Persistent<const ComputedStyle>, shaded, ([] {
-        ComputedStyleBuilder defaults(
-            *ComputedStyle::GetInitialStyleSingleton());
-        blink::Color transparent = LayoutTheme::kVimbrowserBackground;
-        transparent.SetAlpha(0);
-        defaults.SetBackgroundColor(StyleColor(transparent));
-        defaults.SetInternalVisitedBackgroundColor(StyleColor(transparent));
-        return defaults.TakeStyle();
-      }()));
-
-  // Only share groups that are still the original read-only instances.
-  // Later setters will copy them before writing, as usual.
-  if (!access_.background_data_ &&
-      background_data_ == initial->background_data_.Get()) {
-    background_data_ = shaded->background_data_.Get();
-  } else {
-    SetBackgroundColor(shaded->background_data_->background_color_);
+void ComputedStyleBuilder::ShareInheritedGroupsWithShadedParent(
+    const ComputedStyle& parent) {
+  const ComputedStyle& unshaded_parent = parent.Unshaded();
+  if (&unshaded_parent == &parent) {
+    return;
   }
-  if (!access_.misc_data_ && misc_data_ == initial->misc_data_.Get()) {
-    misc_data_ = shaded->misc_data_.Get();
-  } else if (!access_.visited_data_ &&
-             misc_data_->visited_data_ == initial->misc_data_->visited_data_) {
-    Access(misc_data_, access_.misc_data_)->visited_data_ =
-        shaded->misc_data_->visited_data_;
-  } else {
-    SetInternalVisitedBackgroundColor(
-        shaded->background_data_->background_color_);
+  DCHECK(!access_.inherited_data_);
+  DCHECK(!access_.misc_inherited_data_);
+
+  // The shader changes only the text colors in these groups, and the caller
+  // still sets those. Everything else in them is the same in both copies.
+  if (inherited_data_ == unshaded_parent.inherited_data_.Get()) {
+    inherited_data_ = parent.inherited_data_.Get();
+  } else if (inherited_data_->inherited_visited_data_ ==
+             unshaded_parent.inherited_data_->inherited_visited_data_) {
+    Access(inherited_data_, access_.inherited_data_)->inherited_visited_data_ =
+        parent.inherited_data_->inherited_visited_data_;
+  }
+  if (misc_inherited_data_ == unshaded_parent.misc_inherited_data_.Get()) {
+    misc_inherited_data_ = parent.misc_inherited_data_.Get();
+  } else if (misc_inherited_data_->misc_inherited_2_data_ ==
+             unshaded_parent.misc_inherited_data_->misc_inherited_2_data_) {
+    Access(misc_inherited_data_, access_.misc_inherited_data_)
+        ->misc_inherited_2_data_ =
+        parent.misc_inherited_data_->misc_inherited_2_data_;
   }
 }
 

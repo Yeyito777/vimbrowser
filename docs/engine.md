@@ -17,7 +17,7 @@ paired measurements and commands for repeating the comparisons.
 | Subprocess startup | `src/app.cc`, `src/process_helper.cc` | Resolve feature switches in the browser. Children verify the CEF ABI and run without loading the window, session or downloader. |
 | Page access | `src/browser_window_ipc.cc`, `cef/libcef/browser/vimbrowser_browser_api.cc`, `cef/libcef/renderer/vimbrowser_eval.cc` | Bind commands to a frame and its document. Never replay an operation on a replacement document. |
 | Background tabs | `content/browser/web_contents/web_contents_impl.cc`, `content/browser/renderer_host/frame_tree.h` | A lease belongs to one tab. Its visible state survives renderer changes while native keyboard focus stays with the user. |
-| Page colors | `content/browser/theme_helper.cc`, `third_party/blink/renderer/core/css` | Distribute the shader setting when a renderer starts and when it changes. Preserve authored CSS, selection and focus. |
+| Page colors | `content/browser/theme_helper.cc`, `third_party/blink/renderer/core/css` | Distribute the shader setting when a renderer starts and when it changes. Preserve authored CSS, selection and focus, and [what pages read back](#page-colors). |
 | PDF | `chrome/browser/chrome_content_browser_client_pdf.cc`, `chrome/browser/pdf`, `pdf` | Hand off a response only after its matching navigation commits. Keep the HTML viewer accessible to hints and isolate the PDFium child. |
 | Networking | `content/browser/loader`, `cef/libcef/browser/net_service` | Apply tracker and capture settings to existing tabs. Preserve service-worker interception, origins and redirect policy. |
 | Rendering | `third_party/blink/renderer/core/{dom,layout,paint}`, `third_party/blink/renderer/platform/fonts/shaping` | Optimize common single-result layouts while retaining fragmented, multi-column, subgrid, RTL and vertical layout. |
@@ -136,6 +136,30 @@ With it, the renderers would need `allow-jit`, and the framework's libraries a
 signature of the app's team.
 
 `tests/engine_sandbox_mac_test.py` asks the kernel what each process may do.
+
+## Page colors
+
+`ApplyElementShader()` in `style_resolver.cc` recolors a style after the
+resolver finished it. The element holds the shaded `ComputedStyle`, so layout
+and paint need no special cases. That style keeps the one from before as
+`ComputedStyle::Unshaded()`.
+
+- What a page can read must come from `Unshaded()`: `getComputedStyle`,
+  `computedStyleMap`, `checkVisibility` and style container queries.
+- So must everything that further styles are computed from.
+  `StyleResolverState` hands out the unshaded parent, old and originating
+  styles. Inherited colors, `currentcolor`, animations and the start of a
+  transition are then the page's own.
+- `ShadedParentStyle()` is for the shader itself. An inherited background or
+  text color starts from the shaded one, so that both elements look the same.
+
+Code that forgets `Unshaded()` paints correctly and shows the page our colors.
+`python3 tests/engine_page_colors_test.py "$after" --control "$before" --reference chrome`
+compares some 140,000 values with the shader on and off and with a stock
+Chromium of the same version, and screenshots with an earlier build.
+
+A 2D canvas still resolves `currentcolor` to the shaded text color, as do SMIL
+animations and paint worklets, because that is what they draw with.
 
 ## Layout memory
 

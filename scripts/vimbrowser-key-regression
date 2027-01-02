@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 from contextlib import ExitStack
 import http.server
+import io
 import json
 import os
 from pathlib import Path
@@ -25,6 +26,8 @@ import tempfile
 import threading
 import textwrap
 import time
+
+from PIL import Image
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "tests"))
@@ -226,6 +229,9 @@ window.snapshotProbe = () => {
   const canvas = root.querySelector('canvas');
   const rootStyle = getComputedStyle(root);
   const canvasStyle = getComputedStyle(canvas);
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#ff0000';
+  context.fillRect(0, 0, canvas.width, canvas.height);
   return {
     root: {
       display: rootStyle.display,
@@ -1924,23 +1930,33 @@ def test_youtube_cinematics_hidden_by_shader(binary: Path) -> None:
                 require("www.youtube.com" in status.get("url", ""),
                         "youtube cinematics regression page did not load with youtube host",
                         status)
-                return h.snapshot()
+                result = h.snapshot()
+                red = 0
+                deadline = time.monotonic() + 3
+                while not red and time.monotonic() < deadline:
+                    data = subprocess.run([str(IPC), "screenshot", str(status["active_tabid"])],
+                                          env=h.env, capture_output=True, check=True,
+                                          timeout=30).stdout
+                    image = Image.open(io.BytesIO(data)).convert("RGB")
+                    red = sum(n for n, (r, g, b) in image.getcolors(1 << 24)
+                              if r > 200 and g < 60 and b < 60)
+                return result | {"red": red}
 
         shader_on = snapshot_for_shader("on")
-        require(shader_on["root"]["visibility"] == "hidden" and
-                shader_on["root"]["opacity"] == "0" and
-                shader_on["canvas"]["visibility"] == "hidden" and
-                shader_on["canvas"]["opacity"] == "0",
+        require(shader_on["red"] == 0,
                 "YouTube #cinematics ambient canvas was not suppressed with shader on",
                 shader_on)
 
         shader_off = snapshot_for_shader("off")
-        require(shader_off["root"]["visibility"] == "visible" and
-                shader_off["root"]["opacity"] == "1" and
-                shader_off["canvas"]["visibility"] == "visible" and
-                shader_off["canvas"]["opacity"] == "1",
+        require(shader_off["red"] > 1000,
                 "YouTube #cinematics ambient canvas was suppressed with shader off",
                 shader_off)
+
+        # The page reads its own values in both cases.
+        for snapshot in (shader_on, shader_off):
+            require(all(snapshot[part]["visibility"] == "visible" and
+                        snapshot[part]["opacity"] == "1" for part in ("root", "canvas")),
+                    "YouTube page can read what the shader does to #cinematics", snapshot)
 
 
 test_youtube_cinematics_hidden_by_shader.owns_harness = True

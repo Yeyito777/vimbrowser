@@ -4686,6 +4686,12 @@ const ComputedStyle* Element::PropagateInheritedProperties() {
   }
   ComputedStyleBuilder builder(*style);
   builder.PropagateIndependentInheritedProperties(*parent_style);
+  if (&style->Unshaded() != style) {
+    ComputedStyleBuilder unshaded_builder(style->Unshaded());
+    unshaded_builder.PropagateIndependentInheritedProperties(
+        parent_style->Unshaded());
+    builder.SetUnshaded(unshaded_builder.TakeStyle());
+  }
   INCREMENT_STYLE_STATS_COUNTER(GetDocument().GetStyleEngine(),
                                 independent_inherited_styles_propagated, 1);
   return builder.TakeStyle();
@@ -6277,10 +6283,20 @@ const ComputedStyle* Element::RecalcHighlightStyles(
 
   ComputedStyleBuilder builder(new_style);
 
+  // Descendants inherit the highlight styles from the unshaded style.
+  auto take_style = [&builder, &new_style]() {
+    if (&new_style.Unshaded() != &new_style) {
+      ComputedStyleBuilder unshaded_builder(new_style.Unshaded());
+      unshaded_builder.SetHighlightData(builder.AccessHighlightData());
+      builder.SetUnshaded(unshaded_builder.TakeStyle());
+    }
+    return builder.TakeStyle();
+  };
+
   if (highlight_recalc == HighlightRecalc::kReuse) {
     DCHECK(old_style);
     builder.SetHighlightData(old_style->HighlightData());
-    return builder.TakeStyle();
+    return take_style();
   }
 
   const StyleHighlightData* parent_highlights =
@@ -6362,7 +6378,7 @@ const ComputedStyle* Element::RecalcHighlightStyles(
                                      builder, parent_highlights, new_style);
   }
 
-  return builder.TakeStyle();
+  return take_style();
 }
 
 void Element::SetAnimationStyleChange(bool animation_style_change) {
@@ -11514,6 +11530,7 @@ bool Element::checkVisibility(CheckVisibilityOptions* options) const {
   if (!style) {
     return false;
   }
+  style = &style->Unshaded();
 
   DCHECK(options);
   if ((options->checkVisibilityCSS() || (options->visibilityProperty())) &&
@@ -11536,7 +11553,7 @@ bool Element::checkVisibility(CheckVisibilityOptions* options) const {
       // Check for opacity:0
       if (options->checkOpacity() || (options->opacityProperty())) {
         if (style = ancestor_element->GetComputedStyle(); style) {
-          if (style->Opacity() == 0.f) {
+          if (style->Unshaded().Opacity() == 0.f) {
             return false;
           }
         }

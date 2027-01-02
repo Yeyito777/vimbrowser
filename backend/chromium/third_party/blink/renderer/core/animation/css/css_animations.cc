@@ -1691,6 +1691,9 @@ void CSSAnimations::CalculateCompositorAnimationUpdate(
     return;
 
   const ComputedStyle* old_style = animating_element.GetComputedStyle();
+  if (old_style) {
+    old_style = &old_style->Unshaded();
+  }
   if (!old_style || old_style->IsEnsuredInDisplayNone() ||
       (!old_style->HasCurrentCompositableAnimation() &&
        !element_animations->HasCompositedPaintWorkletAnimation())) {
@@ -2878,6 +2881,9 @@ void CSSAnimations::CalculateTransitionUpdate(
       << "Should always pass nullptr instead of ensured styles";
   const ComputedStyle* scope_old_style =
       PostStyleUpdateScope::GetOldStyle(animating_element);
+  if (scope_old_style) {
+    scope_old_style = &scope_old_style->Unshaded();
+  }
 
   bool is_starting_style = old_style && old_style->IsStartingStyle();
 
@@ -3150,7 +3156,8 @@ const ComputedStyle* CSSAnimations::EnsureAfterChangeStyleIfNecessary(
            LayoutTreeBuilderTraversal::ParentElement(state.animating_element);
        ancestor;
        ancestor = LayoutTreeBuilderTraversal::ParentElement(*ancestor)) {
-    const ComputedStyle& ancestor_style = ancestor->ComputedStyleRef();
+    const ComputedStyle& ancestor_style =
+        ancestor->ComputedStyleRef().Unshaded();
     if (!needs_after_change_style &&
         !ComputedValuesEqual(transitioning_property, ancestor_style,
                              base_style)) {

@@ -114,7 +114,7 @@ void StyleBuilder::ApplyPhysicalProperty(const CSSProperty& property,
   bool is_inherited_for_unset = state.IsInheritedForUnset(property);
   if (is_inherit && !is_inherited_for_unset) {
     state.StyleBuilder().SetHasExplicitInheritance();
-    state.ParentStyle()->SetChildHasExplicitInheritance();
+    state.ShadedParentStyle()->SetChildHasExplicitInheritance();
   } else if (is_unset) {
     DCHECK(!is_inherit && !is_initial);
     if (is_inherited_for_unset) {

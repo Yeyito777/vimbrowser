@@ -220,7 +220,8 @@ def run(exe, args):
             results['debugger_attached'] = sum(t['attached'] for t in live)
             results["edited"] = footprint(browser)
             color = browser.js(100, "getComputedStyle(document.body).backgroundColor")
-            assert (color == "rgb(255, 255, 255)") == (args.shader == "off"), color
+            # Pages always read their own colors.
+            assert color == "rgb(255, 255, 255)", color
             results["background"] = color
             results["heights"] = heights
             return results

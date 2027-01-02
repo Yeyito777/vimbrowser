@@ -142,6 +142,7 @@ shell_tests=(
   pending
   workload
   style_sharing
+  page_colors
   color_scheme
   columns
   endless_layout

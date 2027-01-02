@@ -2586,8 +2586,7 @@ void Color::ApplyValue(StyleResolverState& state,
       // currentColor should have been preserved for values in
       // computedStyleMap().
       // See crbug.com/1099874
-      color = StyleColor(color.Resolve(state.ParentStyle()->Color().GetColor(),
-                                       mojom::blink::ColorScheme::kLight));
+      color = state.MixWithParentColor(color);
     } else if (color.IsCurrentColor()) {
       // As per the spec, 'color: currentColor' is treated as 'color: inherit'
       ApplyInherit(state);

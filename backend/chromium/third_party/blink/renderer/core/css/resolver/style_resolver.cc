@@ -35,6 +35,7 @@
 
 // Element shader includes. This is a native Blink style-resolution transform,
 // not JS/CSS injection: every computed style is rewritten before layout/paint.
+// The page's own style stays next to it, see ComputedStyle::Unshaded().
 #include "third_party/blink/renderer/core/animation/color_property_functions.h"
 #include "third_party/blink/renderer/core/css/css_color.h"
 #include "third_party/blink/renderer/core/css/css_gradient_value.h"
@@ -220,10 +221,6 @@ void GetShaderHSL(const Color& color, double& h, double& s, double& l) {
   l = lf;
 }
 
-bool VimbrowserElementShaderDisablesBaseStyleCache() {
-  return true;
-}
-
 bool IsVimbrowserInternalPage(const Document& document) {
   const KURL& url = document.Url();
   if (!url.ProtocolIsData()) {
@@ -269,25 +266,57 @@ enum class ShaderBackground : uint8_t {
 struct ShaderInput {
   bool enabled = false;
   bool hide_ambient_layer = false;
+  // The parent's background took it out of a visited link. See the end of
+  // ApplyElementShader().
+  bool outside_link = false;
   ShaderBackground background = ShaderBackground::kDark;
+  // Set if the element inherits its background. Styles with one are not shared.
+  std::optional<Color> inherited_background;
 
   uint8_t ToKey() const {
+    DCHECK(!inherited_background);
     return (enabled ? 1 : 0) | (hide_ambient_layer ? 2 : 0) |
-           (static_cast<uint8_t>(background) << 2);
+           (outside_link ? 4 : 0) | (static_cast<uint8_t>(background) << 3);
   }
 };
 
-ShaderBackground GetShaderBackground(StyleResolverState& state) {
-  ComputedStyleBuilder& builder = state.StyleBuilder();
-  OptionalStyleColor bg_opt = ColorPropertyFunctions::GetUnvisitedColor(
+// Returns nothing for backgrounds that the shader leaves alone.
+std::optional<Color> GetBackgroundToShade(const ComputedStyleBuilder& builder) {
+  OptionalStyleColor color = ColorPropertyFunctions::GetUnvisitedColor(
       GetCSSPropertyBackgroundColor(), builder);
-  if (!bg_opt.has_value() || bg_opt.value().IsCurrentColor()) {
-    return ShaderBackground::kDark;
+  if (!color.has_value() || color.value().DependsOnCurrentColor() ||
+      color.value().GetColor() == Color::kTransparent) {
+    return std::nullopt;
   }
-  const Color bg_color = bg_opt.value().GetColor();
-  if (bg_color == Color::kTransparent) {
-    return ShaderBackground::kDark;
+  return color.value().GetColor();
+}
+
+// What a background becomes depends on the size and the surroundings of its
+// element. With "background: inherit" both elements are to look the same, so
+// such an element starts from the shaded background of its parent.
+std::optional<Color> GetInheritedShadedBackground(
+    const StyleResolverState& state,
+    const Color& background) {
+  const ComputedStyle* parent = state.ShadedParentStyle();
+  if (!state.StyleBuilder().HasExplicitInheritance() || !parent ||
+      parent == &parent->Unshaded()) {
+    return std::nullopt;
   }
+  const CSSProperty& property = GetCSSPropertyBackgroundColor();
+  OptionalStyleColor unshaded =
+      ColorPropertyFunctions::GetUnvisitedColor(property, parent->Unshaded());
+  if (!unshaded.has_value() || unshaded.value().DependsOnCurrentColor() ||
+      unshaded.value().GetColor() != background) {
+    return std::nullopt;
+  }
+  return ColorPropertyFunctions::GetUnvisitedColor(property, *parent)
+      .value()
+      .GetColor();
+}
+
+ShaderBackground GetShaderBackground(StyleResolverState& state,
+                                     const Color& bg_color) {
+  ComputedStyleBuilder& builder = state.StyleBuilder();
 
   // Background: preserve chromatic colors (darken), make grays #00050f
   // Alpha is always preserved, so transparent elements stay transparent.
@@ -367,7 +396,7 @@ ShaderBackground GetShaderBackground(StyleResolverState& state) {
     }
     float bg_brightness = (bg_r + bg_g + bg_b) / (3.0f * 255.0f);
     if (!too_large && bg_brightness > 0.5f && bg_brightness < 0.95f) {
-      const ComputedStyle* parent_style = state.ParentStyle();
+      const ComputedStyle* parent_style = state.ShadedParentStyle();
       if (parent_style) {
         Color parent_bg = parent_style->VisitedDependentColor(
             GetCSSPropertyBackgroundColor());
@@ -401,21 +430,33 @@ ShaderInput GetShaderInput(StyleResolverState& state) {
   }
   input.hide_ambient_layer = IsYouTubeDocument(state.GetDocument()) &&
                              IsYouTubeCinematicsSubtree(state.GetElement());
-  input.background = GetShaderBackground(state);
+  if (const std::optional<Color> background =
+          GetBackgroundToShade(state.StyleBuilder())) {
+    input.inherited_background =
+        GetInheritedShadedBackground(state, *background);
+    input.background = GetShaderBackground(
+        state, input.inherited_background.value_or(*background));
+  }
+  const ComputedStyle* parent = state.ShadedParentStyle();
+  input.outside_link =
+      state.StyleBuilder().InsideLink() != EInsideLink::kNotInsideLink &&
+      parent && parent->InsideLink() == EInsideLink::kNotInsideLink &&
+      parent->Unshaded().InsideLink() != EInsideLink::kNotInsideLink &&
+      (state.IsForPseudoElement() || !state.GetElement().IsLink());
   return input;
 }
 
 void ApplyElementShader(StyleResolverState& state, const ShaderInput& input) {
-  if (!input.enabled) {
-    return;
-  }
-
   ComputedStyleBuilder& builder = state.StyleBuilder();
 
   // Selection paint is shadered in HighlightStyleUtils instead of by rewriting
   // the ::selection computed style. That keeps the page-visible style tree at
   // the author's values while the compositor/backend still emits our pixels.
   if (builder.StyleType() == kPseudoIdSelection) {
+    // currentColor is the text color on the screen, though.
+    if (const ComputedStyle* text = state.ShadedOriginatingElementStyle()) {
+      builder.SetCurrentColorFrom(*text);
+    }
     return;
   }
 
@@ -464,6 +505,18 @@ void ApplyElementShader(StyleResolverState& state, const ShaderInput& input) {
     return;
   }
 
+  if (input.outside_link) {
+    builder.SetInsideLink(EInsideLink::kNotInsideLink);
+  }
+
+  // The colors of underlines from further up.
+  if (const ComputedStyle* parent = state.ShadedLayoutParentStyle();
+      parent && builder.BaseTextDecorationData() &&
+      builder.BaseTextDecorationData() ==
+          state.LayoutParentStyle()->AppliedTextDecorationData()) {
+    builder.SetBaseTextDecorationData(parent->AppliedTextDecorationData());
+  }
+
   // Target colors
   const Color kTargetText(0xff, 0xff, 0xff);        // #ffffff
   const Color kTargetBorder(0x1d, 0x9b, 0xf0);      // #1d9bf0
@@ -476,6 +529,17 @@ void ApplyElementShader(StyleResolverState& state, const ShaderInput& input) {
   bool used_chromatic = false;
   OptionalStyleColor text_opt = ColorPropertyFunctions::GetUnvisitedColor(
       GetCSSPropertyColor(), builder);
+  if (const auto& mix = state.GetTextColorMix();
+      mix && text_opt.value() == StyleColor(mix->computed)) {
+    text_opt = OptionalStyleColor(StyleColor(mix->shaded));
+  }
+  if (const ComputedStyle* parent = state.ShadedParentStyle()) {
+    if (builder.InheritsColorFrom(parent->Unshaded())) {
+      text_opt = ColorPropertyFunctions::GetUnvisitedColor(
+          GetCSSPropertyColor(), *parent);
+    }
+    builder.ShareInheritedGroupsWithShadedParent(*parent);
+  }
   if (text_opt.has_value() && !text_opt.value().IsCurrentColor()) {
     Color orig = text_opt.value().GetColor();
     int r = orig.Red(), g = orig.Green(), b = orig.Blue();
@@ -591,10 +655,10 @@ void ApplyElementShader(StyleResolverState& state, const ShaderInput& input) {
           const auto* gradient_value =
               DynamicTo<cssvalue::CSSGradientValue>(css_value);
           if (gradient_value && gradient_value->StopCount() > 0 &&
-              state.ParentStyle()) {
+              state.ShadedParentStyle()) {
             // Get colors from the gradient to extract alpha
             Vector<Color> stop_colors = gradient_value->GetStopColors(
-                state.GetDocument(), *state.ParentStyle());
+                state.GetDocument(), *state.ShadedParentStyle());
             if (!stop_colors.empty()) {
               start_alpha = stop_colors.front().Alpha();
               end_alpha = stop_colors.back().Alpha();
@@ -632,27 +696,22 @@ void ApplyElementShader(StyleResolverState& state, const ShaderInput& input) {
         MakeGarbageCollected<ShadowList>(std::move(new_shadows)));
   }
 
-  // Get the current background color
-  OptionalStyleColor bg_opt = ColorPropertyFunctions::GetUnvisitedColor(
-      GetCSSPropertyBackgroundColor(), builder);
-
-  if (!bg_opt.has_value()) {
-    return;  // No background color property
-  }
-
-  const StyleColor& bg_style_color = bg_opt.value();
-
-  // If it's currentcolor, skip background modification
-  if (bg_style_color.IsCurrentColor()) {
+  if (ColorPropertyFunctions::GetUnvisitedColor(GetCSSPropertyBackgroundColor(),
+                                                builder)
+          .value()
+          .IsUnresolvedColorFunction()) {
+    // A mix with currentColor. As this runs before paint resolves it, there is
+    // no color to darken, and the plain mix can be too bright for the text.
+    builder.SetBackgroundColor(StyleColor(Color::kTransparent));
+    builder.SetInternalVisitedBackgroundColor(StyleColor(Color::kTransparent));
     return;
   }
 
-  // Get the actual color value
-  Color bg_color = bg_style_color.GetColor();
-  if (bg_color == Color::kTransparent) {
-    builder.SetVimbrowserTransparentBackground();
+  const std::optional<Color> background = GetBackgroundToShade(builder);
+  if (!background) {
     return;
   }
+  const Color bg_color = input.inherited_background.value_or(*background);
 
   // Background: preserve chromatic colors (darken), make grays #00050f.
   // Alpha is always preserved, so transparent elements stay transparent.
@@ -678,6 +737,20 @@ void ApplyElementShader(StyleResolverState& state, const ShaderInput& input) {
   // Without this, VisitedDependentColor() reads InternalVisited* properties
   // which may not reflect our shader overrides in all pipeline paths.
   builder.SetInsideLink(EInsideLink::kNotInsideLink);
+}
+
+const ComputedStyle* TakeShadedStyle(StyleResolverState& state,
+                                     const ShaderInput& input) {
+  if (!input.enabled) {
+    return state.TakeStyle();
+  }
+  ComputedStyleBuilder& builder = state.StyleBuilder();
+  // This also makes the shader copy any group it writes to from here on.
+  builder.SetUnshaded(nullptr);
+  const ComputedStyle* unshaded = builder.CloneStyle();
+  ApplyElementShader(state, input);
+  builder.SetUnshaded(unshaded);
+  return state.TakeStyle();
 }
 // =============================================================================
 bool IsPseudoElementWithUAStyle(PseudoId pseudo_id) {
@@ -1959,18 +2032,18 @@ const ComputedStyle* StyleResolver::FinishStyle(
       !style_recalc_context.is_ensuring_style && !GetElementAnimations(state) &&
       !state.StyleBuilder().HasAnchorFunctions() &&
       !GetDocument().GetStyleEngine().UsesFirstLineRules() &&
-      !(shader_input.enabled && HasGeneratedBackground(state.StyleBuilder()));
+      !(shader_input.enabled &&
+        HasGeneratedBackground(state.StyleBuilder())) &&
+      !shader_input.inherited_background && !state.GetTextColorMix();
   if (!can_share) {
-    ApplyElementShader(state, shader_input);
-    return state.TakeStyle();
+    return TakeShadedStyle(state, shader_input);
   }
 
   if (!style_sharing_cache_) {
     // Small documents, such as most subframes, have little to share.
     constexpr unsigned kStylesBeforeSharing = 64;
     if (++shareable_style_count_ < kStylesBeforeSharing) {
-      ApplyElementShader(state, shader_input);
-      return state.TakeStyle();
+      return TakeShadedStyle(state, shader_input);
     }
     style_sharing_cache_ = MakeGarbageCollected<StyleSharingCache>();
   }
@@ -1985,20 +2058,14 @@ const ComputedStyle* StyleResolver::FinishStyle(
     return shared;
   }
 
-  // Only keep the source of a style that has come up before. That way a page
-  // where every style is different pays nothing but the hash.
+  // Only keep a style that has come up before. That way a page where every style
+  // is different pays nothing but the hash.
   const bool seen_before = slot.hash == hash;
   slot.hash = hash;
   slot.style = nullptr;
-  const ComputedStyle* source = nullptr;
-  if (seen_before && shader_input.enabled) {
-    // This also makes the shader copy any group it writes to from here on.
-    source = state.StyleBuilder().CloneStyle();
-  }
-  ApplyElementShader(state, shader_input);
-  const ComputedStyle* style = state.TakeStyle();
+  const ComputedStyle* style = TakeShadedStyle(state, shader_input);
   if (seen_before && !style->HasAnyPseudoElementStyles()) {
-    style->SetShared(source, input_key);
+    style->SetShared(input_key);
     slot.style = style;
   }
   return style;
@@ -2137,6 +2204,10 @@ bool CanApplyInlineStyleIncrementally(Element* element,
 
   // Custom style callbacks can do style adjustment after style resolution.
   if (element->HasCustomStyleCallbacks()) {
+    return false;
+  }
+
+  if (element->GetComputedStyle()->HasTextColorMix()) {
     return false;
   }
 
@@ -2423,21 +2494,6 @@ void StyleResolver::ApplyBaseStyle(
     StyleResolverState& state,
     StyleCascade& cascade) {
   DCHECK(style_request.pseudo_id != kPseudoIdFirstLineInherited);
-
-  // Vimbrowser's element shader rewrites computed colors as part of style
-  // resolution. Chromium's base-computed-style and incremental-inline-style
-  // caches clone previously-computed styles and then DCHECK that they match an
-  // unmodified no-cache recomputation. That invariant no longer holds once the
-  // cached style has shadered colors, and interactive internal UI (the command
-  // line updates cursor/text via inline style) can crash here. Use the canonical
-  // no-cache path so every resolved style passes through one deterministic
-  // shader transform instead of mixing shadered cached styles with unshadered
-  // recomputations.
-  if (VimbrowserElementShaderDisablesBaseStyleCache()) {
-    ApplyBaseStyleNoCache(element, style_recalc_context, style_request, state,
-                          cascade);
-    return;
-  }
 
   if (state.CanTriggerAnimations() && CanReuseBaseComputedStyle(state)) {
     const ComputedStyle* animation_base_computed_style =
@@ -3053,7 +3109,7 @@ StyleResolver::CacheSuccess StyleResolver::ApplyMatchedCache(
     // (We do the same thing for independently inherited properties in
     // Element::RecalcOwnStyle().)
     if (state.StyleBuilder().HasExplicitInheritance()) {
-      state.ParentStyle()->SetChildHasExplicitInheritance();
+      state.ShadedParentStyle()->SetChildHasExplicitInheritance();
     }
     state.UpdateFont();
   } else {
@@ -3167,6 +3223,10 @@ bool StyleResolver::CanReuseBaseComputedStyle(const StyleResolverState& state) {
   // elements with position-fallback/anchor(), we probably need to disable
   // for descendants of such elements as well.
   if (base_style->GetPositionTryFallbacks() != nullptr) {
+    return false;
+  }
+
+  if (base_style->HasTextColorMix()) {
     return false;
   }
 

@@ -10,8 +10,8 @@ no counters for this. "saved" is the run without sharing minus the run with it.
 Release builds do not name most object types, but layout objects have their own
 heap space. Computed styles are in normal-64 with other objects of 64 to 127 bytes.
 With the shader off, the saved object count there is the number of styles avoided.
-With it on, that count also has the style groups that the shader did not copy, less
-one unshaded style kept for each shared one. For exact counts by type, use a build
+With it on, that count also has the style groups that the shader copied and the
+unshaded style that every shaded one keeps. For exact counts by type, use a build
 with the GN argument cppgc_enable_object_names=true.
 
 Compare layout.average_bytes between two builds to measure LayoutObject changes.

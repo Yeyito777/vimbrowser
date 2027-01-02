@@ -99,10 +99,8 @@ class CORE_EXPORT StyleCachedData final
   // end of the Vector).
   Member<AppliedTextDecorationVector> applied_text_decorations_;
 
-  // Set on styles in StyleSharingCache. The source is the style before the page
-  // shader changed it, or null if the shader was off. The input holds what the
-  // shader read from outside the style.
-  Member<const ComputedStyle> sharing_source_;
+  // Set on styles in StyleSharingCache. The input holds what the page shader
+  // read from outside the style.
   uint8_t sharing_input_ = 0;
   bool is_shared_ = false;
 };

@@ -161,7 +161,7 @@ const ComputedStyle* CSSComputedStyleDeclaration::ComputeComputedStyle() const {
   const ComputedStyle* style = styled_element->EnsureComputedStyle(
       (styled_element == element_) ? pseudo_element_specifier_ : kPseudoIdNone,
       pseudo_argument_);
-  return style;
+  return style ? &style->Unshaded() : nullptr;
 }
 
 const Vector<AtomicString>* CSSComputedStyleDeclaration::GetVariableNames()

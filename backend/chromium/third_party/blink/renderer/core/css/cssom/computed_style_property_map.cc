@@ -87,7 +87,7 @@ const ComputedStyle* ComputedStylePropertyMap::UpdateStyle() const {
   if (!element || !element->InActiveDocument() || !style) {
     return nullptr;
   }
-  return style;
+  return &style->Unshaded();
 }
 
 const CSSValue* ComputedStylePropertyMap::GetProperty(

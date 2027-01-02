@@ -832,6 +832,16 @@
       field_template: "monotonic_flag",
       default_value: "false",
     },
+    // Set if the page shader needs StyleResolverState::GetTextColorMix(), which
+    // only applying the color can tell. Inherited because there is a free bit.
+    {
+      name: "HasTextColorMix",
+      field_template: "primitive",
+      field_group: "inherited",
+      type_name: "bool",
+      default_value: "false",
+      inherited: true,
+    },
     {
       name: "ColorIsCurrentColor",
       field_template: "primitive",

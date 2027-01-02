@@ -42,6 +42,7 @@ import argparse
 import base64
 from contextlib import closing
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -53,6 +54,7 @@ import tempfile
 import time
 import urllib.request
 
+from PIL import Image
 import websocket
 
 
@@ -573,7 +575,15 @@ def test(ws, args, env, port, initial_shader, fixture_url):
           return sampleColor();
         })()""")
         before = metrics()
-        colors = []
+        colors, painted = [], []
+
+        def painted_color():
+            x, y = js("(({left, top}) => [left + 2, top + 2])"
+                      "(app.children[1].getBoundingClientRect())")
+            data = call('Page.captureScreenshot', format='png')['data']
+            image = Image.open(io.BytesIO(base64.b64decode(data))).convert('RGB')
+            return image.getpixel((int(x), int(y)))
+
         for target in ('off', 'on'):
             subprocess.run([args.release.resolve()/'vimbrowser-ipc', 'shader', target],
                            env=env, stdout=subprocess.DEVNULL, check=True, timeout=10)
@@ -585,10 +595,13 @@ def test(ws, args, env, port, initial_shader, fixture_url):
               return sampleColor();
             })()""")
             colors.append(color)
+            # Pages read their own colors. Only the screen shows the shader.
+            painted.append(painted_color())
         after = metrics()
         call('Performance.disable')
         mutations = js("observer.disconnect(), delete window.observer, rootMutations")
-        assert colors[0] == 'rgb(238, 238, 238)' and colors[1] == original != colors[0], colors
+        assert original == 'rgb(238, 238, 238)' and colors == [original] * 2, (original, colors)
+        assert painted[0] == (238, 238, 238) != painted[1] and max(painted[1]) < 64, painted
         probe = snapshot(True)
         probe['geometry'] = colors
         probe['mutations'] = mutations

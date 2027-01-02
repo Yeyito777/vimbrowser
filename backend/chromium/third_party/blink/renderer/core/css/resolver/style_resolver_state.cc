@@ -23,6 +23,7 @@
 #include "third_party/blink/renderer/core/css/resolver/style_resolver_state.h"
 
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-blink.h"
+#include "third_party/blink/renderer/core/animation/color_property_functions.h"
 #include "third_party/blink/renderer/core/animation/css/css_animations.h"
 #include "third_party/blink/renderer/core/css/css_crossfade_value.h"
 #include "third_party/blink/renderer/core/css/css_gradient_value.h"
@@ -30,7 +31,9 @@
 #include "third_party/blink/renderer/core/css/css_light_dark_value_pair.h"
 #include "third_party/blink/renderer/core/css/css_property_value_set.h"
 #include "third_party/blink/renderer/core/css/css_uri_value.h"
+#include "third_party/blink/renderer/core/css/properties/longhands.h"
 #include "third_party/blink/renderer/core/css/resolver/style_resolver.h"
+#include "third_party/blink/renderer/core/css/style_color.h"
 #include "third_party/blink/renderer/core/css/style_engine.h"
 #include "third_party/blink/renderer/core/dom/flat_tree_traversal.h"
 #include "third_party/blink/renderer/core/dom/node.h"
@@ -76,6 +79,10 @@ Element* ComputeStyledElement(const StyleRequest& style_request,
   return styled_element;
 }
 
+const ComputedStyle* Unshaded(const ComputedStyle* style) {
+  return style ? &style->Unshaded() : nullptr;
+}
+
 }  // namespace
 
 StyleResolverState::StyleResolverState(
@@ -87,10 +94,10 @@ StyleResolverState::StyleResolverState(
       style_recalc_context_(style_recalc_context),
       document_(&document),
       css_to_length_conversion_data_(&element),
-      parent_style_(style_request.parent_override),
-      layout_parent_style_(style_request.layout_parent_override),
-      old_style_(style_recalc_context ? style_recalc_context->old_style
-                                      : nullptr),
+      shaded_parent_style_(style_request.parent_override),
+      shaded_layout_parent_style_(style_request.layout_parent_override),
+      old_style_(Unshaded(style_recalc_context ? style_recalc_context->old_style
+                                               : nullptr)),
       pseudo_request_type_(style_request.type),
       font_builder_(&document),
       styled_element_(ComputeStyledElement(style_request, element)),
@@ -98,25 +105,30 @@ StyleResolverState::StyleResolverState(
           GetStyledElement() ? *GetStyledElement() : GetElement(),
           document.DevicePixelRatio()),
       pseudo_id_(style_request.pseudo_id),
-      originating_element_style_(style_request.originating_element_style),
+      originating_element_style_(
+          Unshaded(style_request.originating_element_style)),
+      shaded_originating_element_style_(
+          style_request.originating_element_style),
       is_for_highlight_(IsHighlightPseudoElement(style_request.pseudo_id)),
       can_trigger_animations_(style_request.can_trigger_animations) {
-  DCHECK(!!parent_style_ == !!layout_parent_style_);
+  DCHECK(!!shaded_parent_style_ == !!shaded_layout_parent_style_);
 
   if (is_for_highlight_) {
     DCHECK(originating_element_style_);
   } else {
-    if (!parent_style_) {
-      parent_style_ = element_context_.ParentStyle();
+    if (!shaded_parent_style_) {
+      shaded_parent_style_ = element_context_.ParentStyle();
     }
-    if (!layout_parent_style_) {
-      layout_parent_style_ = element_context_.LayoutParentStyle();
+    if (!shaded_layout_parent_style_) {
+      shaded_layout_parent_style_ = element_context_.LayoutParentStyle();
     }
   }
 
-  if (!layout_parent_style_) {
-    layout_parent_style_ = parent_style_;
+  if (!shaded_layout_parent_style_) {
+    shaded_layout_parent_style_ = shaded_parent_style_;
   }
+  parent_style_ = Unshaded(shaded_parent_style_);
+  layout_parent_style_ = Unshaded(shaded_layout_parent_style_);
 
   DCHECK(document.IsActive());
 }
@@ -238,7 +250,8 @@ AnchorEvaluator* StyleResolverState::GetAnchorEvaluator() const {
 }
 
 void StyleResolverState::SetParentStyle(const ComputedStyle* parent_style) {
-  parent_style_ = std::move(parent_style);
+  shaded_parent_style_ = parent_style;
+  parent_style_ = Unshaded(parent_style);
   if (style_builder_) {
     // Need to update conversion data for 'lh' units.
     InvalidateLengthConversionData();
@@ -254,7 +267,25 @@ void StyleResolverState::EnsureParentStyle() {
 
 void StyleResolverState::SetLayoutParentStyle(
     const ComputedStyle* parent_style) {
-  layout_parent_style_ = parent_style;
+  shaded_layout_parent_style_ = parent_style;
+  layout_parent_style_ = Unshaded(parent_style);
+}
+
+StyleColor StyleResolverState::MixWithParentColor(const StyleColor& function) {
+  const CSSProperty& property = GetCSSPropertyColor();
+  const auto mix = [&](const ComputedStyle& parent) {
+    return function.Resolve(
+        ColorPropertyFunctions::GetUnvisitedColor(property, parent)
+            .value()
+            .GetColor(),
+        mojom::blink::ColorScheme::kLight);
+  };
+  const Color computed = mix(*parent_style_);
+  if (shaded_parent_style_ != parent_style_) {
+    text_color_mix_ = TextColorMix{computed, mix(*shaded_parent_style_)};
+    StyleBuilder().SetHasTextColorMix(true);
+  }
+  return StyleColor(computed);
 }
 
 void StyleResolverState::LoadPendingResources() {

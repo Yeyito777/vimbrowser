@@ -4,7 +4,7 @@
 Linux: python3 tests/engine_style_sharing_test.py build-ci/Release/vimbrowser
 
 Give an earlier build with --control to compare every computed style with it
-too, including the colours made by the page shader.
+too. engine_page_colors_test.py checks the colours that the page shader paints.
 
 The engine starts sharing finished styles once a document has styled a few
 dozen elements. Every case is repeated in a large document and compared with
@@ -176,32 +176,27 @@ RESIZE_CASES = {
                      f'vertical-rl;{EDGES}">{WORDS}</div><div style="flex:1">{WORDS}</div></div>',
 }
 
-# Shader colours that must not change, as (selector, property, off, on).
+# What the page reads, whatever the shader paints. As (selector, property, value).
 SHADER_HTML = (
     '<div class="small"><p class="hue" style="margin:0">x</p></div>'
     '<div class="large"><p class="hue" style="margin:0">x</p></div>'
     '<p class="leaf">x</p><p class="paper">x</p><p class="shadow">x</p>'
     '<div class="tint"><p class="paper">x</p></div><div class="dark"><p class="paper">x</p></div>')
 SHADER_COLORS = [
-    (".small .hue", "color", "rgb(128, 64, 64)", "rgb(232, 125, 125)"),
-    (".small .hue", "background-color", "rgb(128, 64, 64)", "rgb(57, 19, 19)"),
-    (".small .hue", "border-top-color", "rgb(0, 170, 0)", "rgb(29, 155, 240)"),
-    (".leaf", "background-color", "rgb(64, 128, 64)", "rgb(19, 57, 19)"),
-    (".leaf", "color", "rgba(0, 0, 0, 0)", "rgba(255, 255, 255, 0)"),
-    (":scope > .paper", "background-color", "rgb(221, 221, 221)", "rgb(9, 13, 53)"),
-    (":scope > .paper", "color", "rgb(0, 0, 0)", "rgb(255, 255, 255)"),
-    (":scope > .paper", "border-top-color", "rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)"),
-    # Only a transparent or very dark parent makes a grey box stand out.
-    (".dark > .paper", "background-color", "rgb(221, 221, 221)", "rgb(9, 13, 53)"),
-    (".tint > .paper", "background-color", "rgb(221, 221, 221)", "rgb(0, 5, 15)"),
-    (".small", "background-color", "rgba(0, 0, 0, 0)", "rgba(0, 5, 15, 0)"),
-    (".shadow", "border-top-left-radius", "8px", "0px"),
-    (".shadow", "box-shadow", "rgba(200, 10, 10, 0.4) 1px 2px 3px 0px",
-     "rgba(9, 13, 53, 0.4) 1px 2px 3px 0px"),
-    # The shader reads the size of the previous layout: chromatic when first
-    # styled, then dark because the box is large.
-    (".large .hue", "background-color", "rgb(128, 64, 64)",
-     ["rgb(57, 19, 19)", "rgb(0, 5, 15)", "rgb(0, 5, 15)"]),
+    (".small .hue", "color", "rgb(128, 64, 64)"),
+    (".small .hue", "background-color", "rgb(128, 64, 64)"),
+    (".small .hue", "border-top-color", "rgb(0, 170, 0)"),
+    (".leaf", "background-color", "rgb(64, 128, 64)"),
+    (".leaf", "color", "rgba(0, 0, 0, 0)"),
+    (":scope > .paper", "background-color", "rgb(221, 221, 221)"),
+    (":scope > .paper", "color", "rgb(0, 0, 0)"),
+    (":scope > .paper", "border-top-color", "rgba(0, 0, 0, 0)"),
+    (".dark > .paper", "background-color", "rgb(221, 221, 221)"),
+    (".tint > .paper", "background-color", "rgb(221, 221, 221)"),
+    (".small", "background-color", "rgba(0, 0, 0, 0)"),
+    (".shadow", "border-top-left-radius", "8px"),
+    (".shadow", "box-shadow", "rgba(200, 10, 10, 0.4) 1px 2px 3px 0px"),
+    (".large .hue", "background-color", "rgb(128, 64, 64)"),
 ]
 
 SCRIPT = r"""
@@ -294,22 +289,15 @@ function styleTable() {
   for (const name in roots) roots[name].forEach(root => root.remove());
   return Object.keys(table);
 }
-function shaderChecks(on) {
+function shaderChecks() {
   const errors = [], roots = [];
   for (let i = 0; i < COPIES; ++i) roots.push(box(document, SHADER_HTML, 800));
-  const near = (actual, expected) => {
-    // Colours made from HSL may round either way.
-    const numbers = /[\d.]+/g, list = actual.match(numbers), wanted = expected.match(numbers);
-    return actual.replace(numbers, '#') === expected.replace(numbers, '#') &&
-        list.every((value, i) => Math.abs(value - wanted[i]) <= (wanted[i] > 1 ? 1 : 0));
-  };
   ['', '1px', ''].forEach((spacing, round) => {
     document.body.style.letterSpacing = spacing;
-    for (const [selector, property, off, shaded] of SHADER_COLORS) {
-      const expected = !on ? off : Array.isArray(shaded) ? shaded[round] : shaded;
+    for (const [selector, property, expected] of SHADER_COLORS) {
       roots.forEach((root, copy) => {
         const actual = getComputedStyle(root.querySelector(selector)).getPropertyValue(property);
-        if (!near(actual, expected))
+        if (actual !== expected)
           errors.push(`round ${round}, copy ${copy}, ${selector} ${property}: ` +
                       `${actual} != ${expected}`);
       });
@@ -656,12 +644,10 @@ def main():
             with page(args.binary, "off",
                       [*switches, "--force-renderer-accessibility"]) as evaluate:
                 return layout(evaluate)
-        on = json.dumps(shader == "on")
         with page(args.binary, shader, switches) as evaluate:
-            results = {"shader colours": evaluate(f"shaderChecks({on})")}
+            results = {"shader colours": evaluate("shaderChecks()")}
             if args.control:
                 with page(args.control, shader) as control:
-                    results["control colours"] = control(f"shaderChecks({on})")
                     results["control styles"] = compare_builds(control, evaluate)
             results |= layout(evaluate)
             # These add ::first-line rules, which end sharing, so they come last.

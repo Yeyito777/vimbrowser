@@ -33,6 +33,7 @@
 #include "third_party/blink/renderer/core/css/resolver/element_resolve_context.h"
 #include "third_party/blink/renderer/core/css/resolver/element_style_resources.h"
 #include "third_party/blink/renderer/core/css/resolver/font_builder.h"
+#include "third_party/blink/renderer/core/css/style_color.h"
 #include "third_party/blink/renderer/core/css/style_recalc_context.h"
 #include "third_party/blink/renderer/core/css/style_request.h"
 #include "third_party/blink/renderer/core/dom/document.h"
@@ -99,7 +100,7 @@ class CORE_EXPORT StyleResolverState {
 
   void CreateNewClonedStyle(const ComputedStyle& style) {
     // FIXME: Improve RAII of StyleResolverState to remove this function.
-    style_builder_.emplace(style);
+    style_builder_.emplace(style.Unshaded());
     InvalidateLengthConversionData();
   }
 
@@ -157,6 +158,8 @@ class CORE_EXPORT StyleResolverState {
 
   void SetParentStyle(const ComputedStyle*);
   void EnsureParentStyle();
+  // The styles to compute with are always unshaded, see
+  // ComputedStyle::Unshaded().
   const ComputedStyle* ParentStyle() const { return parent_style_; }
 
   void SetLayoutParentStyle(const ComputedStyle*);
@@ -165,6 +168,31 @@ class CORE_EXPORT StyleResolverState {
   }
 
   const ComputedStyle* OldStyle() const { return old_style_; }
+
+  // The same parents as the page shader left them. They are also the objects
+  // that the elements hold, which flags such as ChildHasExplicitInheritance()
+  // have to be set on.
+  const ComputedStyle* ShadedParentStyle() const {
+    return shaded_parent_style_;
+  }
+  const ComputedStyle* ShadedLayoutParentStyle() const {
+    return shaded_layout_parent_style_;
+  }
+  const ComputedStyle* ShadedOriginatingElementStyle() const {
+    return shaded_originating_element_style_;
+  }
+
+  // A text color can be mixed from that of the parent. On the screen it is a mix
+  // with the shaded color, which the page shader can't tell from the result.
+  struct TextColorMix {
+    Color computed;
+    Color shaded;
+  };
+  const std::optional<TextColorMix>& GetTextColorMix() const {
+    return text_color_mix_;
+  }
+  // Returns the computed color.
+  StyleColor MixWithParentColor(const StyleColor& function);
 
   void LoadPendingResources();
 
@@ -334,6 +362,12 @@ class CORE_EXPORT StyleResolverState {
   mutable bool should_update_line_height_ = false;
   mutable CSSToLengthConversionData css_to_length_conversion_data_;
 
+  std::optional<TextColorMix> text_color_mix_;
+
+  // See ShadedParentStyle().
+  const ComputedStyle* shaded_parent_style_;
+  const ComputedStyle* shaded_layout_parent_style_;
+
   // parent_style_ is not always just ElementResolveContext::ParentStyle(),
   // so we keep it separate.
   const ComputedStyle* parent_style_;
@@ -371,6 +405,7 @@ class CORE_EXPORT StyleResolverState {
   mutable std::optional<EInsideLink> inside_link_;
 
   const ComputedStyle* originating_element_style_;
+  const ComputedStyle* shaded_originating_element_style_;
   // True if we are resolving styles for a highlight pseudo-element.
   const bool is_for_highlight_;
 

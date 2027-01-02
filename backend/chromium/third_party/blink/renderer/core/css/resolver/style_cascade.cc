@@ -1626,7 +1626,7 @@ bool StyleCascade::ResolveInheritInto(CSSParserTokenStream& stream,
   CustomProperty property(var_name, state_.GetDocument());
   if (!property.IsInherited()) {
     state_.StyleBuilder().SetHasExplicitInheritance();
-    state_.ParentStyle()->SetChildHasExplicitInheritance();
+    state_.ShadedParentStyle()->SetChildHasExplicitInheritance();
   }
   CSSVariableData* data = GetInheritedVariableData(property);
   return AppendDataWithFallback(data, stream, tree_scope, resolver, context,

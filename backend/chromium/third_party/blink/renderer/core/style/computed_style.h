@@ -319,6 +319,9 @@ class ComputedStyle final : public ComputedStyleBase {
  protected:
   mutable Member<StyleCachedData> cached_data_;
 
+  // Set if the page shader made this style. See Unshaded().
+  Member<const ComputedStyle> unshaded_;
+
   StyleCachedData& EnsureCachedData() const;
 
   bool HasCachedPseudoElementStyles() const;
@@ -348,6 +351,7 @@ class ComputedStyle final : public ComputedStyleBase {
 
   void TraceAfterDispatch(Visitor* visitor) const {
     visitor->Trace(cached_data_);
+    visitor->Trace(unshaded_);
     ComputedStyleBase::TraceAfterDispatch(visitor);
   }
 
@@ -418,6 +422,8 @@ class ComputedStyle final : public ComputedStyleBase {
   static Difference ComputeDifferenceIgnoringInheritedFirstLineStyle(
       const ComputedStyle& old_style,
       const ComputedStyle& new_style);
+  static Difference ComputeUnshadedDifference(const ComputedStyle& old_style,
+                                              const ComputedStyle& new_style);
 
   // Returns true if the ComputedStyle change requires a LayoutObject re-attach.
   static bool NeedsReattachLayoutTree(const Element& element,
@@ -451,8 +457,18 @@ class ComputedStyle final : public ComputedStyleBase {
       const AtomicString& pseudo_argument) const;
   void ClearCachedPseudoElementStyles() const;
 
+  // The style as the page wrote it, without the colors of the page shader.
+  //
+  // Elements, their pseudo-elements and boxes hold shaded styles, so layout and
+  // paint need no special cases. Whatever the page can read back has to come
+  // from here, and so does everything that computes further page styles: the
+  // parent styles of the resolver and the start values of transitions.
+  const ComputedStyle& Unshaded() const {
+    return unshaded_ ? *unshaded_ : *this;
+  }
+
   // Lets several elements use this style. See StyleSharingCache.
-  void SetShared(const ComputedStyle* source, uint8_t input) const;
+  void SetShared(uint8_t input) const;
   // Whether finishing the builder with the same shader input gives this style.
   bool IsSharedFor(const ComputedStyleBuilder&, uint8_t input) const;
 
@@ -2744,7 +2760,31 @@ class ComputedStyleBuilder final : public ComputedStyleBuilderBase {
   // background
   const FillLayer& BackgroundLayers() const { return BackgroundInternal(); }
   FillLayer& AccessBackgroundLayers() { return MutableBackgroundInternal(); }
-  void SetVimbrowserTransparentBackground();
+  // Records the style before the page shader. See ComputedStyle::Unshaded().
+  void SetUnshaded(const ComputedStyle* style) {
+    DCHECK(!style || &style->Unshaded() == style);
+    unshaded_ = style;
+  }
+
+  // Like StyleAdjuster does for highlights, with the shaded style of the text.
+  void SetCurrentColorFrom(const ComputedStyle& text) {
+    if (ColorIsCurrentColor()) {
+      SetColor(text.Color());
+    }
+    if (InternalVisitedColorIsCurrentColor()) {
+      SetInternalVisitedColor(text.InternalVisitedColor());
+    }
+  }
+
+  // Whether the text color is |parent|'s because nothing else was set.
+  bool InheritsColorFrom(const ComputedStyle& parent) const {
+    return ColorIsInherited() && Color() == parent.Color();
+  }
+
+  // Takes over the shaded copies of the inherited groups that this style has in
+  // common with its unshaded parent. Call it before writing shaded text colors:
+  // for most elements they are then there already, and no group is copied.
+  void ShareInheritedGroupsWithShadedParent(const ComputedStyle& parent);
   void AdjustBackgroundLayers() {
     if (BackgroundInternal().Next()) {
       AccessBackgroundLayers().CullEmptyLayers();
@@ -3357,6 +3397,10 @@ class ComputedStyleBuilder final : public ComputedStyleBuilderBase {
   }
 
  private:
+  // For unshaded_.
+  friend class ComputedStyle;
+
+  const ComputedStyle* unshaded_ = nullptr;
   mutable bool has_own_animations_ = false;
   mutable bool has_own_transitions_ = false;
 };

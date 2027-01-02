@@ -1,0 +1,326 @@
+<!doctype html>
+<meta charset=utf-8>
+<title>page colors</title>
+<style>
+@property --registered { syntax: "<color>"; inherits: true; initial-value: #123456 }
+@property --mixed { syntax: "<color>"; inherits: false; initial-value: transparent }
+:root { --accent: #c04020; --plain: 4px }
+html { background: #fafafa; scrollbar-color: #a0a0a0 #e0e0e0 }
+body { margin: 8px; font: 14px/20px sans-serif; color: #222; background: #ffffff }
+
+.text { color: #1a2b3c; --registered: currentcolor; --mixed: color-mix(in srgb, currentcolor 40%, white) }
+.grey { color: rgb(120 120 120 / .8); background: #ffffff }
+.none { color: transparent; background: transparent }
+.blue { color: #2040c0; background: #3060d0; width: 90px }
+.raised { background: #dddddd; width: 90px; border-radius: 6px 50% 1em 0 }
+.borders { border: 3px solid #0a0; border-left: 2px dashed currentcolor; border-right-color: #0000;
+  border-radius: 9px; outline: 2px solid #b3005a; outline-offset: 1px; column-rule: 1px solid #456 }
+.inherits { color: inherit; background: inherit; border: inherit; border-radius: inherit;
+  box-shadow: inherit; outline: inherit; opacity: inherit; visibility: inherit }
+.mix { color: color-mix(in oklch, currentcolor, #f00); background: color-mix(in srgb, currentcolor 20%, white) }
+.tinted { background: color-mix(in srgb, currentcolor 20%, white); border: 1px solid }
+.wide { background: color(display-p3 .4 .8 .2 / .5); color: oklch(.6 .2 30) }
+.system { color: CanvasText; background: Canvas; border: 1px solid ButtonBorder }
+.scheme { color: light-dark(#102030, #e0d0c0); background: light-dark(#fff, #000) }
+.gradient { background: linear-gradient(90deg, #f80, currentcolor 40%, rgb(0 0 0 / 20%)),
+  radial-gradient(red, transparent) #ffe; border-image: linear-gradient(red, blue) 1 }
+.clip { background: linear-gradient(#f0f, #0ff); background-clip: text; -webkit-text-fill-color: transparent }
+.shadow { box-shadow: 1px 2px 3px rgb(200 10 10 / .4), inset 0 0 4px currentcolor, 0 0 2px 1px #0b6;
+  text-shadow: 1px 1px #c0c, 0 0 2px currentcolor; filter: drop-shadow(1px 1px 2px #840) }
+.fill { -webkit-text-fill-color: #8a2be2; -webkit-text-stroke: 1px #2b8ae2; caret-color: #f0a;
+  accent-color: #0a7; text-decoration: underline wavy #e52; text-emphasis: dot #25e;
+  -webkit-tap-highlight-color: rgb(1 2 3 / .5) }
+.line { text-decoration: underline; color: #803010 }
+.hidden { visibility: hidden; opacity: .35 }
+.lead::first-line { color: #a02; background: #ffd }
+.lead::first-letter { color: #07a; border: 1px solid #0c4; border-radius: 3px }
+.quote::before { content: "before"; color: #604; background: inherit; border: 1px solid; border-radius: 4px }
+.quote::after { content: "after"; background: #cfe; box-shadow: 0 0 2px #357 }
+.item { display: list-item; margin-left: 20px }
+.item::marker { color: #c60 }
+.pick::selection { color: #123456; background: #fedcba; text-shadow: none }
+.current::selection { background: #abcdef; text-decoration: underline #654321 }
+.named::highlight(mark) { color: #0c0; background: #fee }
+::target-text { background: #e9e; color: #313 }
+.scroll { width: 120px; height: 60px; overflow: scroll }
+.bars::-webkit-scrollbar { width: 11px; height: 9px; background: #eef }
+.bars::-webkit-scrollbar-thumb { background: #96c; border: 2px dotted #fc0; border-radius: 5px }
+.bars::-webkit-scrollbar-track { background: #bdb; border-radius: 4px; box-shadow: inset 0 0 2px #000 }
+.bars::-webkit-scrollbar-track-piece { background: #dbd }
+.bars::-webkit-scrollbar-button { background: #ddb; border-radius: 3px }
+.bars::-webkit-scrollbar-corner { background: #bbd }
+input::placeholder { color: #b0b; opacity: .7 }
+input::file-selector-button { color: #036; background: #fc9; border: 1px solid #963; border-radius: 7px }
+dialog::backdrop { background: rgb(10 200 30 / .25) }
+a:link { color: #0645ad }
+a:visited { color: #b00b69 }
+svg { color: #a0522d }
+.shape { fill: currentcolor; stroke: #0a7; stop-color: #f60; flood-color: #06f; lighting-color: #ff0 }
+
+.holder { container-name: holder; --theme: light; --registered: #123 }
+@container holder style(--theme: light) { .queried { color: #005577; background: #ffeedd } }
+@container holder style(--registered: #112233) { .queried { border: 1px solid #993311 } }
+@starting-style { .entering { color: #ff0000; background: #ffffff; border-radius: 20px } }
+.entering { color: #0000ff; background: #cccccc; border-radius: 0; transition: all 8s linear }
+
+@keyframes colours {
+  from { color: #ff8000; background-color: #ffffff; transform: rotate(0deg); border-radius: 0 }
+  to { color: #0080ff; background-color: #808080; transform: rotate(90deg); border-radius: 20px }
+}
+@keyframes ending { to { color: #ffffff; background-color: #336699; border-color: #fff;
+  border-radius: 30px; box-shadow: 0 0 10px #f0f; outline-color: #0f0; fill: #00f; opacity: 0;
+  background-image: linear-gradient(#000, #fff); text-decoration-color: #0ff; --registered: #fff } }
+@keyframes relative { to { border-color: currentcolor; color: #00ffff; background: inherit } }
+</style>
+
+<main id=cases>
+  <div class=text>text <b>bold</b> <i class=inherits>inherits</i> <u>u</u>
+    <section class=inherits><p class=inherits>deep <em>inline</em></p></section></div>
+  <div class=grey>grey <b>bold</b><p class=inherits>inherits <span class=inherits>again</span></p></div>
+  <div class=none>none <b>bold</b><p class=inherits>inherits</p></div>
+  <div class=blue>blue <b>bold</b><p class=inherits>inherits</p><p class=raised>raised</p></div>
+  <div class=raised>raised<p class=inherits>inherits</p><p class=raised>raised</p></div>
+  <div class="text borders">borders<p class=inherits>inherits</p></div>
+  <div class=text>mix<p class=mix>mix<b class=inherits>inherits</b></p></div>
+  <div class=wide>wide<p class=mix>mix</p></div>
+  <div class=system>system</div>
+  <div class=scheme style="color-scheme: dark">scheme</div><div class=scheme>scheme</div>
+  <div class="text gradient">gradient<p class=inherits>inherits</p></div>
+  <div class=clip>clip</div>
+  <div class="text shadow">shadow<p class=inherits>inherits</p></div>
+  <div class=fill>fill<p>inherits <b>bold</b></p></div>
+  <div class=line>line <span style="color: #08f">span <b>bold</b></span></div>
+  <div class=hidden>hidden<p>child</p></div>
+  <p class="text lead">lead <b>bold</b> words that go on for a while and wrap onto another line, so
+    that there is a first line and a second line in this paragraph, whatever the font may be.</p>
+  <p class="grey quote">quote</p><p class="blue quote">quote</p>
+  <ul><li class="item text">one</li><li class=item>two</li></ul>
+  <p class="text pick">pick <b>bold</b></p><p class="text current">current <b>bold</b></p>
+  <p class="text named">named</p>
+  <div class="scroll bars"><div style="height: 300px; width: 300px">bars</div></div>
+  <div class=scroll><div style="height: 300px">scroll</div></div>
+  <input value=value><input placeholder=placeholder><input type=file><input type=checkbox checked>
+  <button class=text>button</button><textarea>area</textarea><progress value=.5></progress>
+  <select><option>one<option class=blue>two</select><meter value=.4></meter>
+  <fieldset><legend>legend</legend></fieldset><hr>
+  <table border=1 bgcolor=#eeddcc><tr><td bgcolor=yellow><font color=purple>cell</font><td>td</table>
+  <mark>mark</mark><code>code</code><ins>ins</ins><del>del</del>
+  <a href="/never">link <b>bold</b></a> <a href="">here <b>bold</b></a>
+  <svg width=90 height=40><g class=shape><rect width=9 height=9 /><rect width=9 height=9 fill=#00f />
+    <text y=20>x<tspan>y</tspan></text><linearGradient><stop class=shape /></linearGradient></g></svg>
+  <div class=holder style="--registered: #112233"><p class=queried>queried</p></div>
+  <dialog class=raised>dialog</dialog>
+  <div style="display: contents; color: #a50">contents <b>bold</b></div>
+  <div style="display: none; color: #5a0; background: #fff">none <b class=inherits>bold</b></div>
+  <p style="transition: all 9s; color: #704214; background: #fafafa; border-radius: 5px">steady</p>
+</main>
+<div id=stage></div>
+
+<script>
+const PSEUDOS = ['::before', '::after', '::first-line', '::first-letter', '::marker', '::selection',
+  '::highlight(mark)', '::target-text', '::placeholder', '::file-selector-button', '::backdrop',
+  '::-webkit-scrollbar', '::-webkit-scrollbar-thumb', '::-webkit-scrollbar-track',
+  '::-webkit-scrollbar-track-piece', '::-webkit-scrollbar-button', '::-webkit-scrollbar-corner'];
+// What the shader changes, and what is computed from it.
+const SHADED = ['color', 'background-color', 'background-image', 'border-top-color',
+  'border-right-color', 'border-bottom-color', 'border-left-color', 'border-top-style',
+  'border-top-width', 'border-left-width', 'border-top-left-radius', 'border-top-right-radius',
+  'border-bottom-left-radius', 'border-bottom-right-radius', 'border-image-source', 'box-shadow',
+  'text-shadow', 'outline-color', 'column-rule-color', 'caret-color', 'accent-color', 'fill',
+  'stroke', 'stop-color', 'flood-color', 'lighting-color', 'text-decoration-color',
+  'text-emphasis-color', '-webkit-text-fill-color', '-webkit-text-stroke-color',
+  '-webkit-tap-highlight-color', 'filter', 'scrollbar-color', 'opacity', 'visibility',
+  'transform', '--registered', '--mixed', '--accent', '--theme'];
+const stage = document.getElementById('stage');
+
+function read(element, names = SHADED, pseudo = undefined) {
+  const style = getComputedStyle(element, pseudo);
+  return Object.fromEntries(names.map(name => [name, style.getPropertyValue(name)]));
+}
+function label(element, index) {
+  return `${index} ${element.localName}${element.className.baseVal ?? element.className
+      ? '.' + (element.className.baseVal ?? element.className) : ''}`;
+}
+// Written in an order that differs between browsers.
+const sorted = list => JSON.stringify(list.map(item => Object.entries(item).sort()));
+const found = [...document.querySelectorAll('html, body, #cases, #cases *')];
+
+const CHECKS = {
+  // Every element and every property.
+  elements(all) {
+    const names = all ? [...getComputedStyle(document.body)].concat(SHADED.slice(-4)) : SHADED;
+    return Object.fromEntries(found.map((e, i) => [label(e, i), read(e, names)]));
+  },
+  pseudos() {
+    const result = {};
+    found.forEach((e, i) => {
+      for (const pseudo of PSEUDOS) result[label(e, i) + pseudo] = read(e, SHADED, pseudo);
+    });
+    return result;
+  },
+  typed() {
+    return Object.fromEntries(found.map((e, i) => {
+      const map = e.computedStyleMap();
+      return [label(e, i), Object.fromEntries(
+          SHADED.map(name => [name, map.getAll(name).map(String).join()]))];
+    }));
+  },
+  // Kept in the order of the page. Nothing here may depend on the time.
+  animations() {
+    const result = {};
+    for (const parent of ['text', 'grey', 'blue', 'raised', 'none', 'borders']) {
+      for (const name of ['colours', 'ending', 'relative']) {
+        stage.innerHTML = `<div class="${parent}"><p class="borders shadow"
+            style="animation: ${name} 1s linear infinite paused">x<b class=inherits>y</b></p></div>`;
+        const moving = stage.querySelector('p'), child = stage.querySelector('b');
+        const [animation] = moving.getAnimations();
+        for (const time of [0, 250, 600, 999]) {
+          animation.currentTime = time;
+          result[`${name} in ${parent} at ${time}`] = read(moving);
+          result[`${name} in ${parent} at ${time}, child`] = read(child);
+        }
+        result[`${name} in ${parent}, keyframes`] = {
+          keyframes: sorted(animation.effect.getKeyframes())};
+        animation.commitStyles();
+        result[`${name} in ${parent}, committed`] = {
+          style: moving.getAttribute('style').split(/;\s*/).sort().join('; ')};
+      }
+    }
+    // As scripts make them: paused, and running from a fixed point.
+    for (const [name, frames] of Object.entries({
+      pair: [{color: '#ff8000', transform: 'rotate(0deg)'}, {color: '#0080ff', transform: 'rotate(77deg)'}],
+      implicit: [{color: '#00ff00', backgroundColor: '#ffffff', borderRadius: '40px'}],
+      current: [{borderColor: 'currentcolor', boxShadow: '0 0 5px currentcolor'}, {borderColor: '#f0f'}],
+      add: [{boxShadow: '0 0 5px #0f0'}, {boxShadow: '1px 1px 9px #f00'}]})) {
+      stage.innerHTML = '<div class=text><p class="borders raised">x</p></div>';
+      const moving = stage.querySelector('p');
+      const animation = moving.animate(frames, {duration: 4096, easing: 'cubic-bezier(.3,.1,.8,.9)',
+                                                composite: name === 'add' ? 'add' : 'replace'});
+      animation.pause();
+      for (const time of [0, 1230, 2040, 4095]) {
+        animation.currentTime = time;
+        result[`${name} at ${time}`] = read(moving);
+      }
+      animation.effect.updateTiming({duration: 1e12, delay: -4e11, easing: 'linear'});
+      animation.currentTime = 0;
+      animation.play();
+      // Far too slow to move by a whole colour step.
+      result[`${name} running`] = read(moving, ['color', 'background-color', 'border-top-color']);
+    }
+    stage.textContent = '';
+    return result;
+  },
+  transitions() {
+    const result = {};
+    const cases = {
+      'to another colour': ['text', {color: '#ffffff', backgroundColor: '#336699'}],
+      'from grey to grey': ['grey', {color: '#333333', backgroundColor: '#aaaaaa'}],
+      'between shaded boxes': ['blue', {color: '#c02040', backgroundColor: '#d06030'}],
+      'borders': ['borders', {borderColor: '#ff00ff', borderRadius: '30px', outlineColor: '#00ff00'}],
+      'shadow': ['shadow', {boxShadow: '5px 5px 5px #0000ff', textShadow: '3px 3px #00ff00'}],
+      'opacity': ['hidden', {opacity: 1, visibility: 'visible'}],
+      'inherited': ['', {}],
+    };
+    for (const [name, [classes, change]] of Object.entries(cases)) {
+      stage.innerHTML = `<div style="color: #805020; background: #ffffff"><p class="${classes}"
+          style="transition: all 1s linear">x<b class=inherits>y</b></p></div>`;
+      const moving = stage.querySelector('p');
+      read(moving);
+      const at = (label, element = moving) => {
+        for (const animation of element.getAnimations()) animation.pause();
+        for (const time of [0, 300, 999]) {
+          for (const animation of element.getAnimations()) animation.currentTime = time;
+          result[`${name}, ${label} at ${time}`] = read(moving);
+          result[`${name}, ${label} at ${time}, child`] = read(moving.firstElementChild);
+        }
+        for (const animation of element.getAnimations())
+          result[`${name}, ${label}, ${animation.transitionProperty}`] = {
+            keyframes: sorted(animation.effect.getKeyframes())};
+        result[`${name}, ${label}, started`] = {
+          properties: element.getAnimations().map(a => a.transitionProperty).sort().join()};
+      };
+      if (name === 'inherited') moving.parentNode.style.color = '#208050';
+      Object.assign(moving.style, change);
+      at('away');
+      // Turned round on the way.
+      for (const animation of moving.getAnimations()) animation.currentTime = 500;
+      if (name === 'inherited') moving.parentNode.style.color = '#805020';
+      for (const property in change) moving.style[property] = '';
+      at('back');
+    }
+    // Changes of other things must not start any.
+    stage.innerHTML = `<div class=text><p class="borders raised gradient"
+        style="transition: all 1s linear">x</p></div>`;
+    const still = stage.querySelector('p');
+    read(still);
+    still.title = 'y'; still.classList.add('unknown'); still.style.zIndex = 3;
+    still.parentNode.style.letterSpacing = '0px'; stage.style.zIndex = 1;
+    result['unrelated changes'] = {
+      started: still.getAnimations().map(a => a.transitionProperty).sort().join()};
+    stage.innerHTML = '<p class=entering>x</p>';
+    const entering = stage.firstChild;
+    read(entering);
+    for (const animation of entering.getAnimations()) { animation.pause(); animation.currentTime = 2000; }
+    result['starting style'] = read(entering);
+    stage.textContent = '';
+    return result;
+  },
+  // Many colours look alike with the shader. The page must still see each of them.
+  changes() {
+    const result = {};
+    stage.innerHTML = `<div class=holder><section><p class=queried>x<b class=inherits>y
+        <i class=tinted>z</i></b><svg><rect class=shape /></svg></p></section></div>`;
+    const top = stage.firstChild, section = stage.querySelector('section');
+    const all = () => Object.fromEntries([top, ...top.querySelectorAll('*')].flatMap((e, i) =>
+        Object.entries(read(e)).map(([name, value]) => [`${label(e, i)} ${name}`, value])));
+    const steps = {
+      'grey': () => { section.style.color = '#333333' },
+      'another grey': () => { section.style.color = '#343434' },
+      'white box': () => { section.style.background = '#ffffff' },
+      'almost white box': () => { section.style.background = '#fefefe' },
+      'inherited box': () => { section.firstChild.style.background = 'inherit' },
+      'box of the parent': () => { section.style.background = '#fdfdfd' },
+      'round': () => { section.style.borderRadius = '4px' },
+      'theme': () => { top.style.setProperty('--theme', 'dark') },
+      'registered': () => { top.style.setProperty('--registered', '#112233') },
+      'registered from text': () => { section.style.setProperty('--registered', 'currentcolor') },
+      'text of the parent': () => { section.style.color = '#353535' },
+      'hidden': () => { section.style.visibility = 'hidden' },
+      'nothing': () => { section.removeAttribute('style'); top.removeAttribute('style') },
+    };
+    for (const [name, step] of Object.entries(steps)) { step(); result[name] = all(); }
+    stage.textContent = '';
+    return result;
+  },
+  svg() {
+    stage.innerHTML = `<svg width=40 height=40 class=text><rect width=9 height=9 fill=#204060>
+        <animate attributeName=fill from=#204060 to=#a0a0a0 dur=1s fill=freeze begin=0s /></rect>
+        <rect width=9 height=9 fill=#204060><animate attributeName=fill values="inherit;#fff" dur=1s
+        fill=freeze begin=0s /></rect></svg>`;
+    const svg = stage.firstChild;
+    svg.pauseAnimations();
+    const result = {};
+    for (const time of [0, .5, 2]) {
+      svg.setCurrentTime(time);
+      svg.querySelectorAll('rect').forEach(
+          (e, i) => { result[`${i} at ${time}`] = read(e, ['fill', 'color']) });
+    }
+    stage.textContent = '';
+    return result;
+  },
+  shorthands() {
+    const names = ['background', 'border', 'border-radius', 'outline', 'border-image',
+                   'text-decoration', 'text-emphasis', '-webkit-text-stroke', 'column-rule'];
+    return Object.fromEntries(found.map((e, i) => [label(e, i), read(e, names)]));
+  },
+  // Last, as it moves the focus.
+  other() {
+    const visible = [...document.querySelectorAll('.hidden, .hidden p, .text')].map(
+        e => [e.checkVisibility({opacityProperty: true}), e.checkVisibility({visibilityProperty: true})]);
+    document.querySelector('dialog').showModal();
+    const backdrop = read(document.querySelector('dialog'), SHADED, '::backdrop');
+    document.querySelector('dialog').close();
+    return {visible: {list: JSON.stringify(visible)}, backdrop};
+  },
+};
+</script>

@@ -133,6 +133,7 @@ def main():
         run(python, "tests/engine_wasm_jspi_test.py", binary)
         run(python, "tests/engine_wasm_cache_test.py", binary)
         run(python, "tests/engine_style_sharing_test.py", binary)
+        run(python, "tests/engine_page_colors_test.py", binary)
         run(python, "tests/engine_columns_test.py", binary)
         run(python, "tests/engine_endless_layout_test.py", binary)
         run(python, "tests/engine_list_numbers_test.py", binary)
